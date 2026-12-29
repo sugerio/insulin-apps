@@ -1,0 +1,359 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// North Dakota's 2026 resident return (rules/us/2026/states/nd/, SUG-12326, from SUG-11027's figures, revision 3): what
+// its golden cases don't show. Each of North Dakota's own refusals (R-ND1 to R-ND4) stops the printing, the person's and,
+// on a joint return, the spouse's, and so do the shared three and a Canadian employer's wages; the two interim refusals
+// of the marriage penalty credit hold at their edges; the filing requirement is the federal one, at Chart A's threshold;
+// a separate return asks nothing of the spouse; the tax table and the $5.00 rule hold at their edges; its questions are
+// asked only where they change the return; Form ND-1 is named by the North Dakota Office of State Tax Commissioner while
+// it isn't out; and its notes, the provisional Tax Table's among them, are said where they apply.
+
+const rules = rulesFor("us", 2026)!;
+const northDakota = rules.states.find((state) => state.code === "ND")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** A golden case with each Form W-2's box 1 (and its state wages) of one person set to an amount. */
+function wages(name: string, personId: string, amount: string): EngineInput {
+  const input = golden(name);
+  return { ...input, slips: input.slips.map((slip) => (slip.type === "W2" && slip.person === personId ? { ...slip, boxes: { ...slip.boxes, "1": amount, "5": amount, "16": amount } } : slip)) };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+
+/** Form ND-1's lines a refused return doesn't show: every one of them (Figures §8). */
+const SHOWN = ["ND1.1a", "ND1.1b", "ND1.5", "NDCG.3", "ND1.9", "ND1.11", "ND1.14", "ND1.17", "ND1.18", "ND1.20", "NDMP.1", "NDMP.12", "NDMP.statute", "ND1.22", "ND1.26", "ND1.28", "ND1.32", "ND1.36", "ND.required"];
+
+const R_ND3 =
+  "North Dakota hasn't published its 2026 maximum marriage penalty credit yet (Form ND-1, line 22, in the Office of State Tax Commissioner's 2026 instructions), so Taxi doesn't prepare a joint North Dakota return whose marriage penalty credit before that maximum is over $312, 2025's maximum, until it does";
+const R_ND4 =
+  "Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14) and a marriage penalty credit (line 22) may arise: the 2025 instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the 2026 instructions aren't published yet";
+
+describe("North Dakota's 2026 return (Form ND-1)", () => {
+  it("is prepared beside the federal return for a North Dakota resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("nd-single-tax-table"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["North Dakota", "121", "0"],
+    ]);
+    expect(evaluation.line("p1", "ND.net").value?.toString()).toBe("121");
+    // Living in Florida: no North Dakota return, and no North Dakota question asked.
+    const florida = golden("nd-single-tax-table");
+    florida.people = florida.people.map((each) => ({ ...each, province: "FL" }));
+    const elsewhere = new Evaluation(rules, florida).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("nd"))).toEqual([]);
+  });
+
+  it("puts a joint Form ND-1 on the return of the person preparing, with both spouses' amounts, and none on the spouse's", () => {
+    const evaluation = new Evaluation(rules, golden("nd-marriage-penalty-credit"));
+    // Both spouses' North Dakota tax withheld: $30 and $10.
+    expect(evaluation.line("p1", "ND1.26").value?.toString()).toBe("40");
+    expect(evaluation.line("p2", "ND.return").value?.toString()).toBe("0");
+    for (const id of ["ND1.1b", "ND1.18", "ND1.26", "ND1.32"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("North Dakota");
+  });
+
+  it("takes the Tax Table's tax at each row's middle below $100,000, and the rate schedule from $100,000", () => {
+    // $99,999 is in the row $99,950 to $100,000, taxed at $99,975: 1.95% of $50,400 = $982.80, so $983; $100,000 takes the
+    // schedule, 1.95% of $50,425 = $983.29, so $983 too (Figures §5).
+    expect(lineOf(golden("nd-single-table-99999"), "ND1.18")).toBe("99999");
+    expect(lineOf(golden("nd-single-table-99999"), "ND.taxBase")).toBe("99975");
+    expect(lineOf(golden("nd-single-table-99999"), "ND1.20")).toBe("983");
+    expect(lineOf(golden("nd-single-schedule-100000"), "ND1.18")).toBe("100000");
+    expect(lineOf(golden("nd-single-schedule-100000"), "ND.taxBase")).toBe("100000");
+    expect(lineOf(golden("nd-single-schedule-100000"), "ND1.20")).toBe("983");
+    // $49,600 is in the row $49,600 to $49,650, taxed at $49,625: 1.95% of $50 = $0.975, so $1; $49,575 is the top of the
+    // 0% band, but its row's middle, $49,575 too ($49,550 + $25), pays nothing.
+    expect(lineOf(golden("nd-single-first-dollar"), "ND1.20")).toBe("1");
+    expect(lineOf(golden("nd-single-0-percent-top"), "ND1.20")).toBe("0");
+  });
+
+  it("works each schedule tax to the cent, then rounds it to the dollar, at the 2.5% rate too", () => {
+    // $260,020 single: $3,916.09 plus 2.5% of $9,620 = $4,156.59, so $4,157 (nd-single-2-5-percent).
+    expect(lineOf(golden("nd-single-2-5-percent"), "ND1.20")).toBe("4157");
+    // A qualifying surviving spouse takes the joint schedule, and no marriage penalty credit: $92,800 is in the row
+    // $92,800 to $92,850, 1.95% of $10,025 = $195.49, so $195.
+    const survivor = golden("nd-qualifying-surviving-spouse");
+    expect(lineOf(survivor, "ND1.20")).toBe("195");
+    expect(lineOf(survivor, "NDMP.1")).toBe("0");
+    expect(lineOf(survivor, "ND1.22")).toBe("0");
+  });
+
+  it("starts from federal taxable income before its floor at 0, rounded once, and taxes none of a negative one", () => {
+    expect(lineOf(golden("nd-negative-fti"), "ND1.1b")).toBe("-6980");
+    expect(lineOf(golden("nd-negative-fti"), "F1040.15")).toBe("0");
+    expect(lineOf(golden("nd-negative-fti"), "ND1.18")).toBe("0");
+    // Federal taxable income of $95,791.58 is $95,792 on line 1b, not lines 11a and 14 rounded apart ($95,791).
+    expect(lineOf(golden("nd-marriage-penalty-self-employed"), "ND1.1b")).toBe("95792");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    // Wages and interest only: no Form 1099-DIV and no pension.
+    const single = asked(golden("nd-single-tax-table"));
+    expect(single).toEqual(expect.arrayContaining(["ndMilitaryPay", "ndCollegeSave", "ndPayments", "ndOtherAdjustments", "ndOtherCredits"]));
+    for (const id of ["ndUsFundDividends", "ndPeaceOfficerRetirement", "ndMilitaryRetirement"]) expect(single, id).not.toContain(id);
+    // Ordinary dividends ask for a fund's U.S. obligation dividends; a taxable pension asks for peace officer and military
+    // retirement; social security and IRA distributions alone ask neither.
+    expect(asked(golden("nd-capital-gain-distributions"))).toContain("ndUsFundDividends");
+    expect(asked(golden("nd-peace-officer-retirement"))).toEqual(expect.arrayContaining(["ndPeaceOfficerRetirement", "ndMilitaryRetirement"]));
+    expect(asked(golden("nd-retirees-joint"), "p2")).not.toContain("ndMilitaryRetirement");
+    // No W-2, no military pay.
+    expect(asked(golden("nd-freelancer-single"))).not.toContain("ndMilitaryPay");
+    // On a joint return, each spouse answers their own.
+    for (const id of ["ndMilitaryPay", "ndCollegeSave", "ndPayments", "ndOtherAdjustments", "ndOtherCredits"]) expect(asked(golden("nd-marriage-penalty-credit"), "p2"), id).toContain(id);
+  });
+
+  it("subtracts peace officer retirement first, then military retirement, from the person's taxable pensions, and military pay up to the W-2 wages", () => {
+    // A $45,000 pension: $50,000 claimed as a peace officer's is $45,000, and nothing is left for line 14.
+    const both = golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "50000", ndMilitaryRetirement: "10000" } });
+    expect(lineOf(both, "ND1.9")).toBe("45000");
+    expect(lineOf(both, "ND1.14")).toBe("0");
+    const split = golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "30000", ndMilitaryRetirement: "20000" } });
+    expect(lineOf(split, "ND1.9")).toBe("30000");
+    expect(lineOf(split, "ND1.14")).toBe("15000");
+    // $90,000 of wages: $95,000 of military pay is $90,000.
+    expect(lineOf(golden("nd-military-pay", { p1: { ndMilitaryPay: "95000" } }), "ND1.11")).toBe("90000");
+  });
+
+  it("caps College SAVE contributions at $5,000, and $10,000 on a joint return of both spouses' together", () => {
+    expect(lineOf(golden("nd-college-save-single", { p1: { ndCollegeSave: "5001" } }), "ND1.12")).toBe("5000");
+    expect(lineOf(golden("nd-college-save-joint", { p1: { ndCollegeSave: "6000" }, p2: { ndCollegeSave: "3000" } }), "ND1.12")).toBe("9000");
+    expect(lineOf(golden("nd-college-save-joint", { p1: { ndCollegeSave: "6000" }, p2: { ndCollegeSave: "6000" } }), "ND1.12")).toBe("10000");
+  });
+
+  // Figures §8, R-ND1 and R-ND2: each stops the printing, the person's own and, filing jointly, the spouse's.
+  const refusals: [string, string, string][] = [
+    ["R-ND1", "ndOtherAdjustments", "North Dakota's other additions and subtractions (Schedule ND-1SA"],
+    ["R-ND2", "ndOtherCredits", "North Dakota's other credits (Schedule ND-1TC"],
+  ];
+  for (const [id, question, words] of refusals) {
+    for (const who of ["p1", "p2"]) {
+      it(`refuses ${id} for ${who === "p1" ? "the person preparing" : "the spouse"} on a joint return, once, and stops the printing`, () => {
+        const before = golden("nd-marriage-penalty-credit");
+        expect(unhandled(before)).toEqual([]);
+        expect(asked(before, who)).toContain(question);
+        const input = golden("nd-marriage-penalty-credit", { [who]: { [question]: true } });
+        const reasons = unhandled(input).filter((reason) => reason.includes(words));
+        expect(reasons).toHaveLength(1);
+        expect(blockers(input).p1).toContain(reasons[0]);
+        for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
+      });
+    }
+  }
+
+  // Figures §6.2 (Taxi Lead, 2026-12-29): a credit before the maximum (worksheet line 12) of $312 or less is the credit; over
+  // it the return is refused until the 2026 maximum is published.
+  it("computes a marriage penalty credit before the maximum of $312, and refuses one of $313 (R-ND3), once, stopping the printing", () => {
+    const at312 = golden("nd-marriage-penalty-credit-312");
+    expect(lineOf(at312, "NDMP.12")).toBe("312");
+    expect(lineOf(at312, "ND1.22")).toBe("312");
+    expect(unhandled(at312)).toEqual([]);
+    const at313 = golden("nd-marriage-penalty-credit-313-refused");
+    expect(lineOf(at313, "NDW.mp12")).toBe("313");
+    expect(unhandled(at313)).toEqual([R_ND3]);
+    expect(blockers(at313).p1).toContain(R_ND3);
+    for (const line of SHOWN) expect(lineOf(at313, line), line).toBeNull();
+  });
+
+  // Figures §6.3 (Taxi Lead, 2026-12-29): a joint return with an amount on line 9, 11 or 14 is refused where a credit arises
+  // by either reading, the worksheet's line 12 or the statute's.
+  it("refuses the marriage penalty credit with military pay where a credit arises by either reading (R-ND4), and computes the return without one", () => {
+    // $20,000 of Guard pay, and the spouse's $12,000 under $16,100: no credit by either reading, so computed.
+    const noCredit = golden("nd-military-pay-joint-no-credit");
+    expect(lineOf(noCredit, "ND1.11")).toBe("20000");
+    expect(lineOf(noCredit, "NDW.mp12")).toBe("0");
+    expect(lineOf(noCredit, "NDW.statute")).toBe("0");
+    expect(unhandled(noCredit)).toEqual([]);
+    expect(lineOf(noCredit, "ND1.25")).toBe("527");
+    // Two reservists: no credit by the worksheet, $320 by the statute.
+    const statute = golden("nd-marriage-penalty-both-military-refused");
+    expect(lineOf(statute, "NDW.mp12")).toBe("0");
+    expect(lineOf(statute, "NDW.statute")).toBe("320");
+    expect(unhandled(statute)).toEqual([R_ND4]);
+    expect(blockers(statute).p1).toContain(R_ND4);
+    for (const line of SHOWN) expect(lineOf(statute, line), line).toBeNull();
+    // $320 by the worksheet and $170 by the statute: both refusals, in the scope line's order.
+    expect(unhandled(golden("nd-marriage-penalty-military-pay"))).toEqual([R_ND3, R_ND4]);
+    // The same return without the military pay has the worksheet's $320 alone: R-ND3 only.
+    expect(unhandled(golden("nd-marriage-penalty-military-pay", { p2: { ndMilitaryPay: "0" } }))).toEqual([R_ND3]);
+  });
+
+  it("refuses what every state's return refuses, in North Dakota's words, and a Canadian employer's wages", () => {
+    const partYear = golden("nd-single-tax-table", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in North Dakota all of 2026: you file Form ND-1 with Schedule ND-1NR, which Taxi doesn't prepare"]);
+    for (const line of SHOWN) expect(lineOf(partYear, line), line).toBeNull();
+    const otherState = golden("nd-single-tax-table");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "SD" } } : slip));
+    expect(unhandled(otherState).join("\n")).toContain(
+      "Taxi doesn't work out the credit for tax paid to another state (Schedule ND-1CR) on your North Dakota return, or what North Dakota's reciprocity agreements with other states change",
+    );
+    const twoStates = golden("nd-marriage-penalty-credit");
+    twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "MN" } : each));
+    expect(unhandled(twoStates).length).toBeGreaterThan(0);
+    expect(lineOf(twoStates, "ND1.18")).toBeNull();
+    // Wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2 (ST.scopeCanadianWages).
+    const canada = golden("nd-single-tax-table", {
+      p1: {
+        hasWages: false, livedAbroadPartYear: true, usHomeHalfYear: true, hasCanadianIncome: true, canadianWages: "85000", canadianWagesTax: "0",
+        canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0", canadianWagesWorkInUs: "no",
+        w2WagesWorkInCanada: "0", claimForeignExclusion: false,
+      },
+    });
+    canada.slips = canada.slips.filter((slip) => slip.type !== "W2");
+    expect(unhandled(canada)).toContain(
+      "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's North Dakota return takes wages from box 16 of the Forms W-2 alone, and doesn't add them",
+    );
+  });
+
+  it("asks the filing requirement of the federal return, Chart A's gross income, and says when North Dakota doesn't require the return", () => {
+    // Single, under 65: $16,100. Wages of $15,979 and $120 of interest are $16,099 of gross income; $15,980 is $16,100.
+    const under = wages("nd-single-wages-interest", "p1", "15979");
+    expect(lineOf(under, "F1040.9")).toBe("16099");
+    expect(lineOf(under, "ND.filingThreshold")).toBe("16100");
+    expect(lineOf(under, "ND.required")).toBe("0");
+    expect(lineOf(wages("nd-single-wages-interest", "p1", "15980"), "ND.required")).toBe("1");
+    const evaluation = new Evaluation(rules, under);
+    expect(notesOf(rules, evaluation, "p1", "finish")).toContain(
+      "North Dakota's filing requirement doesn't ask you to file Form ND-1 for 2026: Taxi prepared it all the same. File it to get back North Dakota tax withheld, or a refundable North Dakota credit, on it",
+    );
+    // 65 or older, single: $2,050 more. Born in 1961, the person is 65 by December 31, 2026.
+    const older = { ...wages("nd-single-wages-interest", "p1", "18029"), people: under.people.map((each) => ({ ...each, birthDate: "1961-06-01" })) };
+    expect(lineOf(older, "ND.filingThreshold")).toBe("18150");
+    expect(lineOf(older, "ND.required")).toBe("0");
+    // A loss is gross income of none, but the federal return may be required: Taxi takes it as required (Figures §1).
+    expect(lineOf(golden("nd-capital-loss-only"), "ND.required")).toBe("1");
+    expect(lineOf(golden("nd-negative-fti"), "ND.required")).toBe("0");
+    expect(lineOf(golden("nd-dependent-student"), "ND.required")).toBe("1");
+  });
+
+  it("prepares a separate return from the person's own federal return, asking nothing of the spouse", () => {
+    const separate = golden("nd-married-filing-separately");
+    expect(lineOf(separate, "ND1.18")).toBe("123900");
+    expect(lineOf(separate, "ND1.18", "p2")).toBe("35900");
+    // The spouse's answers don't reach the person's return: their Yes refuses only their own.
+    const spouseRefused = golden("nd-married-filing-separately", { p2: { ndOtherCredits: true } });
+    expect(unhandled(spouseRefused)).toEqual([]);
+    expect(lineOf(spouseRefused, "ND1.20")).toBe("1609");
+    expect(unhandled(spouseRefused, "p2")).toHaveLength(1);
+    // A spouse not in Taxi: North Dakota asks the person their own questions only, and nothing of the spouse.
+    const alone = golden("nd-separate-spouse-not-in-taxi");
+    expect(alone.people).toHaveLength(1);
+    expect(asked(alone).filter((id) => id.startsWith("nd")).sort()).toEqual(["ndCollegeSave", "ndMilitaryPay", "ndOtherAdjustments", "ndOtherCredits", "ndPayments"]);
+    expect(unhandled(alone)).toEqual([]);
+    expect(lineOf(alone, "NDMP.1")).toBe("0");
+  });
+
+  it("enters an overpayment or a balance under $5.00 as 0, and says so on the worksheet", () => {
+    const notes = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(northDakota, stateJoint(northDakota, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
+    };
+    const refund = "Your North Dakota overpayment is under $5.00, so Form ND-1 refunds nothing (line 29).";
+    const balance = "Your North Dakota balance is under $5.00, so Form ND-1 owes nothing (line 33).";
+    expect(lineOf(golden("nd-refund-under-5"), "ND1.32")).toBe("0");
+    expect(notes(golden("nd-refund-under-5"))).toContain(refund);
+    expect(lineOf(golden("nd-refund-5"), "ND1.32")).toBe("5");
+    expect(notes(golden("nd-refund-5"))).not.toContain(refund);
+    expect(lineOf(golden("nd-owe-under-5"), "ND1.36")).toBe("0");
+    expect(notes(golden("nd-owe-under-5"))).toContain(balance);
+    expect(lineOf(golden("nd-owe-5"), "ND1.36")).toBe("5");
+    expect(notes(golden("nd-owe-5"))).not.toContain(balance);
+  });
+
+  it("says the Tax Table is provisional on the worksheet where it sets the tax: under $100,000 with tax, not from $100,000 or with none", () => {
+    const notes = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(northDakota, stateJoint(northDakota, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
+    };
+    const provisional = "Form ND-1, line 20: the North Dakota Office of State Tax Commissioner hasn't published its 2026 Tax Table yet, so this figure is Taxi's estimate from the published rates";
+    expect(notes(golden("nd-single-tax-table"))).toContain(provisional);
+    expect(notes(golden("nd-single-table-99999"))).toContain(provisional);
+    expect(notes(golden("nd-single-schedule-100000"))).not.toContain(provisional);
+    expect(notes(golden("nd-single-wages-interest"))).not.toContain(provisional);
+    // Finish says it, under $100,000, while Form ND-1 isn't out (disclosures).
+    expect(northDakota.disclosures).toContain(`If your North Dakota taxable income is under $100,000: ${provisional}`);
+    // The peace officer's first-year proof, where line 9 has an amount.
+    expect(notes(golden("nd-peace-officer-retirement"))).toContain("attach your POST profile or other proof of your service to Form ND-1");
+    expect(notes(golden("nd-single-tax-table"))).not.toContain("POST profile");
+  });
+
+  it("names Form ND-1 by the North Dakota Office of State Tax Commissioner while it isn't out, and draws nothing", () => {
+    const agency = (input: EngineInput, personId = "p1") =>
+      formsNotOut(rules, new Evaluation(rules, input), personId).find((each) => each.agency === "North Dakota Office of State Tax Commissioner");
+    expect(agency(golden("nd-single-tax-table"))).toEqual({ agency: "North Dakota Office of State Tax Commissioner", forms: ["Form ND-1, Individual Income Tax Return"] });
+    // The spouse of a joint return has none of their own; no North Dakota form is drawn.
+    expect(agency(golden("nd-marriage-penalty-credit"), "p2")).toBeUndefined();
+    expect([...rules.forms.keys()].filter((id) => /^ND/.test(id))).toEqual([]);
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(northDakota, stateJoint(northDakota, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("nd-single-tax-table"))[0]).toBe(northDakota.toDo.alone);
+    expect(toDo(golden("nd-marriage-penalty-credit"))[0]).toBe(northDakota.toDo.joint);
+    for (const text of [northDakota.toDo.alone, northDakota.toDo.joint, northDakota.mail, northDakota.finish, northDakota.disclosures]) {
+      expect(text).not.toMatch(/[{}]/);
+    }
+    expect(northDakota.toDo.alone).toContain("school district code (Item B) and income source code (Item C)");
+    expect(northDakota.toDo.joint).toContain("sign Form ND-1 (both of you)");
+    expect(northDakota.mail).toContain("April 15, 2027");
+    expect(northDakota.mail).toContain("PO Box 5621, Bismarck, ND 58506-5621");
+    expect(northDakota.mail).toContain('Form ND-1PRV and a check or money order payable to "ND State Tax Commissioner"');
+    expect(northDakota.mail).toContain("a copy of your federal return, loose");
+    expect(northDakota.disclosures).toContain("(lines 31 and 35)");
+    expect(northDakota.disclosures).toContain("(line 37, Schedule ND-1UT)");
+  });
+});

@@ -286,6 +286,13 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // North Dakota (2026, rules/us/2026/states/nd/scope.yaml): each NDSCOPE line is zero, or says what Form ND-1 doesn't
+  // handle (test/engine/north-dakota.test.ts checks each says so and stops the printing; Figures SUG-11027 §10.3).
+  "NDSCOPE.return": "situations Taxi's North Dakota return doesn't handle (ST.scope, a Canadian employer's wages and North Dakota's refusals): zero, or says so",
+  "NDSCOPE.adjustments": "North Dakota's other additions and subtractions (Schedule ND-1SA, Form ND-1 lines 2 and 7): zero, or says so (nd-other-adjustments-refused.json)",
+  "NDSCOPE.credits": "North Dakota's other credits (Schedule ND-1TC): zero, or says so (nd-other-credits-refused.json)",
+  "NDSCOPE.creditMaximum": "a marriage penalty credit before the maximum over 2025's $312, while 2026's isn't published: zero, or says so (nd-marriage-penalty-credit-313-refused.json)",
+  "NDSCOPE.creditMilitary": "the marriage penalty credit with lines 9, 11 or 14 subtracted, where the worksheet and the statute disagree: zero, or says so (nd-marriage-penalty-both-military-refused.json)",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -1,0 +1,438 @@
+# North Dakota's 2026 Form ND-1 and its two worksheets, the Net Long-Term Capital Gain Exclusion worksheet and the
+# Marriage Penalty Credit Worksheet (Figures, SUG-11027 §3 to §7), on the 2025 form's line numbers: the 2026 form isn't
+# out yet. The return starts from federal taxable income before its floor at 0 (line 1b), adds nothing Taxi's federal
+# return can have (lines 2 to 4a: refused or never reached), subtracts U.S. obligation interest, 40% of the net long-term
+# capital gain and of qualified dividends, peace officer and military retirement, military pay, College SAVE
+# contributions and taxable social security (lines 5 to 17), and taxes the rest at 0%, 1.95% and 2.5%, from the Tax Table
+# below $100,000 (params.yaml), less the marriage penalty credit on a joint return (line 22). It reads these federal
+# lines: F1040.11a and F1040.14 (lines 1a and 1b), 1099-INT box 3 (line 5), US.scheduleD, SD.15, SD.16 and F1040.7a
+# (line 6), F1040.3a (line 13), F1040.6b (line 15), each person's US.ownPensionTaxable (lines 9 and 14), US.ownWages
+# (line 11) and US.ownEarned, US.ownIraTaxable and US.ownPensionTaxable (the credit), and ST.ownWithheld (line 26); the
+# filing requirement reads Colorado's federal test's lines (ND.required).
+#
+# Whose lines: Form ND-1 is on the return's filer (ND.return): the person preparing on a joint return, which adds the
+# spouse's amounts, and each spouse on separate ones. Every line is in whole dollars (N.D.C.C. 57-38-75, "rounded to the
+# nearest dollar", half a dollar up; the Tax Table is in dollars): each one that takes a federal amount or sums slips or
+# answers is rounded once, from its unrounded parts, and a loss on its size.
+#
+# The refusals (scope.yaml) stop every North Dakota line, as the figures' refused cases show (§8: "A refused return shows
+# no North Dakota line"). Two of them read the marriage penalty credit, so Form ND-1's lines 1b to 18 and the worksheets
+# are worked out first as NDW lines, before the refusals, and each line the return shows is its NDW line with the
+# refusals added (NDSCOPE.return): a return Taxi doesn't prepare shows none of them.
+lines:
+  # The hooks the shared machinery reads (states.ND, state.yaml), and which return a line is on.
+  ND.files:
+    label: A North Dakota return is filed with this one (1 for yes)
+    formula: 'if(person.province == "ND" or (line.US.joint == 1 and spouse.person.province == "ND"), 1, 0)'
+    source: "[BK] p. 4, Who must file a return: Form ND-1 is a full-year resident's (ST.scope refuses the rest)"
+  ND.joint:
+    label: Form ND-1 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "N.D.C.C. 57-38-30.3(3): \"The same filing status used when filing federal income tax returns must be used\""
+  ND.return:
+    label: This person's Form ND-1, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.ND.files == 1 and (person.role == "self" or line.ND.joint == 0), 1, 0)'
+  # North Dakota asks for the return of a full-year resident who must file a federal return, and adds no test of its own
+  # (Figures §1; [BK] p. 4). The federal test is Colorado's CO.required's federal branch, copied (tax check SUG-11232,
+  # M2): Chart A's gross income, read only where it is clear, and the conditions that may require the federal return
+  # (someone who can be claimed, a separate return, business income, a loss on line 7 or 8, a Schedule 2 tax or the
+  # alternative minimum tax, the foreign earned income exclusion, a capital loss carryover, an HSA distribution, any Form
+  # 1099-B) counted as required, so Finish never says North Dakota doesn't ask for a return it does.
+  ND.required:
+    label: North Dakota requires this Form ND-1 (1 for yes)
+    formula: >-
+      if(line.ND.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.ND.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.ND.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.ND.grossIncome >= line.ND.filingThreshold, 1, 0)) + line.NDSCOPE.return)
+    source: >-
+      [BK] p. 4: "If you were a full-year resident of North Dakota for the {lastYear} tax year and you are required to
+      file a {lastYear} federal individual income tax return, you must file a {lastYear} North Dakota individual income tax
+      return"; under it, a return is filed to get back North Dakota tax withheld
+  ND.grossIncome:
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.ND.return == 0, 0, line.F1040.9)"
+    source: >-
+      IRS, Instructions for Form 1040 ({year}), Chart A: gross income, without social security benefits unless half of them
+      with your other gross income is more than the base amount, and then only the taxable part, which Form 1040 line 9
+      holds
+  ND.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.ND.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      IRS, Instructions for Form 1040 ({year}), Chart A: the basic standard deduction, with the additional amount for each
+      spouse 65 or older (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or
+      $26,200; qualifying surviving spouse $32,200 or $33,850)
+  ND.net:
+    label: North Dakota refund, less the amount owed
+    formula: "line.ND1.32 - line.ND1.36"
+
+  # Each person's own amounts, which a joint return adds up and the marriage penalty credit reads apart: the answers for
+  # lines 5, 9, 11 and 14, each asked only of someone with the income it is part of, and at most that income. Lines 9 and
+  # 14 share the person's taxable pensions, line 9 first (Figures §12.2, reading 4).
+  ND.ownFundDividends:
+    label: This person's dividends from a fund's U.S. obligations
+    formula: "if(line.ND.files == 1 and sum(DIV.box1A) > 0, min(sum(DIV.box1A), max(0, answer.ndUsFundDividends)), 0)"
+    source: "[BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): the part of a fund's dividends from U.S. obligations, not more than the ordinary dividends (Form 1099-DIV, box 1a)"
+  ND.ownPensions:
+    label: This person's taxable pensions and annuities, in whole dollars
+    formula: "round(line.US.ownPensionTaxable, 0)"
+  ND.ownPeaceOfficer:
+    label: This person's licensed peace officer retirement benefits subtracted
+    formula: "if(line.ND.files == 1 and line.US.ownPensionTaxable > 0, min(line.ND.ownPensions, max(0, round(answer.ndPeaceOfficerRetirement, 0))), 0)"
+    source: "[BK] p. 12, line 9; N.D.C.C. 57-38-30.3(2)(t): at most the person's taxable pensions (Form 1040, line 5b)"
+  ND.ownMilitaryRetirement:
+    label: This person's military retirement benefits subtracted
+    formula: >-
+      if(line.ND.files == 1 and line.US.ownPensionTaxable > 0,
+      min(line.ND.ownPensions - line.ND.ownPeaceOfficer, max(0, round(answer.ndMilitaryRetirement, 0))), 0)
+    source: "[BK] p. 13, line 14; N.D.C.C. 57-38-30.3(2)(r): at most what is left of the person's taxable pensions after line 9"
+  ND.ownMilitaryPay:
+    label: This person's military pay subtracted
+    formula: "if(line.ND.files == 1 and count(W2.box1) > 0, min(round(line.US.ownWages, 0), max(0, round(answer.ndMilitaryPay, 0))), 0)"
+    source: "[BK] p. 13, line 11; N.D.C.C. 57-38-30.3(2)(g): at most the person's wages on their Forms W-2 (ST.scopeCanadianWages refuses a Canadian employer's)"
+  # The worksheet's qualified income (Figures §6.1, line 3): wages, net self-employment income less the deductible part of
+  # the self-employment tax, and the taxable IRAs, pensions and social security, less Form ND-1's lines 8 and 15. Social
+  # security is all on line 15, so it nets to nothing, and line 8 is never used. Rounded once, from its parts.
+  ND.ownQualified:
+    label: This person's qualified income for the marriage penalty credit (worksheet, line 3)
+    formula: "round(line.US.ownEarned + line.US.ownIraTaxable + line.US.ownPensionTaxable, 0)"
+    source: >-
+      [BK] p. 15, Marriage Penalty Credit Worksheet, line 3: "Wages, salaries, tips, etc. reported on Form 1040 ... line
+      1z"; "Net self-employment income reported on Schedule SE ... line 3, reduced by the self-employment tax deduction";
+      "Taxable portion of IRAs, pensions, annuities, and social security benefits"; "Reduce this total by amounts entered
+      on Form ND-1, lines 8 and 15"
+  # The same income as N.D.C.C. 57-38-01.28(4)(a) counts it, "to the extent included in North Dakota taxable income": less
+  # the person's own lines 9, 11 and 14 (Figures §6.3). A specific alternative, read only by R-ND4 (scope.yaml).
+  ND.ownQualifiedStatute:
+    label: This person's qualifying income by the statute, less their own lines 9, 11 and 14 (read only to decide R-ND4)
+    formula: "max(0, line.ND.ownQualified - line.ND.ownPeaceOfficer - line.ND.ownMilitaryPay - line.ND.ownMilitaryRetirement)"
+    source: "N.D.C.C. 57-38-01.28(4)(a): qualifying income \"to the extent included in North Dakota taxable income\""
+
+  # Form ND-1, lines 1b to 18, and the worksheets, worked out before the refusals (NDW): the lines the return shows
+  # (below) add the refusals to each.
+  NDW.1b:
+    label: Federal taxable income, negative if it is, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, round(line.F1040.11a - line.F1040.14, 0), 0)"
+    source: >-
+      [BK] p. 11, line 1b: Form 1040 line 15, but "for purposes of completing Form ND-1, enter the negative number on line
+      1b"; Form 1040 line 11a less line 14 (lines 12e, 12f, 13a and 13b), rounded once
+  NDW.5:
+    label: Interest from U.S. obligations, before Taxi's checks of what it doesn't prepare
+    formula: >-
+      if(line.ND.return == 1, round(sum(INT.box3) + if(line.ND.joint == 1, sum(spouse.INT.box3), 0), 0)
+      + round(line.ND.ownFundDividends + if(line.ND.joint == 1, spouse.line.ND.ownFundDividends, 0), 0), 0)
+    source: >-
+      [BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): U.S. Treasury and savings bond interest (Form 1099-INT, box 3),
+      and the part of a fund's dividends from U.S. obligations; not Fannie Mae, Freddie Mac or Ginnie Mae interest
+  NDW.cg1:
+    label: "Capital gain exclusion worksheet, line 1: net long-term capital gain (Schedule D, line 15), before Taxi's checks"
+    formula: "if(line.ND.return == 1 and line.US.scheduleD == 1, round(line.SD.15, 0), 0)"
+    source: "[BK] p. 13, Worksheet for Net Long-Term Capital Gain Exclusion, line 1: \"If zero or less, stop here; no exclusion is allowed\""
+  NDW.cg2:
+    label: "Capital gain exclusion worksheet, line 2: capital gain (Schedule D, line 16), before Taxi's checks"
+    formula: "if(line.NDW.cg1 > 0, round(line.SD.16, 0), 0)"
+    source: "[BK] p. 13, the worksheet's line 2, reached only when line 1 is more than 0; the same stop"
+  NDW.cg3:
+    label: "Capital gain exclusion worksheet, line 3: the smaller of lines 1 and 2, or the capital gain distributions, before Taxi's checks"
+    formula: >-
+      if(line.ND.return == 0, 0, if(line.US.scheduleD == 1, if(line.NDW.cg1 > 0 and line.NDW.cg2 > 0, min(line.NDW.cg1, line.NDW.cg2), 0),
+      max(0, round(line.F1040.7a, 0))))
+    source: >-
+      [BK] p. 13, the worksheet's line 3: "If you reported capital gain distributions on Form 1040 ... line 7 (and you did
+      not have to complete Schedule D), skip lines 1 and 2 and enter the distributions on line 3"; lines 5 and 7 are line 3
+      for a full-year resident with nothing on line 6 (N.D.C.C. 57-38-30.3(2)(d)(1): the net long-term gain over the net
+      short-term loss)
+  NDW.cg8:
+    label: "Capital gain exclusion worksheet, line 8: 40% of line 7, before Taxi's checks"
+    formula: "round(param.ndExclusionRate * line.NDW.cg3, 0)"
+  NDW.9:
+    label: Licensed peace officer retirement benefit exclusion, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, line.ND.ownPeaceOfficer + if(line.ND.joint == 1, spouse.line.ND.ownPeaceOfficer, 0), 0)"
+  NDW.11:
+    label: Military pay exclusion, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, line.ND.ownMilitaryPay + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryPay, 0), 0)"
+  NDW.12:
+    label: North Dakota College SAVE account deduction, before Taxi's checks of what it doesn't prepare
+    formula: >-
+      if(line.ND.return == 1, min(round(max(0, answer.ndCollegeSave) + if(line.ND.joint == 1, max(0, spouse.answer.ndCollegeSave), 0), 0),
+      if(line.ND.joint == 1, param.ndCollegeSaveLimitJoint, param.ndCollegeSaveLimit)), 0)
+    source: "[BK] p. 13, line 12; N.D.C.C. 57-38-30.3(2)(m): contributions to a North Dakota College SAVE account, at most $5,000, or $10,000 on a joint return"
+  NDW.13:
+    label: Qualified dividend exclusion, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, round(param.ndExclusionRate * line.F1040.3a, 0), 0)"
+    source: "[BK] p. 13, line 13; N.D.C.C. 57-38-30.3(2)(d)(2): 40% of qualified dividends (Form 1040, line 3a)"
+  NDW.14:
+    label: Military retirement benefit exclusion, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, line.ND.ownMilitaryRetirement + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryRetirement, 0), 0)"
+  NDW.15:
+    label: Social security benefit exclusion, before Taxi's checks of what it doesn't prepare
+    formula: "if(line.ND.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[BK] p. 13, line 15; N.D.C.C. 57-38-30.3(2)(s): taxable social security benefits (Form 1040, line 6b), all of them"
+  NDW.17:
+    label: Total subtractions, before Taxi's checks of what it doesn't prepare
+    formula: >-
+      line.NDW.5 + line.NDW.cg8 + line.NDW.9 + line.NDW.11 + line.NDW.12 + line.NDW.13 + line.NDW.14 + line.NDW.15
+    source: "[ND1] line 17: lines 5 to 16; lines 7, 8, 10 and 16 are refused or never reached (Figures §3.1)"
+  NDW.18:
+    label: North Dakota taxable income, before Taxi's checks of what it doesn't prepare
+    formula: "max(0, line.NDW.1b - line.NDW.17)"
+    source: "[ND1] line 18: line 4b (line 1b, with no addition) less line 17, \"If less than zero, enter 0\""
+  # The Marriage Penalty Credit Worksheet ([BK] p. 14, in 2026's amounts; Figures §6.1), a joint return's: every line is
+  # 0 unless line 18 is over the joint schedule's 0% band ($82,800), below which line 10 is 0 and no credit can arise
+  # (the 2025 worksheet's screens on lines 2 and 5 can't be derived for 2026). Lines 7, 9 and 10 are the rate schedules,
+  # never the Tax Table, worked to the cent and rounded to the dollar. Line 13, the 2026 maximum, isn't published: line 14
+  # is line 12, which is the credit while it is $312 or less (R-ND3 refuses the rest, scope.yaml).
+  NDW.mp1:
+    label: "Marriage penalty credit worksheet, line 1: North Dakota taxable income of a joint return, before Taxi's checks"
+    formula: "if(line.ND.return == 1 and line.ND.joint == 1, if(bracket(param.ndRatesJoint, line.NDW.18) > 0, line.NDW.18, 0), 0)"
+    source: "[BK] p. 14, the worksheet's line 1: married filing jointly, Form ND-1 line 18"
+  NDW.mp3a:
+    label: "Marriage penalty credit worksheet, line 3: your qualified income, before Taxi's checks"
+    formula: "if(line.NDW.mp1 > 0, line.ND.ownQualified, 0)"
+  NDW.mp3b:
+    label: "Marriage penalty credit worksheet, line 3: your spouse's qualified income, before Taxi's checks"
+    formula: "if(line.NDW.mp1 > 0, spouse.line.ND.ownQualified, 0)"
+  NDW.mp4:
+    label: "Marriage penalty credit worksheet, line 4: the lesser qualified income, before Taxi's checks"
+    formula: "min(line.NDW.mp3a, line.NDW.mp3b)"
+  NDW.mp5:
+    label: "Marriage penalty credit worksheet, line 5: the reduction of the lesser qualified income, before Taxi's checks"
+    formula: "if(line.NDW.mp4 > param.ndMarriagePenaltyReduction, param.ndMarriagePenaltyReduction, 0)"
+    source: "N.D.C.C. 57-38-01.28(4)(b): one-half of the joint basic standard deduction, $16,100, and the 151(d) exemption, $0"
+  NDW.mp6:
+    label: "Marriage penalty credit worksheet, line 6: line 4 less line 5, before Taxi's checks"
+    formula: "if(line.NDW.mp5 > 0, line.NDW.mp4 - line.NDW.mp5, 0)"
+  NDW.mp7:
+    label: "Marriage penalty credit worksheet, line 7: the single tax on line 6, before Taxi's checks"
+    formula: "if(line.NDW.mp6 > 0, round(round(bracket(param.ndRates, line.NDW.mp6), 2), 0), 0)"
+  NDW.mp8:
+    label: "Marriage penalty credit worksheet, line 8: line 1 less line 6, before Taxi's checks"
+    formula: "if(line.NDW.mp6 > 0, line.NDW.mp1 - line.NDW.mp6, 0)"
+  NDW.mp9:
+    label: "Marriage penalty credit worksheet, line 9: the single tax on line 8, before Taxi's checks"
+    formula: "if(line.NDW.mp6 > 0, round(round(bracket(param.ndRates, line.NDW.mp8), 2), 0), 0)"
+  NDW.mp10:
+    label: "Marriage penalty credit worksheet, line 10: the joint tax on line 1, before Taxi's checks"
+    formula: "if(line.NDW.mp6 > 0, round(round(bracket(param.ndRatesJoint, line.NDW.mp1), 2), 0), 0)"
+  NDW.mp11:
+    label: "Marriage penalty credit worksheet, line 11: lines 7 and 9, before Taxi's checks"
+    formula: "line.NDW.mp7 + line.NDW.mp9"
+  NDW.mp12:
+    label: "Marriage penalty credit worksheet, line 12: the credit before the maximum, before Taxi's checks"
+    formula: "max(0, line.NDW.mp10 - line.NDW.mp11)"
+    source: "[BK] p. 14, the worksheet's line 12: line 10 less line 11, \"If zero or less, you do not qualify for the credit\"; N.D.C.C. 57-38-01.28(2)"
+  # Lines 3 to 12 again, each spouse's qualifying income as the statute counts it (ND.ownQualifiedStatute), the lesser
+  # taken afresh, line 1 unchanged (Figures §6.3): read only by R-ND4, and never printed. Its line 4 is never more than the
+  # worksheet's, so its joint tax is the worksheet's line 10 whenever it has a line 6.
+  NDW.statute6:
+    label: "The credit by N.D.C.C. 57-38-01.28(4)(a): the lesser qualifying income less $16,100 (read only to decide R-ND4)"
+    formula: >-
+      if(line.NDW.mp1 > 0, max(0, min(line.ND.ownQualifiedStatute, spouse.line.ND.ownQualifiedStatute) - param.ndMarriagePenaltyReduction), 0)
+  NDW.statute:
+    label: "The credit before the maximum by N.D.C.C. 57-38-01.28(4)(a) (read only to decide R-ND4), before Taxi's checks"
+    formula: >-
+      if(line.NDW.statute6 > 0, max(0, line.NDW.mp10 - round(round(bracket(param.ndRates, line.NDW.statute6), 2), 0)
+      - round(round(bracket(param.ndRates, line.NDW.mp1 - line.NDW.statute6), 2), 0)), 0)
+    source: "N.D.C.C. 57-38-01.28(2), (4)(a): the worksheet's lines 6 to 12 on the statute's qualifying income"
+
+  # Form ND-1, lines 1a to 18: North Dakota taxable income. A result line (states.ND's result) has a plain label: the
+  # worksheet adds the form and the line (server/lib/forms.ts). Lines 2 to 4a are 0 in every return Taxi prepares (a
+  # planned gift adjustment and Schedule ND-1SA's additions are refused, R-ND1 and R-ND2), so line 4b is line 1b.
+  ND1.1a:
+    label: "Form ND-1, line 1a: federal adjusted gross income"
+    formula: "if(line.ND.return == 1, round(line.F1040.11a, 0) + line.NDSCOPE.return, 0)"
+    source: "[ND1] line 1a: Form 1040 line 11a"
+  ND1.1b:
+    label: Federal taxable income
+    formula: "line.NDW.1b + line.NDSCOPE.return"
+  ND1.4b:
+    label: "Form ND-1, line 4b: line 1b with the additions"
+    formula: "line.ND1.1b"
+    source: "[ND1] lines 2 to 4b: no addition in Taxi's scope (lines 2 and 3 are refused, R-ND1 and R-ND2)"
+  ND1.5:
+    label: "Form ND-1, line 5: interest from U.S. obligations"
+    formula: "line.NDW.5 + line.NDSCOPE.return"
+  NDCG.1:
+    label: "Capital gain exclusion worksheet, line 1: net long-term capital gain (Schedule D, line 15)"
+    formula: "line.NDW.cg1 + line.NDSCOPE.return"
+  NDCG.2:
+    label: "Capital gain exclusion worksheet, line 2: capital gain (Schedule D, line 16)"
+    formula: "line.NDW.cg2 + line.NDSCOPE.return"
+  NDCG.3:
+    label: "Capital gain exclusion worksheet, line 3: the smaller of lines 1 and 2, or the capital gain distributions"
+    formula: "line.NDW.cg3 + line.NDSCOPE.return"
+  NDCG.8:
+    label: "Capital gain exclusion worksheet, line 8: 40% of line 7"
+    formula: "line.NDW.cg8 + line.NDSCOPE.return"
+  ND1.6:
+    label: "Form ND-1, line 6: net long-term capital gain exclusion"
+    formula: "line.NDCG.8"
+  ND1.9:
+    label: "Form ND-1, line 9: licensed peace officer retirement benefit exclusion"
+    formula: "line.NDW.9 + line.NDSCOPE.return"
+  ND1.11:
+    label: "Form ND-1, line 11: military pay exclusion"
+    formula: "line.NDW.11 + line.NDSCOPE.return"
+  ND1.12:
+    label: "Form ND-1, line 12: North Dakota College SAVE account deduction"
+    formula: "line.NDW.12 + line.NDSCOPE.return"
+  ND1.13:
+    label: "Form ND-1, line 13: qualified dividend exclusion"
+    formula: "line.NDW.13 + line.NDSCOPE.return"
+  ND1.14:
+    label: "Form ND-1, line 14: military retirement benefit exclusion"
+    formula: "line.NDW.14 + line.NDSCOPE.return"
+  ND1.15:
+    label: "Form ND-1, line 15: social security benefit exclusion"
+    formula: "line.NDW.15 + line.NDSCOPE.return"
+  ND1.17:
+    label: "Form ND-1, line 17: total subtractions"
+    formula: "line.NDW.17 + line.NDSCOPE.return"
+  ND1.18:
+    label: North Dakota taxable income
+    formula: "line.NDW.18 + line.NDSCOPE.return"
+
+  # Form ND-1, lines 19 and 20: the tax. Below $100,000 it is the Tax Table's, by the 2025 table's rule (Figures §5): rows
+  # $50 wide, each the rate schedule at the row's middle, rounded to the dollar (all 1,198 rows of the 2025 table are).
+  # The 2026 table isn't published, so this is the rule applied to the published 2026 schedules, provisional (its params'
+  # sources say so; Taxi Lead, 2026-12-29): the worksheet says so where it sets the tax (ND.provisional). From $100,000,
+  # the rate schedule on line 19, worked to the cent and rounded.
+  ND1.19:
+    label: "Form ND-1, line 19: North Dakota taxable income for the tax"
+    formula: "line.ND1.18"
+  ND.taxBase:
+    label: Amount North Dakota's tax is worked out on, the middle of the Tax Table's row below $100,000
+    formula: >-
+      if(line.ND1.19 <= 0, 0, if(line.ND1.19 < param.ndTableLimit, floor(line.ND1.19, 50) + 25, line.ND1.19))
+    source: >-
+      Provisional (not published for {year} yet; confirm on the {year} Tax Table): [TT] (2025), rows "At least / But less
+      than" $50 apart, each the rate schedule on its lower bound plus $25, rounded to the dollar (all 1,198 rows of the
+      2025 table; Figures §5), as the 2025 table's example: "a married couple filing jointly with $91,900 of ND taxable
+      income falls in the $91,900 – $91,950 row and owes $214"; [BK] p. 27: the schedules from $100,000
+  ND1.20:
+    label: Tax
+    formula: >-
+      if(line.ND1.19 <= 0, 0, round(round(if(line.US.jointRates == 1, bracket(param.ndRatesJoint, line.ND.taxBase),
+      if(line.US.hoh == 1, bracket(param.ndRatesHead, line.ND.taxBase), if(line.US.single == 1, bracket(param.ndRates, line.ND.taxBase),
+      bracket(param.ndRatesSeparate, line.ND.taxBase)))), 2), 0))
+    source: >-
+      [BK] p. 14, line 20: "If you were a full-year resident for the tax year, use the Tax Table"; [ES] p. 2, the {year}
+      rate schedules for the filing status (a qualifying surviving spouse's are the joint ones); N.D.C.C. 57-38-30.3(1),
+      (10), 57-38-75
+  ND.provisional:
+    label: Form ND-1's tax comes from the provisional Tax Table (1 for yes)
+    formula: "if(line.ND.return == 1 and line.ND1.19 > 0 and line.ND1.19 < param.ndTableLimit and line.ND1.20 > 0, 1, 0)"
+    source: "Taxi Lead, 2026-12-29 (SUG-12240): the derived {year} Tax Table, marked provisional until the Office publishes its own"
+
+  # Form ND-1, lines 21 to 25: the credits. Line 21 (Schedule ND-1CR) is refused by the shared machinery, and line 23
+  # (Schedule ND-1TC) by R-ND2: line 24 is the marriage penalty credit.
+  NDMP.1:
+    label: "Marriage penalty credit worksheet, line 1: North Dakota taxable income of a joint return"
+    formula: "line.NDW.mp1 + line.NDSCOPE.return"
+  NDMP.3a:
+    label: "Marriage penalty credit worksheet, line 3: your qualified income"
+    formula: "line.NDW.mp3a + line.NDSCOPE.return"
+  NDMP.3b:
+    label: "Marriage penalty credit worksheet, line 3: your spouse's qualified income"
+    formula: "line.NDW.mp3b + line.NDSCOPE.return"
+  NDMP.4:
+    label: "Marriage penalty credit worksheet, line 4: the lesser of line 3's"
+    formula: "line.NDW.mp4 + line.NDSCOPE.return"
+  NDMP.5:
+    label: "Marriage penalty credit worksheet, line 5: one-half of the joint basic standard deduction"
+    formula: "line.NDW.mp5 + line.NDSCOPE.return"
+  NDMP.6:
+    label: "Marriage penalty credit worksheet, line 6: line 4 less line 5"
+    formula: "line.NDW.mp6 + line.NDSCOPE.return"
+  NDMP.7:
+    label: "Marriage penalty credit worksheet, line 7: the single tax on line 6"
+    formula: "line.NDW.mp7 + line.NDSCOPE.return"
+  NDMP.8:
+    label: "Marriage penalty credit worksheet, line 8: line 1 less line 6"
+    formula: "line.NDW.mp8 + line.NDSCOPE.return"
+  NDMP.9:
+    label: "Marriage penalty credit worksheet, line 9: the single tax on line 8"
+    formula: "line.NDW.mp9 + line.NDSCOPE.return"
+  NDMP.10:
+    label: "Marriage penalty credit worksheet, line 10: the joint tax on line 1"
+    formula: "line.NDW.mp10 + line.NDSCOPE.return"
+  NDMP.11:
+    label: "Marriage penalty credit worksheet, line 11: lines 7 and 9"
+    formula: "line.NDW.mp11 + line.NDSCOPE.return"
+  NDMP.12:
+    label: "Marriage penalty credit worksheet, line 12: line 10 less line 11"
+    formula: "line.NDW.mp12 + line.NDSCOPE.return"
+  NDMP.14:
+    label: "Marriage penalty credit worksheet, line 14: the credit"
+    formula: "line.NDMP.12"
+    source: >-
+      [BK] p. 14, the worksheet's line 14: the smaller of line 12 and line 13, the maximum, which isn't published for
+      {year}; a credit before it of ${param.ndMarriagePenaltyFloor} or less is the credit whatever {year}'s maximum is, and
+      a larger one is refused (R-ND3)
+  NDMP.statute:
+    label: "The credit before the maximum by N.D.C.C. 57-38-01.28(4)(a), read only to decide R-ND4"
+    formula: "line.NDW.statute + line.NDSCOPE.return"
+  ND1.22:
+    label: Marriage penalty credit
+    formula: "line.NDMP.14"
+    source: "[ND1] line 22: the Marriage Penalty Credit Worksheet's line 14; N.D.C.C. 57-38-01.28"
+  ND1.24:
+    label: "Form ND-1, line 24: total credits"
+    formula: "line.ND1.22"
+  ND1.25:
+    label: Net tax liability
+    formula: "max(0, line.ND1.20 - line.ND1.24)"
+    source: "[ND1] line 25: line 20 less line 24, \"If less than zero, enter 0\""
+
+  # Form ND-1, lines 26 to 36: payments and the balance (Figures §7). An overpayment or a balance under $5.00 is entered
+  # as 0. Lines 30, 31, 34, 35 and 37 are left blank (state.yaml, disclosures): Taxi asks nothing for them.
+  ND1.26:
+    label: "Form ND-1, line 26: North Dakota income tax withheld"
+    formula: >-
+      if(line.ND.return == 1, round(line.ST.ownWithheld + if(line.ND.joint == 1, spouse.line.ST.ownWithheld, 0), 0)
+      + line.NDSCOPE.return, 0)
+    source: >-
+      [BK] p. 15, line 26: the North Dakota tax withheld on Forms W-2 (boxes 15 to 17) and 1099, each spouse's on a joint
+      return (ST.ownWithheld); "Be sure the state identified on the Form W-2 or Form 1099 is North Dakota"
+  ND1.27:
+    label: "Form ND-1, line 27: estimated and extension payments, with a {lastYear} overpayment applied"
+    formula: >-
+      if(line.ND.return == 1, round(max(0, answer.ndPayments) + if(line.ND.joint == 1, max(0, spouse.answer.ndPayments), 0), 0)
+      + line.NDSCOPE.return, 0)
+    source: "[BK] p. 15, line 27: {year} Forms ND-1ES and ND-1EXT payments, and a {lastYear} overpayment applied to {year}"
+  ND1.28:
+    label: Total payments
+    formula: "line.ND1.26 + line.ND1.27"
+  ND1.29:
+    label: "Form ND-1, line 29: overpayment"
+    formula: "if(line.ND1.28 - line.ND1.25 >= param.ndMinimum, line.ND1.28 - line.ND1.25, 0)"
+    source: "[ND1] line 29: line 28 less line 25, \"If less than $5.00, enter 0\""
+  ND1.32:
+    label: Refund
+    formula: "line.ND1.29"
+    source: "[ND1] line 32: line 29 less lines 30 and 31, which Taxi leaves blank; \"If less than $5.00, enter 0\""
+  ND1.33:
+    label: "Form ND-1, line 33: tax due"
+    formula: "if(line.ND1.25 - line.ND1.28 >= param.ndMinimum, line.ND1.25 - line.ND1.28, 0)"
+    source: "[ND1] line 33: line 25 less line 28, \"If less than $5.00, enter 0\""
+  ND1.36:
+    label: Balance due
+    formula: "line.ND1.33"
+    source: "[ND1] line 36: line 33 with lines 34, 35 and 37, which Taxi leaves blank"
+
+  # What the worksheet says only of some returns (state.yaml, notes).
+  ND.smallRefund:
+    label: A North Dakota overpayment under $5.00, which Form ND-1 enters as 0 (1 for yes)
+    formula: "if(line.ND.return == 1 and line.ND1.28 - line.ND1.25 > 0 and line.ND1.28 - line.ND1.25 < param.ndMinimum, 1, 0)"
+  ND.smallBalance:
+    label: A North Dakota balance under $5.00, which Form ND-1 enters as 0 (1 for yes)
+    formula: "if(line.ND.return == 1 and line.ND1.25 - line.ND1.28 > 0 and line.ND1.25 - line.ND1.28 < param.ndMinimum, 1, 0)"
+  ND.peaceOfficer:
+    label: Form ND-1 subtracts a licensed peace officer's retirement benefits (1 for yes)
+    formula: "if(line.ND.return == 1 and line.ND1.9 > 0, 1, 0)"

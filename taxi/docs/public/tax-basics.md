@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, South Carolina or North Dakota too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the South Carolina Department of Revenue and the North Dakota Office of State Tax Commissioner
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
@@ -913,6 +913,29 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **North Dakota's Form ND-1 (2026).**
+  A full-year North Dakota resident who must file a federal return files Form ND-1 with the North Dakota Office of State
+  Tax Commissioner, by the same April 15 deadline, with the same filing status as the federal return. North Dakota starts
+  from your federal taxable income, even when it is negative, has no standard deduction, exemption or refundable credit
+  of its own, and adds back nothing the federal return deducts. It subtracts interest on U.S. obligations, 40% of a net
+  long-term capital gain and 40% of qualified dividends, taxable social security, military pay, military retirement, a
+  retired licensed peace officer's pension and contributions to its College SAVE 529 plan (up to $5,000, or $10,000
+  filing jointly), and taxes the rest at 0%, 1.95% and 2.5%: for 2026, nothing up to $49,575 single ($82,800 filing
+  jointly, $41,400 separately, $66,400 as head of household), from its Tax Table below $100,000. A joint return gets the
+  marriage penalty credit, the joint tax less the tax the two spouses would owe as single filers. An overpayment or a
+  balance under $5 is entered as zero.
+  In Taxi, for a full-year North Dakota resident, Taxi prepares Form ND-1 with its capital gain exclusion and marriage
+  penalty credit worksheets. It starts from your federal taxable income, subtracts U.S. bond interest, 40% of your
+  long-term capital gains and qualified dividends, your taxable social security, military pay and retirement, a retired
+  peace officer's pension and College SAVE contributions, and works out the tax and the marriage penalty credit for a
+  joint return. It doesn't prepare a part-year or nonresident return (Schedule ND-1NR), the credit for tax paid to another
+  state (Schedule ND-1CR), North Dakota's other adjustments (Schedule ND-1SA) or other credits (Schedule ND-1TC), and until
+  North Dakota publishes its 2026 instructions it doesn't prepare a joint return whose marriage penalty credit would be
+  over $312, or that has the credit and subtracts military pay or military or peace officer retirement: the return says
+  so, and isn't printed. North Dakota's 2026 Tax Table isn't published yet: Taxi works out the tax below $100,000 from
+  the published 2026 rates as the 2025 table did, and says the figure may change by a few dollars. North Dakota's 2026
+  Form ND-1 isn't out yet: Finish names it as not out yet, by the North Dakota Office of State Tax Commissioner, and the
+  worksheet holds its lines.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1076,10 +1099,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and North Dakota's Form ND-1 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the North Dakota Office of State Tax Commissioner, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
@@ -1360,7 +1383,7 @@ United States for part of the year. With Yes, Income asks about their income fro
 earned income credit asks where their main home was and a child's months with them in the United States, as for someone
 living abroad; Canada's funds, pensions and other countries' income are refused as for someone living abroad, and so is
 self-employment while they lived abroad (Income asks), and 1099-B sales made while they lived abroad (Income asks).
-Taxi's Massachusetts, New Jersey and Pennsylvania returns take wages from Forms W-2 alone, so they refuse a Canadian
+Taxi's Massachusetts, New Jersey, Pennsylvania and North Dakota returns take wages from Forms W-2 alone, so they refuse a Canadian
 employer's wages. The foreign earned income exclusion is refused: its qualifying period ends at the move, so it is a
 qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United States on
 December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a Yes refuses the

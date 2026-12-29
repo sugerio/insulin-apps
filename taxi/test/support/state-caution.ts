@@ -11,8 +11,10 @@
 // approval (its Approval Requirements for Substitute Tax Forms), printed on DOR's own 2026 forms (SUG-6889). South
 // Carolina (SUG-9744 §9.1): SCDOR's 2026 Software Developer Letter of Intent, "Not allow forms to be printed from
 // software until fully approved by the SCDOR" (p. 14), which counts "PDFs produced by the SCDOR" among the ways software
-// provides substitute forms (p. 3). Illinois gets none: its substitute forms rule exempts a copy of its public form
-// (SUG-7133).
+// provides substitute forms (p. 3). North Dakota (SUG-11027 §9.1): the Office of State Tax Commissioner's only public
+// words, on its Software Developer page, put substitute forms behind an approved Letter of Intent, and say nothing of
+// software that fills in its own published Form ND-1. Illinois gets none: its substitute forms rule exempts a copy of its
+// public form (SUG-7133).
 export const CAUTIONS = {
   CA: "The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   NY: "The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
@@ -25,12 +27,14 @@ export const CAUTIONS = {
   CO: "The Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   WI: "The Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   SC: "The South Carolina Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  ND: "The North Dakota Office of State Tax Commissioner hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
 } as const;
 
 /**
  * The years whose rules have each state's entry: California's and New York's in 2025 (rules/us/2025/states.yaml) and
  * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's,
- * Wisconsin's and South Carolina's in 2026 only (rules/us/2026/states/va/, oh/, pa/, ga/, nj/, az/, co/, wi/, sc/).
+ * Wisconsin's, South Carolina's and North Dakota's in 2026 only (rules/us/2026/states/va/, oh/, pa/, ga/, nj/, az/, co/,
+ * wi/, sc/, nd/).
  */
 export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   CA: [2025, 2026],
@@ -44,6 +48,7 @@ export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   CO: [2026],
   WI: [2026],
   SC: [2026],
+  ND: [2026],
 };
 
 /** What every caution says, whichever the agency. */

@@ -1,0 +1,89 @@
+# What North Dakota's return asks a full-year resident, beyond the federal return's questions (Figures, SUG-11027, "The
+# build: what it needs", Questions). Each is asked only when a line reads it, so only of a North Dakota resident, and the
+# amounts only where they change the return: a fund's U.S. obligation dividends of someone with ordinary dividends,
+# military pay of someone with a Form W-2, peace officer and military retirement of someone with a taxable pension. Each
+# is the person's own: on a joint Form ND-1 each spouse answers theirs, the amounts are added, and either spouse's Yes to
+# a refusal refuses the return. Taxi Lead approved all eight on 2026-12-29 (card 867db34d, Q1): six amounts for Form
+# ND-1's own lines 5, 9, 11, 12, 14 and 27, and two yes/no refusal gates; none stores a document or a status.
+questions:
+  ndUsFundDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your ordinary dividends (Form 1099-DIV, box 1a), the part a fund paid from U.S. obligations
+    help: >-
+      North Dakota doesn't tax interest from U.S. obligations, such as Treasury bills, notes and bonds and U.S. savings
+      bonds, and interest from other securities exempt from state tax by federal law, including the part of a mutual
+      fund's dividends that comes from them: your fund's year-end statement gives it (Form ND-1, line 5). Not interest on
+      Fannie Mae, Freddie Mac or Ginnie Mae securities, which North Dakota taxes. Taxi already subtracts the interest in
+      box 3 of your Forms 1099-INT. Enter 0 if none of your dividends is.
+  ndPeaceOfficerRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, your retirement benefits as a licensed peace officer
+    help: >-
+      North Dakota subtracts the retirement benefits of a licensed peace officer who retired with at least 20 years of
+      service as one, or because of a disability (Form ND-1, line 9), up to your taxable pensions. The first year you
+      claim it, attach your POST profile or other proof of your service to Form ND-1. Enter 0 if none of your pensions
+      is.
+  ndMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your wages on your Forms W-2, your military pay
+    help: >-
+      North Dakota subtracts all military pay for active and reserve duty and as a member of the National Guard: federal
+      pay for training, education, mobilization, and bonuses, and state pay when called to state active duty (Form ND-1,
+      line 11), up to your wages on your Forms W-2. Enter 0 if none of your wages is military pay.
+  ndMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, your military retirement benefits
+    help: >-
+      North Dakota subtracts retirement benefits for service in the U.S. armed forces, the reserves or the National
+      Guard, a surviving spouse's and a dual status military technician's (Form ND-1, line 14), up to your taxable
+      pensions less any peace officer retirement benefits. Enter 0 if none of your pensions is.
+  ndCollegeSave:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a North Dakota College SAVE account
+    help: >-
+      North Dakota subtracts up to ${param.ndCollegeSaveLimit} of contributions to its College SAVE 529 plan, or
+      ${param.ndCollegeSaveLimitJoint} on a joint return (Form ND-1, line 12). A rollover of funds from another I.R.C.
+      § 529 college savings plan into a North Dakota College SAVE account doesn't count. Filing jointly, each of you
+      enters your own.
+  ndPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: North Dakota estimated tax and extension payments for {year}, with a {lastYear} overpayment applied to {year}
+    help: >-
+      The payments you made with Form ND-1ES or Form ND-1EXT for {year}, including one made in January {nextYear}, and the
+      part of your {lastYear} North Dakota overpayment you applied to {year}'s estimated tax (Form ND-1, line 27). Filing
+      jointly, each of you enters your own, and a payment you made together once.
+  ndOtherAdjustments:
+    type: boolean
+    module: income
+    ask: >-
+      Any of these on your North Dakota return: a lump-sum distribution you report on Form 4972, income or a loss from an
+      S corporation taxed as a C corporation, a renaissance zone or new or expanding business income exemption, a human
+      organ donor's expenses, a stillborn child, an employer's workforce recruitment payment or college expense
+      reimbursement (Schedule ND-1SA); a planned gift or endowment credit (Form ND-1, line 2); or, as an enrolled tribal
+      member living on a North Dakota reservation, income from reservation sources (line 7)
+    help: >-
+      North Dakota adds and subtracts these on Schedule ND-1SA and Form ND-1, lines 2 and 7, which Taxi doesn't work out.
+      Taxi subtracts U.S. obligation interest, 40% of your long-term capital gains and qualified dividends, taxable social
+      security, military pay and retirement, a retired peace officer's pension and College SAVE contributions.
+  ndOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      Any North Dakota credit on Schedule ND-1TC: for family member care, a planned gift or endowment fund gift, a
+      nonprofit private school, an adoption, a maternity home, child placing agency or pregnancy help center, long-term
+      care partnership insurance, a geothermal device, a renaissance zone, an investment, or a credit carried over
+    help: >-
+      These credits are on Schedule ND-1TC, which Taxi doesn't work out. Taxi works out North Dakota's marriage penalty
+      credit for a joint return.

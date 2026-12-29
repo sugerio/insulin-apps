@@ -4,10 +4,10 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { ANY_CAUTION } from "../support/state-caution.ts";
 import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.ts";
 
-// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): North Carolina's (SUG-7136)
-// and Massachusetts's (SUG-9753), Chengjun Yuan's decision on SUG-10770. Each listed state's entry says it once in
+// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): North Carolina's (SUG-7136),
+// Massachusetts's (SUG-9753) and Utah's (SUG-12267), Chengjun Yuan's decision on SUG-10770. Each listed state's entry says it once in
 // Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last
-// sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's
+// sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/, ut/). No other state's
 // text, and no other text of these states, says it, and a listed state's entry has no caution
 // (test/support/state-caution.ts): its forms aren't filled in. Minnesota's build adds its state.
 
@@ -19,6 +19,10 @@ describe("the sentence on a listed state's return", () => {
       "Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.",
     );
     expect(listed("the Minnesota Department of Revenue", "revenue.state.mn.us")).toContain(ANY_LISTED);
+    // An agency that isn't a Department names its own forms: the Utah State Tax Commission's.
+    expect(listed("the Utah State Tax Commission", "tax.utah.gov", "Commission")).toBe(
+      "Until the Utah State Tax Commission says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms, not Taxi's list.",
+    );
   });
 
   it("is said only of a state whose agency's forms Taxi lists (engine/rules.ts LISTED_AGENCIES)", () => {

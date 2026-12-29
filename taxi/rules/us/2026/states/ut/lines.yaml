@@ -1,0 +1,594 @@
+# Utah's 2026 Form TC-40, Schedule TC-40_A (UTA, its rows by their code), Schedule TC-40_W's total, Form TC-150's
+# worksheets (UT150) and the line 19 worksheet (UTEX), on the 2026 forms' line numbers (Figures SUG-11013 §3 to §7, §10.1).
+# The 2026 TC-40 is redesigned ([I26] p. 2): its lines and codes are the 2026 ones, not 2025's.
+#
+# Whose lines: the TC-40 and its schedules are on the return's filer (UT.return): the person preparing's on a joint
+# TC-40, which adds the spouse's amounts, and each spouse's own on separate ones. Each spouse's own answers and forms are
+# read from their own record (UT.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line ([I26] p. 4, Rounding Off to Whole Dollars: "Round down if under 50 cents; round up if 50
+# cents and above"): a line that totals amounts or answers is rounded once, and each line that multiplies is worked out
+# exactly (decimal arithmetic) and then rounded half up, as it is entered (Figures §5: $65,000 x 4.45% = $2,892.50, $2,893).
+#
+# Lines always 0 in Taxi's scope are defined as 0, each saying why (Figures §7, §10.3): line 5 (a taxable state refund,
+# which the federal return refuses), 25 and 40 (contributions and my529 deposits, not asked), 26 and 32 (amended returns),
+# 27 (recaptures), 30b (Utah Schedules K-1), 33 and 34 (refundable credits, refused: R-UT3) and 37 (penalties, billed).
+lines:
+  # The hooks the shared machinery reads (states.UT, state.yaml), and which return a line is on.
+  UT.files:
+    label: A Utah return is filed with this one (1 for yes)
+    formula: 'if(person.province == "UT" or (line.US.joint == 1 and spouse.person.province == "UT"), 1, 0)'
+    source: "[I26] p. 2, Who Must File: Form TC-40 is for a full-year resident here (ST.scope refuses the rest)"
+  UT.joint:
+    label: The TC-40 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      [I26] p. 7, Filing Status: "mark the box that matches the filing status from your federal return"; a joint federal
+      return of two full-year residents files one joint TC-40, separate federal returns separate TC-40s
+  UT.return:
+    label: This return holds the TC-40 (1 for yes)
+    formula: 'if(line.UT.files == 1 and (person.role == "self" or line.UT.joint == 0), 1, 0)'
+  # Utah asks for the return of a resident who must file a federal one ([I26] p. 2, Who Must File, item 1), so its
+  # requirement is the federal one, read as Colorado's CO.required reads it (Figures §1): Chart A's gross income where it
+  # is clear, and where it isn't, required. Someone who can be claimed (Chart B), a separate return ($5), business income
+  # (Chart C's $400 of self-employment earnings), a loss on line 7 or 8 (gross income counts no loss), any Form 1099-B or
+  # capital loss carryover (gross income counts each gain, which a loss nets on line 7), the foreign earned income
+  # exclusion (gross income counts what it excludes), and Chart C's other tests the federal return can meet (a tax on
+  # Schedule 2 or the alternative minimum tax, an HSA distribution) count as required. Under it, a return is filed to get
+  # back Utah tax withheld ([I26] p. 2, item 3), as Finish then says.
+  UT.required:
+    label: Utah requires this TC-40 (1 for yes)
+    formula: >-
+      if(line.UT.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.UT.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.UT.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.UT.grossIncome >= line.UT.filingThreshold, 1, 0)))
+    source: >-
+      [I26] p. 2, Who Must File: "You must file a TC-40 return if you: 1. are a Utah resident or part-year resident who
+      must file a federal return"; [I1040d], Charts A to C (2026)
+  UT.grossIncome:
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.UT.return == 0, 0, line.F1040.9)"
+    source: >-
+      [I1040d], Chart A: gross income, without social security benefits unless half of them with your other gross income
+      is more than the base amount, and then only the taxable part, which Form 1040 line 9 holds
+  UT.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.UT.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      [I1040d], Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older
+      (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or $26,200; qualifying
+      surviving spouse $32,200 or $33,850; separate $5)
+  UT.net:
+    label: Utah refund less the amount owed
+    formula: "line.UT40.39 - line.UT40.38"
+
+  # Each person's own answers and forms, read from their own record: on a joint TC-40 the spouse's are added.
+  UT.ownMunicipal:
+    label: This person's interest from other states' bonds, not in federal AGI
+    formula: "if(line.UT.files == 1 and line.US.ownExemptInterest > 0, min(answer.utMunicipalInterest, line.US.ownExemptInterest), 0)"
+    source: >-
+      59-10-114(1)(e); [I26] p. 23, code AD007PT: interest from bonds of other states, their political subdivisions and the
+      District of Columbia, acquired after January 1, 2003, not in federal AGI; at most this person's tax-exempt interest
+      (Form 1099-INT box 8, Form 1099-DIV box 12)
+  UT.ownMilitary:
+    label: This person's U.S. military retirement pay in federal AGI
+    formula: "if(line.UT.files == 1 and answer.hasPension and line.US.ownPensionTaxable > 0, min(answer.utMilitaryRetirement, line.US.ownPensionTaxable), 0)"
+    source: "59-10-1043; [I26] pp. 15-16, code AN004PT: retired pay in federal AGI, at most this person's taxable pensions (Form 1099-R, box 2a)"
+  UT.ownMy529:
+    label: This person's my529 credit (Form TC-675H, box 1A or 1B)
+    formula: "if(line.UT.files == 1, answer.utMy529Credit, 0)"
+  UT.ownPrepaid:
+    label: This person's Utah prepayments for {year}
+    formula: "if(line.UT.files == 1, answer.utPrepayments, 0)"
+  UT.ownWithheld:
+    label: Utah income tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "UT") + sumRoundedWhere(INT.box17, INT.box15, "UT")
+      + sumRoundedWhere(DIV.box16, DIV.box14, "UT") + sumRoundedWhere(NEC.box5, NEC.box6, "UT")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "UT") + sumRoundedWhere(R.box14, R.box15, "UT")
+    source: >-
+      [I26] p. 27, Schedule TC-40_W, Part 1: each form with Utah withholding, in whole dollars: W-2 box 17, 1099-INT box
+      17, 1099-DIV box 16, 1099-NEC box 5 and 1099-R box 14, where the form's state is UT
+  UT.ownWages:
+    label: Utah wages on this person's Forms W-2 (box 16, where box 15 is UT)
+    formula: 'sumWhere(W2.box16, W2.box15, "UT")'
+    source: "[W26] p. 1, earned income tax credit worksheet, line 3: \"total Utah wages shown on form W-2, box 16\""
+  UT.ownEarnings:
+    label: This person's W-2 wages and Schedule C gross income, for the at-home parent credit
+    formula: "sum(W2.box1) + line.SC.7"
+    source: "59-10-1005; [I26] p. 19: the at-home parent's wages (Form W-2, box 1) and Schedule C gross income together"
+
+  # Line 1, qualifying dependents: those this return claims with a credit under IRC 24, the child tax credit or the credit
+  # for other dependents (Schedule 8812 lines 4 and 6), so a dependant with an SSN, an ITIN or an ATIN (or one applied for)
+  # counts and one with no number doesn't. The credit being phased out by income doesn't matter (Figures §3.1).
+  DEP.utQualifying:
+    each: dependant
+    label: A qualifying dependent for Utah, with a credit under IRC 24 (1 for yes)
+    formula: "if(return.line.US.claimsDependants == 1 and return.line.US.filersTin == 1, line.DEP.odcDependent, 0)"
+    source: >-
+      59-10-1018(1)(c): "an individual with respect to whom the claimant is allowed to claim a tax credit under Section 24,
+      Internal Revenue Code"; [I26] p. 8, Line 1: those you were allowed to claim for a tax credit on federal form 1040
+      (IRC §24): the child tax credit or the credit for other dependents
+  DEP.ut1a:
+    each: dependant
+    label: A qualifying dependent 16 or younger on December 31 (1 for yes)
+    formula: "if(dependant.age <= 16, line.DEP.utQualifying, 0)"
+    source: "[I26] p. 8, Line 1a; [F26] line 1a"
+  DEP.ut1b:
+    each: dependant
+    label: A qualifying dependent 17 or older on December 31 (1 for yes)
+    formula: "if(dependant.age >= 17, line.DEP.utQualifying, 0)"
+    source: "[I26] p. 8, Line 1b: \"other persons not included in 1a for whom you were able to claim a dependent tax credit\""
+  DEP.ut1c:
+    each: dependant
+    label: A qualifying dependent born in {year} (1 for yes)
+    formula: "if(dependant.age == 0, line.DEP.utQualifying, 0)"
+    source: >-
+      [I26] p. 8, Line 1c: "dependents included on line 1a who were born in" the year; 59-10-1018(1)(g): "plus an
+      additional qualifying dependent in the year of a qualifying dependent's birth"
+  UT40.1a:
+    label: Qualifying dependents 16 or younger
+    formula: "if(line.UT.return == 1, sum(dependants.DEP.ut1a), 0)"
+  UT40.1b:
+    label: Other qualifying dependents
+    formula: "if(line.UT.return == 1, sum(dependants.DEP.ut1b), 0)"
+  UT40.1c:
+    label: Qualifying dependents born in {year}, counted again
+    formula: "if(line.UT.return == 1, sum(dependants.DEP.ut1c), 0)"
+  UT40.1:
+    label: Total qualifying dependents
+    formula: "line.UT40.1a + line.UT40.1b + line.UT40.1c"
+    source: "[F26] line 1: lines 1a, 1b and 1c"
+
+  # Lines 2 to 7: Utah taxable income, federal AGI with Utah's additions less its subtractions (Figures §3.1).
+  UT40.2:
+    label: Federal adjusted gross income
+    formula: "if(line.UT.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[I26] p. 8, line 2: Form 1040, line 11a; 59-10-103(1)(a)"
+  UTA.AD007:
+    label: "Schedule TC-40_A, code AD007PT: municipal bond interest"
+    formula: "if(line.UT.return == 1, round(line.UT.ownMunicipal + if(line.UT.joint == 1, spouse.line.UT.ownMunicipal, 0), 0), 0)"
+    source: "[I26] p. 23; 59-10-114(1)(e) and (5): other states' bonds, not the U.S. territories' (SUG-10842)"
+  UT40.3:
+    label: Additions to income from Schedule TC-40_A, Part 5
+    formula: "line.UTA.AD007"
+    source: "[I26] pp. 8, 23-24, line 3: every other addition is refused (R-UT1)"
+  UT40.4:
+    label: Federal adjusted gross income with the additions
+    formula: "line.UT40.2 + line.UT40.3"
+  UT40.5:
+    label: State tax refund included in federal income
+    formula: "0"
+    source: "[I26] p. 8, line 5: always 0 in Taxi's scope, as the federal return refuses a taxable state refund (other income)"
+  UTA.SU001:
+    label: "Schedule TC-40_A, code SU001PT: interest from U.S. government obligations"
+    formula: "if(line.UT.return == 1, round(sum(INT.box3) + if(line.UT.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: >-
+      [I26] p. 24; 59-10-114(2)(a): interest on U.S. Treasury bills, notes and bonds and savings bonds in federal AGI
+      (Form 1099-INT, box 3); a fund's U.S. obligation dividends and interest paid to buy them are refused (R-UT2)
+  UT40.6:
+    label: Subtractions from income from Schedule TC-40_A, Part 6
+    formula: "line.UTA.SU001"
+    source: "[I26] pp. 8, 24-25, line 6: every other subtraction is refused (R-UT2)"
+  UT40.7:
+    label: Utah taxable income
+    formula: "line.UT40.4 - line.UT40.5 - line.UT40.6"
+    source: "[F26] line 7: Utah taxable income or loss, which may be negative; 59-10-103(1)(z)"
+  # What the return doesn't handle stops the printing here (UTSCOPE.return, scope.yaml), as North Carolina's line 15.
+  UT40.8:
+    label: Utah tax
+    formula: "max(0, round(line.UT40.7 * param.utRate, 0)) + line.UTSCOPE.return"
+    source: "59-10-104(2)(b); [F26] line 8: line 7 times 4.45%, not less than 0; [I26] p. 8"
+
+  # Lines 9 to 18: the taxpayer tax credit (Figures §4.2), in place of a deduction or exemption of Utah's own.
+  UT40.9:
+    label: Utah personal exemption
+    formula: "line.UT40.1 * param.utPersonalExemption"
+    source: "[F26] line 9: line 1 times $2,167; 59-10-1018(1)(g)"
+  UT40.10:
+    label: Federal standard or itemized deduction
+    formula: "if(line.UT.return == 1, round(line.F1040.12e, 0), 0)"
+    source: >-
+      [I26] p. 9, line 10: Form 1040, line 12e (not line 12f, the non-itemizer charitable deduction, or line 13a or 13b);
+      59-10-1018(2)(a)
+  UT40.11:
+    label: Exemptions and the federal deduction
+    formula: "line.UT40.9 + line.UT40.10"
+  UT40.12:
+    label: State income tax in the federal itemized deductions
+    formula: "if(line.UT.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.5e - line.SA.5b - line.SA.5c, 0)), 0)"
+    source: >-
+      [I26] p. 9, line 12: only when itemizing, Schedule A line 5e less lines 5b and 5c, not the state income tax the
+      federal phase-out took away; the sales tax election is refused federally, so line 5a is income tax; 59-10-1018(1)(e),
+      (f)
+  UT40.13:
+    label: Exemptions and the federal deduction less the state income tax
+    formula: "line.UT40.11 - line.UT40.12"
+  UT40.14:
+    label: Initial credit before the phase-out
+    formula: "round(line.UT40.13 * param.utCreditRate, 0)"
+    source: "[F26] line 14: line 13 times 6%; 59-10-1018(2)"
+  UT40.15:
+    label: Base phase-out amount
+    formula: >-
+      if(line.UT.return == 0, 0, if(line.US.jointRates == 1, param.utPhaseOutBaseJoint,
+      if(line.US.hoh == 1, param.utPhaseOutBaseHoh, param.utPhaseOutBase)))
+    source: >-
+      [F26] line 15: $18,696 single or married filing separately, $28,045 head of household (a married head of household
+      too: 59-10-1018(1)(a) adopts IRC 2(b)), $37,392 married filing jointly or qualifying surviving spouse
+  UT40.16:
+    label: Utah taxable income over the base phase-out amount
+    formula: "max(0, line.UT40.7 - line.UT40.15)"
+  UT40.17:
+    label: Taxpayer tax credit phase-out
+    formula: "round(line.UT40.16 * param.utPhaseOutRate, 0)"
+    source: "[F26] line 17: line 16 times 1.3%; 59-10-1018(4)"
+  UT40.18:
+    label: Taxpayer tax credit
+    formula: "max(0, line.UT40.14 - line.UT40.17)"
+
+  # Line 19: the qualified exempt taxpayer worksheet ([I26] p. 9; 59-10-104.1).
+  UTEX.1:
+    label: "Line 19 worksheet, line 1: Utah taxable income"
+    formula: "line.UT40.7"
+  UT.spouseItemizes:
+    label: Married filing separately, with your spouse itemizing deductions (1 for yes)
+    # Federally both spouses itemize or neither does (IRC 63(c)(6)(A)), but the worksheet asks about the spouse's, so it
+    # reads the spouse's return, or the federal answer when it isn't prepared here (Figures §4.4, Codex's point 5).
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, spouse.line.US.itemizes,
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, 0)))
+  UTEX.2:
+    label: "Line 19 worksheet, line 2: your federal standard deduction, without the additional amounts"
+    formula: >-
+      if(line.UT.return == 0, 0, if(line.US.claimable == 1, round(line.US.dependentStandard, 0),
+      if(line.US.separate == 1 and line.UT.spouseItemizes == 1, 0, line.US.basicStandard)))
+    source: >-
+      [I26] p. 9, line 19 worksheet, line 2: single $16,100, head of household $24,150, married filing jointly or
+      qualifying surviving spouse $32,200, married filing separately $16,100 if your spouse did not itemize and 0 if they
+      did; "If your standard deduction was limited, enter the amount allowed on your federal return" (a dependant's); the
+      extra deductions for age or blindness aren't included
+  UTEX.3:
+    label: "Line 19 worksheet, line 3: federal enhanced deduction for seniors"
+    formula: "if(line.UT.return == 1, round(line.S1A.37, 0), 0)"
+    source: "[I26] p. 9, line 19 worksheet, line 3: Form 1040, Schedule 1-A, line 43 (lines 42a and 42b, S1A.36a and S1A.36b)"
+  UTEX.4:
+    label: "Line 19 worksheet, line 4: add lines 2 and 3"
+    formula: "line.UTEX.2 + line.UTEX.3"
+  UTEX.5:
+    label: "Line 19 worksheet, line 5: line 1 less line 4"
+    formula: "max(0, line.UTEX.1 - line.UTEX.4)"
+  UT40.19:
+    label: Qualified exempt taxpayer (1 for yes)
+    formula: "if(line.UT.return == 1 and line.UTEX.5 == 0, 1, 0)"
+    source: "[I26] p. 9, line 19: if worksheet line 5 is 0, enter X on line 19 and 0 on line 20; 59-10-104.1"
+  UT40.20:
+    label: Tax after the taxpayer tax credit
+    formula: "if(line.UT40.19 == 1, 0, max(0, line.UT40.8 - line.UT40.18))"
+    source: "[F26] line 20: line 8 less line 18, not less than 0; 0 for a qualified exempt taxpayer"
+
+  # Form TC-150's modified AGI for its three phase-outs: TC-40 line 4, less code AD007PT, plus Form 1040 line 2a (the
+  # final worksheet's computation, not the statute's literal sum that would count another state's bond interest twice:
+  # Figures §6 and §12.1 point 3).
+  UT.magi:
+    label: Modified adjusted gross income for the Form TC-150 worksheets
+    formula: "if(line.UT.return == 1, line.UT40.4 - line.UTA.AD007 + round(line.F1040.2a, 0), 0)"
+    source: >-
+      [W26]: child tax credit worksheet, lines 3 to 7; retirement credit worksheet, lines 2 to 6; social security benefits
+      credit worksheet, lines 5 to 9
+  # TC-150, child tax credit (code AN002PT): $1,000 for each child under 6 with a credit under IRC 24, which counts a child
+  # with only the credit for other dependents, as 59-10-1047(1)(e) and the final TC-150 word it (Figures §6, §12.1).
+  DEP.utYoungChild:
+    each: dependant
+    label: A child under 6 for the Utah child tax credit (1 for yes)
+    formula: "if(dependant.age < param.utCtcAge, line.DEP.utQualifying, 0)"
+    source: >-
+      59-10-1047(1)(e): a child "with respect to whom the claimant is allowed to claim a tax credit under Section 24" and
+      "under six years old on the last day" of the year; [W26] p. 1: "children who qualify for the federal tax credit (IRC 24)"
+  UT150.CTC1:
+    label: "TC-150, child tax credit worksheet, line 1: children under 6"
+    formula: "if(line.UT.return == 1, sum(dependants.DEP.utYoungChild), 0)"
+  UT150.CTC2:
+    label: "TC-150, child tax credit worksheet, line 2: line 1 times $1,000"
+    formula: "line.UT150.CTC1 * param.utCtcAmount"
+  UT150.CTC7:
+    label: "TC-150, child tax credit worksheet, line 7: modified adjusted gross income"
+    formula: "if(line.UT150.CTC1 > 0, line.UT.magi, 0)"
+  UT150.CTC8:
+    label: "TC-150, child tax credit worksheet, line 8: the limit for the filing status"
+    formula: >-
+      if(line.UT150.CTC1 == 0, 0, if(line.US.jointRates == 1, param.utCtcStartJoint,
+      if(line.US.separate == 1, param.utCtcStartSeparate, param.utCtcStart)))
+    source: "[W26] p. 1, line 8: $49,000 single or head of household, $61,000 married filing jointly or qualifying surviving spouse, $30,500 married filing separately"
+  UT150.CTC9:
+    label: "TC-150, child tax credit worksheet, line 9: line 7 less line 8"
+    formula: "max(0, line.UT150.CTC7 - line.UT150.CTC8)"
+  UT150.CTC10:
+    label: "TC-150, child tax credit worksheet, line 10: line 9 times 10%"
+    formula: "round(line.UT150.CTC9 * param.utCtcRate, 0)"
+    source: "[W26] p. 1, line 10: whole dollars, $0.50 rounded up to $1"
+  UT150.CTC11:
+    label: "TC-150, child tax credit worksheet, line 11: line 2 less line 10"
+    formula: "max(0, line.UT150.CTC2 - line.UT150.CTC10)"
+  UTA.AN002:
+    label: "Schedule TC-40_A, code AN002PT: Utah child tax credit"
+    formula: "line.UT150.CTC11"
+    source: "59-10-1047; [I26] p. 15; nonrefundable, with no carryover"
+
+  # TC-150, earned income tax credit (code AN001PT): 20% of the federal EIC, at most the Utah wages on Forms W-2.
+  UT150.EITC1:
+    label: "TC-150, earned income tax credit worksheet, line 1: federal earned income credit"
+    formula: "if(line.UT.return == 1, round(line.F1040.27a, 0), 0)"
+    source: "[W26] p. 1, line 1: Form 1040, line 27a"
+  UT150.EITC2:
+    label: "TC-150, earned income tax credit worksheet, line 2: line 1 times 20%"
+    formula: "round(line.UT150.EITC1 * param.utEitcRate, 0)"
+  UT150.EITC3:
+    label: "TC-150, earned income tax credit worksheet, line 3: Utah wages on Forms W-2"
+    formula: "if(line.UT150.EITC1 > 0, round(line.UT.ownWages + if(line.UT.joint == 1, spouse.line.UT.ownWages, 0), 0), 0)"
+    source: "[W26] p. 1, line 3: \"total Utah wages shown on form W-2, box 16\", both spouses' on a joint return; 59-10-1044"
+  UTA.AN001:
+    label: "Schedule TC-40_A, code AN001PT: Utah earned income tax credit"
+    formula: "min(line.UT150.EITC2, line.UT150.EITC3)"
+    source: "59-10-1044; [I26] p. 15: the lesser of lines 2 and 3; nonrefundable, with no carryover"
+
+  # TC-150, social security benefits credit (code AN005PT). Line 2, a subtraction of social security, is 0 in Taxi's scope
+  # (its subtractions are refused, R-UT2).
+  UT150.SS1:
+    label: "TC-150, social security benefits credit worksheet, line 1: taxable social security benefits"
+    formula: "if(line.UT.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[W26] p. 3, line 1: Form 1040, line 6b"
+  UT150.SS3:
+    label: "TC-150, social security benefits credit worksheet, line 3: line 1 less line 2"
+    formula: "line.UT150.SS1"
+  UT150.SS4:
+    label: "TC-150, social security benefits credit worksheet, line 4: line 3 times 4.45%"
+    formula: "round(line.UT150.SS3 * param.utRate, 0)"
+    source: "59-10-1042(2)(a): the rate of 59-10-104(2); [W26] p. 3, line 4"
+  UT150.SS9:
+    label: "TC-150, social security benefits credit worksheet, line 9: modified adjusted gross income"
+    formula: "if(line.UT150.SS1 > 0, line.UT.magi, 0)"
+  UT150.SS10:
+    label: "TC-150, social security benefits credit worksheet, line 10: the limit for the filing status"
+    formula: >-
+      if(line.UT150.SS1 == 0, 0, if(line.US.separate == 1, param.utSsCreditStartSeparate,
+      if(line.US.single == 1, param.utSsCreditStart, param.utSsCreditStartJoint)))
+    source: "[W26] p. 3, line 10: $54,000 single, $45,000 married filing separately, $90,000 married filing jointly, head of household or qualifying surviving spouse"
+  UT150.SS11:
+    label: "TC-150, social security benefits credit worksheet, line 11: line 9 less line 10"
+    formula: "max(0, line.UT150.SS9 - line.UT150.SS10)"
+  UT150.SS12:
+    label: "TC-150, social security benefits credit worksheet, line 12: line 11 times 2.5%"
+    formula: "round(line.UT150.SS11 * param.utSsCreditRate, 0)"
+  UT150.SS13:
+    label: "TC-150, social security benefits credit worksheet, line 13: line 4 less line 12"
+    formula: "max(0, line.UT150.SS4 - line.UT150.SS12)"
+
+  # TC-150, military retirement credit (code AN004PT): 4.45% of each person's military retirement pay, column A the
+  # return's filer, column B the spouse on a joint return.
+  UT150.MIL1A:
+    label: "TC-150, military retirement credit worksheet, line 1, column A: your military retirement pay"
+    formula: "if(line.UT.return == 1, round(line.UT.ownMilitary, 0), 0)"
+  UT150.MIL2A:
+    label: "TC-150, military retirement credit worksheet, line 2, column A: line 1 times 4.45%"
+    formula: "round(line.UT150.MIL1A * param.utRate, 0)"
+    source: "59-10-1043(2)(a): the rate of 59-10-104(2); [W26] p. 2"
+  UT150.MIL1B:
+    label: "TC-150, military retirement credit worksheet, line 1, column B: your spouse's military retirement pay"
+    formula: "if(line.UT.return == 1 and line.UT.joint == 1, round(spouse.line.UT.ownMilitary, 0), 0)"
+  UT150.MIL2B:
+    label: "TC-150, military retirement credit worksheet, line 2, column B: line 1 times 4.45%"
+    formula: "round(line.UT150.MIL1B * param.utRate, 0)"
+    source: "59-10-1043(2)(a): the rate of 59-10-104(2); [W26] p. 2"
+  UT.military:
+    label: Military retirement credit, both columns
+    formula: "line.UT150.MIL2A + line.UT150.MIL2B"
+
+  # TC-150, retirement credit (code AN003PT): $450 for each person on the return born on or before December 31, 1952.
+  UT.retirees:
+    label: People on the TC-40 born on or before December 31, 1952
+    formula: >-
+      if(line.UT.return == 0, 0, if(person.age >= param.utRetirementAge, 1, 0)
+      + if(line.UT.joint == 1, if(spouse.person.age >= param.utRetirementAge, 1, 0), 0))
+    source: "59-10-1019(1)(a); [W26] p. 2: both spouses on a joint return"
+  UT150.RET1:
+    label: "TC-150, retirement credit worksheet, line 1: $450 for each person born on or before December 31, 1952"
+    formula: "line.UT.retirees * param.utRetirementCredit"
+  UT150.RET6:
+    label: "TC-150, retirement credit worksheet, line 6: modified adjusted gross income"
+    formula: "if(line.UT150.RET1 > 0, line.UT.magi, 0)"
+  UT150.RET7:
+    label: "TC-150, retirement credit worksheet, line 7: the limit for the filing status"
+    formula: >-
+      if(line.UT150.RET1 == 0, 0, if(line.US.separate == 1, param.utRetirementStartSeparate,
+      if(line.US.single == 1, param.utRetirementStart, param.utRetirementStartJoint)))
+    source: "[W26] p. 2, line 7: $25,000 single, $16,000 married filing separately, $32,000 married filing jointly, head of household or qualifying surviving spouse"
+  UT150.RET8:
+    label: "TC-150, retirement credit worksheet, line 8: line 6 less line 7"
+    formula: "max(0, line.UT150.RET6 - line.UT150.RET7)"
+  UT150.RET9:
+    label: "TC-150, retirement credit worksheet, line 9: line 8 times 2.5%"
+    formula: "round(line.UT150.RET8 * param.utRetirementRate, 0)"
+  UT150.RET10:
+    label: "TC-150, retirement credit worksheet, line 10: line 1 less line 9"
+    formula: "max(0, line.UT150.RET1 - line.UT150.RET9)"
+  # The retirement credit isn't claimed with the social security or military retirement credit on the same return
+  # (59-10-1019(3)(b), 1042(3)(b), 1043(3)(b)): the return claims it only when it is larger than those two together, and
+  # otherwise them ([I26] p. 15: they "may" give "a larger credit"; Figures §6).
+  UT.retirementChosen:
+    label: The retirement credit is larger than the social security and military retirement credits together (1 for yes)
+    formula: "if(line.UT150.RET10 > line.UT150.SS13 + line.UT.military, 1, 0)"
+  UTA.AN003:
+    label: "Schedule TC-40_A, code AN003PT: retirement credit"
+    formula: "if(line.UT.retirementChosen == 1, line.UT150.RET10, 0)"
+    source: "59-10-1019; [I26] p. 15; nonrefundable, with no carryover"
+  UTA.AN004:
+    label: "Schedule TC-40_A, code AN004PT: military retirement credit"
+    formula: "if(line.UT.retirementChosen == 1, 0, line.UT.military)"
+    source: "59-10-1043; [I26] pp. 15-16; nonrefundable, with no carryover"
+  UTA.AN005:
+    label: "Schedule TC-40_A, code AN005PT: social security benefits credit"
+    formula: "if(line.UT.retirementChosen == 1, 0, line.UT150.SS13)"
+    source: "59-10-1042; [I26] p. 16; nonrefundable, with no carryover"
+
+  # TC-150, health benefit plan credit (code AN007PT): 4.45% of the premiums, capped. None for someone who could have joined
+  # an employer's plan (59-10-1023(4)). The answer is TC-150's line 1, net of line 6's excluded amounts, so lines 5 and 7
+  # equal it; lines 2 and 4 (a prior year's premium tax credit) are refused (R-UT4). Asked once of the return.
+  UT150.HB1:
+    label: "TC-150, health benefit plan credit worksheet, line 1: health insurance premiums paid"
+    formula: >-
+      if(line.UT.return == 1 and answer.utHealthPremiums > 0, if(answer.utEmployerPlanOffered, 0,
+      round(answer.utHealthPremiums, 0)), 0)
+    source: "59-10-1023; [W26] p. 2; [I26] pp. 16-17"
+  UT150.HB7:
+    label: "TC-150, health benefit plan credit worksheet, line 7: premiums for the credit"
+    formula: "line.UT150.HB1"
+  UT150.HB8:
+    label: "TC-150, health benefit plan credit worksheet, line 8: line 7 times 4.45%"
+    formula: "round(line.UT150.HB7 * param.utRate, 0)"
+    source: "59-10-1023(2)(b): the rate of 59-10-104(2); [W26] p. 2, line 8"
+  UT150.HB9:
+    label: "TC-150, health benefit plan credit worksheet, line 9: the most for the filing status"
+    formula: >-
+      if(line.UT150.HB7 == 0, 0, if(line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0, param.utHealthCapDependants,
+      if(line.UT.joint == 1, param.utHealthCapJoint, param.utHealthCap)))
+    source: "59-10-1023(3); [W26] p. 2, line 9: $300, $600 filing jointly, $900 with a dependant the return claims"
+  UT150.HB10:
+    label: "TC-150, health benefit plan credit worksheet, line 10: the smaller of lines 8 and 9"
+    formula: "min(line.UT150.HB8, line.UT150.HB9)"
+  UTA.AN007:
+    label: "Schedule TC-40_A, code AN007PT: health benefit plan credit"
+    formula: "line.UT150.HB10"
+    source: "59-10-1023; [I26] pp. 16-17; nonrefundable, with no carryover"
+
+  # Code AN008PT, the my529 credit: the amount on Form TC-675H, box 1A or 1B, each account owner's, added on a joint return.
+  UTA.AN008:
+    label: "Schedule TC-40_A, code AN008PT: my529 credit"
+    formula: "if(line.UT.return == 1, round(line.UT.ownMy529 + if(line.UT.joint == 1, spouse.line.UT.ownMy529, 0), 0), 0)"
+    source: "59-10-1017; [I26] p. 17: Form TC-675H, box 1A, or box 1B filing jointly"
+
+  # Lines 21 to 24: the nonrefundable credits (Figures §5, §6). A credit over the tax is lost, not refunded or carried.
+  UT40.21:
+    label: Nonrefundable credits from Schedule TC-40_A, Part 1
+    formula: "line.UTA.AN001 + line.UTA.AN002 + line.UTA.AN003 + line.UTA.AN004 + line.UTA.AN005 + line.UTA.AN007 + line.UTA.AN008"
+    source: "[F26] line 21; [I26] pp. 15-18: the capital gain transactions, adoption, gold and silver coin and employer childcare credits are refused (R-UT3)"
+  UT40.22:
+    label: Tax after the nonrefundable credits
+    formula: "max(0, line.UT40.20 - line.UT40.21)"
+    source: "[I26] p. 9, line 22: line 20 less line 21, not less than 0, for a full-year resident"
+
+  # Code NN001PT, the at-home parent credit ([I26] p. 19; 59-10-1005, as amended by Laws of Utah 2026, ch. 155): $100 for
+  # each of the return's own children no more than 12 months old on December 31, claimed as a dependant, when a parent
+  # whose W-2 wages and Schedule C gross income total $3,000 or less cared for them full time at home, and the return's
+  # federal AGI is $50,000 or less; counted once on a joint return when either spouse is that parent.
+  DEP.utInfant:
+    each: dependant
+    label: Your child 12 months old or younger on December 31, claimed on this return, for the at-home parent credit (1 for yes)
+    # Born in the year, or on December 31 of the year before: 12 months old on December 31 (one born on December 30 is
+    # over 12 months; Figures §13).
+    formula: >-
+      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1
+      and (dependant.age == 0 or (dependant.age == 1 and dependant.birthMonth == 12 and dependant.birthDay == 31))
+      and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"), 1, 0)
+    source: >-
+      59-10-1005(1)(c): a child "no more than 12 months of age on the last day of the taxable year", so born on or after
+      December 31 of the year before; [I26] p. 19: the parent's own child (natural, adopted, step, foster, a ward or
+      placed for adoption) claimed as a dependant
+  UT.infants:
+    label: Children for the at-home parent credit
+    formula: "if(line.UT.return == 1 and line.F1040.11a <= param.utAtHomeAgiMax, sum(dependants.DEP.utInfant), 0)"
+    source: "59-10-1005; [I26] p. 19: the return's federal adjusted gross income $50,000 or less"
+  UT.ownAtHome:
+    label: This person cared full time at home for the child, with $3,000 or less of wages and Schedule C gross income (1 for yes)
+    formula: "if(line.UT.files == 1 and line.UT.ownEarnings <= param.utAtHomeEarningsMax, if(answer.utAtHomeParent, 1, 0), 0)"
+  UTA.NN001:
+    label: "Schedule TC-40_A, code NN001PT: at-home parent credit"
+    formula: >-
+      if(line.UT.infants == 0, 0, if(line.UT.ownAtHome == 1 or (line.UT.joint == 1 and spouse.line.UT.ownAtHome == 1),
+      line.UT.infants * param.utAtHomeCredit, 0))
+    source: "59-10-1005; [I26] p. 19; nonrefundable, with no carryover"
+  UT40.23:
+    label: Nonrefundable credits from Schedule TC-40_A, Part 3
+    formula: "line.UTA.NN001"
+    source: "[I26] p. 10, line 23: every other Part 3 credit is refused (R-UT3), and the credit for tax paid to another state by ST.scope"
+  UT40.24:
+    label: Tax after all nonrefundable credits
+    formula: "max(0, line.UT40.22 - line.UT40.23)"
+    source: "[I26] p. 10, line 24"
+
+  # Lines 25 to 29: what adds to the tax (Figures §7).
+  UT40.25:
+    label: Voluntary contributions
+    formula: "0"
+    source: "[I26] pp. 10-11, line 25: optional, and not asked (the person can add them on the form)"
+  UT40.26:
+    label: Amended return, previous refund
+    formula: "0"
+    source: "[I26] p. 11, line 26: amended returns only"
+  UT40.27:
+    label: Recaptures (low-income housing, employer-provided child care)
+    formula: "0"
+    source: "[I26] p. 11, line 27: out of Taxi's scope"
+  UT40.28:
+    label: Utah use tax
+    formula: "if(line.UT.return == 1, round(answer.utUseTax, 0), 0)"
+    source: "[I26] p. 12, line 28; [W26] p. 4, use tax worksheet"
+  UT40.29:
+    label: Total tax, use tax and additions to tax
+    formula: "line.UT40.24 + line.UT40.25 + line.UT40.26 + line.UT40.27 + line.UT40.28"
+
+  # Lines 30 to 39: payments and the balance.
+  UT40.30a:
+    label: Utah income tax withheld, from Schedule TC-40_W, Part 1
+    formula: "if(line.UT.return == 1, line.UT.ownWithheld + if(line.UT.joint == 1, spouse.line.UT.ownWithheld, 0), 0)"
+    source: "[I26] pp. 12, 27: each form's Utah withholding in whole dollars, the spouse's too on a joint return"
+  UT40.30b:
+    label: Pass-through entity withholding (Utah Schedule K-1)
+    formula: "0"
+    source: "[I26] p. 12, line 30b: Utah Schedules K-1 are out of Taxi's scope"
+  UT40.30:
+    label: Utah withholding tax
+    formula: "line.UT40.30a + line.UT40.30b"
+  UT40.31:
+    label: Credit for Utah income tax prepaid
+    formula: "if(line.UT.return == 1, round(line.UT.ownPrepaid + if(line.UT.joint == 1, spouse.line.UT.ownPrepaid, 0), 0), 0)"
+    source: "[I26] pp. 3, 12, line 31: Form TC-546 payments for the year and a refund applied from the year before"
+  UT40.32:
+    label: Amended return, previous payments
+    formula: "0"
+    source: "[I26] p. 12, line 32: amended returns only"
+  UT40.33:
+    label: Refundable credits from Schedule TC-40_A, Part 4
+    formula: "0"
+    source: "[I26] p. 12, line 33: each is refused (R-UT3)"
+  UT40.34:
+    label: Refundable credits from Schedule TC-40_A, Part 2
+    formula: "0"
+    source: "[I26] p. 12, line 34: each is refused (R-UT3)"
+  UT40.35:
+    label: Total withholding and payments
+    formula: "line.UT40.30 + line.UT40.31 + line.UT40.32 + line.UT40.33 + line.UT40.34"
+  UT40.36:
+    label: Tax due
+    formula: "max(0, line.UT40.29 - line.UT40.35)"
+  UT40.37:
+    label: Penalty and interest
+    formula: "0"
+    source: "[I26] p. 12, line 37: \"We will send you a bill if you do not pay the penalties and interest with your return\""
+  UT40.38:
+    label: Total due
+    formula: "line.UT40.36 + line.UT40.37"
+  UT40.39:
+    label: Refund
+    formula: "max(0, line.UT40.35 - line.UT40.29)"
+    source: "[F26] line 39: line 35 less line 29"
+  UT40.40:
+    label: my529 deposit or refund applied to next year
+    formula: "0"
+    source: "[I26] p. 13, line 40: not asked (the person can add it on the form)"

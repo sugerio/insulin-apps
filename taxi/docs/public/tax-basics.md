@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the ten agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
-Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Utah's Form TC-40 too, without filling in the North Carolina and Massachusetts
+Departments of Revenue's forms or the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1 and Utah's Form TC-40, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -836,6 +836,37 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Utah's Form TC-40.**
+  A full-year Utah resident who must file a federal return files Form TC-40 with the Utah State Tax Commission by April
+  15, and anyone files it to get back Utah tax withheld. The filing status is the federal return's. Utah starts from
+  federal adjusted gross income, adds interest from other states' bonds (not Utah's or U.S. territories') and takes off
+  interest on U.S. bonds, then taxes the rest at a flat 4.45%, for 2026. Utah has no standard deduction or personal
+  exemption of its own: its taxpayer tax credit, 6% of your federal standard or itemized deduction (less the state
+  income tax in it) and of $2,167 for each dependant with a federal child tax credit or credit for other dependents
+  (twice for one born in the year), less 1.3% of your income over $18,696 ($28,045 for a head of household, $37,392 filing jointly), does their work, so
+  many people with low or middle incomes owe no Utah tax. Someone whose Utah taxable income is no more than their
+  federal standard deduction (with the senior deduction) owes none. The federal deductions for tips, overtime and car
+  loan interest don't lower Utah's tax, and the senior deduction counts only in that test. Utah's credits include the
+  earned income tax credit (20% of the federal credit, at most your Utah wages), $1,000 for each child under 6, phased
+  out from $49,000 of income ($61,000 filing jointly, $30,500 separately), the social security benefits, retirement and
+  military retirement credits, the health benefit plan credit for insurance bought without an employer's plan, the my529
+  credit and the at-home parent credit, none paid out beyond the tax.
+  In Taxi, for 2026, a full-year resident gets Form TC-40 with Schedules TC-40_A and TC-40_W and the worksheets of Form
+  TC-150: the 4.45% tax on your federal adjusted gross income after Utah's addition and subtraction, less the taxpayer
+  tax credit, and the earned income tax, child tax, social security benefits, retirement (when it is larger than the
+  social security and military retirement credits together) and military retirement, health benefit plan, my529 and
+  at-home parent credits. It asks on Income and Credits for what they need: other states' bond interest with tax-exempt
+  interest, military retirement pay with a pension, the my529 credit from Form TC-675H, health insurance you bought, use
+  tax and prepayments. It doesn't prepare a part-year or nonresident return (Schedule TC-40_B), the credit for income
+  tax paid to another state (Form TC-40_S), other Utah additions, subtractions or credits, a health benefit plan credit
+  changed by last year's premium tax credit, or separate Utah returns for a couple who files jointly federally, and says
+  so; and it doesn't ask about voluntary contributions, a my529 deposit of your refund or a refund applied to next year,
+  which you can add on the form. Taxi doesn't fill in the Commission's forms, as its rules require its approval before
+  substitute forms are distributed. Until the Utah State Tax Commission says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov,
+  then print, sign and mail those forms, not Taxi's list. Its 2026 fill-in forms aren't out yet: Finish names Form
+  TC-40 and its schedules by the Utah State Tax Commission.
+  Don't send your W-2s, 1099s or federal return with the TC-40: Utah asks you to keep them.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -999,10 +1030,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Utah's Form TC-40 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the Utah State Tax Commission, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

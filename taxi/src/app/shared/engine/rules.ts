@@ -37,6 +37,9 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
 //   dependant.birthMonth          the month the dependant was born, 1 to 12
+//   dependant.birthDay            the day of the month the dependant was born, 1 to 31: with dependant.age and
+//                                 dependant.birthMonth, a birth on a given date (Utah's at-home parent credit counts a
+//                                 child born on December 31 of the year before, 12 months old at the end of the year)
 //   dependant.bornJanuary1        1 when the dependant was born on January 1, 0 otherwise: with dependant.age, an age
 //                                 reached on the birthday was already reached on January 1 (the US care credit's
 //                                 "under 13", Rev. Rul. 2003-72)
@@ -603,7 +606,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -616,6 +619,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // The Tax Commission's Substitute Tax Forms Guide: "You must have Tax Commission approval before you may release
+  // substitute forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer,
+  // preparer and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a
+  // $50 penalty for each non-compliant or unapproved form filed" (SUG-11013 §9.1; Build SUG-12267). Its forms are on
+  // files.tax.utah.gov, which onHost takes as a subdomain of tax.utah.gov.
+  { name: "Utah State Tax Commission", host: "tax.utah.gov", state: "UT", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
@@ -2326,7 +2335,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "birthDay" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 1 && rest[0] === "relationship") return "string";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
@@ -2334,7 +2343,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, birthDay, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

@@ -1,0 +1,140 @@
+# What Utah's return asks a full-year resident, beyond the federal return's questions (Figures: Utah 2026 resident return,
+# SUG-11013, §13 "New questions"). Each is asked only when a line reads it, so only of a Utah resident, and most only when
+# it matters: the other states' bond interest with tax-exempt interest, the military retirement pay with a pension, the
+# at-home parent with an infant and earnings of $3,000 or less. Each is the person's own: on a joint TC-40 each spouse
+# answers theirs, and either spouse's Yes to a refusal refuses the return; but utUseTax, utHealthPremiums,
+# utEmployerPlanOffered and utHealthPriorPtc, which are asked once of each return, of the person preparing for a joint one
+# (their words say "you or your spouse"). Approved by Taxi Lead on SUG-12267: the amounts under Chengjun Yuan's rule of
+# 2026-12-28 (SUG-11544 Q4), the yes/no answers under SUG-4212 and SUG-9138. Kept out of logs and usage counts.
+questions:
+  # Utah adds other states' bonds only (59-10-114(1)(e)), not the U.S. territories' (the territory-bond ruling,
+  # SUG-10842, SUG-11276): the help names all five.
+  utMunicipalInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Utah
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of other states, their cities and counties, or the District of Columbia, bought after January
+      1, 2003, including that share of a fund's exempt-interest dividends (your broker's or the fund's year-end statement
+      shows it by state). Utah adds it to your income (Schedule TC-40_A, code AD007PT). Leave out interest from Utah's
+      bonds, from U.S. territory bonds (Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana
+      Islands), and from the bonds of a state that has no income tax or doesn't tax Utah's bonds, which Utah doesn't add.
+      Enter 0 if none of it is.
+  utMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, your U.S. military retirement pay
+    help: >-
+      Retirement pay from service in the U.S. armed forces, the reserves or the National Guard, and survivor benefits
+      paid from it, that is in your federal adjusted gross income (the taxable amount, box 2a of its Form 1099-R). Not
+      social security, a 401(k), an IRA or civil service retirement. Utah gives a credit of {param.utRate%} of it (Form
+      TC-150, military retirement credit). Enter 0 if none.
+  utMy529Credit:
+    type: money
+    module: credits
+    default: 0
+    ask: Your my529 credit for {year}, from Form TC-675H
+    help: >-
+      The amount in box 1A of Form TC-675H, the statement my529 sends to each account owner who contributed in {year}, or
+      in box 1B if you file jointly (Schedule TC-40_A, code AN008PT). On a joint return, each of you enters the amount on
+      your own Form TC-675H. Enter 0 if you have none.
+  # 59-10-1005 (Laws of Utah 2026, ch. 155): a child "no more than 12 months of age on the last day of the taxable year".
+  utAtHomeParent:
+    type: boolean
+    module: credits
+    default: false
+    ask: You cared full time at home for your child born on or after December 31, {lastYear}
+    help: >-
+      Utah's at-home parent credit is ${param.utAtHomeCredit} for each of your children 12 months old or younger at the
+      end of {year} (born on or after December 31, {lastYear}), claimed as your dependant, when a parent who earned
+      ${param.utAtHomeEarningsMax} or less in wages and self-employment gross income cared for them full time at home
+      (Schedule TC-40_A, code NN001PT). Your child includes a stepchild, a foster child, a ward and a child placed with
+      you for adoption.
+  utPrepayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Utah income tax you prepaid for {year}
+    help: >-
+      Payments made for {year} with Form TC-546 or at tap.utah.gov, and a {lastYear} Utah refund you applied to {year}
+      (Form TC-40, line 31). Utah doesn't require quarterly estimated payments. On a joint return, each of you enters
+      your own. Enter 0 if none.
+  utUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Utah use tax you owe for {year}
+    help: >-
+      Use tax is due on things you bought in {year} without Utah sales tax, online or out of state (Form TC-40, line 28).
+      Form TC-150's use tax worksheet works it out: your purchases times your local sales and use tax rate (the rate
+      table is at tax.utah.gov/sales/rates), plus 3% of grocery food bought that way, less sales tax paid to another
+      state on them. Enter 0 if none is due. On a joint return, answer for both of you.
+  # 59-10-1023; [I26] pp. 16-17: what counts and what doesn't, in the instructions' words (Figures §13). The list gives
+  # the answer as TC-150's line 1, net of line 6's excluded amounts, so lines 5 and 7 equal line 1.
+  utHealthPremiums:
+    type: money
+    module: credits
+    default: 0
+    ask: What you paid in {year} for health insurance you bought yourself
+    help: >-
+      What you paid in {year} for health insurance for yourself, your spouse filing jointly and your dependants: Medicare
+      Part A (if you pay it), B, C or D premiums, a marketplace plan less its premium tax credit, a Medicaid-connected
+      plan, COBRA. Not what was paid before tax or from an HSA, FSA or HRA, what someone else paid (Medicaid included),
+      Medigap, separate dental, vision, hearing, long-term care or home health plans, a specific-illness or
+      fixed-indemnity policy, CHIP or PCN fees, or what you deducted on your federal return. Utah's health benefit plan
+      credit is {param.utRate%} of it, at most ${param.utHealthCap} (${param.utHealthCapJoint} filing jointly,
+      ${param.utHealthCapDependants} with a dependant) (Form TC-150). On a joint return, answer for both of you. Enter 0 if
+      none.
+  utEmployerPlanOffered:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You, or your spouse filing jointly, could have joined a health plan paid for in part by an employer or former
+      employer, yours or anyone's, even if you chose not to
+    help: >-
+      Utah's health benefit plan credit isn't allowed to someone who could have joined such a plan (Form TC-150, health
+      benefit plan credit worksheet).
+  utHealthPriorPtc:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You claimed Utah's health benefit plan credit on your {lastYear} Utah return, and have an excess advance premium tax
+      credit repayment or a net premium tax credit on your {lastYear} federal return
+    help: >-
+      Form TC-150 then changes the health benefit plan credit by them (lines 2 and 4), which Taxi doesn't work out. On a
+      joint return, answer for both of you.
+  utOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Utah addition to your income
+    help: >-
+      Such as a lump sum distribution, a withdrawal from a medical care savings account or from my529 that Utah gave you
+      a deduction or credit for, a rollover from my529 to another state's plan, or another addition on Schedule TC-40_A,
+      Part 5. Taxi doesn't work these out. Other states' bond interest isn't one: Taxi adds it.
+  utOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Utah subtraction from your income
+    help: >-
+      Such as Native American income earned on a reservation, railroad retirement, interest on Utah bonds included in
+      your federal income, U.S. government interest paid through a mutual fund, interest you paid to buy U.S. bonds, a
+      social security repayment, or another subtraction on Schedule TC-40_A, Part 6. Taxi doesn't work these out. The
+      U.S. Treasury interest in box 3 of your Forms 1099-INT isn't one: Taxi subtracts it.
+  utOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a Utah credit Taxi doesn't list
+    help: >-
+      Such as the adoption, ABLE account, sheltered workshop, renewable energy, live organ donation or Carson Smith
+      scholarship credit, a credit carried over from another year, or another credit on Schedule TC-40_A. Taxi works
+      out the earned income tax, child tax, retirement, military retirement, social security benefits, health benefit
+      plan, my529 and at-home parent credits. For the credit for income tax paid to another state, Taxi checks the state
+      on each of your forms.

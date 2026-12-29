@@ -215,11 +215,9 @@ forms:
   OK538S:
     title: Form 538-S, Oklahoma Claim for Credit/Refund of Sales Tax
     url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/538-S.pdf
-    # With the credit (line 25). While R-OK10 refuses every return with one (until okSalesTaxBarred is approved), it
-    # applies with the credit as if no one were barred (OK538S.credit), so the form is still measured and checked
-    # (test/engine/whole-dollars.test.ts), though such a return never prints; the follow-up Fix that adds the answer
-    # sets it back to line 25.
-    applies: "line.OKR.return == 1 and line.OK538S.credit > 0"
+    # With the sales tax relief credit (line 25): not where something bars it (okSalesTaxBarred), and not while that
+    # answer, which has no default, is unanswered (line 25 isn't worked out then).
+    applies: "line.OKR.return == 1 and line.F511.25 > 0"
     wholeDollars: true
     capitals: true
     sign: minus
@@ -230,7 +228,8 @@ forms:
       lastName: { text: lastName }
       spouseFirstName: { text: spouseFirstName, when: "line.OKR.joint == 1" }
       spouseLastName: { text: spouseLastName, when: "line.OKR.joint == 1" }
-      # Part 1's disability box stays blank: Taxi doesn't ask about it until okDisabled is approved (R-OK9).
+      # Part 1's disability box (okDisabled), where it raises the limit to $50,000 (OK538S.disabled).
+      disabled: { tick: "line.OK538S.disabled == 1" }
       age65: { tick: "line.OKR.anyone65 == 1" }
       resident: { tick: "true" }
       A: { count: line.OK538S.A }

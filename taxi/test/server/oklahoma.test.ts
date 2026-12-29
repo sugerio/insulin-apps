@@ -1,23 +1,25 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 
 // Oklahoma's 2026 Form 511 through the API (SUG-11010): golden cases entered as a person would, worked out as each case
 // says, and printed on the Oklahoma Tax Commission's own forms (§9): Form 511's pages 1 to 3, each of pages 4 to 8 only
-// when completed, and Form 511-EIC's two pages with an earned income credit; written as §9.1 asks (K1 to K7: a minus
-// sign, no commas, whole dollars, no zeros, capitals, an X in the boxes and numbers in the exemption boxes); a refusal
-// keeps the return from printing. Form 538-S can't print yet: until the questions of a disability and of what bars the
-// sales tax relief credit (okDisabled, okSalesTaxBarred) are approved, every return with its credit is refused (R-OK10,
-// interim), and so is one where a disability could give it (R-OK9). The PDFs are stand-ins with OTC's page counts, each
-// page saying which it is: the official PDFs are never committed.
+// when completed, Form 511-EIC's two pages with an earned income credit and Form 538-S's two with a sales tax relief
+// credit; written as §9.1 asks (K1 to K7: a minus sign, no commas, whole dollars, no zeros, capitals, an X in the boxes
+// and numbers in the exemption boxes); a refusal keeps the return from printing. Form 538-S's two status answers, which
+// Chengjun Yuan approved (okDisabled and okSalesTaxBarred: SUG-12240, card 89fa6a0a; SUG-12597), are asked only where
+// they can change its line 15, stored as yes or no and nothing else, in no log and no usage count, and what bars the
+// credit, unanswered, keeps the return from printing. The PDFs are stand-ins with OTC's page counts, each page saying
+// which it is: the official PDFs are never committed.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -138,10 +140,8 @@ function expectGolden(input: EngineInput, personId: string, expected: Record<str
   for (const [id, value] of Object.entries(expected)) if (value !== null) expect(stored.line(personId, id).status, id).toBe("complete");
 }
 
-// R-OK9 and R-OK10 (interim): until the questions of a disability and of what bars the sales tax relief credit are
-// approved, a return the credit could reach is refused, so Form 538-S never prints yet.
-const REFUSED_538S = "Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in 2026";
-const REFUSED_DISABILITY = "allows household income up to $50,000 for someone with a physical disability";
+const DISABLED_ASK = "You have a physical disability constituting a substantial handicap to employment";
+const BARRED_ASK = "In 2026 you (or your spouse, on a joint return) received Temporary Assistance for Needy Families (TANF) for any month";
 // The federal refusal of a spouse's boxes on line 12d on a separate return (rules/us/2025/screening.yaml).
 const SEPARATE_SPOUSE =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
@@ -159,15 +159,14 @@ describe("a 2026 Form 511 through the API", () => {
     for (const id of ["F511.1", "F511.7", "F511.13", "F511.14", "F511.20", "F511.33", "F511.42"]) expect(lines[id], id).toBe(golden.expected.p1![id]);
     expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
     expectGolden(estimate.input, ids.p1!, golden.expected.p1!);
-    // What is stored: the answers Oklahoma asked, read back with the estimate's input; none of the two not yet approved.
+    // What is stored: the answers Oklahoma asked, read back with the estimate's input.
     const asked = Object.fromEntries(Object.entries(golden.input.answers.p1!).filter(([question]) => question.startsWith("ok")));
     expect(asked).toMatchObject({ okUseTax: "none", okHouseholdOtherIncome: "0", okOtherCredits: false });
     expect(estimate.input.answers[ids.p1!]).toMatchObject(asked);
-    expect(estimate.input.answers[ids.p1!]).not.toHaveProperty("okSalesTaxBarred");
-    expect(estimate.input.answers[ids.p1!]).not.toHaveProperty("okDisabled");
-    // Form 538-S's household income isn't asked over its limits (a federal AGI of $100,000).
+    // Over Form 538-S's limits (a federal AGI of $100,000), neither its household income nor its two status answers are
+    // asked: no credit to raise the limit of, or to bar.
     expect(self.questions).toEqual(expect.arrayContaining(["okUseTax", "okOtherCredits", "ok529"]));
-    expect(self.questions).not.toContain("okHouseholdOtherIncome");
+    for (const id of ["okHouseholdOtherIncome", "okDisabled", "okSalesTaxBarred"]) expect(self.questions, id).not.toContain(id);
 
     const pages = await printed(ids.p1!);
     // Form 511's pages 1 to 3 and page 6 (Schedule 511-F); no earned income credit and no sales tax relief credit, so
@@ -220,26 +219,174 @@ describe("a 2026 Form 511 through the API", () => {
     expect(["15yes", "15no", "18yes", "18no", "19yes", "19no", "p15yes", "p15no", "p18yes", "p19yes"].filter((key) => ticked(pages, "OK511EIC", key))).toEqual(["15yes", "18yes"]);
   });
 
-  it("is worked out up to the tax but not printed where the sales tax relief credit could apply (R-OK10 and R-OK9)", async () => {
+  it("is worked out for a couple filing jointly with one earner as the golden case says, stored, and printed with Forms 511-EIC and 538-S", async () => {
     const golden = goldenOf("ok-joint-eic-one-earner");
     const { ids, year } = await enter(golden);
-    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
     const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
-    expect(self.unhandled.some((each) => each.startsWith(REFUSED_538S))).toBe(true);
-    expect(self.lines.find((line) => line.id === "F511.14")!.value).toBe(golden.expected.p1!["F511.14"]);
-    expect(self.lines.find((line) => line.id === "F511.42")!.value).toBeNull();
+    // The result lines, and the credits of Forms 538-S and 511-EIC (Schedule 511-G) worked out again from what is stored.
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    for (const id of ["F511.1", "F511.7", "F511.13", "F511.14", "F511.20", "F511.33", "F511.38", "F511.42"]) expect(lines[id], id).toBe(golden.expected.p1![id]);
     const stored = new Evaluation(rules, estimate.input);
-    expect([stored.line(ids.p1!, "F511.14").value?.toString(), stored.line(ids.p1!, "F511.25").value]).toEqual([golden.expected.p1!["F511.14"], null]);
-    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
-    expect(refused.error.code).toBe("conflict");
-    expect(refused.error.message).toContain(REFUSED_538S);
+    for (const id of ["F511.25", "F511.28", "OKG.4", "OK538S.15"]) {
+      expect(stored.line(ids.p1!, id).value?.toString(), id).toBe(golden.expected.p1![id]);
+      expect(stored.line(ids.p1!, id).status, id).toBe("complete");
+    }
+    expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    // Form 511 is the person preparing's: the spouse's return has none of its lines.
+    expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => /^(OK|F511\.)/.test(line.id))).toEqual([]);
+    // What is stored: the answers Oklahoma asked, read back with the estimate's input.
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ okUseTax: "none", okHouseholdOtherIncome: "0", okSalesTaxBarred: false, okPriorEarnedIncome: "0", okOtherCredits: false });
+    expect(self.questions).toEqual(expect.arrayContaining(["okUseTax", "okHouseholdOtherIncome", "okOtherCredits"]));
 
-    server.close();
-    server = await startServer({ now: () => 1_798_761_600_000, forms: oklahomaForms });
-    const single = await enter(goldenOf("ok-single"));
-    const disability = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${single.ids.p1}/forms`), 409);
-    expect(disability.error.message).toContain(REFUSED_DISABILITY);
+    const pages = await printed(ids.p1!);
+    // Form 511's pages 1 to 3, page 6 (Schedule 511-F) and page 7 (Schedule 511-G), never pages 4, 5 and 8 with nothing
+    // on them; Form 511-EIC's two pages, never its EIC Table; Form 538-S's two pages, never its instructions.
+    expect(sources(pages)).toEqual(["511 p1", "511 p2", "511 p3", "511 p6", "511 p7", "511-EIC p1", "511-EIC p2", "538-S p1", "538-S p2"]);
+    // Whole dollars with no commas (K2, K3); a zero left blank (K4).
+    expect(at(pages, "F511", "1")).toEqual(["33500"]);
+    expect(at(pages, "F511", "13")).toEqual(["17800"]);
+    expect(at(pages, "F511", "2")).toEqual([]);
+    expect(at(pages, "F511", "38")).toEqual(["652"]);
+    const formPages = pages.filter((texts) => sourceOf(texts) !== "worksheet");
+    expect(formPages.flat().filter((text) => /\d,\d/.test(text.text))).toEqual([]);
+    // Names in capitals (K6), the spouse's on a joint return, and the dependent with their relationship.
+    expect([at(pages, "F511", "firstName"), at(pages, "F511", "lastName"), at(pages, "F511", "spouseFirstName"), at(pages, "F511", "spouseLastName")]).toEqual([["SAM"], ["HART"], ["ANA"], ["HART"]]);
+    expect([at(pages, "F511", "firstName@1"), at(pages, "F511", "lastName@1"), at(pages, "F511", "relationship@1")]).toEqual([["IVY"], ["HART"], ["CHILD"]]);
+    expect(formPages.flat().map((text) => text.text)).not.toContain("Sam");
+    // An X in the filing status box and none in the others; the exemptions as numbers in their boxes (K7).
+    expect(["single", "joint", "separate", "hoh", "qss"].filter((key) => ticked(pages, "F511", key))).toEqual(["joint"]);
+    expect(["regularYou", "regularSpouse", "totalYou", "totalSpouse", "dependents", "exemptions", "exemptions11"].map((key) => at(pages, "F511", key))).toEqual([["1"], ["1"], ["1"], ["1"], ["1"], ["3"], ["3"]]);
+    expect(at(pages, "F511", "specialYou")).toEqual([]);
+    expect(ticked(pages, "F511", "noUseTax")).toBe(true);
+    // Schedules 511-F and 511-G on pages 6 and 7.
+    expect([at(pages, "F511", "F3"), at(pages, "F511", "F7"), at(pages, "F511", "G1"), at(pages, "F511", "G4")]).toEqual([["1831"], ["92"], ["2256"], ["113"]]);
+    // Form 511-EIC: line 15 under the limit, lines 15 and 17 not the same, and line 17 over its amount, so line 19 is
+    // looked up and line 20 is the smaller of lines 16 and 19; the 2025 column is blank.
+    expect([at(pages, "OK511EIC", "names"), at(pages, "OK511EIC", "names2")]).toEqual([["SAM HART AND ANA HART"], ["SAM HART AND ANA HART"]]);
+    expect(["15", "16", "17", "19", "20", "p15", "p20"].map((key) => at(pages, "OK511EIC", key))).toEqual([["32000"], ["2496"], ["33500"], ["2256"], ["2256"], [], []]);
+    expect(["15yes", "15no", "18yes", "18no", "19yes", "19no", "p15yes", "p15no"].filter((key) => ticked(pages, "OK511EIC", key))).toEqual(["15yes", "18no", "19no"]);
+    // Form 538-S: a resident all year, the exemptions in boxes A to D and on line 15, and the credit.
+    expect(ticked(pages, "OK538S", "resident")).toBe(true);
+    // Two exemptions and a dependant: the $50,000 limit without a disability, so neither Part 1 box is ticked.
+    expect(["disabled", "age65"].filter((key) => ticked(pages, "OK538S", key))).toEqual([]);
+    expect(self.questions).not.toContain("okDisabled");
+    expect(["A", "B", "C", "D", "1", "2", "14", "exemptions15", "15"].map((key) => at(pages, "OK538S", key))).toEqual([["1"], ["1"], ["1"], ["3"], ["32000"], ["1500"], ["33500"], ["3"], ["120"]]);
+  });
+
+  it("asks whether a disability raises Form 538-S's limit only where it can, stores the answer as yes or no only, and ticks Part 1's box", async () => {
+    // Single, 34, $30,000 of wages: over $20,000 and at most $50,000, with no dependant and no one 65 or older.
+    const golden = goldenOf("ok-sales-tax-relief-disabled");
+    const { ids, year } = await enter(golden, (_input, answers) => {
+      delete answers.p1!.okDisabled;
+    });
+    const path = `/api/years/${year.key}`;
+    let estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    // Unanswered, it is asked and waits for its answer: the credit, the balance and the print with it.
+    expect(self.questions).toContain("okDisabled");
+    expect(self.missing).toEqual([{ question: "okDisabled", ask: DISABLED_ASK }]);
+    expect(self.lines.find((line) => line.id === "F511.38")!.value).toBeNull();
+    const waiting = await json<{ error: { code: string; message: string } }>(server.call("GET", `${path}/returns/${ids.p1}/forms`), 409);
+    expect(waiting.error.message).toContain(DISABLED_ASK);
+    // A value that isn't yes or no is refused, naming the answer.
+    const wrong = await server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okDisabled: "sometimes" } } });
+    expect(wrong.status).toBe(400);
+    expect(JSON.stringify(await wrong.json())).toContain("okDisabled");
+
+    // Yes, saved with the logs watched: the $50,000 limit, so $40 on line 25 and Form 538-S with Part 1's box ticked.
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const counted = await usage();
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    let saved = await json<TaxYear>(server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okDisabled: true } } }));
+    expect(saved.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ okDisabled: true, okSalesTaxBarred: false });
+    // The usage report counts nothing of it (measured before printing, which keeps the forms' PDFs).
+    expect(await usage()).toBe(counted);
+    expect(counted).not.toMatch(/disab|barred|okSalesTax/i);
+    expect(self.missing).toEqual([]);
+    expect(self.questions).toEqual(expect.arrayContaining(["okDisabled", "okSalesTaxBarred"]));
+    expectGolden(estimate.input, ids.p1!, golden.expected.p1!);
+    const stored = new Evaluation(rules, estimate.input);
+    expect(["OK538S.disabled", "OK538S.limit", "OK538S.15", "F511.25"].map((id) => stored.line(ids.p1!, id).value?.toString())).toEqual(["1", "50000", "40", "40"]);
+    const pages = await printed(ids.p1!);
+    expect(sources(pages)).toEqual(["511 p1", "511 p2", "511 p3", "538-S p1", "538-S p2"]);
+    expect(["disabled", "age65", "resident"].filter((key) => ticked(pages, "OK538S", key))).toEqual(["disabled", "resident"]);
+    expect(["A", "D", "14", "exemptions15", "15"].map((key) => at(pages, "OK538S", key))).toEqual([["1"], ["1"], ["30000"], ["1"], ["40"]]);
+    expect(at(pages, "F511", "25")).toEqual(["40"]);
+
+    // No: the $20,000 limit, no credit, so what bars it isn't asked and Form 538-S isn't printed.
+    saved = await json<TaxYear>(server.call("PUT", `${path}/answers`, { body: { revision: saved.revision, personId: ids.p1, answers: { okDisabled: false } } }));
+    estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.questions).toContain("okDisabled");
+    expect(self.questions).not.toContain("okSalesTaxBarred");
+    expect(new Evaluation(rules, estimate.input).line(ids.p1!, "F511.25").value?.toString()).toBe("0");
+    expect(sources(await printed(ids.p1!))).toEqual(["511 p1", "511 p2", "511 p3"]);
+    expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /okDisabled|okSalesTaxBarred/.test(text))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
+
+    // Stored once, as the answer itself, in the answers table and nowhere else.
+    const tables = (await server.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()).results.map((each) => each.name);
+    const holding: string[] = [];
+    for (const table of tables) {
+      const rows = (await server.db.prepare(`SELECT * FROM "${table}"`).all<Record<string, unknown>>()).results;
+      for (const row of rows) if (/okDisabled|okSalesTaxBarred/.test(JSON.stringify(row))) holding.push(`${table}.${String(row.question ?? row.id)}`);
+    }
+    expect(holding.sort()).toEqual(["answers.okDisabled", "answers.okSalesTaxBarred"]);
+  });
+
+  it("asks what bars the sales tax relief credit only where the credit is above $0, never takes it unanswered as No, and claims none on a Yes", async () => {
+    // Single, 34, $15,000 of wages: the $40 credit as if no one were barred.
+    const golden = goldenOf("ok-sales-tax-relief-barred");
+    const { ids, year } = await enter(golden, (_input, answers) => {
+      delete answers.p1!.okSalesTaxBarred;
+    });
+    const path = `/api/years/${year.key}`;
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    let estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    // Unanswered: asked, and neither the credit nor the balance is worked out; the return doesn't print. Under $20,000 a
+    // disability can't change the credit, so it isn't asked.
+    expect(self.questions).toContain("okSalesTaxBarred");
+    expect(self.questions).not.toContain("okDisabled");
+    expect(self.missing.map((each) => each.question)).toEqual(["okSalesTaxBarred"]);
+    expect(self.missing[0]!.ask.startsWith(BARRED_ASK)).toBe(true);
+    expect(self.unhandled).toEqual([]);
+    let stored = new Evaluation(rules, estimate.input);
+    expect(["OK538S.credit", "OK538S.15", "F511.25", "F511.38"].map((id) => stored.line(ids.p1!, id).value?.toString() ?? null)).toEqual(["40", null, null, null]);
+    const waiting = await json<{ error: { code: string; message: string } }>(server.call("GET", `${path}/returns/${ids.p1}/forms`), 409);
+    expect(waiting.error.message).toMatch(/^The return isn't finished/);
+    expect(waiting.error.message).toContain(BARRED_ASK);
+
+    // A value that isn't yes or no is refused, naming the answer.
+    const wrong = await server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okSalesTaxBarred: "maybe" } } });
+    expect(wrong.status).toBe(400);
+    expect(JSON.stringify(await wrong.json())).toContain("okSalesTaxBarred");
+
+    // Yes (TANF in 2026, as the golden case says), saved with the logs watched: line 15 and line 25 are $0, the balance is
+    // worked out, Form 538-S isn't printed, and the usage report counts nothing of it.
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const counted = await usage();
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    const saved = await json<TaxYear>(server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okSalesTaxBarred: true } } }));
+    expect(saved.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ okSalesTaxBarred: true });
+    expect(await usage()).toBe(counted);
+    expect(self.missing).toEqual([]);
+    expectGolden(estimate.input, ids.p1!, golden.expected.p1!);
+    stored = new Evaluation(rules, estimate.input);
+    expect(["OK538S.credit", "OK538S.barred", "OK538S.15", "F511.25"].map((id) => stored.line(ids.p1!, id).value?.toString())).toEqual(["40", "1", "0", "0"]);
+    const pages = await printed(ids.p1!);
+    expect(sources(pages)).toEqual(["511 p1", "511 p2", "511 p3", "511 p7", "511-EIC p1", "511-EIC p2"]);
+    expect([at(pages, "F511", "25"), at(pages, "F511", "28"), at(pages, "F511", "38")]).toEqual([[], ["3"], [golden.expected.p1!["F511.38"]!]]);
+    expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /okDisabled|okSalesTaxBarred|TANF/.test(text))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
   });
 
   it("writes a negative amount with a minus sign: a dependent student's line 13", async () => {
@@ -287,7 +434,8 @@ describe("a 2026 Form 511 through the API", () => {
   // income, no return and no one to claim them who is 65 or older or blind is the federal return's refusal
   // (separateSpouseBoxes, SCOPE.separateSpouse), so no Form 511 prints without them (tax check SUG-12434, L5).
   it("isn't printed for a separate return whose spouse, claimed as an exemption, is 65 or older or blind: the federal refusal", async () => {
-    // ok-separate-spouse-not-in-taxi with $60,000 of wages, over the limits the sales tax relief credit's refusals test.
+    // ok-separate-spouse-not-in-taxi with $60,000 of wages, over the sales tax relief credit's limits, so neither of Form
+    // 538-S's status answers is asked.
     const separate = (boxes: boolean) => (input: EngineInput, answers: Record<string, Record<string, string | boolean>>) => {
       input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "60000", "3": "60000", "5": "60000", "16": "60000" } } : slip));
       Object.assign(answers.p1!, { okSpouseExemption: true, separateSpouseBoxes: boxes });

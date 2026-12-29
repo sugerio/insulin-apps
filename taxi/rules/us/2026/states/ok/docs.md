@@ -32,9 +32,8 @@ social security, military retirement and federal civil service (CSRS) retirement
 to $10,000 a person of other retirement income, your active-duty pay and Oklahoma 529 contributions, then its own
 standard deduction ($6,350, or $12,700 for a couple, $9,350 for a head of household) or itemized deductions (capped at
 $17,000 besides medical bills and gifts), and $1,000 for each exemption, and taxes the rest at 0% to 4.5%; Taxi works
-out the child care/child tax credit and the earned income credit (on the 2020 federal rules). It doesn't yet ask
-whether a disability raises the sales tax relief credit's limit or whether something bars that credit, so it doesn't
-yet prepare a return that could claim it (Form 538-S). A joint federal return gets a joint Form 511, and spouses filing separately get a Form 511 each. It doesn't
+out the child care/child tax credit, the earned income credit (on the 2020 federal rules) and the sales tax relief
+credit. A joint federal return gets a joint Form 511, and spouses filing separately get a Form 511 each. It doesn't
 prepare a part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income
 from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
@@ -61,9 +60,9 @@ Oklahoma Tax Commission's guidelines for software ask.
 
 @@ how-it-works.printsOwnForms
 A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the
-  return uses (Schedules 511-A to 511-D, 511-F and 511-G) and Form 511-EIC with the Oklahoma earned income credit,
-  written in as the Commission's guidelines for software ask: whole dollars, a minus sign for a negative amount, no
-  commas, and capitals. Taxi doesn't yet prepare a return that claims the sales tax relief credit (Form 538-S).
+  return uses (Schedules 511-A to 511-D, 511-F and 511-G), Form 511-EIC with the Oklahoma earned income credit and Form
+  538-S with the sales tax relief credit, written in as the Commission's guidelines for software ask: whole dollars, a
+  minus sign for a negative amount, no commas, and capitals.
 
 @@ how-it-works.approvalItems
   - the Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
@@ -103,20 +102,20 @@ credit); the earned income credit, 5% of the federal credit worked out under the
 separate return or with investment income over $3,650), from your 2025 or your 2026 earned income, whichever gives
 more; and the sales tax relief credit (Form 538-S), $40 for each exemption, for a household whose gross income,
 counting everyone in it and income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older
-or a disability that limits employment). The last two are paid out beyond the tax.
+or a physical disability constituting a substantial handicap to employment). The last two are paid out beyond the tax.
 
 In Taxi, for 2026, a full-year Oklahoma resident gets Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where
 they apply, Form 511-EIC and Form 538-S, from their federal return, printed on the Oklahoma Tax Commission's own 2026
 forms. Taxi works out the additions, subtractions and adjustments above, the standard or itemized deduction, the
-exemptions, the tax, the child care/child tax credit and the earned income credit. It asks what your federal return
-doesn't hold: dividends from U.S. government obligations, interest on other states'
+exemptions, the tax, and the child care/child tax credit, the earned income credit and the sales tax relief credit. It
+asks what your federal return doesn't hold: dividends from U.S. government obligations, interest on other states'
 bonds, CSRS, military and Oklahoma or federal government retirement, military pay, Oklahoma 529 contributions,
 estimated and extension payments, use tax, your spouse's exemption on a separate or head of household return, your
 household's other income for the sales tax relief credit, and your 2025 earned income and AGI for Form 511-EIC's 2025
-column. It doesn't yet ask whether you have a disability that limits employment (which raises the sales tax relief
-credit's limit) or whether something bars that credit (TANF, aid from the Department of Human Services, custody of the
-Department of Corrections, or a visitor or student visa), so it doesn't prepare a return that could claim the credit
-yet, and says so. It asks with a yes or no
+column. Where they can change the sales tax relief credit, it asks whether you have a physical disability constituting a
+substantial handicap to employment (which raises its limit) and whether something bars it (TANF, aid from the
+Department of Human Services all year, custody of the Department of Corrections, or a visitor or student visa); it
+works out neither the credit nor the balance until that last one is answered. It asks with a yes or no
 about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a part-year or
 nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income from property or a
 business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form 511-CR, the property
@@ -144,8 +143,8 @@ approval.
 Oklahoma's Form 511
 
 @@ app.getting-started.printedOn
-Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules and Form 511-EIC, in whole
-dollars, a negative amount with a minus sign and no commas; Form 538-S's sales tax relief credit isn't prepared yet)
+Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules, Form 511-EIC and Form 538-S, in
+whole dollars, a negative amount with a minus sign and no commas)
 
 @@ app.getting-started.printedForms order=1200
 Oklahoma's
@@ -179,20 +178,20 @@ or less, the larger of 20% of the federal credit for child and dependent care an
 additional child tax credit); the earned income credit, 5% of the federal credit worked out under the 2020 federal rules (so none
 on a separate return or with investment income over $3,650), from your 2025 or your 2026 earned income, whichever gives more; and
 the sales tax relief credit (Form 538-S), $40 for each exemption, for a household whose gross income, counting everyone in it and
-income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older or a disability that limits
-employment). The last two are paid out beyond the tax.
+income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older or a physical disability constituting
+a substantial handicap to employment). The last two are paid out beyond the tax.
 
 In Taxi: For 2026, for a full-year Oklahoma resident, Taxi prepares Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where
 they apply, Form 511-EIC and Form 538-S, from your federal return, and prints them on the Oklahoma Tax Commission's own 2026 forms.
 It works out the additions, subtractions and adjustments above, the standard or itemized deduction, the exemptions, the tax, and
-the child care/child tax credit and the earned income credit. It asks what your federal return doesn't hold: dividends from U.S. government obligations, interest on other states' bonds, CSRS, military and Oklahoma or federal
+the child care/child tax credit, the earned income credit and the sales tax relief credit. It asks what your federal return
+doesn't hold: dividends from U.S. government obligations, interest on other states' bonds, CSRS, military and Oklahoma or federal
 government retirement, military pay, Oklahoma 529 contributions, estimated and extension payments, use tax, your spouse's
 exemption on a separate or head of household return, your household's other income for the sales tax relief credit, and your 2025
-earned income and AGI for Form 511-EIC's 2025 column. It doesn't yet ask whether you have a disability that limits employment
-(which raises the sales tax relief credit's limit) or whether something bars that credit (TANF, aid from the Department of Human
-Services, custody of the Department of Corrections, or a visitor or student visa), so it doesn't prepare a return that could claim
-the credit yet, and says so. It
-asks with a yes or no about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a
+earned income and AGI for Form 511-EIC's 2025 column. Where they can change the sales tax relief credit, it asks whether you have a
+physical disability constituting a substantial handicap to employment (which raises its limit) and whether something bars it
+(TANF, aid from the Department of Human Services all year, custody of the Department of Corrections, or a visitor or student visa);
+it works out neither the credit nor the balance until that last one is answered. It asks with a yes or no about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a
 part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income from property or a
 business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form 511-CR, the property tax credit
 of Form 538-H and the like), the return of someone whose limited federal deduction for state and local taxes includes property

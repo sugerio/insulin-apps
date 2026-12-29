@@ -12,8 +12,9 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // Oklahoma's 2026 resident return (rules/us/2026/states/ok/, SUG-12289, from SUG-11010's figures): what its golden
 // cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK14) stops the printing, once, the
 // person's and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing
-// requirement and the spouses' rules hold; its questions are asked only where they change the return; its notes are
-// said where they apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
+// requirement and the spouses' rules hold; its questions are asked only where they change the return, Form 538-S's two
+// status answers (okDisabled, okSalesTaxBarred) only where they can change its line 15; its notes are said where they
+// apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
 
 const rules = rulesFor("us", 2026)!;
 const oklahoma = rules.states.find((state) => state.code === "OK")!;
@@ -64,34 +65,34 @@ function blockers(input: EngineInput): Record<string, string[]> {
 const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
 const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
 const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+const missing = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.missing.map((each) => each.question);
+/** A golden case with one of an adult's answers left unanswered. */
+function unanswered(name: string, question: string, personId = "p1"): EngineInput {
+  const input = golden(name);
+  const { [question]: _left, ...rest } = input.answers[personId]!;
+  return { ...input, answers: { ...input.answers, [personId]: rest } };
+}
 const notes = (input: EngineInput) => {
   const evaluation = new Evaluation(rules, input);
   const line = (id: string) => evaluation.line("p1", id).value;
   return stateToDo(oklahoma, stateJoint(oklahoma, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
 };
 const caution = "The Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.";
-// The interim refusals of the sales tax relief credit, until Chengjun Yuan approves okDisabled and okSalesTaxBarred (SUG-12240).
-const disability =
-  "Oklahoma's sales tax relief credit (Form 538-S) allows household income up to $50,000 for someone with a physical disability that is a substantial handicap to employment, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511";
-const barred =
-  "Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in 2026 you received TANF or certain DHS aid, were an inmate in the custody of the Department of Corrections, or lived in Oklahoma under a visitor or student visa, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511";
 // The federal refusal of a spouse's boxes on line 12d on a separate return (rules/us/2025/screening.yaml), and R-OK14.
 const separateSpouse =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
 const hohSpouse =
   "Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet";
-/** A return's refusals besides R-OK9 and R-OK10. */
-const others = (input: EngineInput, personId = "p1") => unhandled(input, personId).filter((reason) => reason !== disability && reason !== barred);
 
 describe("Oklahoma's 2026 return (Form 511)", () => {
   it("is prepared beside the federal return for an Oklahoma resident, with its balance, and none for another state's", () => {
-    const evaluation = new Evaluation(rules, golden("ok-itemized-medical"));
+    const evaluation = new Evaluation(rules, golden("ok-single"));
     const person = evaluation.result().people[0]!;
     expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
       ["Federal", expect.any(String), expect.any(String)],
-      ["Oklahoma", "1458", "0"],
+      ["Oklahoma", "530", "0"],
     ]);
-    expect(evaluation.line("p1", "OKR.net").value?.toString()).toBe("1458");
+    expect(evaluation.line("p1", "OKR.net").value?.toString()).toBe("530");
     // Living in Texas: no Oklahoma return, and no Oklahoma question asked.
     const texas = golden("ok-single");
     texas.people = texas.people.map((each) => ({ ...each, province: "TX" }));
@@ -190,7 +191,7 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // spouse's two exemptions.
     const boxes = golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true, separateSpouseBoxes: true } });
     expect(asked(boxes)).toEqual(expect.arrayContaining(["okSpouseExemption", "separateSpouseBoxes"]));
-    expect(others(boxes)).toEqual([separateSpouse]);
+    expect(unhandled(boxes)).toEqual([separateSpouse]);
     expect(blockers(boxes).p1).toContain(separateSpouse);
   });
 
@@ -198,7 +199,7 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     const hoh = golden("ok-married-hoh-spouse-exemption");
     expect(lineOf(hoh, "US.hoh")).toBe("1");
     expect(asked(hoh)).not.toContain("separateSpouseBoxes");
-    expect(others(hoh)).toEqual([hohSpouse]);
+    expect(unhandled(hoh)).toEqual([hohSpouse]);
     expect(unhandled(hoh).filter((reason) => reason === hohSpouse)).toHaveLength(1);
     expect(blockers(hoh).p1).toContain(hohSpouse);
     // The return isn't worked out from its tax on (line 14); its lines before it are.
@@ -206,12 +207,12 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(lineOf(hoh, "F511.13")).not.toBeNull();
     // No spouse exemption claimed: nothing refused, and the tax is worked out.
     const without = golden("ok-married-hoh-spouse-exemption", { p1: { okSpouseExemption: false } });
-    expect(others(without)).toEqual([]);
+    expect(unhandled(without)).toEqual([]);
     expect(lineOf(without, "F511.14")).not.toBeNull();
     // An unmarried head of household isn't asked, and a spouse filing separately isn't refused by it.
     expect(asked(golden("ok-hoh-care"))).not.toContain("okSpouseExemption");
-    expect(others(golden("ok-hoh-care"))).toEqual([]);
-    expect(others(golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true } }))).toEqual([]);
+    expect(unhandled(golden("ok-hoh-care"))).toEqual([]);
+    expect(unhandled(golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true } }))).toEqual([]);
   });
 
   it("counts the income of a spouse filing separately in the household of Form 538-S, from their return, while they live together", () => {
@@ -231,48 +232,120 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(lineOf(care, "OK538S.1")).toBe("16200");
   });
 
-  it("works out the sales tax relief credit within $20,000 of household income, or $50,000 with a dependant or someone 65 or older", () => {
-    // OK538S.credit is line 15 as if no one were barred (R-OK10 below).
-    expect(lineOf(golden("ok-sales-tax-relief-20000"), "OK538S.credit")).toBe("40");
-    expect(lineOf(golden("ok-sales-tax-relief-20001"), "OK538S.credit")).toBe("0");
-    expect(lineOf(golden("ok-sales-tax-relief-household-50000"), "OK538S.credit")).toBe("80");
-    expect(lineOf(golden("ok-sales-tax-relief-household-50001"), "OK538S.credit")).toBe("0");
-    expect(lineOf(golden("ok-senior-blind"), "OK538S.limit")).toBe("50000");
+  it("limits the sales tax relief credit to $20,000 of household income, or $50,000 with a dependant, someone 65 or older or a disability", () => {
+    expect(lineOf(golden("ok-sales-tax-relief-20000"), "OK538S.15")).toBe("40");
+    expect(lineOf(golden("ok-sales-tax-relief-20001"), "OK538S.15")).toBe("0");
+    expect(lineOf(golden("ok-sales-tax-relief-disabled"), "OK538S.15")).toBe("40");
+    expect(lineOf(golden("ok-sales-tax-relief-disabled", { p1: { okDisabled: false } }), "OK538S.15")).toBe("0");
+    expect(lineOf(golden("ok-sales-tax-relief-household-50000"), "OK538S.15")).toBe("80");
+    expect(lineOf(golden("ok-sales-tax-relief-household-50001"), "OK538S.15")).toBe("0");
+    expect(lineOf(golden("ok-sales-tax-relief-barred"), "OK538S.15")).toBe("0");
     // Someone another can claim has no exemption to multiply.
     expect(lineOf(golden("ok-claimable-claimed"), "OK538S.D")).toBe("0");
   });
 
-  // Interim (SUG-12289): okDisabled and okSalesTaxBarred are status answers that wait for Chengjun Yuan (SUG-12240), so
-  // Taxi asks neither and refuses the credit where either can change it, never taking the unknown as No.
-  it("refuses the credit a disability could give (R-OK9): under 65, no dependant, over $20,000 and at most $50,000", () => {
-    for (const name of ["ok-single", "ok-sales-tax-relief-20001", "ok-sales-tax-relief-disabled", "ok-military-pay"]) {
-      expect(unhandled(golden(name)), name).toEqual([disability]);
-      expect(blockers(golden(name)).p1, name).toContain(disability);
-      for (const line of ["OK538S.15", "F511.25", "F511.31", "F511.38", "F511.42"]) expect(lineOf(golden(name), line), line).toBeNull();
-      // The tax is worked out all the same.
-      expect(lineOf(golden(name), "F511.14"), name).not.toBeNull();
-    }
-    // At 65, or with a dependant, the limit is $50,000 anyway; over $50,000 nothing can give the credit.
-    const older = golden("ok-single");
-    older.people = older.people.map((each) => ({ ...each, birthDate: "1960-05-05" }));
-    expect(unhandled(older)).not.toContain(disability);
-    expect(unhandled(golden("ok-hoh-care"))).not.toContain(disability);
-    expect(unhandled(withWages("ok-single", "50001"))).not.toContain(disability);
-    expect(unhandled(golden("ok-itemized-medical"))).toEqual([]);
-    // At $20,000 the credit is allowed without it, so R-OK10 decides.
-    expect(unhandled(golden("ok-sales-tax-relief-20000"))).toEqual([barred]);
+  // Form 538-S's two status answers, which Chengjun Yuan approved (SUG-12240, card 89fa6a0a), in place of the interim
+  // refusals R-OK9 and R-OK10 (SUG-12597).
+  it("asks whether a disability raises Form 538-S's limit only where it can change line 15, each person's own", () => {
+    const disability = (input: EngineInput, personId = "p1") => asked(input, personId).includes("okDisabled");
+    // ok-sales-tax-relief-disabled: single, 34, no dependant, $30,000 of wages.
+    expect(disability(golden("ok-sales-tax-relief-disabled"))).toBe(true);
+    // Only over $20,000 (the credit is allowed without it) and at most $50,000 (nothing allows it above).
+    expect(["20000", "20001", "50000", "50001"].map((wages) => disability(withWages("ok-sales-tax-relief-disabled", wages)))).toEqual([false, true, true, false]);
+    // The household's other income counts: $20,000 more is $50,000 (asked, $40 with a Yes), $20,001 more is over.
+    const other = (amount: string) => golden("ok-sales-tax-relief-disabled", { p1: { okHouseholdOtherIncome: amount } });
+    expect(["20000", "20001"].map((amount) => [lineOf(other(amount), "OK538S.14"), disability(other(amount)), lineOf(other(amount), "OK538S.15")])).toEqual([
+      ["50000", true, "40"],
+      ["50001", false, "0"],
+    ]);
+    // Not at 65 or older by the end of 2026, nor with a dependant: the $50,000 limit anyway.
+    const older = golden("ok-sales-tax-relief-disabled");
+    older.people = older.people.map((each) => ({ ...each, birthDate: "1962-01-01" }));
+    expect([lineOf(older, "OKR.anyone65"), lineOf(older, "OK538S.limit")]).toEqual(["1", "50000"]);
+    expect(disability(older)).toBe(false);
+    expect(lineOf(golden("ok-hoh-care"), "OK538S.14")).toBe("40000");
+    expect(disability(golden("ok-hoh-care"))).toBe(false);
+    // Nor without an exemption to multiply (someone another can claim).
+    const claimable = withWages("ok-claimable-claimed", "30000");
+    expect(lineOf(claimable, "OK538S.D")).toBe("0");
+    expect(disability(claimable)).toBe(false);
+
+    // Yes: the $50,000 limit, so $40 up to $50,000 and Part 1's box ticked; No: the $20,000 limit, nothing.
+    expect(["OK538S.disabled", "OK538S.limit", "OK538S.15", "F511.25"].map((id) => lineOf(golden("ok-sales-tax-relief-disabled"), id))).toEqual(["1", "50000", "40", "40"]);
+    expect(lineOf(withWages("ok-sales-tax-relief-disabled", "50000"), "OK538S.15")).toBe("40");
+    expect(lineOf(withWages("ok-sales-tax-relief-disabled", "50001"), "OK538S.15")).toBe("0");
+    const no = golden("ok-sales-tax-relief-disabled", { p1: { okDisabled: false } });
+    expect(["OK538S.disabled", "OK538S.limit", "OK538S.15", "F511.25"].map((id) => lineOf(no, id))).toEqual(["0", "20000", "0", "0"]);
+    // Unanswered: line 15 and the balance wait for it, and it is listed as needed.
+    const open = unanswered("ok-sales-tax-relief-disabled", "okDisabled");
+    expect(missing(open)).toEqual(["okDisabled"]);
+    expect(["OK538S.15", "F511.25", "F511.38", "F511.42"].map((id) => lineOf(open, id))).toEqual([null, null, null, null]);
+    expect(blockers(open).p1).toContain("Needed: You have a physical disability constituting a substantial handicap to employment.");
+
+    // A joint return of two under 65 with $15,000 of wages each: the person preparing is asked, and the spouse where the
+    // person preparing answers No; either one's Yes gives the $50,000 limit.
+    const joint = (p1: boolean, p2: boolean) => withWages("ok-joint-formula-95000", "15000", { p1: { okDisabled: p1 }, p2: { okDisabled: p2 } });
+    expect(lineOf(joint(false, false), "OK538S.14")).toBe("30000");
+    expect([disability(joint(false, false)), disability(joint(false, false), "p2")]).toEqual([true, true]);
+    expect([disability(joint(true, false)), disability(joint(true, false), "p2")]).toEqual([true, false]);
+    expect([joint(false, false), joint(true, false), joint(false, true)].map((input) => lineOf(input, "OK538S.15"))).toEqual(["0", "80", "80"]);
+    expect(lineOf(joint(false, true), "OK538S.disabled")).toBe("1");
+    // The spouse's, unanswered after the person preparing's No: needed, and line 15 waits for it.
+    const spouseOpen = joint(false, false);
+    const { okDisabled: _spouse, ...spouseRest } = spouseOpen.answers.p2!;
+    spouseOpen.answers = { ...spouseOpen.answers, p2: spouseRest };
+    expect(missing(spouseOpen, "p2")).toEqual(["okDisabled"]);
+    expect(lineOf(spouseOpen, "OK538S.15")).toBeNull();
+    // Separate returns ($12,000 of wages each, living together: $24,000 in each household): each spouse's own answer gives
+    // only their own Form 538-S the $50,000 limit.
+    const separate = withWages("ok-separate-low-income", "12000", { p1: { okDisabled: true }, p2: { okDisabled: false } });
+    expect(["p1", "p2"].map((id) => [lineOf(separate, "OK538S.14", id), disability(separate, id), lineOf(separate, "OK538S.15", id)])).toEqual([
+      ["24000", true, "40"],
+      ["24000", true, "0"],
+    ]);
   });
 
-  it("refuses any sales tax relief credit (R-OK10), which TANF, DHS aid, DOC custody or a visa would bar", () => {
-    for (const name of ["ok-low-income", "ok-joint-eic-one-earner", "ok-senior-blind", "ok-sales-tax-relief-barred", "ok-separate-low-income"]) {
-      expect(unhandled(golden(name)), name).toContain(barred);
-      expect(unhandled(golden(name)).filter((reason) => reason === barred), name).toHaveLength(1);
-      expect(blockers(golden(name)).p1, name).toContain(barred);
-      expect(lineOf(golden(name), "F511.25"), name).toBeNull();
+  it("asks what bars the sales tax relief credit once per return, only where line 15 as if no one were barred is above $0, and never takes it unanswered as No", () => {
+    const bars = (input: EngineInput, personId = "p1") => asked(input, personId).includes("okSalesTaxBarred");
+    // ok-low-income: $15,000 of wages, $40 as if no one were barred.
+    expect(lineOf(golden("ok-low-income"), "OK538S.credit")).toBe("40");
+    expect(bars(golden("ok-low-income"))).toBe(true);
+    // No credit to bar: over the limit, no exemption to multiply, or a No to the disability over $20,000.
+    for (const name of ["ok-sales-tax-relief-20001", "ok-sales-tax-relief-household-50001", "ok-claimable-claimed", "ok-itemized-medical", "ok-single"]) {
+      expect(lineOf(golden(name), "OK538S.credit"), name).toBe("0");
+      expect(bars(golden(name)), name).toBe(false);
     }
-    expect(unhandled(golden("ok-separate-low-income"), "p2")).toContain(barred);
-    // No credit, no refusal: over the limit, or no exemption.
-    for (const name of ["ok-claimable-claimed", "ok-sales-tax-relief-household-50001", "ok-child-credit-agi-100000"]) expect(unhandled(golden(name)), name).toEqual([]);
+    expect(bars(golden("ok-sales-tax-relief-disabled"))).toBe(true);
+    expect(bars(golden("ok-sales-tax-relief-disabled", { p1: { okDisabled: false } }))).toBe(false);
+    // Once per return: a joint return's person preparing; on separate returns, each spouse's own Form 538-S.
+    expect([bars(golden("ok-joint-eic-one-earner")), bars(golden("ok-joint-eic-one-earner"), "p2")]).toEqual([true, false]);
+    expect([bars(golden("ok-separate-low-income")), bars(golden("ok-separate-low-income"), "p2")]).toEqual([true, true]);
+
+    // Yes: line 15 is $0, and so is line 25 (ok-sales-tax-relief-barred: refund $322, figures SUG-11010 §10).
+    expect(["OK538S.credit", "OK538S.barred", "OK538S.15", "F511.25", "F511.38"].map((id) => lineOf(golden("ok-sales-tax-relief-barred"), id))).toEqual(["40", "1", "0", "0", "322"]);
+    const yesJoint = golden("ok-joint-eic-one-earner", { p1: { okSalesTaxBarred: true } });
+    expect([lineOf(golden("ok-joint-eic-one-earner"), "OK538S.15"), lineOf(yesJoint, "OK538S.15")]).toEqual(["120", "0"]);
+    // Unanswered, it is never "not barred": line 15, line 25 and the balance aren't worked out, it is listed as needed,
+    // and nothing is refused.
+    const open = unanswered("ok-low-income", "okSalesTaxBarred");
+    expect(["OK538S.credit", "OK538S.15", "F511.25", "F511.38", "F511.42"].map((id) => lineOf(open, id))).toEqual(["40", null, null, null, null]);
+    expect(missing(open)).toEqual(["okSalesTaxBarred"]);
+    expect(blockers(open).p1!.some((each) => each.startsWith("Needed: In 2026 you (or your spouse, on a joint return) received Temporary Assistance for Needy Families (TANF)"))).toBe(true);
+    expect(unhandled(open)).toEqual([]);
+    expect(rules.questions.get("okSalesTaxBarred")!.default).toBeUndefined();
+    expect(rules.questions.get("okDisabled")!.default).toBeUndefined();
+  });
+
+  it("no longer refuses the credit a disability could give or what could bar it (R-OK9 and R-OK10)", () => {
+    for (const id of ["OKSCOPE.disability", "OKSCOPE.barred"]) expect(rules.lines.has(id), id).toBe(false);
+    // The cases they refused are worked out: a disability's limit asked (ok-single, No: no credit) and a credit with what
+    // bars it answered (ok-low-income, No: $40).
+    for (const name of ["ok-single", "ok-sales-tax-relief-disabled", "ok-low-income", "ok-joint-eic-one-earner", "ok-senior-blind", "ok-separate-low-income", "ok-sales-tax-relief-barred"]) {
+      expect(unhandled(golden(name)), name).toEqual([]);
+      expect(blockers(golden(name)).p1, name).toEqual([]);
+      expect(lineOf(golden(name), "F511.25"), name).not.toBeNull();
+    }
+    expect([lineOf(golden("ok-single"), "F511.25"), lineOf(golden("ok-low-income"), "F511.25")]).toEqual(["0", "40"]);
   });
 
   it("asks a question of its own only where it changes the return", () => {
@@ -281,10 +354,13 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     for (const id of ["okUsObligationDividends", "okOtherStateInterest", "okCsrsRetirement", "okMilitaryRetirement", "okGovRetirement"]) expect(single, id).not.toContain(id);
     expect(asked(golden("ok-military-retiree"))).toEqual(expect.arrayContaining(["okMilitaryRetirement", "okCsrsRetirement", "okGovRetirement"]));
     expect(single).toContain("okMilitaryPay");
-    // The two status answers aren't asked until they are approved (R-OK9, R-OK10).
-    for (const name of ["ok-sales-tax-relief-disabled", "ok-low-income"]) expect(asked(golden(name)), name).not.toEqual(expect.arrayContaining(["okDisabled"]));
-    expect(rules.questions.has("okDisabled")).toBe(false);
-    expect(rules.questions.has("okSalesTaxBarred")).toBe(false);
+    // The disability only where it can change the credit: no dependant, no one 65 or older, the household's income over
+    // $20,000 and at most $50,000.
+    expect(asked(golden("ok-sales-tax-relief-disabled"))).toContain("okDisabled");
+    for (const name of ["ok-low-income", "ok-itemized-medical", "ok-hoh-care", "ok-claimable-claimed"]) expect(asked(golden(name)), name).not.toContain("okDisabled");
+    // What bars the credit only where line 15 can be above $0.
+    expect(asked(golden("ok-low-income"))).toContain("okSalesTaxBarred");
+    for (const name of ["ok-itemized-medical", "ok-claimable-claimed", "ok-sales-tax-relief-20001"]) expect(asked(golden(name)), name).not.toContain("okSalesTaxBarred");
     // The 2025 amounts only where an Oklahoma earned income credit can be; the 2025 AGI only with 2025's earned income.
     expect(asked(golden("ok-low-income"))).toContain("okPriorEarnedIncome");
     expect(asked(golden("ok-low-income"))).not.toContain("okPriorAgi");
@@ -365,10 +441,10 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
   it("refuses Schedule 3-A's credits given back (R-OK7) and the credit for other dependents (R-OK8) only where the 5% route is the larger", () => {
     const publicBenefit = golden("ok-public-benefit-refused");
     expect(lineOf(publicBenefit, "F1040.32b")).not.toBe("0");
-    expect(others(publicBenefit)).toHaveLength(1);
-    expect(blockers(publicBenefit).p1).toContain(others(publicBenefit)[0]);
+    expect(unhandled(publicBenefit)).toHaveLength(1);
+    expect(blockers(publicBenefit).p1).toContain(unhandled(publicBenefit)[0]);
     const otherDependent = golden("ok-other-dependent-refused");
-    expect(others(otherDependent)).toEqual([
+    expect(unhandled(otherDependent)).toEqual([
       "Your federal child tax credit on Form 1040 line 19 includes the credit for other dependents, and Oklahoma hasn't said whether its 5% of the federal child tax credit (Schedule 511-F) counts that credit: Taxi doesn't prepare this Oklahoma return yet",
     ]);
     // ok-hoh-care's care credit route (20% of $1,110, $222) is the larger: a 17-year-old's credit for other dependents
@@ -378,7 +454,7 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     care.family = { ...care.family, dependants: [...care.family.dependants, { ...teen, id: "d2", name: "Ada Vega" }] };
     expect(lineOf(care, "S8812.7")).not.toBe("0");
     expect(Number(lineOf(care, "OKF.2"))).toBeGreaterThan(Number(lineOf(care, "OKF.4")));
-    expect(others(care)).toEqual([]);
+    expect(unhandled(care)).toEqual([]);
     // Over $100,000 there is no Oklahoma credit to divide: ok-joint-children has the credit for other dependents.
     expect(lineOf(golden("ok-joint-children"), "S8812.7")).not.toBe("0");
     expect(unhandled(golden("ok-joint-children"))).toEqual([]);
@@ -405,41 +481,41 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     const prorated = treasury("ok-eic-family");
     expect([lineOf(prorated, "F511.1"), lineOf(prorated, "F511.7")]).toEqual(["30100", "30000"]);
     expect(credits(prorated)).toEqual([true, true]);
-    expect(others(prorated)).toEqual([below]);
+    expect(unhandled(prorated)).toEqual([below]);
     expect(blockers(prorated).p1).toContain(below);
     expect(lineOf(prorated, "F511.14")).toBeNull();
     // The child care/child tax credit alone (ok-sales-tax-relief-household-50000: no earned income credit at $45,000).
     const childOnly = treasury("ok-sales-tax-relief-household-50000");
     expect([lineOf(childOnly, "F511.1"), lineOf(childOnly, "F511.7")]).toEqual(["45100", "45000"]);
     expect(credits(childOnly)).toEqual([true, false]);
-    expect(others(childOnly)).toEqual([below]);
+    expect(unhandled(childOnly)).toEqual([below]);
     // The earned income credit alone (ok-eic-prior-year).
     const eicOnly = treasury("ok-eic-prior-year");
     expect(credits(eicOnly)).toEqual([false, true]);
-    expect(others(eicOnly)).toEqual([below]);
+    expect(unhandled(eicOnly)).toEqual([below]);
     // On a joint return, the spouse's subtraction: one refusal, the return's.
     const joint = treasury("ok-joint-eic-one-earner", "p2");
     expect([lineOf(joint, "F511.1"), lineOf(joint, "F511.7")]).toEqual(["33600", "33500"]);
-    expect(others(joint)).toEqual([below]);
+    expect(unhandled(joint)).toEqual([below]);
     expect(blockers(joint).p1).toContain(below);
     // The same interest from a bank: no subtraction, no proration (line 7 equals line 1).
     const bank = golden("ok-eic-family", { p1: { hasInterest: true } });
     bank.slips = [...bank.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Sooner Bank", boxes: { "1": "100" } }];
     expect([lineOf(bank, "F511.1"), lineOf(bank, "F511.7")]).toEqual(["30100", "30100"]);
     expect(credits(bank)).toEqual([true, true]);
-    expect(others(bank)).toEqual([]);
+    expect(unhandled(bank)).toEqual([]);
     // Another state's bond interest (Schedule 511-B): line 7 above line 1 is 100%, nothing to prorate.
     const added = golden("ok-eic-family", { p1: { hasInterest: true, okOtherStateInterest: "100" } });
     added.slips = [...added.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Sooner Bank", boxes: { "8": "100" } }];
     expect([lineOf(added, "F511.1"), lineOf(added, "F511.7")]).toEqual(["30000", "30100"]);
     expect(credits(added)).toEqual([true, true]);
-    expect(others(added)).toEqual([]);
+    expect(unhandled(added)).toEqual([]);
     // A subtraction without these credits (ok-senior-blind: social security and the sales tax relief credit, which isn't
     // prorated) isn't refused.
     const senior = golden("ok-senior-blind");
     expect([lineOf(senior, "F511.1"), lineOf(senior, "F511.7")]).toEqual(["30500", "30200"]);
     expect(credits(senior)).toEqual([false, false]);
-    expect(others(senior)).toEqual([]);
+    expect(unhandled(senior)).toEqual([]);
     // Federal AGI of $0 and below: $3,000 and $2,000 of wages with a $3,000 capital loss, and an earned income credit.
     const withLoss = (name: string, wages: string) => {
       const input = withWages(name, wages, { p1: { hasBrokerSales: true, brokerBasisCorrection: false, hasLossCarryover: false } });
@@ -449,19 +525,19 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
       const loss = withLoss("ok-eic-family", wages);
       expect([lineOf(loss, "F511.1"), lineOf(loss, "F511.7")], wages).toEqual([agi, agi]);
       expect(credits(loss)[1], wages).toBe(true);
-      expect(others(loss), wages).toEqual([none]);
+      expect(unhandled(loss), wages).toEqual([none]);
       expect(blockers(loss).p1, wages).toContain(none);
       expect(lineOf(loss, "F511.14"), wages).toBeNull();
       // Without either credit (ok-itin: no earned income credit with an ITIN, no child), nothing to prorate.
       const itin = withLoss("ok-itin", wages);
       expect(lineOf(itin, "F511.1"), wages).toBe(agi);
       expect(credits(itin), wages).toEqual([false, false]);
-      expect(others(itin), wages).toEqual([]);
+      expect(unhandled(itin), wages).toEqual([]);
     }
   });
 
   it("refuses what every state's return refuses, in Oklahoma's words", () => {
-    const partYear = golden("ok-itemized-medical", { p1: { livedInStateAllYear: false } });
+    const partYear = golden("ok-single", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in Oklahoma all of 2026: you file Form 511-NR, which Taxi doesn't prepare"]);
     expect(lineOf(partYear, "F511.14")).toBeNull();
     const otherState = golden("ok-single");
@@ -475,8 +551,7 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     const deadline = "Form 538-S must be filed with this return by April 15, 2027, or the extended due date";
     const prior = "Form 511-EIC compares your 2025 earned income";
     const interest = "Taxi doesn't work out Oklahoma's interest on underpaid estimated tax (Form OW-8-P, line 40)";
-    // With a credit on line 25, which R-OK10 refuses for now: the note is there for when it is worked out.
-    expect(oklahoma.notes.find((each) => each.line === "OKR.salesTaxNote")?.text).toContain(deadline);
+    expect(notes(golden("ok-low-income"))).toContain(deadline);
     expect(notes(golden("ok-single"))).not.toContain(deadline);
     expect(notes(golden("ok-eic-prior-year"))).toContain(prior);
     expect(notes(golden("ok-low-income"))).not.toContain(prior);
@@ -652,22 +727,22 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // Federal AGI $20,000 is over the $15,000 single limit, and $15,000 without the distribution isn't: refused, from
     // the exemptions on (lines 11 to 14 aren't worked out).
     const converted = golden("ok-special-exemption-roth-conversion");
-    expect(others(converted)).toEqual([roth]);
+    expect(unhandled(converted)).toEqual([roth]);
     expect(["F511.1", "F511.specialYou", "F511.11", "F511.14"].map((id) => lineOf(converted, id))).toEqual(["20000", null, null, null]);
     expect(blockers(converted).p1).toContain(roth);
     // AGI less the distribution still over the limit ($16,000 of wages): no exemption either way, nothing refused.
     const over = withWages("ok-special-exemption-roth-conversion", "16000");
-    expect(others(over)).toEqual([]);
+    expect(unhandled(over)).toEqual([]);
     expect([lineOf(over, "F511.specialYou"), lineOf(over, "F511.exemptions")]).toEqual(["0", "1"]);
     // AGI at the limit with the distribution in it ($10,000 of wages): the exemption, nothing refused.
     const under = withWages("ok-special-exemption-roth-conversion", "10000");
-    expect(others(under)).toEqual([]);
+    expect(unhandled(under)).toEqual([]);
     expect([lineOf(under, "F511.1"), lineOf(under, "F511.specialYou")]).toEqual(["15000", "1"]);
     // No conversion, or under 65: nothing to refuse.
-    expect(others(golden("ok-special-exemption-roth-conversion", { p1: { rothConversion: false } }))).toEqual([]);
+    expect(unhandled(golden("ok-special-exemption-roth-conversion", { p1: { rothConversion: false } }))).toEqual([]);
     const younger = golden("ok-special-exemption-roth-conversion");
     younger.people = younger.people.map((each) => ({ ...each, birthDate: "1980-03-03" }));
-    expect(others(younger)).toEqual([]);
+    expect(unhandled(younger)).toEqual([]);
     // A qualifying surviving spouse of 65 (the federal qualifying-surviving-spouse case, in Oklahoma): refused; at 46, not.
     const qss = golden("qualifying-surviving-spouse");
     const { okUseTax, okUseTaxAmount, ...oklahomaAnswers } = Object.fromEntries(Object.entries(golden("ok-single").answers.p1!).filter(([id]) => id.startsWith("ok")));
@@ -677,8 +752,8 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
       answers: { p1: { ...qss.answers.p1, ...oklahomaAnswers, okUseTax: okUseTax ?? "none", okUseTaxAmount: okUseTaxAmount ?? "0", livedInStateAllYear: true, hasForeignIncomeOrFunds: false } },
     });
     expect(lineOf(inOklahoma("1958-03-03"), "US.qss")).toBe("1");
-    expect(others(inOklahoma("1958-03-03"))).toEqual([survivor]);
-    expect(others(inOklahoma("1980-09-09"))).toEqual([]);
+    expect(unhandled(inOklahoma("1958-03-03"))).toEqual([survivor]);
+    expect(unhandled(inOklahoma("1980-09-09"))).toEqual([]);
   });
 
   it("prints the 2026 forms the OTC published, each measured on its own PDF", () => {

@@ -26,10 +26,11 @@ describe("Oklahoma's Docs", () => {
       /a joint federal return gets a joint Form 511, and spouses who file separately federally file a Form 511 each/,
       /It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\)/,
       /Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and refundable credits/,
-      // Until Chengjun Yuan approves the two status answers (SUG-12240), the sales tax relief credit is refused (R-OK9,
-      // R-OK10); a credit Oklahoma prorates (R-OK11), the special exemption R-OK12 and R-OK13 can't settle, and a married
-      // head of household's exemption for their spouse (R-OK14) are refused too.
-      /It doesn't yet ask whether you have a disability that limits employment \(which raises the sales tax relief credit's limit\) or whether something bars that credit \(TANF, aid from the Department of Human Services, custody of the Department of Corrections, or a visitor or student visa\), so it doesn't prepare a return that could claim the credit yet, and says so/,
+      // The two status answers Chengjun Yuan approved (SUG-12240, card 89fa6a0a), asked where they can change the sales tax
+      // relief credit (SUG-12597); a credit Oklahoma prorates (R-OK11), the special exemption R-OK12 and R-OK13 can't
+      // settle, and a married head of household's exemption for their spouse (R-OK14) are refused.
+      /\(\$50,000 with a dependent, someone 65 or older or a physical disability constituting a substantial handicap to employment\)/,
+      /Where they can change the sales tax relief credit, it asks whether you have a physical disability constituting a substantial handicap to employment \(which raises its limit\) and whether something bars it \(TANF, aid from the Department of Human Services all year, custody of the Department of Corrections, or a visitor or student visa\); it works out neither the credit nor the balance until that last one is answered/,
       /Nor yet the child care\/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than their federal AGI \(a subtraction on Schedule 511-A\), which Oklahoma prorates, or whose federal AGI, which the proration divides by, is \$0 or less; nor the special exemption of someone 65 or older whose federal AGI is over its limit and who converted an IRA to a Roth IRA, when leaving out the conversion could bring it under \(Taxi doesn't know how much was converted\), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit and hasn't said whether they can claim it; nor a married head of household's exemption for their spouse, as Taxi doesn't yet ask about the spouse's special \(65 or older\) and blind exemptions\./,
       /each of you who is 65 or older with a federal AGI of at most \$15,000 \(\$25,000 filing jointly, \$12,500 filing separately, \$19,000 as head of household\), not counting the income of a conversion to a Roth IRA/,
       /Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals/,
@@ -38,6 +39,7 @@ describe("Oklahoma's Docs", () => {
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Oklahoma's Form 511 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     for (const each of said) expect(section).toMatch(each);
+    expect(section).not.toMatch(/doesn't yet ask whether/);
     expect(section.split(caution)).toHaveLength(2);
     // Its forms are out: nothing says they aren't.
     expect(section).not.toMatch(/not out yet/);
@@ -46,23 +48,24 @@ describe("Oklahoma's Docs", () => {
     expect(start).toBeGreaterThan(0);
     const oklahoma = markdown.slice(start, markdown.indexOf("\n## ", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(oklahoma).toMatch(each);
+    expect(oklahoma).not.toMatch(/doesn't yet ask whether/);
     expect(oklahoma.split(caution)).toHaveLength(2);
     expect(oklahoma).not.toMatch(/not out yet/);
     // The public overview says what it prepares and doesn't, in the words of the figures (SUG-11010 §11).
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     expect(overview).toMatch(/For a full-year Oklahoma resident, Taxi prepares Form 511 with its schedules \(511-A to 511-D, 511-F and 511-G\), Form 511-EIC and Form 538-S, with the federal return, and prints them on the Oklahoma Tax Commission's own 2026 forms\./);
-    expect(overview).toMatch(/Taxi works out the child care\/child tax credit and the earned income credit \(on the 2020 federal rules\)\. It doesn't yet ask whether a disability raises the sales tax relief credit's limit or whether something bars that credit, so it doesn't yet prepare a return that could claim it \(Form 538-S\)\./);
+    expect(overview).toMatch(/Taxi works out the child care\/child tax credit, the earned income credit \(on the 2020 federal rules\) and the sales tax relief credit\. A joint federal return/);
+    expect(overview).not.toMatch(/doesn't yet prepare a return that could claim it/);
     expect(overview).toMatch(/It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\), or yet a credit Oklahoma prorates because your Oklahoma AGI is less than your federal AGI or your federal AGI is \$0 or less, or a special exemption for 65 or older that a conversion to a Roth IRA could decide, or a qualifying surviving spouse's, or a married head of household's exemption for their spouse\. See \[Tax basics\]\(\/docs\/taxi\/tax-basics#oklahomas-form-511-2026\)/);
     // How it works says how Oklahoma's forms print.
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     expect(howItWorks).toMatch(/Oklahoma's are whole dollars, with a minus sign before a negative amount, no commas and words in capitals, as the Oklahoma Tax Commission's guidelines for software ask\./);
-    expect(howItWorks).toMatch(/A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the return uses \(Schedules 511-A to 511-D, 511-F and 511-G\) and Form 511-EIC with the Oklahoma earned income credit, written in as the Commission's guidelines for software ask: whole dollars, a minus sign for a negative amount, no commas, and capitals\. Taxi doesn't yet prepare a return that claims the sales tax relief credit \(Form 538-S\)\./);
-    // Until the interim refusals go (R-OK9, R-OK10), no page says Form 538-S prints with the credit.
-    expect(howItWorks).not.toMatch(/Form 538-S with the sales tax relief credit/);
-    // Getting started says Taxi prints it on the Commission's own forms, and not yet Form 538-S's credit.
+    expect(howItWorks).toMatch(/A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the return uses \(Schedules 511-A to 511-D, 511-F and 511-G\), Form 511-EIC with the Oklahoma earned income credit and Form 538-S with the sales tax relief credit, written in as the Commission's guidelines for software ask: whole dollars, a minus sign for a negative amount, no commas, and capitals\./);
+    expect(howItWorks).not.toMatch(/doesn't yet prepare a return that claims the sales tax relief credit/);
+    // Getting started says Taxi prints them on the Commission's own forms, Form 538-S too.
     cleanup();
     await renderApp("/docs/getting-started");
     await screen.findByRole("heading", { level: 1, name: "Getting started" });
-    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain("Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules and Form 511-EIC, in whole dollars, a negative amount with a minus sign and no commas; Form 538-S's sales tax relief credit isn't prepared yet)");
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain("Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules, Form 511-EIC and Form 538-S, in whole dollars, a negative amount with a minus sign and no commas)");
   });
 });

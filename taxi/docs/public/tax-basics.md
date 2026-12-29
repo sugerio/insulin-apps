@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, South Carolina or Hawaii too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the South Carolina Department of Revenue and the Hawaii Department of Taxation
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
@@ -887,6 +887,35 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Hawaii's Form N-11 (2026).**
+  A full-year Hawaii resident files Form N-11 with the Hawaii Department of Taxation by April 20, 2027, not April 15,
+  with an automatic extension to October 20 to file but not to pay. Hawaii starts from your federal adjusted gross
+  income, adds other states' bond interest (not Hawaii's or the U.S. territories') and the state wages a W-2 shows over
+  its federal wages, and subtracts social security, the pensions it doesn't tax (government pensions and private ones
+  you didn't pay into), up to $9,030 of reserve or Hawaii National Guard pay, and interest on U.S. obligations. It takes
+  its own standard deduction ($8,000, $16,000 filing jointly and $12,000 as head of household, with up to $1,000, or
+  $2,000 filing jointly, of cash gifts to charity) or its own itemized deductions (state and local taxes without a limit,
+  but state income taxes only under a federal AGI of $100,000, $150,000 as head of household or $200,000 filing
+  jointly), $1,144 for each exemption (one more at 65), and a tips deduction of up to $25,000, and taxes the rest at 1.4%
+  to 11%, with 7.25% on a net capital gain. Its credits are paid out beyond the tax: the food/excise tax credit, the
+  credit for low-income household renters, the child and dependent care credit (25% down to 15% of up to $10,000, or
+  $20,000 for two or more), $25 for a new child car seat, and the earned income tax credit (40% of the federal one).
+  In Taxi, for a full-year Hawaii resident, Taxi prepares Form N-11, with Schedule X, Form N-311, Form N-356 and
+  Schedule CR when you need them. It starts from your federal AGI, takes out your social security, the pensions Hawaii
+  doesn't tax and U.S. bond interest, takes Hawaii's standard deduction or your own Hawaii itemized deductions, its
+  $1,144 exemptions and its tips deduction, and works out the tax at Hawaii's 2026 rates (1.4% to 11%, with 7.25% on
+  long-term capital gains) and the refundable food/excise tax, renters', child care, car seat and earned income tax
+  credits. It doesn't prepare a part-year or nonresident return (Form N-15), the credit for tax paid to another state
+  (Schedule CR), a pension Hawaii taxes in part (Schedule J), the renewable energy and other Schedule CR credits, other
+  Hawaii additions or subtractions, the $7,000 exemption for someone certified blind, deaf or totally disabled (Form
+  N-172), the food/excise tax and renters' credits of a household with someone in Hawaii nine months or less, or the
+  General Excise Tax returns a business files, and says so. Until the Department of Taxation says whether the tips
+  deduction is allowed with itemized deductions, it doesn't prepare a return that would take the tips deduction and
+  whose Hawaii itemized deductions are more than its standard deduction. Hawaii treats partners in a civil union as
+  married, with federal amounts worked out as if married, which Taxi doesn't prepare; and a couple filing jointly on the
+  federal return may file separately in Hawaii, but Taxi prepares the Hawaii return with your federal filing status:
+  Finish says so. Until the Department lists its 2026 Form N-11 and schedules on its forms page (from
+  January 2027) and Taxi prints them, Finish names them as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1050,10 +1079,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and Hawaii's Form N-11 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the Hawaii Department of Taxation, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Wisconsin's for a Wisconsin return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

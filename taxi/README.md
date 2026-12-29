@@ -139,7 +139,8 @@ Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Div
 (`states/nj/`), Arizona's Form 140, printed on the Arizona Department of Revenue's own 2026 Form 140 and Arizona
 Schedule A (`states/az/`: whole dollars, the counts of boxes 8 to 10b as numbers), Colorado's Form DR 0104
 (`states/co/`), Wisconsin's Form 1, printed on the Wisconsin Department of Revenue's own forms with Schedules I,
-AD, SB, WD and WI-2441 (`states/wi/`), and South Carolina's Form SC1040 (`states/sc/`) for a full-year resident, and
+AD, SB, WD and WI-2441 (`states/wi/`), South Carolina's Form SC1040 (`states/sc/`) and Hawaii's Form N-11
+(`states/hi/`) for a full-year resident, and
 North Carolina's Form D-400 (`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each
 agency's own fill-in forms, not printed.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters

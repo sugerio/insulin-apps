@@ -262,6 +262,22 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Hawaii (2026, rules/us/2026/states/hi/): each HISCOPE line is zero, or says what Form N-11 doesn't handle
+  // (test/engine/hawaii.test.ts checks each says so and stops the printing).
+  "HISCOPE.return": "situations Taxi's Hawaii return doesn't handle (ST.scope and Hawaii's refusals of answers and federal amounts): zero, or says so",
+  "HISCOPE.additions": "another Hawaii addition (Form N-11, line 10): zero, or says so",
+  "HISCOPE.subtractions": "another Hawaii subtraction (Form N-11, lines 16 to 18): zero, or says so",
+  "HISCOPE.credits": "another Hawaii credit (Schedule CR): zero, or says so (hi-other-credits-refused.json)",
+  "HISCOPE.scheduleJ": "a pension Hawaii taxes only in part (Schedule J): zero, or says so (hi-pension-schedule-j-refused.json)",
+  "HISCOPE.disability": "the $7,000 disability exemption (Form N-172): zero, or says so (hi-disability-exemption-refused.json)",
+  "HISCOPE.foreignExcluded": "foreign earned income excluded on Form 2555, which Hawaii taxes: zero, or says so",
+  "HISCOPE.foreignTax": "foreign tax the federal return doesn't credit in full (Schedule CR, line 12): zero, or says so",
+  "HISCOPE.careStudent": "dependent care benefits with a full-time student spouse (Schedule X, Section B): zero, or says so",
+  "HISCOPE.computed": "situations Taxi's Hawaii return doesn't handle, found in its own lines: zero, or says so",
+  "HISCOPE.presence": "someone counted for the food/excise or renters' credit not in Hawaii long enough: zero, or says so",
+  "HISCOPE.gifts": "gifts to charity over 30% of Hawaii AGI, itemizing: zero, or says so",
+  "HISCOPE.premiums": "mortgage insurance premiums the federal return phases out entirely: zero, or says so",
+  "HISCOPE.tips": "a tips deduction with Hawaii itemized deductions more than line 23, until the Department of Taxation says (SUG-11023 Q2): zero, or says so (hi-tips-itemizer.json)",
 };
 
 /** A pattern that matches exactly these line ids. */

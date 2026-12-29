@@ -1,0 +1,186 @@
+# What Hawaii's return asks a full-year resident, beyond the federal return's questions (SUG-11023, "Questions"; Taxi
+# Lead approved the nine amounts and six yes/no answers, Chengjun Yuan the three status answers, card edb3e276). Each is
+# asked only when a line reads it, so only of a Hawaii resident, and most only when they matter: the bond interest with
+# tax-exempt interest, the pension answers with a Form 1099-R, the reserve pay with a W-2, the rent where the renters'
+# credit can apply, the car seat with a dependant, the spouse's answers on a separate return whose spouse's Hawaii return
+# isn't prepared here. Each is the person's own: on a joint Form N-11 each spouse answers theirs, summed or, for a refusal,
+# either spouse's Yes refuses; but the car seat, which the return's filer answers once for the return ($25 a return). Only the answer is stored, and it stays out of logs and usage counts.
+questions:
+  # Hawaii adds other states' bonds only (line 9): its own, and the U.S. territories', aren't added, as North Carolina's
+  # help names all five territories (SUG-11276).
+  hiExemptBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest, the part from bonds of Hawaii or of Puerto Rico, Guam, the U.S. Virgin Islands, American
+      Samoa or the Northern Mariana Islands
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV), the
+      part from bonds of Hawaii and its counties, or of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the
+      Northern Mariana Islands, including that share of a fund's exempt-interest dividends (your broker's or the fund's
+      year-end statement shows it by state). Hawaii adds back the rest, from other states' bonds (Form N-11, line 9).
+      Enter 0 if none of it is.
+  hiPensionExcluded:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your taxable pensions and IRA distributions, the part paid on retirement, disability or death from a government
+      retirement system or from a plan only your employer paid into
+    help: >-
+      Hawaii doesn't tax federal civil service, military, state and county retirement pensions, or a private pension you
+      didn't pay into, paid because you retired, became disabled or as a survivor (Form N-11, line 13); nor an IRA that is
+      a rollover of such a pension. It taxes 401(k) deferrals, IRAs you paid into and early distributions with the
+      federal 10% additional tax. Enter the taxable amount (box 2a), or 0 if none.
+  hiPensionScheduleJ:
+    type: boolean
+    module: income
+    default: false
+    ask: A pension or annuity from a plan both you and your employer paid into, or an annuity you bought yourself
+    help: >-
+      Such as a 401(k) with an employer match or profit sharing, or a contributory private pension. Hawaii taxes only the
+      part your own contributions bought (Schedule J), which Taxi doesn't work out.
+  # Worded as Arizona's approved azMilitaryPay (Taxi Lead, 2026-12-29): the federal return doesn't say which wages these are.
+  hiReservePay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay for service in the reserves or the Hawaii National Guard
+    help: >-
+      Hawaii doesn't tax the first ${param.hiReservePayMax} of a member's pay for drills and training in the reserve
+      components of the U.S. armed forces or the Hawaii National Guard (Form N-11, line 15). Enter 0 if none.
+  hiRentPaid:
+    type: money
+    module: credits
+    default: 0
+    ask: Rent you paid in {year} for your home in Hawaii
+    help: >-
+      Your share of the rent (on a joint return, each of you enters your own), without utilities, parking, furniture or any rent paid for you by a government
+      program. Not for public housing, military housing, a dormitory, a home run by a nonprofit, or part of the owner's
+      home that isn't subject to property tax. Over ${param.hiRentersRentMin}, it can give the credit for low-income
+      household renters (Schedule X). Enter 0 if none.
+  hiChildSeat:
+    type: boolean
+    module: credits
+    default: false
+    ask: You bought a new child car seat in {year}
+    help: >-
+      Hawaii gives ${param.hiChildSeatCredit} a return for buying one or more new child passenger restraint systems (Form
+      N-11, line 33). Attach the invoice to the return yourself: Taxi doesn't keep it.
+  hiCreditsPresence:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      Someone counted on your return was in Hawaii for nine months or less in {year}, or in prison, jail or a youth
+      correctional facility all year
+    help: >-
+      Hawaii's food/excise tax credit (Form N-311) and renters' credit (Schedule X) count only you, your spouse and your
+      dependants who were in Hawaii more than nine months of {year} and not in prison, jail or a youth correctional
+      facility all year. Taxi doesn't work out a return where someone wasn't.
+  hiEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Hawaii estimated tax you paid for {year} (Form N-200V)
+    help: >-
+      Your Form N-200V payments for {year}, including one made in January {nextYear} (Form N-11, line 40). On a joint
+      return, each of you enters your own; a payment you made together, only one of you. Enter 0 if none.
+  hiOverpaymentApplied:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} Hawaii overpayment applied to {year}
+    help: The overpayment on your {lastYear} Form N-11 you asked to apply to {year}'s estimated tax (Form N-11, line 41). Enter 0 if none.
+  hiExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid with a Hawaii extension (Form N-200V)
+    help: >-
+      What you paid to Hawaii with Form N-200V for an extension of {year}'s return (Form N-11, line 42). Not a federal
+      Form 4868 payment. Enter 0 if none.
+  # A separate return whose spouse's Hawaii return isn't prepared here (Figures §10.1 item 3): what Form N-11 needs of
+  # that spouse. Their name and Social Security number are written by hand.
+  hiSpouseFederalAgi:
+    type: money
+    module: credits
+    default: 0
+    ask: Your spouse's federal adjusted gross income for {year}
+    help: >-
+      Filing separately, Hawaii's food/excise tax credit counts your spouse's federal AGI (Form 1040, line 11a) with
+      yours (Form N-311, line 5). Enter 0 if they had none.
+  hiSpouseAgi:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Your spouse's {year} Hawaii adjusted gross income (Form N-11, line 20), or their AGI from all sources if they weren't
+      a Hawaii resident
+    help: >-
+      Filing separately, Hawaii's renters' credit counts your spouse's adjusted gross income with yours (Schedule X, line
+      1). Enter 0 if they had none.
+  hiSpouseExemption:
+    type: choice
+    module: about
+    ask: Your spouse had no income, files no {year} return and can't be claimed as anyone's dependent
+    help: >-
+      Filing separately, you can claim your spouse's exemption on Form N-11, line 6b, only then, with one more if they
+      were 65 or older by January 1, {nextYear}. They then count for the food/excise tax and renters' credits too.
+    options: [no, under65, 65orOver]
+    optionLabels:
+      no: "No"
+      under65: Yes, under 65
+      65orOver: Yes, 65 or older
+    default: "no"
+  hiSpouseItemizes:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Your spouse itemizes deductions on their {year} Hawaii return
+    help: >-
+      Filing separately, you must itemize your deductions on your Hawaii return if your spouse itemizes on theirs, even if
+      Hawaii's standard deduction would be more.
+  hiOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Hawaii addition to your income
+    help: >-
+      Such as a distribution from an individual housing account, Peace Corps pay, Hawaii's depreciation differences (no
+      bonus depreciation, a smaller section 179 limit), a 529 plan distribution for school below college, a cost-of-living
+      allowance your W-2 doesn't show in box 16, or your share of an electing pass-through entity's tax. Taxi doesn't work
+      these out. Other states' bond interest, state wages over federal wages on a W-2, and student loan interest are not:
+      Taxi adds them.
+  hiOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Hawaii subtraction from your income
+    help: >-
+      Such as payments to an individual housing account, the exceptional trees deduction, U.S. government interest
+      received through a fund, moving expenses (Form N-139), compensation for Hansen's disease, or an individual
+      development account. Taxi doesn't work these out. The pensions Hawaii doesn't tax, social security, reserve pay,
+      interest in box 3 of your 1099-INT and student loan interest are not: Taxi subtracts them.
+  hiOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You claim a Hawaii tax credit other than the food/excise tax, renters', child and dependent care, car seat and earned
+      income credits
+    help: >-
+      Such as the renewable energy technologies income tax credit for a solar or wind energy system (Form N-342), the
+      capital goods excise tax credit, the fuel tax credit for commercial fishers, or a credit carried over from an earlier
+      year (Schedule CR). Taxi doesn't work these out. For tax paid to another state, Taxi checks the state on each of your
+      forms.
+  hiDisabilityExemption:
+    type: boolean
+    module: about
+    default: false
+    ask: You are certified as blind, deaf or totally disabled on Hawaii's Form N-172
+    help: >-
+      Hawaii gives a $7,000 exemption, in place of the others, to someone certified as blind, deaf or totally disabled on
+      Form N-172 with the Department of Taxation before the return is filed (Form N-11, line 25). Taxi doesn't work it
+      out.

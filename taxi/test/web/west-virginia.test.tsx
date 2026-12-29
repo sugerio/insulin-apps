@@ -38,9 +38,12 @@ describe("West Virginia's Docs", () => {
   });
 
   // The Division isn't a Department of Revenue: tax basics names its forms by its own noun, after the Departments' whose
-  // forms Taxi lists (Taxi Lead, SUG-12290; docs/templates/tax-basics.md, tax-basics.listedAgency).
+  // forms Taxi lists (Taxi Lead, SUG-12290; docs/templates/tax-basics.md, tax-basics.listedAgency), and its return among
+  // the listed ones (tax-basics.listedForm). Which Departments those are is each listed state's to say, not this test's.
   it("name the Tax Division's forms by its own noun among the forms Taxi doesn't fill in, in the public tax basics", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
-    expect(markdown).toMatch(/without filling in the [^.]* Departments of Revenue's forms or the West Virginia Tax Division's \(/);
+    expect(markdown).toMatch(
+      /2026 Taxi prepares [^.()]*West Virginia's Form IT-140 too, without filling in the [^.()]+ Departments of Revenue's forms or the West Virginia Tax Division's \([^)]*West Virginia's Form IT-140, below\)/,
+    );
   });
 });

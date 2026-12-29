@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
@@ -1050,13 +1050,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Wisconsin's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Wisconsin's for a Wisconsin return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and Oklahoma's for an Oklahoma return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1163,6 +1163,63 @@ number. You write in your Social Security number, address, locality code and dat
 claims a credit, the table of your family above its line 10; enclose your W-2s and 1099s without staples. Until every
 form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the worksheet holds
 every amount and these notes.
+
+## Oklahoma's Form 511 (2026)
+
+A full-year Oklahoma resident files Form 511 with the Oklahoma Tax Commission, by the same April 15 deadline. Someone
+whose gross income isn't over $7,350 ($14,700 for a couple filing jointly, $10,350 as head of household, $13,700 as a
+qualifying surviving spouse, or $6,350 for someone another taxpayer can claim as a dependent) doesn't have to file, but
+files to get back Oklahoma tax withheld or a refundable credit. Oklahoma's filing status is the federal one: a joint
+federal return gets a joint Form 511, and spouses who file separately federally file a Form 511 each. Oklahoma starts
+from federal adjusted gross income, so the federal deductions below it (the standard or itemized deduction, the
+deductions for tips, overtime, car loan interest and seniors, and the qualified business income deduction) don't lower
+its tax. It adds back interest on other states' bonds (not on Oklahoma's own, or on bonds of Puerto Rico, Guam, the
+U.S. Virgin Islands, American Samoa or the Northern Mariana Islands). It subtracts interest on U.S. government
+obligations, social security benefits, military retirement pay, federal civil service (CSRS) retirement paid instead
+of social security, up to $10,000 a person of other retirement income (an Oklahoma public or federal civil service
+pension, an IRA or an employer's plan), active-duty, Reserve and National Guard pay, and up to $10,000 of Oklahoma 529
+contributions ($20,000 on a joint return). It then takes its own standard deduction ($6,350, or $12,700 filing jointly
+or as a qualifying surviving spouse, $9,350 as head of household) or, for someone who itemizes federally, its own
+itemized deductions (the federal ones without state and local income or sales taxes, capped at $17,000 besides medical
+expenses and gifts to charity), and $1,000 for each exemption: yourself, unless someone can claim you as a dependent,
+your spouse, each dependent, each of you who is blind, and each of you who is 65 or older with a federal AGI of at most
+$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household). The tax is 0% on the first
+$3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above that ($7,500, $9,800 and $14,400 filing
+jointly, as head of household or as a qualifying surviving spouse), read from the Commission's 2026 tax table below
+$95,000. Its credits are the child care/child tax credit, at a federal AGI of $100,000 or less, the larger of 20% of the
+federal credit for child and dependent care and 5% of the federal child tax credit (with the additional child tax
+credit); the earned income credit, 5% of the federal credit worked out under the 2020 federal rules (so none on a
+separate return or with investment income over $3,650), from your 2025 or your 2026 earned income, whichever gives
+more; and the sales tax relief credit (Form 538-S), $40 for each exemption, for a household whose gross income,
+counting everyone in it and income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older
+or a disability that limits employment). The last two are paid out beyond the tax.
+
+In Taxi, for 2026, a full-year Oklahoma resident gets Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where
+they apply, Form 511-EIC and Form 538-S, from their federal return, printed on the Oklahoma Tax Commission's own 2026
+forms. Taxi works out the additions, subtractions and adjustments above, the standard or itemized deduction, the
+exemptions, the tax, and the child care/child tax credit, the earned income credit and the sales tax relief credit. It
+asks what your federal return doesn't hold: dividends from U.S. government obligations, interest on other states'
+bonds, CSRS, military and Oklahoma or federal government retirement, military pay, Oklahoma 529 contributions,
+estimated and extension payments, use tax, your spouse's exemption on a separate or head of household return, your
+household's other income and a disability that limits employment for the sales tax relief credit, whether something
+bars that credit (TANF, aid from the Department of Human Services, custody of the Department of Corrections, or a
+visitor or student visa), and your 2025 earned income and AGI for Form 511-EIC's 2025 column. It asks with a yes or no
+about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a part-year or
+nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income from property or a
+business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form 511-CR, the property
+tax credit of Form 538-H and the like), the return of someone whose limited federal deduction for state and local taxes
+includes property taxes as well as income or sales taxes, or, when 5% of the federal child tax credit would be the
+larger Oklahoma credit, of someone whose federal return gives back refundable credits on Schedule 3-A or whose federal
+child tax credit includes the credit for other dependents, and says so: Oklahoma hasn't said how to work out those last
+three. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
+amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
+it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
+worksheet holds every amount. Once they are, Finish and the worksheet say to mail it to the Oklahoma Tax Commission, PO
+Box 26800, Oklahoma City, OK 73126-0800, by April 15, 2027 (Taxi doesn't e-file it), with any payment in the same
+envelope (a check or money order to "Oklahoma Tax Commission") and a paper clip, not a staple. They also say that the
+Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
+approval.
 
 ## Georgia's Form 500 (2026)
 

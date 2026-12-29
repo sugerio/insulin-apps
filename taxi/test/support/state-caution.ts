@@ -11,13 +11,16 @@
 // approval (its Approval Requirements for Substitute Tax Forms), printed on DOR's own 2026 forms (SUG-6889). South
 // Carolina (SUG-9744 §9.1): SCDOR's 2026 Software Developer Letter of Intent, "Not allow forms to be printed from
 // software until fully approved by the SCDOR" (p. 14), which counts "PDFs produced by the SCDOR" among the ways software
-// provides substitute forms (p. 3). Illinois gets none: its substitute forms rule exempts a copy of its public form
-// (SUG-7133).
+// provides substitute forms (p. 3). Oklahoma (SUG-11010 §9.1): the OTC's 2026 Software Developer Guidelines and
+// Specifications, "All reproduced forms intended for client use must be submitted for review and receive formal approval
+// from the OTC. Forms that have not been approved by the OTC may not be used" (p. 3), with no exception published for its
+// own fill-in form. Illinois gets none: its substitute forms rule exempts a copy of its public form (SUG-7133).
 export const CAUTIONS = {
   CA: "The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   NY: "The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   VA: "The Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   OH: "The Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  OK: "The Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   PA: "The Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   GA: "The Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   NJ: "The New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
@@ -29,14 +32,16 @@ export const CAUTIONS = {
 
 /**
  * The years whose rules have each state's entry: California's and New York's in 2025 (rules/us/2025/states.yaml) and
- * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's,
- * Wisconsin's and South Carolina's in 2026 only (rules/us/2026/states/va/, oh/, pa/, ga/, nj/, az/, co/, wi/, sc/).
+ * 2026 (their own folders), Virginia's, Ohio's, Oklahoma's, Pennsylvania's, Georgia's, New Jersey's, Arizona's,
+ * Colorado's, Wisconsin's and South Carolina's in 2026 only (rules/us/2026/states/va/, oh/, ok/, pa/, ga/, nj/, az/, co/,
+ * wi/, sc/).
  */
 export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   CA: [2025, 2026],
   NY: [2025, 2026],
   VA: [2026],
   OH: [2026],
+  OK: [2026],
   PA: [2026],
   GA: [2026],
   NJ: [2026],

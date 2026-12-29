@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { Dec } from "../../src/app/shared/engine/decimal.ts";
+import { Evaluation, tableTax, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import type { BracketRow, RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
@@ -172,33 +173,50 @@ describe("the District of Columbia's 2026 Form D-40", () => {
 });
 
 describe("Calculation J, married filing separately on the same return", () => {
-  /** The DC tax of a taxable income, as the figures build the 2026 table (SUG-11028 §5), never from the rules. */
-  function rateTax(income: number): number {
+  /** The schedule's tax on half dollars of taxable income, in 1/20,000 of a dollar (SUG-11028 §5): whole numbers, exact. */
+  function rateTax(halves: number): number {
     const brackets: [number, number, number, number][] = [
-      [10000, 0.04, 0, 0], [40000, 0.06, 400, 10000], [60000, 0.065, 2200, 40000], [250000, 0.085, 3500, 60000],
-      [500000, 0.0925, 19650, 250000], [1000000, 0.0975, 42775, 500000], [Infinity, 0.1075, 91525, 1000000],
+      [10000, 400, 0, 0], [40000, 600, 400, 10000], [60000, 650, 2200, 40000], [250000, 850, 3500, 60000],
+      [500000, 925, 19650, 250000], [1000000, 975, 42775, 500000], [Infinity, 1075, 91525, 1000000],
     ];
-    const [, rate, base, from] = brackets.find(([upTo]) => income <= upTo)!;
-    return base + rate * (income - from);
+    const [, rate, base, from] = brackets.find(([upTo]) => halves <= 2 * upTo)!;
+    return base * 20000 + rate * (halves - 2 * from);
   }
-  const half = (amount: number) => Math.floor(amount + 0.5 + 1e-9);
+  const halfUp = (value: number) => Math.floor((value + 10000) / 20000);
+  /** The DC tax of a taxable income, as the figures build the 2026 table (SUG-11028 §5), never from the rules. */
   function dcTax(income: number): number {
     if (income < 50) return 0;
-    if (income >= 100000) return half(rateTax(income));
+    if (income >= 100000) return halfUp(rateTax(2 * income));
     const row = Math.floor(income / 50) * 50;
-    return half(rateTax(row + (row >= 60000 ? 12.5 : 25)));
+    return halfUp(rateTax(2 * row + (row >= 60000 ? 25 : 50)));
   }
-  /** Every whole-dollar split of the deduction: the lowest total tax, then the split nearest equal taxable incomes. */
+  /** Every whole-dollar split of the deduction: the lowest total tax, then taxable incomes (floored at 0) nearest equal, then the smaller share. */
   function lowest(first: number, second: number, deduction: number) {
-    const equal = Math.max(0, Math.min(deduction, (deduction + first - second) / 2));
     let best: { tax: number; split: number; distance: number } | undefined;
     for (let split = 0; split <= deduction; split++) {
-      const tax = dcTax(first - split) + dcTax(second - (deduction - split));
-      const distance = Math.abs(split - equal);
+      const one = Math.max(0, first - split);
+      const two = Math.max(0, second - (deduction - split));
+      const tax = dcTax(one) + dcTax(two);
+      const distance = Math.abs(one - two);
       if (!best || tax < best.tax || (tax === best.tax && distance < best.distance)) best = { tax, split, distance };
     }
     return best!;
   }
+
+  it("takes the tax table's every row as the figures build it, the $0 row included, and Calculation I from exactly $100,000", () => {
+    const rates = rules.params.get("dcRates")!.value as BracketRow[];
+    const param = (id: string) => rules.params.get(id)!.value as Dec;
+    const table = { limit: param("dcTableLimit"), width: param("dcTableRow"), below: param("dcTableMiddle"), from: param("dcTableAnchorFrom"), above: param("dcTableQuarter") };
+    const tax = (income: number) => Number(tableTax(rates, Dec.of(income), table).toString());
+    for (let row = 0; row < 100000; row += 50) {
+      expect([tax(row), tax(row + 49)], String(row)).toEqual([dcTax(row), dcTax(row)]);
+    }
+    // $0 to $49 is $0, not its midpoint's $1; $50 is 4% of $75. $59,999 is taxed at its row's midpoint, $2,200 + 6.5% of
+    // $19,975 = $3,498.38, and $60,000 at its start plus $12.50, $3,501.06. $99,999, the table's last row, is $3,500 + 8.5%
+    // of $39,962.50 = $6,896.81; exactly $100,000 is Calculation I's $6,900 (open point 1), as dc-tax-100000 gives it.
+    expect([49, 50, 59999, 60000, 99999, 100000].map(tax)).toEqual([0, 3, 3498, 3501, 6897, 6900]);
+    expect(lines(golden("dc-tax-100000"), ["D40.19", "D40.20"])).toEqual(["100000", "6900"]);
+  });
 
   it("files the lower of the two taxes, a tie jointly, and says which it filed", () => {
     // $60,000 earned by one spouse: $30,000 of taxable income either way, $1,602 jointly and $1,602 in one column.

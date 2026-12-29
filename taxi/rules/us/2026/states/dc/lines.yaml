@@ -286,14 +286,15 @@ lines:
     label: A joint DC return Taxi didn't compare with Calculation J (1 for yes)
     formula: "if(line.DCR.return == 1 and line.DC.couple == 1 and line.DCR.compared == 0, 1, 0)"
   # The split of line 18 between the columns ([SS25] line f: "You may allocate this amount as you wish"): the lowest
-  # total tax, every whole-dollar split tried, among equals the nearest equal taxable incomes (Taxi Lead's answer Q2 on
-  # SUG-11028; the engine's lowestSplit, SUG-12327).
+  # total tax of every whole-dollar split, among equals the nearest equal taxable incomes, then the person preparing's
+  # smaller share (Taxi Lead's answers Q2 on SUG-11028 and on SUG-12327's card 8bf58be8; the engine's lowestSplit).
+  # Line 18 and each column's DC AGI are whole dollars, as lowestSplit takes them.
   DCR.split:
     label: Calculation J, line f, the person preparing's column's share of line 18
     formula: >-
       if(line.DCR.compared == 0, 0, lowestSplit(param.dcRates, line.D40.18, line.DCSJ.e, spouse.line.DCSJ.e,
       param.dcTableLimit, param.dcTableRow, param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
-    source: "[SS25] Calculation J, line f; Taxi Lead's answer Q2 on SUG-11028 (card 750de991)"
+    source: "[SS25] Calculation J, line f; Taxi Lead's answers Q2 on SUG-11028 (card 750de991) and on SUG-12327 (card 8bf58be8)"
   DCSJ.f:
     label: "Calculation J, line f: this spouse's column's share of the deduction (line 18)"
     formula: >-

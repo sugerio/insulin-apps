@@ -4,85 +4,146 @@ import { lowestSplit, tableTax } from "../../src/app/shared/engine/evaluate.ts";
 import type { BracketRow } from "../../src/app/shared/engine/rules.ts";
 
 // The formula functions tableTax and lowestSplit (SUG-12327): a printed tax table's tax, built on a rate schedule, and the
-// share of an amount the first of two columns takes for the lowest total of that tax, every whole-dollar share tried, as
-// the District of Columbia's Calculation J splits line 18 (Taxi Lead's answer Q2 on SUG-11028). The table here is a
-// made-up one of the same shape, worked out by hand in plain numbers.
+// share of an amount the first of two columns takes for the lowest total of that tax, exactly as if every whole-dollar
+// share were tried, as the District of Columbia's Calculation J splits line 18 (Taxi Lead's answers Q2 on SUG-11028 and on
+// SUG-12327's card 8bf58be8). The tables here are made up, of the same shape, and worked out in plain whole numbers:
+// rates in parts of 10,000, incomes in half dollars, so nothing rounds but the tax table's own half up.
 
-const rows = (list: [number | null, string, number][]): BracketRow[] =>
-  list.map(([upTo, rate, base]) => ({ upTo: upTo === null ? null : Dec.of(upTo), rate: Dec.from(rate), base: Dec.of(base) })) as BracketRow[];
-// 5% to $20,000, then $1,000 + 7% to $80,000, then $5,200 + 9%; a table to $50,000 of $20 rows, taxed at a row's start plus
-// $10, and from $30,000 plus $5.
-const RATES = rows([[20000, "0.05", 0], [80000, "0.07", 1000], [null, "0.09", 5200]]);
-const TABLE = { limit: Dec.of(50000), width: Dec.of(20), below: Dec.of(10), from: Dec.of(30000), above: Dec.of(5) };
-
-function plainRate(amount: number): number {
-  if (amount <= 20000) return 0.05 * amount;
-  if (amount <= 80000) return 1000 + 0.07 * (amount - 20000);
-  return 5200 + 0.09 * (amount - 80000);
-}
-const half = (amount: number) => Math.floor(amount + 0.5 + 1e-9);
-function plainTable(amount: number): number {
-  if (amount < 20) return 0;
-  if (amount >= 50000) return half(plainRate(amount));
-  const start = Math.floor(amount / 20) * 20;
-  return half(plainRate(start + (start >= 30000 ? 5 : 10)));
-}
-function plainSplit(total: number, first: number, second: number): number {
-  const equal = Math.max(0, Math.min(total, (total + first - second) / 2));
-  let best = { tax: Infinity, share: 0, distance: Infinity };
-  for (let share = 0; share <= total; share++) {
-    const tax = plainTable(first - share) + plainTable(second - (total - share));
-    const distance = Math.abs(share - equal);
-    if (tax < best.tax || (tax === best.tax && distance < best.distance)) best = { tax, share, distance };
+/** A made-up table: its schedule ([upTo, rate in parts of 10,000]), its limit, rows, and the half dollars taxed past a row's start. */
+function made(schedule: [number, number][], limit: number, width: number, below2: number, from: number, above2: number) {
+  const bases: number[] = [];
+  let total = 0;
+  let floor = 0;
+  for (const [upTo, rate] of schedule) {
+    bases.push(total);
+    total += rate * 2 * (upTo - floor);
+    floor = upTo;
   }
-  return best.share;
+  /** The schedule's tax on half dollars, in 1/20,000 of a dollar. */
+  const exact = (halves: number) => {
+    const at = schedule.findIndex(([upTo]) => halves <= 2 * upTo);
+    return bases[at]! + schedule[at]![1] * (halves - 2 * (at === 0 ? 0 : schedule[at - 1]![0]));
+  };
+  const halfUp = (value: number) => Math.floor((value + 10000) / 20000);
+  const tax = (amount: number) => {
+    if (amount < width) return 0;
+    if (amount >= limit) return halfUp(exact(2 * amount));
+    const start = Math.floor(amount / width) * width;
+    return halfUp(exact(2 * start + (start >= from ? above2 : below2)));
+  };
+  const rows = schedule.map(([upTo, rate], at) => ({ upTo: at === schedule.length - 1 ? null : Dec.of(upTo), rate: Dec.of(rate, 4) })) as BracketRow[];
+  const table = { limit: Dec.of(limit), width: Dec.of(width), below: Dec.of(below2 * 5, 1), from: Dec.of(from), above: Dec.of(above2 * 5, 1) };
+  /** Every whole-dollar share tried: the lowest total, then taxable incomes (floored at 0) nearest equal, then the smaller share. */
+  const brute = (whole: number, first: number, second: number) => {
+    let best = { tax: Infinity, share: 0, distance: Infinity };
+    for (let share = 0; share <= whole; share++) {
+      const one = Math.max(0, first - share);
+      const two = Math.max(0, second - (whole - share));
+      const sum = tax(one) + tax(two);
+      const distance = Math.abs(one - two);
+      if (sum < best.tax || (sum === best.tax && distance < best.distance)) best = { tax: sum, share, distance };
+    }
+    return best.share;
+  };
+  return { rows, table, tax, brute };
 }
-const taxOf = (amount: number) => Number(tableTax(RATES, Dec.of(amount), TABLE).toString());
-const splitOf = (total: number, first: number, second: number) => Number(lowestSplit(RATES, Dec.of(total), Dec.of(first), Dec.of(second), TABLE).toString());
+
+// 5% to $20,000, then 7% to $80,000, then 9%; a table to $50,000 of $20 rows, taxed at a row's start plus $10, and from
+// $30,000 plus $5.
+const PLAIN = made([[20000, 500], [80000, 700], [Infinity, 900]], 50000, 20, 20, 30000, 10);
+// Steps inside rows, a rate of 0, a limit and a change off the rows' edges, and cents past a row's start.
+const ODD = made([[7777, 333], [12345, 0], [33333, 777], [Infinity, 1234]], 25013, 37, 37, 9001, 11);
+
+const taxOf = (amount: number) => Number(tableTax(PLAIN.rows, Dec.of(amount), PLAIN.table).toString());
+const splitOf = (made: typeof PLAIN, whole: number, first: number, second: number) =>
+  Number(lowestSplit(made.rows, Dec.of(whole), Dec.of(first), Dec.of(second), made.table).toString());
+
+/** A seeded run of whole numbers. */
+function numbers(seed: number) {
+  return (low: number, high: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return low + (seed % (high - low + 1));
+  };
+}
 
 describe("tableTax", () => {
   it("taxes a row at its start plus `below`, from `from` plus `above`, the first row 0, and the amount itself from the limit", () => {
-    // Row $1,000 to $1,019: 5% of $1,010; row $30,000: $1,000 + 7% of $10,005, to the dollar; $50,000 and over: exact.
-    expect([taxOf(0), taxOf(19), taxOf(20), taxOf(1019), taxOf(29999), taxOf(30000), taxOf(49999), taxOf(50000), taxOf(50001), taxOf(-500)]).toEqual([
-      0, 0, 2, 51, 1699, 1700, 3099, 3100, 3100, 0,
-    ]);
-    for (let amount = -100; amount < 60000; amount += 37) expect(taxOf(amount), String(amount)).toBe(plainTable(amount));
+    // $0 to $19 is $0 (the midpoint would be $1); row $20 is 5% of $30; row $1,000 to $1,019: 5% of $1,010, $50.50 → $51;
+    // row $30,000: $1,000 + 7% of $10,005 → $1,700; $50,000 and over: the schedule, to the dollar.
+    expect([0, 19, 20, 1019, 29999, 30000, 49999, 50000, 50001, -500].map(taxOf)).toEqual([0, 0, 2, 51, 1699, 1700, 3099, 3100, 3100, 0]);
+  });
+
+  it("matches the plain arithmetic at every amount, both tables", () => {
+    for (const each of [PLAIN, ODD]) {
+      for (let amount = -40; amount < 90000; amount += 7) expect(Number(tableTax(each.rows, Dec.of(amount), each.table).toString()), String(amount)).toBe(each.tax(amount));
+    }
+  });
+
+  it("refuses an amount with cents and a table it can't read, rather than guess", () => {
+    expect(() => tableTax(PLAIN.rows, Dec.from("100.5"), PLAIN.table)).toThrow(/whole dollars/);
+    expect(() => tableTax(PLAIN.rows, Dec.of(100), { ...PLAIN.table, width: Dec.ZERO })).toThrow(/rows of a positive width/);
+    expect(() => tableTax(PLAIN.rows, Dec.of(100), { ...PLAIN.table, below: Dec.of(20) })).toThrow(/taxed inside each row/);
+    expect(() => tableTax(PLAIN.rows.slice(0, 2), Dec.of(100), PLAIN.table)).toThrow(/a last open row/);
   });
 });
 
 describe("lowestSplit", () => {
-  it("gives the share of every whole-dollar split with the lowest total, among equals the nearest equal amounts, then the smaller share", () => {
-    let seed = 12327;
-    const next = (low: number, high: number) => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return low + (seed % (high - low + 1));
-    };
-    for (let each = 0; each < 60; each++) {
-      const total = next(0, 9000);
-      const first = next(-500, 90000);
-      const second = next(-500, 90000);
-      expect(splitOf(total, first, second), `${total} ${first} ${second}`).toBe(plainSplit(total, first, second));
+  it("gives every whole-dollar split's lowest total, then the taxable incomes nearest equal, then the smaller share", () => {
+    const next = numbers(12327);
+    for (const each of [PLAIN, ODD]) {
+      for (let at = 0; at < 120; at++) {
+        const whole = next(0, at % 4 === 0 ? 60000 : 9000);
+        const first = next(-500, at % 2 ? 160000 : 60000);
+        const second = next(-500, at % 3 ? 160000 : 20000);
+        expect(splitOf(each, whole, first, second), `${whole} ${first} ${second}`).toBe(each.brute(whole, first, second));
+      }
     }
   });
 
-  it("splits nothing of a total that is 0 or less, and only whole dollars of one with cents", () => {
-    expect(splitOf(0, 40000, 10000)).toBe(0);
-    expect(splitOf(-50, 40000, 10000)).toBe(0);
-    expect(Number(lowestSplit(RATES, Dec.from("100.75"), Dec.of(40000), Dec.of(10000), TABLE).toString())).toBe(plainSplit(100, 40000, 10000));
+  it("finds the lowest of long stretches above the table, where the rates repeat every period", () => {
+    // Both columns over the limit at 9% all the way, and one at 9% against one at 7%: thousands of shares, exactly.
+    for (const [whole, first, second] of [[40000, 200000, 190000], [40000, 120000, 90000], [60000, 100000, 100000], [30001, 95001, 70000]]) {
+      expect(splitOf(PLAIN, whole!, first!, second!), `${whole} ${first} ${second}`).toBe(PLAIN.brute(whole!, first!, second!));
+      expect(splitOf(ODD, whole!, first!, second!), `${whole} ${first} ${second}`).toBe(ODD.brute(whole!, first!, second!));
+    }
   });
 
-  it("keeps a column's cents when it measures equal amounts, whichever end the equal share is clamped to", () => {
-    // Every tax 0 (amounts under a row): the share nearest equal amounts, exactly, the cents included.
-    expect(Number(lowestSplit(RATES, Dec.of(99999), Dec.from("0.000000000001"), Dec.ZERO, TABLE).toString())).toBe(50000);
-    expect(Number(lowestSplit(RATES, Dec.of(100), Dec.from("10.5"), Dec.ZERO, TABLE).toString())).toBe(55);
-    // Equal amounts out of reach: the whole total to the larger column, or none of it.
-    expect(splitOf(100, 5000, 10)).toBe(plainSplit(100, 5000, 10));
-    expect(splitOf(100, 10, 5000)).toBe(plainSplit(100, 10, 5000));
+  it("splits a zero amount as nothing, and gives a column at 0 none of it", () => {
+    expect(splitOf(PLAIN, 0, 40000, 10000)).toBe(0);
+    // A column at 0 (or a loss) has nothing to deduct from: the other column takes all of it.
+    expect([splitOf(PLAIN, 5000, 0, 40000), splitOf(PLAIN, 5000, 40000, 0), splitOf(PLAIN, 5000, -300, 40000)]).toEqual([0, 5000, 0]);
   });
 
-  it("takes the smaller share between two equally near shares of equal totals", () => {
-    // Two columns of $1,000 and an odd total: the halves are $0.50 from equal both ways, and their totals are equal.
-    expect(plainSplit(1, 1000, 1000)).toBe(0);
-    expect(splitOf(1, 1000, 1000)).toBe(0);
+  it("reaches both bounds, 0 and the whole amount", () => {
+    // The second column is in the $0 row whatever it takes: all of it to the first, taxed at 9%, and the other way round.
+    expect([splitOf(PLAIN, 3000, 120000, 15), PLAIN.brute(3000, 120000, 15)]).toEqual([3000, 3000]);
+    expect([splitOf(PLAIN, 3000, 15, 120000), PLAIN.brute(3000, 15, 120000)]).toEqual([0, 0]);
+  });
+
+  it("leaves a column in the table's $0 row where that costs least", () => {
+    // $8,000 of $6,000 and $4,000: $1,981 and $19 owe $100 ($19 in the $0 row), where equal halves of $1,000 owe $102.
+    expect([splitOf(PLAIN, 8000, 6000, 4000), PLAIN.brute(8000, 6000, 4000)]).toEqual([4019, 4019]);
+    expect([taxOf(1981) + taxOf(19), taxOf(1000) + taxOf(1000)]).toEqual([100, 102]);
+  });
+
+  it("breaks a tie by the taxable incomes nearest equal, then the first column's smaller share", () => {
+    // Two columns of $1,000 and an odd total: $0.50 from equal both ways, the same tax: the smaller share.
+    expect(splitOf(PLAIN, 1, 1000, 1000)).toBe(0);
+    // Every share leaves both columns in the $0 row: equal taxable incomes win, $5 and $5.
+    expect(splitOf(PLAIN, 10, 10, 10)).toBe(5);
+    expect(PLAIN.brute(10, 10, 10)).toBe(5);
+  });
+
+  it("gives the first column's amount when the total covers both columns, both then at 0", () => {
+    // $30,000 to split of $18,000 and $10,000: $18,000 to the first column is the smallest share that leaves both at 0.
+    expect([splitOf(PLAIN, 30000, 18000, 10000), PLAIN.brute(30000, 18000, 10000)]).toEqual([18000, 18000]);
+    expect([splitOf(PLAIN, 30000, -200, 10000), PLAIN.brute(30000, -200, 10000)]).toEqual([0, 0]);
+  });
+
+  it("refuses a total with cents or under 0, and a column with cents, rather than guess", () => {
+    expect(() => lowestSplit(PLAIN.rows, Dec.from("100.75"), Dec.of(40000), Dec.of(10000), PLAIN.table)).toThrow(/whole dollars: the total/);
+    expect(() => lowestSplit(PLAIN.rows, Dec.of(-50), Dec.of(40000), Dec.of(10000), PLAIN.table)).toThrow(/0 or more/);
+    expect(() => lowestSplit(PLAIN.rows, Dec.of(100), Dec.from("40000.5"), Dec.of(10000), PLAIN.table)).toThrow(/the first column's amount/);
+    expect(() => lowestSplit(PLAIN.rows, Dec.of(100), Dec.of(40000), Dec.from("0.01"), PLAIN.table)).toThrow(/the second column's amount/);
   });
 });

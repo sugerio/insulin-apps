@@ -192,6 +192,11 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
       expect(lineOf(golden(name), "PIT1.14"), name).toBe("0");
       expect(lineOf(golden(name), "NMR.rebate"), name).toBe("0");
     }
+    // A head of household who can be claimed gets no child income tax credit for the qualifying children.
+    expect(lineOf(golden("nm-hoh-two-children"), "NMCITC.3")).toBe("2");
+    const claimableParent = golden("nm-hoh-two-children", { p1: { canBeClaimed: true, claimerRefundOnly: false } });
+    expect(lineOf(claimableParent, "NMCITC.3")).toBe("0");
+    expect(lineOf(claimableParent, "NMR.rcCredits")).toBe("0");
     // Line 13's $4,000 for each dependant after the first is a head of household's and a joint return's, not a
     // surviving spouse's.
     expect(lineOf(golden("nm-hoh-two-children"), "PIT1.13")).toBe("4000");
@@ -219,8 +224,9 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
   });
 
   it("takes the federal earned income credit an ITIN, or an age of 18 to 24, kept the filer from, with line 25b marked", () => {
-    // SUG-11018's wouldBeEic: $422 at $14,000 without the SSN test, $1,849 with a child, $664 at 22 and $9,000. Each of
-    // these returns has a rebate too, refused for now (R-NM6), so the credit is read on line 25a and its base.
+    // SUG-11018's wouldBeEic: $422 at $14,000 without the SSN test, $1,849 with a child, $664 at 22 and $9,000. nm-itin and
+    // nm-young-no-child have a rebate too, refused for now (R-NM6), so their credit is read on line 25a and its base;
+    // nm-itin-hoh-child has none ($40,000 of modified gross income), so its credit, $462, is worked out.
     for (const [name, base] of [["nm-itin", "422"], ["nm-itin-hoh-child", "1849"], ["nm-young-no-child", "664"]] as const) {
       expect(lineOf(golden(name), "F1040.27a"), name).toBe("0");
       expect(lineOf(golden(name), "NMR.wftcBase"), name).toBe(base);
@@ -228,6 +234,7 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
       expect(lineOf(golden(name), "PIT1.25b"), name).toBe("1");
     }
     expect(lineOf(golden("nm-itin-hoh-child"), "PIT1.25")).toBe("462");
+    expect(lineOf(golden("nm-itin"), "PIT1.25")).toBeNull();
     // The federal credit itself: line 25b blank.
     expect(lineOf(golden("nm-hoh-care"), "PIT1.25a")).toBe("1849");
     expect(lineOf(golden("nm-hoh-care"), "PIT1.25b")).toBe("0");

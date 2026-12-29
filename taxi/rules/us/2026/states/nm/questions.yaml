@@ -4,7 +4,7 @@
 # retirement with a taxable pension, the medical care question when someone on the return is 65 or older, the teachers'
 # supplies of someone who isn't a dependant, and the rebate's income only where the rebate can be over 0. Each is the
 # person's own: on a joint PIT-1 each spouse answers theirs, summed or, for a refusal, either spouse's Yes refuses; but
-# the 529 contributions and the rebate's household income, which the person preparing answers once for the return. None
+# the 529 contributions and the rebate's household income, which the person preparing answers once for the return, for the couple and their dependants. None
 # is a number that identifies anyone, and none goes in a log or a usage count.
 questions:
   # New Mexico adds all tax-exempt interest back (PIT-ADJ line 1) and takes its own and the U.S. territories' out again
@@ -78,14 +78,14 @@ questions:
       New Mexico deducts contributions to its own 529 plans (The Education Plan and Scholar's Edge) on Schedule PIT-ADJ,
       for each beneficiary up to the cost of attendance the Board sets. Other states' plans don't count. On a joint
       return, enter both of yours together. Enter 0 if none.
-  # The low income comprehensive tax rebate's modified gross income (PIT-RC lines 6, 7, 9, 10 and 11): what the federal
-  # return doesn't hold, asked of the person preparing the return for the whole household, only where the rebate can be
-  # over 0 (NMR.rebateAsked).
+  # The low income comprehensive tax rebate's modified gross income (PIT-RC lines 6, 7, 9, 10 and 11): "all income of the
+  # taxpayer and, if any, the taxpayer's spouse and dependents" (7-2-2(L)) that the federal return doesn't hold, asked of
+  # the person preparing the return for all of them, only where the rebate can be over 0 (NMR.rebateAsked).
   nmWorkersComp:
     type: money
     module: credits
     default: 0
-    ask: Workers' compensation benefits received in {year} by you or anyone in your household
+    ask: Workers' compensation benefits received in {year} by you, your spouse or your dependants
     help: >-
       Cash benefits only, not payments for medical care. New Mexico counts them in the income its low income
       comprehensive tax rebate looks at (Schedule PIT-RC). Enter 0 if none.
@@ -93,7 +93,7 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Public assistance received in {year} by you or anyone in your household
+    ask: Public assistance received in {year} by you, your spouse or your dependants
     help: >-
       TANF, New Mexico Works, general assistance or Supplemental Security Income. New Mexico counts it in the income its
       low income comprehensive tax rebate looks at (Schedule PIT-RC). Not SNAP or WIC, medical care, rent subsidies or
@@ -102,7 +102,7 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: A gain on selling your home in {year} that isn't taxed federally or is deferred
+    ask: A gain on selling your home in {year} that isn't taxed federally or is deferred (yours, your spouse's or your dependants')
     help: >-
       New Mexico counts it in the income its low income comprehensive tax rebate looks at (Schedule PIT-RC), with your
       other gains before any losses. Enter 0 if none.
@@ -110,7 +110,7 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Gifts of cash or of things easily sold that you or your household received in {year}
+    ask: Gifts of cash or of things easily sold that you, your spouse or your dependants received in {year}
     help: >-
       At a reasonable value. New Mexico counts them in the income its low income comprehensive tax rebate looks at
       (Schedule PIT-RC). Not free room and board. Enter 0 if none.
@@ -118,10 +118,10 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Other income you or your household received in {year} that isn't on your federal return
+    ask: Other income you, your spouse or your dependants received in {year} that isn't on your federal return
     help: >-
       Such as child support, alimony, VA benefits, scholarships and grants, insurance or court settlements, and your
-      dependants' own income. New Mexico counts it in the income its low income comprehensive tax rebate looks at
+      dependants' own income (what isn't already on your federal return). New Mexico counts it in the income its low income comprehensive tax rebate looks at
       (Schedule PIT-RC). Not loans, SNAP or WIC, medical care payments, rent subsidies, energy assistance, rebates and
       credits, or free room and board. Enter 0 if none.
   nmEstimatedPayments:

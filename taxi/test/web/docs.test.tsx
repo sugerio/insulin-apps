@@ -435,6 +435,7 @@ describe("the in-app Docs", () => {
     expect(start).toBeGreaterThan(0);
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
+    expect(bullet).toMatch(/Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the published rates/);
   });
 
   it("say what Illinois's 2026 return covers and what it refuses, with no word of approval, in the app and in the public docs (SUG-7133)", async () => {

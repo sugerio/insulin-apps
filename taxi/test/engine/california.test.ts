@@ -539,15 +539,24 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
   const finish = (input: EngineInput) => notesOf(rules2026, evaluate(input), "p1", "finish");
   const worksheet = (input: EngineInput) => notesOf(rules2026, evaluate(input), "p1", "worksheet");
 
-  it("asks for all the tax-exempt interest California doesn't tax: its own bonds, four territories' and a qualifying fund's part", () => {
+  it("asks for all the tax-exempt interest California doesn't tax: its own bonds, the five territories' and a qualifying fund's part", () => {
+    // American Samoa's since SUG-11275 (incident SUG-10842 CA-AS; figures SUG-10843 §5): 48 USC 1670(b) bars any State
+    // from taxing its bonds issued after October 16, 2004, and its industrial development bonds were exempt before.
     for (const year of [rules, rules2026]) {
       const question = year.questions.get("caBondInterest")!;
       expect(question.ask).toBe("Tax-exempt interest California doesn't tax");
-      expect(question.help).toContain("bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana Islands");
+      expect(question.help).toContain(
+        "bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)",
+      );
       expect(question.help).toContain("only if at least half of its assets were in such bonds or U.S. obligations at the end of each quarter");
       expect(question.help).toContain("otherwise none of the fund's");
-      expect(question.help).toContain("including interest from other states' bonds and American Samoa's");
-      expect(year.lines.get("CAL.ownOtherStateBondInterest")!.label).toBe("This person's tax-exempt interest California taxes");
+      expect(question.help).toContain(
+        "including interest from other states' bonds and from an American Samoa bond issued before October 17, 2004 that isn't an industrial development bond (Schedule CA, line 2, column C)",
+      );
+      expect(question.help).not.toContain("American Samoa's (Schedule CA");
+      const line = year.lines.get("CAL.ownOtherStateBondInterest")!;
+      expect(line.label).toBe("This person's tax-exempt interest California taxes");
+      expect(line.source).toContain("1670(b)");
     }
   });
 

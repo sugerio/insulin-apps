@@ -26,8 +26,12 @@ there for substantially all of the year: with 184 days or more and that home, yo
 year, and its tax is on your return, unless you were in active service in the military. Write the days on item E(2) of
 Form IT-201 yourself.
 
-- Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+- Additions and subtractions: interest from other states' and the District of Columbia's bonds is added, not from New
+  York's or the U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American
+  Samoa's issued after October 16, 2004 and its industrial development bonds): you say how much of your tax-exempt
+  interest is from those, a fund's share included, and the worksheet asks you to check an answer given before Taxi
+  asked about the territories' bonds. 414(h) retirement contributions of a public employee are added too. Social
+  security benefits, interest on U.S. obligations, a
   government pension (of New York State or a New York local government, certain New York public authorities, the
   federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
   to $5,000, or $10,000 on a joint return whichever of you contributed) are
@@ -144,6 +148,14 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+**A 2025 New York return with tax-exempt interest, printed earlier.** Taxi used to ask only for the tax-exempt interest
+from New York's bonds, so that interest from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+Mariana Islands and American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds),
+which no state may tax, was added on Form IT-201, line 20, and so was a fund's share from them. If you printed a 2025
+New York return with tax-exempt interest from those bonds or from a fund that holds them, answer again on Income and
+print it again: lines 20, 24 and 33, the tax, and the refund or amount owed can change. If you already mailed it and it
+differs, New York corrects a return already filed with Form IT-201-X, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
@@ -306,7 +318,10 @@ New York's Department of Taxation and Finance,
 ## New York's Form IT-201 {#new-york}
 
 A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
-starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
+starts from the federal AGI. New York adds interest on other states' and the District of Columbia's bonds, not on New York's or the
+U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American Samoa's issued after
+October 16, 2004 and its industrial development bonds), and the worksheet asks you to check an answer given before Taxi asked about
+the territories' bonds. It subtracts what it doesn't tax, such as social security
 benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
 plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
 a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to

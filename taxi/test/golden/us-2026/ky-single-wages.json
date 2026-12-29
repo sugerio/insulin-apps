@@ -47,6 +47,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "kyExemptInterest":"0",
 "kyActiveDutyPay":"0",

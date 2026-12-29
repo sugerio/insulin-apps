@@ -12,6 +12,7 @@ export default {
     returnForm: "Pennsylvania's PA-40",
     notOutDepartmentOfRevenue: "Pennsylvania",
     "overview.alsoPrepares": "Pennsylvania's (PA-40)",
+    canadaWages: "Pennsylvania (line 1a)",
   },
   alwaysZero: {
     // Pennsylvania (2026, rules/us/2026/states/pa/scope.yaml): each PASCOPE line is zero, or says what the PA-40 doesn't

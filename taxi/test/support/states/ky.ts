@@ -16,6 +16,7 @@ export default {
     notOutDepartmentOfRevenue: "Kentucky",
     listedPossessive: "Kentucky's",
     "how-it-works.listedNotOut": "Kentucky's",
+    canadaFromFederal: "Kentucky",
   },
   alwaysZero: {
     // Kentucky (2026, rules/us/2026/states/ky/): each KYSCOPE line is zero, or says what Form 740 doesn't handle

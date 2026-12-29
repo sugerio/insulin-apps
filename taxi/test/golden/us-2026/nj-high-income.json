@@ -60,7 +60,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "njExemptDividends":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

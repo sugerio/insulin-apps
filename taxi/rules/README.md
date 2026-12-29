@@ -140,9 +140,13 @@ person's own forms for the state they lived in on December 31 (`ST.ownWithheld`,
 `person.province` as a code), and the refusals every state's return makes, which its own scope line adds
 (`line.ST.scope`, as California's Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as
 `livedInStateAllYear`; wages or state tax withheld for another state, or for none named; and spouses filing jointly who
-lived in two states. A state whose wages come from box 16 of the Forms W-2 alone also adds `line.ST.scopeCanadianWages`,
-which refuses a Canadian employer's wages entered under Income from Canada. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
-`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS).
+lived in two states. A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
+under Income from Canada (`line.US.ownCanadianWages`) to them, as Massachusetts, New Jersey and Pennsylvania do, or
+refuses them with `line.ST.scopeCanadianWages`. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
+`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS). A full-year resident's
+income from Canada reaches every state's return, through federal AGI or those wages: a state that credits income tax
+paid to Canada or a Canadian province refuses it with a line of its own, `<ST>SCOPE.canadaTax` (Massachusetts's, North
+Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task decides.
 
 `npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
@@ -151,7 +155,9 @@ without an entry keeps the "federal return only" note.
 
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
 task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's
-forms, North Carolina's for one Taxi lists), with each fragment that applies, then `npm run docs`; `npm run form-layout`
+forms, North Carolina's for one Taxi lists), with each fragment that applies, at least one of them a `canada…` fragment
+saying what the return does with a resident's income from Canada and whether it refuses a credit for Canada's tax (the
+slots `usTaxBasics.tsx` lists), then `npm run docs`; `npm run form-layout`
 for its forms once they are out; golden cases in `test/golden/us-<year>/`; and its test fixture,
 `test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
 lists) and written by hand, never from the rules or the Docs it checks: its name, its task, its years, the caution on its

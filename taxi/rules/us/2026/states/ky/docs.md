@@ -133,3 +133,6 @@ says whether its rules for tax software let Taxi fill in its forms, Taxi lists e
 Department's own fill-in forms from revenue.ky.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't
 out yet (the Department is expected to post them in late December 2026 or early January 2027): **Finish** names Form 740 and its
 schedules by the Kentucky Department of Revenue, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Kentucky

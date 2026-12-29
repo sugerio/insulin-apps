@@ -46,7 +46,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "carLoanSecondCar":"yes",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

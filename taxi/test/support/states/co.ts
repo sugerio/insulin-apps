@@ -12,6 +12,7 @@ export default {
   docs: {
     returnForm: "Colorado's Form DR 0104",
     notOutDepartmentOfRevenue: "Colorado",
+    canadaFromFederal: "Colorado",
   },
   // Colorado's questions with no default, for a Colorado resident from 2026 (SUG-6862): each No, for
   // cp-divorced-2025-account-from-arizona.

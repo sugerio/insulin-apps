@@ -13,6 +13,9 @@ import { agencyOnSite, isRevenuQuebec, type ByHandWords, type FormLanguage, type
 //   until each answers Taxi's letter): the person types each entry into the agency's own fill-in form, as that form asks
 //   for it: its amounts' sign and separators, the zeros it asks for, its capitals, its circles and the box marked for a
 //   loss, each as the form's own settings say (forms.yaml).
+// - The Connecticut Department of Revenue Services' (SUG-9749 §9.1, under the same decision): its forms aren't fill-in
+//   forms, so the person writes each entry by hand, in blue or black ink, on its blank form printed, as the form's own
+//   settings say, with each form's own notes.
 
 /**
  * A field's key as its list names it: a line as the form prints it (`199`, `377.1`, `6a`), carried to another page
@@ -183,6 +186,21 @@ export function byHandLoss(row: ByHandRow): string | undefined {
   return `A loss: type it without a sign, and ${how}`;
 }
 
+/** An agency's name as the owner of its forms: "the North Carolina Department of Revenue's", "the Connecticut Department of Revenue Services'". */
+function agencyOwns(agency: ListedAgency): string {
+  return `the ${agency.name}${agency.name.endsWith("s") ? "'" : "'s"}`;
+}
+
+/**
+ * What the download lists of an agency's forms, which Taxi doesn't fill in: "the list of what to copy by hand onto Revenu
+ * Québec's forms", "the list of what to write by hand on the Connecticut Department of Revenue Services' forms", "the list
+ * of what to type into the North Carolina Department of Revenue's fill-in forms".
+ */
+export function listOf(agency: ListedAgency): string {
+  if (agency.entry === "typed") return `the list of what to type into ${agencyOwns(agency)} fill-in forms`;
+  return agency.state === undefined ? `the list of what to copy by hand onto ${agency.name}'s forms` : `the list of what to write by hand on ${agencyOwns(agency)} forms`;
+}
+
 /** The listed agency whose form a listed form is: its site's (compile.ts checks a listed form is its agency's). */
 export function listedBy(form: Pick<FormSpec, "id" | "url" | "french">): ListedAgency {
   const agency = agencyOnSite(form);
@@ -202,13 +220,15 @@ export function byHandSheets(forms: ByHandForm[], about: { name: string; year: n
 
 /**
  * One agency's list's pages: what it is and how to use it, then each form with its PDF's address and its entries. For
- * Revenu Québec, to copy by hand onto its blank forms, in English or in French; for a US agency, to type into its own
- * fill-in forms, in English, with each form's own notes (`byHand.notes`) under its address.
+ * Revenu Québec, to copy by hand onto its blank forms, in English or in French; for a US agency, in English, with each
+ * form's own notes (`byHand.notes`) under its address, to type into its own fill-in forms, or to write by hand on its
+ * blank forms printed (the Connecticut Department of Revenue Services').
  */
 export function byHandSheet(forms: ByHandForm[], { name, year, language }: { name: string; year: number; language: FormLanguage }): ByHandSheet {
   const agency = listedBy(forms[0]!.form);
   if (forms.some(({ form }) => listedBy(form) !== agency)) throw new Error(`A list is one agency's: ${forms.map(({ form }) => form.id).join(", ")} aren't all the ${agency.name}'s`);
   if (agency.entry === "typed") return typedSheet(forms, agency, { name, year });
+  if (agency.state !== undefined) return handSheet(forms, agency, { name, year });
   const fr = language === "fr";
   const sections = forms.map(({ form, rows }) => ({
     heading: form.title,
@@ -257,6 +277,33 @@ function typedSheet(forms: ByHandForm[], agency: ListedAgency, { name, year }: {
       heading: form.title,
       rows: [
         { text: `Fill-in form to open: ${form.url}`, ...(form.byHand?.notes ? { notes: form.byHand.notes } : {}) },
+        ...rows.map((row) => {
+          const loss = byHandLoss(row);
+          return { text: byHandWhere(row, "en"), amount: byHandWrite(row, "en"), ...(loss ? { notes: [loss] } : {}) };
+        }),
+      ],
+    })),
+    placeholder: PLACEHOLDER_MEANS.en,
+  };
+}
+
+/**
+ * A US agency's list by hand (SUG-9749 §9.1): to write in blue or black ink on its own blank forms, printed, which the
+ * person then signs and mails, until the agency says whether its rules for tax software let Taxi fill them in.
+ */
+function handSheet(forms: ByHandForm[], agency: ListedAgency, { name, year }: { name: string; year: number }): ByHandSheet {
+  return {
+    title: `${name}: your ${year} ${agency.name} forms, to fill in by hand`,
+    intro: [
+      `Taxi doesn't fill in ${agencyOwns(agency)} forms until it says whether its rules for tax software let Taxi do so. This list gives, form by form, what to write on each line and in each box of its own forms: print each blank form from the address under its title, and write each entry listed on it by hand, in blue or black ink.`,
+      "Each entry is written as its form asks for it: its amounts' sign, the zeros it asks for, and its decimals. A line that isn't in the list stays blank.",
+      "Also write what the list doesn't have: the social security numbers, your address and the other entries the worksheet names.",
+      "Then sign the forms and mail them as the worksheet says. Don't mail this list.",
+    ],
+    sections: forms.map(({ form, rows }) => ({
+      heading: form.title,
+      rows: [
+        { text: `Blank form to print: ${form.url}`, ...(form.byHand?.notes ? { notes: form.byHand.notes } : {}) },
         ...rows.map((row) => {
           const loss = byHandLoss(row);
           return { text: byHandWhere(row, "en"), amount: byHandWrite(row, "en"), ...(loss ? { notes: [loss] } : {}) };

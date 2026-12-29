@@ -577,3 +577,77 @@ function gap(box: Shape, label: TextItem): number {
 function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
+
+// The Connecticut Department of Revenue Services draws its forms (portal.ct.gov) without fill-in fields, and with no
+// cents line: each line's number is printed twice, beside its label and again just left of its box, with ".00" (or "."
+// and "00") printed where the box's cents are. So each line ("1.", "18a.") is placed at the ".00" on its number's baseline,
+// right of the number (within a few points: a box's baseline may sit a little below its number's); a line printed with
+// no cents after it (a decimal, Schedule 3's line 66) at its number's right, as a plain box. Where a number is printed
+// more than once, the one with cents after it, rightmost, is the box's. Its check boxes are drawn in one path with their
+// row's, so a tick is placed by its label, just left of it; a name box (Schedule CT-Dependent's) under its label. These
+// forms are never drawn on (rules.ts LISTED_AGENCIES): a place only orders the list of entries.
+
+/** A place on a Connecticut form, by its printed label: its `nth` on the page from the top (1 when not given). */
+export interface CtPlace {
+  kind: "tick" | "text";
+  page: number;
+  label: string;
+  nth?: number;
+  /** A text written in the row's last box under the label (Schedule CT-Dependent's relationship code), not at the label. */
+  lastBox?: true;
+}
+
+/** How far right of its number a plain box's place is: a box is about 90 points wide on DRS's forms. */
+const CT_PLAIN = 90;
+/** How far a box's baseline may be from its number's: 4 points on the CT-1040's Schedule 1. */
+const CT_BAND = 6;
+/** A box to write in (a check box, a name box), as DRS's forms print it: one glyph of a symbol font, in the private use area. */
+const CT_BOX = /^[\uE000-\uF8FF]$/;
+
+export function measureCtForm(items: TextItem[], places: Record<string, CtPlace> = {}): Measured {
+  const rows: Measured["rows"] = {};
+  const plain: string[] = [];
+  const lines = [...new Set(items.flatMap((item) => /^(\d+[a-z]?)\.$/.exec(item.text)?.[1] ?? []))];
+  for (const line of lines) {
+    const placed = items
+      .filter((item) => item.text === `${line}.`)
+      .map((number) => ({
+        number,
+        cents: items
+          .filter((item) => item.page === number.page && (item.text === ".00" || item.text === ".") && item.x > number.x + number.width && Math.abs(item.y - number.y) <= CT_BAND)
+          .sort((a, b) => Math.abs(a.y - number.y) - Math.abs(b.y - number.y))[0],
+      }))
+      .sort((a, b) => Number(Boolean(b.cents)) - Number(Boolean(a.cents)) || b.number.x - a.number.x);
+    const best = placed[0];
+    if (!best) throw new Error(`Line ${line}: its number isn't printed on the form`);
+    if (best.cents) {
+      rows[line] = [best.number.page, round(best.cents.x), round(best.cents.y)];
+    } else {
+      rows[line] = [best.number.page, round(best.number.x + best.number.width + CT_PLAIN), round(best.number.y)];
+      plain.push(line);
+    }
+  }
+  const text: NonNullable<Measured["text"]> = {};
+  const ticks: NonNullable<Measured["ticks"]> = {};
+  for (const [key, spec] of Object.entries(places)) {
+    const label = items
+      .filter((item) => item.page === spec.page && (item.text === spec.label || item.text.startsWith(`${spec.label} `)))
+      .sort((a, b) => b.y - a.y || a.x - b.x)[(spec.nth ?? 1) - 1];
+    if (!label) throw new Error(`${key}: no "${spec.label}" (${spec.nth ?? 1}) on page ${spec.page}`);
+    if (spec.kind === "tick") {
+      ticks[key] = [spec.page, round(label.x - 7), round(label.y + 3)];
+    } else if (spec.lastBox) {
+      const box = items.filter((item) => item.page === spec.page && CT_BOX.test(item.text) && item.y < label.y - 5 && item.y > label.y - 20).sort((a, b) => b.x - a.x)[0];
+      if (!box) throw new Error(`${key}: no box under "${spec.label}" on page ${spec.page}`);
+      text[key] = [spec.page, round(box.x + 10), round(box.y), 40];
+    } else {
+      text[key] = [spec.page, round(label.x), round(label.y - 15), 140];
+    }
+  }
+  return {
+    rows,
+    ...(plain.length > 0 ? { plain } : {}),
+    ...(Object.keys(text).length > 0 ? { text } : {}),
+    ...(Object.keys(ticks).length > 0 ? { ticks } : {}),
+  };
+}

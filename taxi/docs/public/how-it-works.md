@@ -175,7 +175,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Connecticut's Form CT-1040 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -389,6 +389,16 @@ left under Before you file, and the download is refused.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.
+- A 2026 Connecticut return isn't printed on the Connecticut Department of Revenue Services' forms: the Department's
+  agreement for substitute and computer-generated forms asks tax software developers to "Submit all substitute CT forms"
+  for its approval first, so Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Its 2026
+  forms aren't fill-in forms, so the list is written by hand, not typed in. Until the Connecticut Department of Revenue
+  Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
+  in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign and mail those forms, not
+  Taxi's list. The download holds, after the IRS's forms and before the worksheet, Form CT-1040, Schedule CT-EITC and
+  Schedule CT-Dependent, each with the address of its blank PDF and one row per entry: where it goes, and what to write
+  there (whole dollars, a minus sign below zero, the zeros the form asks for, such as line 15's use tax, or "Tick the
+  box"). Finish and the worksheet say where to mail the forms.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

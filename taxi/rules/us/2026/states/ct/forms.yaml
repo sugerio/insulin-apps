@@ -1,0 +1,179 @@
+# What goes where on Connecticut's 2026 forms (SUG-9749 §9, §9.1): form-layout.yaml says where, measured by npm run
+# form-layout from the Connecticut Department of Revenue Services' PDFs (never committed). Taxi never draws on them: the
+# Department is a listed agency (engine/rules.ts LISTED_AGENCIES, `entry: "hand"`), so the return's PDF lists each entry
+# for the person to write in blue or black ink on DRS's own forms, printed (engine/by-hand.ts), with each form's `byHand`
+# words. DRS's 2026 forms aren't fill-in forms ("Our forms are not available in fill-in format").
+#
+# How the list writes each entry (SUG-9749 §9.1.5): whole dollars ([F] p. 1, "Whole Dollars Only"); a minus sign where
+# line 3 or 5 is below zero, commas kept (written by hand, either is fine); the zeros the form asks for, lines 6, 8, 12 and
+# 14 when 0, and lines 15 and 69 always ("You must enter "0" if no Connecticut use tax is due"); line 66 as the table's
+# decimal. Line 64's $300 and Schedule CT-EITC's line 9 (.40) are printed on the forms, so not listed. A box is ticked
+# ("Mark an X"); nothing is in capitals. The SSNs, names, address, town, each employer's federal ID (Column A of lines
+# 18a to 18e), Schedule 3's town, property and dates, Schedule CT-EITC's children (line 5) and its lines 6 and 7, and
+# Schedule CT-Dependent's dates of birth and SSNs are for the person to write (states.CT.toDo, and each form's notes).
+#
+# Supplemental Schedule CT-1040WH isn't listed: the list doesn't write lines 18a to 18e form by form (each form's boxes
+# are on the worksheet, and line 18 is their total), so the person writes their Forms W-2 and 1099, and with more than
+# five the others on CT-1040WH, as Form CT-1040's note says.
+forms:
+  CT1040:
+    title: Form CT-1040, Connecticut Resident Income Tax Return
+    url: https://portal.ct.gov/-/media/drs/forms/2026/income/ct-1040_1226.pdf
+    applies: "line.CT.return == 1"
+    wholeDollars: true
+    sign: minus
+    fields:
+      single: { tick: "line.US.single == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      dependentSchedule: { tick: "line.CT.dependents > 0" }
+      "1": line.CT1040.1
+      "2": line.CT1040.2
+      "3": line.CT1040.3
+      "4": line.CT1040.4
+      "5": line.CT1040.5
+      "6": { value: line.CT1040.6, zero: true }
+      "8": { value: line.CT1040.8, zero: true }
+      "10": line.CT1040.10
+      "11": line.CT1040.11
+      "12": { value: line.CT1040.12, zero: true }
+      "14": { value: line.CT1040.14, zero: true }
+      "15": { value: line.CT1040.15, zero: true }
+      "16": line.CT1040.16
+      "17": line.CT1040.17
+      "18": line.CT1040.18
+      "19": line.CT1040.19
+      20a: line.CT1040.20a
+      "21": line.CT1040.21
+      "22": line.CT1040.22
+      "25": line.CT1040.25
+      "26": line.CT1040.26
+      "30": line.CT1040.30
+      # Schedule 1 (page 3).
+      "31": line.CT1040.31
+      "32": line.CT1040.32
+      "38": line.CT1040.38
+      "39": line.CT1040.39
+      "40": line.CT1040.40
+      "41": line.CT1040.41
+      "44": line.CT1040.44
+      "45": line.CT1040.45
+      "48": line.CT1040.48
+      48b: line.CT1040.48b
+      48d: line.CT1040.48d
+      "50": line.CT1040.50
+      # Schedule 3 (page 4): line 64's $300 is printed on the form.
+      "60": line.CT1040.60
+      "61": line.CT1040.61
+      "62": line.CT1040.62
+      "63": line.CT1040.63
+      "65": line.CT1040.65
+      "66": line.CT1040.66
+      "67": line.CT1040.67
+      "68": line.CT1040.68
+      # Schedule 4 (page 4).
+      69a: line.CT1040.69a
+      69b: line.CT1040.69b
+      69c: line.CT1040.69c
+      69d: line.CT1040.69d
+      "69": { value: line.CT1040.69, zero: true }
+    byHand:
+      boxes:
+        single: "Filing status: Single"
+        hoh: "Filing status: Head of household"
+        separate: "Filing status: Married filing separately"
+        joint: "Filing status: Married filing jointly"
+        qss: "Filing status: Qualifying surviving spouse"
+        dependentSchedule: "Attaching: Schedule CT-Dependent"
+      notes:
+        - Write in blue or black ink only, and don't staple. Send all four pages, even those left blank.
+        - >-
+          Lines 18a to 18e: for each Form W-2 or 1099 with Connecticut income tax withheld, write the employer's or payer's
+          federal ID (Column A), the Connecticut wages (Column B) and the Connecticut tax withheld, in whole dollars (Column
+          C): the worksheet lists each form's boxes, and line 18 below is their total. With more than five such forms,
+          write the others on Supplemental Schedule CT-1040WH, printed from
+          https://portal.ct.gov/-/media/drs/forms/2026/income/schedule-ct-1040wh_1226.pdf, and its total on line 18f.
+
+  CTEITC:
+    title: Schedule CT-EITC, Connecticut Earned Income Tax Credit
+    url: https://portal.ct.gov/-/media/drs/forms/2026/income/schedule-ct-eitc_1226.pdf
+    applies: "line.CT.return == 1 and line.CTEITC.16 > 0"
+    wholeDollars: true
+    fields:
+      claimedYes: { tick: "line.CTEITC.8 > 0" }
+      investmentNo: { tick: "line.CTEITC.8 > 0" }
+      filedNo: { tick: "line.CTEITC.8 > 0" }
+      childrenYes: { tick: "line.US.eicChildren > 0" }
+      childrenNo: { tick: "line.US.eicChildren == 0" }
+      jointNo: { tick: "line.CTEITC.8 > 0" }
+      childYes: { tick: "line.CTEITC.15a > 0" }
+      childNo: { tick: "line.CTEITC.15a == 0" }
+      "8": line.CTEITC.8
+      "10": line.CTEITC.10
+      15a: line.CTEITC.15a
+      "16": line.CTEITC.16
+    byHand:
+      boxes:
+        claimedYes: "Line 1, you claimed the federal earned income credit: Yes"
+        investmentNo: "Line 2, investment income greater than $12,200: No"
+        filedNo: "Line 3, you already filed a Form CT-1040: No"
+        childrenYes: "Line 4, qualifying children on federal Schedule EIC: Yes"
+        childrenNo: "Line 4, qualifying children on federal Schedule EIC: No"
+        jointNo: "Line 11, federal joint return but Connecticut separate: No"
+        childYes: "Line 15a, a qualifying child listed on line 5: Yes"
+        childNo: "Line 15a, a qualifying child listed on line 5: No"
+      notes:
+        - Attach to the back of Form CT-1040. Write in blue or black ink only.
+        - >-
+          Also write what the list doesn't have: on line 5, your qualifying children from federal Schedule EIC (names,
+          Social Security numbers, years of birth, relationship, months with you); and answer lines 6 and 7 from your
+          Forms W-2 and 1099 and your business income (the worksheet lists them), with their federal and state ID
+          numbers.
+
+  CTDEP:
+    title: Schedule CT-Dependent, Connecticut Resident Dependent Information
+    url: https://portal.ct.gov/-/media/drs/forms/2026/income/schedule-ct-dependent_1226.pdf
+    applies: "line.CT.return == 1 and line.CT.dependents > 0"
+    fields:
+      claimedYes: { tick: "line.CT.dependents > 0" }
+      "3": { count: line.CT.dependents }
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.listed == 1"
+      columns: 4
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        # Column D's codes: 1 son, daughter or stepchild; 4 foster child; 5 other. A grandchild (3) or a niece or nephew
+        # (2) is one answer in Taxi ("descendant"), so its code is left for the person to write.
+        code: { choice: relationship, labels: { child: "1", foster: "4", sibling: "5", parent: "5", relative: "5", none: "5" } }
+      statement:
+        title: A statement with your other dependents, attached to Schedule CT-Dependent
+        note: >-
+          Schedule CT-Dependent has room for four dependents: "If you claimed more than four dependents, include a
+          statement showing the information required in Columns A through D". Taxi listed the first four; write the others
+          here, with each one's date of birth, Social Security number and relationship code.
+        columns:
+          - { heading: "First name", field: firstName }
+          - { heading: "Last name", field: lastName }
+          - { heading: "Date of birth" }
+          - { heading: "Social Security number" }
+          - { heading: "Relationship code", field: code }
+    byHand:
+      boxes:
+        claimedYes: "Line 1, you claimed at least one dependent: Yes"
+        firstName: "Column A, dependent's first name"
+        lastName: "Column A, dependent's last name"
+        code: "Column D, relationship code"
+      columns:
+        "1": "dependent 1"
+        "2": "dependent 2"
+        "3": "dependent 3"
+        "4": "dependent 4"
+      notes:
+        - >-
+          Attach to the back of Form CT-1040, and tick its box "Schedule CT-Dependent". Write each dependent's date of
+          birth (Column B) and Social Security number (Column C); for a grandchild write code 3, for a niece or nephew code
+          2, in Column D.

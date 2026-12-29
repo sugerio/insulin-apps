@@ -616,6 +616,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // Its "Agreement to Comply with Reproduction Guidelines for Substitute and Computer Generated Forms" binds tax software
+  // developers: "Submit all substitute CT forms to the Connecticut Department of Revenue Services for approval prior to
+  // releasing them to clients of customers" (SUG-9749 §9.1, under Chengjun Yuan's decision on SUG-10770). Its 2026 forms
+  // aren't fill-in forms, so the person writes each entry by hand on them, printed. Its forms are those of states/ct/ on
+  // portal.ct.gov, which hosts every Connecticut agency's.
+  { name: "Connecticut Department of Revenue Services", host: "portal.ct.gov", state: "CT", entry: "hand" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

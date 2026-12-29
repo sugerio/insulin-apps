@@ -857,13 +857,17 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
   if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
-    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency?.entry === "typed") fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency) fail(`The ${agency.name}' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
   if (!agency) {
-    const typed = LISTED_AGENCIES.flatMap((each) => (each.state === undefined ? [] : [`states.${each.state}`]));
-    const states = [typed.slice(0, -1).join(", "), typed.at(-1)].filter(Boolean).join(" and ");
-    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${states} on their agencies' sites are typed in from a list: Taxi draws on the others`);
+    const statesOf = (entry: "hand" | "typed") => {
+      const codes = LISTED_AGENCIES.flatMap((each) => (each.state === undefined || each.entry !== entry ? [] : [`states.${each.state}`]));
+      return [codes.slice(0, -1).join(", "), codes.at(-1)].filter(Boolean).join(" and ");
+    };
+    const hand = statesOf("hand");
+    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${statesOf("typed")} on their agencies' sites are typed in from a list${hand ? `, and those of ${hand} written by hand from one` : ""}: Taxi draws on the others`);
   }
   if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
   // Words in French on a form with a French version (Revenu Québec's), and in English only on another.
@@ -873,7 +877,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
       if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
     }
   }
-  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
+  // A US agency's list, typed in or written by hand, may say more of a form; Revenu Québec's says nothing of its own.
+  if (form.byHand.notes && agency!.state === undefined) fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),

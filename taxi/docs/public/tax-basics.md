@@ -836,6 +836,37 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Connecticut's Form CT-1040.**
+  A full-year Connecticut resident files Form CT-1040 with the Connecticut Department of Revenue Services by April 15
+  when they had Connecticut tax withheld, made estimated payments, claim the Connecticut earned income tax credit, owe
+  the federal alternative minimum tax, or have gross income over $15,000 single, $12,000 married filing separately,
+  $19,000 head of household or $24,000 married filing jointly or qualifying surviving spouse, for 2026. The filing
+  status is the federal return's. Connecticut starts from federal adjusted gross income, so the federal deductions for
+  tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no standard or itemized
+  deduction. Schedule 1 adds other states' bond interest (not Connecticut's or U.S. territories'), and subtracts interest
+  on U.S. bonds, taxable social security (all of it under $75,000 of federal AGI, $100,000 filing jointly or as head of
+  household, and most of it above), pensions and IRA distributions (all of them under $75,000, $100,000 filing jointly,
+  phased out to none at $100,000 and $150,000), military retirement pay, half of Connecticut teachers' retirement pay,
+  and CHET and ABLE contributions up to $5,000 each ($10,000 filing jointly). Then a personal exemption that phases out
+  ($15,000 single, $24,000 jointly, $12,000 separately, $19,000 as head of household), rates of 2% to 6.99%, an
+  add-back and a recapture of the lower rates and a personal tax credit, all by Connecticut AGI: up to $102,000 the Tax
+  Tables, above it the Tax Calculation Schedule. Then a property tax credit of up to $300 on your home and car, use tax
+  on untaxed purchases, and the Connecticut earned income tax credit: 40% of the federal earned income credit, plus $250
+  with a qualifying child, refundable. Connecticut taxes capital gains as other income and doesn't credit tax paid to
+  Canada.
+  In Taxi, for 2026, a full-year resident gets Form CT-1040 with Schedules 1, 3 and 4, and Schedule CT-EITC and
+  Schedule CT-Dependent when they apply: Connecticut's modifications, the tax, the property tax credit (one car, two
+  filing jointly), use tax (answer No and line 15 is "0") and the Connecticut earned income tax credit. A couple filing
+  separately gets two returns, each on its own. It doesn't prepare a part-year or nonresident return (Form
+  CT-1040NR/PY), the credit for tax paid to another state (Schedule 2), the Connecticut alternative minimum tax (Form
+  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a head of household through a
+  nonresident alien spouse, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
+  isn't settled. An extension payment (line 20), a refund applied to 2027 or given to CHET or charities (lines 23 to
+  24a), and interest on underpaid estimated tax (Form CT-2210) are for you to add on paper. Taxi doesn't fill in the
+  Department's forms, as its agreement asks tax software developers for its approval first. Until the Connecticut
+  Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign
+  and mail those forms, not Taxi's list.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -999,7 +1030,7 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Connecticut's Form CT-1040 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the

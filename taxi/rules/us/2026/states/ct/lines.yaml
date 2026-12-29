@@ -434,6 +434,12 @@ lines:
     label: Amount you owe
     formula: "line.CT1040.26"
     source: "[I] p. 5, line 30: line 26 plus lines 27 to 29, which Taxi doesn't work out"
+  # Schedule CT-Dependent, information only ("to determine your eligibility for any DRS administered programs"): the
+  # dependents claimed on the federal return, listed with the CT-1040 that claims them.
+  CT.dependents:
+    label: Dependents claimed on the federal return, for Schedule CT-Dependent
+    formula: "if(line.CT.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.listed), 0)"
+    source: "Schedule CT-Dependent (Rev 12/26), lines 1 to 3; [F] p. 1, \"Schedule CT-Dependent (Complete this schedule if you claimed dependents on your federal Form 1040.)\""
   # Form CT-2210, which Taxi doesn't prepare: the worksheet names it where the tax less withholding is $1,000 or more.
   CT.underpaidNote:
     label: The worksheet names Form CT-2210, interest on underpaid estimated tax (1 for yes)

@@ -1,0 +1,716 @@
+# Oklahoma's 2026 Form 511 (SUG-11010 §§1 to 7), on the 2026 form's line numbers, with Schedules 511-A (OKA), 511-B
+# (OKB), 511-C (OKC), 511-D (OKD), 511-F (OKF) and 511-G (OKG), Form 511-EIC (OKEIC) and Form 538-S (OK538S). Lines that
+# are always 0 in Taxi's scope aren't defined (SUG-11010 §10): line 4 (out-of-state income: refused, R-OK3), 14b (the
+# HSA, affordable housing and IRC 965 taxes), 16 (Form 511-TX: refused by the shared machinery), 17 and 24, 26, 27, 29
+# (Form 511-CR, 538-H, 576, 578, 591-D: refused, R-OK5), 30 and 32 (amended returns only), 35 to 37 (an overpayment
+# applied to {nextYear} and the donations of Schedule 511-H, the person's), 40, 41a and 41b (underpayment interest, late
+# penalty and interest, which the OTC works out), Schedule 511-A lines 7 to 17 (R-OK1), 511-B lines 2 to 9 (R-OK2) and
+# 511-C lines 2 and 4 to 6 (R-OK4).
+#
+# It reads these federal lines: F1040.11a (line 1), F1040.6b (511-A line 2), INT.box3 (511-A line 1), US.ownPensionTaxable
+# and US.ownIraTaxable (511-A lines 3 to 6), US.ownWages (511-C line 1, Form 538-S line 1), US.itemizes, SA.17, SA.5a to
+# SA.5e, SA.4 and SA.15 (Schedule 511-D), S3.2, F1040.19, F1040.28, F1040.32b and S8812.7 (Schedule 511-F and its
+# refusals), US.earnedIncome, US.eicEligible, US.eicInvestment, US.eicChildren, US.eicHasQualifyingChild and US.eicKids
+# (Form 511-EIC), F1040.1z, 2a, 2b, 3b, 4b, 5b, 6a, 6b, 7a and SC.7 (Form 538-S and the filing requirement),
+# ST.ownWithheld (line 21), US.claimable and DEP.dependent (the exemptions).
+#
+# Who holds which line: Form 511 is on the return's filer (OKR.return): the person preparing's on a joint return. Each
+# spouse's own answers and forms are read from their own record (OKR.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line ([P26] p. 3: "When you need to add two or more amounts to calculate a line entry, include
+# cents when adding the amounts and round only the final total"; 50 cents up).
+lines:
+  # The hooks the shared machinery reads (states.OK, state.yaml).
+  OKR.files:
+    label: An Oklahoma return is filed with this one (1 for yes)
+    formula: 'if(person.province == "OK" or (line.US.joint == 1 and spouse.person.province == "OK"), 1, 0)'
+  OKR.joint:
+    label: Form 511 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[P26] p. 8, E: \"The filing status for Oklahoma purposes is the same as on the federal income tax return\" (its one exception, a nonresident civilian spouse, is the shared machinery's refusal)"
+  OKR.return:
+    label: This return holds Form 511 (1 for yes)
+    formula: 'if(line.OKR.files == 1 and (person.role == "self" or line.OKR.joint == 0), 1, 0)'
+  OKR.jointRates:
+    label: Form 511 uses the joint column of the tax table and the joint rates (1 for yes)
+    formula: "if(line.US.joint == 1 or line.US.hoh == 1 or line.US.qss == 1, 1, 0)"
+    source: "68 O.S. 2355(D)(2) [HB2764]; [P26] p. 25: \"Married filing joint or head of household\" (\"This column must also be used by a Qualified Surviving Spouse\")"
+  OKR.net:
+    label: Oklahoma refund less the amount owed
+    formula: "line.F511.38 - line.F511.42"
+  OKR.itemizes:
+    label: Form 511 takes Schedule 511-D's itemized deductions (1 for yes)
+    formula: "if(line.OKR.return == 1, line.US.itemizes, 0)"
+    source: "[P26] pp. 9-10: \"If you claimed the standard deduction on your federal return, you must claim the Oklahoma standard deduction\"; a federal itemizer takes Schedule 511-D"
+  # The filing requirement (SUG-11010 §1): gross income over Chart A's amount for the status, or Chart B's for someone
+  # another can claim. It doesn't change the tax: where it is 0, Finish says the return isn't required (print.ts).
+  OKR.grossIncome:
+    label: Gross income for Oklahoma's filing requirement
+    formula: >-
+      if(line.OKR.return == 1, round(line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
+      + line.F1040.6b + max(0, line.F1040.7a) + line.SC.7 + if(line.OKR.joint == 1, spouse.line.SC.7, 0), 0), 0)
+    source: >-
+      [P26] p. 4, Who must file, and p. 14 (terms as in the IRC: IRC 61): wages, taxable interest, dividends, pensions,
+      IRA distributions, taxable social security, the gains of the sales and each business's gross income (Schedule C
+      line 7), both spouses' on a joint return (SUG-11010 §1)
+  OKR.required:
+    label: Oklahoma requires this Form 511 (1 for yes)
+    formula: >-
+      if(line.OKR.return == 1, if(line.OKR.grossIncome > if(line.US.claimable == 1, param.okFilingDependant,
+      if(line.US.joint == 1, param.okFilingJoint, if(line.US.hoh == 1, param.okFilingHead, if(line.US.qss == 1, param.okFilingSurvivor,
+      if(line.US.separate == 1, param.okFilingSeparate, param.okFilingSingle))))), 1, 0), 0)
+    source: "[P26] p. 5, Charts A and B: gross income over $7,350 single or separate, $14,700 joint, $10,350 head of household, $13,700 qualifying surviving spouse, or $6,350 for someone another can claim"
+  OKR.age65You:
+    label: You are 65 or older at the end of {year} (1 for yes)
+    formula: "if(line.OKR.return == 1 and person.ageDayBefore >= 65, 1, 0)"
+    source: "[P26] p. 9, G: \"If you turned age 65 on January 1, {nextYear}, you are considered to be age 65 at the end of {year}\""
+  OKR.age65Spouse:
+    label: Your spouse filing jointly is 65 or older at the end of {year} (1 for yes)
+    formula: "if(line.OKR.return == 1 and line.OKR.joint == 1 and spouse.person.ageDayBefore >= 65, 1, 0)"
+    source: "[P26] p. 9, G"
+  OKR.anyone65:
+    label: You or your spouse filing jointly are 65 or older at the end of {year} (1 for yes)
+    formula: "max(line.OKR.age65You, line.OKR.age65Spouse)"
+
+  # Each person's own answers and forms, read from their own record: on a joint Form 511 the spouse's are added.
+  OKR.ownUsInterest:
+    label: This person's interest on U.S. obligations, and a fund's dividends identified as from them
+    formula: "if(line.OKR.files == 1, sum(INT.box3) + if(sum(DIV.box1A) > 0, min(answer.okUsObligationDividends, sum(DIV.box1A)), 0), 0)"
+    source: "[P26] p. 15, Schedule 511-A line 1: interest on U.S. government obligations (Form 1099-INT, box 3), and the part of a fund's dividends it identifies as from them; not FNMA or GNMA"
+  # CSRS and military retirement are pensions (Forms 1099-R from OPM and DFAS): each at most the person's taxable
+  # pensions, military retirement taken first, so neither is excluded twice.
+  OKR.ownMilitaryRetirement:
+    label: This person's military retirement pay
+    formula: "if(line.OKR.files == 1 and line.US.ownPensionTaxable > 0, min(answer.okMilitaryRetirement, line.US.ownPensionTaxable), 0)"
+    source: "[P26] p. 15, Schedule 511-A line 4: 100% of military retirement included in federal AGI; 68 O.S. 2358(E)(17) [2358]"
+  OKR.ownCsrs:
+    label: This person's federal civil service (CSRS) retirement paid in lieu of social security
+    formula: "if(line.OKR.files == 1 and line.US.ownPensionTaxable > 0, min(answer.okCsrsRetirement, line.US.ownPensionTaxable - line.OKR.ownMilitaryRetirement), 0)"
+    source: "[P26] p. 15, Schedule 511-A line 3: 100%, each person's own; 68 O.S. 2358(E)(18) [2358]"
+  OKR.ownGovRetirement:
+    label: This person's Oklahoma government or federal civil service retirement excluded, at most $10,000
+    formula: >-
+      if(line.OKR.files == 1 and line.US.ownPensionTaxable > 0, max(0, min(param.okRetirementCap, answer.okGovRetirement,
+      line.US.ownPensionTaxable - line.OKR.ownMilitaryRetirement - line.OKR.ownCsrs)), 0)
+    source: "[P26] p. 15, Schedule 511-A line 5: up to $10,000 a person, not over what is in AGI; 68 O.S. 2358(E)(8) [2358]"
+  # Line 6: the rest of the person's taxable IRA distributions and pensions, up to $10,000 less line 5. A pension from a
+  # nonqualified plan (Form W-2) isn't among US.ownPensionTaxable, so it isn't counted (SUG-11010 §3, open point 6).
+  OKR.ownOtherRetirement:
+    label: This person's other retirement income excluded, at most $10,000 less their line 5
+    formula: >-
+      if(line.OKR.files == 1, min(max(0, param.okRetirementCap - line.OKR.ownGovRetirement),
+      max(0, line.US.ownIraTaxable + line.US.ownPensionTaxable - line.OKR.ownCsrs - line.OKR.ownMilitaryRetirement - line.OKR.ownGovRetirement)), 0)
+    source: "[P26] p. 16, Schedule 511-A line 6: IRC 401, 457, 408 and 403 plans, up to $10,000 less line 5 a person, not over what is in AGI; 68 O.S. 2358(E)(13) [2358]"
+  OKR.ownOtherStateInterest:
+    label: This person's interest on other states' bonds, exempt federally
+    formula: "if(line.OKR.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, min(answer.okOtherStateInterest, sum(INT.box8) + sum(DIV.box12)), 0)"
+    source: "[P26] p. 18, Schedule 511-B line 1: interest on other states' and their subdivisions' obligations, exempt federally; 68 O.S. 2358(A)(1)"
+  OKR.ownMilitaryPay:
+    label: This person's active-duty, Reserve and National Guard pay, at most their wages
+    formula: "if(line.OKR.files == 1 and sum(W2.box1) > 0, min(answer.okMilitaryPay, line.US.ownWages), 0)"
+    source: "[P26] p. 20, Schedule 511-C line 1: 100% of military pay included in AGI; 68 O.S. 2358(E)(5)(b)"
+  OKR.own529:
+    label: This person's Oklahoma 529 contributions deducted
+    formula: "if(line.OKR.files == 1, answer.ok529, 0)"
+  OKR.ownEstimated:
+    label: Oklahoma estimated tax this person paid for {year}
+    formula: "if(line.OKR.files == 1, answer.okEstimatedPayments, 0)"
+  OKR.ownExtension:
+    label: Oklahoma tax this person paid with Form 504-I
+    formula: "if(line.OKR.files == 1, answer.okExtensionPayment, 0)"
+
+  # Part one, lines 1 to 7, and Schedules 511-A and 511-B.
+  F511.1:
+    label: Federal adjusted gross income
+    formula: "if(line.OKR.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[F26] line 1: Form 1040, line 11a; [P26] p. 9"
+  OKA.1:
+    label: "Schedule 511-A, line 1: interest on U.S. government obligations"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownUsInterest + if(line.OKR.joint == 1, spouse.line.OKR.ownUsInterest, 0), 0), 0)"
+    source: "[P26] p. 15"
+  OKA.2:
+    label: "Schedule 511-A, line 2: social security benefits in federal AGI"
+    formula: "if(line.OKR.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[P26] p. 15; 68 O.S. 2358(E)(9) [2358]"
+  OKA.3:
+    label: "Schedule 511-A, line 3: federal civil service retirement in lieu of social security"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownCsrs + if(line.OKR.joint == 1, spouse.line.OKR.ownCsrs, 0), 0), 0)"
+    source: "[P26] p. 15"
+  OKA.4:
+    label: "Schedule 511-A, line 4: military retirement"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownMilitaryRetirement + if(line.OKR.joint == 1, spouse.line.OKR.ownMilitaryRetirement, 0), 0), 0)"
+    source: "[P26] p. 15"
+  OKA.5:
+    label: "Schedule 511-A, line 5: Oklahoma government or federal civil service retirement"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownGovRetirement + if(line.OKR.joint == 1, spouse.line.OKR.ownGovRetirement, 0), 0), 0)"
+    source: "[P26] p. 15: each individual up to $10,000"
+  OKA.6:
+    label: "Schedule 511-A, line 6: other retirement income"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownOtherRetirement + if(line.OKR.joint == 1, spouse.line.OKR.ownOtherRetirement, 0), 0), 0)"
+    source: "[P26] p. 16: each individual up to $10,000 less line 5"
+  OKA.18:
+    label: "Schedule 511-A, line 18: total subtractions"
+    formula: "line.OKA.1 + line.OKA.2 + line.OKA.3 + line.OKA.4 + line.OKA.5 + line.OKA.6"
+  F511.2:
+    label: Oklahoma subtractions (Schedule 511-A, line 18)
+    formula: "line.OKA.18"
+  F511.3:
+    label: Line 1 minus line 2
+    formula: "line.F511.1 - line.F511.2"
+  F511.5:
+    label: Line 3 minus line 4 (out-of-state income, 0)
+    formula: "line.F511.3"
+  OKB.1:
+    label: "Schedule 511-B, line 1: interest on other states' bonds"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownOtherStateInterest + if(line.OKR.joint == 1, spouse.line.OKR.ownOtherStateInterest, 0), 0), 0)"
+    source: "[P26] p. 18"
+  OKB.10:
+    label: "Schedule 511-B, line 10: total additions"
+    formula: "line.OKB.1"
+  F511.6:
+    label: Oklahoma additions (Schedule 511-B, line 10)
+    formula: "line.OKB.10"
+  F511.7:
+    label: Oklahoma adjusted gross income
+    formula: "line.F511.5 + line.F511.6"
+    source: "[F26] line 7: line 5 plus line 6"
+
+  # Line 8 and Schedule 511-C.
+  OKC.1:
+    label: "Schedule 511-C, line 1: military pay exclusion"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownMilitaryPay + if(line.OKR.joint == 1, spouse.line.OKR.ownMilitaryPay, 0), 0), 0)"
+    source: "[P26] p. 20"
+  OKC.3:
+    label: "Schedule 511-C, line 3: Oklahoma 529 College Savings Plan contributions"
+    formula: >-
+      if(line.OKR.return == 1, round(if(line.OKR.joint == 1, min(param.ok529CapJoint, line.OKR.own529 + spouse.line.OKR.own529),
+      min(param.ok529Cap, line.OKR.own529)), 0), 0)
+    source: "[P26] p. 20: at most $10,000 a person, $20,000 on a joint return; 68 O.S. 2358(E)(16)(b) [2358]"
+  OKC.7:
+    label: "Schedule 511-C, line 7: total adjustments"
+    formula: "line.OKC.1 + line.OKC.3"
+  F511.8:
+    label: Oklahoma adjustments (Schedule 511-C, line 7)
+    formula: "line.OKC.7"
+  F511.9:
+    label: Income after adjustments
+    formula: "line.F511.7 - line.F511.8"
+    source: "[F26] line 9: line 7 minus line 8"
+
+  # Line 10 and Schedule 511-D (SUG-11010 §4). Line 2 adds back the income or sales taxes of Schedule A line 5a; with a
+  # limited line 5e, only the part of 5a in it, which is all of 5e when lines 5b and 5c are 0 and none of it when 5a is 0.
+  # With both, Oklahoma hasn't said how 5e divides: R-OK6 (OKSCOPE.salt) refuses from here.
+  OKD.1:
+    label: "Schedule 511-D, line 1: federal itemized deductions (Schedule A, line 18)"
+    formula: "if(line.OKR.itemizes == 1, round(line.SA.17, 0), 0)"
+    source: "[F26] Schedule 511-D line 1; [P26] p. 23"
+  OKD.2:
+    label: "Schedule 511-D, line 2: state and local income or sales taxes (Schedule A, line 5a, as line 5e limits it)"
+    formula: >-
+      if(line.OKR.itemizes == 1, line.OKSCOPE.salt + round(if(line.SA.5e < line.SA.5d, if(line.SA.5a > 0, line.SA.5e, 0), line.SA.5a), 0), 0)
+    source: "[F26] Schedule 511-D line 2: \"If Federal Sch. A, line 5e is limited, enter that portion of Federal Sch. A, line 5a included in line 5e\"; 68 O.S. 2358(E)(23) [2358]"
+  OKD.3:
+    label: "Schedule 511-D, line 3: line 1 minus line 2"
+    formula: "line.OKD.1 - line.OKD.2"
+  OKD.4:
+    label: "Schedule 511-D, line 4: medical and dental expenses (Schedule A, line 4)"
+    formula: "if(line.OKR.itemizes == 1, round(line.SA.4, 0), 0)"
+  OKD.5:
+    label: "Schedule 511-D, line 5: gifts to charity (Schedule A, line 15)"
+    formula: "if(line.OKR.itemizes == 1, round(line.SA.15, 0), 0)"
+  OKD.6:
+    label: "Schedule 511-D, line 6: line 3 minus lines 4 and 5"
+    formula: "line.OKD.3 - line.OKD.4 - line.OKD.5"
+  OKD.8:
+    label: "Schedule 511-D, line 8: the $17,000 limit, when line 6 is more"
+    formula: "if(line.OKD.6 > param.okItemizedCap, param.okItemizedCap, 0)"
+    source: "[F26] Schedule 511-D lines 7 and 8; 68 O.S. 2358(E)(3)(b) [2358]"
+  OKD.9:
+    label: "Schedule 511-D, line 9: medical and dental expenses (line 4), when line 6 is over the limit"
+    formula: "if(line.OKD.6 > param.okItemizedCap, line.OKD.4, 0)"
+  OKD.10:
+    label: "Schedule 511-D, line 10: gifts to charity (line 5), when line 6 is over the limit"
+    formula: "if(line.OKD.6 > param.okItemizedCap, line.OKD.5, 0)"
+  OKD.11:
+    label: "Schedule 511-D, line 11: Oklahoma itemized deductions"
+    formula: "if(line.OKD.6 > param.okItemizedCap, line.OKD.8 + line.OKD.9 + line.OKD.10, line.OKD.3)"
+    source: "[F26] Schedule 511-D line 11: if line 7 is yes, lines 8 to 10; if no, line 3"
+  F511.10:
+    label: Oklahoma standard or itemized deductions
+    formula: >-
+      if(line.OKR.return == 1, if(line.OKR.itemizes == 1, line.OKD.11,
+      if(line.US.joint == 1 or line.US.qss == 1, param.okStandardJoint, if(line.US.hoh == 1, param.okStandardHead, param.okStandardSingle))), 0)
+    source: "[F26] line 10; 68 O.S. 2358(E)(2)(g) [2358]: $6,350 single or separate, $12,700 joint or qualifying surviving spouse, $9,350 head of household"
+
+  # Line 11: the exemptions at the top of page 1 (SUG-11010 §4, F). The regular exemption is for someone who can't be
+  # claimed as a dependent ("can be": claimed or not); a married person not filing jointly claims one for their spouse
+  # under the rule of [P26] p. 8 (okSpouseExemption, asked only when the spouse's return isn't in Taxi: a spouse whose
+  # return Taxi prepares files one). The special exemption is each person's 65 or older under the AGI limit of the status
+  # (none given for a qualifying surviving spouse); the blind exemption each person's who is legally blind.
+  F511.regularYou:
+    label: Regular exemption, yourself (1 for yes)
+    formula: "if(line.OKR.return == 1, if(answer.canBeClaimed, 0, 1), 0)"
+    source: "[P26] p. 8, F: \"if you cannot be claimed as a dependent on another person's return\"; 68 O.S. 2358(E)(1)(a) [2358]"
+  F511.regularSpouse:
+    label: Regular exemption, your spouse (1 for yes)
+    formula: >-
+      if(line.OKR.return == 1, if(line.OKR.joint == 1, if(spouse.answer.canBeClaimed, 0, 1),
+      if(family.maritalStatus == "married", if(family.partnerInYear, 0, if(answer.okSpouseExemption, 1, 0)), 0)), 0)
+    source: >-
+      [P26] p. 8, F: your spouse on a joint return unless the spouse can be claimed; married filing separate or head of
+      household, when "Your spouse had no income and is not filing a return" and "Your spouse cannot be claimed as a
+      dependent on another person's return"
+  OKR.specialLimit:
+    label: Most federal adjusted gross income for the special exemption, by filing status (0 for no limit)
+    formula: >-
+      if(line.US.joint == 1, param.okSpecialJoint, if(line.US.hoh == 1, param.okSpecialHead, if(line.US.qss == 1, 0,
+      if(line.US.separate == 1, param.okSpecialSeparate, param.okSpecialSingle))))
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8: $15,000 single, $25,000 joint, $12,500 separate, $19,000 head of household; no limit is given for a qualifying surviving spouse"
+  OKR.specialAllowed:
+    label: Federal adjusted gross income allows the special exemption (1 for yes)
+    formula: "if(line.OKR.specialLimit == 0 or line.F511.1 <= line.OKR.specialLimit, 1, 0)"
+  F511.specialYou:
+    label: Special exemption, yourself (65 or older; 1 for yes)
+    formula: "if(line.OKR.age65You == 1 and line.OKR.specialAllowed == 1, 1, 0)"
+    source: "[P26] p. 8, F; 68 O.S. 2358(E)(1)(c) [2358]"
+  F511.specialSpouse:
+    label: Special exemption, your spouse filing jointly (65 or older; 1 for yes)
+    formula: "if(line.OKR.age65Spouse == 1 and line.OKR.specialAllowed == 1, 1, 0)"
+    source: "[P26] p. 8, F"
+  F511.blindYou:
+    label: Blind exemption, yourself (1 for yes)
+    formula: "if(line.OKR.return == 1 and answer.isBlind, 1, 0)"
+    source: "[P26] p. 8, F: legally blind"
+  F511.blindSpouse:
+    label: Blind exemption, your spouse filing jointly (1 for yes)
+    formula: "if(line.OKR.return == 1 and line.OKR.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)"
+    source: "[P26] p. 8, F"
+  F511.totalYou:
+    label: "Exemptions, yourself: total"
+    formula: "line.F511.regularYou + line.F511.specialYou + line.F511.blindYou"
+  F511.totalSpouse:
+    label: "Exemptions, your spouse: total"
+    formula: "line.F511.regularSpouse + line.F511.specialSpouse + line.F511.blindSpouse"
+  F511.regular:
+    label: Regular exemptions
+    formula: "line.F511.regularYou + line.F511.regularSpouse"
+  F511.special:
+    label: Special exemptions
+    formula: "line.F511.specialYou + line.F511.specialSpouse"
+  F511.blind:
+    label: Blind exemptions
+    formula: "line.F511.blindYou + line.F511.blindSpouse"
+  F511.dependents:
+    label: Dependent exemptions
+    formula: "if(line.OKR.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
+    source: "[P26] p. 9, F: \"each individual who is your dependent, as defined in IRC Sec. 152\"; 68 O.S. 2358(E)(1)(b) [2358]"
+  F511.exemptions:
+    label: Total exemptions
+    formula: "line.F511.totalYou + line.F511.totalSpouse + line.F511.dependents"
+  F511.11:
+    label: Exemptions ($1,000 each)
+    formula: "line.F511.exemptions * param.okExemption"
+    source: "[F26] line 11; 68 O.S. 2358(E)(1) [2358]"
+  F511.12:
+    label: Total deductions and exemptions
+    formula: "line.F511.10 + line.F511.11"
+  F511.13:
+    label: Oklahoma taxable income
+    formula: "line.F511.9 - line.F511.12"
+    source: "[F26] line 13: \"line 9 minus line 12\" (no floor on the form; the tax on 0 or less is 0, SUG-11010 §4 and open point 5)"
+
+  # Line 14: the tax. Under $95,000 of taxable income it is the 2026 tax table's: its first row ($0 to $3,750) is 0, and
+  # each row of $50 above it the tax of 2355(D) on the row's middle, rounded to the dollar (all 1,825 rows of the table,
+  # SUG-11010 §5). From $95,000, the worksheet's $4,060 or $3,845 plus 4.5% over $95,000, the 4.5% in cents as the
+  # worksheet's line is written, then rounded to the dollar.
+  OKR.tableRow:
+    label: Middle of the tax table's row for Oklahoma taxable income
+    formula: "floor(line.F511.13, 50) + 25"
+    source: "[P26] pp. 25-35: rows of $50, each the tax on its middle"
+  OKR.tax:
+    label: Oklahoma tax on Oklahoma taxable income (the tax table, or the worksheet from $95,000)
+    formula: >-
+      if(line.F511.13 < param.okTableFirstRow, 0,
+      if(line.F511.13 < param.okTableTop,
+      round(bracket(if(line.OKR.jointRates == 1, param.okBracketsJoint, param.okBrackets), line.OKR.tableRow), 0),
+      round(if(line.OKR.jointRates == 1, param.okOverTableJoint, param.okOverTableSingle)
+      + round((line.F511.13 - param.okTableTop) * param.okOverTableRate, 2), 0)))
+    source: >-
+      68 O.S. 2355(D) [HB2764]; [P26] pp. 25-35, the 2026 Oklahoma Income Tax Table ("Use this table if your taxable
+      income is less than $95,000"; the first row $0 to $3,750) and p. 35, the worksheet for $95,000 or more
+  F511.14a:
+    label: "Line 14: Oklahoma income tax from the tax table"
+    formula: "if(line.OKR.return == 1, line.OKR.tax, 0)"
+  # The tax adds the refusals (OKSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here.
+  F511.14:
+    label: Oklahoma income tax
+    formula: "if(line.OKR.return == 1, line.F511.14a + line.OKSCOPE.return, 0)"
+    source: "[F26] line 14: the tax from the table, plus line 14b's other taxes (0 in Taxi's scope)"
+
+  # Line 15 and Schedule 511-F: the child care/child tax credit, the larger of 20% of the federal child and dependent care
+  # credit and 5% of the federal child tax credit with the additional child tax credit, with federal AGI of $100,000 or
+  # less (SUG-11010 §6). Line 6 is the ratio of Oklahoma to federal AGI, 100% without out-of-state income.
+  OKR.childCredit:
+    label: Federal adjusted gross income allows Oklahoma's child care/child tax credit (1 for yes)
+    formula: "if(line.OKR.return == 1 and line.F511.1 <= param.okChildCreditAgi, 1, 0)"
+    source: "[P26] p. 10; [F26] Schedule 511-F: federal AGI of $100,000 or less"
+  OKF.1:
+    label: "Schedule 511-F, line 1: federal child and dependent care credit"
+    formula: "if(line.OKR.childCredit == 1, round(line.S3.2, 0), 0)"
+    source: "[F26] Schedule 511-F line 1: Form 2441, line 11"
+  OKF.2:
+    label: "Schedule 511-F, line 2: 20% of line 1"
+    formula: "round(line.OKF.1 * param.okCareRate, 0)"
+  OKF.3:
+    label: "Schedule 511-F, line 3: federal child tax credit (with the additional child tax credit)"
+    formula: "if(line.OKR.childCredit == 1, round(line.F1040.19 + line.F1040.28, 0), 0)"
+    source: "[P26] p. 23: \"includes both the nonrefundable child tax credit and the refundable additional child tax credit\" (Form 1040, lines 19 and 28)"
+  OKF.4:
+    label: "Schedule 511-F, line 4: 5% of line 3"
+    formula: "round(line.OKF.3 * param.okCtcRate, 0)"
+  OKF.5:
+    label: "Schedule 511-F, line 5: the larger of lines 2 and 4"
+    formula: "max(line.OKF.2, line.OKF.4)"
+  OKF.7:
+    label: "Schedule 511-F, line 7: Oklahoma child care/child tax credit"
+    formula: "line.OKF.5"
+    source: "[F26] Schedule 511-F line 7: line 5 times line 6's 100%"
+  F511.15:
+    label: Oklahoma child care/child tax credit (Schedule 511-F, line 7)
+    formula: "line.OKF.7"
+  F511.18:
+    label: Income tax after credits
+    formula: "max(0, line.F511.14 - line.F511.15)"
+    source: "[F26] line 18: lines 14 minus 15, 16 and 17, \"Do not enter less than zero\""
+
+  # Line 19: use tax (SUG-11010 §7), asked once per return.
+  OKUSE.table:
+    label: Use tax from the Use Tax Table (0.056% of federal AGI from $54,670)
+    formula: >-
+      if(line.OKR.return == 1 and answer.okUseTax == "table", if(line.F511.1 < 0, 0,
+      if(line.F511.1 < param.okUseTaxTableTop, step(param.okUseTaxTable, line.F511.1), round(round(line.F511.1 * param.okUseTaxRate, 2), 0))), 0)
+    source: "[P26] pp. 11-12: the Use Tax Table on federal AGI (line 1), or 0.056% of it from $54,670"
+  OKR.noUseTax:
+    label: No use tax is due (line 19's box; 1 for yes)
+    formula: "if(line.OKR.return == 1 and answer.okUseTax == \"none\", 1, 0)"
+    source: "[F26] line 19: \"Place an X here if no use tax is due\""
+  F511.19:
+    label: Use tax
+    formula: >-
+      if(line.OKR.return == 1, if(answer.okUseTax == "table", line.OKUSE.table,
+      if(answer.okUseTax == "amount", round(max(0, answer.okUseTaxAmount), 0), 0)), 0)
+    source: "[P26] pp. 11-12, line 19: the Use Tax Table, or Worksheet One or Two"
+  F511.20:
+    label: Balance (line 18 plus line 19)
+    formula: "line.F511.18 + line.F511.19"
+
+  # Part three: payments and credits.
+  F511.21:
+    label: Oklahoma income tax withheld
+    formula: "if(line.OKR.return == 1, round(line.ST.ownWithheld + if(line.OKR.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[F26] line 21: Forms W-2 and 1099 showing Oklahoma withholding"
+  F511.22:
+    label: "{year} Oklahoma estimated tax payments"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownEstimated + if(line.OKR.joint == 1, spouse.line.OKR.ownEstimated, 0), 0), 0)"
+    source: "[P26] p. 13, line 22"
+  F511.23:
+    label: Paid with an extension (Form 504-I)
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownExtension + if(line.OKR.joint == 1, spouse.line.OKR.ownExtension, 0), 0), 0)"
+    source: "[P26] p. 13, line 23"
+
+  # Line 25 and Form 538-S, the sales tax relief credit (SUG-11010 §6): $40 for each qualified exemption when the gross
+  # household income is $20,000 or less, or $50,000 or less with a dependant, someone 65 or older or a disability. Part 3
+  # counts everyone's gross income in the household, taxable or not: what the return holds (both spouses' on a joint
+  # return, with the nontaxable income of their Forms W-2), on a separate return the spouse's whose return Taxi prepares
+  # while they lived together, and okHouseholdOtherIncome for the rest (line 13).
+  OK538S.ownWages:
+    label: This person's wages for Form 538-S, with the nontaxable income of their Forms W-2
+    formula: "line.US.ownWages + sum(W2.box10) + sum(W2.box12Q)"
+    source: "[S26] line 1: \"total wages, salaries, fees, commissions, bonuses, and tips (including nontaxable income from your W-2s)\": dependent care benefits (box 10) and combat pay (box 12, code Q)"
+  OK538S.ownGross:
+    label: This person's gross income for Form 538-S, on their own return
+    formula: >-
+      line.OK538S.ownWages + line.F1040.2a + line.F1040.2b + line.F1040.3b + line.F1040.6a + line.F1040.4b + line.F1040.5b
+      + max(0, line.F1040.7a) + line.SC.7
+    source: "[S26] Part 3, lines 1, 2, 4, 6, 11 and 12"
+  OK538S.spouse:
+    label: The spouse's gross income, on a separate return whose spouse's return Taxi prepares, while they lived together
+    formula: >-
+      if(line.OKR.return == 1 and line.OKR.joint == 0 and family.maritalStatus == "married" and family.partnerInYear,
+      if(answer.livedApartAllYear or answer.livedApartLastSixMonths, 0, spouse.line.OK538S.ownGross), 0)
+    source: "[S26] p. 3: \"the total amount of gross income received by ALL persons living in the same household\" (SUG-11010 §10.1, 2)"
+  OK538S.1:
+    label: "Form 538-S, line 1: wages, with the nontaxable income of the Forms W-2"
+    formula: "if(line.OKR.return == 1, round(line.OK538S.ownWages + if(line.OKR.joint == 1, spouse.line.OK538S.ownWages, 0), 0), 0)"
+  OK538S.2:
+    label: "Form 538-S, line 2: interest and dividends"
+    formula: "if(line.OKR.return == 1, round(line.F1040.2a + line.F1040.2b + line.F1040.3b, 0), 0)"
+    source: "[S26] line 2: total interest and dividend income received (tax-exempt interest included)"
+  OK538S.4:
+    label: "Form 538-S, line 4: social security benefits"
+    formula: "if(line.OKR.return == 1, round(line.F1040.6a, 0), 0)"
+    source: "[S26] line 4: total, including Medicare"
+  OK538S.6:
+    label: "Form 538-S, line 6: pensions, annuities and IRAs"
+    formula: "if(line.OKR.return == 1, round(line.F1040.4b + line.F1040.5b, 0), 0)"
+  OK538S.11:
+    label: "Form 538-S, line 11: gains from the sale of property"
+    formula: "if(line.OKR.return == 1, round(max(0, line.F1040.7a), 0), 0)"
+    source: "[S26] line 11: gross (positive) gains (SUG-11010 open point 7)"
+  OK538S.12:
+    label: "Form 538-S, line 12: gross income from business"
+    formula: "if(line.OKR.return == 1, round(line.SC.7 + if(line.OKR.joint == 1, spouse.line.SC.7, 0), 0), 0)"
+    source: "[S26] line 12: gross (positive) income from business (Schedule C, line 7)"
+  OK538S.13:
+    label: "Form 538-S, line 13: other income, including income of others living in your household"
+    formula: "if(line.OKR.return == 1, round(max(0, answer.okHouseholdOtherIncome) + line.OK538S.spouse, 0), 0)"
+    source: "[S26] lines 3, 5, 7 to 10 and 13: the household's other gross income, taxable or not"
+  OK538S.14:
+    label: "Form 538-S, line 14: total gross household income"
+    formula: "line.OK538S.1 + line.OK538S.2 + line.OK538S.4 + line.OK538S.6 + line.OK538S.11 + line.OK538S.12 + line.OK538S.13"
+  OK538S.A:
+    label: "Form 538-S, Part 2, A: yourself"
+    formula: "line.F511.regularYou"
+    source: "[S26] Part 2; OAC 710:50-15-96: the allowable personal exemptions"
+  OK538S.B:
+    label: "Form 538-S, Part 2, B: your spouse"
+    formula: "line.F511.regularSpouse"
+  OK538S.C:
+    label: "Form 538-S, Part 2, C: dependents"
+    formula: "line.F511.dependents"
+  OK538S.D:
+    label: "Form 538-S, Part 2, D: total exemptions claimed"
+    formula: "line.OK538S.A + line.OK538S.B + line.OK538S.C"
+  # The $50,000 limit with a dependant, someone 65 or older, or a disability. The disability is asked only where it can
+  # change the credit: no dependant, no one 65 or older, and the household's income over $20,000 and at most $50,000.
+  OK538S.disabled:
+    label: You or your spouse have a physical disability that is a substantial handicap to employment (1 for yes)
+    formula: >-
+      if(line.OKR.return == 1 and line.OK538S.D > 0 and line.F511.dependents == 0 and line.OKR.anyone65 == 0
+      and line.OK538S.14 > param.okSalesTaxLimit and line.OK538S.14 <= param.okSalesTaxLimitHigh,
+      if(answer.okDisabled, 1, if(line.OKR.joint == 1, if(spouse.answer.okDisabled, 1, 0), 0)), 0)
+    source: "[S26] Part 1 and p. 3, Step 3: \"You have a physical disability constituting handicap to employment\""
+  OK538S.limit:
+    label: Most gross household income for the sales tax relief credit
+    formula: "if(line.F511.dependents > 0 or line.OKR.anyone65 == 1 or line.OK538S.disabled == 1, param.okSalesTaxLimitHigh, param.okSalesTaxLimit)"
+    source: "[S26] p. 3, Steps 2 and 3: $20,000, or $50,000 if you can claim an exemption for a dependant, you or your spouse are 65 or older by December 31, {year}, or you have a physical disability"
+  # Asked once per return, only where line 15 can be above $0.
+  OK538S.barred:
+    label: Something in {year} bars the sales tax relief credit (TANF, DHS aid, a DOC inmate, a visitor or student visa; 1 for yes)
+    formula: "if(line.OKR.return == 1 and line.OK538S.D > 0 and line.OK538S.14 <= line.OK538S.limit, if(answer.okSalesTaxBarred, 1, 0), 0)"
+    source: "[S26] pp. 1 and 3; OAC 710:50-15-96: not someone who received TANF, whose aid DHS refunds, an inmate in DOC custody, or someone living in Oklahoma under a visa"
+  OK538S.15:
+    label: "Form 538-S, line 15: sales tax relief credit"
+    formula: "if(line.OKR.return == 1 and line.OK538S.14 <= line.OK538S.limit and line.OK538S.barred == 0, line.OK538S.D * param.okSalesTaxCredit, 0)"
+    source: "[S26] line 15: total qualified exemptions times $40"
+  F511.25:
+    label: Sales tax relief credit (Form 538-S)
+    formula: "line.OK538S.15"
+    source: "[F26] line 25"
+
+  # Line 28, Form 511-EIC and Schedule 511-G: 5% of the earned income credit worked out on the 2020 federal rules and the
+  # 2020 EIC Table, the larger of Form 511-EIC's two columns (2025's and 2026's earned income, each with its own year's
+  # AGI, as the form reads: Taxi Lead's answer to open point 3, SUG-11010). The 2020 requirements that differ from 2026's
+  # federal ones: investment income at most $3,650, no credit on a separate return, none for a filer whose qualifying
+  # children all lack a valid SSN (Pub. 596 (2020), Rules 3 and 6, questions 8 and 9).
+  OKEIC.eligible:
+    label: The earned income credit is allowed on the 2020 rules (1 for yes)
+    formula: >-
+      if(line.OKR.return == 1 and line.US.eicEligible == 1 and line.US.eicInvestment <= param.okEicInvestment and line.US.separate == 0
+      and (line.US.eicChildren > 0 or line.US.eicHasQualifyingChild == 0), 1, 0)
+    source: "68 O.S. 2357.43 as [EIC26] p. 1 quotes it; Rev. Proc. 2019-44 §3.07 [RP19-44]; Pub. 596 (2020) [P596-20], Rules 3 and 6 and the EIC Eligibility Checklist"
+  OKEIC.kids:
+    label: Qualifying children for the 2020 EIC Table (three or more count as three)
+    formula: "line.US.eicKids"
+  OKEIC.limit:
+    label: Earned income or AGI from which the 2020 EIC Table gives no credit
+    formula: "if(line.OKR.joint == 1, step(param.okEicLimitJoint, line.OKEIC.kids), step(param.okEicLimit, line.OKEIC.kids))"
+  OKEIC.start:
+    label: Earned income or AGI from which the 2020 credit phases out
+    formula: "if(line.OKR.joint == 1, step(param.okEicPhaseOutJoint, line.OKEIC.kids), step(param.okEicPhaseOut, line.OKEIC.kids))"
+  OKEIC.amount:
+    label: 2020 earned income amount
+    formula: "step(param.okEicEarnedAmount, line.OKEIC.kids)"
+  OKEIC.most:
+    label: Largest 2020 credit (unrounded)
+    formula: "step(param.okEicInRate, line.OKEIC.kids) * line.OKEIC.amount"
+  OKEIC.agiTest:
+    label: Federal AGI from which Form 511-EIC line 19 looks the credit up by it
+    formula: "if(line.OKR.joint == 1, step(param.okEicAgiTestJoint, line.OKEIC.kids), step(param.okEicAgiTest, line.OKEIC.kids))"
+  # The 2020 EIC Table as a formula, on each amount it's looked up for: the row's start (row…) and end (end…), the row's
+  # middle at the credit rate up to the largest credit (from the row the earned income amount ends in), less the
+  # phase-out on the middle from the row the phase-out starts in, to the dollar. The first row is $1 to $50.
+  # Form 511-EIC's {year} column, lines 1 to 15: wages (lines 1 to 5: Medicaid waiver payments and a combat pay election
+  # aren't Taxi's, the federal return refuses both), net self-employment earnings with Schedule SE (lines 6 to 10), and a
+  # business's net profit without it (lines 11 to 13; no farm, no statutory employee, line 14). Line 15 is their total:
+  # Taxi's federal earned income (US.earnedIncome).
+  OKR.ownSeProfit:
+    label: This person's net profit with Schedule SE (its Part 1, line 3)
+    formula: "if(line.SE.6 > 0, line.SC.31, 0)"
+  OKR.ownOtherProfit:
+    label: This person's net profit without Schedule SE (Schedule C, line 31)
+    formula: "if(line.SE.6 > 0, 0, line.SC.31)"
+  OKEIC.1:
+    label: "Form 511-EIC, line 1: wages (Form 1040, line 1z)"
+    formula: "if(line.OKEIC.eligible == 1, round(line.F1040.1z, 0), 0)"
+    source: "[EIC26] p. 1, line 1"
+  OKEIC.3:
+    label: "Form 511-EIC, line 3: line 1 less Medicaid waiver payments (line 2, 0)"
+    formula: "line.OKEIC.1"
+  OKEIC.5:
+    label: "Form 511-EIC, line 5: earned income (line 3 plus elected combat pay, line 4, 0)"
+    formula: "line.OKEIC.3"
+  OKEIC.6:
+    label: "Form 511-EIC, line 6: Schedule SE, Part 1, line 3"
+    formula: "if(line.OKEIC.eligible == 1, round(line.OKR.ownSeProfit + if(line.OKR.joint == 1, spouse.line.OKR.ownSeProfit, 0), 0), 0)"
+    source: "[EIC26] p. 1, lines 6 to 10"
+  OKEIC.8:
+    label: "Form 511-EIC, line 8: line 6 plus line 7 (0)"
+    formula: "line.OKEIC.6"
+  OKEIC.9:
+    label: "Form 511-EIC, line 9: Schedule SE, Part 1, line 13"
+    formula: "if(line.OKEIC.eligible == 1, round(line.S1.15, 0), 0)"
+  OKEIC.10:
+    label: "Form 511-EIC, line 10: line 8 less line 9"
+    formula: "line.OKEIC.8 - line.OKEIC.9"
+  OKEIC.12:
+    label: "Form 511-EIC, line 12: net profit from Schedule C not already on line 6"
+    formula: "if(line.OKEIC.eligible == 1, round(line.OKR.ownOtherProfit + if(line.OKR.joint == 1, spouse.line.OKR.ownOtherProfit, 0), 0), 0)"
+    source: "[EIC26] p. 1, lines 11 to 13"
+  OKEIC.13:
+    label: "Form 511-EIC, line 13: lines 11 (0) and 12"
+    formula: "line.OKEIC.12"
+  OKEIC.15:
+    label: "Form 511-EIC, line 15: total earned income ({year})"
+    formula: "line.OKEIC.5 + line.OKEIC.10 + line.OKEIC.13"
+    source: "[EIC26] p. 2, line 15: lines 5, 10, 13 and 14"
+  OKEIC.row16:
+    label: Start of the 2020 EIC Table's row for line 15
+    formula: "if(line.OKEIC.15 < 50, 1, floor(line.OKEIC.15, 50))"
+  OKEIC.end16:
+    label: End of the 2020 EIC Table's row for line 15
+    formula: "if(line.OKEIC.15 < 50, 50, min(line.OKEIC.row16 + 50, line.OKEIC.limit))"
+  OKEIC.16:
+    label: "Form 511-EIC, line 16: credit from the 2020 EIC Table on line 15"
+    formula: >-
+      if(line.OKEIC.15 < 1 or line.OKEIC.15 >= line.OKEIC.limit, 0, round(max(0,
+      if(line.OKEIC.end16 > line.OKEIC.amount, line.OKEIC.most, min(step(param.okEicInRate, line.OKEIC.kids) * (line.OKEIC.row16 + line.OKEIC.end16) / 2, line.OKEIC.most))
+      - if(line.OKEIC.row16 >= line.OKEIC.start, step(param.okEicOutRate, line.OKEIC.kids) * ((line.OKEIC.row16 + line.OKEIC.end16) / 2 - line.OKEIC.start), 0)), 0))
+    source: "[EIC26] pp. 2-10, the 2020 EIC Table; IRC 32(b)(1); Rev. Proc. 2019-44 §3.07 [RP19-44]"
+  OKEIC.17:
+    label: "Form 511-EIC, line 17: federal adjusted gross income ({year})"
+    formula: "if(line.OKEIC.eligible == 1, line.F511.1, 0)"
+    source: "[EIC26] p. 2, line 17: Form 1040, line 11"
+  OKEIC.19skip:
+    label: Form 511-EIC line 19 is left blank for {year} (lines 15 and 17 the same, or line 17 under the test; 1 for yes)
+    formula: "if(line.OKEIC.15 == line.OKEIC.17 or line.OKEIC.17 < line.OKEIC.agiTest, 1, 0)"
+    source: "[EIC26] p. 2, lines 18 and 19"
+  OKEIC.row19:
+    label: Start of the 2020 EIC Table's row for line 17
+    formula: "if(line.OKEIC.17 < 50, 1, floor(line.OKEIC.17, 50))"
+  OKEIC.end19:
+    label: End of the 2020 EIC Table's row for line 17
+    formula: "if(line.OKEIC.17 < 50, 50, min(line.OKEIC.row19 + 50, line.OKEIC.limit))"
+  OKEIC.19:
+    label: "Form 511-EIC, line 19: credit from the 2020 EIC Table on line 17"
+    formula: >-
+      if(line.OKEIC.15 < 1 or line.OKEIC.19skip == 1 or line.OKEIC.17 >= line.OKEIC.limit, 0, round(max(0,
+      if(line.OKEIC.end19 > line.OKEIC.amount, line.OKEIC.most, min(step(param.okEicInRate, line.OKEIC.kids) * (line.OKEIC.row19 + line.OKEIC.end19) / 2, line.OKEIC.most))
+      - if(line.OKEIC.row19 >= line.OKEIC.start, step(param.okEicOutRate, line.OKEIC.kids) * ((line.OKEIC.row19 + line.OKEIC.end19) / 2 - line.OKEIC.start), 0)), 0))
+    source: "[EIC26] p. 2, line 19"
+  OKEIC.now:
+    label: "Form 511-EIC, line 20: credit for {year} (line 16, or the smaller of lines 16 and 19)"
+    formula: "if(line.OKEIC.15 < 1, 0, if(line.OKEIC.19skip == 1, line.OKEIC.16, min(line.OKEIC.16, line.OKEIC.19)))"
+  # The {lastYear} column, from the person's {lastYear} return (asked only where an Oklahoma credit can be): without
+  # the earned income, the column is left blank.
+  OKEIC.prior15:
+    label: "Form 511-EIC, line 15: total earned income ({lastYear})"
+    formula: "if(line.OKEIC.eligible == 1, round(max(0, answer.okPriorEarnedIncome), 0), 0)"
+    source: "[EIC26] p. 1: \"The {year} Oklahoma EIC is based on your earned income for either tax year {lastYear} or {year}\""
+  OKEIC.prior17:
+    label: "Form 511-EIC, line 17: federal adjusted gross income ({lastYear})"
+    formula: "if(line.OKEIC.prior15 > 0, round(answer.okPriorAgi, 0), 0)"
+  OKEIC.priorRow16:
+    label: Start of the 2020 EIC Table's row for the {lastYear} line 15
+    formula: "if(line.OKEIC.prior15 < 50, 1, floor(line.OKEIC.prior15, 50))"
+  OKEIC.priorEnd16:
+    label: End of the 2020 EIC Table's row for the {lastYear} line 15
+    formula: "if(line.OKEIC.prior15 < 50, 50, min(line.OKEIC.priorRow16 + 50, line.OKEIC.limit))"
+  OKEIC.prior16:
+    label: "Form 511-EIC, line 16: credit from the 2020 EIC Table ({lastYear})"
+    formula: >-
+      if(line.OKEIC.prior15 < 1 or line.OKEIC.prior15 >= line.OKEIC.limit, 0, round(max(0,
+      if(line.OKEIC.priorEnd16 > line.OKEIC.amount, line.OKEIC.most, min(step(param.okEicInRate, line.OKEIC.kids) * (line.OKEIC.priorRow16 + line.OKEIC.priorEnd16) / 2, line.OKEIC.most))
+      - if(line.OKEIC.priorRow16 >= line.OKEIC.start, step(param.okEicOutRate, line.OKEIC.kids) * ((line.OKEIC.priorRow16 + line.OKEIC.priorEnd16) / 2 - line.OKEIC.start), 0)), 0))
+  OKEIC.prior19skip:
+    label: Form 511-EIC line 19 is left blank for {lastYear} (1 for yes)
+    formula: "if(line.OKEIC.prior15 == line.OKEIC.prior17 or line.OKEIC.prior17 < line.OKEIC.agiTest, 1, 0)"
+  OKEIC.priorRow19:
+    label: Start of the 2020 EIC Table's row for the {lastYear} line 17
+    formula: "if(line.OKEIC.prior17 < 50, 1, floor(line.OKEIC.prior17, 50))"
+  OKEIC.priorEnd19:
+    label: End of the 2020 EIC Table's row for the {lastYear} line 17
+    formula: "if(line.OKEIC.prior17 < 50, 50, min(line.OKEIC.priorRow19 + 50, line.OKEIC.limit))"
+  OKEIC.prior19:
+    label: "Form 511-EIC, line 19: credit from the 2020 EIC Table on line 17 ({lastYear})"
+    formula: >-
+      if(line.OKEIC.prior15 < 1 or line.OKEIC.prior19skip == 1 or line.OKEIC.prior17 >= line.OKEIC.limit, 0, round(max(0,
+      if(line.OKEIC.priorEnd19 > line.OKEIC.amount, line.OKEIC.most, min(step(param.okEicInRate, line.OKEIC.kids) * (line.OKEIC.priorRow19 + line.OKEIC.priorEnd19) / 2, line.OKEIC.most))
+      - if(line.OKEIC.priorRow19 >= line.OKEIC.start, step(param.okEicOutRate, line.OKEIC.kids) * ((line.OKEIC.priorRow19 + line.OKEIC.priorEnd19) / 2 - line.OKEIC.start), 0)), 0))
+  OKEIC.prior:
+    label: "Form 511-EIC, line 20: credit for {lastYear}"
+    formula: "if(line.OKEIC.prior15 < 1, 0, if(line.OKEIC.prior19skip == 1, line.OKEIC.prior16, min(line.OKEIC.prior16, line.OKEIC.prior19)))"
+  OKEIC.20:
+    label: "Form 511-EIC, line 20: the larger of the two years' credits"
+    formula: "max(line.OKEIC.now, line.OKEIC.prior)"
+    source: "[EIC26] p. 2, line 20: \"Enter the larger amount of this line on Form 511, Schedule 511-G, line 1\""
+  OKG.1:
+    label: "Schedule 511-G, line 1: earned income credit on the 2020 rules (Form 511-EIC, line 20)"
+    formula: "line.OKEIC.20"
+  OKG.2:
+    label: "Schedule 511-G, line 2: 5% of line 1"
+    formula: "round(line.OKG.1 * param.okEicRate, 0)"
+    source: "68 O.S. 2357.43; [P26] p. 23"
+  OKG.4:
+    label: "Schedule 511-G, line 4: Oklahoma earned income credit"
+    formula: "line.OKG.2"
+    source: "[F26] Schedule 511-G line 4: line 2 times line 3's 100% (no out-of-state income)"
+  F511.28:
+    label: Oklahoma earned income credit (Schedule 511-G, line 4)
+    formula: "line.OKG.4"
+    source: "[F26] line 28: refundable"
+
+  F511.31:
+    label: Total payments and credits
+    formula: "line.F511.21 + line.F511.22 + line.F511.23 + line.F511.25 + line.F511.28"
+    source: "[F26] line 31: lines 21 to 30 (24, 26, 27, 29 and 30 are 0 in Taxi's scope)"
+  F511.33:
+    label: Payments and credits less amended return refunds (line 32, 0)
+    formula: "line.F511.31"
+  F511.34:
+    label: Overpayment
+    formula: "max(0, line.F511.33 - line.F511.20)"
+    source: "[F26] line 34: line 33 more than line 20"
+  F511.38:
+    label: Amount to be refunded
+    formula: "line.F511.34"
+    source: "[F26] line 38: line 34 less lines 35 to 37 (the person's: an amount applied to {nextYear} and donations)"
+  F511.39:
+    label: Tax due
+    formula: "max(0, line.F511.20 - line.F511.33)"
+    source: "[F26] line 39: line 33 less than line 20"
+  F511.42:
+    label: Total tax, penalty and interest due
+    formula: "line.F511.39"
+    source: "[F26] line 42: line 39 plus lines 40 and 41 (underpayment interest, late penalty and interest: the OTC's, not worked out)"
+
+  # What only some returns have left (state.yaml, notes).
+  OKR.salesTaxNote:
+    label: The return claims the sales tax relief credit (1 for yes)
+    formula: "if(line.F511.25 > 0, 1, 0)"
+  OKR.priorYearNote:
+    label: Form 511-EIC compares {lastYear}'s earned income (1 for yes)
+    formula: "if(line.OKEIC.prior15 > 0, 1, 0)"
+  OKR.owes:
+    label: The return shows Oklahoma tax due (1 for yes)
+    formula: "if(line.F511.42 > 0, 1, 0)"

@@ -262,6 +262,30 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Oklahoma (2026, rules/us/2026/states/ok/scope.yaml): each OKSCOPE line is zero, or says what Form 511 doesn't handle
+  // (test/engine/oklahoma.test.ts checks each says so and stops the printing). Form 511's lines that are 0 in Taxi's
+  // scope (SUG-11010 §10: lines 4, 14b, 16, 17, 24, 26, 27, 29, 30, 32, 35 to 37, 40, 41a and 41b, Schedule 511-A lines
+  // 7 to 17, 511-B lines 2 to 9 and 511-C lines 2 and 4 to 6) aren't defined, so they need no entry here.
+  "OKSCOPE.return": "situations Taxi's Oklahoma return doesn't handle (ST.scope and Oklahoma's refusals): zero, or says so (ok-*-refused.json)",
+  "OKSCOPE.subtractions": "Oklahoma subtractions on Schedule 511-A Taxi doesn't work out (R-OK1): zero, or says so (ok-other-subtractions-refused.json)",
+  "OKSCOPE.additions": "Oklahoma additions on Schedule 511-B Taxi doesn't work out (R-OK2): zero, or says so (ok-other-additions-refused.json)",
+  "OKSCOPE.outOfState": "income from property or a business in another state (R-OK3): zero, or says so (ok-out-of-state-income-refused.json)",
+  "OKSCOPE.adjustments": "other Oklahoma adjustments on Schedule 511-C (R-OK4): zero, or says so (ok-other-adjustments-refused.json)",
+  "OKSCOPE.credits": "Oklahoma credits Taxi doesn't work out (R-OK5): zero, or says so (ok-other-credits-refused.json)",
+  "OKSCOPE.salt": "a limited federal SALT deduction with property taxes in it (R-OK6): zero, or says so (ok-salt-limited-refused.json)",
+  "OKSCOPE.publicBenefit": "Schedule 3-A's credits given back with the 5% of the child tax credit the larger (R-OK7): zero, or says so (ok-public-benefit-refused.json)",
+  "OKSCOPE.otherDependents": "the credit for other dependents in line 19 with the 5% of the child tax credit the larger (R-OK8): zero, or says so (ok-other-dependent-refused.json)",
+  "OKSCOPE.prorate": "a child care/child tax credit or earned income credit that Oklahoma prorates (R-OK11): zero, or says so (test/engine/oklahoma.test.ts)",
+  "F511.specialSpouse": "a spouse filing jointly 65 or older under the joint AGI limit: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
+  "F511.blindSpouse": "a blind spouse filing jointly: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
+  "OK538S.11": "a gain on Form 538-S, line 11: no golden case of SUG-11010 has a gain (test/engine/oklahoma.test.ts)",
+  "OKEIC.6": "Form 511-EIC, line 6, self-employment with Schedule SE and an Oklahoma earned income credit: no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.8": "Form 511-EIC, line 8 (line 6): no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.9": "Form 511-EIC, line 9, Schedule SE's line 13: no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.10": "Form 511-EIC, line 10: no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.12": "Form 511-EIC, line 12, a business's profit without Schedule SE: no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.13": "Form 511-EIC, line 13 (line 12): no golden case has one (test/engine/oklahoma.test.ts)",
+  "OKEIC.prior19": "Form 511-EIC, line 19 of the 2025 column, 2025's AGI over the test and unlike its earned income: no golden case has one (test/engine/oklahoma.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

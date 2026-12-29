@@ -167,17 +167,24 @@ export const taxBasics: DocTopic = {
           </p>
           <InApp>
             Credits asks the student for the federal amount, <b>Tuition to transfer to your spouse or partner</b>. In Nunavut, the Northwest
-            Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, wherever the schedule has an
-            amount to transfer, it also asks <b>Provincial or territorial tuition to transfer to your spouse or partner</b>: the most the
-            schedule allows, the federal amount up to that, or none, each shown with what it comes to. Another amount isn't handled. Until you
-            answer, the return takes the federal amount as an estimate and isn't printed. For a spouse or partner who lived in another
-            province or territory on December 31, special rules may apply, so the most the schedule allows isn't handled there. In British
-            Columbia and Manitoba, the app transfers all the schedule allows whenever you transfer tuition federally. A parent or grandparent
-            enters what the student designated to them: <b>Tuition transferred from a child or grandchild</b>, and its provincial or
-            territorial amount, asked even when the federal amount is $0. In Manitoba, line 58600 needs a federal amount from the same
-            student (Manitoba's Income Tax Act, section 4.6(15)): the Manitoba amount is asked only with a federal amount, and you enter
-            only the Manitoba amounts of the students who also transferred a federal amount to you, as the app takes one total and can't
-            check each student.
+            Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia, Prince Edward Island, British Columbia and Manitoba,
+            wherever the schedule has an amount to transfer, it also asks <b>Provincial or territorial tuition to transfer to your spouse or
+            partner</b>: the most the schedule allows, the federal amount (line 24 of your federal Schedule 11, at most what line 23 allows)
+            up to that, or none, each shown with what it comes to. Another amount isn't handled. Until you answer, the return takes the
+            federal amount as an estimate and isn't printed. In Manitoba it is asked only when you transfer a federal amount, as Manitoba's
+            Income Tax Act moves a Manitoba amount only to the person the federal amount goes to (section 4.6(14.1)). In British Columbia, an
+            amount for a spouse or partner who gets no federal amount from you on Schedule 2 isn't handled: British Columbia's Act allows the
+            transfer to a spouse entitled to the federal one (section 4.65), and whether that needs a federal amount isn't settled. For a
+            spouse or partner who lived in another province or territory on December 31, the T2202 says special rules may apply, so only
+            none is handled there. A parent or grandparent enters what the student designated to them: <b>Tuition transferred from a child
+            or grandchild</b>, and its provincial or territorial amount, asked even when the federal amount is $0. In Manitoba, line 58600
+            needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)): the Manitoba amount is asked only
+            with a federal amount, and you enter only the Manitoba amounts of the students who also transferred a federal amount to you, as
+            the app takes one total and can't check each student. With a provincial or territorial amount, Credits also asks whether the
+            student (each student, if the amount is for more than one) resided in your province or territory on December 31: where they
+            normally live, so a student away at school usually still resides in your province or territory. If one didn't, special rules
+            may apply, which the app doesn't handle: the return says so and isn't printed. Until you answer, it takes yes as an estimate
+            and isn't printed.
           </InApp>
         </>
       ),

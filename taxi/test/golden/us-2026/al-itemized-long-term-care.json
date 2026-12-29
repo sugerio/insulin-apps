@@ -1,11 +1,11 @@
 {
-"about":"Alabama, married filing jointly, both itemizing, with long-term care insurance premiums in their medical expenses ($3,000 of her $10,000 and $1,000 of his $2,000): Schedule A line 1 leaves the premiums of both out, so the $8,000 left is under the 4% floor, and line 26 deducts them in full (Taxi Lead on SUG-12288; worked out by hand from al-itemized-joint)",
+"about":"Alabama, married filing jointly, both itemizing, with long-term care insurance premiums in their medical expenses ($3,000 of her $10,000 and $1,000 of his $2,000, each within the federal limit for their age): Schedule A line 1 leaves the premiums of both out, so the $8,000 left is under the 4% floor, and line 26 deducts them in full (Taxi Lead on SUG-12288; worked out by hand from al-itemized-joint; ages from tax check SUG-12402, case A)",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
-{"id":"p1","name":"Cora Lund","role":"self","birthDate":"1979-03-03","province":"AL","residentAllYear":true},
-{"id":"p2","name":"Dale Lund","role":"spouse","birthDate":"1980-04-04","province":"AL","residentAllYear":true}
+{"id":"p1","name":"Cora Lund","role":"self","birthDate":"1963-03-03","province":"AL","residentAllYear":true},
+{"id":"p2","name":"Dale Lund","role":"spouse","birthDate":"1964-04-04","province":"AL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
@@ -75,7 +75,8 @@
 "alOtherDependants":false,
 "alUseTax":"0",
 "alApartDec31":false,
-"itemLongTermCare":"3000"
+"itemLongTermCare":"3000",
+"alLongTermCareOverLimit":"0"
 },
 "p2":{
 "hasWages":true,
@@ -132,7 +133,8 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"alLongTermCareOverLimit":"0"
 }
 },
 "slips":[

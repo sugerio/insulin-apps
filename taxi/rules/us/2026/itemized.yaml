@@ -196,7 +196,8 @@ questions:
     help: >-
       Premiums for a qualified long-term care insurance contract that you included in your medical expenses (no more than
       the federal limit for your age). New York takes them back out of its itemized deduction (Form IT-196, line 41,
-      subtraction F), and Alabama deducts them in full instead (Schedule A, line 26). Enter 0 if none.
+      subtraction F), and Alabama deducts them in full instead (Schedule A, line 26), for insurance that meets Alabama's
+      requirements (your insurer can tell you). Enter 0 if none.
   itemCashGifts:
     type: money
     module: deductions

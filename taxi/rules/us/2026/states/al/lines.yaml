@@ -13,8 +13,8 @@
 # US.iraPhaseOutRange, US.iraLimit and US.ownIraLimit (Part II line 1, with Alabama AGI), F8889.13 (Part II line 12),
 # SA.1, SA.5b, SA.5c, SA.8a, SA.8d, S1A.23, S3.11, US.ownCashGifts and US.ownNoncashGifts with Form W-2 boxes 4, 6 and
 # 19 (Schedule A), F1040.22, F8960.17, F1040.27a, F1040.28 and F1040.29 (the federal income tax deduction worksheet,
-# line 12), DEP.listed, DEP.qualifyingChild, DEP.hohQualifying and DEP.hohParent (Schedule DS and head of family), and
-# the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh and US.itemizes.
+# line 12), DEP.listed, DEP.qualifyingChild, DEP.hohQualifying, DEP.hohParent and DEP.releasedAway (Schedule DS and head
+# of family), and the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh, US.single and US.itemizes.
 #
 # Whose lines: Form 40 and its schedules are on the return's filer (AL.return): the person preparing on a joint return,
 # which adds the spouse's amounts, and each spouse on separate ones. A line named AL.own… is each person's own. Every
@@ -313,7 +313,8 @@ lines:
   # Long-term care premiums (line 26): the federal itemLongTermCare, the part of the medical expenses that is premiums (no
   # more than the federal limit for the person's age), asked of a person whose Alabama return may itemize with medical
   # expenses (US.longTermCareAsked, rules/us/2026/itemized.yaml; Taxi Lead on SUG-12288, card f9d1b800, Q3). Line 1
-  # leaves them out, so they aren't counted twice.
+  # leaves them out, so they aren't counted twice. Line 26 adds what the person paid above that limit
+  # (alLongTermCareOverLimit, tax check SUG-12402 M1), which isn't in the medical expenses.
   AL.longTermCareAsked:
     label: Alabama's Schedule A line 26 can take this person's long-term care premiums (1 for yes)
     formula: "if(line.AL.files == 1 and line.US.ownMedical > 0, 1, 0)"
@@ -322,8 +323,17 @@ lines:
     formula: "if(answer.hasItemized and line.AL.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
     source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): no more than the medical expenses they are part of (ALSCOPE.longTermCare)"
   AL.longTermCare:
-    label: Long-term care insurance premiums on this Form 40
+    label: Long-term care insurance premiums in the medical expenses of this Form 40
     formula: "line.AL.ownLongTermCare + if(line.AL.joint == 1, spouse.line.AL.ownLongTermCare, 0)"
+  AL.ownLongTermCareOverLimit:
+    label: Long-term care insurance premiums this person paid above the federal limit for their age
+    formula: "if(line.AL.ownLongTermCare > 0, answer.alLongTermCareOverLimit, 0)"
+    source: >-
+      [BK] p. 19: "deductible in full on line 26"; 40-18-15(a)(26) ([HB527]): "The amount of premiums paid", with no
+      reference to 26 U.S.C. 213's age limit; r. 810-3-15-.26(1) (tax check SUG-12402, point 2)
+  AL.longTermCareOverLimit:
+    label: Long-term care insurance premiums above the federal limit on this Form 40
+    formula: "line.AL.ownLongTermCareOverLimit + if(line.AL.joint == 1, spouse.line.AL.ownLongTermCareOverLimit, 0)"
   ALSA.1:
     label: "Alabama Schedule A, line 1: medical and dental expenses"
     formula: "if(line.AL.return == 1, round(line.SA.1 - line.AL.longTermCare, 0), 0)"
@@ -351,10 +361,11 @@ lines:
   AL.ownFica:
     label: This person's social security and Medicare tax withheld, and the self-employment tax they paid in {year} for earlier years
     formula: >-
-      if(line.AL.files == 0, 0, sum(W2.box4) + sum(W2.box6) + if(answer.hasSelfEmployment, answer.alSeTaxPaid, 0))
+      if(line.AL.files == 0, 0, sum(W2.box4) + sum(W2.box6) + answer.alSeTaxPaid)
     source: >-
       [BK] p. 19, line 6: "the FICA tax (Social Security and Medicare) withheld on your income by your employer" and "the
-      Federal self-employment tax you paid during the year ... for the [prior] tax year ... and/or prior years"; 40-18-15(a)(3)a
+      Federal self-employment tax you paid during the year ... for the [prior] tax year ... and/or prior years", with or
+      without self-employment in the year itself (tax check SUG-12402, M3); 40-18-15(a)(3)a
   ALSA.6:
     label: "Alabama Schedule A, line 6: FICA and self-employment tax"
     formula: "if(line.AL.return == 1, round(line.AL.ownFica + if(line.AL.joint == 1, spouse.line.AL.ownFica, 0) - line.S3.11, 0), 0)"
@@ -460,13 +471,13 @@ lines:
     label: "Alabama Schedule A, line 25: other miscellaneous deductions"
     formula: "0"
     source: "[BK] p. 21: gambling losses and the rest of ALDOR's list, refused (R-AL4)"
-  # Line 26: long-term care premiums, "deductible in full" ([BK] p. 19; 40-18-15(a)(26)), both spouses' on a joint return.
-  # They are the federal-limited premiums itemLongTermCare holds: whether "in full" also lifts IRC 213(d)(10)'s age limit
-  # is open for the tax check (Taxi Lead on SUG-12288).
+  # Line 26: long-term care premiums, "deductible in full" ([BK] p. 19; 40-18-15(a)(26)), both spouses' on a joint return:
+  # those in the medical expenses (itemLongTermCare, up to the federal limit for the person's age) and those above the
+  # limit (alLongTermCareOverLimit). "In full" lifts IRC 213(d)(10)'s age limit (tax check SUG-12402, M1).
   ALSA.26:
     label: "Alabama Schedule A, line 26: long-term care insurance premiums"
-    formula: "if(line.AL.return == 1, round(line.AL.longTermCare, 0), 0)"
-    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): deductible in full"
+    formula: "if(line.AL.return == 1, round(line.AL.longTermCare + line.AL.longTermCareOverLimit, 0), 0)"
+    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): deductible in full; r. 810-3-15-.26(1)"
   ALSA.27:
     label: "Alabama Schedule A, line 27: total itemized deductions"
     formula: >-
@@ -605,36 +616,53 @@ lines:
       under Alabama law"
   # Head of family (SUG-11009 §2; [BK] p. 6, tests 1 and 2): unmarried, with a qualifying person who lived with the filer
   # (the federal head of household's, DEP.hohQualifying) and isn't a foster child: the filer's unmarried child,
-  # stepchild or adopted child, whether or not their dependent, or any relative who is their Alabama dependent. A parent
-  # who makes the filer head of household federally without living with them (DEP.hohParent) isn't one the figures
-  # settle: DEP.alHofOpen.
+  # stepchild or adopted child, whether or not their dependent; a married child who is their dependent, or would be but
+  # for a release to the other parent (Form 8332, DEP.releasedAway: test 2(b), tax check SUG-12402 M4); or any relative
+  # who is their Alabama dependent. And a dependent parent whose main home the filer kept up, who needn't live with them
+  # (DEP.alHofParent).
   DEP.alHofPerson:
     each: dependant
-    label: Lets you file as head of family in Alabama (1 for yes)
+    label: Lets you file as head of family in Alabama, living with you (1 for yes)
     formula: >-
       if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
       if(dependant.answer.relationship == "foster" or dependant.answer.relationship == "none", 0,
       if(line.DEP.hohQualifying == 1, if(line.DEP.alDependant == 1, 1,
-      if(dependant.answer.relationship == "child", if(dependant.answer.childMarried, 0, 1), 0)), 0)))
-    source: "[BK] p. 6, Head of Family, test 2: (a) an unmarried child, adopted child, grandchild or stepchild; (b) a married child, (c) any relative, whom you can claim as a dependent"
-  # Test 1 too: the home they lived in is one the filer paid over half the cost of keeping up (paidHalfOfHome, asked
-  # federally whenever someone lives with them who could make them head of household). Without it, a federal head of
-  # household comes only through a parent elsewhere (DEP.alHofOpen).
+      if(dependant.answer.relationship == "child", if(dependant.answer.childMarried, if(line.DEP.releasedAway == 1, 1, 0), 1), 0)), 0)))
+    source: >-
+      [BK] p. 6, Head of Family, test 2: (a) an unmarried child, adopted child, grandchild or stepchild; (b) a married
+      child ("if your married child's other parent claims him or her as a dependent under the Federal rules for Children
+      of Divorced or Separated Parents, this child does not have to be your dependent"); (c) any relative whom you can
+      claim as a dependent; r. 810-3-19-.02(1)(a)2.(ii)(II)(A)
+  # Test 1's parent (tax check SUG-12402, M2): the federal DEP.hohParent, a father or mother who is the filer's dependent,
+  # whose main home for the year the filer paid over half the cost of keeping up (paidHalfOfParentHome), and who is so
+  # an Alabama dependent too (DEP.alDependant).
+  DEP.alHofParent:
+    each: dependant
+    label: Your parent whose main home you kept up lets you file as head of family in Alabama, not living with you (1 for yes)
+    formula: >-
+      if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
+      if(line.DEP.hohParent == 1, 1, 0))
+    source: >-
+      [BK] p. 6, Head of Family, test 1: "the home was the main home of your parent whom you can claim as a dependent.
+      Your parent did not have to live with you in your home"; r. 810-3-19-.02(1)(a)2.(ii)(III)
+  # Test 1 too: the home a person who lives with the filer lived in is one the filer paid over half the cost of keeping
+  # up (paidHalfOfHome, asked federally whenever someone lives with them who could make them head of household); a
+  # parent elsewhere has their own home's test (DEP.alHofParent), so paidHalfOfHome isn't read for them.
   AL.hofPerson:
     label: Someone Alabama counts makes this person head of family, in a home they kept up (1 for yes)
-    formula: "if(sum(dependants.DEP.alHofPerson) > 0, if(answer.paidHalfOfHome, 1, 0), 0)"
+    formula: >-
+      if(sum(dependants.DEP.alHofParent) > 0, 1, if(sum(dependants.DEP.alHofPerson) > 0, if(answer.paidHalfOfHome, 1, 0), 0))
     source: "[BK] p. 6, Head of Family, test 1: you paid more than half the cost of keeping up a home for the year"
   # Who makes the filer head of household federally but whom Alabama may not count, where Taxi doesn't guess
   # (ALSCOPE.headOfFamily): a grandchild counts as a child does (test 2(a)), a niece or nephew only as a dependant (test
-  # 2(c)), and Taxi asks the two together ("Grandchild, niece or nephew"); and a parent who didn't live with the filer,
-  # whom the federal rules count (Test 1) and the figures don't.
+  # 2(c)), and Taxi asks the two together ("Grandchild, niece or nephew").
   DEP.alHofOpen:
     each: dependant
     label: Makes you head of household federally, but Alabama may not count them for head of family (1 for yes)
     formula: >-
       if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
       if(dependant.answer.relationship == "descendant" and line.DEP.hohQualifying == 1 and line.DEP.alDependant == 0,
-      if(dependant.answer.childMarried, 0, 1), if(line.DEP.hohParent == 1 and line.DEP.hohQualifying == 0, 1, 0)))
+      if(dependant.answer.childMarried, 0, 1), 0))
   AL40P3.1:
     label: "Schedule DS: number of Alabama dependents"
     formula: "if(line.AL.return == 1, sum(dependants.DEP.alDependant), 0)"

@@ -220,3 +220,26 @@ params:
     label: Amount owed from which Finish names Form 2210AL's underpayment penalty
     source: "[BK] p. 17: \"If the amount of tax due ... is $500 or more you may owe a penalty\""
     value: 500
+  # The federal limits on long-term care premiums counted as medical expenses, for alLongTermCareOverLimit's help: the
+  # amount above them, which Alabama's Schedule A line 26 deducts too ("deductible in full"; tax check SUG-12402, M1;
+  # Taxi Lead's D1 on SUG-12486). Read in no formula: each person enters their own amount.
+  alLongTermCareLimit40:
+    label: Federal limit on long-term care premiums, age 40 or younger at the end of the year
+    source: "Rev. Proc. 2025-32 §3.27 (IRC 213(d)(10)), for 2026"
+    value: 500
+  alLongTermCareLimit50:
+    label: Federal limit on long-term care premiums, age 41 to 50
+    source: "Rev. Proc. 2025-32 §3.27 (IRC 213(d)(10)), for 2026"
+    value: 930
+  alLongTermCareLimit60:
+    label: Federal limit on long-term care premiums, age 51 to 60
+    source: "Rev. Proc. 2025-32 §3.27 (IRC 213(d)(10)), for 2026"
+    value: 1860
+  alLongTermCareLimit70:
+    label: Federal limit on long-term care premiums, age 61 to 70
+    source: "Rev. Proc. 2025-32 §3.27 (IRC 213(d)(10)), for 2026"
+    value: 4960
+  alLongTermCareLimitOver70:
+    label: Federal limit on long-term care premiums, over age 70
+    source: "Rev. Proc. 2025-32 §3.27 (IRC 213(d)(10)), for 2026"
+    value: 6200

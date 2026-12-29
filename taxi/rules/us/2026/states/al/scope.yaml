@@ -1,7 +1,7 @@
 # What Taxi's 2026 Form 40 refuses (Figures, SUG-11009 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a
 # Canadian employer's wages, which no W-2 shows (line.ST.scopeCanadianWages: Alabama's wages come from box 16 of the
-# Forms W-2), and Alabama's own, R-AL1 to R-AL12. Each says what Taxi doesn't work out, and stops the printing: the Form
+# Forms W-2), and Alabama's own, R-AL1 to R-AL12 and the review's (tax check SUG-12402). Each says what Taxi doesn't work out, and stops the printing: the Form
 # 40's tax (line 17) adds them, so lines 17 to 21 and the balance aren't worked out. A question is each person's own, and
 # on a joint return either spouse's Yes refuses, once for the return. Hints and the golden cases leave them at 0
 # (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/alabama.test.ts checks each says so and stops the printing.
@@ -12,7 +12,7 @@ lines:
       if(line.AL.return == 0, 0, line.ST.scope + line.ST.scopeCanadianWages + line.ALSCOPE.additions + line.ALSCOPE.exclusions
       + line.ALSCOPE.adjustments + line.ALSCOPE.itemized + line.ALSCOPE.credits + line.ALSCOPE.dependants + line.ALSCOPE.foreignTax
       + line.ALSCOPE.publicBenefit + line.ALSCOPE.feie + line.ALSCOPE.apart + line.ALSCOPE.ssn + line.ALSCOPE.overtime
-      + line.ALSCOPE.w2 + line.ALSCOPE.headOfFamily + line.ALSCOPE.gifts + line.ALSCOPE.longTermCare)
+      + line.ALSCOPE.w2 + line.ALSCOPE.headOfFamily + line.ALSCOPE.headOfFamilySingle + line.ALSCOPE.gifts + line.ALSCOPE.longTermCare)
   ALSCOPE.additions:
     label: Income Alabama taxes that the federal return doesn't, or taxes differently (R-AL1)
     formula: >-
@@ -35,8 +35,8 @@ lines:
     label: An Alabama itemized deduction Taxi doesn't work out (Schedule A; R-AL4)
     formula: >-
       if(answer.alOtherItemized or (line.AL.joint == 1 and spouse.answer.alOtherItemized),
-      unsupported("An Alabama itemized deduction Taxi doesn't work out (Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, or an occupational tax you paid to a city or county yourself), so Taxi doesn't prepare your Alabama Form 40"), 0)
-    source: "[BK] pp. 19-21"
+      unsupported("An Alabama itemized deduction Taxi doesn't work out (Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, an occupational tax you paid to a city or county yourself, state unemployment insurance tax paid to another state, federal gift or generation-skipping transfer taxes, or gifts to charity carried over from an earlier year's Alabama limit), so Taxi doesn't prepare your Alabama Form 40"), 0)
+    source: "[BK] pp. 19-21: line 8 (b), (c) and (e), line 17's carryover (tax check SUG-12402, L3)"
   ALSCOPE.credits:
     label: An Alabama credit on Schedule OC (R-AL5)
     formula: >-
@@ -115,26 +115,41 @@ lines:
     label: Alabama Forms W-2 with state wages in box 16 and others without
     formula: >-
       if(line.AL.ownMixedBox16 + if(line.AL.joint == 1, spouse.line.AL.ownMixedBox16, 0) > 0,
-      unsupported("Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40"), 0)
+      unsupported("Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16, or enter them in box 16 at Confirm, as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40"), 0)
     source: "[W2S] column I, \"Alabama State Wages\" (box 16); [BK] p. 8"
   # Someone who makes the filer head of household federally whom Alabama may not count (DEP.alHofOpen): a grandchild,
   # niece or nephew (one answer in Taxi) who isn't their Alabama dependant, as Alabama counts the grandchild for head of
-  # family and not the niece or nephew ([BK] p. 6, test 2(a) and (c)), or a parent who didn't live with them. Where no
-  # one else makes the filer head of family, Taxi doesn't guess.
+  # family and not the niece or nephew ([BK] p. 6, test 2(a) and (c)). Where no one else makes the filer head of family,
+  # Taxi doesn't guess. A dependent parent elsewhere makes them head of family (DEP.alHofParent, tax check SUG-12402 M2).
   ALSCOPE.headOfFamily:
     label: Head of family through someone Alabama may not count
     formula: >-
       if(line.US.hoh == 1 and line.US.marriedHoh == 0 and line.AL.hofPerson == 0 and sum(dependants.DEP.alHofOpen) > 0,
-      unsupported("Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40"), 0)
+      unsupported("Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent), so Taxi doesn't prepare your Alabama Form 40"), 0)
     source: "[BK] p. 6, Head of Family, test 2: a home for you and (a) your unmarried child, adopted child, grandchild or stepchild, or (c) any relative whom you can claim as a dependent"
+  # Head of family for a federal single filer through an unmarried child or descendant who isn't their federal dependent
+  # (alHofUnmarriedChild, questions.yaml; tax check SUG-12402, O1, Taxi Lead's (b) on SUG-12486): Alabama's booklet and
+  # r. 810-3-19-.02's adoption of 26 U.S.C. 2(b) read it two ways, so a Yes refuses until ALDOR's 2026 booklet settles it.
+  ALSCOPE.headOfFamilySingle:
+    label: A federal single filer Alabama may treat as head of family through an unmarried child who isn't their dependent
+    formula: >-
+      if(line.AL.return == 1 and line.US.single == 1, if(answer.alHofUnmarriedChild,
+      unsupported("Alabama may let you file as head of family through an unmarried child or grandchild who lived with you, even one who isn't your dependent, and Taxi doesn't work that out yet, so Taxi doesn't prepare your Alabama Form 40"), 0), 0)
+    source: >-
+      [BK] p. 6, Head of Family, test 2(a): "Your unmarried child, grandchild, great-grandchild, etc., adopted child, or
+      stepchild. This child does not have to be your dependent"; r. 810-3-19-.02(1)(a)2.(ii)(II)(A); its first sentence
+      adopts 26 U.S.C. 2(b)
   # Gifts' limits use Alabama AGI ([BK] p. 20), which can be lower than federal AGI (an exempt pension, social security):
-  # over them, Alabama limits the gifts and carries the rest over, which Taxi doesn't work out.
+  # over them, Alabama limits the gifts and carries the rest over, which Taxi doesn't work out. The third test is the
+  # federal SA.12's, with Alabama AGI (tax check SUG-12402, L2): gifts other than by cash or check, when they and the
+  # cash gifts come to more than 50% of AGI, where the federal reading of the 60% and 50% limits together is open.
   ALSCOPE.gifts:
     label: Gifts to charity over the limits, with Alabama adjusted gross income
     formula: >-
-      if(line.ALSA.15 > round(max(0, line.AL40.10) * param.cashGiftLimit, 2) or line.ALSA.16 > round(max(0, line.AL40.10) * param.noncashGiftLimit, 2),
-      unsupported("Your gifts to charity are more than 60% (by cash or check) or 20% (other gifts) of your Alabama adjusted gross income: Alabama may limit them and carry the rest over, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40"), 0)
-    source: "[BK] p. 20: gifts to charity as federally (IRC 170(b)), with Alabama AGI"
+      if(line.ALSA.15 > round(max(0, line.AL40.10) * param.cashGiftLimit, 2) or line.ALSA.16 > round(max(0, line.AL40.10) * param.noncashGiftLimit, 2)
+      or line.ALSA.16 > max(0, round(max(0, line.AL40.10) * param.noncashGiftBase, 2) - line.ALSA.15),
+      unsupported("Your gifts to charity are more than 60% (by cash or check) or 20% (other gifts) of your Alabama adjusted gross income, or more than 50% of it together with gifts other than by cash or check: Alabama may limit them and carry the rest over, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40"), 0)
+    source: "[BK] p. 20: gifts to charity as federally (IRC 170(b)), with Alabama AGI; the federal SA.12's tests (rules/us/2026/itemized.yaml)"
   # Long-term care premiums are a part of the medical expenses (itemLongTermCare's help), for each spouse: Chengjun Yuan's
   # input check on SUG-9138's Q4, as New York's (NYSCOPE.itemized), for line 1 and line 26 (SUG-12288).
   ALSCOPE.longTermCare:

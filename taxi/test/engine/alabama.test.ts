@@ -90,7 +90,7 @@ const R = {
   1: "Income Alabama taxes that your federal return doesn't, or taxes differently (a different cost basis in a pension or IRA for Alabama, a withdrawal from an Alabama 529, ABLE, catastrophe savings or first-time home buyer savings account not used as the law allows, or other income on Form 40, page 2, Part I, line 7), isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
   2: "Income Alabama exempts that Taxi doesn't take out (severance or termination pay after a layoff, up to $50,000; military pay for a combat zone, a deployment or a state or federal activation beyond what your federal return leaves out; income as a foreign missionary; a gain on exchanging precious metal bullion; a firefighter's cancer insurance benefits; or a fund's dividends from U.S. government obligations) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
   3: "An Alabama adjustment to income Taxi doesn't work out (Form 40, page 2, Part II: alimony paid, adoption expenses, moving expenses, a small employer's health insurance, retrofitting your home against wind or flood, a catastrophe savings account, a first-time home buyer savings account, a firefighter's cancer insurance, an ABLE account, or a portable benefit account), so Taxi doesn't prepare your Alabama Form 40",
-  4: "An Alabama itemized deduction Taxi doesn't work out (Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, or an occupational tax you paid to a city or county yourself), so Taxi doesn't prepare your Alabama Form 40",
+  4: "An Alabama itemized deduction Taxi doesn't work out (Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, an occupational tax you paid to a city or county yourself, state unemployment insurance tax paid to another state, federal gift or generation-skipping transfer taxes, or gifts to charity carried over from an earlier year's Alabama limit), so Taxi doesn't prepare your Alabama Form 40",
   5: "An Alabama credit on Schedule OC (the Alabama Accountability Act credits, the adoption credit, the storm shelter credit, the volunteer first responder credits or any other) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
   6: "You support a relative Alabama lets you claim as a dependent who isn't a dependent on your federal return (Alabama has no income test): Taxi doesn't work out Alabama's own dependents, so Taxi doesn't prepare your Alabama Form 40",
   7: "You paid income tax to another country: Alabama's credit for it (Schedule OC, Section B) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
@@ -101,6 +101,14 @@ const R = {
   12: "Alabama's new deduction for qualified overtime pay (Act 2026-604, up to $1,000) isn't worked out by Taxi until the Alabama Department of Revenue publishes how its 2026 Form 40 takes it, so Taxi doesn't prepare your Alabama Form 40 when you or your spouse has qualified overtime pay (Form W-2, box 12, code TT)",
 } as const;
 
+
+// L4 (tax check SUG-12402): a blank box can't be copied, so the message asks for a corrected W-2 or the wages.
+// M2 (tax check SUG-12402): a parent elsewhere makes the filer head of family, so the refusal names only the grandchild,
+// niece or nephew.
+const HOF_OPEN =
+  "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent), so Taxi doesn't prepare your Alabama Form 40";
+const W2_MIXED =
+  "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16, or enter them in box 16 at Confirm, as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40";
 
 /** Says exactly this, once, and stops the printing: no tax or balance on the return, and Finish's blockers name it. */
 function refusedOnce(input: EngineInput, reason: string, personId = "p1") {
@@ -159,14 +167,14 @@ describe("Alabama's 2026 return (Form 40)", () => {
     mixed.slips = [...mixed.slips, withoutBox16({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000", "4": "62", "5": "1000", "6": "14.50", "15": "AL", "16": "1000" } })];
     refusedOnce(
       mixed,
-      "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40",
+      W2_MIXED,
     );
     // The same with the blank box 16 entered as 0.
     const mixedZero = golden("al-single-wages-interest");
     mixedZero.slips = [...zero.slips, { id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000", "4": "62", "5": "1000", "6": "14.50", "15": "AL", "16": "1000" } }];
     refusedOnce(
       mixedZero,
-      "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40",
+      W2_MIXED,
     );
   });
 
@@ -365,25 +373,38 @@ describe("Alabama's 2026 return (Form 40)", () => {
     };
     refusedOnce(
       descendant,
-      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
+      HOF_OPEN,
     );
-    // A parent who didn't live with the filer makes them head of household federally (Test 1); the figures don't settle
-    // whether Alabama counts them, so Taxi doesn't guess.
-    const parent = moved("hoh-parent-elsewhere");
-    expect(lineOf(parent, "US.hoh")).toBe("1");
-    refusedOnce(
-      parent,
-      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
-    );
-    // Children at home, in a home the filer didn't pay over half the cost of, don't make them head of household: the
-    // parent elsewhere does, alone, so Taxi doesn't guess here either ([BK] p. 6, test 1: a home you kept up).
+    // A dependent parent whose main home the filer kept up makes them head of family without living with them, as it
+    // makes them head of household federally ([BK] p. 6, test 1: "Your parent did not have to live with you"; r.
+    // 810-3-19-.02(1)(a)2.(ii)(III)): al-hoh-parent-elsewhere, tax check SUG-12402 M2, without paidHalfOfHome.
+    const parent = golden("al-hoh-parent-elsewhere");
+    expect([lineOf(parent, "US.hoh"), lineOf(parent, "AL.status"), lineOf(parent, "AL40.13")]).toEqual(["1", "4", "3000"]);
+    expect(unhandled(parent)).toEqual([]);
+    expect(asked(parent)).not.toContain("paidHalfOfHome");
+    // Children at home, in a home the filer didn't pay over half the cost of, don't make them head of family ([BK] p. 6,
+    // test 1: a home you kept up), but the parent elsewhere does, alone.
     const home = golden("al-hoh-two-children", { p1: { paidHalfOfHome: false } });
     home.family = { ...home.family, dependants: [...home.family.dependants, { ...parent.family.dependants[0]!, id: "d9" }] };
-    expect(lineOf(home, "US.hoh")).toBe("1");
-    refusedOnce(
-      home,
-      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
-    );
+    expect([lineOf(home, "US.hoh"), lineOf(home, "AL.status")]).toEqual(["1", "4"]);
+    expect(unhandled(home)).toEqual([]);
+    // Without the parent, those children in a home the filer didn't keep up: single, as before.
+    const alone = golden("al-hoh-two-children", { p1: { paidHalfOfHome: false } });
+    expect(lineOf(alone, "AL.status")).toBe("1");
+    // A married child released to the other parent (Form 8332) makes the filer head of family ([BK] p. 6, test 2(b); r.
+    // 810-3-19-.02(1)(a)2.(ii)(II)(A)), not as a dependent: al-hoh-married-child-released, tax check SUG-12402 M4. Not
+    // released, a married child who isn't the filer's dependent doesn't.
+    const released = golden("al-hoh-married-child-released");
+    expect(["US.hoh", "AL.status", "AL40.13", "AL40P3.1"].map((id) => lineOf(released, id))).toEqual(["1", "4", "3000", "0"]);
+    expect(lineOf(released, "DEP.alHofPerson", "d1")).toBe("1");
+    expect(unhandled(released)).toEqual([]);
+    // The same child not released, whose support the filer didn't pay over half of: still the filer's federal dependent
+    // and head of household's qualifying child, but no Alabama dependent, so not a married child Alabama counts: single.
+    const kept = golden("al-hoh-married-child-released");
+    kept.family = { ...kept.family, dependants: kept.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, releasedToOther: false, supportedByYou: false } })) };
+    expect(["US.hoh", "DEP.hohQualifying", "DEP.alDependant", "DEP.alHofPerson"].map((id) => lineOf(kept, id, id.startsWith("DEP.") ? "d1" : "p1"))).toEqual(["1", "1", "0", "0"]);
+    expect(lineOf(kept, "AL.status")).toBe("1");
+    expect(unhandled(kept)).toEqual([]);
     // As Alabama dependents, they count either way.
     const supported = golden("al-hoh-two-children");
     supported.family = { ...supported.family, dependants: supported.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, relationship: "descendant" } })) };
@@ -533,6 +554,49 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(["ALSA.1", "ALSA.26"].map((id) => lineOf(separate, id, "p1"))).toEqual(["0", "0"]);
   });
 
+  it("deducts on line 26 the premiums above the federal limit too, each person's own answer, both spouses' on a joint return (tax check SUG-12402, M1)", () => {
+    // al-itemized-long-term-care-over-limit: $930 of each spouse's premiums in their medical expenses, the federal limit
+    // at 47 and 46, and $2,070 and $70 above it. Line 1 leaves out the $1,860; line 26 takes all $4,000.
+    const over = golden("al-itemized-long-term-care-over-limit");
+    expect(["SA.1", "ALSA.1", "ALSA.26", "ALSA.27", "AL40.17"].map((id) => lineOf(over, id))).toEqual(["9860", "8000", "4000", "55675", "7753"]);
+    // Without the new answers line 26 is the $1,860 in the medical expenses alone, and the tax $107 more.
+    const within = golden("al-itemized-long-term-care-over-limit", { p1: { alLongTermCareOverLimit: "0" }, p2: { alLongTermCareOverLimit: "0" } });
+    expect(["ALSA.26", "ALSA.27", "AL40.17"].map((id) => lineOf(within, id))).toEqual(["1860", "53535", "7860"]);
+    // Each spouse's own: hers alone, then his alone.
+    expect(lineOf(golden("al-itemized-long-term-care-over-limit", { p2: { alLongTermCareOverLimit: "0" } }), "ALSA.26")).toBe("3930");
+    expect(lineOf(golden("al-itemized-long-term-care-over-limit", { p1: { alLongTermCareOverLimit: "0" } }), "ALSA.26")).toBe("1930");
+    // Rounded once, the sum of the answers: $1,860 + $2,070.25 + $70.25 is $4,000.50, so $4,001 (each rounded alone, $4,000).
+    expect(lineOf(golden("al-itemized-long-term-care-over-limit", { p1: { alLongTermCareOverLimit: "2070.25" }, p2: { alLongTermCareOverLimit: "70.25" } }), "ALSA.26")).toBe("4001");
+    // The amount above the limit isn't in the medical expenses, so it is never checked against them, nor taken from line 1.
+    const large = golden("al-itemized-long-term-care-over-limit", { p2: { alLongTermCareOverLimit: "5000" } });
+    expect(unhandled(large)).toEqual([]);
+    expect(["ALSA.1", "ALSA.26"].map((id) => lineOf(large, id))).toEqual(["8000", "8930"]);
+    // Separate returns: each spouse's own, on their own Form 40.
+    const separate = golden("al-itemized-separate", { p2: { itemLongTermCare: "1000", alLongTermCareOverLimit: "500" } });
+    expect(["ALSA.1", "ALSA.26"].map((id) => lineOf(separate, id, "p2"))).toEqual(["3500", "1500"]);
+    expect(lineOf(separate, "ALSA.26", "p1")).toBe("0");
+  });
+
+  it("asks for the premiums above the federal limit only of someone with premiums in their medical expenses on an Alabama return, with the limits and Alabama's requirements", () => {
+    const over = golden("al-itemized-long-term-care-over-limit");
+    expect(asked(over, "p1")).toContain("alLongTermCareOverLimit");
+    expect(asked(over, "p2")).toContain("alLongTermCareOverLimit");
+    expect(asked(golden("al-itemized-long-term-care-over-limit", { p2: { itemLongTermCare: "0" } }), "p2")).not.toContain("alLongTermCareOverLimit");
+    expect(asked(golden("al-itemized-joint"))).not.toContain("alLongTermCareOverLimit");
+    expect(asked(golden("al-single-wages-interest"))).not.toContain("alLongTermCareOverLimit");
+    // Not on a New York return, which reads itemLongTermCare too.
+    expect(asked(golden("ny-itemized-long-term-care"))).toContain("itemLongTermCare");
+    expect(asked(golden("ny-itemized-long-term-care"))).not.toContain("alLongTermCareOverLimit");
+    const question = rules.questions.get("alLongTermCareOverLimit")!;
+    expect(question.ask).toBe("Long-term care insurance premiums you paid in 2026 above the federal limit for your age");
+    // Rev. Proc. 2025-32 §3.27, by age at the end of 2026.
+    for (const limit of ["40 or younger, $500", "41 to 50, $930", "51 to 60, $1,860", "61 to 70, $4,960", "over 70, $6,200"]) expect(question.help).toContain(limit);
+    expect(question.help).toContain("the part you didn't include in your medical expenses");
+    // L6: Alabama's own requirements for the insurance.
+    expect(question.help).toContain("meets Alabama's requirements (your insurer can tell you)");
+    expect(rules.questions.get("itemLongTermCare")!.help).toContain("meets Alabama's requirements (your insurer can tell you)");
+  });
+
   it("refuses long-term care premiums more than the medical expenses they are part of, for each spouse", () => {
     const reason = "Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions";
     refusedOnce(golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "10000.01" } }), reason);
@@ -567,8 +631,8 @@ describe("Alabama's 2026 return (Form 40)", () => {
 
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("al-single-wages-interest"));
-    for (const id of ["alExemptRetirement", "alAlabamaBondInterest", "alSeTaxPaid", "alSpouseDeduction", "alApartDec31", "livedApartAllYear"]) expect(single, id).not.toContain(id);
-    for (const id of ["al529", "alEstimatedPayments", "alUseTax", "alOtherAdditions", "alOtherCredits"]) expect(single, id).toContain(id);
+    for (const id of ["alExemptRetirement", "alAlabamaBondInterest", "alSpouseDeduction", "alApartDec31", "livedApartAllYear"]) expect(single, id).not.toContain(id);
+    for (const id of ["al529", "alSeTaxPaid", "alEstimatedPayments", "alUseTax", "alOtherAdditions", "alOtherCredits"]) expect(single, id).toContain(id);
     expect(asked(golden("al-retirees-joint"))).toContain("alExemptRetirement");
     expect(asked(golden("al-freelancer-single"))).toContain("alSeTaxPaid");
     // Tax-exempt interest asks about Alabama's and the territories' bonds.
@@ -579,6 +643,68 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(lineOf(golden("al-single-wages-interest", { p1: { alAlabamaBondInterest: "100" } }), "AL40.6")).toBe("120");
     exempt.answers = { p1: { ...exempt.answers.p1, alAlabamaBondInterest: "100" } };
     expect(lineOf(exempt, "AL40.6")).toBe("320");
+  });
+
+  it("deducts the self-employment tax paid in the year for earlier years on every Alabama return, with or without a business this year (tax check SUG-12402, M3)", () => {
+    // al-se-tax-prior-year: $1,413 paid in April 2026 for a business closed in 2025.
+    const paid = golden("al-se-tax-prior-year");
+    expect(paid.answers.p1!.hasSelfEmployment).toBe(false);
+    expect(["ALSA.6", "AL40.16", "AL40.17", "AL40.35"].map((id) => lineOf(paid, id))).toEqual(["4473", "31512", "1538", "62"]);
+    // Asked of each spouse on a joint return, and each one's own added.
+    const joint = golden("al-joint-children");
+    expect(asked(joint, "p1")).toContain("alSeTaxPaid");
+    expect(asked(joint, "p2")).toContain("alSeTaxPaid");
+    const both = golden("al-joint-children", { p1: { alSeTaxPaid: "100" }, p2: { alSeTaxPaid: "200" } });
+    expect(Number(lineOf(both, "ALSA.6")) - Number(lineOf(joint, "ALSA.6"))).toBe(300);
+    // Not asked outside Alabama.
+    const texas = golden("al-single-wages-interest");
+    texas.people = texas.people.map((person) => ({ ...person, province: "TX" }));
+    expect(asked(texas)).not.toContain("alSeTaxPaid");
+  });
+
+  it("refuses a federal single filer whom Alabama may treat as head of family through an unmarried child who isn't their dependent, asking no one else (tax check SUG-12402, O1)", () => {
+    const reason = "Alabama may let you file as head of family through an unmarried child or grandchild who lived with you, even one who isn't your dependent, and Taxi doesn't work that out yet, so Taxi doesn't prepare your Alabama Form 40";
+    expect(asked(golden("al-single-wages-interest"))).toContain("alHofUnmarriedChild");
+    refusedOnce(golden("al-single-wages-interest", { p1: { alHofUnmarriedChild: true } }), reason);
+    expect(unhandled(golden("al-single-wages-interest", { p1: { alHofUnmarriedChild: false } }))).toEqual([]);
+    // Not of a federal head of household, a joint or separate return, a qualifying surviving spouse, or outside Alabama.
+    expect(asked(golden("al-hoh-two-children"))).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-joint-children"))).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-joint-children"), "p2")).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-married-filing-separately"))).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-married-filing-separately"), "p2")).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-married-hoh"))).not.toContain("alHofUnmarriedChild");
+    expect(asked(golden("al-qss-single"))).not.toContain("alHofUnmarriedChild");
+    const texas = golden("al-single-wages-interest");
+    texas.people = texas.people.map((person) => ({ ...person, province: "TX" }));
+    expect(asked(texas)).not.toContain("alHofUnmarriedChild");
+    expect(rules.questions.get("alHofUnmarriedChild")!.ask).toBe(
+      "An unmarried child, stepchild, adopted child, grandchild or other descendant of yours (not a foster child), who isn't a dependent on your federal return, lived with you more than half of 2026 in a home you paid more than half the cost of keeping up",
+    );
+  });
+
+  it("refuses gifts other than by cash or check that, with the cash gifts, come to more than 50% of Alabama AGI, as the federal return does with its AGI (tax check SUG-12402, L2)", () => {
+    const reason = "Your gifts to charity are more than 60% (by cash or check) or 20% (other gifts) of your Alabama adjusted gross income, or more than 50% of it together with gifts other than by cash or check: Alabama may limit them and carry the rest over, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40";
+    // al-itemized-separate's second spouse, with $4,000 to Alabama's 529 fund: Alabama AGI $26,000, federal AGI $30,000, so
+    // Alabama's 50% ($13,000) binds before the federal return's ($15,000).
+    const gifts = (cash: number, noncash: number) =>
+      golden("al-itemized-separate", { p2: { al529: "4000", itemCashGifts: String(cash), itemNoncashGifts: String(noncash), cashGiftsNot12f: "no" } });
+    expect([lineOf(gifts(0, 0), "AL40.10", "p2"), lineOf(gifts(0, 0), "F1040.11a", "p2")]).toEqual(["26000", "30000"]);
+    // No gifts other than by cash or check: only the 60% limit, so $14,000 of cash gifts is worked out.
+    expect(unhandled(gifts(14000, 0), "p2")).toEqual([]);
+    // $300 of other gifts with $12,700 of cash gifts is exactly 50% of Alabama AGI; $1 more is over it.
+    expect(unhandled(gifts(12700, 300), "p2")).toEqual([]);
+    expect(lineOf(gifts(12700, 300), "ALSA.18", "p2")).toBe(String(13000 - 130));
+    refusedOnce(gifts(12701, 300), reason, "p2");
+    // The cash gifts' own 60% still refuses, alone.
+    refusedOnce(gifts(15601, 0), reason, "p2");
+    expect(unhandled(gifts(15600, 0), "p2")).toEqual([]);
+  });
+
+  it("names every U.S. government retirement and disability fund and the Alabama Judicial Retirement System among the plans Alabama doesn't tax (tax check SUG-12402, L1)", () => {
+    const help = rules.questions.get("alExemptRetirement")!.help!;
+    expect(help).toContain("the Alabama Judicial Retirement System");
+    expect(help).toContain("a federal civil service, military, Foreign Service or TVA pension or another U.S. government retirement and disability fund");
   });
 
   it("says a U.S. territory's bonds aren't added, as North Carolina's help does", () => {

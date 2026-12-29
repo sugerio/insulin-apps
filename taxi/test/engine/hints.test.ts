@@ -176,6 +176,23 @@ describe("the provincial or territorial tuition hint (2026)", () => {
     expect(hint(withChoice("most"))).toEqual([]);
     expect(hint(withChoice("federal", "NT"))).toEqual([]);
   });
+
+  it("offers British Columbia's most only to a spouse who gets a federal amount, and Manitoba's only with a federal amount", () => {
+    // British Columbia's Act allows the transfer to a spouse entitled to the federal one (s. 4.65), and Manitoba's moves a
+    // Manitoba amount only to the person the federal amount goes to (s. 4.6(14.1)): with no federal amount, BC(S11) line 17
+    // is refused and MB(S11) line 20 is 0, so the hint offers neither (SUG-11756).
+    const offered = (province: string, tuitionTransfer: string) => {
+      const input = withChoice("none");
+      input.people = input.people.map((person) => ({ ...person, province }));
+      input.answers.p2!.tuitionTransfer = tuitionTransfer;
+      return hint(input).map((each) => each.amount);
+    };
+    // British Columbia has no education amount: its $2,000 of tuition. Manitoba adds $400 a month: $5,000 at most.
+    for (const [province, most] of [["BC", "2000"], ["MB", "5000"]] as const) {
+      expect(offered(province, "2000"), province).toEqual([{ label: "Provincial or territorial tuition you can transfer", value: most }]);
+      expect(offered(province, "0"), province).toEqual([]);
+    }
+  });
 });
 
 describe("hint rules", () => {

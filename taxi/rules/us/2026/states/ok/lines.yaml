@@ -44,11 +44,20 @@ lines:
     source: "[P26] pp. 9-10: \"If you claimed the standard deduction on your federal return, you must claim the Oklahoma standard deduction\"; a federal itemizer takes Schedule 511-D"
   # The filing requirement (SUG-11010 §1): gross income over Chart A's amount for the status, or Chart B's for someone
   # another can claim. It doesn't change the tax: where it is 0, Finish says the return isn't required (print.ts).
+  # The gains of the sales, not net of the losses: each 1099-B category's gain (box A short-term, box D long-term: a
+  # summary is the finest Taxi holds) and the capital gain distributions, without the carryovers (SUG-11010 §1 and open
+  # point 7).
+  OKR.ownGains:
+    label: This person's gains from sales, not net of losses (each 1099-B category's gain, and capital gain distributions)
+    formula: >-
+      max(0, line.US.ownShortProceeds - line.US.ownShortCost) + max(0, line.US.ownLongProceeds - line.US.ownLongCost)
+      + line.US.ownCapitalGainDistributions
+    source: "[S26] line 11: \"gross (positive) income from ... gains from the sale or exchange of property\"; [P26] p. 4 (gross income); SUG-11010 open point 7"
   OKR.grossIncome:
     label: Gross income for Oklahoma's filing requirement
     formula: >-
       if(line.OKR.return == 1, round(line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.6b + max(0, line.F1040.7a) + line.SC.7 + if(line.OKR.joint == 1, spouse.line.SC.7, 0), 0), 0)
+      + line.F1040.6b + line.OKR.ownGains + line.SC.7 + if(line.OKR.joint == 1, spouse.line.OKR.ownGains + spouse.line.SC.7, 0), 0), 0)
     source: >-
       [P26] p. 4, Who must file, and p. 14 (terms as in the IRC: IRC 61): wages, taxable interest, dividends, pensions,
       IRA distributions, taxable social security, the gains of the sales and each business's gross income (Schedule C
@@ -431,13 +440,13 @@ lines:
     label: This person's gross income for Form 538-S, on their own return
     formula: >-
       line.OK538S.ownWages + line.F1040.2a + line.F1040.2b + line.F1040.3b + line.F1040.6a + line.F1040.4b + line.F1040.5b
-      + max(0, line.F1040.7a) + line.SC.7
+      + line.OKR.ownGains + line.SC.7
     source: "[S26] Part 3, lines 1, 2, 4, 6, 11 and 12"
   OK538S.spouse:
-    label: The spouse's gross income, on a separate return whose spouse's return Taxi prepares, while they lived together
+    label: The spouse's gross income, on a separate return whose spouse's return Taxi prepares, unless they lived apart all year
     formula: >-
       if(line.OKR.return == 1 and line.OKR.joint == 0 and family.maritalStatus == "married" and family.partnerInYear,
-      if(answer.livedApartAllYear or answer.livedApartLastSixMonths, 0, spouse.line.OK538S.ownGross), 0)
+      if(answer.livedApartAllYear, 0, spouse.line.OK538S.ownGross), 0)
     source: "[S26] p. 3: \"the total amount of gross income received by ALL persons living in the same household\" (SUG-11010 §10.1, 2)"
   OK538S.1:
     label: "Form 538-S, line 1: wages, with the nontaxable income of the Forms W-2"
@@ -455,15 +464,22 @@ lines:
     formula: "if(line.OKR.return == 1, round(line.F1040.4b + line.F1040.5b, 0), 0)"
   OK538S.11:
     label: "Form 538-S, line 11: gains from the sale of property"
-    formula: "if(line.OKR.return == 1, round(max(0, line.F1040.7a), 0), 0)"
-    source: "[S26] line 11: gross (positive) gains (SUG-11010 open point 7)"
+    formula: "if(line.OKR.return == 1, round(line.OKR.ownGains + if(line.OKR.joint == 1, spouse.line.OKR.ownGains, 0), 0), 0)"
+    source: "[S26] line 11: gross (positive) gains, not net of losses (SUG-11010 open point 7)"
   OK538S.12:
     label: "Form 538-S, line 12: gross income from business"
     formula: "if(line.OKR.return == 1, round(line.SC.7 + if(line.OKR.joint == 1, spouse.line.SC.7, 0), 0), 0)"
     source: "[S26] line 12: gross (positive) income from business (Schedule C, line 7)"
+  OK538S.known:
+    label: The household's gross income Taxi holds (Form 538-S, lines 1, 2, 4, 6, 11 and 12, and a separate return's spouse's)
+    formula: "line.OK538S.1 + line.OK538S.2 + line.OK538S.4 + line.OK538S.6 + line.OK538S.11 + line.OK538S.12 + line.OK538S.spouse"
+  # The rest of the household's income is asked only where the credit can be: an exemption to multiply, and what Taxi
+  # holds within the higher limit.
   OK538S.13:
     label: "Form 538-S, line 13: other income, including income of others living in your household"
-    formula: "if(line.OKR.return == 1, round(max(0, answer.okHouseholdOtherIncome) + line.OK538S.spouse, 0), 0)"
+    formula: >-
+      if(line.OKR.return == 1, round(line.OK538S.spouse + if(line.OK538S.D > 0 and line.OK538S.known <= param.okSalesTaxLimitHigh,
+      max(0, answer.okHouseholdOtherIncome), 0), 0), 0)
     source: "[S26] lines 3, 5, 7 to 10 and 13: the household's other gross income, taxable or not"
   OK538S.14:
     label: "Form 538-S, line 14: total gross household income"

@@ -162,10 +162,10 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     const together = golden("ok-separate-low-income");
     expect(["p1", "p2"].map((id) => lineOf(together, "OK538S.14", id))).toEqual(["17000", "17000"]);
     expect(lineOf(together, "OK538S.13")).toBe("8000");
-    // Apart all year (or the last six months): the spouse isn't in the household.
+    // Apart all year: the spouse isn't in the household; living together part of the year, they are.
     const apart = golden("ok-separate-low-income", { p1: { livedApartAllYear: true } });
     expect(lineOf(apart, "OK538S.14")).toBe("9000");
-    expect(lineOf(golden("ok-separate-low-income", { p1: { livedApartLastSixMonths: true } }), "OK538S.14")).toBe("9000");
+    expect(lineOf(golden("ok-separate-low-income", { p1: { livedApartLastSixMonths: true } }), "OK538S.14")).toBe("17000");
     // No Oklahoma earned income credit on a separate return (the 2020 rules), though the federal one may be allowed.
     expect(lineOf(golden("ok-eic-separate-separated"), "OKEIC.eligible")).toBe("0");
     // The nontaxable income of the Forms W-2 is read from them: dependent care benefits (box 10).
@@ -365,6 +365,26 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // A blind spouse: one more exemption, $1,000.
     const blind = golden("ok-joint-children", { p2: { isBlind: true } });
     expect([lineOf(blind, "F511.blindSpouse"), lineOf(blind, "F511.exemptions"), lineOf(blind, "F511.11")]).toEqual(["1", "6", "6000"]);
+  });
+
+  it("counts the gains of the sales on Form 538-S and in gross income, not net of a loss in the other category", () => {
+    // A $5,000 short-term gain and a $5,000 long-term loss: Form 1040 line 7 is $0, but the gains are $5,000.
+    const sales = golden("ok-low-income", { p1: { hasBrokerSales: true } });
+    sales.slips = [
+      ...sales.slips,
+      { id: "p1-b-0", person: "p1", type: "B", issuer: "Red River Brokerage", boxes: { CAT: "A", "1D": "6000", "1E": "1000" } },
+      { id: "p1-b-1", person: "p1", type: "B", issuer: "Red River Brokerage", boxes: { CAT: "D", "1D": "1000", "1E": "6000" } },
+    ];
+    expect(lineOf(sales, "F1040.7a")).toBe("0");
+    expect(lineOf(sales, "OK538S.11")).toBe("5000");
+    expect(lineOf(sales, "OK538S.14")).toBe("20000");
+    expect(lineOf(sales, "OKR.grossIncome")).toBe("20000");
+  });
+
+  it("asks the household's other income only where the sales tax relief credit can be", () => {
+    expect(asked(golden("ok-low-income"))).toContain("okHouseholdOtherIncome");
+    // No exemption to multiply (someone another can claim), or more than $50,000 of income Taxi holds.
+    for (const name of ["ok-claimable-claimed", "ok-itemized-medical", "ok-joint-children"]) expect(asked(golden(name)), name).not.toContain("okHouseholdOtherIncome");
   });
 
   it("counts a gain (Form 1040, line 7) on Form 538-S's line 11, and no loss", () => {

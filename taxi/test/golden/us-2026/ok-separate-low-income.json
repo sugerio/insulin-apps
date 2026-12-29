@@ -75,8 +75,7 @@
 "okSpouseExemption":false,
 "livedAbroadPartYear":false,
 "extensionPayment":"0",
-"livedApartAllYear":false,
-"livedApartLastSixMonths":false
+"livedApartAllYear":false
 },
 "p2":{
 "hasWages":true,
@@ -142,8 +141,7 @@
 "okSpouseExemption":false,
 "livedAbroadPartYear":false,
 "extensionPayment":"0",
-"livedApartAllYear":false,
-"livedApartLastSixMonths":false
+"livedApartAllYear":false
 }
 },
 "slips":[

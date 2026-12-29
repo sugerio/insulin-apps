@@ -159,8 +159,8 @@ forms:
           - { heading: "Relationship to you", field: relationship }
 
   # Form 511-EIC, with the Oklahoma earned income credit (Form 511, line 28): the 2026 column, and the 2025 column when
-  # its earned income is counted (line 15). Line 15's question ("is the amount on line 15 less than …?") is YES with a
-  # credit from the EIC Table (line 16); line 18's ("Are the amounts on lines 15 and 17 the same?") and line 19's (line
+  # its earned income is counted (line 15). Line 15's question ("is the amount on line 15 less than …?") is YES when the
+  # column's earned income is under the 2020 limit, even where the table's credit rounds to $0; line 18's ("Are the amounts on lines 15 and 17 the same?") and line 19's (line
   # 17 under its amount, so line 19 stays blank) only past line 15's YES and line 18's NO, as the form goes on. Lines 2,
   # 4, 7, 11 and 14 are 0 in Taxi's scope.
   OK511EIC:
@@ -186,26 +186,26 @@ forms:
       "12": line.OKEIC.12
       "13": line.OKEIC.13
       "15": line.OKEIC.15
-      15yes: { tick: "line.OKEIC.16 > 0" }
-      15no: { tick: "line.OKEIC.15 > 0 and line.OKEIC.16 == 0" }
+      15yes: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit" }
+      15no: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 >= line.OKEIC.limit" }
       "16": line.OKEIC.16
-      "17": { value: line.OKEIC.17, when: "line.OKEIC.16 > 0" }
-      18yes: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 == line.OKEIC.17" }
-      18no: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17" }
-      19yes: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 1" }
-      19no: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 0" }
+      "17": { value: line.OKEIC.17, when: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit" }
+      18yes: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit and line.OKEIC.15 == line.OKEIC.17" }
+      18no: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit and line.OKEIC.15 != line.OKEIC.17" }
+      19yes: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 1" }
+      19no: { tick: "line.OKEIC.15 > 0 and line.OKEIC.15 < line.OKEIC.limit and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 0" }
       "19": line.OKEIC.19
       "20": line.OKEIC.now
       # The 2025 column: its fields are p15 to p20 (okLineOf).
       p15: { value: line.OKEIC.prior15, when: "line.OKEIC.prior15 > 0" }
-      p15yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0" }
-      p15no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 == 0" }
+      p15yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit" }
+      p15no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 >= line.OKEIC.limit" }
       p16: { value: line.OKEIC.prior16, when: "line.OKEIC.prior15 > 0" }
-      p17: { value: line.OKEIC.prior17, when: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0" }
-      p18yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 == line.OKEIC.prior17" }
-      p18no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17" }
-      p19yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 1" }
-      p19no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 0" }
+      p17: { value: line.OKEIC.prior17, when: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit" }
+      p18yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit and line.OKEIC.prior15 == line.OKEIC.prior17" }
+      p18no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit and line.OKEIC.prior15 != line.OKEIC.prior17" }
+      p19yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 1" }
+      p19no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 0" }
       p19: { value: line.OKEIC.prior19, when: "line.OKEIC.prior15 > 0" }
       p20: { value: line.OKEIC.prior, when: "line.OKEIC.prior15 > 0" }
 

@@ -120,15 +120,15 @@ questions:
     ask: Income of your household in {year} that isn't on this return
     help: >-
       Oklahoma's sales tax relief credit (Form 538-S) counts the gross income of everyone living in your home, taxable or
-      not. Taxi already counts what's on this return and, when your spouse's return is prepared with yours, theirs; your
-      Forms W-2's dependent care benefits and combat pay too. Add the rest: the earned income credits you received in
+      not. Taxi already counts what's on this return and, when your spouse's return is prepared with yours and you lived
+      together at any time in {year}, theirs; your Forms W-2's dependent care benefits and combat pay too. Add the rest: the earned income credits you received in
       {year}, Roth IRA earnings, unemployment, alimony, child support, public assistance, workers' or veterans'
       compensation, your dependents' income, a spouse's income whose return isn't prepared with yours, and the income of
       anyone else living with you. Not gifts, and not 401(k) or IRA contributions. Enter 0 if none.
   okDisabled:
     type: boolean
     module: credits
-    ask: You or your spouse have a physical disability that is a substantial handicap to employment
+    ask: You have a physical disability that is a substantial handicap to employment
     help: >-
       Oklahoma's sales tax relief credit (Form 538-S) then allows household income up to ${param.okSalesTaxLimitHigh}
       instead of ${param.okSalesTaxLimit}. Proof of the disability goes with Form 538-S.

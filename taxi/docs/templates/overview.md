@@ -221,7 +221,8 @@ and the download holds the forms that are out and the worksheet.
 Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
 still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
-place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
+place (a Pennsylvania municipality or school district, say); Taxi works out only New York City's and Yonkers's
+taxes and {{list localTaxes}}.
 
 {{list approvalStates}}, like California and New York (below), approve returns or
 forms that
@@ -831,7 +832,9 @@ and that answer isn't printed on the worksheet, logged or counted.
 
 Taxi never asks for a social insurance number (SIN), a social security number, an ITIN or an ATIN, a home address
 or bank details, and none of its fields holds them: for a US year it stores only whether a person has a number, which
-kind, or that they are applying for one. You write those on the paper return when you sign it. An uploaded slip is kept as it was uploaded, so the SIN
+kind, or that they are applying for one. You write those on the paper return when you sign it. Where a state's tax
+depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
+{{list localityCode}}. An uploaded slip is kept as it was uploaded, so the SIN
 and address printed on it are in the file until you delete it or upload a new version that Taxi reads.
 
 ## On Insulin Apps

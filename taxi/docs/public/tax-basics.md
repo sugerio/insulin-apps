@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina or Indiana too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue and the Indiana Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 13 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts and Minnesota
@@ -966,6 +966,37 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   Taxi's list. Its 2026 forms and Tax Table aren't out yet (the Division expects them in January 2027): Finish names
   Form IT-140 and its schedules by the West Virginia Tax Division, and the tax under $100,000 is the 2025 table's rule at
   2026's rates until the Division publishes its table.
+- **Indiana's Form IT-40 (2026).**
+  A full-year Indiana resident files Form IT-40 with the Indiana Department of Revenue, by the same April 15 deadline.
+  Indiana starts from federal adjusted gross income, adds back what it doesn't allow, subtracts what it exempts and
+  takes its exemptions. It has no standard deduction and no itemized deductions: whether you itemize on your federal
+  return doesn't change your Indiana return. The state tax is 2.95% for 2026, and a county tax is added at the rate of
+  the county you lived in on January 1, even if you moved later in the year. Indiana's deductions include ones for
+  renters and for property tax on your home, and its credits an earned income credit, a unified tax credit for the
+  elderly and, in Lake County, a residential income tax credit.
+  In Taxi, for 2026, a full-year Indiana resident gets Form IT-40 with the federal return, with Schedules 1 to 7,
+  Schedule CT-40 and the other schedules that apply: the 2.95% state tax and the county tax at the rate of the county
+  you lived in on January 1, the exemptions, the renter's and property tax deductions, the 2026 tips, overtime and car
+  loan interest deductions, the military and civil service annuity deductions, Indiana's earned income credit, the
+  unified tax credit for the elderly, the Lake County residential income tax credit, and the 529, ABLE, college and
+  educator credits. Taxi asks, on Personal info, Income, Deductions and Credits, what your Indiana return needs and
+  what it can't work out, the county each of you lived in on January 1 among them. It works out the Lake County credit
+  and the property tax deduction both ways and claims whichever leaves you better off (a tie keeps the deduction). It
+  claims the credit for the elderly on the IT-40: claim it there or on Form SC-40, not both, so don't also file Form
+  SC-40 for it. It doesn't prepare Form IT-40PNR (part-year residents and nonresidents), the credit for tax paid to
+  another state or country, a joint return of spouses who lived in two Indiana counties on January 1, or a return that
+  isn't joint when your spouse had no income (Indiana's $1,000 exemption for that spouse has no line on Form IT-40), and
+  says so. Nor does it prepare a return with Indiana's other add-backs, deductions or credits (on Schedules 1, 2, 5 and
+  6, or Schedule IN-OCC), a 529 or ABLE credit taken back (Schedule IN-CR), or a city or county income tax paid outside
+  Indiana, whose credit it doesn't work out: the return says so, and isn't printed. Donations (Schedule IN-DONATE) and
+  an amount applied to 2027's estimated tax can be added on paper, and the Department works out and bills any
+  underpayment penalty (Schedule IT-2210). Taxi prints the Department's own 2026 forms as it asks: in whole dollars,
+  with a minus sign for a negative amount and no commas. Mail the return by April 15, 2027 to the Indiana Department of
+  Revenue: with a payment, to P.O. Box 7224, Indianapolis, IN 46207-7224; otherwise to P.O. Box 40, Indianapolis, IN
+  46206-0040. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it,
+  and the worksheet holds every amount and these notes. Once they are, Finish and the worksheet also say that the
+  Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+  needs its approval.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1131,13 +1162,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, West Virginia's Form IT-140 and Indiana's Form IT-40 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the West Virginia Tax Division, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1460,12 +1491,12 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Louisiana, Minnesota, Ohio, South Carolina, Virginia, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Ohio, South Carolina, Virginia, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Massachusetts may credit the Canadian tax the
 federal credit doesn't use, Minnesota, New York and South Carolina a province's tax on wages (Minnesota and New York only what
-the federal credit doesn't use), and Arizona and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
+the federal credit doesn't use), and Arizona, Indiana and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
 returns are refused.
 
 Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income

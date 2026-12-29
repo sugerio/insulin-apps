@@ -110,6 +110,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
+  "SCOPE.provincialTuition": "provincial or territorial tuition designated to a spouse or partner who lived in another province or territory on December 31 (SUG-11756): zero, or says so (mb-tuition-to-spouse-in-bc-refused.json, test/engine/ca-tuition-transfer.test.ts)",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
   // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
   "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",

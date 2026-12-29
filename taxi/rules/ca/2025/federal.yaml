@@ -2026,6 +2026,20 @@ lines:
       Line (2) of the designation on the student's T2202 (Provincial or territorial amount), for line 58600 of your
       Form 428. It can be designated with no federal amount (line 32400), except in Manitoba (The Income Tax Act
       (Manitoba), s. 4.6(15)), so it is asked wherever Form 428 has line 58600, in Manitoba only with a federal amount
+  # Line 58600 takes the amount only from a student who resided in the province or territory of the person claiming it
+  # on December 31: otherwise the guides say special rules may apply, and they differ from one province's or territory's
+  # Act to another's (MB s. 4.6(14.1), PE s. 18(3); the figures of SUG-11521, section 5). Asked by each Form 428's line
+  # 58600 that reads it, only where it takes an amount (childTuitionStudentResided).
+  CHILD.provincialTuitionClaimed:
+    label: Provincial or territorial tuition transferred from a child or grandchild who resided in your province or territory
+    formula: >-
+      if(line.CHILD.provincialTuition > 0, if(answer.childTuitionStudentResided == "yes", line.CHILD.provincialTuition,
+      unsupported("Tuition transferred from a student who resided in another province or territory on December 31 isn't handled by this app: special rules may apply. Prepare this return yourself")), 0)
+    source: >-
+      Line 58600 of Form 428, from a student who resided in your province or territory on December 31. The T2202 (note 3)
+      and each province's and territory's information guide (5010-PC, 5007-PC, line 58600: "If you and the student were
+      not residents of the same province or territory on December 31, {year}, special rules may apply") don't say what
+      those rules are, so a student who resided elsewhere isn't handled
   T1.32600:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"
@@ -2124,8 +2138,22 @@ lines:
   # Step 6 – Refund or balance owing
   T1.42800:
     label: Provincial tax
-    formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app"))))))))))))))'
-    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment)"
+    formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app")))))))))))))) + line.SCOPE.provincialTuition'
+    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment), and so is one with provincial or territorial tuition designated to a spouse or partner in another province or territory (SCOPE.provincialTuition)"
+  # The student's own Schedule (S11) transfer line, where their spouse's or partner's Schedule (S2) doesn't read it: a
+  # spouse or partner who lived in another province or territory on December 31. Read here, so that the student is asked
+  # line (2) of their T2202 and an amount is refused on their return (the S11 transfer lines take only none there, the
+  # figures of SUG-11521, section 5): it is 0, or says so, as the transfer line is 0 or refused there.
+  SCOPE.provincialTuition:
+    label: Provincial or territorial tuition transferred to a spouse or partner in another province or territory
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province != person.province,
+      min(0, if(person.province == "NU", line.NUS11.24, if(person.province == "NT", line.NTS11.20, if(person.province == "YT", line.YTS11.19,
+      if(person.province == "NB", line.NBS11.17, if(person.province == "NL", line.NLS11.20, if(person.province == "NS", line.NSS11.20,
+      if(person.province == "PE", line.PES11.20, if(person.province == "BC", line.BCS11.17, if(person.province == "MB", line.MBS11.20, 0)))))))))), 0)
+    source: >-
+      The transfer line of your province's or territory's Schedule (S11), with a spouse or partner who lived in another
+      province or territory on December 31: the T2202 says special rules may apply (note 3), so only none is taken
   T1.42100:
     label: CPP contributions payable on self-employment income
     formula: 'if(person.province == "QC", 0, max(0, line.CPP.base + line.CPP.first + line.CPP.second - 2 * line.CPP.offset))'
@@ -2545,10 +2573,15 @@ lines:
       if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.province == "NU", line.NUS11.23,
       if(spouse.person.province == "NT", line.NTS11.19, if(spouse.person.province == "YT", line.YTS11.18,
       if(spouse.person.province == "NB", line.NBS11.16, if(spouse.person.province == "NL", line.NLS11.19,
-      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19, 0))))))), 0)
+      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19,
+      if(spouse.person.province == "BC", if(spouse.line.S2.13 > 0, line.BCS11.16, 0),
+      if(spouse.person.province == "MB", if(line.S11.24 > 0, line.MBS11.19, 0), 0))))))))), 0)
     source: >-
       The maximum transferable amount of the Schedule (S11) of your spouse's or partner's province or territory: NU(S11)
-      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, or NL(S11), NS(S11) and PE(S11) line 19
+      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, NL(S11), NS(S11) and PE(S11) line 19, BC(S11) line 16
+      (only to a spouse or partner who gets a federal amount from you on Schedule 2, line 13: BCS11.17 refuses it
+      otherwise), or MB(S11) line 19 (only with a federal amount transferred, federal Schedule 11 line 24: The Income Tax
+      Act (Manitoba), s. 4.6(14.1))
 
   # The outcome of one return; hints add it up over the year's returns and compare with and without their change.
   RESULT.net:

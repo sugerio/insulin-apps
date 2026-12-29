@@ -199,6 +199,25 @@ describe("the in-app Docs", () => {
     }
   });
 
+  it("say British Columbia and Manitoba ask for line (2), a spouse in another province takes only none, and where the student resided is asked", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Tuition and transferring it" }).closest("section")!.textContent!.replace(/\s+/g, " ");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    // SUG-11756: BC and MB ask line (2) as the seven others do (Manitoba only with a federal amount), the federal amount is
+    // federal Schedule 11 line 24, a spouse who lived in another province or territory takes only none, and line 58600
+    // asks where the student resided on December 31.
+    for (const text of [section, markdown]) {
+      expect(text).toMatch(/Nova Scotia, Prince Edward Island, British Columbia and Manitoba,/);
+      expect(text).toMatch(/line 24 of (your|the) federal Schedule 11/);
+      expect(text).toMatch(/In Manitoba it is asked only (when you transfer a federal amount|with a federal amount transferred)/);
+      expect(text).toMatch(/only none is (handled there|taken)/);
+      expect(text).toMatch(/resided in (your|the person's) province or territory on December 31/);
+      expect(text).toMatch(/a student away at school usually still resides/);
+      expect(text).not.toMatch(/transfers all the schedule allows|all the schedule allows is transferred/);
+    }
+  });
+
   it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;

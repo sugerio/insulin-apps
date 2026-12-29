@@ -105,16 +105,23 @@ Tuition comes from the T2202 of each school in Canada; fees paid to a school out
 aren't taken. A student who transfers tuition to their spouse or common-law partner designates two amounts on the back
 of the T2202: (1) the federal amount and (2) the provincial or territorial amount, which can differ because each
 province's or territory's Schedule (S11) works out its own maximum. In Nunavut, the Northwest Territories, Yukon, New
-Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Credits asks for line (2) wherever the
-schedule has an amount to transfer: the most the schedule allows, the federal amount up to that, or none, each shown
-with its amount (another amount is refused). Until it is answered, the return takes the federal amount as an estimate
-and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
-December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
-transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
-to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0, except in
-Manitoba, where line 58600 needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)):
-there it is asked only with a federal amount, and the parent or grandparent enters only the Manitoba amounts of the
-students who also transferred a federal amount, as Taxi takes one total and can't check each student. Yukon's
+Brunswick, Newfoundland and Labrador, Nova Scotia, Prince Edward Island, British Columbia and Manitoba, Credits asks for
+line (2) wherever the schedule has an amount to transfer: the most the schedule allows, the federal amount (line 24 of
+the federal Schedule 11, at most what its line 23 allows) up to that, or none, each shown with its amount (another
+amount is refused). Until it is answered, the return takes the federal amount as an estimate and isn't printed. In
+Manitoba it is asked only with a federal amount transferred, as Manitoba's Income Tax Act moves a Manitoba amount only
+to the person the federal amount goes to (section 4.6(14.1)). In British Columbia, an amount for a spouse who gets no
+federal amount on Schedule 2 is refused: British Columbia's Act allows the transfer to a spouse entitled to the federal
+one (section 4.65), and whether that needs a federal amount isn't settled. For a spouse who lived in another province
+or territory on December 31, where the T2202 says special rules may apply, only none is taken: an amount is refused. A
+parent or grandparent enters both amounts a student designated to them; the provincial or territorial one (line 58600
+of Form 428) is asked even when the federal one is $0, except in Manitoba, where line 58600 needs a federal amount from
+the same student (Manitoba's Income Tax Act, section 4.6(15)): there it is asked only with a federal amount, and the
+parent or grandparent enters only the Manitoba amounts of the students who also transferred a federal amount, as Taxi
+takes one total and can't check each student. With a provincial or territorial amount, Credits also asks whether the
+student (each student, if the amount is for more than one) resided in the person's province or territory on December
+31: where they normally live, so a student away at school usually still resides there. A No is refused, as special
+rules may apply; until it is answered, the return takes Yes as an estimate and isn't printed. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
 Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in

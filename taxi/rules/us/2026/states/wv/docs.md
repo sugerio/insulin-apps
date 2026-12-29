@@ -121,3 +121,6 @@ Tax Division's own forms from tax.wv.gov, in black ink and capital letters, then
 by the West Virginia Tax Division, the worksheet holds every amount, and the tax under $100,000 is the 2025 table's rule at 2026's
 rates until the Division publishes its table. Send your W-2s and 1099s (and your MV-1 letter if you claim that credit) with the
 return, without staples.
+
+@@ canadaFromFederal order=0
+West Virginia

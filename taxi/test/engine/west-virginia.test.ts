@@ -328,6 +328,38 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     expect(words).toContain("or what West Virginia's reciprocity agreements with other states change");
   });
 
+  it("takes income from Canada through federal AGI, in the column of the spouse it is theirs, and refuses none of Canada's tax", () => {
+    // The gate's Yes and the card under Income from Canada (SUG-11455), with nothing in it but the amounts given.
+    const card = (input: EngineInput, amounts: Answers, personId = "p1"): EngineInput => ({
+      ...input,
+      answers: {
+        ...input.answers,
+        [personId]: {
+          ...input.answers[personId],
+          hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+          canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+          canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
+        },
+      },
+    });
+    const single = golden("wv-single-wages-interest");
+    const interest = card(single, { canadianInterest: "1000" });
+    expect(Number(lineOf(interest, "WV140.1"))).toBe(Number(lineOf(single, "WV140.1")) + 1000);
+    expect(unhandled(interest)).toEqual([]);
+    // Canada's 15% on $2,000 of dividends: West Virginia credits only tax paid to another state or the District of Columbia
+    // (§11-21-20), so the return is prepared, with the dividends in line 1.
+    const taxed = card(single, { canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" });
+    expect(Number(lineOf(taxed, "WV140.1"))).toBe(Number(lineOf(single, "WV140.1")) + 2000);
+    expect(unhandled(taxed)).toEqual([]);
+    // On a joint return, the spouse's Canadian interest is in their share of federal AGI (column B), so in their line 47.
+    const seniors = golden("wv-joint-seniors");
+    const spouse = card(seniors, { canadianInterest: "4000" }, "p2");
+    expect(Number(lineOf(spouse, "WV.shareB"))).toBe(Number(lineOf(seniors, "WV.shareB")) + 4000);
+    expect(Number(lineOf(spouse, "WV.shareA"))).toBe(Number(lineOf(seniors, "WV.shareA")));
+    expect([lineOf(seniors, "WVM.47B"), lineOf(spouse, "WVM.47B")]).toEqual(["2000", "6000"]);
+    expect(unhandled(spouse)).toEqual([]);
+  });
+
   it("names its forms by the West Virginia Tax Division while they aren't out, and never draws on them", () => {
     const agency = (input: EngineInput, personId = "p1") =>
       formsNotOut(rules, new Evaluation(rules, input), personId).find((each) => each.agency === "West Virginia Tax Division");

@@ -16,6 +16,7 @@ export default {
   docs: {
     returnForm: "West Virginia's Form IT-140",
     "app.us-tax-basics.notOutAgencies": "the West Virginia Tax Division,",
+    canadaFromFederal: "West Virginia",
   },
   alwaysZero: {
     // West Virginia (2026, rules/us/2026/states/wv/): each WVSCOPE line is zero, or says what Form IT-140 doesn't handle

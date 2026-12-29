@@ -71,6 +71,7 @@
 "inmateWages":false,
 "rothConversion":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "msExemptInterest":"0",
 "msExemptFundDividends":"0",
 "msGuardPay":"0",

@@ -158,6 +158,27 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(lines(treasury, ["MS108.B1", "MS108.B2", "MS108.B3"])).toEqual(["100", "100", "0"]);
   });
 
+  it("takes a full-year resident's interest and dividends from Canada on Form 80-108, Part II, as the federal return does", () => {
+    // The US return asks each adult in a state about their income from Canada (hasForeignIncomeOrFunds, SUG-11455), and
+    // Part II's interest from all sources and its dividends start from the federal amounts.
+    const base = golden("ms-single-wages-interest");
+    const canadian = changed("ms-single-wages-interest", {
+      answers: {
+        p1: {
+          hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+          canadianWages: "0", canadianWagesTax: "0", canadianInterest: "1000", canadianDividends: "500", canadianQualifiedDividends: "0",
+          canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
+        },
+      },
+    });
+    expect(unhandled(canadian)).toEqual([]);
+    const plus = (input: EngineInput, ids: string[]) => lines(input, ids).map(Number);
+    const ids = ["MS108.B1", "MS108.B3", "MS108.B6", "MS105.43A", "MS105.44A", "MS105.17"];
+    const [b1, b3, b6, l43, l44, tax] = plus(base, ids);
+    // 4% of the $1,500 more, the column being over $10,000 already.
+    expect(plus(canadian, ids)).toEqual([b1! + 1000, b3! + 1000, b6! + 500, l43! + 1000, l44! + 500, tax! + 60]);
+  });
+
   it("doesn't ask the spouse about MACS once Column A takes the whole $20,000", () => {
     const macs = (amount: string) => changed("ms-joint-both-self-employed", { answers: { p1: { msMacs: amount }, p2: { msMacs: "3000" } } });
     expect(asked(macs("20000"), "p2")).not.toContain("msMacs");
@@ -376,9 +397,10 @@ describe("what Mississippi's 2026 return refuses", () => {
       changed("ms-single-wages-interest", {
         answers: {
           p1: {
-            hasInterest: false, livedAbroadPartYear: true, hasCanadianIncome: true, canadianWages: "15000", canadianInterest: "0", canadianDividends: "0",
+            // The gate opens the card for someone who lived in the state all year (hasForeignIncomeOrFunds, SUG-11455).
+            hasInterest: false, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "15000", canadianInterest: "0", canadianDividends: "0",
             canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
-            claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
+            canadianWagesWorkInUs: "no", claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
           },
         },
         slips: golden("ms-single-wages-interest").slips.filter((slip) => slip.type === "W2"),

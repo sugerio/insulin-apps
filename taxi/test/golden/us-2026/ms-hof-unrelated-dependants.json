@@ -82,6 +82,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "msExemptInterest":"0",
 "msExemptFundDividends":"0",

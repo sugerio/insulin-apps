@@ -378,9 +378,12 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   Software Vendors).
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
-yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
-Washington resident, from 2026, Finish and the worksheet say when that return is due, or may be, from the long-term
-capital gains on Schedule D, line 15, and the federal return still prints. See
+yearly deduction on a return of its own, the capital gains excise tax return, filed online in the Washington Department
+of Revenue's My DOR. For a full-year Washington resident, from 2026, Taxi works that return out from the long-term
+capital gains on Schedule D, line 15, and Finish and the worksheet list each entry to type into My DOR, page by page,
+with the tax to pay; the federal return prints as before. Where Taxi can't work it out (a part-year resident, spouses in
+two states, Washington's other exemptions, deductions and credits), Finish says why, and the federal return still
+prints. See
 [US tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 The US return covers (the amounts below are 2025's; what changes for 2026 is under

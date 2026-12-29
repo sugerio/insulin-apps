@@ -59,7 +59,9 @@
 "inmateWages":false,
 "rothConversion":false,
 "livedAbroadPartYear":false,
-"nyPensionQualifying":"4000"
+"nyPensionQualifying":"4000",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

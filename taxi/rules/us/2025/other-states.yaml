@@ -118,9 +118,18 @@ otherStates:
   NY:
     wages: taxed
     credit: Form IT-112-R
+    # Someone whose home is in another state may still be a New York resident (SUG-9143; Taxi Lead's decision on
+    # SUG-11300, figures SUG-9138 §C4): IT-201-I (2026), Resident, "whether or not you were domiciled in New York State
+    # (unless you were in active service in the military)", and Item E, Note.
+    alsoTaxed: >-
+      If you kept a permanent place of abode in New York State for substantially all of {year} and spent 184 days or
+      more there, you may be a New York resident for {year} (a statutory resident) unless you were in active military
+      service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another state.
+      Taxi prepares Form IT-201 only for someone whose home is in New York
     source: >-
       New York residents are taxed on all income (DTF nonresident FAQs); the resident credit is on Form IT-112-R, filled
-      in from the return filed with the other state (IT-201-I (2025), line 41; IT-112-R-I (2025), Part 4)
+      in from the return filed with the other state (IT-201-I (2025), line 41; IT-112-R-I (2025), Part 4); a statutory
+      resident is a resident (IT-201-I (2026), Resident)
   NC: { wages: taxed, source: "SUG-4226 §5.2: a state that taxes the wages a nonresident earns there" }
   ND:
     wages: taxed

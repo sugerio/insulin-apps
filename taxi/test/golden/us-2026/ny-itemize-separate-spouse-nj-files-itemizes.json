@@ -70,7 +70,9 @@
 "partnerNotMarried":false,
 "nySpouseNyReturn":"itemizes",
 "foreignRealEstateTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 },
 "p2":{
 "hasWages":true,

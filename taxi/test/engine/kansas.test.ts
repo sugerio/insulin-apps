@@ -92,6 +92,27 @@ describe("Kansas's 2026 Form K-40", () => {
     expect(kansasQuestions(golden("ks-joint-children"), "p2")).not.toContain("ksExtensionPayment");
   });
 
+  it("adds the spouse's own Schedule S amounts and estimated payments to the joint Form K-40", () => {
+    // The spouse's other states' bond interest (A1), KPERS contributions (A2), Treasury interest and a fund's U.S.
+    // obligation dividends (A12), exempt retirement pay (A14) and estimated payments (line 20): each added once to the
+    // person preparing's, which has $1,000 of estimated payments of its own.
+    const spouse = changed("ks-joint-children", {
+      answers: {
+        p2: {
+          ...{ hasInterest: true, hasDividends: true, hasPension: true, ksOtherStateInterest: "200", ksKpersContributions: "300" },
+          ...{ ksUsObligationDividends: "100", ksExemptRetirement: "1000", ksEstimatedPayments: "400" },
+        },
+      },
+      add: [
+        { id: "p2-int-0", person: "p2", type: "INT", issuer: "Treasury Direct", boxes: { "1": "0", "3": "500", "8": "250" } },
+        { id: "p2-div-0", person: "p2", type: "DIV", issuer: "Bond Fund", boxes: { "1A": "150" } },
+        { id: "p2-r-0", person: "p2", type: "R", issuer: "Federal Annuity", boxes: { "1": "2000", "2A": "2000", "7A": "7" } },
+      ],
+    });
+    expect(lines(spouse, ["KSS.A1", "KSS.A2", "KSS.A12", "KSS.A14", "K40.20"])).toEqual(["200", "300", "600", "1000", "1400"]);
+    expect(lines(spouse, ["KSS.A1", "KSS.A2", "KSS.A12", "KSS.A14", "K40.20"], "p2")).toEqual(["0", "0", "0", "0", "0"]);
+  });
+
   it("asks about bond interest, fund dividends, retirement pay and a separate spouse only when they can matter", () => {
     const asked = kansasQuestions(golden("ks-single"));
     for (const id of ["ksOtherStateInterest", "ksUsObligationDividends", "ksExemptRetirement", "ksSpouseItemizes", "ksSpouseSsn"]) expect(asked, id).not.toContain(id);
@@ -144,6 +165,30 @@ describe("Kansas's 2026 Form K-40", () => {
       const notClaimable = interest("451");
       notClaimable.answers.p1 = { ...notClaimable.answers.p1, canBeClaimed: false, claimedAsDependent: false };
       expect(line(notClaimable, "KSR.federalRequired")).toBe("0");
+    });
+
+    it("counting a W-2 pension from a nonqualified plan (Schedule 1, line 8t) in gross income", () => {
+      // A single 60-year-old whose $15,000 W-2 is all a nonqualified plan's pension (box 11): gross income $15,000, over
+      // Kansas's $12,765, though no federal return is required.
+      const pension = changed("ks-low-income", {
+        slips: [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Mill", boxes: { "1": "15000", "2": "0", "11": "15000", NQ: "15000", "15": "KS", "16": "15000", "17": "600" } }],
+      });
+      pension.people[0]!.birthDate = "1966-05-05";
+      expect(lines(pension, ["S1.8t", "KSR.grossIncome", "KSR.kansasRequired", "KSR.federalRequired", "KSR.required", "K40.8", "K40.43"])).toEqual(["15000", "15000", "1", "0", "1", "116", "484"]);
+    });
+
+    it("for someone who can be claimed filing jointly, by Chart B's earned income up to $15,650 plus $450", () => {
+      // $16,000 of wages and $300 of interest: gross income $16,300, over $16,100 ($15,650 plus $450), though under the
+      // $16,450 that earned income plus $450 would give, and under Kansas's joint $26,560.
+      const claimable = changed("ks-bracket-joint-46000", {
+        answers: { p1: { canBeClaimed: true, claimedAsDependent: false, hasInterest: true } },
+        slips: [
+          { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Cafe", boxes: { "1": "16000", "2": "0", "4": "0", "5": "16000", "6": "0", "15": "KS", "16": "16000", "17": "0" } },
+          { id: "p1-int-0", person: "p1", type: "INT", issuer: "Bank", boxes: { "1": "300" } },
+        ],
+      });
+      claimable.answers.p2 = { ...claimable.answers.p2, hasWages: false };
+      expect(lines(claimable, ["US.claimable", "KSR.grossIncome", "KSR.kansasRequired", "KSR.federalRequired", "KSR.required"])).toEqual(["1", "16300", "0", "1", "1"]);
     });
 
     it("with $400 or more of net earnings from self-employment (Chart C)", () => {
@@ -308,6 +353,11 @@ describe("Kansas's 2026 Form K-40", () => {
     });
   });
 
+  it("asks each spouse their own estimated payments on a joint return, and says to enter a payment made together once", () => {
+    // Line 20 adds the two answers (K40.20), so a payment entered by both would count twice.
+    expect(rules.questions.get("ksEstimatedPayments")!.help).toMatch(/On a joint return, each of you enters your own; a payment you made together, only one of you\./);
+  });
+
   it("says a balance due or a refund under $5 needn't be paid or isn't sent", () => {
     // ks-single's $371 refund: $366 more of Kansas withholding is a $5 balance due... and $367, $4.
     const owing = (withheld: string) => changed("ks-single", { slips: golden("ks-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "17": withheld } } : slip)) });
@@ -325,7 +375,7 @@ describe("Kansas's 2026 Form K-40", () => {
     expect(joint).toContain("Then sign it (both of you, even if only one had income).");
     // The exemptions Taxi doesn't claim yet, and the caution, last on Finish and once on the worksheet.
     expect(kansas.disclosures?.replace(/\s+/g, " ")).toContain(
-      "Kansas allows $2,320 more for each of you who is a veteran with a 100% permanent service-connected disability, and for each certificate of stillbirth issued to you in 2026 (Form K-40, page 1), which Taxi doesn't claim yet: either lowers your Kansas tax.",
+      "Kansas allows $2,320 more for each of you who is an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability, and for each stillbirth certificate issued in 2026 for a child of yours (Form K-40, page 1), which Taxi doesn't claim yet: either can lower your Kansas tax.",
     );
   });
 });

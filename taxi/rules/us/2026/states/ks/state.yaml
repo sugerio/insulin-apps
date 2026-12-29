@@ -57,9 +57,10 @@ states:
     # isn't out too. The exemptions for a disabled veteran and a stillbirth wait for Chengjun Yuan's decision on the
     # answers they need (SUG-12278).
     disclosures: >-
-      Kansas allows ${param.ksExemptionEach} more for each of you who is a veteran with a 100% permanent service-connected
-      disability, and for each certificate of stillbirth issued to you in {year} (Form K-40, page 1), which Taxi doesn't
-      claim yet: either lowers your Kansas tax. Your Kansas return also leaves out points not reported on a Form 1098 and
+      Kansas allows ${param.ksExemptionEach} more for each of you who is an honorably discharged veteran receiving VA
+      disability compensation at the 100% rate for a permanent service-connected disability, and for each stillbirth
+      certificate issued in {year} for a child of yours (Form K-40, page 1), which Taxi doesn't claim yet: either can
+      lower your Kansas tax. Your Kansas return also leaves out points not reported on a Form 1098 and
       a carryover of gifts to charity (Kansas Schedule A, lines 8c and 12), interest on U.S. obligations other than in box
       3 of your Forms 1099-INT and the fund dividends you entered, and the Homestead refund and property tax refunds
       (Forms K-40H, K-40PT and K-40SVR, claimed apart), each of which can only lower what you pay. Taxi doesn't ask about

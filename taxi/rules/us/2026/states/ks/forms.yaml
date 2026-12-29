@@ -77,7 +77,8 @@ forms:
       "33": line.K40.33
       "43": line.K40.43
     # Page 1's dependants: six rows, each with the name and the relationship ("Enclose separate schedule if necessary":
-    # Finish says so for a seventh). Each one's date of birth and SSN stay for the person.
+    # Finish says so for a seventh), in a word true of everyone the answer covers: a grandchild, niece or nephew, or a
+    # parent, grandparent or stepparent, is a relative. Each one's date of birth and SSN stay for the person.
     dependants:
       when: "line.US.claimsDependants == 1"
       which: "line.DEP.ksDependent == 1"
@@ -86,7 +87,7 @@ forms:
         name: { text: name }
         relationship:
           choice: relationship
-          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Grandchild, parent: Parent, relative: Relative, none: Not related }
+          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Relative, parent: Relative, relative: Relative, none: Not related }
   # Schedule S, page 1 (Part A), when line 2 isn't 0: "Enclose Schedule S if you have a modification on line 2". Its page
   # 2 (Part B, a part-year resident's or nonresident's) never prints.
   KSSCHS:

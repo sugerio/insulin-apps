@@ -95,6 +95,15 @@ describe("a 2026 Kansas return printed", () => {
     expect(kansas(input, "p2")).toEqual([]);
   });
 
+  it("writes a relationship true of everyone its answer covers: a niece, nephew or grandparent as a relative", () => {
+    const input = caseInput("ks-joint-children.json");
+    const [, nephew, grandparent] = input.family.dependants;
+    nephew!.answers = { ...nephew!.answers, relationship: "descendant" };
+    grandparent!.birthDate = "1950-01-01";
+    grandparent!.answers = { ...grandparent!.answers, relationship: "parent", fatherOrMother: false, grossIncome: "0", supportedByYou: true };
+    expect(marks(kansas(input)[0]!)).toMatchObject({ "relationship@1": "CHILD", "relationship@2": "RELATIVE", "relationship@3": "RELATIVE" });
+  });
+
   it("prints Kansas Schedule A when the K-40 itemizes, with its box for itemizing federally", () => {
     const forms = kansas(caseInput("ks-itemized-joint.json"));
     expect(forms.map((each) => each.form.id)).toEqual(["K40", "KSSCHA"]);

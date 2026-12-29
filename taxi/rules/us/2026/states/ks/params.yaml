@@ -52,7 +52,7 @@ params:
     value: 6180
   ksStandardSeparate:
     label: Kansas standard deduction, married filing separately
-    source: "K.S.A. 79-32,119(c)(2): $4,120; [IP26] p. 6"
+    source: "[IP26] p. 6, Standard Deduction Chart: Married Filing Separate, $4,120 (K.S.A. 79-32,119(c)(2) gives the single, married and head of household amounts only)"
     value: 4120
   ksAdditionalUnmarried:
     label: Kansas additional standard deduction for each box (65 or older, blind), single or head of household

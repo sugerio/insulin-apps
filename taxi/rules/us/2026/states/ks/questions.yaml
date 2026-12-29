@@ -73,7 +73,9 @@ questions:
     module: credits
     ask: Kansas estimated tax you paid for {year}
     default: 0
-    help: Form K-40ES payments, and a {lastYear} overpayment credited forward to {year} (Form K-40, line 20).
+    help: >-
+      Form K-40ES payments, and a {lastYear} overpayment credited forward to {year} (Form K-40, line 20). On a joint
+      return, each of you enters your own; a payment you made together, only one of you.
   ksExtensionPayment:
     type: money
     module: credits

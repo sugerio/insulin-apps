@@ -51,10 +51,11 @@ lines:
     label: Gross income, as the federal return shows it
     formula: >-
       if(line.KSR.return == 0, 0, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.6b + max(0, line.F1040.7a) + line.SC.7 + if(line.KSR.joint == 1, spouse.line.SC.7, 0))
+      + line.F1040.6b + max(0, line.F1040.7a) + line.S1.8t + line.SC.7 + if(line.KSR.joint == 1, spouse.line.SC.7, 0))
     source: >-
       IRC 61, whose meaning K.S.A. 79-32,109(a)(1) gives the term (SUG-11014 §1): Form 1040 lines 1z, 2b, 3b, 4b, 5b and
-      6b, line 7a when a gain, and Schedule C line 7; both spouses' on a joint return
+      6b, line 7a when a gain, Schedule 1 line 8t (a W-2 pension from a nonqualified plan) and Schedule C line 7; both
+      spouses' on a joint return
   KSR.threshold:
     label: Kansas standard deduction and personal exemption for the filing status
     formula: "line.KSR.standard + line.K40.personal + line.K40.hoh"
@@ -85,11 +86,13 @@ lines:
       if(line.F1040.17 > 0 or line.F1040.23 > 0 or line.F8889.14a + if(line.KSR.joint == 1, spouse.line.F8889.14a, 0) > 0, 1,
       if(line.US.claimable == 1,
       if(line.US.unearnedIncome > param.dependentMinimum or line.US.earnedIncome > param.standardSingle
-      or line.KSR.grossIncome > max(param.dependentMinimum, line.US.earnedIncome + param.dependentEarnedAdd), 1, 0),
+      or line.KSR.grossIncome > max(param.dependentMinimum, min(line.US.earnedIncome, param.standardSingle - param.dependentEarnedAdd)
+      + param.dependentEarnedAdd), 1, 0),
       if(line.KSR.grossIncome >= line.KSR.chartA, 1, 0)))))
     source: >-
       [I1040] pp. 12-14: Chart A; Chart B (unearned income over $1,350, earned income over $16,100, or gross income over
-      the larger of $1,350 and earned income plus $450); Chart C, item 3 (net earnings from self-employment of $400 or more)
+      the larger of $1,350 and earned income, up to $15,650, plus $450); Chart C, item 3 (net earnings from self-employment
+      of $400 or more)
   KSR.required:
     label: Kansas requires this Form K-40 (1 for yes)
     formula: "if(line.KSR.kansasRequired == 1 or line.KSR.federalRequired == 1, 1, 0)"
@@ -280,21 +283,22 @@ lines:
     formula: "max(0, line.KSR.taxItemized - line.KSR.careAllowed)"
   KSR.spouseInTaxi:
     label: Your spouse's separate Kansas return is prepared with yours (1 for yes)
-    formula: "if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.KSR.return == 1, 1, 0), 0)"
+    formula: "if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.KSR.return == 1 and spouse.line.US.separate == 1, 1, 0), 0)"
   KSR.itemizes:
     label: Kansas itemized deductions are taken (1 for yes)
     formula: >-
       if(line.KSR.return == 0, 0,
-      if(line.US.separate == 1,
+      if(line.US.separate == 0 or (family.partnerInYear and spouse.line.US.separate == 0), if(line.KSA.14 > line.KSR.standard, 1, 0),
       if(line.KSR.spouseInTaxi == 1,
       if(line.KSR.costItemized + spouse.line.KSR.costItemized < line.KSR.costStandard + spouse.line.KSR.costStandard, 1, 0),
-      if(answer.ksSpouseItemizes, 1, 0)),
-      if(line.KSA.14 > line.KSR.standard, 1, 0)))
+      if(answer.ksSpouseItemizes, 1, 0))))
     source: >-
       [IP26] pp. 6-7: itemize on the Kansas return "whichever is to your advantage", even without itemizing federally;
-      married filing separately, "you and your spouse must use the same method of claiming deductions": with both returns
-      in Taxi, the method with the lower Kansas tax on both together (line 18 less line 22), the standard deduction on a
-      tie (SUG-11014 open point 8); otherwise your spouse's method (ksSpouseItemizes)
+      married filing separately, "you and your spouse must use the same method of claiming deductions" (K.S.A.
+      79-32,115(g)): with both returns in Taxi, the method with the lower Kansas tax on both together (line 18 less line
+      22), the standard deduction on a tie (SUG-11014 open point 8); otherwise your spouse's method (ksSpouseItemizes). A
+      head of household considered unmarried (IRC 7703(b), whose meaning 79-32,109(a)(1) gives "husband and wife"; IRC
+      63(g)) isn't bound, nor is their spouse in Taxi filing separately: each takes the larger (SUG-12487)
   K40.4:
     label: Standard deduction or itemized deductions
     formula: "if(line.KSR.return == 0, 0, if(line.KSR.itemizes == 1, line.KSA.14, line.KSR.standard))"
@@ -402,9 +406,11 @@ lines:
       if(line.KSR.return == 0, 0, if(line.KSR.ownSsn == 1 and if(line.KSR.joint == 1, spouse.line.KSR.ownSsn, line.KSR.spouseSsn) == 1
       and sum(dependants.DEP.ksNoSsn) == 0, 1, 0))
     source: >-
-      K.S.A. 79-32,265: no credit for an individual who fails to provide a valid social security number issued to them,
-      their spouse and their dependants; [FAQ]; [IP26] p. 8, before line 14. Its other test, a number had for the whole
-      year, isn't asked yet (KSSCOPE.ssnYear refuses a credit until it is)
+      K.S.A. 79-32,265(a): no credit for an individual who fails to provide a valid social security number issued to them,
+      their spouse and their dependants (and 79-32,111c(c)); [FAQ]: "The primary taxpayer, spouse and all dependents must
+      have a valid SSN". [IP26] p. 8, before line 14, names the spouse only "if married filing joint": the statute, which
+      has no such limit, is followed. Its other test, a number had for the whole year, isn't asked yet (KSSCOPE.ssnYear
+      refuses a credit until it is)
   K40.14:
     label: Credit for child and dependent care expenses
     formula: "if(line.KSR.credits == 1, min(line.KSR.careFull, line.K40.12), 0)"

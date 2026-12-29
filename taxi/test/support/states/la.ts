@@ -12,6 +12,7 @@ export default {
   docs: {
     returnForm: "Louisiana's Form IT-540",
     notOutDepartmentOfRevenue: "Louisiana",
+    canadaFromFederal: "Louisiana",
   },
   alwaysZero: {
     // Louisiana (2026, rules/us/2026/states/la/scope.yaml): each LASCOPE line is zero, or says what the IT-540 doesn't

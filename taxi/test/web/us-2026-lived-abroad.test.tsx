@@ -6,8 +6,9 @@ import { OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 // Living outside the United States for part of the year (SUG-11452, incident SUG-11449): Personal info asks it of an
-// adult whose state on December 31 is a state, never of someone abroad then, and its follow-ups (the main home for the
-// earned income credit on Personal info, the income from Canada on Income) come only after a Yes. Someone abroad on
+// adult whose state on December 31 is a state, never of someone abroad then, and its follow-up (the main home for the
+// earned income credit on Personal info) comes only after a Yes. The income from Canada is asked on Income after the gate
+// every adult in a state answers, whatever this answer (SUG-11455, us-2026-foreign-income.test.tsx). Someone abroad on
 // December 31 is asked the mirror, whether they lived in the United States for part of the year, only once they claim
 // the exclusion. People, employers and amounts are fictional.
 
@@ -15,6 +16,8 @@ const LIVED_ABROAD = "You lived outside the United States for part of 2026";
 const LIVED_IN_US = "You lived in the United States for part of 2026";
 const MAIN_HOME = "Your main home was in the United States for more than half of 2026";
 const CANADIAN_INCOME = "Income from Canada";
+const GATE =
+  "Income from Canada or another country in 2026 (pay from a foreign employer or for work done there, a pension, CPP or OAS included), foreign mutual funds or ETFs outside an RRSP or RRIF, or 10% or more of a foreign company";
 const EXCLUDE = "Exclude your Canadian wages from US income (Form 2555), instead of crediting Canada's tax on them";
 
 /** The answers that are a choice, not a yes/no: the earned income credit's and the rest. */
@@ -56,7 +59,7 @@ const estimateOf = async (server: TestServer, key: string) => (await (await serv
 const question = (name: string) => screen.queryByRole("radiogroup", { name });
 
 describe("living outside the United States for part of 2026", () => {
-  it("is asked of an adult in a state, and asks the main home and the income from Canada only after a Yes", async () => {
+  it("is asked of an adult in a state, and asks the main home only after a Yes, and the income from Canada after the gate's Yes", async () => {
     let seeded!: { morgan: Person; key: string };
     const { router, server } = await renderApp("/returns", { seed: async (s) => void (seeded = await seed(s, "FL", { livedAbroadPartYear: false })) });
     await screen.findByText(/United States\. File by April 15, 2027\./);
@@ -72,15 +75,19 @@ describe("living outside the United States for part of 2026", () => {
     const before = await estimateOf(server, seeded.key);
     expect(before.result.people[0]!.questions).not.toContain("hasCanadianIncome");
     expect(before.result.people[0]!.lines.find((line) => line.id === "F1040.27a")?.value).toBe("461");
-    // Yes, saved on the page: the main home is asked on Personal info, and the income from Canada on Income.
+    // Yes, saved on the page: the main home is asked on Personal info; the income from Canada waits for the gate on Income.
     fireEvent.click(within(livedAbroad).getByRole("radio", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(async () => expect((await estimateOf(server, seeded.key)).input.answers[seeded.morgan.id]).toMatchObject({ livedAbroadPartYear: true }));
     expect(await screen.findByRole("radiogroup", { name: MAIN_HOME })).toBeTruthy();
     const after = (await estimateOf(server, seeded.key)).result.people[0]!;
-    expect(after.questions).toEqual(expect.arrayContaining(["usHomeHalfYear", "hasCanadianIncome"]));
+    expect(after.questions).toEqual(expect.arrayContaining(["usHomeHalfYear", "hasForeignIncomeOrFunds"]));
+    expect(after.questions).not.toContain("hasCanadianIncome");
     expect(after.missing.map((each) => each.question)).toContain("usHomeHalfYear");
     await router.navigate(`/returns/${seeded.key}/${seeded.morgan.id}/income`);
+    fireEvent.click(await screen.findByRole("button", { name: `Add ${GATE}` }));
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => expect((await estimateOf(server, seeded.key)).input.answers[seeded.morgan.id]).toMatchObject({ hasForeignIncomeOrFunds: true }));
     expect(await screen.findByRole("button", { name: `Add ${CANADIAN_INCOME}` })).toBeTruthy();
   });
 

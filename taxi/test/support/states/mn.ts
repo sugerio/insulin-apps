@@ -19,6 +19,8 @@ export default {
     returnForm: "Minnesota's Form M1",
     listedPossessive: "Minnesota's",
     printedDownload: "the list of Minnesota's entries for a Minnesota return",
+    canadaFromFederal: "Minnesota",
+    canadaCreditProvince: "Minnesota",
   },
   alwaysZero: {
     // Minnesota (2026, rules/us/2026/states/mn/scope.yaml): each MNSCOPE line is zero, or says what Form M1 doesn't handle

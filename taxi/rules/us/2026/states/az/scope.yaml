@@ -1,0 +1,71 @@
+# What Taxi's 2026 Form 140 refuses (SUG-9738 §8, and Taxi Lead's answers on SUG-6859): the shared refusals every state's
+# return makes (line.ST.scope: part-year residents and nonresidents, income another state taxes, spouses filing jointly
+# who lived in two states), and Arizona's own. Each says which form or credit Taxi doesn't prepare, and stops the
+# printing: Form 140's tax (line 46) adds them. Each question is per person, and on a joint return either spouse's Yes
+# refuses, but for those asked once per return. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO).
+lines:
+  AZSCOPE.return:
+    label: Situations Taxi's Arizona return doesn't handle
+    formula: >-
+      if(line.AZ.return == 1, line.ST.scope + line.AZSCOPE.separate + line.AZSCOPE.own
+      + if(line.AZ.joint == 1, spouse.line.AZSCOPE.own, 0) + line.AZSCOPE.excise + line.AZSCOPE.exciseJoint
+      + line.AZSCOPE.care, 0)
+  # R-AZ1. A married person filing apart from their spouse: a separate return, or a married head of household, whom
+  # Arizona may count as married (I140, p. 5: "If you qualify as married for federal purposes, you qualify as married for
+  # Arizona purposes and must file using the status of either married filing joint or married filing separate"), where
+  # Box 5 allows head of household to anyone who qualifies for it federally. Today the federal SCOPE.communityProperty
+  # refuses both first; this keeps them refused once Form 8958 is built (SUG-7237).
+  AZSCOPE.separate:
+    label: A married person filing apart from their spouse in Arizona, a community property state
+    formula: >-
+      if(line.US.separate == 1,
+      unsupported("Filing separately in Arizona, a community property state, your Arizona returns divide your community income, deductions and credits between you, and you both itemize or both take the standard deduction (Arizona rulings ITR 93-18 and ITR 93-19), which Taxi doesn't work out"),
+      if(line.US.marriedHoh == 1,
+      unsupported("Married and filing as head of household, Arizona may count you as married (its Form 140 instructions say someone married for federal purposes files Arizona's joint or separate return, and also that a federal head of household files as one), and as a married person filing apart from your spouse in a community property state your Arizona return divides your community income, deductions and credits between you (Arizona rulings ITR 93-18 and ITR 93-19), which Taxi doesn't work out"), 0))
+    source: "I140, pp. 5-6 (Boxes 5 and 6, community property), 9 and 16; Arizona Schedule A instructions, p. 1"
+  AZSCOPE.own:
+    label: Arizona items of this person's that Taxi's Form 140 doesn't cover
+    formula: >-
+      if(answer.azOtherAdditions, unsupported("Other Arizona additions (Form 140 line 16, 17 or 18, page 5), such as a withdrawal from a 529 plan not used for education that Arizona subtracted before, aren't worked out by Taxi"), 0)
+      + if(answer.azOtherSubtractions, unsupported("Other Arizona subtractions (Form 140 lines 25 to 27, 31 and 33, or page 6), such as adoption expenses, long-term care insurance premiums, or wages of an enrolled tribal member earned on their reservation, aren't worked out by Taxi"), 0)
+      + if(answer.azOtherExemptions, unsupported("Arizona's exemptions for a parent or grandparent who lived with you ($10,000, Form 140 line 41) and its other exemptions ($2,300, line 40: someone 65 or older whose care you paid for, or a stillborn child) aren't worked out by Taxi"), 0)
+      + if(answer.azCreditForms, line.AZSCOPE.creditForm, 0)
+      + if(person.ageDayBefore >= 65 or line.AZ140.12 + if(line.AZ.return == 0, spouse.line.AZ140.12, 0) < param.azPropertyTaxIncome,
+      if(answer.azPropertyTaxCredit, unsupported("Arizona's property tax credit (Form 140PTC) isn't worked out by Taxi"), 0), 0)
+    source: "I140, pp. 7-26: the additions (page 5), the other subtractions (page 6), lines 40 and 41, line 51 (Form 301) and line 57 (Form 140PTC)"
+  # R-AZ5: the credit chosen names its own form, each claimed with Form 301 (Taxi Lead's answer to Q2 of SUG-9738).
+  AZSCOPE.creditForm:
+    label: An Arizona credit claimed with Form 301, by its form
+    formula: >-
+      if(answer.azCreditForm == "charitable", unsupported("Arizona's credit for contributions to qualifying charitable organizations (Form 321, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "publicSchool", unsupported("Arizona's credit for contributions made or fees paid to public schools (Form 322, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "privateSchool", unsupported("Arizona's credit for contributions to private school tuition organizations (Form 323, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "privateSchoolOver", unsupported("Arizona's credit for contributions to certified school tuition organizations over Form 323's credit (Form 348, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "fosterCare", unsupported("Arizona's credit for contributions to qualifying foster care charitable organizations (Form 352, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "militaryFamily", unsupported("Arizona's credit for donations to the Military Family Relief Fund (Form 340, claimed with Form 301) isn't worked out by Taxi"),
+      if(answer.azCreditForm == "solar", unsupported("Arizona's credit for solar energy devices (Form 310, claimed with Form 301) isn't worked out by Taxi"),
+      unsupported("Another Arizona credit claimed on its credit form with Form 301, such as a carryover of a repealed or expired credit, isn't worked out by Taxi"))))))))
+    source: "I140, pp. 24-25, line 51: each credit on its credit form, with Form 301"
+  # R-AZ7, asked once per return where the credit applies.
+  AZSCOPE.excise:
+    label: A household where someone else claims the credit for increased excise taxes too
+    formula: >-
+      if(line.AZ140.56 > 0, if(answer.azExciseHousehold,
+      unsupported("Arizona's credit for increased excise taxes is at most $100 for a household, and someone else in yours claims it too: Taxi doesn't divide it between your returns"), 0), 0)
+    source: "I140, p. 26, NOTE: \"Do not claim this credit if someone else in your household has already claimed $100\"; A.R.S. 43-1072.01(C)"
+  # R-AZ9 (Taxi Lead, SUG-6859): neither the instructions nor the statute say whether the other spouse and the dependents
+  # still count when one spouse filing jointly is claimed as someone else's dependent.
+  AZSCOPE.exciseJoint:
+    label: A joint return's credit for increased excise taxes where someone claims one of you as a dependent
+    formula: >-
+      if(line.AZ.joint == 1 and line.US.claimedOnAnother == 1 and line.AZ.excise > 0,
+      unsupported("Someone claims one of you as a dependent on their {year} return: Taxi doesn't work out Arizona's credit for increased excise taxes on a joint return then"), 0)
+    source: "I140, p. 25, line 56; A.R.S. 43-1072.01(A): \"a taxpayer who is not claimed as a dependent by any other taxpayer\""
+  # R-AZ8, asked once per return with care paid for (SUG-9738 §3, line X, point 4).
+  AZSCOPE.care:
+    label: Care given in one year and paid for in another, for line X
+    formula: >-
+      if(line.US.paidForCare == 1, if(answer.azCareOtherYear,
+      unsupported("Arizona subtracts child and dependent care expenses paid or incurred in {year} (Form 140 page 6, line X), and some of your care was given in one year and paid for in another: Taxi doesn't work out which year Arizona counts it in"), 0), 0)
+    source: "A.R.S. 43-1022(34) and I140, p. 20, line X: \"paid or incurred by the taxpayer for the taxable year\"; Instructions for Form 2441, p. 4, column (d)"

@@ -90,6 +90,8 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"nyPropertyTaxCredits":"0",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false
 },
@@ -151,6 +153,7 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false
 }

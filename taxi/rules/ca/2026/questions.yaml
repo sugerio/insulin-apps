@@ -62,7 +62,7 @@ questions:
     type: boolean
     module: credits
     ask: An adult relative with an impairment depends on you
-    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374.
+    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374, other than the dependant you claim the amount for an eligible dependant for.
     default: false
   # Saskatchewan's home renovation tax credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
   # 2025 return; in later years, those incurred during the year: saskatchewan.ca, "Saskatchewan Home Renovation Tax
@@ -74,3 +74,58 @@ questions:
     ask: Home renovation expenses
     help: Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.
     default: 0
+  # Quebec's announced health services fund deduction for 2026 and 2027 (Taxi Tax Analyst's figures for SUG-8322,
+  # sections 2 to 4): net business income from NAICS 111, 112, 113, 1141, 321111 or 32211 (BUL258 pp. 9–11, Tableau 3,
+  # notes 18 and 19). Farming (T2042) and fishing (T2121) are refused by their kind; a business on Form T2125 says only
+  # by this answer. Asked in the self-employment card of a Quebec resident on December 31 whose kind is business,
+  # professional or commission (QC.hsfSectorAsked; the card shows it too while no kind is chosen, and reads it only once
+  # one of the three is), each spouse for their own business; a yes is refused (qc.yaml QC.newMeasures). A choice of No or Yes rather than a yes/no item: it is a part of the self-employment group, and a
+  # group's part is saved as a choice or an amount. No default: unanswered, the TP-1 isn't worked out. Only no or yes is
+  # stored, never an amount, a code or a share; it is never logged, never in the usage report, and never read by AI.
+  qcHsfSectorBusiness:
+    type: choice
+    module: income
+    parent: hasSelfEmployment
+    askedWhen: { line: QC.hsfSectorAsked }
+    ask: Is any of this business's income from farming, fishing, forestry or logging, or a sawmill or pulp mill?
+    help: >-
+      Answer Yes if the business does any of these, even as only part of its work:
+
+      - grows crops, fruit, vegetables, nursery plants or Christmas trees, makes maple syrup, or raises animals, bees or
+      fish;
+
+      - fishes commercially;
+
+      - sells timber from a woodlot, standing or cut;
+
+      - cuts timber, pulpwood or firewood, on its own land or under contract, or barks, sorts, grades, splits, hews or
+      drives logs;
+
+      - grows seedlings for reforestation, or gathers wild berries, mushrooms, moss, cones, bark, boughs, tree seeds or
+      other wild forest products to sell;
+
+      - saws logs into lumber, ties or firewood, or makes wood chips from logs, at a sawmill (including a portable or
+      custom sawmill) or a chipper mill;
+
+      - makes wood pulp at a pulp mill.
+
+      Answer No if the business only does things like these:
+
+      - plants trees, thins young stands, clears brush, fights forest fires, cruises timber, or hauls logs without also
+      cutting them;
+
+      - makes shingles or shakes, or makes things from lumber it buys (furniture, cabinets, flooring, pallets);
+
+      - resells wood it bought, or trucks wood;
+
+      - does landscaping, hunting or trapping, or harvests or sprays other farms' crops for a fee.
+
+      If both lists describe the business, answer Yes. Count your share of a partnership's business too. On Form T2125, an
+      industry code starting with 111, 112, 113, 1141 or 32211, or the code 321111, means Yes.
+
+      For 2026 and 2027, Québec announced that net income from these activities will be left out of the income on which
+      the health services fund contribution is paid (Schedule F).
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"

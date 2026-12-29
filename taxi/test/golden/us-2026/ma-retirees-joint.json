@@ -107,6 +107,7 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "maCommuterCosts":"0",
+"rothConversion":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false
 }

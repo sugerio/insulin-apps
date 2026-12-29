@@ -163,12 +163,12 @@ lines:
   NU428.13:
     label: Nunavut spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
 
   NU428.16:
     label: Nunavut amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
+      round(if(line.ED.claimed == 1, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
     source: "NU428 lines 14 to 16: the base minus their net income"
   # The worksheet's infirm dependant amount, which needn't live with you, rather than the caregiver amount (line 28),
   # which needs a dependant living with you: the app doesn't ask where they live. One dependant, as line 30450.
@@ -189,8 +189,13 @@ lines:
   NU428.18:
     label: Nunavut amount for young children less than 6 years of age
     formula: >-
-      round((if(family.childrenUnder6 > 0, if(line.NUYC.claimant == 1, param.nuYoungChildAmount * family.childrenUnder6, 0), 0)) * line.RES.factor, 2)
-    source: "NU428 line 18 (58230): $1,200 for each child under 6 at the end of the year"
+      round((if(family.childrenUnder6 > 0, if(line.NUYC.claimant == 1, param.nuYoungChildAmount * max(0, family.childrenUnder6
+      - if(line.NU428.16 > 0 and line.ED.age < 6, 1, 0)
+      - if(family.partnerInYear, if(spouse.line.ED.provincial > 0 and spouse.line.ED.age < 6, 1, 0), 0)), 0), 0)) * line.RES.factor, 2)
+    source: >-
+      NU428 line 18 (58230): $1,200 for each child under 6 at the end of the year, except a child anyone claimed as an
+      eligible dependant on line 58160 (5014-PC: "You cannot claim this amount if anyone made a claim for this child as an
+      eligible dependant on line 58160")
   NU428.24:
     label: CPP and EI credit amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200"

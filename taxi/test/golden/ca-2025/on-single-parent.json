@@ -83,7 +83,8 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

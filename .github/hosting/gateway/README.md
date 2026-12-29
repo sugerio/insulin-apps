@@ -51,7 +51,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/mcp/connect-ai.ts` | an app's Connect AI page (`/apps/<app>/settings/connect-ai`): its MCP server and each client's setup, the person's agents for the app, and everyone's for owners and admins, with Disconnect |
 | `src/integrations/` | an app's integrations page (`settings.ts`, stored credentials), its API access page (`api-clients.ts`, OAuth clients: owners and admins manage them, rotation with a 24-hour overlap, and the link to the app's own settings for each client), and the integration proxy (`proxy.ts`) |
 | `src/auth/agents.ts` | Account → AI agents (`/account/agents`): a person's grants, disconnecting them, and links to each app's Connect AI |
-| `src/sso/` | enterprise sign-in and provisioning: `/settings/sso` (`settings.ts`), the flow cookie and requests (`flow.ts`), SAML (`saml.ts`, with the XML libraries loaded through `xml-deps.js`), OIDC (`oidc.ts`), SCIM 2.0 at `/scim/v2` (`scim.ts`) |
+| `src/sso/` | enterprise sign-in and provisioning: `/settings/sso` with its domains, the organization's sign-in settings and the identity providers list, the Add page at `/settings/sso/providers/new`, and Add, Disable, Enable and Delete (`settings.ts`, pages in `src/pages/sso.tsx`); the SSO sign-in page's list of a domain's providers, `/sso/start`, the flow cookie and pending sign-ins, and completing a sign-in under the provider's authority (`flow.ts`, queries in `src/db/sso.ts`); "Turn off password and Google sign-in" (`required.ts`); SAML (`saml.ts`, with the XML libraries loaded through `xml-deps.js`), OIDC (`oidc.ts`), SCIM 2.0 at `/scim/v2` (`scim.ts`) |
 | `src/reserved.ts` | `/__insulin/me` (who is signed in, their organizations, the apex's origin and, in an app, its settings pages: a personal app's from the person alone, each null until it serves one), `switch-org`, `logout`, `nav` (the navigation's collapse toggles), and the local captured-mail page; and routes the apps' own endpoints (mail, metrics, limits, members) |
 | `src/http/app-caller.ts` | the apps' endpoints of DESIGN.md §8.8 and §8.9: apex only, the app's `SUGER_APP_TOKEN` only (the app is the token's), 503 without `GATEWAY_SECRET_KEY`, and their cursors |
 | `src/limits/endpoint.ts`, `src/db/limits.ts`, `scripts/limits-catalog.mjs` | app limits (DESIGN.md §8.8): `GET /__insulin/limits`; the catalog, the admins' defaults and each organization's overrides with their change numbers, and the watch list's query; the SQL the deploy and the local run use to write each app's catalog to D1 |
@@ -73,6 +73,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `scripts/build-css.mjs`, `scripts/build-icons.mjs` | `npm run build:css` and `npm run build:icons`: regenerate those two modules |
 | `components.json` | the shadcn CLI's settings, for adding a component later |
 | `migrations/` | D1 migrations (wrangler format) |
+| `scripts/dev-sso.mjs` | the local stack's single sign-on fixtures, never deployed: `verify-domain` marks a claimed domain verified in the local D1, `idp` runs a stand-in SAML identity provider ("Single sign-on on the local stack" below) |
 | `../scripts/allow-orgs.mjs` | the operator's command that lets an owner domain have more organizations (its tests are `test/allow-orgs.test.mjs`) |
 
 ## Configuration
@@ -208,15 +209,18 @@ npm run check:docs
 
 It starts the gateway with the three apps over https (`wrangler dev --local-protocol https`, which Esign's embedded
 editor needs) in a fresh local state, signs up through the captured-mail page, creates an organization, a custom role
-and invitations, stores a credential, creates two OAuth clients and rotates one's secret, connects an MCP client,
-imports Cap Table's own spreadsheet template filled with a fictional company, places Esign fields, sends an envelope
-and signs it, captures Knowledge with its in-memory engine (`knowledge-screenshots.mjs`), then creates a second
-organization under the same email domain so that the next one is a request to support (`ORG_REQUEST_EMAIL` is set to
-a synthetic address; mail is captured), with Cloudflare's always-passing Turnstile test widget as the only outside
-call. A completed Esign envelope can't be captured locally (its seal needs a seal key
-binding `wrangler dev` can't provide, and a timestamp service), so `esign-completed.png` is a labelled placeholder. Nor
-can a domain be verified (`wrangler dev` can't stub the DNS-over-HTTPS lookup), so `platform-organization.png` shows
-the invitation setting before one is.
+and invitations, stores a credential, creates two OAuth clients and rotates one's secret, verifies a domain and adds
+two identity providers, connects an MCP client, imports Cap Table's own spreadsheet template filled with a fictional
+company, places Esign fields, sends an envelope and signs it, captures Knowledge with its in-memory engine
+(`knowledge-screenshots.mjs`), then creates a second organization under the same email domain so that the next one is
+a request to support (`ORG_REQUEST_EMAIL` is set to a synthetic address; mail is captured), with Cloudflare's
+always-passing Turnstile test widget as the only outside call. A completed Esign envelope can't be captured
+locally (its seal needs a seal key binding `wrangler dev` can't provide, and a timestamp service), so
+`esign-completed.png` is a labelled placeholder. Nor can DNS verify a domain (`wrangler dev` can't stub the
+DNS-over-HTTPS lookup): the script claims `example.com` on the page and marks it verified with
+`scripts/dev-sso.mjs verify-domain` ("Single sign-on on the local stack" below) before `platform-sso.png`, and
+takes `platform-organization.png` before that, so it shows the invitation setting as it is before any domain is
+verified.
 `--only` writes just the named images, so a change to a few pages doesn't rewrite the rest, and `--app knowledge` starts
 and captures Knowledge alone (`--app captable,esign` the rest). Knowledge's step moves the in-memory engine's clock
 between changes, so that History has restore points of their own, through a relay to the engine's control interface
@@ -265,6 +269,34 @@ Production cookies are `insulin_session=…; Domain=SITE_DOMAIN; Path=/; Secure;
 Google sign-in, `__Host-insulin_oauth=…; Path=/; Secure; HttpOnly; SameSite=Lax`. With `SITE_ENV=test` on
 `http://*.localhost` only, they drop `Secure` and the `__Host-` prefix. Chromium would accept the production
 attributes there anyway (it treats `*.localhost` as secure), but curl's cookie engine and other browsers do not.
+
+### Single sign-on on the local stack
+
+An identity provider needs a verified domain, but DNS can't verify one locally, and no real identity provider may be
+used. `scripts/dev-sso.mjs` has two local-only fixtures for that. Neither is in `src/`, so neither is ever deployed, and
+the gateway has no code path, flag or relaxed check for them:
+
+```bash
+node scripts/dev-sso.mjs verify-domain --org <org id> --domain <domain>   # [--state <dir>] [--config <path>]
+node scripts/dev-sso.mjs idp --port 8799 --gateway https://insulinapps.localhost:<port>
+```
+
+- `verify-domain`, once an owner has claimed the domain on `/settings/sso`, marks that claim verified in the local D1
+  (`wrangler d1 execute DB --local`; `npm run dev`'s state in `.dev/state` unless `--state` names another, such as a
+  run's own). It takes only a UUID organization id and a domain ending in `.test`, or `example.com`, `example.org`,
+  `example.net` or a subdomain of one, so no real domain can be marked; a domain another local organization verified
+  is still refused.
+- `idp` runs a stand-in SAML identity provider at `https://idp.localhost:8799`, listening on 127.0.0.1 only, with its
+  https certificate and its signing key made at start. It prints the entity ID, sign-in URL and certificate to paste
+  into the Add page, asks whom to sign in as, and posts the signed response only to an ACS on the `--gateway` origin,
+  which must be exactly `https://insulinapps.localhost:<port>`; its other buttons answer with an address at another
+  domain or an unsigned response, for the abuse cases. Run the stack over https for it (`startDev({ https: true })`,
+  as the screenshot script does, in a browser that accepts the self-signed certificates on `*.localhost`), so the flow
+  cookie is `__Host-insulin_sso`, `SameSite=None`, as in production.
+
+OIDC sign-in can't run locally: the Worker would have to fetch the discovery document and the token endpoint from a
+local https server it doesn't trust. The Miniflare tests cover it with stubbed fetches. Locally, Add, the list,
+Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID Connect provider answers 502.
 
 ## Design notes
 
@@ -318,23 +350,38 @@ attributes there anyway (it treats `*.localhost` as secure), but curl's cookie e
 - **The integration proxy** only forwards to the stored base URL's host or an allowed host, over https, never to the
   site's own hosts, without following redirects, with every `x-suger-*`, cookie and authorization header removed and
   the stored credential added; a path segment that decodes to `.` or `..` or holds an encoded slash is refused.
-- **Enterprise SSO.** An owner's verified domains decide where "Sign in with SSO" goes; the SAML ACS is the only form
-  exempt from the Origin check (the identity provider posts it from another site), so its request is single use and
-  bound to a host-only `__Host-insulin_sso` cookie (`SameSite=None`), and the signature must cover the element that is
-  read. Responses over 256 KB or nested deeper than 64 elements are refused before parsing. SCIM has its own JSON
-  dispatch with per-organization bearer tokens, and reaches only addresses in a currently verified domain. "Require
-  SSO" is checked early in each form, and again in `finishSignIn` and the code step (`src/sso/required.ts`) against the
-  account's stored address. Domain verification and OIDC discovery and token calls are the gateway's only outside
-  fetches besides Google, Turnstile and the integration proxy; none follows a redirect.
+- **Enterprise SSO.** Each identity provider belongs to one verified domain of its organization (at most five per
+  organization, added and deleted but never edited: a change is a new provider). "Sign in with SSO" lists the enabled
+  providers of the address's domain, by domain only, with the organization's name, and `/sso/start` checks the chosen
+  one again against that domain. The Add page makes the provider's id before the provider exists, so it can show the
+  entity ID, ACS URL or redirect URI; the insert refuses an id already used or retired (`sso_retired_connections`,
+  written by a trigger on every delete). The pending sign-in is bound to the provider, its `version` (which Disable and
+  Enable raise), the address's domain and the browser, and the provider's authority (`providerAuthority` in
+  `db/sso.ts`: on, at that version, its organization active, and the address the statement names in its verified
+  domain, compared in `domainOf`'s form) is a condition of the consume and of every statement that grants something
+  after it: the account work (`accountBySso`, one batch), the join, `markSsoLinked`, `last_used_at`, and the challenge
+  and session inserts. The SAML ACS is the only form exempt from the Origin check (the identity provider posts it from
+  another site), so its request is single use and bound to a host-only `__Host-insulin_sso` cookie
+  (`SameSite=None`), and the signature must cover the element that is read. Responses over 256 KB or nested deeper
+  than 64 elements are refused before parsing. SCIM has its own JSON dispatch with per-organization bearer tokens, and
+  reaches only addresses in a currently verified domain. The organization's "Turn off password and Google sign-in"
+  (`orgs.sso_required`, which replaced the connection's "Require SSO") covers each verified domain with an enabled
+  provider; it is checked early in each form, again in `finishSignIn` and the code step (`src/sso/required.ts`)
+  against the account's stored address, and in the sign-in's challenge and session inserts. Domain verification and
+  OIDC discovery and token calls are the gateway's only outside fetches besides Google, Turnstile and the integration
+  proxy; none follows a redirect.
 - **Two-step sign-in.** With an authenticator app turned on, `finishSignIn` gives the browser a 10-minute challenge and
   a host-only `__Host-insulin_mfa` cookie instead of a session; only a code (or a recovery code) at `/login/mfa` starts
-  the session, under the credential version the first step verified. A used time step, a recovery code and a
-  challenge are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers
-  end a challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
-  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`); turning the
-  feature on needs the password (or a sign-in in the last ten minutes for an account without one), and turning it on
-  or off raises the credential version, which ends every other session. Enterprise SSO asks for the code too, and the
-  challenge carries its organization.
+  the session, under the credential version the first step verified. A used time step, a recovery code and a challenge
+  are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers end a
+  challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
+  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`). While it is set
+  up it is sealed for the session that started it instead (purpose `totp-setup:` and the session's stored hash), so no
+  other session of the account sees it or turns it on (any can cancel it or start a setup of its own), and turning it on
+  seals it again as `totp`. Turning the feature on needs the password (or a sign-in in the last ten minutes for an
+  account without one), and turning it on or off raises the credential version, which ends every other session.
+  Enterprise SSO asks for the code too, and the challenge carries its organization and its provider at the version it
+  signed in under, so the code starts no session once that provider is turned off or deleted.
 - **Credential version.** Every password set, change or reset (and clearing a password when Google takes over an
   unconfirmed account) raises `users.credential_version`. A session is valid only while its version matches, and
   session inserts and password writes are conditional on the version the request verified, so a sign-in or password

@@ -48,6 +48,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "qualifiedCharitableDistribution":true,
+"missedRmd":false,
+"rothConversion":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false
 }

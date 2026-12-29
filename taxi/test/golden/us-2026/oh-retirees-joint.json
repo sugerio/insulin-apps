@@ -111,6 +111,7 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
+"rothConversion":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false
 }

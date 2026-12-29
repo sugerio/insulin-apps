@@ -8,6 +8,7 @@ import {
   clearCodeFailures, consumeRecoveryCode, consumeStep, countAttempt, findChallenge, findMfa, insertChallenge, recordCodeFailure,
   takeChallenge, type ChallengeRow, type MfaRow,
 } from '../db/mfa.ts'
+import type { SignInCheck } from '../db/sessions.ts'
 import { findUserById } from '../db/users.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
 import { field } from '../http/request.ts'
@@ -17,6 +18,7 @@ import { log } from '../log.ts'
 import { mfaLockedMail } from '../mail/templates.ts'
 import { sendMail } from '../mail/transport.ts'
 import { mfaChallengePage, mfaExpiredPage, mfaUnavailablePage } from '../pages/mfa.tsx'
+import { SSO_TURNED_OFF, ssoFailedPage } from '../pages/sso.tsx'
 import { afterPost, credentialsChangedPage, home } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { ssoRequired, ssoRequiredResponse } from '../sso/required.ts'
@@ -48,22 +50,27 @@ export async function mfaEnabled(db: D1Database, userId: string): Promise<boolea
 
 /**
  * Instead of a session: a challenge for the credential version the first factor verified, the cookie that ties it to
- * this browser, and the way to the code form.
+ * this browser, and the way to the code form. The challenge is stored only while the sign-in's condition holds
+ * (`signIn`: single sign-on's provider authority, recorded with the challenge, or requirement 4 not covering the
+ * address); null when it wasn't, and nothing was stored.
  */
-export async function startChallenge(ctx: Context, user: { id: string; credential_version: number }, method: string, next: string, activeOrgId: string | null = null): Promise<Response> {
+export async function startChallenge(ctx: Context, user: { id: string; credential_version: number }, signIn: SignInCheck, next: string, activeOrgId: string | null = null): Promise<Response | null> {
   const token = randomToken()
-  await insertChallenge(ctx.config.db, {
+  const stored = await insertChallenge(ctx.config.db, {
     idHash: await sha256Hex(token),
     userId: user.id,
     credentialVersion: user.credential_version,
-    method,
+    method: signIn.method,
     next,
     activeOrgId,
     now: ctx.now,
     expiresAt: ctx.now + CHALLENGE_TTL_MS,
+    email: signIn.email,
+    authority: signIn.authority,
   })
+  if (!stored) return null
   ctx.setCookies.push(mfaCookie(ctx, token, CHALLENGE_TTL_MS / 1000))
-  log('mfa_challenge', { user: user.id, method })
+  log('mfa_challenge', { user: user.id, method: signIn.method })
   const form = apexUrl(ctx, '/login/mfa')
   return ctx.request.method === 'GET' ? redirect(form, 302) : afterPost(ctx, form)
 }
@@ -124,6 +131,14 @@ export async function mfaVerify(ctx: Context): Promise<Response> {
     closeChallenge(ctx)
     return htmlResponse(mfaExpiredPage(ctx), { status: 410 })
   }
+  // A single sign-on code step bound to no provider (from the previous release, in the deploy window) can't finish: no
+  // replacement provider stands in for the one it came through.
+  if (challenge.method === 'sso' && !challenge.sso_connection_id) {
+    await takeChallenge(db, challenge.id_hash)
+    closeChallenge(ctx)
+    log('mfa_sso_unbound', { user: challenge.user_id })
+    return htmlResponse(mfaExpiredPage(ctx, 'Please sign in again.'), { status: 410 })
+  }
   if (!(await allowAuth(ctx, 'mfa', challenge.user_id))) {
     return htmlResponse(mfaChallengePage(ctx, { error: 'Too many attempts. Please wait a minute, then try again.' }), { status: 429, headers: { 'Retry-After': '60' } })
   }
@@ -168,12 +183,21 @@ export async function mfaVerify(ctx: Context): Promise<Response> {
   // Exactly one request takes the challenge; a second right answer at the same moment gets no session.
   if (!(await takeChallenge(db, challenge.id_hash))) return htmlResponse(mfaExpiredPage(ctx), { status: 410 })
   closeChallenge(ctx)
-  // "Require SSO" may have been turned on while the challenge waited: every way but single sign-on stops here too.
+  // Password and Google sign-in may have been turned off while the challenge waited: every way but single sign-on stops
+  // here too.
   if (challenge.method !== 'sso' && await ssoRequired(ctx, mfa.email)) return ssoRequiredResponse(ctx, mfa.email, null)
   // Suspended or disabled while the challenge waited (DESIGN.md §11.3): no session.
   const refused = unavailable(ctx, await findUserById(ctx.config.db, challenge.user_id))
   if (refused) return refused
-  if (!(await startSession(ctx, { id: challenge.user_id, credential_version: challenge.credential_version }, challenge.active_org_id))) {
+  // The session's insert checks again: single sign-on's provider (turned off, deleted or its organization suspended
+  // meanwhile), or requirement 4 for every other way.
+  const method = challenge.method as SignInCheck['method']
+  const authority = challenge.sso_connection_id ? { provider: challenge.sso_connection_id, version: challenge.sso_connection_version } : null
+  if (!(await startSession(ctx, { id: challenge.user_id, credential_version: challenge.credential_version }, challenge.active_org_id, { method, email: mfa.email, authority }))) {
+    const now = await findMfa(db, challenge.user_id)
+    if (!now || now.credential_version !== challenge.credential_version) return credentialsChangedPage(ctx)
+    if (method === 'sso') return htmlResponse(ssoFailedPage(ctx, SSO_TURNED_OFF), { status: 409 })
+    if (await ssoRequired(ctx, now.email)) return ssoRequiredResponse(ctx, now.email, null)
     return credentialsChangedPage(ctx)
   }
   log('login', { user: challenge.user_id, method: challenge.method, mfa: true })

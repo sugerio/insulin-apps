@@ -39,7 +39,8 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
  * Who publishes a form, for the messages: the CRA on canada.ca, Revenu Québec on revenuquebec.ca, the IRS on irs.gov,
  * California's Franchise Tax Board on ftb.ca.gov, New York's Department of Taxation and Finance on tax.ny.gov, the
  * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov, the Arizona
- * Department of Revenue on azdor.gov, the Wisconsin Department of Revenue on revenue.wi.gov.
+ * Department of Revenue on azdor.gov, the Wisconsin Department of Revenue on revenue.wi.gov, the Oklahoma Tax
+ * Commission on oklahoma.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -51,6 +52,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host === "nj.gov" || host.endsWith(".nj.gov")) return { name: "the New Jersey Division of Taxation", site: "nj.gov" };
   if (host.endsWith("azdor.gov")) return { name: "the Arizona Department of Revenue", site: "azdor.gov" };
   if (host === "revenue.wi.gov" || host.endsWith(".revenue.wi.gov")) return { name: "the Wisconsin Department of Revenue", site: "revenue.wi.gov" };
+  if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -60,7 +62,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 // (compatible; Insulin Apps Taxi)" and "Taxi/1.0" are dropped, the same with "+https://…" added are answered), so keep
 // the URL. ftb.ca.gov is the other way round: it refuses (403) a User-Agent with "https://" in it, and answers the same
 // one naming the site without its scheme (measured 2026-11-24), so it gets that. tax.ny.gov answers the usual one
-// (measured 2026-11-24).
+// (measured 2026-11-24), and oklahoma.gov too (measured 2026-12-29).
 const USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +https://taxi.insulinapps.com)";
 const FTB_USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +taxi.insulinapps.com)";
 /** The User-Agent a publisher's site answers. */

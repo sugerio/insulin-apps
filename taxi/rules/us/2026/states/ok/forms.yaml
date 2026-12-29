@@ -1,0 +1,248 @@
+# What goes where on Oklahoma's 2026 forms (SUG-11010 §9 and §9.1, printing): form-layout.yaml says where, measured by
+# npm run form-layout from the Oklahoma Tax Commission's fill-in PDFs (never committed), each amount by its field's name
+# (scripts/form-irs.ts, okLineOf), and the boxes by their fields, named in scripts/form-layout.ts. Each amount is a line
+# of this folder. Form 511 prints its pages 1 to 3 always and each of pages 4 to 8 only when completed ("Provide this
+# page ONLY if you have an amount shown on a schedule"): Taxi never fills Schedules 511-E, 511-H or 511-I, so page 8
+# never prints. Form 511-EIC prints its two pages with an Oklahoma earned income credit (line 28), never its EIC Table
+# (pages 3 to 10); Form 538-S its two pages with a sales tax relief credit (line 25), never its instructions (page 3).
+#
+# How they are written in (§9.1):
+#   - a minus sign, not brackets (K1: lines 1, 3, 5, 7, 9 and 13 can be negative, "-3350"), and no commas (K2): sign:
+#     minus and separators: false on each form;
+#   - in whole dollars (K3, "ROUND TO NEAREST WHOLE DOLLAR"): every amount is rounded on its line;
+#   - no zero (K4): a line at 0 stays blank;
+#   - in capitals (K6);
+#   - an X in the filing status and the other boxes, and a number in each exemption box (K7);
+#   - no date (K8, MMDDYY: Taxi writes none). The typeface (K5, Courier 10) and the QR code (K9) aren't Taxi's.
+# The Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs
+# its approval (§9.1).
+#
+# The social security numbers, the address and county, the boxes for a deceased taxpayer, status 3's spouse and status
+# 5's year of death, line 14's and line 17's codes, the refund's method and bank account, the donations, the signatures
+# and the dependents' social security numbers and dates of birth stay for the person.
+forms:
+  F511:
+    title: Form 511, Oklahoma Resident Income Tax Return
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511.pdf
+    # This person's Oklahoma return, theirs alone or the joint one, printed once on the person preparing's PDF.
+    applies: "line.OKR.return == 1"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    printPages: { ifCompleted: [4, 5, 6, 7, 8] }
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.OKR.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.OKR.joint == 1" }
+      # Filing status, as the federal one.
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      # Exemptions: the number of each kind, the totals (a), (b) and (c), and their sum, with the 65-or-older boxes.
+      regularYou: { count: line.F511.regularYou }
+      specialYou: { count: line.F511.specialYou }
+      blindYou: { count: line.F511.blindYou }
+      totalYou: { count: line.F511.totalYou }
+      regularSpouse: { count: line.F511.regularSpouse }
+      specialSpouse: { count: line.F511.specialSpouse }
+      blindSpouse: { count: line.F511.blindSpouse }
+      totalSpouse: { count: line.F511.totalSpouse }
+      dependents: { count: line.F511.dependents }
+      exemptions: { count: line.F511.exemptions }
+      you65: { tick: "line.OKR.age65You == 1" }
+      spouse65: { tick: "line.OKR.age65Spouse == 1" }
+      "1": line.F511.1
+      "2": line.F511.2
+      "3": line.F511.3
+      "5": line.F511.5
+      "6": line.F511.6
+      "7": line.F511.7
+      "8": line.F511.8
+      "9": line.F511.9
+      "10": line.F511.10
+      # Line 11: the number of exemptions claimed on page 1, then $1,000 times it.
+      exemptions11: { count: line.F511.exemptions }
+      "11": line.F511.11
+      "12": line.F511.12
+      "13": line.F511.13
+      14a: line.F511.14a
+      "14": line.F511.14
+      "15": line.F511.15
+      "18": line.F511.18
+      # Line 19: the use tax, or an X when the person certifies that none is due.
+      noUseTax: { tick: "line.OKR.noUseTax == 1" }
+      "19": line.F511.19
+      "20": line.F511.20
+      "21": line.F511.21
+      "22": line.F511.22
+      "23": line.F511.23
+      "25": line.F511.25
+      "28": line.F511.28
+      "31": line.F511.31
+      "33": line.F511.33
+      "34": line.F511.34
+      "38": line.F511.38
+      "39": line.F511.39
+      "42": line.F511.42
+      # Page 4: Schedule 511-A's subtractions Taxi works out (lines 7 to 17 are 0 in its scope) and their total, and
+      # Schedule 511-B's line 1.
+      A1: line.OKA.1
+      A2: line.OKA.2
+      A3: line.OKA.3
+      A4: line.OKA.4
+      A5: line.OKA.5
+      A6: line.OKA.6
+      A18: line.OKA.18
+      B1: line.OKB.1
+      # Page 5: Schedule 511-B's total, Schedule 511-C's adjustments and total, and Schedule 511-D when Oklahoma
+      # itemizes. Its line 8, the most allowed, is printed on the form ($17,000); lines 9 and 10 only with YES on line
+      # 7 ("NO … Skip lines 9 and 10").
+      B10: line.OKB.10
+      C1: line.OKC.1
+      C3: line.OKC.3
+      C7: line.OKC.7
+      D1: { value: line.OKD.1, when: "line.OKR.itemizes == 1" }
+      D2: { value: line.OKD.2, when: "line.OKR.itemizes == 1" }
+      D3: { value: line.OKD.3, when: "line.OKR.itemizes == 1" }
+      D4: { value: line.OKD.4, when: "line.OKR.itemizes == 1" }
+      D5: { value: line.OKD.5, when: "line.OKR.itemizes == 1" }
+      D6: { value: line.OKD.6, when: "line.OKR.itemizes == 1" }
+      D7yes: { tick: "line.OKR.itemizes == 1 and line.OKD.6 > param.okItemizedCap" }
+      D7no: { tick: "line.OKR.itemizes == 1 and line.OKD.6 <= param.okItemizedCap" }
+      D9: { value: line.OKD.9, when: "line.OKR.itemizes == 1 and line.OKD.6 > param.okItemizedCap" }
+      D10: { value: line.OKD.10, when: "line.OKR.itemizes == 1 and line.OKD.6 > param.okItemizedCap" }
+      D11: { value: line.OKD.11, when: "line.OKR.itemizes == 1" }
+      # Page 6: Schedule 511-F, with the child care/child tax credit (line 15). Its line 6, the ratio of line 7 to line
+      # 1 (100%), stays blank, as its parts do.
+      F1: { value: line.OKF.1, when: "line.OKF.7 > 0" }
+      F2: { value: line.OKF.2, when: "line.OKF.7 > 0" }
+      F3: { value: line.OKF.3, when: "line.OKF.7 > 0" }
+      F4: { value: line.OKF.4, when: "line.OKF.7 > 0" }
+      F5: { value: line.OKF.5, when: "line.OKF.7 > 0" }
+      F7: line.OKF.7
+      # Page 7: Schedule 511-G, with the earned income credit (line 28); its line 3, the ratio, stays blank as line 6
+      # of Schedule 511-F does.
+      G1: { value: line.OKG.1, when: "line.OKG.4 > 0" }
+      G2: { value: line.OKG.2, when: "line.OKG.4 > 0" }
+      G4: line.OKG.4
+    # The dependents: four on page 1; with more, the "more than four dependents" box is ticked and the worksheet lists
+    # the others for the statement the instructions ask for ("check the box … and include a statement showing the
+    # information required in Columns (1) through (5)", 511 Packet, Dependents). Each one's social security number and
+    # date of birth stay for the person.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.dependent == 1"
+      columns: 4
+      more: more
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        relationship:
+          choice: relationship
+          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Relative, parent: Parent, relative: Relative, none: Not related }
+      statement:
+        title: A statement with your other dependents, enclosed with your Form 511
+        note: >-
+          Form 511's Dependents section has room for four dependents: Taxi listed four and checked its box for more. On
+          a statement enclosed with your return, give the same information for each of the others, below, with each
+          one's social security number and date of birth, and put your name and social security number on it. The
+          exemptions Taxi worked out already count them.
+        columns:
+          - { heading: "First name", field: firstName }
+          - { heading: "Last name", field: lastName }
+          - { heading: "Social security number" }
+          - { heading: "Date of birth" }
+          - { heading: "Relationship to you", field: relationship }
+
+  # Form 511-EIC, with the Oklahoma earned income credit (Form 511, line 28): the 2026 column, and the 2025 column when
+  # its earned income is counted (line 15). Line 15's question ("is the amount on line 15 less than …?") is YES with a
+  # credit from the EIC Table (line 16); line 18's ("Are the amounts on lines 15 and 17 the same?") and line 19's (line
+  # 17 under its amount, so line 19 stays blank) only past line 15's YES and line 18's NO, as the form goes on. Lines 2,
+  # 4, 7, 11 and 14 are 0 in Taxi's scope.
+  OK511EIC:
+    title: Form 511-EIC, Oklahoma Earned Income Credit Worksheet
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-EIC.pdf
+    applies: "line.OKR.return == 1 and line.F511.28 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    printPages: { never: [3, 4, 5, 6, 7, 8, 9, 10] }
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      "1": line.OKEIC.1
+      "3": line.OKEIC.3
+      "5": line.OKEIC.5
+      # Lines 6 to 13, for self-employment.
+      "6": line.OKEIC.6
+      "8": line.OKEIC.8
+      "9": line.OKEIC.9
+      "10": line.OKEIC.10
+      "12": line.OKEIC.12
+      "13": line.OKEIC.13
+      "15": line.OKEIC.15
+      15yes: { tick: "line.OKEIC.16 > 0" }
+      15no: { tick: "line.OKEIC.15 > 0 and line.OKEIC.16 == 0" }
+      "16": line.OKEIC.16
+      "17": { value: line.OKEIC.17, when: "line.OKEIC.16 > 0" }
+      18yes: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 == line.OKEIC.17" }
+      18no: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17" }
+      19yes: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 1" }
+      19no: { tick: "line.OKEIC.16 > 0 and line.OKEIC.15 != line.OKEIC.17 and line.OKEIC.19skip == 0" }
+      "19": line.OKEIC.19
+      "20": line.OKEIC.now
+      # The 2025 column: its fields are p15 to p20 (okLineOf).
+      p15: { value: line.OKEIC.prior15, when: "line.OKEIC.prior15 > 0" }
+      p15yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0" }
+      p15no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 == 0" }
+      p16: { value: line.OKEIC.prior16, when: "line.OKEIC.prior15 > 0" }
+      p17: { value: line.OKEIC.prior17, when: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0" }
+      p18yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 == line.OKEIC.prior17" }
+      p18no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17" }
+      p19yes: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 1" }
+      p19no: { tick: "line.OKEIC.prior15 > 0 and line.OKEIC.prior16 > 0 and line.OKEIC.prior15 != line.OKEIC.prior17 and line.OKEIC.prior19skip == 0" }
+      p19: { value: line.OKEIC.prior19, when: "line.OKEIC.prior15 > 0" }
+      p20: { value: line.OKEIC.prior, when: "line.OKEIC.prior15 > 0" }
+
+  # Form 538-S, with the sales tax relief credit (Form 511, line 25): Part 1's boxes (a resident all year, as Taxi's
+  # scope requires), Part 2's qualified exemptions, Part 3's household income and Part 4's credit. Part 2's dependents
+  # (name, age, SSN, relationship, income), the dates of death and page 2's SSN stay for the person.
+  OK538S:
+    title: Form 538-S, Oklahoma Claim for Credit/Refund of Sales Tax
+    url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/538-S.pdf
+    applies: "line.OKR.return == 1 and line.F511.25 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    printPages: { never: [3] }
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.OKR.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.OKR.joint == 1" }
+      disabled: { tick: "line.OK538S.disabled == 1" }
+      age65: { tick: "line.OKR.anyone65 == 1" }
+      resident: { tick: "true" }
+      A: { count: line.OK538S.A }
+      B: { count: line.OK538S.B }
+      C: { count: line.OK538S.C }
+      D: { count: line.OK538S.D }
+      "1": line.OK538S.1
+      "2": line.OK538S.2
+      "4": line.OK538S.4
+      "6": line.OK538S.6
+      "11": line.OK538S.11
+      "12": line.OK538S.12
+      # Line 13: "Other income, including income of others living in your household (specify below)".
+      13a: { write: OTHER HOUSEHOLD INCOME, when: "line.OK538S.13 > 0" }
+      "13": line.OK538S.13
+      "14": line.OK538S.14
+      # Line 15: the qualified exemptions of box D, then $40 times them.
+      exemptions15: { count: line.OK538S.D }
+      "15": line.OK538S.15

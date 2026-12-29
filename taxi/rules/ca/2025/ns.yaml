@@ -177,13 +177,13 @@ lines:
   NS428.13:
     label: Nova Scotia spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
       - max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits))), 0), 2)
     source: "NS428 lines 11 to 13: ${param.nsSpouseBase} less whichever is more, ${param.nsSpouseIncomeFloor} or their net income"
   NS428.16:
     label: Nova Scotia amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
+      round(if(line.ED.claimed == 1, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
       - max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), answer.dependantNetIncome))), 0), 2)
     source: "NS428 lines 14 to 16: ${param.nsSpouseBase} less whichever is more, ${param.nsSpouseIncomeFloor} or their net income"
   # The amount for infirm dependants needs no shared home, unlike the caregiver amount (line 28), which the app can't
@@ -194,14 +194,15 @@ lines:
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1, unsupported("The Canada caregiver amount for more than one adult dependant isn't handled by this app yet"),
       answer.infirmDependants * min(round(param.nsInfirmMax * line.RES.factor, 2), max(0, round(param.nsInfirmBase * line.RES.factor, 2) - answer.infirmDependantIncome))), 0)
     source: "Worksheet NS428, line 58200: ${param.nsInfirmBase} less the dependant's net income, up to ${param.nsInfirmMax} (both prorated for a part-year resident before the income comes off)"
-  # The child claimed as an eligible dependant gets no amount for young children; the app claims the eligible dependant
-  # for the child with the fewest months under 6, which leaves the most months here.
+  # The child claimed as an eligible dependant gets no amount for young children, whichever of you claims them: their own
+  # months under 6 come off.
   NS428.58229:
     label: Months claimed for the amount for young children
     formula: >-
       if(line.HH.partner == 1 and (line.T1.23600 > line.HH.spouseNetIncome
       or (line.T1.23600 == line.HH.spouseNetIncome and person.role == "spouse")), 0,
-      sum(family.childMonthsUnder6) - if(line.NS428.16 > 0, min(family.childMonthsUnder6), 0))
+      sum(family.childMonthsUnder6) - if(line.NS428.16 > 0, line.ED.months, 0)
+      - if(family.partnerInYear, if(spouse.line.ED.provincial > 0, spouse.line.ED.months, 0), 0))
     source: "NS428 line 58229: each month a child was under 6 on its first day; with a spouse or partner, only the one with the lower net income claims (with equal incomes, the person preparing)"
   NS428.18:
     label: Nova Scotia amount for young children
@@ -302,12 +303,12 @@ lines:
     label: Basic, spouse and eligible dependant reductions
     formula: >-
       min(param.nsTaxReductionMax, param.nsTaxReductionEach + if(line.HH.partner == 1, param.nsTaxReductionEach, 0)
-      + if(line.NS428.16 > 0, param.nsTaxReductionEach, 0))
-    source: "NS428 lines 71 to 74: $300 each, up to $600"
+      + if(line.HH.partner == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0))
+    source: "NS428 lines 71 to 74: $300 each, up to $600; line 73, for an eligible dependant, only without a spouse or partner (line 72), as NS s.35(4)(c)"
   NS428.75:
     label: Reduction for dependent children
-    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.NS428.16 > 0, 1, 0))"
-    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73"
+    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.NS428.16 > 0, line.ED.under19, 0))"
+    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73 (taken out only when line 73 is claimed for one of them)"
   NS428.76:
     label: Nova Scotia tax reductions
     formula: "line.NS428.74 + line.NS428.75"

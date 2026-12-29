@@ -402,7 +402,8 @@ describe("the 2025 rules", () => {
         year: 2025,
         people: [{ id: "p1", name: "Alex", role: "self", birthDate: "1985-04-02", province }],
         family: { maritalStatus: "single", dependants: [{ id: "d1", name: "Jamie", birthDate: "2017-04-04" }] },
-        answers: { p1: answers },
+        // Claimed at some time in the year, with no support to pay for the child (SUG-11520): unanswered, each is an estimate.
+        answers: { p1: { eligibleDependantInYear: true, hasSupportPaid: false, ...answers } },
         slips: [t4({ 14: "50000", 22: "7000" })],
       });
     const earned = { dependantNetIncome: "10000" };
@@ -422,7 +423,7 @@ describe("the 2025 rules", () => {
       year: 2025,
       people: [{ id: "p1", name: "Alex", role: "self", birthDate: "1985-04-02", province: "ON" }],
       family: { maritalStatus: "married", dependants: [{ id: "d1", name: "Jamie", birthDate: "2017-04-04" }] },
-      answers: { p1: { spouseNetIncome: "0" } },
+      answers: { p1: { spouseNetIncome: "0", maritalChangeInYear: false } },
       slips: [t4({ 14: "50000", 22: "7000" })],
     });
     expect(couple.result().people[0]!.questions).not.toContain("dependantNetIncome");
@@ -434,7 +435,7 @@ describe("the 2025 rules", () => {
         year: 2025,
         people: [{ id: "p1", name: "Alex", role: "self", birthDate: "1985-04-02", province }],
         family: { maritalStatus: "single", dependants: [{ id: "d1", name: "Jamie", birthDate: "2017-04-04" }] },
-        answers: { p1: { dependantNetIncome } },
+        answers: { p1: { dependantNetIncome, eligibleDependantInYear: true, hasSupportPaid: false } },
         slips: [t4({ 14: "50000", 22: "7000" })],
       });
     // The line, then the amount with no income (the base, or the maximum where there is one), then with $5,000 (the base

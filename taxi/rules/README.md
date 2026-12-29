@@ -61,7 +61,14 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`;
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
-  own folder, as `form-layout.yaml`.
+  own folder, as `form-layout.yaml`;
+- its text in Taxi's Docs, `docs.md` (not YAML, so the compiler leaves it alone): a fragment for each place the in-app
+  and public Docs speak of the state, its item in each list of the states, its paragraph or section, and its caution or
+  listed-forms sentence. The pages place every state's fragments in order, so adding a state needs no edit of a shared
+  page: `npm run docs` rewrites the public pages, which are kept in git for the gateway, and a conflict in one is
+  resolved by running it again, once any edit made in the page itself is moved into its template or a state's
+  `docs.md`. A later year's folder for the state replaces it with its own `docs.md` (`src/app/shared/docs/state-docs.ts`
+  has the format; `taxi/AGENTS.md`, "A state's Docs").
 
 **How a form is written in.** A form's amounts follow its agency's host (`amountStyleOf` in
 `src/app/shared/engine/forms.ts`: brackets and commas, or New York's minus sign and no commas) unless its entry in
@@ -143,7 +150,9 @@ info's state picker, the balances, and the notes on Finish and the worksheet com
 without an entry keeps the "federal return only" note.
 
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
-task; `npm run rules`; `npm run form-layout` for its forms once they are out; golden cases in `test/golden/us-<year>/`.
+task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's
+forms, North Carolina's for one Taxi lists), with each fragment that applies, then `npm run docs`; `npm run form-layout`
+for its forms once they are out; golden cases in `test/golden/us-<year>/`.
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
 

@@ -113,6 +113,8 @@ export function engineInputOf(facts: YearFacts, workspace: Workspace): EngineInp
             birthDate: person.birthDate,
             ...(Object.keys(answers).length > 0 ? { answers } : {}),
             ...(claimedBy ? { claimedBy } : {}),
+            // Canada's amount for an eligible dependant (line 30400) asks how a dependant other than a child is related.
+            ...(facts.country === "ca" && person.relationship === "other_dependant" ? { relationship: "other_dependant" as const } : {}),
           };
         }),
     },

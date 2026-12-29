@@ -43,6 +43,10 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
 //                                 (the person preparing's when no one is named), or, when the year's filing status is
 //                                 joint, than either spouse; 0 otherwise, the same birth date included
+//   dependant.monthsUnder6        the months of the year on whose first day they were born and not yet 6 (as one entry
+//                                 of family.childMonthsUnder6)
+//   dependant.relationship        their relationship in the Profile: "child" (the person preparing's child) or
+//                                 "other_dependant"
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
@@ -152,10 +156,12 @@ export interface Question {
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
   decision?: boolean;
   /**
-   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's
-   * returns come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice.
+   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's returns
+   * come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice. `each`: a
+   * choice each person makes on their own return (Minnesota's 529 credit or subtraction), tried for each spouse filing
+   * separately apart; otherwise a couple's, the same on both returns (both itemize or neither).
    */
-  best?: boolean;
+  best?: boolean | "each";
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */
   dependant?: boolean;
   /**
@@ -1031,7 +1037,7 @@ export const compiledRulesSchema = z.strictObject({
       suggest: z.string().optional(),
       default: z.union([z.string(), z.boolean()]).optional(),
       decision: z.boolean().optional(),
-      best: z.boolean().optional(),
+      best: z.union([z.boolean(), z.literal("each")]).optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
@@ -2308,14 +2314,15 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && rest[0] === "relationship") return "string";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, youngerThanYou and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

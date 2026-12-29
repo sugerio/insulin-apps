@@ -320,7 +320,8 @@ describe("Kansas's 2026 Form K-40", () => {
     const kansas = rules.states.find((state) => state.code === "KS")!;
     const [alone, joint] = [kansas.toDo.alone, kansas.toDo.joint].map((each) => each.replace(/\s+/g, " "));
     expect(alone).toContain("the first four letters of your last name in capitals, your social security number (or ITIN)");
-    expect(alone).toContain("each dependant's date of birth, relationship and social security number");
+    expect(alone).toContain("each dependant's date of birth and social security number (past the sixth, their names and relationships too, on a sheet you enclose)");
+    expect(alone).toContain("the box authorizing KDOR to discuss your return with your preparer, if you want it");
     expect(joint).toContain("Then sign it (both of you, even if only one had income).");
     // The exemptions Taxi doesn't claim yet, and the caution, last on Finish and once on the worksheet.
     expect(kansas.disclosures?.replace(/\s+/g, " ")).toContain(

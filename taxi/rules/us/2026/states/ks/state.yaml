@@ -71,16 +71,19 @@ states:
       alone: >-
         Kansas: Form K-40 comes after the federal forms. Still to do by hand on page 1: the first four letters of your last
         name in capitals, your social security number (or ITIN), your address with your school district number and county
-        abbreviation, your daytime telephone number, the Resident box, and each dependant's date of birth, relationship
-        and social security number; and if you're married filing separately, your spouse's name and social security
-        number. Then sign it. Enclose Schedule S if it is printed, Kansas Schedule A if you itemize for Kansas, and a copy
+        abbreviation, your daytime telephone number, each dependant's date of birth and social security number (past the
+        sixth, their names and relationships too, on a sheet you enclose), and the box authorizing KDOR to discuss your
+        return with your preparer, if you want it; and if you're married filing separately, your spouse's name and social
+        security number. Then sign it. Enclose Schedule S if it is printed, Kansas Schedule A if you itemize for Kansas, and a copy
         of your federal return (Form 1040 with its Schedules 1 to 3 and A to F) if your address isn't in Kansas; the
         Kansas Department of Revenue doesn't ask for your W-2s or 1099s.
       joint: >-
         Kansas: Form K-40 comes after the federal forms. Still to do by hand on page 1: the first four letters of each of
         your last names in capitals, your social security numbers (or ITINs), your address with your school district
-        number and county abbreviation, your daytime telephone number, the Resident box, and each dependant's date of
-        birth, relationship and social security number. Then sign it (both of you, even if only one had income). Enclose
+        number and county abbreviation, your daytime telephone number, each dependant's date of birth and social security
+        number (past the sixth, their names and relationships too, on a sheet you enclose), and the box authorizing KDOR
+        to discuss your return with your preparer, if you want it. Then sign it (both of you, even if only one had
+        income). Enclose
         Schedule S if it is printed, Kansas Schedule A if you itemize for Kansas, and a copy of your federal return (Form
         1040 with its Schedules 1 to 3 and A to F) if your address isn't in Kansas; the Kansas Department of Revenue
         doesn't ask for your W-2s or 1099s.

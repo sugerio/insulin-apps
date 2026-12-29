@@ -373,8 +373,9 @@ lines:
     label: This person has a social security number (1 for yes)
     formula: "if(answer.hasValidSSN, 1, if(answer.tin == \"ssn\", 1, 0))"
     source: "K.S.A. 79-32,265(a): a social security number issued to the individual, valid for employment or not (SUG-11014 open point 5)"
-  # Whether a credit would be over 0, before the numbers are tested: the care credit, or the earned income tax credit. The
-  # spouse not in Taxi is asked about their number only then.
+  # Whether a credit would be over 0, before the numbers are tested: the care credit, where either method leaves tax for
+  # it to take, or the earned income tax credit. The spouse not in Taxi is asked about their number only then, and the
+  # worksheet says why Kansas allows no credit only then. (Each method's tax reads neither the numbers nor the method.)
   KSR.careFull:
     label: Kansas credit for child and dependent care expenses before the tax limits it
     formula: "if(line.KSR.return == 1, round(line.S3.2 * param.ksCareRate, 0), 0)"
@@ -383,7 +384,9 @@ lines:
     formula: "if(line.KSR.credits == 1, line.KSR.careFull, 0)"
   KSR.wouldCredit:
     label: A Kansas credit would be more than 0, before the numbers are tested (1 for yes)
-    formula: "if(line.KSR.return == 1 and (line.KSR.careFull > 0 or round(line.F1040.27a * param.ksEitcRate, 0) > 0), 1, 0)"
+    formula: >-
+      if(line.KSR.return == 1 and ((line.KSR.careFull > 0 and max(line.KSR.taxStandard, line.KSR.taxItemized) > 0)
+      or round(line.F1040.27a * param.ksEitcRate, 0) > 0), 1, 0)
   KSR.spouseSsn:
     label: Your spouse, married and not filing jointly, has a social security number (1 for yes)
     formula: >-
@@ -474,7 +477,7 @@ lines:
     source: "Form K-40 (2026), page 1: it asks for a Social Security Number and has no box for an ITIN"
   KSR.noCredits:
     label: Kansas allows no credit on this return for want of a social security number, where one would be over 0 (1 for yes)
-    formula: "if(line.KSR.return == 1 and line.KSR.credits == 0 and (line.KSR.careFull > 0 or round(line.F1040.27a * param.ksEitcRate, 0) > 0), 1, 0)"
+    formula: "if(line.KSR.credits == 0 and line.KSR.wouldCredit == 1, 1, 0)"
   KSR.penalty:
     label: Kansas tax due less withholding and credits is $500 or more, so Schedule K-210's penalty may apply (1 for yes)
     formula: "if(line.KSR.return == 1 and line.K40.18 - line.K40.19 - line.K40.22 >= param.ksPenaltyThreshold, 1, 0)"

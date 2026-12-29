@@ -74,6 +74,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "carLoanSecondCar":"no"
 },
 "p2":{
@@ -133,7 +134,8 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "gaUnbornDependents":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

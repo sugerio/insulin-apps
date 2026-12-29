@@ -74,7 +74,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

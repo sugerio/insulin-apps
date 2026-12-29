@@ -62,6 +62,7 @@
 "nyDecedentExclusion":"0",
 "nyPensionQualifying":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 }

@@ -15,6 +15,7 @@ export default {
     "app.getting-started.printedForms": "Virginia's",
     printedDownload: "Virginia's forms for a Virginia return",
     "overview.alsoPrepares": "Virginia's return (Form 760, printed on Virginia's own 2026 forms)",
+    canadaFromFederal: "Virginia",
   },
   alwaysZero: {
     // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).

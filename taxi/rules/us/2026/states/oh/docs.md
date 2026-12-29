@@ -114,3 +114,6 @@ make this year's lump sum retirement or lump sum distribution election, or work 
 tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. It tells you about, but doesn't prepare, the school district income tax return
 (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't out yet: **Finish** names Form IT 1040 as not
 out yet, by the Ohio Department of Taxation, and the worksheet holds its lines.
+
+@@ canadaFromFederal order=0
+Ohio

@@ -103,6 +103,7 @@
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

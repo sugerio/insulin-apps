@@ -99,8 +99,10 @@ export interface SecurityState {
   /** Turning it on asks for the password; an account without one needs a recent sign-in instead. */
   needsPassword: boolean
   enabledAt: number | null
-  /** A secret being set up: its key and otpauth URI, for the QR code. */
+  /** A secret being set up, for the session that started it alone: its key and otpauth URI, for the QR code. */
   setup: { secret: string; uri: string } | null
+  /** A setup is pending that another session started (or an earlier release): this one can cancel or replace it. */
+  setupElsewhere?: boolean
   recoveryLeft: number
   /** Recovery codes just made: shown this once. */
   newCodes?: string[] | null
@@ -110,6 +112,23 @@ export interface SecurityState {
 
 function formatDate(ms: number): string {
   return new Date(ms).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })
+}
+
+/** Starts a setup, replacing any pending one: the password, or for an account without one a recent sign-in. */
+function StartSetupForm({ needsPassword, label }: { needsPassword: boolean; label: string }) {
+  return (
+    <form method="post" action="/account/security/setup" className="flex w-full flex-col gap-4">
+      {needsPassword ? (
+        <TextField id="field-setup-password" label="Your password" name="password" type="password" autoComplete="current-password" maxLength={200}
+          hint="To make sure it's you, not someone using a session left open." />
+      ) : (
+        <p className="text-sm text-muted-foreground">Your account has no password, so this works within ten minutes of signing in.</p>
+      )}
+      <div>
+        <Button type="submit">{label}</Button>
+      </div>
+    </form>
+  )
 }
 
 function RecoveryCodes({ codes }: { codes: string[] }) {
@@ -250,6 +269,28 @@ export function securityPage(ctx: Context, session: Session, state: SecurityStat
             </PostButton>
           </CardFooter>
         </Card>
+      ) : state.setupElsewhere ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <h2>Two-step sign-in</h2>
+              <Badge variant="outline">Off</Badge>
+            </CardTitle>
+            <CardDescription>
+              Two-step setup is in progress in another session. Its key and QR code are shown only in the session that started it, and it can
+              be finished only there. You can cancel it, or start a new setup here, which replaces it. Didn&apos;t start it? Cancel it and change
+              your password.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StartSetupForm needsPassword={state.needsPassword} label="Start a new setup" />
+          </CardContent>
+          <CardFooter>
+            <PostButton action="/account/security/cancel" variant="ghost" size="sm">
+              Cancel setup
+            </PostButton>
+          </CardFooter>
+        </Card>
       ) : (
         <Card>
           <CardHeader>
@@ -265,17 +306,7 @@ export function securityPage(ctx: Context, session: Session, state: SecurityStat
           </CardHeader>
           {state.available ? (
             <CardFooter>
-              <form method="post" action="/account/security/setup" className="flex w-full flex-col gap-4">
-                {state.needsPassword ? (
-                  <TextField id="field-setup-password" label="Your password" name="password" type="password" autoComplete="current-password" maxLength={200}
-                    hint="To make sure it's you, not someone using a session left open." />
-                ) : (
-                  <p className="text-sm text-muted-foreground">Your account has no password, so this works within ten minutes of signing in.</p>
-                )}
-                <div>
-                  <Button type="submit">Set up two-step sign-in</Button>
-                </div>
-              </form>
+              <StartSetupForm needsPassword={state.needsPassword} label="Set up two-step sign-in" />
             </CardFooter>
           ) : null}
         </Card>

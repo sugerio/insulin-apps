@@ -191,9 +191,9 @@ describe("the in-app Docs", () => {
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
     const years = paragraph.textContent ?? "";
     expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their residents, worked out with the 2026 rules/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's and those of New York's that are out \(all but Form IT-201\) yet/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New York's that are out for a New York return, until they are/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's, those of New York's that are out \(all but Form IT-201\) and Arizona's yet/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
@@ -206,8 +206,8 @@ describe("the in-app Docs", () => {
     await renderApp("/docs/us-tax-basics");
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
-    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their residents, worked out with the 2026 rules and these changes/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and Louisiana Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New York's that are out for a New York return, until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules and these changes/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -308,12 +308,13 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/Virginia's are whole dollars, one digit to a box with no comma, and a negative one has no sign but the LOSS box beside its line filled; its ovals are filled, not marked with an X/);
     expect(howItWorks).toMatch(/A 2026 Virginia return prints on Virginia's own 2026 forms \(Form 760, with Schedule ADJ and Virginia Schedule A when the return has them\)/);
     expect(howItWorks).not.toMatch(/A 2026 Virginia, Ohio or Pennsylvania return isn't printed/);
-    // The API's docs and catalog say what the download of a Virginia return holds, and that tax.virginia.gov can be why it's refused.
+    // The API's docs and catalog say what the download of a Virginia, New Jersey or Arizona return holds, and that each
+    // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New York's that are out \(all but Form IT-201\) for a New York return, as Taxi prints on no other 2026 form yet/);
-    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov or nj\.gov doesn't answer/);
-    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov or nj\.gov doesn't answer/);
-    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760 and for a resident of New Jersey Form NJ-1040 \(from 2026\), with their schedules/);
+    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return and Arizona's for an Arizona return, as Taxi prints on no other 2026 form yet/);
+    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
+    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
+    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040 and for a resident of Arizona Form 140 \(from 2026\), with their schedules/);
   });
 
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
@@ -363,6 +364,24 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(entry).toMatch(each);
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     expect(overview).toMatch(/you owe no Louisiana income tax if you don't have to file a federal return/);
+  });
+
+  it("say what South Carolina's 2026 return covers and doesn't prepare, each refusal named, in the app and in the public docs (SUG-11852)", async () => {
+    const said = [
+      /Taxi prepares Form SC1040 with Schedule ADJ, and Form SC1040TC for the earned income tax credit\. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1\.99% up to \$30,000 and 5\.21% \(less \$966\) from there, after its own deduction \(the SCIAD, which shrinks as income rises\) and \$5,040 for each dependant/,
+      /It doesn't prepare a part-year or nonresident return \(Schedule NR\), the credit for taxes paid to another state, the tuition tax credit or other South Carolina credits, other South Carolina additions or subtractions, retirement income South Carolina treats apart \(an annuity bought from an insurer, a non-qualified deferred compensation plan, a surviving spouse's, or total and permanent disability retirement\), the care credit of a spouse filing separately while living apart, an HSA that qualifies only under the federal rules of 2026, or a return that owes \$15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3% election for business income \(Form I-335\)/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "South Carolina's Form SC1040 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).toMatch(/Until the Department publishes the 2026 SC1040 and its schedules \(from January 2027\), Finish names them as not out yet/);
+    // The subsistence allowance's workdays are asked on Personal info (module about), as Illinois's question is.
+    expect(section).toMatch(/It asks, on Personal info, Income, Deductions and Credits, what your South Carolina return needs/);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const start = markdown.indexOf("- **South Carolina's Form SC1040 (2026).**");
+    expect(start).toBeGreaterThan(0);
+    const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(bullet).toMatch(each);
   });
 
   it("say what Illinois's 2026 return covers and what it refuses, with no word of approval, in the app and in the public docs (SUG-7133)", async () => {
@@ -445,15 +464,15 @@ describe("the in-app Docs", () => {
     expect(virginia).not.toContain("or to someone another taxpayer can claim");
   });
 
-  // California's, New York's, and for 2026 Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Colorado's and
-  // Louisiana's agencies haven't confirmed whether a return printed on their own forms needs their approval, and the Docs
-  // say so where they say Taxi prints on them (SUG-8457, SUG-10757, SUG-7137, SUG-9752, SUG-6862, SUG-11857): the last seven once every 2026 form of
-  // the return is out and Taxi prints them, as Finish and the worksheet say nothing of filing a state's return before, while any form of it, the
-  // IRS's too, isn't out.
+  // California's, New York's, and for 2026 Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's,
+  // Louisiana's and South Carolina's agencies haven't confirmed whether a return printed on their own forms needs their
+  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457, SUG-10757, SUG-7137, SUG-9752, SUG-6859,
+  // SUG-6862, SUG-11857, SUG-11852): the last nine once every 2026 form of the return is out and Taxi prints them, as Finish
+  // and the worksheet say nothing of filing a state's return before, while any form of it, the IRS's too, isn't out.
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
-  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Colorado Department of Revenue and the Louisiana Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.";
+  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Louisiana Department of Revenue and the South Carolina Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.";
   const count = (text: string, part: string) => text.split(part).length - 1;
-  it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Colorado's and Louisiana's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's, Louisiana's and South Carolina's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
     await renderApp(`/docs/${slug}`);
     await screen.findByRole("heading", { level: 1 });
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
@@ -463,18 +482,20 @@ describe("the in-app Docs", () => {
     expect(count(text, "so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.")).toBe(1);
   });
 
-  it("say in the public docs that each of the nine agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+  it("say in the public docs that each of the eleven agencies hasn't confirmed whether a return printed this way needs its approval", () => {
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
     expect(count(page("tax-basics"), CAUTION)).toBe(1);
     expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
     for (const name of ["how-it-works", "overview"]) {
-      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance", "Virginia Department of Taxation", "Ohio Department of Taxation", "Pennsylvania Department of Revenue", "Georgia Department of Revenue", "New Jersey Division of Taxation", "Colorado Department of Revenue", "Louisiana Department of Revenue"]) {
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance", "Virginia Department of Taxation", "Ohio Department of Taxation", "Pennsylvania Department of Revenue", "Georgia Department of Revenue", "New Jersey Division of Taxation", "Arizona Department of Revenue", "Colorado Department of Revenue", "Louisiana Department of Revenue", "South Carolina Department of Revenue"]) {
         const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));
         expect(said, `${name}: ${agency}`).toHaveLength(1);
       }
     }
-    // Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Colorado's and Louisiana's once every 2026 form of the return is out,
-    // the IRS's too, and Taxi prints them.
+    // Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's, Louisiana's and South Carolina's once
+    // every 2026 form of the return is out, the IRS's too, and Taxi prints them.
+    // The nine state agencies are counted where the list of them ends.
+    expect(page("how-it-works")).toContain("None of the nine says whether its own form, filled in by software, needs that approval.");
     expect(page("how-it-works")).toContain("Until every 2026 form of the return is out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
     expect(page("overview")).toContain("So once every 2026 form of the return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:");
   });
@@ -543,6 +564,18 @@ describe("the in-app Docs", () => {
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toContain(NC_HEAD_PAIR);
   });
 
+  it("say in Arizona's section, in the app and in the public docs, that the Arizona Department of Revenue hasn't confirmed whether a return printed this way needs its approval (SUG-6859)", async () => {
+    const caution = "The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.";
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Arizona's Form 140 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(count(section, caution)).toBe(1);
+    expect(section).toContain("Taxi's reading of the new Arizona law");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const arizona = markdown.slice(markdown.indexOf("## Arizona's Form 140 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Arizona's Form 140 (2026)") + 1)).replace(/\s+/g, " ");
+    expect(count(arizona, caution)).toBe(1);
+    expect(arizona).toContain("being someone who could be claimed, without being claimed, doesn't rule out either by itself");
+  });
+
   it("say the PDF asks to be printed at actual size, in the app and in the public docs (SUG-10776)", async () => {
     await renderApp("/docs/getting-started");
     await screen.findByRole("heading", { level: 1, name: "Getting started" });
@@ -574,9 +607,9 @@ describe("the in-app Docs", () => {
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ")).toContain(SAID);
   });
 
-  it("say in the public overview that Taxi prepares New Jersey's 2026 return, before the states it prepares only the federal return for", () => {
+  it("say in the public overview that Taxi prepares New Jersey's and Arizona's 2026 returns, before the states it prepares only the federal return for", () => {
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
-    expect(overview).toMatch(/For 2026, it also prepares Virginia's return \(Form 760, printed on Virginia's own 2026 forms\), Ohio's \(Form IT 1040\), Pennsylvania's \(PA-40\) and New Jersey's \(Form NJ-1040, printed on the Division of Taxation's own 2026 forms\) for their full-year residents\. For another state, Taxi prepares the federal return only/);
+    expect(overview).toMatch(/For 2026, it also prepares Virginia's return \(Form 760, printed on Virginia's own 2026 forms\), Ohio's \(Form IT 1040\), Pennsylvania's \(PA-40\), New Jersey's \(Form NJ-1040, printed on the Division of Taxation's own 2026 forms\) and Arizona's \(Form 140, printed on the Arizona Department of Revenue's own 2026 forms\) for their full-year residents\. For another state, Taxi prepares the federal return only/);
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

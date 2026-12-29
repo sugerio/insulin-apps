@@ -88,7 +88,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "cryptoHeld":false,
-"qcForestProducer":false
+"qcForestProducer":false,
+"maritalChangeInYear":false
 },
 "p2":{
 "netCapitalLosses":"500",
@@ -168,7 +169,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "cryptoHeld":false,
-"qcForestProducer":false
+"qcForestProducer":false,
+"maritalChangeInYear":false
 }
 },
 "slips":[

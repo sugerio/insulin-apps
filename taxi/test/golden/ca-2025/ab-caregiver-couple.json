@@ -101,7 +101,8 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"maritalChangeInYear":false
 },
 "p2":{
 "rrspDeduction":"0",
@@ -183,7 +184,8 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"maritalChangeInYear":false
 }
 },
 "slips":[

@@ -206,12 +206,12 @@ lines:
   BC428.20:
     label: British Columbia spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
 
   BC428.23:
     label: British Columbia amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
+      round(if(line.ED.claimed == 1, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
     source: "BC428 lines 21 to 23: the base minus their net income, up to the maximum"
   # The caregiver amount is for a dependant 18 or older: British Columbia has no amount for an infirm child under 18
   # (federal line 30500). The adult dependant's column is worked out once: more than one is refused on line 30450. For
@@ -219,7 +219,7 @@ lines:
   BC428.24:
     label: British Columbia caregiver amount
     formula: >-
-      round(if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
       + if(answer.hasInfirmDependant, if(answer.infirmDependants > 0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 2)
     source: "Worksheet BC428, line 58175: for each dependant, ${param.bcCaregiverBase} less their net income (up to ${param.bcCaregiverMax}), less what line 58120 claims for them"
   BC428.25:

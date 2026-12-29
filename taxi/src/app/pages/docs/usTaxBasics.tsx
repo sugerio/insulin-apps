@@ -2,14 +2,14 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
 // prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's,
-// Illinois's, Colorado's and Louisiana's.
+// Illinois's, Arizona's, Colorado's, Louisiana's and South Carolina's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026), Colorado's Form DR 0104 (2026) and Louisiana's Form IT-540 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Arizona's Form 140 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026), Colorado's Form DR 0104 (2026), Louisiana's Form IT-540 (2026) and South Carolina's Form SC1040 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -27,10 +27,11 @@ export const usTaxBasics: DocTopic = {
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
-            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their
-            residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia
-            Department of Revenue, the New Jersey Division of Taxation, the Colorado Department of Revenue and the Louisiana Department of Revenue haven't confirmed whether a return
-            printed this way needs their approval either: Finish and the worksheet say
+            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR
+            0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the
+            Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of
+            Revenue, the Colorado Department of Revenue, the Louisiana Department of Revenue and the South Carolina Department of Revenue haven't confirmed whether a return printed
+            this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
             <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
@@ -136,11 +137,21 @@ export const usTaxBasics: DocTopic = {
             household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
             tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
           </p>
+          <p>
+            For the credit for child care, a child under 13, or who can't care for themselves, whose parents live apart this way, together paid
+            over half of their support and had custody of them more than half the year, counts only for their custodial parent, released or not:
+            even if they lived with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's
+            dependent. They never count for the other parent, even one they lived with more than half the year (in the year their parents
+            divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
+          </p>
           <InApp>
             Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
             over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
-            qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or the decree's pages,
+            qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
+            under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
+            which parent is their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
+            be claimed as a dependent and they can care for themselves. Finish names Form 8332, or the decree's pages,
             to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
             spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
             also claim.
@@ -161,6 +172,14 @@ export const usTaxBasics: DocTopic = {
             also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
             say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the
+            child under 13 of a parent who can be claimed as a dependent, and to count a child who lived with you more than half the year when
+            their other parent was their custodial parent. If you printed a 2025 or 2026 US return before this changed with the credit for child
+            care, or without it, for such a child, answer the new question on their card and print it again: Form 2441, Schedule 3 and the refund
+            or amount owed can change, and so can the New York, California and Arizona returns, whose care credits or subtraction start from Form
+            2441. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <p>
             A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a
@@ -1708,6 +1727,45 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "arizona",
+      title: "Arizona's Form 140 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Arizona resident files Form 140 with the Arizona Department of Revenue, by the same April 15 deadline, when their gross
+            income is more than $16,100 ($32,200 filing jointly, $24,150 as head of household), or to get back Arizona tax withheld. Arizona
+            starts from the federal AGI. It adds interest on other states' bonds, and subtracts 25% of the net long-term capital gain on assets
+            acquired after 2011, interest on U.S. obligations, up to $2,500 of a U.S. or Arizona government pension for each person, military
+            retired pay, social security, pay for active duty or the reserves or National Guard, contributions to 529 plans and ABLE accounts,
+            the federal deductions for tips, overtime and seniors, and, new for 2026, child and dependent care expenses over the federal care
+            credit. It then takes $2,100 for each person 65 or older and $1,500 for each who is blind, its standard deduction ($16,100, $32,200
+            filing jointly, $24,150 as head of household), raised by charitable gifts up to $1,000 ($2,000 filing jointly), or its own
+            itemized deductions (the federal ones, with all your medical expenses and at most $10,000 of state and local taxes), and taxes the
+            rest at 2.5%. Its credits include the dependent tax credit ($125 for each dependent under 17, $25 for each other one, less above
+            $200,000 of federal AGI, or $400,000 filing jointly), the family income tax credit for a low income, and the credit for increased
+            excise taxes ($25 a person, at most $100, at a federal AGI up to $12,500, or $25,000 filing jointly or as head of household), the
+            only one paid out beyond the tax. Arizona is a community property state, and has no earned income credit.
+          </p>
+          <InApp>
+            For 2026, for a full-year Arizona resident, Taxi prepares Form 140, with Arizona's Schedule A when it changes your itemized deductions, from your federal
+            return, and prints them on the Arizona Department of Revenue's own forms. It asks, on Income, Deductions and Credits, what your
+            Arizona return needs. Its subtraction for child and dependent care (page 6, line X) is all the care you paid for the people the
+            federal credit counts, given and paid in the year, less what your employer's dependent care benefits paid and less the federal
+            credit, with no $3,000 or $6,000 limit and no earned income limit: that is Taxi's reading of the new Arizona law, as the Department
+            of Revenue hasn't published a worksheet for the line, and Taxi will follow it if it does. Someone claimed as a dependent on another
+            person's return doesn't get the exemption for age 65 or the credit for increased excise taxes; being someone who could be
+            claimed, without being claimed, doesn't rule out either by itself. It doesn't prepare a part-year or nonresident return (Form 140PY or 140NR), separate returns for a married couple, or
+            the return of a married person filing as head of household (Arizona is a community property state), the credits for taxes paid to
+            another state (Form 309), for donations and school fees (Form 301) or for property tax (Form 140PTC), Arizona's other additions,
+            subtractions and exemptions, care paid in one year for care in another, a household's excise credit shared with someone else, or
+            a joint return's excise credit when someone claims one of you as a dependent, and says so. A joint federal return gets a joint
+            Form 140: Taxi doesn't prepare the separate Arizona returns you may choose instead, the injured spouse's Form 203, or Form 140-SBI.
+            It leaves out the estimated payment penalty (Form 221), which the Department bills, and the voluntary gifts. The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "north-carolina",
       title: "North Carolina's Form D-400 (2026)",
       body: (
@@ -1963,6 +2021,61 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "south-carolina-sc1040",
+      title: "South Carolina's Form SC1040 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the
+            same April 15 deadline.
+            From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to $30,000
+            and 5.21% (less $966)
+            from there, from its tax table below $100,000, after its own deduction (the South Carolina Income Adjusted
+            Deduction, or SCIAD:
+            $15,000, $22,500 for a head of household and $30,000 filing jointly, which shrinks as federal AGI rises past
+            $40,000, $60,000 and
+            $80,000) and $5,040 for each dependant, on a new Schedule ADJ. It adds back other states' bond interest,
+            dependent care benefits
+            over $5,000 and an employer's Trump account contributions, as it follows federal law as of 2024, and
+            subtracts interest on U.S.
+            obligations, taxable social security, 44% of a net capital gain, contributions to its Future Scholar 529
+            plan, $16 a regular workday for a law enforcement officer, full-time firefighter or full-time EMS worker,
+            $5,040 more for each dependant under 6, and its retirement deduction ($3,000,
+            or $10,000 from 65), military retirement and age 65 deduction ($15,000 less those two). Its credits are the
+            child and dependent care credit (7% of the federal care expenses), the two wage earner credit (0.7% of the
+            lower earner's income, up to $350, filing jointly) and the earned income tax
+            credit (125% of the federal credit, at most $200), none paid out beyond the tax.
+          </p>
+          <InApp>
+            For a full-year South Carolina resident, Taxi prepares Form SC1040 with Schedule ADJ, and Form SC1040TC for
+            the earned income tax
+            credit. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to
+            $30,000 and 5.21% (less
+            $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each
+            dependant. Taxi works out
+            South Carolina's retirement, military retirement and age 65 deductions, the 44% capital gain deduction, and
+            the child and
+            dependent care, two wage earner and earned income credits. It asks, on Personal info, Income, Deductions and Credits, what
+            your South Carolina
+            return needs and what it can't work out. It doesn't prepare a part-year or nonresident return (Schedule NR),
+            the credit for
+            taxes paid to another state, the tuition tax credit or other South Carolina credits, other South Carolina
+            additions or
+            subtractions, retirement income South Carolina treats apart (an annuity bought from an insurer, a
+            non-qualified deferred
+            compensation plan, a surviving spouse's, or total and permanent disability retirement), the care credit of a
+            spouse filing
+            separately while living apart, an HSA that qualifies only under the federal rules of 2026, or a return that
+            owes $15,000 or
+            more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
+            election for business
+            income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from January 2027),{" "}
+            <b>Finish</b> names them as not out yet, and the worksheet holds their lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "other-state-wages",
       title: "Wages in another state",
       body: (
@@ -2118,13 +2231,14 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
-            Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their residents, worked out with the 2026 rules and these changes. Not all of the
-            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules and these changes. Not all of the
+            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-            Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and Louisiana Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of
+            Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New
-            York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New
+            York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

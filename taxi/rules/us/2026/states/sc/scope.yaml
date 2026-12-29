@@ -1,0 +1,69 @@
+# What Taxi's 2026 SC1040 refuses (Figures, SUG-9744 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# South Carolina's own, R-SC1 to R-SC7. Each says what Taxi doesn't work out, and stops the printing: the SC1040's tax
+# (line 6) adds them, so lines 6, 10 to 15 and 24 to 34 aren't worked out. A question is each person's own, and on a
+# joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/south-carolina.test.ts checks each says so and stops the printing.
+lines:
+  SCSCOPE.return:
+    label: Situations Taxi's South Carolina return doesn't handle
+    formula: >-
+      if(line.SCR.return == 0, 0, line.ST.scope + line.SCSCOPE.additions + line.SCSCOPE.subtractions + line.SCSCOPE.retirement
+      + line.SCSCOPE.credits + line.SCSCOPE.electronic + line.SCSCOPE.careSeparate + line.SCSCOPE.hsa)
+  SCSCOPE.additions:
+    label: Another South Carolina addition (Schedule ADJ; R-SC1)
+    formula: >-
+      if(answer.scOtherAdditions or (line.SCR.joint == 1 and spouse.answer.scOtherAdditions),
+      unsupported("South Carolina adds back some income on its Schedule ADJ that Taxi doesn't work out: a loss from rental property or a business outside South Carolina, employer payments of your student loans, combat pay for service in the Sinai Peninsula, Kenya, Mali, Burkina Faso or Chad, a student loan forgiven because of death or disability, or a withdrawal from a 529, ABLE or catastrophe savings account that wasn't for qualified expenses"), 0)
+    source: "[B25] pp. 22-23, lines b, c and e; [OBBBA] pp. 3-6"
+  SCSCOPE.subtractions:
+    label: Another South Carolina subtraction (Schedule ADJ; R-SC2)
+    formula: >-
+      if(answer.scOtherSubtractions or (line.SCR.joint == 1 and spouse.answer.scOtherSubtractions),
+      unsupported("South Carolina subtracts some income on its Schedule ADJ that Taxi doesn't work out: income from rental property or a business outside South Carolina, total and permanent disability retirement income, National Guard or Reserve drill and training pay (or up to 15 days of active duty pay) or retirement, the volunteer firefighter's (and similar) deduction, pay as a manager or clerk of elections, the adopted special needs child deduction, Palmetto ABLE or catastrophe savings account contributions, identity theft protection costs, moving expenses or a moving or bicycle commuting reimbursement, or a teacher or law enforcement officer of the year award"), 0)
+    source: "[B25] pp. 24-31, lines g, h, j, n, u and v; [IL26-23] pp. 11, 16-18; [OBBBA] p. 4"
+  # Asked of someone with a Form 1099-R (each spouse's own on a joint return): Taxi reads box 2a and can't tell a qualified
+  # plan from an annuity bought from an insurer.
+  SCSCOPE.retirement:
+    label: Retirement income South Carolina treats apart (R-SC3)
+    formula: >-
+      if((count(R.box1) + count(RIRA.box1) > 0 and answer.scRetirementOther)
+      or (line.SCR.joint == 1 and count(spouse.R.box1) + count(spouse.RIRA.box1) > 0 and spouse.answer.scRetirementOther),
+      unsupported("Retirement income South Carolina treats apart (an annuity you bought from an insurer, a non-qualified deferred compensation plan, retirement income you receive as a surviving spouse, or total and permanent disability retirement) changes South Carolina's retirement deductions on Schedule ADJ, which Taxi doesn't work out"), 0)
+    source: "12-6-1170(A)(2), (3); [B25] pp. 24, 26-28, lines g, p-3 and p-6"
+  SCSCOPE.credits:
+    label: Another South Carolina credit (R-SC4)
+    formula: >-
+      if(answer.scOtherCredits or (line.SCR.joint == 1 and spouse.answer.scOtherCredits),
+      unsupported("South Carolina credits other than the earned income tax credit aren't worked out by Taxi: the credits on SC1040TC (such as the Pregnancy Resource credit), the tuition tax credit (Form I-319), and the classroom teacher expenses, parental, anhydrous ammonia and milk credits (Forms I-360, I-361, I-333, I-334)"), 0)
+    source: "[TC25]; [B25] p. 36, lines 21 and 22"
+  # R-SC5 follows SCDOR's instructions (file and pay electronically), not only the statute's words about paying (Figures §8,
+  # open point 4). The amount owed is line 34 as it would be without the refusals, worked from the tax before them: line
+  # 31 is line 15 less line 23 plus line 29, when that is more than 0.
+  SCR.owing:
+    label: South Carolina tax owed, before the refusals (SC1040, line 34)
+    formula: >-
+      if(line.SCR.return == 0, 0, max(0, max(0, line.SCR.tax - line.SCR.careCredit - line.SCR.twoWage - min(line.SCTC.16, line.SCR.tax))
+      + round(answer.scUseTax, 0) - line.SC1040.23))
+  SCSCOPE.electronic:
+    label: South Carolina tax owed of $15,000 or more, filed and paid electronically (R-SC5)
+    formula: >-
+      if(line.SCR.owing >= param.scElectronicThreshold,
+      unsupported("You owe South Carolina ${param.scElectronicThreshold} or more: the SCDOR's instructions say such a return must be filed and the tax paid electronically, and Taxi only prints a paper return"), 0)
+    source: >-
+      [B25] p. 15: "If I owe $15,000 or more in connection with any SCDOR return, do I have to file and pay
+      electronically? Yes, according to the Electronic Mandate provided in SC Code Sections 12-54-250 and 12-54-210"
+  # R-SC6: the one case where South Carolina's instructions and its statute disagree, so Taxi refuses rather than picks.
+  SCSCOPE.careSeparate:
+    label: The care credit of a spouse filing separately while living apart (R-SC6)
+    formula: >-
+      if(line.US.separate == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1,
+      unsupported("Filing separately while living apart from your spouse, the federal rules let you claim the credit for child and dependent care expenses, which South Carolina's law follows, but South Carolina's instructions say a separate return can't claim its 7% credit: Taxi doesn't decide between them"), 0)
+    source: "12-6-3380 (\"computed as provided in Internal Revenue Code Section 21\"), IRC 21(e)(4); [B25] p. 33, line 11"
+  # Asked of someone with an HSA (each spouse's own on a joint return).
+  SCSCOPE.hsa:
+    label: An HSA that qualifies only under the federal rules of 2026 (R-SC7)
+    formula: >-
+      if((line.US.hasHsa == 1 and answer.scHsaOutsideSc) or (line.SCR.joint == 1 and spouse.line.US.hasHsa == 1 and spouse.answer.scHsaOutsideSc),
+      unsupported("Your HSA qualifies under the federal rules for {year} that South Carolina doesn't follow (a bronze or catastrophic plan, a direct primary care arrangement, or a plan that paid for telehealth before the deductible): South Carolina may tax the HSA deduction and your employer's contributions, which Taxi doesn't work out"), 0)
+    source: "[OBBBA] p. 5, II.A.9; 12-6-40(A)(1)(a): the Internal Revenue Code as amended through December 31, 2024"

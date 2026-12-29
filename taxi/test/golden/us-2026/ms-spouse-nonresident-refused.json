@@ -1,5 +1,5 @@
 {
-"about":"A federal married head of household who lived apart only part of the year files Mississippi line 3, with the spouse's return not in Taxi: refused by SUG-12281's interim R-MS9 (the spouse's answers aren't asked yet, SUG-12240). With them, a spouse who didn't live in Mississippi all year (msSpouseLivedInMs No) is R-MS7: Mississippi prorates the exemptions on Form 80-205 (SUG-11017 §8)",
+"about":"A federal married head of household who lived apart only part of the year files Mississippi line 3, and the spouse didn't live in Mississippi all year (msSpouseLivedInMs No): Mississippi prorates the exemptions on Form 80-205: refused",
 "input":{
 "country":"us",
 "year":2026,
@@ -71,7 +71,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "msExemptInterest":"0",
 "msExemptFundDividends":"0",
@@ -87,6 +86,12 @@
 "msNotRetirementIncome":false,
 "msMaintainsHousehold":false,
 "msUseTax":"0",
+"msSpouseLivedInMs":false,
+"msSpouseOver65":false,
+"msSpouseBlind":false,
+"msSpouseDependants":"0",
+"msSpouseItemizes":false,
+"hasForeignIncomeOrFunds":false,
 "livedApartAllYear":false
 }
 },
@@ -123,7 +128,7 @@
 },
 "refused":{
 "p1":[
-"Mississippi adds your spouse's exemption, age and blind boxes and dependants to yours and halves them on a separate return (Form 80-105, lines 7 to 12 and 15), and Taxi doesn't ask about your spouse yet, so Taxi doesn't prepare your Mississippi Form 80-105"
+"Your spouse didn't live in Mississippi all of 2026: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare"
 ]
 }
 }

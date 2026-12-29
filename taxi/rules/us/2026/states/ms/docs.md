@@ -68,10 +68,12 @@ Mississippi
   80-401. Taxi compares Mississippi's standard and itemized deductions for you. On a joint federal return it prepares one
   combined Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction
   between you to give the least tax; filing separately with both returns in Taxi, it gives each return half of your
-  exemptions, and itemizes on both or neither, whichever costs less together. It doesn't prepare a part-year or
+  exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's
+  return not in Taxi, it asks whether your spouse lived in Mississippi all year, is 65 or older or blind, how many
+  dependants they claim and whether they itemize on their Mississippi return. It doesn't prepare a part-year or
   nonresident return (Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits,
-  a combined Mississippi return for a couple who files separately federally, a separate return whose spouse's return
-  isn't in Taxi, or one beside a spouse filing as head of family; and it doesn't ask about the voluntary contributions,
+  a combined Mississippi return for a couple who files separately federally, or a separate return beside a spouse who
+  didn't live in Mississippi all year or files as head of family; and it doesn't ask about the voluntary contributions,
   applying a refund to 2027 or direct deposit, which you can add yourself. Taxi doesn't fill in the Department's forms,
   as its rules make a form produced by software a substitute form it approves each year. Until the Mississippi
   Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
@@ -124,10 +126,12 @@ In Taxi: For a full-year Mississippi resident, Taxi prepares Form 80-105 with Fo
 80-401. It compares Mississippi's standard and itemized deductions for you. On a joint federal return it prepares one combined
 Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction between you to give the
 least tax; each of you has $10,000 taxed at 0%. Filing separately with both returns in Taxi, it gives each return half of your
-exemptions, and itemizes on both or neither, whichever costs less together. It doesn't prepare a part-year or nonresident return
-(Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits, a combined Mississippi return
-for a couple who files separately federally, a separate return whose spouse's return isn't in Taxi, or one beside a spouse filing
-as head of family; and it doesn't ask about the voluntary contributions, applying a refund to 2027 or direct deposit, which you can
+exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's return not in
+Taxi, it asks whether your spouse lived in Mississippi all year, is 65 or older or blind, how many dependants they claim and whether
+they itemize on their Mississippi return. It doesn't prepare a part-year or nonresident return (Form 80-205), the credit for tax
+paid to another state (Form 80-160), Mississippi's other credits, a combined Mississippi return for a couple who files separately
+federally, or a separate return beside a spouse who didn't live in Mississippi all year or files as head of family; and it doesn't
+ask about the voluntary contributions, applying a refund to 2027 or direct deposit, which you can
 add yourself. Taxi doesn't fill in the Department's forms, as its rules make a form produced by software a substitute form it
 approves each year. Until the Mississippi Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
 Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those

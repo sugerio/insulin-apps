@@ -92,6 +92,14 @@ states:
           separately federally, dividing the exemption and the deduction as they choose. It can cost less, for example
           when one spouse's income is under their share of the exemption and deduction. Taxi prepares separate returns,
           as you file federally.
+      # [I25] p. 6, line 6: "You must enter the SSN and relationship for each dependent claimed". On a separate return
+      # whose spouse's return isn't in this year, Taxi counts the spouse's dependants (msSpouseDependants) without them
+      # (SUG-11017 §2).
+      - line: MS.spouseDependantsNote
+        text: >-
+          Mississippi counts your spouse's dependants on your separate return too (Form 80-105, lines 6 and 7): type each
+          one's name, Social Security number and relationship on line 6 (more than four on Form 80-491), as Taxi has only
+          how many there are.
     # [F105] p. 3, [F106] and [I25] pp. 3, 4 and 25: the addresses, the due date, the voucher and how the return is put
     # together (SUG-11017 §9).
     mail: >-

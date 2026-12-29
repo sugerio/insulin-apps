@@ -18,7 +18,8 @@ describe("Mississippi's Docs", () => {
       /the federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax/,
       /Each spouse's taxable income is taxed at 0% on its first \$10,000 and 4% on the rest, for 2026/,
       /the dependent care credit, 25% of the federal one with federal AGI of \$50,000 or less/,
-      /It doesn't prepare a part-year or nonresident return \(Form 80-205\), the credit for tax paid to another state \(Form 80-160\), Mississippi's other credits, a combined Mississippi return for a couple who files separately federally, a separate return whose spouse's return isn't in Taxi, or one beside a spouse filing as head of family/,
+      /Filing separately with your spouse's return not in Taxi, it asks whether your spouse lived in Mississippi all year, is 65 or older or blind, how many dependants they claim and whether they itemize on their Mississippi return/,
+      /It doesn't prepare a part-year or nonresident return \(Form 80-205\), the credit for tax paid to another state \(Form 80-160\), Mississippi's other credits, a combined Mississippi return for a couple who files separately federally, or a separate return beside a spouse who didn't live in Mississippi all year or files as head of family/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Mississippi's Form 80-105 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");

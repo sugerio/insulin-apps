@@ -1,7 +1,7 @@
 # What Taxi's 2026 Form 80-105 refuses (SUG-11017 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a
 # Canadian employer's wages (line.ST.scopeCanadianWages: Mississippi's wages come from the Forms W-2 alone), and
-# Mississippi's own, R-MS1 to R-MS10. Each says which form or line Taxi doesn't work out, and stops the printing: the
+# Mississippi's own, R-MS1 to R-MS8 and R-MS10. Each says which form or line Taxi doesn't work out, and stops the printing: the
 # Form 80-105's tax (line 17) adds them, whatever the filing requirement says. On a combined return either spouse's Yes
 # refuses. Hints and the golden cases leave them at 0 (test/support/states/ms.ts, alwaysZero).
 lines:
@@ -59,20 +59,19 @@ lines:
       or (line.MS.combined == 1 and spouse.line.MS.ownRetirementAsked == 1 and spouse.answer.msNotRetirementIncome),
       unsupported("A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)"), 0)
     source: "[I25] p. 11; 35 Miss. Admin. Code Pt. III, 2.07.102 and .104; [FAQ]"
-  # A separate return (line 3) halves the couple's exemptions (SUG-11017 §2), and needs the spouse's return.
-  # R-MS7: the spouse prepared here isn't a full-year Mississippi resident: Form 80-205 (35 Miss. Admin. Code Pt. III,
-  # 7.03.102). R-MS9, the interim of SUG-12281 until Chengjun Yuan decides on the spouse's answers (SUG-12240): the
-  # spouse's return isn't prepared here. R-MS10: the spouse prepared here is head of family (line 4), which the
-  # Department's instructions don't settle a separate return beside (SUG-12281, listed for Taxi Lead).
+  # A separate return (line 3) halves the couple's exemptions (SUG-11017 §2), from the spouse's return when it's prepared
+  # here, or from the answers about the spouse. R-MS7: the spouse isn't a full-year Mississippi resident, by their return
+  # here or by msSpouseLivedInMs: Form 80-205 (35 Miss. Admin. Code Pt. III, 7.03.102). R-MS10: the spouse prepared here
+  # is head of family (line 4), which the Department's instructions don't settle a separate return beside (SUG-12281,
+  # listed for Taxi Lead).
   MSSCOPE.spouse:
-    label: A separate return Taxi can't work out the couple's exemptions for (R-MS7, R-MS9, R-MS10)
+    label: A separate return Taxi can't work out the couple's exemptions for (R-MS7, R-MS10)
     formula: >-
-      if(line.MS.separate == 0, 0, if(line.MS.couple == 0,
-      unsupported("Mississippi adds your spouse's exemption, age and blind boxes and dependants to yours and halves them on a separate return (Form 80-105, lines 7 to 12 and 15), and Taxi doesn't ask about your spouse yet, so Taxi doesn't prepare your Mississippi Form 80-105"),
-      if(spouse.person.province == "MS" and spouse.answer.livedInStateAllYear,
-      if(line.MS.pair == 1, 0,
-      unsupported("Your spouse files as head of family on their own Mississippi return (Form 80-105, line 4): how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105")),
-      unsupported("Your spouse didn't live in Mississippi all of {year}: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare"))))
+      if(line.MS.separate == 0, 0, if(line.MS.spouseResident == 0,
+      unsupported("Your spouse didn't live in Mississippi all of {year}: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare"),
+      if(line.MS.couple == 1 and line.MS.pair == 0,
+      unsupported("Your spouse files as head of family on their own Mississippi return (Form 80-105, line 4): how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105"),
+      0)))
     source: >-
       [I25] p. 5, line 3, and p. 7, line 15; 35 Miss. Admin. Code Pt. III, 11.18.104.01(2) and (4), and 7.03.102 (a
       nonresident spouse); [FAQ]

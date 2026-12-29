@@ -71,7 +71,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "msExemptInterest":"0",
 "msExemptFundDividends":"0",
@@ -87,7 +86,13 @@
 "msNotRetirementIncome":false,
 "msMaintainsHousehold":false,
 "msUseTax":"0",
-"livedApartAllYear":true
+"msSpouseLivedInMs":true,
+"msSpouseOver65":false,
+"msSpouseBlind":false,
+"msSpouseDependants":"0",
+"msSpouseItemizes":false,
+"livedApartAllYear":true,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

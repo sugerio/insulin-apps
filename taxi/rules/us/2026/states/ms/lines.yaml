@@ -80,23 +80,37 @@ lines:
   MS.separate:
     label: Married filing separately, line 3 (1 for yes)
     formula: "if(line.MS105.status == 3, 1, 0)"
-  # Separate returns with both spouses' returns in this year (SUG-11017 §2): each return's line 12 is the couple's total,
-  # of which each takes half, and both itemize or neither does. Only when the spouse's return is a Mississippi line 3
-  # return too (MS.pair); otherwise the return is refused (MSSCOPE.spouse: R-MS7, R-MS9, R-MS10).
+  # A separate return (SUG-11017 §2): its line 12 is the couple's total, of which each return takes half, and both itemize
+  # or neither does. With both spouses' returns in this year, only when the spouse's return is a Mississippi line 3 return
+  # too (MS.pair), and each reads the other's; with the spouse's return not in this year, from the answers about the
+  # spouse (MS.spouseAsked, questions.yaml). A spouse who isn't a full-year resident (R-MS7), or one prepared here as head
+  # of family (R-MS10), is refused (MSSCOPE.spouse).
   MS.couple:
     label: Married filing separately, with your spouse's return in this year (1 for yes)
     formula: "if(line.MS.separate == 0, 0, if(family.partnerInYear, 1, 0))"
+  MS.spouseResident:
+    label: Married filing separately, with a spouse who lived in Mississippi all year (1 for yes)
+    # The spouse's own return when it's in this year; otherwise asked, before anything else about the spouse.
+    formula: >-
+      if(line.MS.separate == 0, 0, if(line.MS.couple == 1,
+      if(spouse.person.province == "MS" and spouse.answer.livedInStateAllYear, 1, 0), if(answer.msSpouseLivedInMs, 1, 0)))
+    source: "35 Miss. Admin. Code Pt. III, 7.03.102: with a spouse who isn't a full-year resident, Form 80-205 (R-MS7)"
   MS.pair:
     label: Married filing separately, with your spouse's Mississippi return in this year filed separately too (1 for yes)
-    formula: >-
-      if(line.MS.couple == 0, 0, if(spouse.person.province == "MS" and spouse.answer.livedInStateAllYear,
-      if(spouse.line.MS105.status == 3, 1, 0), 0))
+    formula: "if(line.MS.couple == 0, 0, if(line.MS.spouseResident == 1, if(spouse.line.MS105.status == 3, 1, 0), 0))"
+  MS.spouseAsked:
+    label: Married filing separately, with a full-year resident spouse whose return isn't in this year (1 for yes)
+    formula: "if(line.MS.couple == 0 and line.MS.spouseResident == 1, 1, 0)"
+    source: "SUG-11017 §2 and §13: the spouse's age and blind boxes, dependants and choice of deduction, as answered"
   MS.separateNote:
     label: Separate Mississippi returns, both prepared here (1 for yes)
     formula: "line.MS.pair"
+  MS.spouseDependantsNote:
+    label: Your spouse's dependants are counted on this separate return but not listed (1 for yes)
+    formula: "if(line.MS.spouseAsked == 1, if(answer.msSpouseDependants > 0, 1, 0), 0)"
 
   # Lines 6 to 12: the exemptions (SUG-11017 §4.1). On a separate return, the couple's: both spouses' dependants and age
-  # and blind boxes, as each takes half on line 15.
+  # and blind boxes, as each takes half on line 15; a spouse's whose return isn't in this year as answered.
   MS.ownDependants:
     label: Dependants listed on this person's federal return
     formula: "sum(dependants.DEP.listed)"
@@ -105,15 +119,21 @@ lines:
     label: This person's age 65 or older and blind boxes (line 8)
     formula: "if(line.MS.files == 0, 0, if(person.ageDayBefore >= param.msAgeBox, 1, 0) + if(answer.isBlind, 1, 0))"
     source: "[I25] p. 6, line 8: one box each for 65 or older and for blind at the end of the year; not for dependants"
+  MS.spouseBoxes:
+    label: Your spouse's age 65 or older and blind boxes, as answered, on a separate return (line 8)
+    formula: "if(line.MS.spouseAsked == 0, 0, if(answer.msSpouseOver65, 1, 0) + if(answer.msSpouseBlind, 1, 0))"
+    source: "[I25] p. 6, line 8: \"a person is 65 years of age on the day before his 65th birthday\""
   MS105.7:
     label: Number of dependants
     formula: >-
-      if(line.MS.return == 0, 0, line.MS.ownDependants + if(line.MS.pair == 1, spouse.line.MS.ownDependants, 0))
+      if(line.MS.return == 0, 0, line.MS.ownDependants + if(line.MS.pair == 1, spouse.line.MS.ownDependants, 0)
+      + if(line.MS.spouseAsked == 1, answer.msSpouseDependants, 0))
     source: "[F105] line 7: the dependants claimed on line 6 (more than four on Form 80-491)"
   MS105.8:
     label: Age 65 or older and blind boxes ticked
     formula: >-
-      if(line.MS.return == 0, 0, line.MS.ownBoxes + if(line.MS.combined == 1 or line.MS.pair == 1, spouse.line.MS.ownBoxes, 0))
+      if(line.MS.return == 0, 0, line.MS.ownBoxes + if(line.MS.combined == 1 or line.MS.pair == 1, spouse.line.MS.ownBoxes, 0)
+      + line.MS.spouseBoxes)
   MS105.9:
     label: Line 7 and the boxes of line 8
     formula: "line.MS105.7 + line.MS105.8"
@@ -433,7 +453,8 @@ lines:
       round(line.S3.2 * param.msCareCreditRate, 0), 0))
     source: "[I25] p. 19, code 44; [FAQ]: the federal credit is Schedule 3, line 2"
   # Separate returns both prepared here itemize together or not at all: Taxi takes whichever costs the two less
-  # Mississippi tax (line 20), as it chooses for the federal returns.
+  # Mississippi tax (line 20), as it chooses for the federal returns. A separate return whose spouse's return isn't here
+  # itemizes when the spouse does (msSpouseItemizes), and otherwise when that is more.
   MS.itemizedTax:
     label: Mississippi tax after credits (line 20) with the itemized deductions, on a separate return
     formula: >-
@@ -449,7 +470,8 @@ lines:
     formula: >-
       if(line.MS.return == 0, 0, if(line.MS.pair == 1,
       if(line.MS.itemizedTax + spouse.line.MS.itemizedTax < line.MS.standardTax + spouse.line.MS.standardTax, 1, 0),
-      if(line.MS108.A8 > line.MS.standard, 1, 0)))
+      if(line.MS.spouseAsked == 1, if(answer.msSpouseItemizes, 1, if(line.MS108.A8 > line.MS.standard, 1, 0)),
+      if(line.MS108.A8 > line.MS.standard, 1, 0))))
     source: >-
       35 Miss. Admin. Code Pt. III, 2.11.102: "An individual may elect to take either the standard deduction or itemize
       their deductions regardless of what the individual elected on their federal income tax return", and "A taxpayer

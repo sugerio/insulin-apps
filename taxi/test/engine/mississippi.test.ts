@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
@@ -10,8 +11,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Mississippi's 2026 Form 80-105 (rules/us/2026/states/ms/, SUG-12281; figures SUG-11017): its two columns on a combined
-// return, the filing requirement, what it refuses, each refusal stopping the printing, SUG-12281's interim for a separate
-// return whose spouse's return isn't here, its forms, named as not out yet by the Mississippi Department of Revenue, and
+// return, the filing requirement, what it refuses, each refusal stopping the printing, the answers about a spouse whose
+// return isn't here on a separate return, its forms, named as not out yet by the Mississippi Department of Revenue, and
 // which questions it asks of whom. The amounts are the golden cases' (test/golden/us-2026/ms-*.json); these start from
 // them.
 
@@ -67,8 +68,6 @@ const F401 = "Form 80-401, Tax Credit Summary Schedule";
 const F106 = "Form 80-106, Individual/Fiduciary Income Tax Voucher";
 const notOut = (input: EngineInput, personId = "p1") => formsNotOut(rules, new Evaluation(rules, input), personId).find((each) => each.agency === DOR)?.forms ?? [];
 
-const R_MS9 =
-  "Mississippi adds your spouse's exemption, age and blind boxes and dependants to yours and halves them on a separate return (Form 80-105, lines 7 to 12 and 15), and Taxi doesn't ask about your spouse yet, so Taxi doesn't prepare your Mississippi Form 80-105";
 const R_MS7 =
   "Your spouse didn't live in Mississippi all of 2026: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare";
 const R_MS10 =
@@ -267,6 +266,16 @@ describe("Mississippi's filing requirement", () => {
     // $140,000 and $52,000: required on both.
     for (const personId of ["p1", "p2"]) expect(line(golden("ms-married-filing-separately"), "MS.required", personId), personId).toBe("1");
   });
+
+  it("counts a separate return's own income against the couple's line 12 and $4,600 when the spouse's return isn't here", () => {
+    // $16,500 (the spouse 65 or older and one dependant of theirs) + $4,600: the spouse's income isn't asked.
+    const at = withBoxes("ms-married-hoh", "p1-w2-0", { "1": "21100", "5": "21100", "16": "21100" });
+    expect(lines(at, ["MS105.12", "MS105.49A", "MS.required"])).toEqual(["16500", "21100", "0"]);
+    expect(notes(at)).toContain(NOT_REQUIRED);
+    const over = withBoxes("ms-married-hoh", "p1-w2-0", { "1": "21101", "5": "21101", "16": "21101" });
+    expect(lines(over, ["MS105.12", "MS105.49A", "MS.required"])).toEqual(["16500", "21101", "1"]);
+    expect(notes(over)).not.toContain(NOT_REQUIRED);
+  });
 });
 
 describe("a combined return's two columns", () => {
@@ -369,7 +378,7 @@ describe("what Mississippi's 2026 return refuses", () => {
       "Your state and local taxes are over the federal limit (Schedule A, line 5e) and include real estate or personal property taxes: how much of them Mississippi's itemized deductions keep (Form 80-108, lines 3b and 3c) isn't settled by the Department's instructions, and Taxi doesn't work it out",
       ["p1"],
     ],
-    ["a separate return whose spouse's return isn't here (R-MS9, SUG-12281's interim)", golden("ms-married-hoh"), R_MS9, ["p1"]],
+    ["a separate return whose spouse, not here, didn't live in Mississippi all year (R-MS7, msSpouseLivedInMs)", golden("ms-spouse-nonresident-refused"), R_MS7, ["p1"]],
     [
       "a part-year resident (every state's refusal, in Mississippi's words)",
       changed("ms-single-wages-interest", { answers: { p1: { livedInStateAllYear: false } } }),
@@ -419,21 +428,74 @@ describe("what Mississippi's 2026 return refuses", () => {
     }
   });
 
-  it("keeps the interim R-MS9 to separate returns whose spouse's return isn't here", () => {
-    // Both separate returns here: worked out, on both.
-    for (const personId of ["p1", "p2"]) {
-      expect(unhandled(golden("ms-married-filing-separately"), personId), personId).toEqual([]);
-      expect(line(golden("ms-married-filing-separately"), "MS.pair", personId), personId).toBe("1");
-    }
-    // A federal head of household who lived apart all year is head of family, the spouse out of it.
-    expect(unhandled(golden("ms-married-hoh-apart-all-year"))).toEqual([]);
-    // A spouse who didn't live in Mississippi all year is R-MS9 too, as the spouse's answers aren't asked yet.
-    expect(unhandled(golden("ms-spouse-nonresident-refused"))).toEqual([R_MS9]);
-    // A separate return whose spouse isn't in this year, made from a single filer's case.
+  // SUG-11017 §2 and §13: five answers about a spouse whose return isn't here, asked on a separate return (line 3) only;
+  // the residence and blindness approved by Chengjun Yuan (card 89fa6a0a on SUG-12240), the rest by Taxi Lead.
+  const SPOUSE = ["msSpouseLivedInMs", "msSpouseOver65", "msSpouseBlind", "msSpouseDependants", "msSpouseItemizes"];
+  const spouseAsked = (input: EngineInput, personId = "p1") => asked(input, personId).filter((id) => SPOUSE.includes(id));
+  const SPOUSE_DEPENDANTS =
+    "Mississippi counts your spouse's dependants on your separate return too (Form 80-105, lines 6 and 7): type each one's name, Social Security number and relationship on line 6 (more than four on Form 80-491), as Taxi has only how many there are.";
+
+  it("asks about a spouse whose return isn't here on a separate return, and adds their boxes and dependants to the couple's line 12", () => {
+    // The spouse is 65 or older and claims one dependant: $12,000 + $1,500 x (2 dependants + 1 box) = $16,500, half $8,250.
+    const input = golden("ms-married-hoh");
+    expect(unhandled(input)).toEqual([]);
+    expect([...spouseAsked(input)].sort()).toEqual([...SPOUSE].sort());
+    expect(lines(input, ["MS105.status", "MS105.7", "MS105.8", "MS105.12", "MS105.15A", "MS105.17"])).toEqual(["3", "2", "1", "16500", "8250", "1578"]);
+    // The spouse's age box: without it, line 8 is 0 and line 12 $15,000.
+    expect(lines(changed("ms-married-hoh", { answers: { p1: { msSpouseOver65: false } } }), ["MS105.8", "MS105.12"])).toEqual(["0", "15000"]);
+    // The spouse's blind box, beside the age box.
+    expect(lines(changed("ms-married-hoh", { answers: { p1: { msSpouseBlind: true } } }), ["MS105.8", "MS105.12"])).toEqual(["2", "18000"]);
+    // The spouse's dependants, counted on line 7 with this return's son (more than four: Form 80-491).
+    const many = changed("ms-married-hoh", { answers: { p1: { msSpouseDependants: "4" } } });
+    expect(lines(many, ["MS105.7", "MS105.12"])).toEqual(["5", "21000"]);
+    expect(notOut(many)).toContain("Form 80-491, Additional Dependents");
+    expect(lines(changed("ms-married-hoh", { answers: { p1: { msSpouseDependants: "0" } } }), ["MS105.7", "MS105.12"])).toEqual(["1", "15000"]);
+    // The worksheet says to type the spouse's dependants on line 6, which Taxi only counts.
+    const mississippi = rules.states.find((state) => state.code === "MS")!;
+    const typed = (each: EngineInput) => {
+      const evaluation = new Evaluation(rules, each);
+      return stateNotes(mississippi, (id) => evaluation.line("p1", id).value).filter((text) => text === SPOUSE_DEPENDANTS);
+    };
+    expect(typed(input)).toEqual([SPOUSE_DEPENDANTS]);
+    expect(typed(changed("ms-married-hoh", { answers: { p1: { msSpouseDependants: "0" } } }))).toEqual([]);
+    expect(typed(golden("ms-married-filing-separately"))).toEqual([]);
+    // A spouse who itemizes on their Mississippi return: this one itemizes too, here with nothing to itemize.
+    expect(lines(changed("ms-married-hoh", { answers: { p1: { msSpouseItemizes: true } } }), ["MS.itemizes", "MS105.14A", "MS105.17"])).toEqual(["1", "0", "1670"]);
+  });
+
+  it("asks first whether that spouse lived in Mississippi all year, and refuses a No (R-MS7) without asking the rest", () => {
+    const away = golden("ms-spouse-nonresident-refused");
+    expect(unhandled(away)).toEqual([R_MS7]);
+    expect(spouseAsked(away)).toEqual(["msSpouseLivedInMs"]);
+    // Unanswered, it isn't assumed: the return waits for it.
+    const unanswered = golden("ms-married-hoh");
+    for (const id of SPOUSE) delete unanswered.answers.p1![id];
+    expect(unhandled(unanswered)).toEqual([]);
+    expect(spouseAsked(unanswered)).toEqual(["msSpouseLivedInMs"]);
+    expect(new Evaluation(rules, unanswered).line("p1", "MS105.17").status).toBe("missing");
+    // A separate return whose spouse isn't in this year, made from a single filer's case: worked out with the answers.
     const alone = golden("ms-single-wages-interest");
     alone.family = { ...alone.family, maritalStatus: "married", filingStatus: "separate" };
     alone.answers.p1 = { ...alone.answers.p1, spouseItemizes: false, spouseLivedInCommunityState: false, livedApartLastSixMonths: false, spouseNonresidentAlien: false, legalSeparationApart: false };
-    expect(unhandled(alone)).toEqual([R_MS9]);
+    expect(spouseAsked(alone)).toEqual(["msSpouseLivedInMs"]);
+    alone.answers.p1 = { ...alone.answers.p1, msSpouseLivedInMs: true, msSpouseOver65: false, msSpouseBlind: false, msSpouseDependants: "0", msSpouseItemizes: false };
+    expect(unhandled(alone)).toEqual([]);
+    expect(lines(alone, ["MS105.status", "MS105.12", "MS105.15A"])).toEqual(["3", "12000", "6000"]);
+  });
+
+  it("asks nothing about the spouse where their return is here, on a joint return, or of a head of family", () => {
+    // Both separate returns here: worked out on both, from each other's returns.
+    for (const personId of ["p1", "p2"]) {
+      expect(unhandled(golden("ms-married-filing-separately"), personId), personId).toEqual([]);
+      expect(line(golden("ms-married-filing-separately"), "MS.pair", personId), personId).toBe("1");
+      expect(spouseAsked(golden("ms-married-filing-separately"), personId), personId).toEqual([]);
+    }
+    // A federal head of household who lived apart all year is head of family, the spouse out of it, though the case holds
+    // the answers.
+    expect(unhandled(golden("ms-married-hoh-apart-all-year"))).toEqual([]);
+    expect(spouseAsked(golden("ms-married-hoh-apart-all-year"))).toEqual([]);
+    expect(spouseAsked(golden("ms-joint-both-self-employed"))).toEqual([]);
+    expect(spouseAsked(golden("ms-single-wages-interest"))).toEqual([]);
   });
 
   it("refuses a separate return beside a spouse who is head of family, and not the head of family's (R-MS10)", () => {

@@ -29,7 +29,7 @@ export default {
     "MSSCOPE.credits": "a Mississippi credit other than the dependent care credit (Form 80-401): zero, or says so (ms-other-credits-refused.json)",
     "MSSCOPE.itemizedLimit": "itemized deductions limited for the 37% bracket on a return that itemizes: zero, or says so (ms-itemized-limit-refused.json)",
     "MSSCOPE.retirement": "a distribution that isn't retirement income Mississippi exempts: zero, or says so (ms-not-retirement-income-refused.json)",
-    "MSSCOPE.spouse": "a separate return Taxi can't work out the couple's exemptions for (a nonresident spouse, the spouse's return not here, or the spouse a head of family): zero, or says so (ms-married-hoh.json, ms-spouse-nonresident-refused.json)",
+    "MSSCOPE.spouse": "a separate return Taxi can't work out the couple's exemptions for (a spouse who didn't live in Mississippi all year, or the spouse a head of family): zero, or says so (ms-spouse-nonresident-refused.json)",
     "MSSCOPE.salt": "state and local taxes over the federal limit with real estate or personal property taxes: zero, or says so (ms-salt-cap-property-tax-refused.json)",
     // SUG-11017 §10.3: no us-2026 base case has a spouse with a code 1 distribution on a joint return; Column A's rule is
     // ms-early-distribution.json's, and test/engine/mississippi.test.ts works Column B's.

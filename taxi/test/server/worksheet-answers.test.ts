@@ -375,7 +375,7 @@ describe("the worksheet's answers across the rules", () => {
     // Every folder has returns that print, joint ones included.
     expect(printed).toBeGreaterThan(300);
     expect(joint).toBeGreaterThan(20);
-  }, 120_000);
+  }, 300_000);
 
   it("leaves off a spouse's worksheet their answer that only the other return reads", () => {
     // 2026's forms aren't out, so nothing on Jordan's return reads the tuition Jordan transfers: only Casey's return

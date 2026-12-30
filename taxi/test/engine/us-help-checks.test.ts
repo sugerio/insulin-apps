@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The US question help and checks that led to wrong amounts (incident SUG-8967, Fix A, SUG-8968; the items of
 // SUG-8913's audit): foreign property taxes, pre-tax and long-term care premiums, tips not reported to an employer,
@@ -14,7 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const YEAR = 2026;
 const rules = rulesFor("us", YEAR)!;
 const golden = (name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-${YEAR}`, `${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`us-${YEAR}/${name}`);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

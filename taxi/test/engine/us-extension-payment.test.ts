@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The amount paid with an extension request (SUG-8973, from the 2025 US federal audit's gaps, SUG-8913: f1040-G15 =
 // s1a23-G4; Chengjun Yuan's approval of 2026-12-25, card 3a090758): Form 4868 or Form 2350, or a payment made to get
@@ -16,7 +15,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules2026 = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean | undefined>, personId = "p1"): EngineInput => {
   const changed = structuredClone(input);
   const mine = { ...changed.answers[personId] } as Record<string, string | boolean | undefined>;

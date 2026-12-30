@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formsNotOut, formsToAdd, printBlockers, type Issue, type PrintYear, type Slip } from "#shared";
 import { Evaluation, type EngineInput, type PersonResult } from "../../src/app/shared/engine/evaluate.ts";
@@ -7,6 +5,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { LATER, compileLaterYear } from "../support/later-year.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // What keeps a return from its forms, its own and, for a couple, what is left on the other return it reads.
 
@@ -134,7 +133,7 @@ describe("formsToAdd", () => {
     expect(rulesFor(country, 2025)!.formsToAdd.filter((each) => /[.!?]\s*$/.test(each.why)).map((each) => each.id)).toEqual([]);
   });
 
-  const golden = (name: string): EngineInput => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2025/${name}.json`), "utf8")).input;
+  const golden = (name: string): EngineInput => goldenCase(`ca-2025/${name}`).input;
   const named = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId).map(({ form }) => form.split(",")[0]);
 
   it.each([
@@ -174,7 +173,7 @@ describe("formsToAdd", () => {
 describe("formsNotOut", () => {
   const later = { ca: loadRuleSet(compileLaterYear("ca")), us: loadRuleSet(compileLaterYear("us")) };
   const golden = (country: "ca" | "us", name: string): EngineInput =>
-    JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${country}-2025/${name}.json`), "utf8")).input;
+    goldenCase(`${country}-2025/${name}`).input;
   /** The titles of the forms the 2025 return prints, in order, once each. */
   const printed2025 = (country: "ca" | "us", input: EngineInput, personId: string) => {
     const rules2025 = rulesFor(country, 2025)!;

@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -8,6 +6,7 @@ import type { FormSpec, RuleSet } from "../../src/app/shared/engine/rules.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { nySlipsReturn, nySlipsReturn2026 } from "../support/ny-slips.ts";
+import { goldenCase, goldenCases, goldenFolders } from "../support/golden.ts";
 
 // Every amount Taxi places on a whole-dollar form (`wholeDollars` in forms.yaml: California's and New York's, which
 // print their own cents) is whole, unless its field declares `decimals` (a ratio, which the rules accept only with 3 to
@@ -36,23 +35,17 @@ const KNOWN: Record<string, string> = {
   "MO5695 line9S": "Form 5695, line 9S: your spouse's part of the premiums, a percentage to two decimals, listed, never drawn",
 };
 
-const ROOT = resolve(import.meta.dirname, "../golden");
-
 interface Case {
   name: string;
   rules: RuleSet;
   input: EngineInput;
 }
 
-const goldens: Case[] = readdirSync(ROOT, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .flatMap(({ name: folder }) => {
-    const [country, year] = folder.split("-") as [Country, string];
-    const rules = rulesFor(country, Number(year))!;
-    return readdirSync(join(ROOT, folder))
-      .filter((file) => file.endsWith(".json"))
-      .map((file) => ({ name: `${folder}/${file}`, rules, input: (JSON.parse(readFileSync(join(ROOT, folder, file), "utf8")) as { input: EngineInput }).input }));
-  });
+const goldens: Case[] = goldenFolders().flatMap((folder) => {
+  const [country, year] = folder.split("-") as [Country, string];
+  const rules = rulesFor(country, Number(year))!;
+  return goldenCases(folder).map(({ name, golden }) => ({ name: `${folder}/${name}.json`, rules, input: golden.input }));
+});
 const ruleSets = [...new Set(goldens.map((each) => each.rules))];
 
 /** 1 to 99 cents, the same each time for a seed and a place, and different from place to place. */
@@ -89,7 +82,7 @@ function withCents({ name, rules, input }: Case, seed: string): Case {
 
 /** ny-nyc-hoh-care with four children under 4 whose care was paid with cents: Form IT-216's line 3 has three rows. */
 function itemisedCare(): Case {
-  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2025/ny-nyc-hoh-care");
   const ava = input.family.dependants[0]!;
   // Six: line 3's five rows, and one more for the separate sheet.
   input.family.dependants = ["1500.50", "1000.49", "499.99", "250.25", "125.50", "60.49"].map((paid, index) => ({
@@ -104,7 +97,7 @@ function itemisedCare(): Case {
 
 /** mn-joint-children-k12-529 with five Minnesota W-2s: Schedule M1W's line 1 has five rows. */
 function minnesotaW2s(): Case {
-  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2026/mn-joint-children-k12-529.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2026/mn-joint-children-k12-529");
   const w2 = input.slips.find((slip) => slip.type === "W2" && slip.person === "p1")!;
   input.slips.push(
     ...["Fabrikam", "Litware", "Tailspin"].map((issuer, index) => ({ ...w2, id: `p1-w2-${index + 1}`, issuer, boxes: { ...w2.boxes, "16": "2000.50", "17": "100.25" } })),
@@ -114,7 +107,7 @@ function minnesotaW2s(): Case {
 
 /** az-joint-children-529 with fourteen children: Form 140's three dependents on page 1 and eleven on page 4 (lines 10c to 10p). */
 function arizonaDependants(): Case {
-  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2026/az-joint-children-529.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2026/az-joint-children-529");
   const asha = input.family.dependants[0]!;
   input.family.dependants = Array.from({ length: 14 }, (_, index) => ({
     ...asha,
@@ -131,7 +124,7 @@ function arizonaDependants(): Case {
  * IT-272's three rows of Part 1 (2026), from the first, and one more on its statement.
  */
 function tuitionStudents(): Case {
-  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2026/ny-student-tuition.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2026/ny-student-tuition");
   const sam = input.family.dependants[0]!;
   input.answers.p1!.nyTuition = "0";
   input.family.dependants = ["8000.50", "6000.49", "12000", "4000.75"].map((paid, index) => ({

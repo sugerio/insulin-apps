@@ -1,21 +1,20 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { pageSave, renderApp } from "./support.tsx";
+import { goldenInput } from "../support/golden.ts";
 
 // The provincial or territorial tuition a student transfers to their spouse (SUG-11375): Credits asks the student, and
 // only where their spouse's schedule has an amount to transfer, line (2) of the T2202's designation, each option with what
-// it comes to. The couple, answers and slips are those of test/golden/ca-2026/nu-tuition-to-spouse-territorial.json:
+// it comes to. The couple, answers and slips are those of ca-2026/nu-tuition-to-spouse-territorial:
 // Kai, a student with no income, can transfer the federal $2,000 and $5,000 of Nunavut amounts to Noa. Fictional people.
 
 const KEY = "2026-ca";
 const ASK = "Provincial or territorial tuition to transfer to your spouse or partner";
-const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
+const golden = goldenInput("ca-2026/nu-tuition-to-spouse-territorial");
 
 async function seed(server: TestServer, province = "NU", tuitionTransfer?: string): Promise<{ noa: Person; kai: Person }> {
   const call = async <T,>(method: string, path: string, body?: unknown) => {

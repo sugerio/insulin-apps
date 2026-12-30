@@ -187,9 +187,10 @@ export const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/, "Use 64 lowerc
 // - `emailSchema` for the addresses Cap Table keeps for holders and contacts (stakeholder e-mails, the company contact,
 //   signatories and signers): what people type into Cap Table, checked as an ordinary address.
 // - `platformEmailSchema` for an address the platform sent (`x-suger-user-email`), and for one that stands for it: the
-//   staff member an "access changed" notice names, an approved staff list entry, a notice to an app admin seen. The
-//   platform keeps an internationalized domain as it was typed, so Cap Table takes the address as the platform holds it,
-//   trimmed and lower-cased, and matches it exactly: never converted to punycode or normalized on either side.
+//   staff member an "access changed" notice names, an approved staff list entry, a notice to an app admin seen, an admin
+//   link (the administrator the self-dealing guard keeps off a stakeholder). The platform keeps an internationalized
+//   domain as it was typed, so Cap Table takes the address as the platform holds it, trimmed and lower-cased, and
+//   matches it exactly: never converted to punycode or normalized on either side.
 
 /** Lowercased and trimmed before validation, as every stored address is (`email = lower(email)` CHECKs). */
 export const emailSchema = z

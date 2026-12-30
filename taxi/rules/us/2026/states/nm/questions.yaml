@@ -70,6 +70,7 @@ questions:
       For someone 65 or older, New Mexico gives a ${param.nmMedicalExemption} exemption on Schedule PIT-ADJ, and a
       ${param.nmMedicalCredit} refundable credit on Schedule PIT-RC to someone who isn't a dependant, when the medical care
       not reimbursed reaches ${param.nmMedicalFloor}: doctors, hospitals, prescriptions, insurance premiums and the like.
+      On a joint return, count what you and your spouse paid together.
   nm529:
     type: money
     module: deductions

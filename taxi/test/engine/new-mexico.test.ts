@@ -279,6 +279,8 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(asked(golden("nm-medical-65"), "p2")).not.toContain("nmMedical65");
     expect(asked(golden("nm-medical-65", { p1: { nmMedical65: false } }), "p2")).toContain("nmMedical65");
     expect(asked(golden("nm-joint-children"))).not.toContain("nmMedical65");
+    // The $28,000 is the couple's on a joint return (7-2-18.13(B) halves the credit only for a separate return).
+    expect(rules.questions.get("nmMedical65")!.help).toContain("On a joint return, count what you and your spouse paid together.");
     // The rebate's income is asked where the rebate can be over 0, of the person preparing only; its status tests of each
     // spouse, and its nonresident dependants of the person preparing where there are dependants.
     expect(asked(golden("nm-low-income"))).toEqual(expect.arrayContaining(["nmWorkersComp", "nmPublicAssistance", "nmExcludedGain", "nmGifts", "nmOtherIncome"]));
@@ -608,6 +610,98 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(unhandled(crossedWages)).not.toContain(CANADA);
     const crossedDividends = golden("nm-joint-children", { p1: { ...dividends(true), canadianInvestmentTax: "0" }, p2: dividends(false) });
     expect(unhandled(crossedDividends)).not.toContain(CANADA);
+  });
+
+  it("counts in modified gross income and gross income what federal AGI holds: a nonqualified plan's pension on a W-2, a code G rollover's taxable part", () => {
+    // nm-low-income: $15,000 of wages, modified gross income $15,000 and a $124 rebate. $5,000 of the W-2's box 1 a
+    // pension from a nonqualified plan (Schedule 1, line 8t): still $15,000 of AGI, so the same.
+    const base = golden("nm-low-income");
+    const nqdc = { ...base, slips: base.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, NQ: "5000" } } : slip)) };
+    expect(lineOf(nqdc, "F1040.11a")).toBe("15000");
+    expect(lineOf(nqdc, "RC.13")).toBe(lineOf(base, "RC.13"));
+    expect(lineOf(nqdc, "RC.14")).toBe("124");
+    expect(lineOf(nqdc, "NMR.grossIncome")).toBe(lineOf(base, "NMR.grossIncome"));
+    // $8,000 of wages and $8,000 rolled from a plan to a Roth IRA, all taxable (code G, box 2a): $16,000 of AGI, and of
+    // modified gross income; a rollover with nothing taxable stays out.
+    const low = wages("nm-low-income", "8000");
+    const rollover = (taxable: string): EngineInput => ({
+      ...low,
+      answers: { p1: { ...low.answers.p1, hasPension: true } },
+      slips: [...low.slips, { id: "p1-r-g", person: "p1", type: "R", issuer: "Mesa Retirement System", boxes: { "1": "8000", "2A": taxable, "7A": "G" } }],
+    });
+    expect(lineOf(rollover("8000"), "F1040.11a")).toBe("16000");
+    expect(lineOf(rollover("8000"), "RC.5")).toBe("8000");
+    expect(lineOf(rollover("8000"), "RC.13")).toBe("16000");
+    expect(lineOf(rollover("0"), "RC.5")).toBe("0");
+  });
+
+  it("takes a public school teacher's school supplies only from someone who can't be claimed, the spouse filing jointly too", () => {
+    const supplies = (who: "p1" | "p2", canBeClaimed: boolean) =>
+      golden("nm-lmi-joint-45000", { [who]: { nmTeacherSupplies: "800", ...(canBeClaimed ? { canBeClaimed: true, claimerRefundOnly: false } : {}) } });
+    expect(lineOf(supplies("p2", false), "ADJ.27")).toBe("800");
+    expect(lineOf(supplies("p2", true), "ADJ.27")).toBe("0");
+    expect(asked(supplies("p2", true), "p2")).not.toContain("nmTeacherSupplies");
+    expect(asked(supplies("p2", false), "p2")).toContain("nmTeacherSupplies");
+  });
+
+  it("asks the rebate's income and status questions only of a full-year New Mexico resident, whose rebate Taxi works out", () => {
+    const rebate = ["nmWorkersComp", "nmPublicAssistance", "nmExcludedGain", "nmGifts", "nmOtherIncome", "nmAbsent6Months", "nmInmate6Months"];
+    expect(asked(golden("nm-low-income"))).toEqual(expect.arrayContaining(rebate));
+    // A part-year resident: ST.scope refuses the return, and the rebate's questions aren't asked.
+    const partYear = golden("nm-low-income", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear).join(" ")).toContain("You didn't live in New Mexico all of 2026");
+    for (const id of rebate) expect(asked(partYear), id).not.toContain(id);
+    // A joint return whose spouse didn't live in New Mexico all year: the same, for both of them.
+    const spouse = golden("nm-joint-rebate-spouse-inmate", { p2: { livedInStateAllYear: false } });
+    expect(unhandled(spouse).join(" ")).toContain("Your spouse didn't live in New Mexico all of 2026");
+    for (const id of rebate) expect(asked(spouse), id).not.toContain(id);
+    for (const id of ["nmAbsent6Months", "nmInmate6Months"]) expect(asked(spouse, "p2"), id).not.toContain(id);
+  });
+
+  it("asks the rebate's status tests only once the income and Personal info's residency answers leave a rebate possible", () => {
+    // $250,000 of AGI, the residency answers not given yet: no rebate whatever they are, so no status test.
+    const input = golden("nm-itemized-joint");
+    for (const id of ["p1", "p2"]) delete input.answers[id]!.livedInStateAllYear;
+    for (const who of ["p1", "p2"]) for (const id of ["nmAbsent6Months", "nmInmate6Months"]) expect(asked(input, who), `${who} ${id}`).not.toContain(id);
+    // Under the rebate's income, they wait for the residency answers: a part-year resident gets no rebate.
+    const low = golden("nm-joint-rebate-spouse-inmate");
+    for (const id of ["p1", "p2"]) delete low.answers[id]!.livedInStateAllYear;
+    for (const who of ["p1", "p2"]) for (const id of ["nmAbsent6Months", "nmInmate6Months"]) expect(asked(low, who), `${who} ${id}`).not.toContain(id);
+    expect(asked(golden("nm-joint-rebate-spouse-inmate"), "p2")).toEqual(expect.arrayContaining(["nmAbsent6Months", "nmInmate6Months"]));
+    // A joint return whose spouse lives in another state: refused (ST.scope), and the person preparing isn't asked
+    // whether they lived in New Mexico all year, which nothing then reads.
+    const apart = golden("nm-joint-rebate-spouse-inmate");
+    apart.people = apart.people.map((each) => (each.id === "p2" ? { ...each, province: "TX" } : each));
+    delete apart.answers.p1!.livedInStateAllYear;
+    expect(unhandled(apart).join(" ")).toContain("One of you lived in another state on December 31");
+    expect(asked(apart)).not.toContain("livedInStateAllYear");
+  });
+
+  it("refuses R-NM7 on a spouse's school supplies only where line 27 would take them: a whole dollar or more", () => {
+    const supplies = (amount: string) =>
+      golden("nm-lmi-joint-45000", { p1: { canBeClaimed: true, claimerRefundOnly: false }, p2: { nmTeacherSupplies: amount } });
+    expect(lineOf(supplies("0"), "NMR.spouseMayClaim")).toBe("0");
+    expect(lineOf(supplies("0.40"), "NMR.spouseMayClaim")).toBe("0");
+    expect(lineOf(supplies("0.50"), "NMR.spouseMayClaim")).toBe("1");
+  });
+
+  it("rounds each line once: the spouses' amounts, and each line's parts, are added before rounding", () => {
+    // $100.49 each, $200.98 together: $201.
+    const each = { nmActiveDutyPay: "100.49", nmTeacherSupplies: "100.49", nmExemptInterest: "100.49" };
+    const base = golden("nm-lmi-joint-45000", { p1: { ...each, hasInterest: true }, p2: { ...each, hasInterest: true } });
+    const joint: EngineInput = {
+      ...base,
+      slips: [
+        ...base.slips,
+        { id: "p1-int-r", person: "p1", type: "INT", issuer: "Rio Grande Savings", boxes: { "1": "0", "3": "100.49", "8": "100.49" } },
+        { id: "p2-int-r", person: "p2", type: "INT", issuer: "Rio Grande Savings", boxes: { "1": "0", "3": "100.49", "8": "100.49" } },
+      ],
+    };
+    for (const id of ["ADJ.7", "ADJ.9", "ADJ.17", "ADJ.27"]) expect(lineOf(joint, id), id).toBe("201");
+    // PIT-RC line 11: $100.49 of interest and $100.49 of other income, $201.
+    const low = golden("nm-low-income", { p1: { hasInterest: true, nmOtherIncome: "100.49" } });
+    const interest: EngineInput = { ...low, slips: [...low.slips, { id: "p1-int-r", person: "p1", type: "INT", issuer: "Rio Grande Savings", boxes: { "1": "100.49" } }] };
+    expect(lineOf(interest, "RC.11")).toBe("201");
   });
 
   it("refuses what every state's return refuses, in New Mexico's words", () => {

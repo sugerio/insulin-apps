@@ -83,11 +83,11 @@ lines:
     label: Gross income, as the federal return shows it
     formula: >-
       if(line.NMR.return == 0, 0, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.6b + max(0, line.F1040.7a) + line.SC.7 + if(line.NMR.joint == 1, spouse.line.SC.7, 0))
+      + line.F1040.6b + max(0, line.F1040.7a) + line.S1.8t + line.SC.7 + if(line.NMR.joint == 1, spouse.line.SC.7, 0))
     source: >-
       IRC 61; [I1040] p. 12, Chart A: Form 1040 lines 1z, 2b, 3b, 4b, 5b and 6b (only the taxable part of social
-      security), line 7a when a gain, and Schedule C line 7; both spouses' on a joint return; the amounts themselves, not
-      rounded, as Chart A compares them
+      security), line 7a when a gain, Schedule 1 line 8t (a nonqualified plan's pension, which line 1z leaves out) and
+      Schedule C line 7; both spouses' on a joint return; the amounts themselves, not rounded, as Chart A compares them
   NMR.chartA:
     label: Gross income at which the federal return must be filed for the filing status and age (Chart A)
     formula: >-
@@ -242,22 +242,22 @@ lines:
     label: This person's interest from New Mexico's or the U.S. territories' bonds
     formula: >-
       if(line.NMR.files == 1 and line.US.ownExemptInterest + sum(INT.box1) > 0,
-      round(min(answer.nmExemptInterest, line.US.ownExemptInterest + sum(INT.box1)), 0), 0)
+      min(answer.nmExemptInterest, line.US.ownExemptInterest + sum(INT.box1)), 0)
     source: >-
       [ADJ25] line 7: New Mexico's own bonds, Puerto Rico's and the territories', and funds holding them; "If the amount on
       line 7 is more than the amount on line 1, attach an explanation" (federally taxable New Mexico bonds count too)
   ADJ.7:
     label: "PIT-ADJ, line 7: New Mexico tax-exempt interest and dividends"
-    formula: "if(line.NMR.return == 1, line.NMR.ownExemptInterest + if(line.NMR.joint == 1, spouse.line.NMR.ownExemptInterest, 0), 0)"
+    formula: "if(line.NMR.return == 1, round(line.NMR.ownExemptInterest + if(line.NMR.joint == 1, spouse.line.NMR.ownExemptInterest, 0), 0), 0)"
   NMR.ownUsObligations:
     label: This person's interest and fund dividends from U.S. government obligations
-    formula: "if(line.NMR.files == 0, 0, round(sum(INT.box3) + if(count(DIV.box1A) > 0, answer.nmUsObligationDividends, 0), 0))"
+    formula: "if(line.NMR.files == 0, 0, sum(INT.box3) + if(count(DIV.box1A) > 0, answer.nmUsObligationDividends, 0))"
     source: >-
       7-2-2(N)(4); 3.3.1.12 NMAC; [ADJ25] line 9: interest on U.S. government obligations (Form 1099-INT box 3), not Ginnie
       Mae, Fannie Mae or Freddie Mac, with a fund's dividends from them
   ADJ.9:
     label: "PIT-ADJ, line 9: interest and dividends from U.S. government obligations"
-    formula: "if(line.NMR.return == 1, line.NMR.ownUsObligations + if(line.NMR.joint == 1, spouse.line.NMR.ownUsObligations, 0), 0)"
+    formula: "if(line.NMR.return == 1, round(line.NMR.ownUsObligations + if(line.NMR.joint == 1, spouse.line.NMR.ownUsObligations, 0), 0), 0)"
   # Line 13: one exemption a person, 65 or older or blind, the table's amount for the return's AGI ("The Department allows
   # only one deduction per person").
   NMR.own65OrBlind:
@@ -290,11 +290,11 @@ lines:
       sale's gain is refused (R-NM2)
   NMR.ownActiveDuty:
     label: This person's active duty pay in the U.S. armed forces
-    formula: "if(line.NMR.files == 1 and count(W2.box1) > 0, min(round(answer.nmActiveDutyPay, 0), round(sum(W2.box1), 0)), 0)"
+    formula: "if(line.NMR.files == 1 and count(W2.box1) > 0, min(answer.nmActiveDutyPay, sum(W2.box1)), 0)"
     source: "7-2-5.11; [ADJ25] line 17: active duty pay in AGI, at most the person's W-2 wages"
   ADJ.17:
     label: "PIT-ADJ, line 17: armed forces active duty pay"
-    formula: "if(line.NMR.return == 1, line.NMR.ownActiveDuty + if(line.NMR.joint == 1, spouse.line.NMR.ownActiveDuty, 0), 0)"
+    formula: "if(line.NMR.return == 1, round(line.NMR.ownActiveDuty + if(line.NMR.joint == 1, spouse.line.NMR.ownActiveDuty, 0), 0), 0)"
   # The medical care exemption and credit at 65 (7-2-5.9, 7-2-18.13): asked only when someone on the return is 65 or
   # older; on a joint return either spouse's Yes.
   NMR.medical65:
@@ -310,11 +310,11 @@ lines:
     label: This person's armed forces retirement pay New Mexico exempts
     formula: >-
       if(line.NMR.files == 1 and line.US.ownPensionTaxable > 0,
-      min(round(answer.nmMilitaryRetirement, 0), param.nmMilitaryRetirementMax, round(line.US.ownPensionTaxable, 0)), 0)
+      min(answer.nmMilitaryRetirement, param.nmMilitaryRetirementMax, line.US.ownPensionTaxable), 0)
     source: "7-2-5.13(A); [ADJ25] line 24: up to $30,000 a retiree or a retiree's surviving spouse, at most the taxable pensions"
   ADJ.24:
     label: "PIT-ADJ, line 24: armed forces retirement pay"
-    formula: "if(line.NMR.return == 1, line.NMR.ownMilitaryRetirement + if(line.NMR.joint == 1, spouse.line.NMR.ownMilitaryRetirement, 0), 0)"
+    formula: "if(line.NMR.return == 1, round(line.NMR.ownMilitaryRetirement + if(line.NMR.joint == 1, spouse.line.NMR.ownMilitaryRetirement, 0), 0), 0)"
   ADJ.25:
     label: "PIT-ADJ, line 25: social security income exemption"
     formula: >-
@@ -324,15 +324,17 @@ lines:
       7-2-5.14; [ADJ25] line 25 and Table 2: the social security in AGI (Form 1040 line 6b), if AGI is at most $100,000
       single, $150,000 joint, head of household or surviving spouse, $75,000 separate; above it, "No part"
   NMR.ownTeacherSupplies:
-    label: This person's school supplies as a public school teacher, at most $1,000
-    formula: "if(line.NMR.files == 1, min(round(answer.nmTeacherSupplies, 0), param.nmTeacherSuppliesMax), 0)"
-    source: "7-2-41(A)(2): the cost of school supplies a public school teacher bought, at most $1,000"
+    label: This person's school supplies as a public school teacher, at most $1,000, if they can't be claimed
+    formula: "if(line.NMR.files == 1 and line.NMR.ownClaimable == 0, min(answer.nmTeacherSupplies, param.nmTeacherSuppliesMax), 0)"
+    source: >-
+      7-2-41(A): a teacher "who is not a dependent of another individual", each spouse for themselves on a joint return;
+      (A)(2): the cost of school supplies a public school teacher bought, at most $1,000
   ADJ.27:
     label: "PIT-ADJ, line 27: public school teachers' school supplies"
     formula: >-
       if(line.NMR.return == 1 and line.NMR.ownClaimable == 0,
-      line.NMR.ownTeacherSupplies + if(line.NMR.joint == 1, spouse.line.NMR.ownTeacherSupplies, 0), 0)
-    source: "7-2-41(A): a teacher \"who is not a dependent of another individual\""
+      round(line.NMR.ownTeacherSupplies + if(line.NMR.joint == 1, spouse.line.NMR.ownTeacherSupplies, 0), 0), 0)
+    source: "7-2-41(A): a teacher \"who is not a dependent of another individual\", the person preparing's test as the figures read it (R-NM7 where only the spouse passes it)"
   NMR.adjSubtotal:
     label: "PIT-ADJ, lines 7 to 27 without line 12"
     formula: >-
@@ -413,15 +415,17 @@ lines:
   NMR.statusAsked:
     label: The rebate can be over 0 with line 13's modified gross income, so its status tests are asked (1 for yes)
     formula: "if(line.NMR.rebateAsked == 1 and line.RC.13 <= param.nmRebateLimit, 1, 0)"
+  # Each status answer is read in an if's branch, not after an and: an and reads its right side while the left is still
+  # missing (before Personal info's residency answer), which would ask the status tests of everyone.
   NMR.selfOut:
     label: The person preparing was outside New Mexico, or an inmate of a public institution, more than six months (1 for yes)
-    formula: "if(line.NMR.statusAsked == 1 and (answer.nmAbsent6Months or answer.nmInmate6Months), 1, 0)"
+    formula: "if(line.NMR.statusAsked == 1, if(answer.nmAbsent6Months or answer.nmInmate6Months, 1, 0), 0)"
     source: "7-2-14(B); [RC25] p. RC-2, Section 1's statements B and D"
   NMR.spouseOut:
     label: The spouse filing jointly, counted on line 5, was outside New Mexico or an inmate more than six months (1 for yes)
     formula: >-
-      if(line.NMR.statusAsked == 1 and line.NMR.joint == 1 and spouse.line.NMR.ownClaimable == 0
-      and (spouse.answer.nmAbsent6Months or spouse.answer.nmInmate6Months), 1, 0)
+      if(line.NMR.statusAsked == 1 and line.NMR.joint == 1 and spouse.line.NMR.ownClaimable == 0,
+      if(spouse.answer.nmAbsent6Months or spouse.answer.nmInmate6Months, 1, 0), 0)
     source: "7-2-14(B); [RC25] p. RC-2, Section 1's statements B and D, the spouse's column"
   NMR.householdOut:
     label: No filer on the return qualifies for the rebate (1 for yes)
@@ -474,19 +478,23 @@ lines:
     label: This person's gross pensions, annuities and IRA distributions, without rollovers
     formula: >-
       sum(R.box1) + sum(RIRA.box1) - sumWhere(R.box1, R.box7A, "G", "H") - sumWhere(RIRA.box1, RIRA.box7A, "G", "H")
+      + line.US.ownRothRolloverTaxable
     source: >-
       [RC25] p. RC-4, line 5: the gross amount of pensions and annuities (Form 1099-R box 1); a direct rollover (code G
-      or H) isn't income received (Figures open point 5)
+      or H) isn't income received (Figures open point 5), but its taxable part (code G, box 2a: to a Roth account) is
+      in federal AGI, so it counts ("all income ... from whatever source", 7-2-2(L))
   RC.5:
     label: "PIT-RC, line 5: social security, pensions and annuities"
     formula: >-
-      if(line.NMR.return == 1, round(line.F1040.6a, 0) + round(line.NMR.ownGrossPensions
+      if(line.NMR.return == 1, round(line.F1040.6a + line.S1.8t + line.NMR.ownGrossPensions
       + if(line.NMR.joint == 1, spouse.line.NMR.ownGrossPensions, 0), 0), 0)
-    source: "[RC25] p. RC-4, line 5: the gross social security (Form 1040 line 6a) and the gross pensions"
+    source: >-
+      [RC25] p. RC-4, line 5: the gross social security (Form 1040 line 6a) and the gross pensions, a nonqualified plan's
+      paid on a Form W-2 (Schedule 1 line 8t, both spouses') included
   RC.8:
     label: "PIT-RC, line 8: net business profit, a loss as 0"
     formula: >-
-      if(line.NMR.return == 1, max(0, round(line.SC.31, 0)) + if(line.NMR.joint == 1, max(0, round(spouse.line.SC.31, 0)), 0), 0)
+      if(line.NMR.return == 1, round(max(0, line.SC.31) + if(line.NMR.joint == 1, max(0, spouse.line.SC.31), 0), 0), 0)
     source: "[RC25] p. RC-4, line 8: \"undiminished by losses\" (7-2-2(L))"
   NMR.ownGrossGains:
     label: This person's gross capital gains, each sale's gain without the losses, with capital gain distributions
@@ -497,20 +505,29 @@ lines:
       proceeds over its basis (a loss as 0), and Form 1099-DIV box 2a (Figures open point 5)
   NMR.gainsKnown:
     label: Gross capital gains on the forms, both spouses' on a joint return
-    formula: "if(line.NMR.return == 1, round(line.NMR.ownGrossGains + if(line.NMR.joint == 1, spouse.line.NMR.ownGrossGains, 0), 0), 0)"
+    formula: "if(line.NMR.return == 1, line.NMR.ownGrossGains + if(line.NMR.joint == 1, spouse.line.NMR.ownGrossGains, 0), 0)"
   NMR.incomeKnown:
     label: Modified gross income the federal return holds
     formula: >-
-      line.RC.4 + line.RC.5 + line.RC.8 + line.NMR.gainsKnown
-      + if(line.NMR.return == 1, round(line.F1040.2a, 0) + round(line.F1040.2b, 0) + round(line.F1040.3b, 0), 0)
+      line.RC.4 + line.RC.5 + line.RC.8 + round(line.NMR.gainsKnown, 0)
+      + if(line.NMR.return == 1, round(line.F1040.2a + line.F1040.2b + line.F1040.3b, 0), 0)
   # The rebate's questions are asked only where it can be over 0: someone who isn't a dependant (so line 1 counts them,
   # and has an exemption), with what the federal return holds not over $36,000. On a joint return the person preparing
   # answers for the household, and each spouse their own status tests (line 2a).
   NMR.rebateAsked:
     label: The low income comprehensive tax rebate can be over 0, so its questions are asked (1 for yes)
     formula: >-
-      if(line.NMR.return == 1 and line.NMR.ownClaimable == 0 and line.NMR.incomeKnown <= param.nmRebateLimit, 1, 0)
+      if(line.NMR.incomeKnown <= param.nmRebateLimit and line.NMR.ownClaimable == 0 and line.NMR.fullYear == 1, 1, 0)
     source: "7-2-14(A), (D); [RC25] Section 1, statement C: not a dependant; modified gross income up to $36,000"
+  # A part-year resident's or a nonresident's return, or a joint one whose spouse lived elsewhere, is refused (ST.scope):
+  # Taxi works out no rebate there, so its questions aren't asked (the status answers' approval, card 89fa6a0a). The
+  # income test comes first in NMR.rebateAsked, so it rules the rebate out before the residency answers are given.
+  NMR.fullYear:
+    label: Everyone filing this Form PIT-1 lived in New Mexico all year (1 for yes)
+    formula: >-
+      if(line.NMR.return == 0, 0, if(person.province != "NM", 0, if(line.NMR.joint == 0, if(answer.livedInStateAllYear, 1, 0),
+      if(spouse.person.province != "NM", 0, if(answer.livedInStateAllYear and spouse.answer.livedInStateAllYear, 1, 0)))))
+    source: "ST.scope: a full-year resident's PIT-1; a part-year resident or nonresident files Form PIT-1 with Schedule PIT-B"
   # R-NM7 (scope.yaml): the person preparing can be claimed and the spouse filing jointly can't, and the spouse's own claim
   # could change the return, as far as the figures' limits tell (a potential claim, so it may refuse a return whose result
   # wouldn't change): income the federal return holds within the rebate's $36,000 (the rest of line 13 only adds to it),
@@ -523,7 +540,7 @@ lines:
     formula: >-
       if(line.NMR.return == 1 and line.NMR.joint == 1 and line.NMR.ownClaimable == 1 and spouse.line.NMR.ownClaimable == 0
       and (line.NMR.incomeKnown <= param.nmRebateLimit or (sum(dependants.DEP.qualifyingChild) > 0 and line.NMCITC.2 > 0)
-      or line.NMR.medical65 == 1 or spouse.line.NMR.ownTeacherSupplies > 0), 1, 0)
+      or line.NMR.medical65 == 1 or round(spouse.line.NMR.ownTeacherSupplies, 0) > 0), 1, 0)
     source: "7-2-14(A), (D); 7-2-18.13(A); 7-2-18.34(A); 7-2-41(A); [RC25] p. RC-3: \"your spouse may still qualify to claim rebates or credits\""
   RC.6:
     label: "PIT-RC, line 6: workers' compensation"
@@ -535,7 +552,7 @@ lines:
     source: "[RC25] p. RC-4, line 7: TANF, New Mexico Works, general assistance, Supplemental Security Income"
   RC.9:
     label: "PIT-RC, line 9: gross capital gains"
-    formula: "line.NMR.gainsKnown + if(line.NMR.rebateAsked == 1, round(answer.nmExcludedGain, 0), 0)"
+    formula: "round(line.NMR.gainsKnown + if(line.NMR.rebateAsked == 1, answer.nmExcludedGain, 0), 0)"
     source: >-
       [RC25] p. RC-4, line 9: "Include ... any gain on the sale of a personal residence ... that is deferred or not
       subject to federal income tax"
@@ -546,8 +563,8 @@ lines:
   RC.11:
     label: "PIT-RC, line 11: interest, dividends and other income"
     formula: >-
-      if(line.NMR.return == 1, round(line.F1040.2a, 0) + round(line.F1040.2b, 0) + round(line.F1040.3b, 0)
-      + if(line.NMR.rebateAsked == 1, round(answer.nmOtherIncome, 0), 0), 0)
+      if(line.NMR.return == 1, round(line.F1040.2a + line.F1040.2b + line.F1040.3b
+      + if(line.NMR.rebateAsked == 1, answer.nmOtherIncome, 0), 0), 0)
     source: >-
       [RC25] p. RC-4, line 11: interest (taxable and tax-exempt), dividends, and income the federal return doesn't hold
       (child support, alimony, VA benefits, scholarships, settlements, the dependants' own income); not loans, SNAP or

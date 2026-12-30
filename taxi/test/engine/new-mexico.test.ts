@@ -8,7 +8,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { goldenInput } from "../support/golden.ts";
 
 // New Mexico's 2026 resident return (rules/us/2026/states/nm/, SUG-12328, from SUG-11018's figures): what its golden
-// cases don't show. Each of New Mexico's own refusals (R-NM1 to R-NM6) stops the printing, the person's and, on a joint
+// cases don't show. Each of New Mexico's own refusals (R-NM1 to R-NM8) stops the printing, the person's and, on a joint
 // return, the spouse's, and so do the shared three and the federal community property refusal; the filing requirement,
 // the tax table and the exemptions hold at their edges; the working families tax credit takes the federal credit an ITIN
 // or an age of 18 to 24 kept the filer from; the low income comprehensive tax rebate counts out whoever doesn't qualify
@@ -78,6 +78,10 @@ const PROVISIONAL =
   "Form PIT-1, line 18: the New Mexico Taxation and Revenue Department hasn't published its 2026 tax rate table yet, so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the New Mexico Taxation and Revenue Department publishes it.";
 const REBATE =
   "You were outside New Mexico or an inmate of a public institution for more than six months of 2026 and your spouse wasn't, so New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) may still be your spouse's to claim on your joint return. Taxi doesn't work that out yet, so it doesn't prepare your New Mexico Form PIT-1";
+const CLAIMABLE =
+  "Someone can claim you as a dependant and your spouse can't be claimed, so your spouse may still qualify on your joint return for New Mexico's rebate and credits (Schedule PIT-RC) or a public school teacher's deduction for school supplies (Schedule PIT-ADJ, line 27). Taxi doesn't work out your spouse's own claim yet, so it doesn't prepare your New Mexico Form PIT-1";
+const CANADA =
+  "Canada taxed wages for work done in Canada: New Mexico may credit the Canadian province's tax on them (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1";
 
 describe("New Mexico's 2026 return (Form PIT-1)", () => {
   it("is prepared beside the federal return for a New Mexico resident, with its balance, and none for another state's", () => {
@@ -488,6 +492,99 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(unhandled(over)).toEqual([]);
     expect(asked(over)).not.toContain("nmAbsent6Months");
     expect(unhandled(golden("nm-joint-children", { p1: { nmAbsent6Months: true } }))).toEqual([]);
+  });
+
+  // R-NM7 (Taxi Lead's answer on card 8d9a6676): a joint return whose person preparing can be claimed and whose spouse
+  // can't, where the spouse's own claim could change the result. The figures test only the person preparing's
+  // canBeClaimed (SUG-11018 §10.1 item 4), so the rebate, the medical care credit, the child income tax credit and the
+  // teachers' deduction are 0; TRD's instructions say the spouse "may still qualify to claim rebates or credits".
+  it("refuses a joint return whose person preparing can be claimed and whose spouse can't (R-NM7) where the spouse's own claim could change it, and only there", () => {
+    const claimable: Answers = { canBeClaimed: true, claimerRefundOnly: true };
+    const refused = (input: EngineInput) => {
+      expect(unhandled(input)).toEqual([CLAIMABLE]);
+      expect(unhandled(input, "p2")).toEqual([]);
+      expect(blockers(input).p1).toContain(CLAIMABLE);
+      for (const line of ["PIT1.18", "RC.14", "RC.23", "RC.25", "PIT1.25", "PIT1.42", "PIT1.38"]) expect(lineOf(input, line), line).toBeNull();
+    };
+    // Income the federal return holds within the rebate's $36,000: nm-joint-rebate-spouse-inmate's $18,000.
+    const lowIncome = golden("nm-joint-rebate-spouse-inmate", { p1: claimable, p2: { nmInmate6Months: false } });
+    expect(lineOf(lowIncome, "NMR.incomeKnown")).toBe("18000");
+    refused(lowIncome);
+    // Lines 5 to 17 stand: the spouse alone on line 5.
+    expect(lineOf(lowIncome, "PIT1.5")).toBe("1");
+    expect(lineOf(lowIncome, "PIT1.17")).toBe("0");
+    // A qualifying child, whose child income tax credit for line 9's AGI is over 0: nm-joint-children's three, $82 each at
+    // $120,000.
+    const children = golden("nm-joint-children", { p1: claimable });
+    expect(lineOf(children, "NMCITC.2")).toBe("82");
+    refused(children);
+    // A spouse 65 or older with $28,000 or more of medical care (nm-medical-65's $2,800 credit).
+    const medical = golden("nm-medical-65", { p1: claimable });
+    expect(lineOf(medical, "NMR.incomeKnown")).toBe("86000");
+    refused(medical);
+    // The spouse's own school supplies as a public school teacher (nm-itemized-joint, $250,000, no child, under 65).
+    const teacher = golden("nm-itemized-joint", { p1: claimable, p2: { nmTeacherSupplies: "500" } });
+    expect(asked(teacher, "p2")).toContain("nmTeacherSupplies");
+    refused(teacher);
+    // Outside those, the figures' $0 stands: over $36,000, no qualifying child, no medical care answer, no supplies.
+    for (const [name, input] of [
+      ["nm-itemized-joint", golden("nm-itemized-joint", { p1: claimable })],
+      ["nm-retirees-joint", golden("nm-retirees-joint", { p1: claimable })],
+      ["nm-medical-65", golden("nm-medical-65", { p1: { ...claimable, nmMedical65: false } })],
+    ] as const) {
+      expect(unhandled(input), name).toEqual([]);
+      expect(lineOf(input, "RC.26"), name).toBe("0");
+    }
+    // The child income tax credit is at least $27 a child at any income (over $350,000 of AGI), so a qualifying child is
+    // always a reason: nm-joint-children at $500,000 of wages.
+    const rich = golden("nm-joint-children", { p1: claimable });
+    rich.slips = rich.slips.map((slip) => (slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "1": "500000", "3": "176100", "5": "500000", "16": "500000" } } : slip));
+    expect(lineOf(rich, "NMCITC.2")).toBe("27");
+    refused(rich);
+    // Neither can be claimed, or both: nothing to refuse.
+    expect(unhandled(golden("nm-joint-rebate-spouse-inmate", { p2: { nmInmate6Months: false } }))).toEqual([]);
+    expect(unhandled(golden("nm-joint-rebate-spouse-inmate", { p1: claimable, p2: { ...claimable, nmInmate6Months: false } }))).toEqual([]);
+  });
+
+  // Both edges of card 8d9a6676 the other way round give the figures' result, and refuse nothing.
+  it("works out the reverse of R-NM6 and R-NM7: the spouse away or an inmate is counted out on line 2a, a spouse who can be claimed is left off line 5", () => {
+    // The spouse an inmate more than six months, the person preparing not (nm-joint-rebate-spouse-inmate): NMR.spouseOut,
+    // line 2a 1, one exemption at $21,000 of modified gross income: $94.
+    const spouseOut = golden("nm-joint-rebate-spouse-inmate");
+    expect(lineOf(spouseOut, "NMR.spouseOut")).toBe("1");
+    expect(lineOf(spouseOut, "RC.2a")).toBe("1");
+    expect(lineOf(spouseOut, "RC.14")).toBe("94");
+    expect(unhandled(spouseOut)).toEqual([]);
+    // The spouse can be claimed, the person preparing can't: not on line 5, so one exemption, $94 again.
+    const spouseClaimable = golden("nm-joint-rebate-spouse-inmate", { p2: { canBeClaimed: true, claimerRefundOnly: true, nmInmate6Months: false } });
+    expect(lineOf(spouseClaimable, "PIT1.5")).toBe("1");
+    expect(lineOf(spouseClaimable, "RC.1")).toBe("1");
+    expect(lineOf(spouseClaimable, "RC.2a")).toBe("0");
+    expect(lineOf(spouseClaimable, "RC.14")).toBe("94");
+    expect(unhandled(spouseClaimable)).toEqual([]);
+  });
+
+  // R-NM8: New Mexico credits tax paid to "another state" (7-2-13), which counts "any political subdivision of a foreign
+  // country" (7-2-2(U)), so a Canadian province's tax on wages for work done in Canada.
+  it("refuses wages for work in Canada with Canadian tax on them (R-NM8), a Canadian employer's or a W-2's, the person preparing's or the spouse's, and not without the tax", () => {
+    const abroad = (tax: string, wages: "canadianWages" | "w2WagesWorkInCanada"): Answers => ({
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+      canadianWages: "0", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", foreignLossAccount: false, [wages]: "30000",
+    });
+    for (const wages of ["canadianWages", "w2WagesWorkInCanada"] as const) {
+      const canadian = (tax: string) => golden("nm-single", { p1: abroad(tax, wages) });
+      expect(unhandled(canadian("0")), wages).not.toContain(CANADA);
+      expect(unhandled(canadian("4000")).filter((each) => each === CANADA), wages).toHaveLength(1);
+      expect(blockers(canadian("4000")).p1, wages).toContain(CANADA);
+      expect(lineOf(canadian("4000"), "PIT1.18"), wages).toBeNull();
+      // The spouse's, on a joint return: once, on the person preparing's return.
+      const spouse = golden("nm-joint-children", { p2: abroad("4000", wages) });
+      expect(unhandled(spouse).filter((each) => each === CANADA), wages).toHaveLength(1);
+      expect(unhandled(spouse, "p2"), wages).not.toContain(CANADA);
+      expect(blockers(spouse).p1, wages).toContain(CANADA);
+      expect(unhandled(golden("nm-joint-children", { p2: abroad("0", wages) })), wages).not.toContain(CANADA);
+    }
   });
 
   it("refuses what every state's return refuses, in New Mexico's words", () => {

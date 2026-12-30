@@ -13,8 +13,9 @@
 # F1040.2b and F1040.3b (PIT-RC's modified gross income), DEP.listed and DEP.qualifyingChild (the dependants and the
 # child income tax credit), each person's canBeClaimed answer and US.claimable, F1040.27a with the EIC Table's lines
 # (US.eicTableEarned, US.eicTableAGI, US.eicEligible's tests) and F1040.32b (the working families tax credit, R-NM5),
-# ST.ownWithheld (line 27), and for the filing requirement F1040.1z, 2b, 3b, 4b, 5b, 6b and 7a, SC.7, SE.4a, F1040.17,
-# F1040.23, F8889.14a, S1.3, SD.6, SD.14, US.feie, US.earnedIncome, US.unearnedIncome and US.basicStandard.
+# US.generalTax (the Canadian tax on wages, R-NM8), ST.ownWithheld (line 27), and for the filing requirement F1040.1z,
+# 2b, 3b, 4b, 5b, 6b and 7a, SC.7, SE.4a, F1040.17, F1040.23, F8889.14a, S1.3, SD.6, SD.14, US.feie, US.earnedIncome,
+# US.unearnedIncome and US.basicStandard.
 #
 # Lines that are always 0 in Taxi's scope aren't defined (Figures §10): PIT-1 lines 19 to 21, 26, 28, 29, 34 to 37, 40
 # and 41; PIT-ADJ lines 2 to 5, 8, 10, 11, 14, 19 to 23 and 26 (refused, R-NM1 and R-NM2, or the person's); PIT-RC lines
@@ -510,6 +511,18 @@ lines:
     formula: >-
       if(line.NMR.return == 1 and line.NMR.ownClaimable == 0 and line.NMR.incomeKnown <= param.nmRebateLimit, 1, 0)
     source: "7-2-14(A), (D); [RC25] Section 1, statement C: not a dependant; modified gross income up to $36,000"
+  # R-NM7 (scope.yaml): the person preparing can be claimed and the spouse filing jointly can't, and the spouse's own claim
+  # could change the return: income the federal return holds within the rebate's $36,000 (the rest of line 13 only adds
+  # to it), a qualifying child with a child income tax credit over 0 for line 9's AGI, a spouse 65 or older with $28,000 or
+  # more of medical care (NMR.medical65), or the spouse's own school supplies as a public school teacher. Line 13's
+  # deduction for dependants can't change: a couple one of whom can be claimed claims no dependant (US.claimsDependants).
+  NMR.spouseMayClaim:
+    label: The spouse filing jointly can't be claimed and may qualify for what the person preparing, who can, doesn't (1 for yes)
+    formula: >-
+      if(line.NMR.return == 1 and line.NMR.joint == 1 and line.NMR.ownClaimable == 1 and spouse.line.NMR.ownClaimable == 0
+      and (line.NMR.incomeKnown <= param.nmRebateLimit or (sum(dependants.DEP.qualifyingChild) > 0 and line.NMCITC.2 > 0)
+      or (spouse.person.ageDayBefore >= param.nmAge and line.NMR.medical65 == 1) or spouse.line.NMR.ownTeacherSupplies > 0), 1, 0)
+    source: "7-2-14(A), (D); 7-2-18.13(A); 7-2-18.34(A); 7-2-41(A); [RC25] p. RC-3: \"your spouse may still qualify to claim rebates or credits\""
   RC.6:
     label: "PIT-RC, line 6: workers' compensation"
     formula: "if(line.NMR.rebateAsked == 1, round(answer.nmWorkersComp, 0), 0)"

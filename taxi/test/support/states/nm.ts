@@ -14,6 +14,7 @@ export default {
     returnForm: "New Mexico's Form PIT-1",
     "app.us-tax-basics.notOutAgencies": "the New Mexico Taxation and Revenue Department,",
     canadaFromFederal: "New Mexico",
+    canadaCreditProvince: "New Mexico",
   },
   alwaysZero: {
     // New Mexico (2026, rules/us/2026/states/nm/scope.yaml): each NMSCOPE line is zero, or says what the PIT-1 doesn't
@@ -28,6 +29,9 @@ export default {
     "NMSCOPE.centenarian": "a spouse 100 or older on a joint PIT-1 (R-NM4): zero, or says so (nm-centenarian-joint-refused)",
     "NMSCOPE.wftcTakeBack": "a working families tax credit beside Schedule 3-A's take-back (R-NM5): zero, or says so (nm-public-benefit-refused)",
     "NMSCOPE.rebate": "a joint return whose person preparing doesn't qualify for the low income comprehensive tax rebate and whose spouse does (R-NM6): zero, or says so (test/engine/new-mexico.test.ts)",
+    "NMSCOPE.claimable": "a joint return whose person preparing can be claimed and whose spouse can't, where the spouse may qualify (R-NM7): zero, or says so (test/engine/new-mexico.test.ts)",
+    "NMSCOPE.canadaTax": "wages for work in Canada with Canadian tax on them, for New Mexico's credit for tax paid to a province (R-NM8): zero, or says so (test/engine/new-mexico.test.ts)",
+    "NMR.spouseMayClaim": "the spouse filing jointly may qualify for what the person preparing, who can be claimed, doesn't: no golden case has one (test/engine/new-mexico.test.ts)",
     "NMR.selfOut": "the person preparing doesn't qualify for the rebate: no golden case has one (test/engine/new-mexico.test.ts)",
     "NMR.householdOut": "no filer qualifies for the rebate: no golden case has one (test/engine/new-mexico.test.ts)",
     "NMR.nonresidentDependants": "dependants who weren't New Mexico residents, out of the rebate: no golden case has one (test/engine/new-mexico.test.ts)",

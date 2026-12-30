@@ -1,6 +1,6 @@
 # What Taxi's 2026 PIT-1 refuses (Figures, SUG-11018 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# New Mexico's own, R-NM1 to R-NM6. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
+# New Mexico's own, R-NM1 to R-NM8. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
 # 18) adds them, and so do PIT-RC lines 14, 23 and 25 and PIT-1 line 25, so lines 18 to 42 and PIT-RC 14 to 26 aren't
 # worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. A married couple not
 # filing jointly is refused by the federal return first (SCOPE.communityProperty: New Mexico is a community property
@@ -11,7 +11,8 @@ lines:
     label: Situations Taxi's New Mexico return doesn't handle
     formula: >-
       if(line.NMR.return == 0, 0, line.ST.scope + line.NMSCOPE.additions + line.NMSCOPE.deductions + line.NMSCOPE.credits
-      + line.NMSCOPE.centenarian + line.NMSCOPE.wftcTakeBack + line.NMSCOPE.rebate)
+      + line.NMSCOPE.centenarian + line.NMSCOPE.wftcTakeBack + line.NMSCOPE.rebate + line.NMSCOPE.claimable
+      + line.NMSCOPE.canadaTax)
   NMSCOPE.additions:
     label: Another New Mexico addition (Schedule PIT-ADJ, lines 2 to 5; R-NM1)
     formula: >-
@@ -60,3 +61,28 @@ lines:
       if(line.NMR.selfOut == 1 and line.NMR.householdOut == 0,
       unsupported("You were outside New Mexico or an inmate of a public institution for more than six months of {year} and your spouse wasn't, so New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) may still be your spouse's to claim on your joint return. Taxi doesn't work that out yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
     source: "7-2-14(B); [RC25] pp. RC-2, RC-3"
+  # R-NM7 (Taxi Lead's answer on card 8d9a6676, SUG-12328): on a joint return whose person preparing can be claimed as a
+  # dependant and whose spouse can't, the figures' tests of "not a dependent" read the person preparing's (SUG-11018
+  # §10.1 item 4), so the rebate, the medical care credit, the child income tax credit and the teachers' deduction are 0.
+  # TRD's instructions say the spouse "may still qualify to claim rebates or credits" ([RC25] p. RC-3), so Taxi refuses the
+  # return where the spouse's own claim could change it (NMR.spouseMayClaim) rather than give none. It reads helper lines,
+  # not the scope line, so there is no cycle.
+  NMSCOPE.claimable:
+    label: A joint return whose person preparing can be claimed and whose spouse can't, where the spouse may qualify (R-NM7)
+    formula: >-
+      if(line.NMR.spouseMayClaim == 1,
+      unsupported("Someone can claim you as a dependant and your spouse can't be claimed, so your spouse may still qualify on your joint return for New Mexico's rebate and credits (Schedule PIT-RC) or a public school teacher's deduction for school supplies (Schedule PIT-ADJ, line 27). Taxi doesn't work out your spouse's own claim yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-14(A); 7-2-18.13(A); 7-2-18.34(A); 7-2-41(A); [RC25] p. RC-2, Section 1's statement C, and p. RC-3"
+  # R-NM8: New Mexico credits income tax paid to "another state" (7-2-13(A)), and "'state' means any state of the United
+  # States, ... or any political subdivision of a foreign country" (7-2-2(U)): a Canadian province's tax on wages for work
+  # done in Canada gives the credit (Form PIT-1, line 20), which Taxi doesn't work out. A Canadian employer's wages and a
+  # U.S. employer's W-2 wages for days worked in Canada are both in US.ownGeneralForeign, whose Canadian tax, Canada's and
+  # the province's together, is one answer (US.generalTax, both spouses' on a joint return). Canada's tax on interest and
+  # dividends is Canada's own (Part XIII), not a province's: nothing to refuse. The figures (SUG-11018) don't cover income
+  # from Canada (SUG-11455): listed for Taxi Lead and the tax check (SUG-12328).
+  NMSCOPE.canadaTax:
+    label: Wages for work in Canada with Canadian tax on them, for New Mexico's credit for tax paid to a province (Form PIT-1, line 20; R-NM8)
+    formula: >-
+      if(line.NMR.return == 1 and line.US.generalTax > 0,
+      unsupported("Canada taxed wages for work done in Canada: New Mexico may credit the Canadian province's tax on them (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-2(U); 7-2-13(A) [ITA] pp. 10, 41; [I25] p. PIT-1-28, line 20"

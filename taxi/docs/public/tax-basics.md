@@ -1037,8 +1037,10 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   was away from New Mexico or an inmate of a public institution for more than six months, and dependants who weren't
   residents) and the medical care credit for persons 65 or older. It doesn't prepare a part-year or nonresident return,
   a separate return or a married head of household's (New Mexico is a community property state), the property tax
-  rebates, the child day care credit or the business-related credits, or the rebate on a joint return when only the
-  spouse preparing it was away or an inmate for that long, and says so. Until the Department publishes the 2026 PIT-1,
+  rebates, the child day care credit, the business-related credits or the credit for tax paid to another state or a
+  Canadian province (on wages for work done in Canada), or a joint return where only the spouse preparing it was away or
+  an inmate for that long, or can be claimed as a dependant, and the other spouse may still qualify for the rebate, a
+  credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1,
   its schedules and its tax rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the
   published rates.
 - **West Virginia's Form IT-140.**
@@ -1722,7 +1724,7 @@ it is refused, as above. On the 2026 state returns, Arizona, California, Colorad
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the
-federal credit doesn't use, Minnesota, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what
+federal credit doesn't use, Minnesota, New Mexico, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what
 the federal credit doesn't use), and Arizona, Iowa, Indiana and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
 returns are refused.
 

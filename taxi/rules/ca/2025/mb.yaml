@@ -256,10 +256,14 @@ lines:
     source: "Worksheet MB428, line 58080: for people born in {year-65} or earlier, ${param.mbAgeAmountMax} less {param.mbAgeAmountRate%} of net income over ${param.mbAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  MB428.13:
-    label: Manitoba spouse or common-law partner amount
+  MB.spouseProrated:
+    label: Manitoba spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  MB428.13:
+    label: Manitoba spouse or common-law partner amount
+    formula: "min(line.MB.spouseProrated, max(0, param.mbSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (The Income Tax Act (Manitoba), clause 4.6(20)(l))"
 
   MB428.16:
     label: Manitoba amount for an eligible dependant

@@ -532,20 +532,71 @@ describe("the 2025 rules", () => {
 
     it("prorate the spouse and eligible dependant amounts before taking off the other person's net income", () => {
       // canada.ca, Completing your return for newcomers, Example 3: 100/365 × $16,129 = $4,418.90, less the spouse's
-      // $800 on those days. Their return isn't prepared here: $20,800 for the year, and $800 on Alex's days, are asked.
-      const couple = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "20800", spouseIncomeWhileResident: "800" });
+      // $800 on those days. Their return isn't prepared here: $1,000 for the year, and $800 on Alex's days, are asked.
+      // A full-year resident could claim $15,129, so the limit (ITA 118.91) doesn't bite.
+      const couple = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "1000", spouseIncomeWhileResident: "800" });
       expect([line(couple, "T1.30000"), line(couple, "T1.30300")]).toEqual(["4418.9", "3618.9"]);
-      expect([line(couple, "HH.spouseNetIncome"), line(couple, "HH.spouseWorldIncome"), line(couple, "HH.spouseIncomeForCredits")]).toEqual(["20800", "20800", "800"]);
-      expect(line(couple, "S5.3")).toBe("4418.9");
+      expect([line(couple, "HH.spouseNetIncome"), line(couple, "HH.spouseWorldIncome"), line(couple, "HH.spouseIncomeForCredits")]).toEqual(["1000", "1000", "800"]);
+      expect([line(couple, "S5.3"), line(couple, "CAP.30300")]).toEqual(["4418.9", "15129"]);
       const parent = arrived("100", { maritalStatus: "single", dependants: [{ id: "d1", name: "Jamie", birthDate: "2017-04-04" }] }, { dependantNetIncome: "800" });
       expect(line(parent, "T1.30400")).toBe("3618.9");
       // With an infirm spouse, the $2,687 is prorated too ($736.16), and so are the caregiver amount's $28,798 and
-      // $8,601: min(2,356.44, 7,889.86 − 5,000) less the spouse amount of 155.06.
-      const infirm = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "25000", spouseIncomeWhileResident: "5000", spouseInfirm: true });
+      // $8,601: min(2,356.44, 7,889.86 − 5,000) less the spouse amount of 155.06. Their $15,000 for the year leaves a
+      // full-year resident more of each: 3,816 and 4,785.
+      const infirm = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "15000", spouseIncomeWhileResident: "5000", spouseInfirm: true });
       expect([line(infirm, "S5.3"), line(infirm, "T1.30300"), line(infirm, "T1.30425")]).toEqual(["5155.06", "155.06", "2201.38"]);
-      // Lived here all year: the full amount less their $20,800 for the year, which leaves nothing.
+      expect([line(infirm, "CAP.30300"), line(infirm, "CAP.30425")]).toEqual(["3816", "4785"]);
+      // Lived here all year: the full amount less their $1,000 for the year.
       const resident = new Evaluation(rulesFor("ca", 2025)!, { ...couple.input, people: [{ ...couple.input.people[0]!, residentAllYear: true }] });
-      expect([line(resident, "T1.30000"), line(resident, "T1.30300")]).toEqual(["16129", "0"]);
+      expect([line(resident, "T1.30000"), line(resident, "T1.30300"), line(resident, "CAP.30300")]).toEqual(["16129", "15129", "15129"]);
+    });
+
+    it("limit the spouse amounts to what a full-year resident could claim, on the spouse's net world income for the year", () => {
+      // ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: no credit is
+      // more than a full-year resident's. The spouse earned $20,000 abroad before Alex arrived, $20,800 for the year: a
+      // full-year resident's spouse amount, $16,129 less $20,800, is nothing, so the prorated $3,618.90 falls to it.
+      const couple = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "20800", spouseIncomeWhileResident: "800" });
+      expect([line(couple, "SP.prorated"), line(couple, "CAP.30300"), line(couple, "T1.30300")]).toEqual(["3618.9", "0", "0"]);
+      expect([line(couple, "RES.worldIncome"), line(couple, "CAP.30000")]).toEqual(["160000", "16129"]);
+      // An infirm spouse with $25,000 for the year: no spouse amount, so line 30425 keeps all of its prorated
+      // $2,356.44 (min(2,356.44, 7,889.86 − 5,000) less nothing), under a full-year resident's $3,798.
+      const infirm = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "25000", spouseIncomeWhileResident: "5000", spouseInfirm: true });
+      expect([line(infirm, "T1.30300"), line(infirm, "T1.30425"), line(infirm, "CAP.30425")]).toEqual(["0", "2356.44", "3798"]);
+      // Each line has its own limit: their $5,000 all on Alex's days leaves the spouse amount as it was (155.06, under
+      // 13,816), but a full-year resident's line 30425 is nothing, as their spouse amount already covers line 30425's
+      // $8,601 (Taxi Lead's decision on SUG-11634: per credit, as the CRA says).
+      const inside = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "5000", spouseIncomeWhileResident: "5000", spouseInfirm: true });
+      expect([line(inside, "T1.30300"), line(inside, "SP.careProrated"), line(inside, "CAP.30425"), line(inside, "T1.30425")]).toEqual(["155.06", "2201.38", "0", "0"]);
+      // Your own world income sets a full-year resident's basic personal amount: $220,000 with $120,000 abroad, so
+      // $16,129 less 42,118/75,532 of $1,591, 15,241.83, where line 30000 takes the $100,000 of line 23600. Less the
+      // spouse's $12,000 for the year: 3,241.83, under the prorated 3,618.90.
+      const earner = arrived("100", { maritalStatus: "married", dependants: [] }, { nonResidentIncome: "120000", spouseNetIncome: "12000", spouseIncomeWhileResident: "800" });
+      expect([line(earner, "RES.worldIncome"), line(earner, "CAP.30000"), line(earner, "T1.30000")]).toEqual(["220000", "15241.83", "4418.9"]);
+      expect([line(earner, "SP.prorated"), line(earner, "T1.30300")]).toEqual(["3618.9", "3241.83"]);
+      // The 90% rule: all $60,000 while not resident came from Canada, so the amounts are whole, less the spouse's $800 on
+      // Alex's days; a full-year resident's, less their $20,800 for the year, is still nothing.
+      const canadian = arrived("100", { maritalStatus: "married", dependants: [] }, { nonResidentCanadianIncome: "60000", spouseNetIncome: "20800", spouseIncomeWhileResident: "800" });
+      expect([line(canadian, "RES.factor"), line(canadian, "SP.prorated"), line(canadian, "T1.30300")]).toEqual(["1", "15329", "0"]);
+      // Their income on Alex's days is taken as answered, even above their income for the year (a loss abroad in the rest
+      // of the year): $800 comes off, not the $500 of the year.
+      const loss = arrived("100", { maritalStatus: "married", dependants: [] }, { spouseNetIncome: "500", spouseIncomeWhileResident: "800" });
+      expect([line(loss, "HH.spouseIncomeForCredits"), line(loss, "T1.30300")]).toEqual(["800", "3618.9"]);
+    });
+
+    it("choose between the spouse amount and the amount for an eligible dependant on the limited amounts", () => {
+      // Married in the year, and Jamie (8) depended on Alex before: line 30300 or line 30400, the larger (ED.pursued). The
+      // dependant's $3,000 leaves 1,418.90 on line 30400; the spouse amount, 3,618.90 prorated, is limited to nothing by
+      // their $20,800 for the year, so line 30400 is claimed.
+      const parent = (spouseYear: string) =>
+        arrived("100", { maritalStatus: "married", dependants: [{ id: "d1", name: "Jamie", birthDate: "2017-04-04" }] }, {
+          spouseNetIncome: spouseYear,
+          spouseIncomeWhileResident: "800",
+          maritalChangeInYear: true,
+          eligibleDependantInYear: true,
+          dependantNetIncome: "3000",
+        });
+      expect(["T1.30300", "T1.30400", "ON428.13", "ON428.16"].map((id) => line(parent("1000"), id))).toEqual(["3618.9", "0", "2461.64", "0"]);
+      expect(["SP.amount", "ED.amount", "T1.30300", "T1.30400", "ON428.13", "ON428.16"].map((id) => line(parent("20800"), id))).toEqual(["0", "1418.9", "0", "1418.9", "0", "261.64"]);
     });
 
     it("prorate the age amount's $9,028 and its $45,522 base, not the net income", () => {
@@ -611,10 +662,14 @@ describe("the 2025 rules", () => {
       expect([line(commuter, "HH.spouseWorldIncome"), line(commuter, "T1.30300")]).toEqual(["8000", "8129"]);
 
       // Both moved: same days or not is asked. Example 3, arrived together for the last 100 days, Robin with $800 here
-      // after $20,000 abroad: the $800 of those days (the T1 still shows the $20,800 of the year).
+      // after $200 abroad: the $800 of those days (the T1 still shows the $1,000 of the year).
       const together = (robin: Robin, answers: Record<string, string | boolean>) => couple(robin, { days: "100", answers });
-      const example3 = together({ days: "100", abroad: "20000", t4: "800" }, { spouseSameDays: true });
-      expect([line(example3, "HH.spouseIncomeForCredits"), line(example3, "T1.30300"), line(example3, "HH.spouseWorldIncome")]).toEqual(["800", "3618.9", "20800"]);
+      const example3 = together({ days: "100", abroad: "200", t4: "800" }, { spouseSameDays: true });
+      expect([line(example3, "HH.spouseIncomeForCredits"), line(example3, "T1.30300"), line(example3, "HH.spouseWorldIncome")]).toEqual(["800", "3618.9", "1000"]);
+      // With $20,000 abroad before arriving, a full-year resident's spouse amount, $16,129 less their $20,800 for the
+      // year, is nothing, and so is line 30300 (ITA 118.91).
+      const earnedAbroad = together({ days: "100", abroad: "20000", t4: "800" }, { spouseSameDays: true });
+      expect([line(earnedAbroad, "HH.spouseIncomeForCredits"), line(earnedAbroad, "CAP.30300"), line(earnedAbroad, "T1.30300")]).toEqual(["800", "0", "0"]);
       // On the same days, their Canadian income from before arriving isn't in yours: $8,000 less $6,000.
       expect(line(together({ days: "92", abroad: "6000", canadian: "6000", t4: "8000" }, { spouseSameDays: true }), "HH.spouseIncomeForCredits")).toBe("2000");
       // Alex left after 100 days, January 1 to April 10, and Robin arrived for the last 100: as many days, but other
@@ -625,8 +680,11 @@ describe("the 2025 rules", () => {
       const answered = together({ days: "100", abroad: "20000", t4: "800" }, { spouseSameDays: false, spouseIncomeWhileResident: "20000" });
       expect([line(answered, "T1.30300"), line(answered, "ON428.13")]).toEqual(["0", "0"]);
       // Alex moved and Robin lived here all year: only the income on Alex's days is asked.
-      const stayed = couple({ t4: "30000" }, { days: "100", answers: { spouseIncomeWhileResident: "2000" } });
+      const stayed = couple({ t4: "3000" }, { days: "100", answers: { spouseIncomeWhileResident: "2000" } });
       expect([line(stayed, "T1.30300"), asked(stayed)]).toEqual(["2418.9", ["spouseIncomeWhileResident"]]);
+      // With $30,000 for the year, a full-year resident's spouse amount is nothing, and so is Alex's.
+      const earnedMore = couple({ t4: "30000" }, { days: "100", answers: { spouseIncomeWhileResident: "2000" } });
+      expect([line(earnedMore, "CAP.30300"), line(earnedMore, "T1.30300"), line(earnedMore, "ON428.13")]).toEqual(["0", "0", "0"]);
     });
   });
 

@@ -106,6 +106,13 @@ works it out from the spouse's return) and, if not, the spouse's net world incom
 spouse's return isn't prepared here, it asks the spouse's net world income for the year, and for the person's days too
 if the person moved. Credits that depend on family income use both spouses' net incomes for the year.
 
+For a person who moved, each spouse amount (the spouse or common-law partner amount, the Canada caregiver amount for
+the spouse, and the province's or territory's) is then limited to what a full-year resident of Canada could claim,
+which takes the spouse's net world income for the whole year (Income Tax Act, s. 118.91): a spouse who earned more
+outside the person's days in Canada can bring it down, to nothing. Where a limit lowers an amount, Finish and the
+worksheet say so, and Schedule 5 and the Form 428 show a full-year resident's working wherever the rows can still add
+up.
+
 ## About each adult (a Canadian year)
 
 Personal info also asks two things about each adult on a Canadian return. Whether the person has died, in the year or

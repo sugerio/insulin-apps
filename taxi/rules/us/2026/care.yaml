@@ -70,7 +70,7 @@ lines:
     formula: >-
       if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and line.DEP.citizenTest == 1, 1,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
-      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, 1, 0)))
+      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, line.DEP.relatedOrAllYear, 0)))
     source: >-
       2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,300 or more or a joint
       return; a dependent meets the citizen test as a U.S. citizen, national or resident alien, or a resident of Canada

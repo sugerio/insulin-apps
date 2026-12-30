@@ -271,7 +271,7 @@ lines:
   # DEP.calEitcNumber; SUG-9158).
   IL.ownEitcNumber:
     label: This person has an SSN or an ITIN for the Illinois earned income credit (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "late", 1, 0))'
     source: "Schedule IL-E/EITC instructions, p. 1 Note: an IRS-issued ITIN does where the federal credit needs an SSN; ILCS 212(b-15)"
   IL.eitcNumbers:
     label: You, and your spouse filing jointly, each have an SSN or an ITIN (1 for yes)

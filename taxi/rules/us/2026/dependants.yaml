@@ -14,8 +14,9 @@ questions:
     dependant: true
     ask: Has a social security number valid for employment
     help: >-
-      Issued by the due date of the return. The child tax credit needs one; without it, the credit for other dependents
-      may apply. The American opportunity and lifetime learning credits for their education need one too.
+      Issued by the due date of the return, extensions included. The child tax credit needs one; without it, the credit
+      for other dependents may apply. The American opportunity and lifetime learning credits for their education need
+      one too. One issued later: answer No, then choose "Issued after the return's due date".
   hasValidSSN:
     type: boolean
     module: about
@@ -27,7 +28,8 @@ questions:
       jointly, for your spouse; the American opportunity and lifetime learning credits need yours (filing jointly, one
       spouse's is enough); the deductions for tips and overtime need one for the person who received them, and the
       deduction for seniors one for each person 65 or older. California's earned income tax credit and its Young Child
-      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514).
+      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514). One
+      issued later: answer No, then choose "Issued after the return's due date".
   # 2025's, with 2026's years: an ITIN not used for three years in a row has expired, and a qualifying surviving spouse's
   # spouse died in one of the two years before. These texts name years no placeholder writes. Rhode Island's
   # Schedule E counts a baby born and died without a number, "enter the social security number as all zeros" (the 2026
@@ -45,14 +47,17 @@ questions:
       (FTB 3514). A baby born and died in {year} who never got a number still counts for them (write "Died" on FTB 3514
       line 7, with the birth certificate, death certificate or hospital records), for the dependent exemption credit on
       Form 540 line 10, and for an exemption on Rhode Island's Schedule E (enter all zeros in column B): this app can't
-      count them yet.
-    options: [ssn, itin, renewing, applying, atin, none]
+      count them yet. A number issued after the due date of your {year} return (extensions included) doesn't count for
+      the credit for other dependents, unless it is an ITIN or ATIN applied for by then: choose "Issued after the
+      return's due date", and the number still goes on the return.
+    options: [ssn, itin, renewing, applying, atin, late, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
       itin: An ITIN (individual taxpayer identification number)
       renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
       applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
       atin: An adoption taxpayer identification number (ATIN)
+      late: "Issued after the return's due date: a social security number, or an ITIN or ATIN not applied for by then"
       none: None of these
   tin:
     type: choice
@@ -62,14 +67,37 @@ questions:
     help: >-
       Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
       2023, 2024 or 2025 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
-      W-7 sent with the return.
-    options: [ssn, itin, renewing, applying, none]
+      W-7 sent with the return. A number issued after the due date of your {year} return (extensions included) doesn't
+      count for the child tax credit or the credit for other dependents, unless it is an ITIN applied for by then:
+      choose "Issued after the return's due date", and the number still goes on the return.
+    options: [ssn, itin, renewing, applying, late, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
       itin: An ITIN (individual taxpayer identification number)
       renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
       applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
+      late: "Issued after the return's due date: a social security number, or an ITIN not applied for by then"
       none: None of these
+  # 2025's, with 2026's dates written out (figures, SUG-8992 §1.4 and §1.9). From 2026 the education credits need a
+  # social security number, so an ITIN applied for counts only for the credit for other dependents and the child tax
+  # credit on a joint return.
+  w7Mailed:
+    type: choice
+    module: about
+    ask: When this return and its Form W-7 are mailed
+    help: >-
+      An ITIN applied for with this return counts for the credit for other dependents and for the child tax credit on a
+      joint return only if it is applied for by the return's due date, extensions included, and the IRS then issues it.
+      Sent with this return, it is applied for on the day you mail the return. For a 2026 return the due date is April
+      15, 2027; June 15, 2027 if on April 15 you lived outside the United States and Puerto Rico and worked there;
+      October 15, 2027 with an extension on Form 4868 asked for by then; December 15, 2027 with the 2 more months asked
+      for by letter while outside the country; or the date of an extension on Form 2350. Head of household and the
+      return itself still use the ITIN, whenever it is mailed.
+    options: [onTime, late, postponed]
+    optionLabels:
+      onTime: By its due date, with any extension you have, or it already was
+      late: After its due date
+      postponed: After its due date, but the IRS postponed your deadline for a federally declared disaster or for service in a combat zone
   # The id keeps its name: for 2026 it means a spouse who died in 2024 or 2025.
   spouseDiedIn2023Or2024:
     type: boolean
@@ -92,10 +120,12 @@ lines:
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
       and line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
-      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0, 1)), 1), 0))))
+      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0,
+      line.DEP.relatedOrAllYear)), line.DEP.relatedOrAllYear), 0))))
     source: >-
       Instructions, Qualifying relative: related to you or lived with you all year, not a qualifying child of any
       taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
-      tax withheld or estimated tax paid; draft 2026 Instructions, Who Qualifies as Your Dependent, Step 4), gross
+      tax withheld or estimated tax paid; draft 2026 Instructions, Who Qualifies as Your Dependent, Step 4, whose chart
+      of relatives who don't have to live with you is 2025's: DEP.relatedOrAllYear), gross
       income under $5,300 (Rev. Proc. 2025-32 §4.23), and you paid over half of their support; Step 4, question 2: a U.S.
       citizen, U.S. resident alien, U.S. national, or a resident of Canada or Mexico

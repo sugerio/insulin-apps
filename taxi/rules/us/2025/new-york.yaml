@@ -2244,17 +2244,18 @@ lines:
   # to file without it and amend, or extend with IT-370 (notes NYCAREPENDING, NYCARENONE).
   NYS.ownCareNumber:
     label: Has the social security number or ITIN New York's care credit needs (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
-    source: "IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued"
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "late", 1, 0))'
+    source: "IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued, whenever it was issued (`late` counts; SUG-9811 §3.3)"
   DEP.nyCareNumber:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with a number New York takes (1 for yes)
     formula: >-
       if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
-      IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued. An ATIN counts here, and is refused on its own
-      (DEP.nyCareAtin)
+      IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued, whenever it was issued (SUG-9811 §3.3). An
+      ATIN counts here, and is refused on its own (DEP.nyCareAtin)
   DEP.nyCareAtin:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with an adoption taxpayer identification number (1 for yes)

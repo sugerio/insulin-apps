@@ -553,7 +553,8 @@ lines:
     label: A qualifying individual on Form IT-216, line 1, with a number New York takes (1 for yes)
     formula: >-
       if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
       Tax Law 606(c-2)(4)(iii) and IT-216 (2026), line 1, column E: an SSN, or an ITIN the IRS has issued (IT-216-I
       (2026), Definitions), as a renewed one has been. A U.S. resident alien's SSN counts, as (2)(B)(iii) and IRC

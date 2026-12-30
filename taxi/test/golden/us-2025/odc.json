@@ -67,7 +67,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"w7Mailed":"onTime"}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -280,7 +280,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"applying"}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"applying","w7Mailed":"onTime"}}},
 "slips":[
 {
 "id":"p1-w2-0",

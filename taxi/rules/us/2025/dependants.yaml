@@ -51,14 +51,17 @@ questions:
     module: about
     dependant: true
     ask: Their relationship to you
+    help: >-
+      Filing jointly, their relationship to you or to your spouse. A relationship by marriage, such as a stepchild or an
+      in-law, stays after a death or a divorce.
     options: [child, foster, sibling, descendant, parent, relative, none]
     optionLabels:
       child: Son, daughter, stepchild or adopted child
       foster: Foster child placed with you
       sibling: Brother, sister, half or step sibling
-      descendant: Grandchild, niece or nephew
+      descendant: Grandchild, niece, nephew, or another descendant of you or of a brother, sister, stepbrother or stepsister
       parent: Parent, grandparent or stepparent
-      relative: Other relative (aunt, uncle, in-law)
+      relative: Another relative (aunt, uncle, in-law, cousin…)
       none: Not related, lived with you all year
   monthsWithYou:
     type: count
@@ -188,6 +191,39 @@ questions:
       half together, one of you who paid over 10% of it can claim them, if each other person who paid over 10% signs a
       statement not to claim them for {year}. The one who claims them attaches Form 2120, naming the others, and keeps
       the statements. Answer No if you didn't pay over 10%, or if someone else claims them.
+  # Which of the relatives `relative` and `descendant` hold the Code lists as relatives who don't have to live with you
+  # (26 USC §152(d)(2)(A) to (G)), and which are a qualifying relative only as a member of your household all year
+  # ((H)), never letting you file as head of household (§2(b)(3)(B)(i); figures, SUG-8992 §2.4, decision O5). Asked
+  # only where it decides: on the qualifying relative's path once their other tests pass, and on the care credit's
+  # path for someone who can't care for themselves (DEP.relatedListed). A stored `relative` or `descendant` from before
+  # asks it then; until it is answered the dependant is never read as related as listed.
+  relativeKind:
+    type: choice
+    module: about
+    dependant: true
+    ask: How they are related to you
+    help: >-
+      Filing jointly, they can be related this way to your spouse instead. Another relative is your dependent only if
+      they lived with you all of {year} as a member of your household, and never lets you file as head of household.
+    options: [auntUncle, inLaw, other]
+    optionLabels:
+      auntUncle: "An aunt or uncle: a brother or sister, or half brother or half sister, of your father or mother"
+      inLaw: Your son-, daughter-, father-, mother-, brother- or sister-in-law
+      other: Another relative, such as a cousin, a great-aunt or great-uncle, or an aunt's or uncle's husband or wife
+  descendantKind:
+    type: choice
+    module: about
+    dependant: true
+    ask: How they are related to you
+    help: >-
+      Filing jointly, they can be related this way to your spouse instead. If they aren't your qualifying child, the
+      last kind is your dependent only if they lived with you all of {year} as a member of your household, and never
+      lets you file as head of household.
+    options: [grandchild, nieceNephew, other]
+    optionLabels:
+      grandchild: Your grandchild or great-grandchild, or a stepchild's or foster child's child
+      nieceNephew: A son or daughter of your brother, sister, half brother or half sister
+      other: A grandchild of your brother or sister, or a child or grandchild of your stepbrother or stepsister
   # Head of household through a parent who lived with you half the year or less (Test 1; figures, SUG-8915 §A4.4):
   # asked only of a qualifying relative who is a `parent` (a parent, grandparent or stepparent) with 6 months or less,
   # when the filing status reaches them (DEP.hohParent).
@@ -362,7 +398,9 @@ questions:
     module: about
     dependant: true
     ask: Has a social security number valid for employment
-    help: Issued by the due date of the return. The child tax credit needs one; without it, the credit for other dependents may apply.
+    help: >-
+      Issued by the due date of the return, extensions included. The child tax credit needs one; without it, the credit
+      for other dependents may apply. One issued later: answer No, then choose "Issued after the return's due date".
   # Which number the IRS knows a dependant by when it isn't a social security number valid for employment, never the
   # number (figures, SUG-4226 §1.2): asked once hasSSN is No, of a dependant the return can count (DEP.dependent), and of
   # every qualifying person for the care credit, a dependent or not (care.yaml's DEP.careTin; incident SUG-8918, C1). It
@@ -381,14 +419,18 @@ questions:
       W-7 sent with the return. An ATIN never counts for California's earned income tax credit or Young Child Tax Credit
       (FTB 3514). A baby born and died in {year} who never got a number still counts for them (write "Died" on FTB 3514
       line 7, with the birth certificate, death certificate or hospital records), and for the dependent exemption credit
-      on Form 540 line 10: this app can't count them yet.
-    options: [ssn, itin, renewing, applying, atin, none]
+      on Form 540 line 10: this app can't count them yet. A number issued after the due date of your {year} return
+      (extensions included) doesn't count for the credit for other dependents or the education credits, unless it is an
+      ITIN or ATIN applied for by then: choose "Issued after the return's due date", and the number still goes on the
+      return.
+    options: [ssn, itin, renewing, applying, atin, late, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
       itin: An ITIN (individual taxpayer identification number)
       renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
       applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
       atin: An adoption taxpayer identification number (ATIN)
+      late: "Issued after the return's due date: a social security number, or an ITIN or ATIN not applied for by then"
       none: None of these
   claimedBy:
     type: choice
@@ -412,7 +454,8 @@ questions:
       needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing
       jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the
       deduction for seniors one for each person 65 or older. California's earned income tax credit and its Young Child
-      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514).
+      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514). One
+      issued later: answer No, then choose "Issued after the return's due date".
   # Which number the IRS knows the person by when it isn't a social security number valid for employment, never the
   # number (figures, SUG-4226 §1.2): asked once hasValidSSN is No. `ssn` keeps someone whose social security number
   # isn't valid for employment from being told to apply for an ITIN. It decides the credits that need a number
@@ -426,14 +469,42 @@ questions:
     help: >-
       Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
       2022, 2023 or 2024 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
-      W-7 sent with the return.
-    options: [ssn, itin, renewing, applying, none]
+      W-7 sent with the return. A number issued after the due date of your {year} return (extensions included) doesn't
+      count for the child tax credit, the credit for other dependents or the education credits, unless it is an ITIN
+      applied for by then: choose "Issued after the return's due date", and the number still goes on the return.
+    options: [ssn, itin, renewing, applying, late, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
       itin: An ITIN (individual taxpayer identification number)
       renewing: An ITIN that has expired, renewed with Form W-7 sent with this return
       applying: "None yet: applying for an ITIN with Form W-7, sent with this return"
+      late: "Issued after the return's due date: a social security number, or an ITIN not applied for by then"
       none: None of these
+  # When a Form W-7 sent with this return is applied for (figures, SUG-8992 §1.3 to §1.6, decisions O1, O2 and O6): on
+  # the day the return is mailed (IRC 7502). Asked of the person preparing, once per return (a joint spouse's lines read
+  # it: US.w7InTime), and only where a credit that needs a number issued or applied for by the due date would rest on
+  # an ITIN applied for with this return: the credit for other dependents, the child tax credit on a joint return and,
+  # for 2025, the education credits. Never for a renewal, which counts whatever the date (O2). A postponement refuses
+  # the return (O1): the sources checked don't say whether it moves the ITIN date. 2026 writes its own help: its dates
+  # are written out, as no placeholder moves a date off a weekend.
+  w7Mailed:
+    type: choice
+    module: about
+    ask: When this return and its Form W-7 are mailed
+    help: >-
+      An ITIN applied for with this return counts for the credit for other dependents, for the child tax credit on a
+      joint return and for the education credits only if it is applied for by the return's due date, extensions
+      included, and the IRS then issues it. Sent with this return, it is applied for on the day you mail the return.
+      For a 2025 return the due date was April 15, 2026; June 15, 2026 if on April 15 you lived outside the United
+      States and Puerto Rico and worked there; October 15, 2026 with an extension on Form 4868 asked for by then;
+      December 15, 2026 with the 2 more months asked for by letter while outside the country; or the date of an
+      extension on Form 2350. All but a Form 2350 date have passed. Head of household and the return itself still use
+      the ITIN, whenever it is mailed.
+    options: [onTime, late, postponed]
+    optionLabels:
+      onTime: By its due date, with any extension you have, or it already was
+      late: After its due date
+      postponed: After its due date, but the IRS postponed your deadline for a federally declared disaster or for service in a combat zone
   paidHalfOfHome:
     type: boolean
     module: about
@@ -625,12 +696,34 @@ lines:
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
       and line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
-      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0, 1)), 1), 0))))
+      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0,
+      line.DEP.relatedOrAllYear)), line.DEP.relatedOrAllYear), 0))))
     source: >-
       Instructions, Qualifying relative: related to you or lived with you all year, not a qualifying child of any
       taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
       tax withheld or estimated tax paid), gross income under $5,200, and you paid over half of their support; Step 4,
       question 2: a U.S. citizen, U.S. resident alien, U.S. national, or a resident of Canada or Mexico
+  # Pub. 501's "Relatives who don't have to live with you" (26 USC §152(d)(2)(A) to (G); figures, SUG-8992 §2.2 and §2.5):
+  # a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife (relativeKind `other`), and a sibling's
+  # grandchild or a stepsibling's child or grandchild (descendantKind `other`) aren't, and must live with you all year as
+  # members of your household ((H)). The follow-up is read last, so it is asked only where it decides; an unanswered one
+  # is missing, never "listed".
+  DEP.relatedListed:
+    each: dependant
+    label: Related to you as a relative who doesn't have to live with you (1 for yes)
+    formula: >-
+      if(dependant.answer.relationship == "none", 0, if(dependant.answer.relationship == "relative",
+      if(dependant.answer.relativeKind == "other", 0, 1), if(dependant.answer.relationship == "descendant",
+      if(dependant.answer.descendantKind == "other", 0, 1), 1)))
+    source: >-
+      26 USC §152(d)(2)(A) to (H) and §152(f)(4); Pub. 501, Relatives who don't have to live with you; Instructions,
+      Step 4: "Father, mother, or an ancestor or sibling of either of them (for example, your grandmother, grandfather,
+      aunt, or uncle)", and a son or daughter of a brother or sister
+  DEP.relatedOrAllYear:
+    each: dependant
+    label: Related to you as listed, or lived with you all year (1 for yes)
+    formula: "if(line.DEP.withYouAllYear == 1, 1, line.DEP.relatedListed)"
+    source: "26 USC §152(d)(2)(H): someone not related as (A) to (G) lists is a qualifying relative only as a member of your household all year"
   DEP.dependent:
     each: dependant
     label: Your dependent (1 for yes)
@@ -656,9 +749,9 @@ lines:
       and dependant.answer.paidOwnSupport, 0,
       if(line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
       if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0,
-      if(line.DEP.releasedAway == 1, 0, if(dependant.answer.multipleSupport, 1, 0))),
+      if(line.DEP.releasedAway == 1, 0, if(dependant.answer.multipleSupport, line.DEP.relatedOrAllYear, 0))),
       if((line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative" or dependant.answer.relationship == "none")
-      and dependant.answer.paidOwnSupport, 0, if(dependant.answer.multipleSupport, 1, 0))), 0))), 0))))
+      and dependant.answer.paidOwnSupport, 0, if(dependant.answer.multipleSupport, line.DEP.relatedOrAllYear, 0))), 0))), 0))))
     source: >-
       Instructions, Multiple support agreements: if no one person contributed over half of the support of your relative
       (or a person who lived with you all year as a member of your household) but you and another person(s) provided
@@ -684,29 +777,48 @@ lines:
       employment; a child released to you counts, one you released doesn't (Instructions, Children of divorced or
       separated parents). A U.S. citizen, U.S. national or U.S. resident alien, not a resident of Canada or Mexico
       (Instructions, Step 3, question 2; 26 USC §24(c)(2))
-  # The credit for other dependents and the education credits need the dependant's SSN, ITIN or ATIN, issued by the due
-  # date; an ITIN applied for by then counts once issued, and so, for the credits, does one renewed with the return
-  # (SUG-4226 §1.6; SUG-8920 item 2). Each answer that counts is named: `none` doesn't.
+  # The number this return uses for the dependant, whenever it was issued (SUG-4226 §1.6; SUG-8920 item 2; figures,
+  # SUG-8992 §1.7 and SUG-9811 §3.1): an ITIN applied for or renewed with the return counts, and so does a number issued
+  # after the due date (`late`). Read where no date applies: the care credit (IRC 21(e)(10)), head of household, a
+  # qualifying surviving spouse, the Dependents list. The credits that need the number by the due date read
+  # DEP.tinInTime. Each answer that counts is named: `none` doesn't.
   DEP.hasTin:
     each: dependant
-    label: Has a social security number, an ITIN or an ATIN for the credit for other dependents and the education credits, or applies for or renews an ITIN with this return (1 for yes)
+    label: Has a social security number, an ITIN or an ATIN on this return, applied for or renewed with it, or issued after its due date (1 for yes)
     formula: >-
       if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
-      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "atin", 1, 0))
+      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0))
+    source: >-
+      IRC 6109 and 21(e)(10): the number on the return, with no date; Instructions for Form 1040, Dependents: an ITIN
+      applied for with Form W-7 attached to the return is entered by the IRS
+  # The number the credit for other dependents and (2025) the education credits take: issued by the due date with
+  # extensions, or an ITIN or ATIN applied for by then and issued (an `applying` one, mailed by then: US.w7InTime), or
+  # renewed with the return whatever the date (decision O2). Not one issued later (`late`), nor `none` (figures,
+  # SUG-8992 §1.3 and §1.7).
+  DEP.tinInTime:
+    each: dependant
+    label: Has a number the credits take, issued or applied for by the return's due date (1 for yes)
+    formula: >-
+      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "none" or dependant.answer.dependantTin == "late", 0,
+      if(dependant.answer.dependantTin == "applying", return.line.US.w7InTime, 1)))
     source: >-
       8812 instructions, Credit for Other Dependents (ODC), condition 4: the dependent must have an SSN, ITIN or ATIN
-      issued on or before the due date of the return (including extensions); an ITIN applied for by then is considered
-      issued by then once the IRS issues it. The same for an education credit's student (8863 instructions, Who Cannot
-      Claim a Credit, item 5; Publication 970, chapter 2, Who Can Claim the Credit)
+      issued on or before the due date of the return (including extensions); "If you apply for an ITIN or ATIN for the
+      dependent on or before the due date of your {year} return (including extensions) and the IRS issues the ITIN or
+      ATIN as a result of the application, the IRS will consider the ITIN or ATIN as issued on or before the due date";
+      26 USC §24(e)(1); the same for an education credit's student (8863 instructions, Table 1, and Who Cannot Claim a
+      Credit, item 5; Publication 970, chapter 2)
   DEP.odcDependent:
     each: dependant
     label: A dependent with a number the credit for other dependents takes (1 for yes)
-    formula: "if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, line.DEP.hasTin, 0)"
+    formula: "if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, line.DEP.tinInTime, 0)"
     source: >-
       8812 instructions, Credit for Other Dependents (ODC): a dependent with an SSN, ITIN or ATIN who is a U.S. citizen,
       U.S. national or U.S. resident alien, not a resident of Canada or Mexico (Instructions, Step 5, question 3; 26 USC
       §24(h)(4)(B))
-  # Form W-7 sent with this return, for a dependant counted on it (forms.yaml formsToAdd.W7DEP, notes.W7MAIL).
+  # An ITIN applied for or renewed for a dependant counted on this return (education.yaml DEP.llcItinAlone reads it).
+  # Form W-7 goes with the return only for a benefit it claims for them (DEP.w7Sent).
   DEP.w7:
     each: dependant
     label: Applies for or renews an ITIN with Form W-7 sent with this return (1 for yes)
@@ -714,6 +826,16 @@ lines:
       if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, 0,
       if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing", 1, 0)), 0)
     source: "Instructions for Form W-7 (Rev. December 2024), How To Apply, p. 5: attach each Form W-7 to the front of the return"
+  # Form W-7 sent with this return for a dependant (forms.yaml formsToAdd.W7DEP, notes.W7MAIL): only with a benefit the
+  # return claims for them (education.yaml DEP.w7Benefit; decision O4, SUG-9239). Without one, notes.W7DEPNONE says so
+  # and they count as a dependant with no number (DEP.listed).
+  DEP.w7Sent:
+    each: dependant
+    label: Form W-7 goes with this return for this dependant (1 for yes)
+    formula: "if(line.DEP.w7 == 0, 0, line.DEP.w7Benefit)"
+    source: >-
+      Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: a dependent's ITIN is issued only for a tax
+      benefit the return claims for them
   # Head of household's Test 2: someone who lived with you more than half the year, in the home whose cost you paid over
   # half of (US.hoh reads paidHalfOfHome). A qualifying child counts even when you released them to their other parent
   # (Test 2, item 4), and one released to you doesn't (item 1a), as DEP.qcTests is about where they lived. An unmarried
@@ -731,15 +853,16 @@ lines:
       if(line.DEP.qcTests == 1, if(line.DEP.citizenTest == 0, if(dependant.answer.childMarried, 0, 1),
       if(return.line.US.claimsDependants == 0, 1, if(line.DEP.releasedAway == 1, 1,
       if(line.DEP.hasTin == 1, 1, if(dependant.answer.childMarried, 0, 1))))),
-      if(return.line.US.claimsDependants == 0, 0, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "none", 0,
-      if(line.DEP.monthsWithYou >= 7, line.DEP.hasTin, 0)), 0)))
+      if(return.line.US.claimsDependants == 0, 0, if(line.DEP.qualifyingRelative == 1, if(line.DEP.monthsWithYou >= 7,
+      if(line.DEP.relatedListed == 0, 0, line.DEP.hasTin), 0), 0)))
     source: >-
       Instructions, Head of Household, Test 2: a person you can claim as a dependent, a related qualifying relative,
       who lived with you more than half of {year}; your unmarried qualifying child who isn't your dependent; your married
       qualifying child who isn't your dependent only because you can be claimed; your qualifying child who isn't your
       dependent because of the rule for Children of divorced or separated parents; not your child claimed because of
-      that rule. Pub. 501, Table 4: an unmarried qualifying child whether or not they meet the citizen or resident test.
-      26 USC §2(b)(1)(A), §151(e)
+      that rule. Pub. 501, Table 4: an unmarried qualifying child whether or not they meet the citizen or resident test,
+      and never a relative who is your qualifying relative only because they lived with you all year as a member of your
+      household. 26 USC §2(b)(1)(A), §2(b)(3)(B)(i), §151(e)
   # Test 1: your father or mother (by birth or adoption; not a grandparent or stepparent, who must live with you), your
   # qualifying relative, who lived with you 6 months or less in a home that was their main home all year, whose cost you
   # paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the year). They must be your
@@ -757,11 +880,16 @@ lines:
       USC §2(b)(1)(B): the father or mother of the taxpayer; Reg. §1.2-2(b)(4), (c)(2) and (d); Pub. 501, Table 4
   # Listed in Form 1040's Dependents: your dependent, on a return that claims dependants, with a number or one applied
   # for or renewed with Form W-7 (IRC 6109; figures, SUG-8917 §3.2 and §3.3, decision O7). One with no number isn't
-  # listed (forms.yaml F1040 dependants).
+  # listed (forms.yaml F1040 dependants), nor one whose Form W-7 can't go with the return for want of a benefit
+  # (DEP.w7Sent; decision O4). DEP.listedBase is the list before that, which the benefits read.
+  DEP.listedBase:
+    each: dependant
+    label: Your dependent with a number, or one applied for or renewed with this return (1 for yes)
+    formula: "if(return.line.US.claimsDependants == 0, 0, if(line.DEP.dependent == 0, 0, line.DEP.hasTin))"
   DEP.listed:
     each: dependant
     label: Listed as your dependent on Form 1040 (1 for yes)
-    formula: "if(return.line.US.claimsDependants == 0, 0, if(line.DEP.dependent == 0, 0, line.DEP.hasTin))"
+    formula: "if(line.DEP.listedBase == 0, 0, if(line.DEP.w7 == 1, line.DEP.w7Sent, 1))"
     source: >-
       Instructions, Dependents: enter each dependent's social security number, or the ITIN or ATIN of one who doesn't
       have and can't get one (Pub. 501, Social Security Numbers (SSNs) for Dependents); an ITIN applied for with Form
@@ -811,8 +939,8 @@ lines:
     each: dependant
     label: Has the number a qualifying surviving spouse's child needs (1 for yes)
     formula: >-
-      if(line.DEP.listed == 1, line.DEP.hasTin, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "atin", 1, 0)))
+      if(line.DEP.listedBase == 1, line.DEP.hasTin, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "atin" or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
       26 USC §2(a)(1)(B)(ii) and §151(e); Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: an ITIN
       will not be assigned or renewed for an HOH or QSS qualifying person who is not also claimed as a dependent on an
@@ -849,22 +977,66 @@ lines:
   # The numbers the credits need (figures, SUG-4226 §1.3 and §1.6, decision 4; SUG-8920 items 1 and 2). For the credits,
   # an ITIN applied for or renewed with this return counts like one the person has (`tin`): the W-7 line says the credit
   # then depends on it. Each answer that counts is named: `none` doesn't.
+  # The number this return uses for the person, whenever it was issued (figures, SUG-8992 §1.7, SUG-9811 §3.1): an ITIN
+  # applied for or renewed with this return, and a number issued after the due date (`late`), count. Read where no date
+  # applies; the credits that need the number by the due date read US.tinInTime. Each answer that counts is named:
+  # `none` doesn't.
   US.hasTin:
-    label: Has a social security number or an ITIN for the credits, or applies for or renews an ITIN with this return (1 for yes)
+    label: Has a social security number or an ITIN on this return, applied for or renewed with it, or issued after its due date (1 for yes)
     formula: >-
-      if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0))
+      if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying"
+      or answer.tin == "late", 1, 0))
     source: >-
-      8812 instructions, Taxpayer Identification Number Requirements, and Instructions for Form 1040, Dependents, p. 22:
-      an SSN or an ITIN issued by the due date (including extensions); one applied for by then is considered issued by
-      then once the IRS issues it. An SSN not valid for employment is still used on the return (Instructions for Form
-      1040, p. 13)
+      Instructions for Form 1040, Name and Address, and Dependents: the number the return uses, an SSN not valid for
+      employment included (p. 13); an ITIN applied for with Form W-7 attached is entered by the IRS
   US.filersTin:
-    label: You, and your spouse on a joint return, have an SSN or an ITIN for the credit for other dependents (1 for yes)
+    label: You, and your spouse on a joint return, have an SSN or an ITIN on this return (1 for yes)
     formula: "if(line.US.hasTin == 0, 0, if(line.US.joint == 1, spouse.line.US.hasTin, 1))"
+    source: "Instructions for Form 1040: the numbers of the people on the return, whenever issued"
+  # A Form W-7 sent with this return is applied for on the day the return is mailed (figures, SUG-8992 §1.3 and §1.6,
+  # decisions O1 and O6): it counts as issued by the due date only if mailed by then. On a joint return the spouse's
+  # lines read the preparer's answer. Read only by the credits' timed numbers, for an `applying` answer.
+  US.w7InTime:
+    label: Form W-7 sent with this return by its due date, extensions included (1 for yes)
+    formula: >-
+      if(person.role == "spouse" and line.US.joint == 1,
+      if(spouse.answer.w7Mailed == "postponed", unsupported("Your deadline was postponed for a disaster or for service in a combat zone. The sources Taxi checked don't say whether a postponement also moves the date by which an ITIN must be applied for to count for a credit that needs it, so Taxi doesn't prepare this return. A tax professional or the IRS (800-829-1040) can help you work out how the postponement applies to you"),
+      if(spouse.answer.w7Mailed == "onTime", 1, 0)),
+      if(answer.w7Mailed == "postponed", unsupported("Your deadline was postponed for a disaster or for service in a combat zone. The sources Taxi checked don't say whether a postponement also moves the date by which an ITIN must be applied for to count for a credit that needs it, so Taxi doesn't prepare this return. A tax professional or the IRS (800-829-1040) can help you work out how the postponement applies to you"),
+      if(answer.w7Mailed == "onTime", 1, 0)))
+    source: >-
+      Instructions for Form 1040, p. 22, and 8812 instructions, Taxpayer Identification Number Requirements: an ITIN
+      applied for on or before the due date of the return (including extensions) and issued as a result is considered
+      issued on or before it; IRC 7502 (timely mailing); Publication 54, Extensions of Time To File. A postponement
+      (26 USC §7508, §7508A) is refused: applying for an ITIN isn't among the acts Rev. Proc. 2018-58 lists (figures,
+      SUG-8992 §1.4, decision O1)
+  # The number the credits that need one by the due date take (the credit for other dependents, the child tax credit's
+  # other spouse on a joint return, and 2025's education credits): US.tinIfOnTime is the number as it would count if
+  # this return were mailed by its due date (a renewal counts whatever the date, decision O2; one issued later never
+  # does); US.tinInTime reads the mailing for an ITIN applied for with this return.
+  US.tinIfOnTime:
+    label: Has a number the credits would take if this return were mailed by its due date (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "none" or answer.tin == "late", 0, 1))'
+    source: >-
+      Instructions for Form 1040, p. 22: an SSN or ITIN issued on or before the due date of the return (including
+      extensions), or an ITIN applied for by then and issued as a result
+  US.tinInTime:
+    label: Has a number the credits take, issued or applied for by the return's due date (1 for yes)
+    formula: 'if(line.US.tinIfOnTime == 0, 0, if(answer.hasValidSSN, 1, if(answer.tin == "applying", line.US.w7InTime, 1)))'
+    source: >-
+      Instructions for Form 1040, p. 22: "If you apply for an ITIN on or before the due date of your {year} return
+      (including extensions) and the IRS issues you an ITIN as a result of the application, the IRS will consider your
+      ITIN as issued on or before the due date of your return"; 26 USC §24(e)(2), §25A(g)(1)(B)(ii)
+  US.filersTinIfOnTime:
+    label: You, and your spouse on a joint return, have numbers the credits would take if this return were mailed by its due date (1 for yes)
+    formula: "if(line.US.tinIfOnTime == 0, 0, if(line.US.joint == 1, spouse.line.US.tinIfOnTime, 1))"
+  US.filersTinInTime:
+    label: You, and your spouse on a joint return, have numbers the credits take, issued or applied for by the return's due date (1 for yes)
+    formula: "if(line.US.tinInTime == 0, 0, if(line.US.joint == 1, spouse.line.US.tinInTime, 1))"
     source: "8812 instructions, Credit for Other Dependents (ODC): if you, or your spouse if filing jointly, do not have an SSN or ITIN issued on or before the due date, you can't claim the ODC"
   US.filerSSN:
-    label: "The child tax credit's numbers: you have a social security number valid for employment, or filing jointly one of you does and the other has an SSN or an ITIN (1 for yes)"
-    formula: "if(line.US.joint == 1, if(answer.hasValidSSN or spouse.answer.hasValidSSN, line.US.filersTin, 0), if(answer.hasValidSSN, 1, 0))"
+    label: "The child tax credit's numbers: you have a social security number valid for employment, or filing jointly one of you does and the other has an SSN or an ITIN by the due date (1 for yes)"
+    formula: "if(line.US.joint == 1, if(answer.hasValidSSN or spouse.answer.hasValidSSN, line.US.filersTinInTime, 0), if(answer.hasValidSSN, 1, 0))"
     source: >-
       8812 instructions, Taxpayer Identification Number Requirements: from 2025 you need a valid SSN to claim the CTC or
       ACTC; filing jointly, one spouse's is enough, and the other filer must have either an SSN or an ITIN issued by the
@@ -888,8 +1060,8 @@ lines:
   S8812.6:
     label: Other dependents
     formula: >-
-      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.dependent) == 0, 0,
-      if(line.US.filersTin == 0, 0, sum(dependants.DEP.odcDependent) - line.S8812.4)))
+      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.dependent) == 0, 0, if(sum(dependants.DEP.odcDependent) == 0, 0,
+      if(line.US.filersTinInTime == 0, 0, sum(dependants.DEP.odcDependent) - line.S8812.4))))
     source: >-
       Schedule 8812, line 6: each dependent who isn't counted on line 4, including a child the CTC can't be claimed for
       without a valid SSN, who has an SSN, ITIN or ATIN; none when you, or your spouse filing jointly, have neither an SSN

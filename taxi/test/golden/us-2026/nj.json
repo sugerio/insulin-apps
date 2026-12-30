@@ -1094,7 +1094,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"paidHalfOfHome":true,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","qualifyingChildOfOther":"no"}
+"differ":{
+"paidHalfOfHome":true,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no",
+"w7Mailed":"onTime"
+}
 }
 },
 "slips":[

@@ -157,9 +157,10 @@ forms:
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
         # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
         # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
-        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
-        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
-        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6). Each number
+        # issued, or applied for with a Form W-7 mailed, by the due date (DEP.tinInTime, US.filersTinInTime).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTinInTime == 1" }
+        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTinInTime == 1", place: otherDependents }
 
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
@@ -1549,8 +1550,10 @@ formsToAdd:
   # Form W-7 (figures, SUG-4226 §1.3, U1.4 to U1.10), one line for each person applying for an ITIN or renewing one with
   # this return: you, your spouse on a joint return, and each dependant counted on it. It goes first, as it is attached
   # to the front of the return. Its credit sentence says when a credit claimed needs the person's ITIN (decision 4): for
-  # the credits, an ITIN applied for or renewed counts like one the person has (US.hasTin, DEP.hasTin). The mailing line
-  # is notes.W7MAIL.
+  # the credits, an ITIN applied for counts like one the person has if the return is mailed by its due date
+  # (US.tinInTime, DEP.tinInTime), and one renewed whatever the date; mailed later, a sentence says which credits it is
+  # too late for (figures, SUG-8992 §1.8). A dependant's goes only with a benefit the return claims for them
+  # (DEP.w7Sent; notes.W7DEPNONE otherwise). The mailing line is notes.W7MAIL.
   W7:
     form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
     why: >-
@@ -1573,6 +1576,30 @@ formsToAdd:
           The child tax credit and the credit for other dependents on this return need your ITIN. It counts as
           issued in time if this application is made by the return's due date (with extensions) and the IRS issues
           the ITIN from it
+      # Read in turn (each `if` stops at an unanswered question), so the mailing is read only where the credits read it.
+      # Only where a dependant would count for one of the credits on time (DEP.odcDependent, the child tax credit's
+      # children on a joint return), read in turn: each `if` stops at an unanswered question.
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
+          not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the credit for other dependents, which
+          needs your ITIN applied for by the due date (with extensions), even on an amended return: this return
+          doesn't claim it. The return itself still needs your ITIN
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the child tax credit and the credit for
+          other dependents, which need your ITIN applied for by the due date (with extensions), even on an amended
+          return: this return doesn't claim them. The joint return itself still needs your ITIN
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the child tax credit, which needs your
+          ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't claim it.
+          The joint return itself still needs your ITIN
   W7RENEW:
     form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
     why: >-
@@ -1615,6 +1642,27 @@ formsToAdd:
           The child tax credit and the credit for other dependents on this return need your spouse's ITIN. It
           counts as issued in time if this application is made by the return's due date (with extensions) and the
           IRS issues the ITIN from it
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
+          not (answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the credit for other dependents, which
+          needs your spouse's ITIN applied for by the due date (with extensions), even on an amended return: this
+          return doesn't claim it. The joint return itself still needs your spouse's ITIN
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the child tax credit and the credit for
+          other dependents, which need your spouse's ITIN applied for by the due date (with extensions), even on an
+          amended return: this return doesn't claim them. The joint return itself still needs your spouse's ITIN
+      - when: >-
+          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false)
+        text: >-
+          Mailed after the return's due date, this application is too late for the child tax credit, which needs your
+          spouse's ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't
+          claim it. The joint return itself still needs your spouse's ITIN
   W7SPOUSERENEW:
     form: Form W-7, Application for IRS Individual Taxpayer Identification Number, for each person applying or renewing
     why: >-
@@ -1646,7 +1694,8 @@ formsToAdd:
       renews an ITIN for a spouse or dependant only when they file their own return, are on a joint return, or are
       claimed for a tax benefit on this return, such as the credit for other dependents or the credit for child and
       dependent care expenses
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
+    # Only with a benefit the return claims for them (DEP.w7Sent; notes.W7DEPNONE otherwise).
+    applies: 'if(line.DEP.w7Sent == 1, dependant.answer.dependantTin == "applying", false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
@@ -1662,7 +1711,7 @@ formsToAdd:
       shows the ITIN, with the documents its instructions ask for. The IRS issues or renews an ITIN for a spouse
       or dependant only when they file their own return, are on a joint return, or are claimed for a tax benefit
       on this return, such as the credit for other dependents or the credit for child and dependent care expenses
-    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false)'
+    applies: 'if(line.DEP.w7Sent == 1, dependant.answer.dependantTin == "renewing", false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
@@ -1951,7 +2000,7 @@ notes:
     applies: >-
       (if(answer.hasValidSSN, false, answer.tin == "applying" or answer.tin == "renewing"))
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying" or spouse.answer.tin == "renewing"))
-      or (line.US.claimsDependants == 1 and sum(dependants.DEP.w7) > 0)
+      or (line.US.claimsDependants == 1 and sum(dependants.DEP.w7Sent) > 0)
   # The number to write on the return, for each person whose `tin` (or a dependant's dependantTin) is an SSN not valid
   # for employment or an ITIN, and what having none means (SUG-4226 §1.3, decision 6: printing is allowed). Shown on
   # Finish only, never on the printed worksheet (the owner's condition 4 of 2026-12-19): only what goes with the return
@@ -1991,6 +2040,77 @@ notes:
     worksheet: false
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  # A number issued after the return's due date and not applied for by then (`late`; figures, SUG-8992 §1.8): it goes
+  # on the return, but the credits that need one by the due date don't count it. Finish only, as the notes above.
+  TINLATE:
+    text: >-
+      Write your social security number or ITIN on the return. Issued after the return's due date and not applied for by
+      then, it doesn't count for the child tax credit, the credit for other dependents, the earned income credit, or the
+      education credits where they need your number, on this return or an amended one (Instructions for Form 1040,
+      Taxpayer identification numbers)
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "late")'
+    worksheet: false
+  TINLATESPOUSE:
+    text: >-
+      Write your spouse's social security number or ITIN on the return. Issued after the return's due date and not
+      applied for by then, it doesn't count for the child tax credit, the credit for other dependents, the earned income
+      credit, or the education credits where they need your spouse's number, on this return or an amended one
+      (Instructions for Form 1040, Taxpayer identification numbers)
+    applies: 'if(line.US.joint == 1, if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "late"), false)'
+    worksheet: false
+  TINLATEDEP:
+    text: >-
+      Write {name}'s number on the return. Issued after the return's due date and not applied for by then, it doesn't
+      count for the child tax credit, the credit for other dependents or the education credits. It still counts for
+      head of household and for the credit for child care, whose other tests still apply
+    applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "late"), false)'
+    worksheet: false
+    each: dependant
+    # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
+    when: "line.US.claimsDependants == 1"
+  # A dependant applying for or renewing an ITIN for whom the return claims no benefit the IRS issues one for (decision
+  # O4, SUG-9239; education.yaml DEP.w7Benefit): no Form W-7 goes, and they are a dependant with no number (DEP.listed).
+  # The second says why when a Form W-7 mailed after the due date lost the credit for other dependents.
+  W7DEPNONE:
+    text: >-
+      Form W-7 for {name} can't go with this return. The IRS issues a dependent's ITIN only for a tax benefit the return
+      claims for them, such as head of household, qualifying surviving spouse, or the credits for child care or for other
+      dependents (Instructions for Form W-7, Allowable tax benefit), and this return claims none for {name}. So this
+      return doesn't list {name} as a dependent
+    # The second only where the credit for other dependents would count them on time (DEP.odcDependent's tests, with
+    # the filers' numbers as on time), so the mailing is read only where it decides.
+    applies: >-
+      if(line.DEP.w7 == 1, if(line.DEP.w7Benefit == 1, false, if(dependant.answer.dependantTin == "applying",
+      if(dependant.answer.citizenOrResident, if(return.line.US.filersTinIfOnTime == 1, line.DEP.tinInTime == 1, true), true), true)), false)
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1"
+  W7DEPNONELATE:
+    text: >-
+      Form W-7 for {name} can't go with this return. Mailed after its due date, an ITIN applied for with it is too late
+      for the credit for other dependents, which needs one applied for by the due date (with extensions), and the IRS
+      issues a dependent's ITIN only for a tax benefit the return claims for them (Instructions for Form W-7, Allowable
+      tax benefit): this return claims none for {name}. So this return doesn't list {name} as a dependent
+    applies: >-
+      if(line.DEP.w7 == 1, if(line.DEP.w7Benefit == 1, false, if(dependant.answer.dependantTin == "applying",
+      if(dependant.answer.citizenOrResident, if(return.line.US.filersTinIfOnTime == 1, line.DEP.tinInTime == 0, false), false), false)), false)
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1"
+  # A dependant's Form W-7 that goes for another benefit, mailed after the due date: too late for the credit for other
+  # dependents (figures, SUG-8992 §1.8).
+  W7DEPLATE:
+    text: >-
+      Mailed after the return's due date, the Form W-7 for {name} is too late for the credit for other dependents, which
+      needs an ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't claim
+      it for {name}. What the return still claims for {name}, such as head of household or the credit for child care,
+      uses {name}'s ITIN whenever it is mailed
+    applies: >-
+      if(line.DEP.w7Sent == 1, if(dependant.answer.dependantTin == "applying",
+      if(dependant.answer.citizenOrResident, line.DEP.tinInTime == 0, false), false), false)
+    worksheet: false
+    each: dependant
     when: "line.US.claimsDependants == 1"
   TINNONE:
     text: >-
@@ -2165,10 +2285,76 @@ notes:
     text: >-
       The lifetime learning credit can still count {name}'s courses, as it needs only the student's number: choose it
       on their card
-    applies: "line.DEP.aotc27 > 0 and line.DEP.hasTin == 1 and (line.DEP.w7 == 0 or line.DEP.itinBenefit == 1)"
+    applies: "line.DEP.aotc27 > 0 and line.DEP.tinInTime == 1 and (line.DEP.w7 == 0 or line.DEP.itinBenefit == 1)"
     worksheet: false
     each: dependant
-    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and sum(dependants.DEP.aotc27) > 0 and line.US.filersTin == 0"
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and sum(dependants.DEP.aotc27) > 0 and line.US.filersTinInTime == 0"
+  # The American opportunity credit lost to a Form W-7 mailed after the due date (figures, SUG-8992 §1.8): yours, or
+  # your spouse's on a joint return; 2025's only, as from 2026 the credits need a social security number.
+  W7LATEEDU:
+    text: >-
+      Mailed after the return's due date, your Form W-7 is too late for the American opportunity credit, which needs
+      your ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't claim it
+    applies: >-
+      if(answer.hasValidSSN, false, if(answer.tin == "applying", if(line.US.educationAsked == 1, if(line.US.ownAotc27 > 0
+      or (line.US.joint == 1 and spouse.line.US.ownAotc27 > 0) or sum(dependants.DEP.aotc27) > 0, line.US.w7InTime == 0, false), false), false))
+    worksheet: false
+  W7SPOUSELATEEDU:
+    text: >-
+      Mailed after the return's due date, your spouse's Form W-7 is too late for the American opportunity credit, which
+      needs their ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't
+      claim it
+    applies: >-
+      if(line.US.joint == 1, if(spouse.answer.hasValidSSN, false, if(spouse.answer.tin == "applying", if(line.US.educationAsked == 1,
+      if(line.US.ownAotc27 > 0 or spouse.line.US.ownAotc27 > 0 or sum(dependants.DEP.aotc27) > 0, line.US.w7InTime == 0, false), false), false)), false)
+    worksheet: false
+  # The lifetime learning credit lost only to the student's number issued, or applied for, after the due date
+  # (Chengjun Yuan's decision O3, card 4783250f on SUG-8991; figures, SUG-9811 §2.3): the 8863 instructions need it by
+  # then, the Code only on the return, so the person can choose to claim it knowingly. Only where the date alone denies
+  # a credit the return would otherwise claim: not where a dependant's application would be refused on time
+  # (education.yaml DEP.llcItinAlone), so a dependant's late application prints it only with another benefit on time
+  # (the credit for other dependents with your numbers as on time, US.filersTinIfOnTime). 2025's only.
+  LLCLATE:
+    text: >-
+      This return doesn't claim the lifetime learning credit for your courses: your number was issued, or applied for,
+      after the return's due date (extensions included), and the Instructions for Form 8863 need it by then ({year},
+      Table 1 on p. 2, and "Who cannot claim a credit", item 5, on p. 3). The Internal Revenue Code asks only that the
+      student's name and number be on the return (section 25A(g)(1)(A)); its due-date rule, section 25A(g)(1)(B), is for
+      the American opportunity credit. You can choose to claim the credit yourself on Form 8863, knowing the IRS may
+      apply its instructions and disallow it
+    applies: >-
+      if(line.US.ownStudentExpenses > 0, if(answer.educationCredit == "llc", if(line.US.tinInTime == 0,
+      if(answer.hasValidSSN, false, answer.tin == "late" or answer.tin == "applying"), false), false), false)
+    worksheet: false
+  LLCLATESPOUSE:
+    text: >-
+      This return doesn't claim the lifetime learning credit for your spouse's courses: their number was issued, or
+      applied for, after the return's due date (extensions included), and the Instructions for Form 8863 need it by then
+      ({year}, Table 1 on p. 2, and "Who cannot claim a credit", item 5, on p. 3). The Internal Revenue Code asks only
+      that the student's name and number be on the return (section 25A(g)(1)(A)); its due-date rule, section
+      25A(g)(1)(B), is for the American opportunity credit. You can choose to claim the credit yourself on Form 8863,
+      knowing the IRS may apply its instructions and disallow it
+    applies: >-
+      if(line.US.joint == 1, if(spouse.line.US.ownStudentExpenses > 0, if(spouse.answer.educationCredit == "llc",
+      if(spouse.line.US.tinInTime == 0, if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "late" or spouse.answer.tin == "applying"),
+      false), false), false), false)
+    worksheet: false
+  LLCLATEDEP:
+    text: >-
+      This return doesn't claim the lifetime learning credit for {name}'s courses: {name}'s number was issued, or applied
+      for, after the return's due date (extensions included), and the Instructions for Form 8863 need it by then ({year},
+      Table 1 on p. 2, and "Who cannot claim a credit", item 5, on p. 3). The Internal Revenue Code asks only that the
+      student's name and number be on the return (section 25A(g)(1)(A)); its due-date rule, section 25A(g)(1)(B), is for
+      the American opportunity credit. You can choose to claim the credit yourself on Form 8863, knowing the IRS may
+      apply its instructions and disallow it
+    applies: >-
+      if(line.DEP.studentExpenses > 0, if(dependant.answer.studentCredit == "llc", if(dependant.answer.hasSSN, false,
+      if(dependant.answer.dependantTin == "late", true, if(dependant.answer.dependantTin == "applying", if(line.DEP.tinInTime == 0,
+      line.DEP.itinBenefit == 1 or (line.DEP.dependent == 1 and dependant.answer.citizenOrResident and return.line.US.filersTinIfOnTime == 1),
+      false), false))), false), false)
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1"
   W7EDUAOTC:
     text: >-
       The American opportunity credit on this return needs your ITIN. It counts as issued in time if this application

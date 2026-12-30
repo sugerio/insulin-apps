@@ -73,7 +73,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
-"inmateWages":false
+"inmateWages":false,
+"w7Mailed":"onTime"
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying"}}

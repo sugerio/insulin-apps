@@ -212,7 +212,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","paidHalfOfHome":true}}
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"paidHalfOfHome":true,
+"w7Mailed":"onTime"
+}
+}
 },
 "slips":[
 {

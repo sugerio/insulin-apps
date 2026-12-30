@@ -63,10 +63,10 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
       ["Louisiana", "846", "0"],
     ]);
     expect(evaluation.line("p1", "LAR.net").value?.toString()).toBe("846");
-    // Living in Mississippi: no Louisiana return, and no Louisiana question asked.
+    // Living in Texas: no Louisiana return, and no Louisiana question asked.
     const elsewhere = golden("la-single");
-    elsewhere.people = elsewhere.people.map((each) => ({ ...each, province: "MS" }));
-    elsewhere.slips = elsewhere.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "MS" } } : slip));
+    elsewhere.people = elsewhere.people.map((each) => ({ ...each, province: "TX" }));
+    elsewhere.slips = elsewhere.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "TX" } } : slip));
     const there = new Evaluation(rules, elsewhere).result().people[0]!;
     expect(balancesOf(rules, there.lines).map((balance) => balance.name)).toEqual(["Federal"]);
     expect(there.questions.filter((id) => id.startsWith("la") || id === "jointApartAtYearEnd")).toEqual([]);

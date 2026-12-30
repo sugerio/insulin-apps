@@ -611,7 +611,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The thirteen below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The fourteen below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1, and Delaware's in
   // SUG-11026's, §9.1 (letter 12 of SUG-10856).
@@ -625,6 +625,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // 35 Miss. Admin. Code Pt. I, 03-102: "Any form, other than an official Department form, that is printed, or computer
+  // produced/programmed is a substitute form ... Substitute forms must be approved annually"; 03-107: a $25 penalty for
+  // each form not in compliance, "on the taxpayer, tax preparer, and/or provider" (SUG-11017 §9.1, SUG-12281; Chengjun
+  // Yuan's rule of SUG-10770).
+  { name: "Mississippi Department of Revenue", host: "dor.ms.gov", state: "MS", entry: "typed" },
   // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
   // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
   // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).

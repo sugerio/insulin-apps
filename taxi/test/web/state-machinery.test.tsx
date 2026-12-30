@@ -40,10 +40,10 @@ describe("a 2026 US year", () => {
     expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe(prepared.join(""));
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Wyoming" })).toBeNull();
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
-    // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Oregon has none.
+    // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Idaho has none.
     expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
-    fireEvent.change(state, { target: { value: "OR" } });
-    expect(screen.getByText("Taxi prepares your federal return only. File your Oregon return with other software.")).toBeTruthy();
+    fireEvent.change(state, { target: { value: "ID" } });
+    expect(screen.getByText("Taxi prepares your federal return only. File your Idaho return with other software.")).toBeTruthy();
     fireEvent.change(state, { target: { value: "WY" } });
     expect(screen.queryByText(/Taxi prepares your federal return only|has no state income tax return/)).toBeNull();
     fireEvent.change(state, { target: { value: "VT" } });

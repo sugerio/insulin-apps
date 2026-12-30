@@ -1,0 +1,120 @@
+# West Virginia's 2026 figures (Figures: West Virginia 2026 resident return (Form IT-140), SUG-11021, "Params (2026)"),
+# each with its source (state.yaml names the documents). The Tax Division's 2026 forms and Tax Table aren't out yet, but
+# every figure that sets the tax is in the statute: the rates of SB 392 (W. Va. Code §11-21-4j), and fixed dollar
+# amounts that aren't indexed (§11-21-10, -12, -16). The Family Tax Credit's guidelines are HHS's of January 15, 2026,
+# which §11-21-22a names.
+params:
+  wvRates:
+    label: West Virginia tax rates, Rate Schedule I (single, head of household, married filing jointly, widow(er))
+    source: >-
+      §11-21-4j(a) ([SB392]; [C4j]): "for all taxable years beginning on and after January 1, 2026", 2.11% not over
+      $10,000, $211 plus 2.81% over $10,000, $632.50 plus 3.16% over $25,000, $1,106.50 plus 4.22% over $40,000 and
+      $1,950.50 plus 4.58% over $60,000; [RATE]
+    value:
+      - { upTo: 10000, rate: 2.11% }
+      - { upTo: 25000, rate: 2.81% }
+      - { upTo: 40000, rate: 3.16% }
+      - { upTo: 60000, rate: 4.22% }
+      - { rate: 4.58% }
+  wvRatesSeparate:
+    label: West Virginia tax rates, Rate Schedule II (married filing separately)
+    source: >-
+      §11-21-4j(b) ([SB392]; [C4j]): 2.11% not over $5,000, $105.50 plus 2.81% over $5,000, $316.25 plus 3.16% over
+      $12,500, $553.25 plus 4.22% over $20,000 and $975.25 plus 4.58% over $30,000; [BK] p. 19: "you must use the
+      'Married Filing Separately' tax Rate Schedule II"
+    value:
+      - { upTo: 5000, rate: 2.11% }
+      - { upTo: 12500, rate: 2.81% }
+      - { upTo: 20000, rate: 3.16% }
+      - { upTo: 30000, rate: 4.22% }
+      - { rate: 4.58% }
+  wvTableLimit:
+    label: West Virginia taxable income from which the tax comes from Rate Schedule I, not the Tax Table
+    source: >-
+      [BK] pp. 24-25, 36: under $100,000 the Tax Table ("Make sure your taxable income is LESS than and NOT equal to the
+      income shown in the 'LESS THAN' column"; its last row is $99,950 to $100,000), "over $100,000, use Rate Schedule I"
+    value: 100000
+  # The Tax Table's rows (Figures §5.2): the 2025 table is exactly this rule, all 1,702 of its rows reproduced from 2025's
+  # rates; the 2026 table isn't published, so its rows are that rule at 2026's rates until the Tax Division posts it.
+  wvTableStart:
+    label: West Virginia taxable income from which the Tax Table shows a tax (its first row)
+    source: "[BK] p. 36; [TT]: the table starts at the row \"25 – 50\""
+    value: 25
+  wvTableNarrowTo:
+    label: West Virginia taxable income up to which the Tax Table's rows are $25 wide
+    source: "[BK] p. 36; [TT]: rows of $25 from $25 to $100"
+    value: 100
+  wvTableHundredsTo:
+    label: West Virginia taxable income up to which the Tax Table's rows are $100 wide
+    source: "[BK] pp. 36-38; [TT]: rows of $100 from $100 to $25,000"
+    value: 25000
+  wvTableSixtiesTo:
+    label: West Virginia taxable income up to which the Tax Table's rows are $60 wide
+    source: "[BK] pp. 38-39; [TT]: rows of $60 from $25,000 to $40,000"
+    value: 40000
+  wvExemption:
+    label: West Virginia personal exemption, for each exemption
+    source: "§11-21-16(a), (d) ([C16]); [BK] pp. 19, 24: \"$2,000 per allowable exemption\""
+    value: 2000
+  wvNoExemption:
+    label: West Virginia personal exemption allowance with no exemptions (box e is zero)
+    source: "§11-21-16(d) ([C16]); [BK] pp. 1, 24: \"If box e is zero, enter $500\""
+    value: 500
+  wvExclusion:
+    label: Low-income earned income exclusion, and the federal adjusted gross income it is for
+    source: "§11-21-10(a) ([C10]); [BK] p. 29, worksheet: federal AGI of \"$10,000 or less\", line C \"$10,000\""
+    value: 10000
+  wvExclusionSeparate:
+    label: Low-income earned income exclusion of a married person filing separately, and the federal adjusted gross income it is for
+    source: "§11-21-10(b) ([C10]); [BK] p. 29, worksheet: \"$5,000 or less\" married filing separately"
+    value: 5000
+  wvSeniorModification:
+    label: Most of a person's income subtracted when 65 or older or disabled (Schedule M line 47), and for a surviving spouse (line 48, with line 47)
+    source: >-
+      §11-21-12(c)(9), (10) ([C12]); [BK] pp. 27-28: "Income not included in lines 35 to 46 (NOT TO EXCEED $8000)";
+      "The combined total of Line 49 and 50 can not exceed $8,000" (lines 47 and 48 of the form)
+    value: 8000
+  wvPublicRetirementCap:
+    label: Most subtracted of a person's West Virginia teachers' and public employees' and federal retirement (Schedule M line 33)
+    source: "§11-21-12(c)(5) ([C12]); [BK] p. 26: \"Combined amounts of 33a and 33b must not exceed $2,000\""
+    value: 2000
+  wvSocialSecurityShare:
+    label: Share of the social security benefits in federal adjusted gross income that West Virginia subtracts (Schedule M line 34)
+    source: >-
+      §11-21-12(c)(8)(A), (B), (E), (F) ([C12]): 100% at or under $100,000 of federal AGI ($50,000 single or separate),
+      and 100% "For taxable years beginning on or after January 1, 2026" above it
+    value: 100%
+  wvCareCreditRate:
+    label: West Virginia child and dependent care credit, the share of the federal credit allowed
+    source: "§11-21-26 ([C26]): \"50 percent of the federal child and dependent care tax credit allowed to the person under the provisions of 26 U.S.C. § 21\""
+    value: 50%
+  # The Family Tax Credit (§11-21-22, -22a, -22b; Schedule FTC-1): the HHS poverty guidelines for the 48 contiguous states
+  # by family size (FTC-1 line 6 looks up 8 for more than 8), a full credit at or below the guideline, then 10 points less
+  # for each band over it, none over the ninth band. Married filing separately, half the guideline and half the band.
+  wvPoverty:
+    label: Federal poverty guideline for the Family Tax Credit, by family size
+    source: >-
+      §11-21-22a ([C22a]): the HHS poverty guidelines "available each year on June 30"; [HHS26], 91 FR 1797 (January 15,
+      2026), the 48 contiguous states and DC: $15,960 for one, $5,680 for each more person; "if the total ... exceeds
+      eight, the family size shall be deemed eight"
+    value:
+      - { upTo: 1, rate: 15960 }
+      - { upTo: 2, rate: 21640 }
+      - { upTo: 3, rate: 27320 }
+      - { upTo: 4, rate: 33000 }
+      - { upTo: 5, rate: 38680 }
+      - { upTo: 6, rate: 44360 }
+      - { upTo: 7, rate: 50040 }
+      - { rate: 55720 }
+  wvFtcBandPoints:
+    label: Percentage points the Family Tax Credit falls for each band over the guideline
+    source: "§11-21-22b ([C22b]): 100%, then 90%, 80% ... 10% in each band over the guideline, none past the ninth"
+    value: 10
+  wvFtcFull:
+    label: Family Tax Credit at or below the poverty guideline, as a percentage of the tax
+    source: "§11-21-22b ([C22b]): 100% at or below the federal poverty guideline for the family size"
+    value: 100
+  wvSeparateGuideline:
+    label: Share of the poverty guideline a married person filing separately's Family Tax Credit is measured against
+    source: "§11-21-22b ([C22b]): \"50% of the federal poverty guideline\" married filing separately; [FTC1], Table 2"
+    value: 50%

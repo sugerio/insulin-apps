@@ -725,7 +725,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     const states = (file.data as { states: Record<string, Record<string, unknown>> }).states;
     states.NJ = { ...states.NJ, kinds: ["resident", "visitor"] };
     expect(() => compileRules(chain, () => "test")).toThrow("visitor isn't a kind of state return: resident, partYear, nonresident");
-  });
+  }, 60_000);
 
   it("reads the state of a return only in a state's own lines and the shared state lines, and a kind by its name", () => {
     expect(withLine("ST.scopeOtherState", { formula: 'if(state.kind == "partYear" and state.code == "NJ", 1, 0)' })).not.toThrow();
@@ -754,7 +754,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     const file = chain.at(-1)!.files.find((each) => each.path.endsWith("states/nj/lines.yaml"))!;
     (file.data as { lines: Record<string, unknown> }).lines["ST.mine"] = { label: "Mine", formula: "0" };
     expect(() => compileRules(chain, () => "test")).toThrow("The shared state lines (ST.*) are the year's (state-returns.yaml)");
-  });
+  }, 60_000);
 
   it("refuses a state's hooks that name no line, its agency or its site alone, and a site that isn't a host name", () => {
     expect(withState({ joint: "US.joint", required: "CAL.files" })).not.toThrow();

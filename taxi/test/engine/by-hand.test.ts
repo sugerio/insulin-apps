@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandKey, byHandList, byHandSheet, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
@@ -10,6 +8,7 @@ import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/
 import { agencyOnSite, isRevenuQuebec, loadRuleSet, type FormSpec } from "../../src/app/shared/engine/rules.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The list of what to copy by hand onto Revenu Québec's forms (engine/by-hand.ts), on a synthetic Revenu Québec form:
 // every kind of entry fillForms places (an amount, a negative one, a zero line, a count, a date, a tick, a long text, a
@@ -262,9 +261,8 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
 // Department of Revenue Services and its own forms, says to write in blue or black ink on them printed, carries each
 // form's notes, and says nothing of Revenu Québec's.
 describe("a US agency's list by hand", () => {
-  const golden = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ct-eitc-two-children.json"), "utf8")) as { input: EngineInput };
   const rules = rulesFor("us", 2026)!;
-  const evaluation = new Evaluation(rules, golden.input);
+  const evaluation = new Evaluation(rules, goldenInput("us-2026/ct-eitc-two-children"));
   const listed = byHandList(fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")));
 
   it("lists Connecticut's forms the return needs, in the rules' order", () => {

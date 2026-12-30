@@ -179,3 +179,6 @@ five pages of Form 1, and each schedule your return has, in whole dollars. Until
 forms too, **Finish** doesn't yet say how to file it, and the worksheet holds every amount; once they are, Finish and the
 worksheet also say that the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms,
 filled in by Taxi) needs its approval.
+
+@@ canadaFromFederal order=0
+Wisconsin

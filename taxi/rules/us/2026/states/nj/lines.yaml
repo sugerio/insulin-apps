@@ -231,9 +231,13 @@ lines:
 
   # The NJ-1040's income (lines 15 to 27).
   NJ1040.15:
-    label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16, where box 15 is NJ)"
-    formula: "round(line.ST.ownWages + if(line.NJ.joint == 1, spouse.line.ST.ownWages, 0), 0)"
-    source: "[I-26] p.9, line 15: \"Take the amount from box 16 of your W-2\"; p.4: State wages from box 16, not federal wages (box 1)"
+    label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16, where box 15 is NJ, and a Canadian employer's wages)"
+    formula: >-
+      round(line.ST.ownWages + line.US.ownCanadianWages + if(line.NJ.joint == 1, spouse.line.ST.ownWages + spouse.line.US.ownCanadianWages, 0), 0)
+    source: >-
+      [I-26] p.9, line 15: "Take the amount from box 16 of your W-2"; p.4: State wages from box 16, not federal wages (box
+      1); NJ-1040 instructions (2026), line 15: State wages "from all employment both inside and outside New Jersey", a
+      Canadian employer's with no W-2 too (SUG-11455; SUG-11454 §4)
   NJ1040.16a:
     label: "Taxable interest income"
     formula: "round(line.NJ.own16a + if(line.NJ.joint == 1, spouse.line.NJ.own16a, 0), 0)"
@@ -338,7 +342,7 @@ lines:
     label: This person's own income on line 27, for the other retirement income exclusion of a joint return where only one spouse is 62 or older
     formula: >-
       if(line.NJ.oneSpouse62 == 1 and line.NJWSD.3 > 0 and line.NJWSD.8 <= param.njRetirementEarnedLimit,
-      round(line.ST.ownWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
+      round(line.ST.ownWages + line.US.ownCanadianWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
       + spouse.line.NJ.ownJointInterestDividends / 2 + min(max(0, line.NJ.ownBusiness), line.NJ1040.18)
       + min(max(0, line.NJ.ownGains + sum(DIV.box2A)
       - if(line.NJ.ownSales > 0 or sum(DIV.box2A) != 0, answer.njJointGains, 0) / 2

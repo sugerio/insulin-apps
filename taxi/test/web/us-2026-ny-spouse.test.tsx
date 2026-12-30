@@ -65,10 +65,10 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
   const given = {
     ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: interest > 0, hasOtherIncome: false, hasValidSSN: true, livedAbroadPartYear: false },
+    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: interest > 0, hasOtherIncome: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false },
     ...{ registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifiedOpportunityFund: false, hasOtherSales: false },
     ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, hasForeignAccounts: false, foreignTrust: false, hasOtherInterest: false },
-    ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nySalesTax: "0" },
+    ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nySalesTax: "0", nyTuitionPaid: false },
     ...(single ? {} : { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, partnerNotMarried: false }),
     ...(separate && !spouseInYear ? { spouseItemizes: false, separateSpouseBoxes: false, spouseNyFederalAgi: "0", spouseNyDependents: "0" } : {}),
     ...(interest > 0 ? itemized : {}),

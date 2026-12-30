@@ -54,10 +54,13 @@ lines:
       if(line.US.excludedForeign > 0,
       unsupported("Foreign earned income or housing you excluded on federal Form 2555: Hawaii taxes it (Form N-11, line 10), which Taxi doesn't work out"), 0)
     source: "[INS] p. 14, Additions Worksheet line f (its Form 2555 line numbers aren't the {year} form's)"
+  # On a Form 1099 (1099-INT box 6, 1099-DIV box 7, US.foreignTax), or Canada's tax entered under Income from Canada
+  # (US.generalTax, US.passiveTax; SUG-11455), the household's on a joint return: Hawaii credits a foreign country's tax
+  # the federal credit doesn't use, so this is Hawaii's line for Canada's tax (taxi/AGENTS.md's <ST>SCOPE.canadaTax).
   HISCOPE.foreignTax:
     label: Foreign tax the federal return doesn't credit in full (R-HI7)
     formula: >-
-      if(sum(DIV.box7) + sum(INT.box6) + if(line.US.joint == 1, sum(spouse.DIV.box7) + sum(spouse.INT.box6), 0) > line.S3.1,
+      if(line.US.foreignTax + line.US.generalTax + line.US.passiveTax > line.S3.1,
       unsupported("Foreign tax your federal return doesn't credit in full: Hawaii's credit for it (Schedule CR, line 12) isn't worked out by Taxi"), 0)
     source: "[INS] p. 35, Other State and Foreign Tax Credit Worksheet, lines 6 to 8"
   HISCOPE.careStudent:

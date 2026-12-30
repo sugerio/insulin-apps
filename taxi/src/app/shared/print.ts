@@ -204,11 +204,13 @@ export function statesOf(rules: RuleSet, evaluation: Evaluation, personId: strin
  * A state return the return has that the state's filing requirement doesn't ask for (its `required` line is 0): it is
  * prepared and printed all the same, and filed to get back the tax withheld or a refundable credit. One that shows tax
  * due (its owing line is more than 0) is filed all the same, and the tax paid: the tax is owed whether or not the
- * filing requirement asks for the return (North Carolina: G.S. 105-153.7(a), tax check SUG-11041 point 3).
+ * filing requirement asks for the return (North Carolina: G.S. 105-153.7(a), tax check SUG-11041 point 3). One whose
+ * balance isn't worked out (a return Taxi doesn't prepare, or one waiting on an answer) has no such note: it isn't prepared.
  */
 function notRequired(rules: RuleSet, evaluation: Evaluation, personId: string): string[] {
   return statesOf(rules, evaluation, personId)
     .filter((state) => state.required !== undefined && evaluation.line(personId, state.required).value?.isZero() === true)
+    .filter((state) => evaluation.line(personId, state.balance.owing).value !== null)
     .map((state) => {
       const owing = evaluation.line(personId, state.balance.owing).value;
       if (!owing?.isPositive()) {

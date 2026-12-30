@@ -80,6 +80,12 @@ Hawaii's Form N-11 (2026)
 @@ app.us-tax-basics.notOutAgencies
 the Hawaii Department of Taxation,
 
+@@ canadaFromFederal order=0
+Hawaii
+
+@@ canadaCreditUnused order=0
+Hawaii
+
 @@ app.us-tax-basics.sections
 ## Hawaii's Form N-11 (2026) {#hawaii-n11}
 

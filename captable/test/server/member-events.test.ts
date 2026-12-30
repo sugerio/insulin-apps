@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../src/app/shared/index.ts'
 import type { MembersEnv } from '../../src/app/server/lib/access/members.ts'
 import { runTick, type TickBudget } from '../../src/app/server/lib/jobs/tick.ts'
@@ -328,5 +328,89 @@ describe('member events on the tick', () => {
     platform.emit({ type: 'left', user: ADMIN_USER_ID })
     expect((await tick(l, platform.env)).jobs['member-events']).toEqual({ status: 'ok' })
     expect(await count(l.db, 'SELECT COUNT(*) AS n FROM seen_members WHERE user_id = ? AND left_at IS NOT NULL', ADMIN_USER_ID)).toBe(1)
+  })
+})
+
+/** A staff member at an internationalized address (Cap Table Editor, specific apps), as the gateway sends her: percent-encoded. */
+const IDA_EMAIL = 'ida@bücher.test'
+function ida(role: ConsoleIdentity['role'] = 'EDITOR', orgRole = 'APPS'): Identity {
+  return { ...consoleHeaders({ userId: 'user-ida', role, email: encodeURIComponent(IDA_EMAIL), name: 'Ida Example' }), 'x-suger-org-role': orgRole }
+}
+
+describe('an internationalized address the platform sends', () => {
+  it('is recorded as sent, and each admin seen hears of it once per change of access, while every request answers', async () => {
+    const l = await ledgerHarness()
+    await saveList(l, APPROVED)
+    expect((await l.api('GET', '/api/me', ida())).status).toBe(200)
+    expect((await l.api('GET', l.path('/dashboard'), ida())).status).toBe(200)
+    expect(await l.db.prepare("SELECT email, app_role FROM seen_members WHERE org_id = ? AND user_id = 'user-ida'").bind(l.orgId).first())
+      .toEqual({ email: IDA_EMAIL, app_role: 'EDITOR' })
+    expect((await accessNotices(l)).map((notice) => [notice.to, notice.person, notice.appRole, notice.orgRole, notice.reason])).toEqual([
+      [ADMIN_EMAIL, IDA_EMAIL, 'EDITOR', null, 'not_listed'],
+      [OWNER_EMAIL, IDA_EMAIL, 'EDITOR', null, 'not_listed'],
+    ])
+    expect(checks(await staff(l))[IDA_EMAIL]).toBe('not_listed')
+    expect((await needs(l)).find((item) => item.kind === 'UNAPPROVED_ACCESS')?.count).toBe(1)
+    // Within the hour nothing more; the hourly refresh checks her again under the same key, which queues nothing.
+    const firstSeen = l.clock.time
+    const keys = async () => (await l.db.prepare("SELECT dedupe_key FROM notifications WHERE org_id = ? AND type = 'ops.access_changed' ORDER BY dedupe_key")
+      .bind(l.orgId).all<{ dedupe_key: string }>()).results.map((row) => row.dedupe_key)
+    expect(await keys()).toEqual([`access-changed:user-ida:${firstSeen}:${ADMIN_EMAIL}`, `access-changed:user-ida:${firstSeen}:${OWNER_EMAIL}`])
+    l.clock.time += 1000
+    await seen(l, ida())
+    expect(await accessNotices(l)).toHaveLength(2)
+    l.clock.time += 2 * HOUR
+    await seen(l, ida())
+    expect(await l.db.prepare("SELECT last_seen_at, access_changed_at FROM seen_members WHERE org_id = ? AND user_id = 'user-ida'").bind(l.orgId).first())
+      .toEqual({ last_seen_at: l.clock.time, access_changed_at: firstSeen })
+    expect(await accessNotices(l)).toHaveLength(2)
+    // A change of her access: one more notice to each admin.
+    l.clock.time += 1000
+    await seen(l, ida('EDITOR', 'EDITOR'))
+    expect((await accessNotices(l)).filter((notice) => notice.to === ADMIN_EMAIL).map((notice) => String(notice.orgRole)).sort()).toEqual(['EDITOR', 'null'])
+    expect(await accessNotices(l)).toHaveLength(4)
+  })
+
+  it('is approved by the exact address, which binds to her; the punycode spelling alone is another address', async () => {
+    const l = await ledgerHarness()
+    await saveList(l, [...APPROVED, { email: 'ida@xn--bcher-kva.test', appRole: 'EDITOR', orgRole: null }])
+    await seen(l, ida())
+    expect(checks(await staff(l))[IDA_EMAIL]).toBe('not_listed')
+    const { version } = await staff(l)
+    const response = await l.api('POST', l.path('/approved-staff'), l.sa, { version, entries: [...APPROVED, { email: IDA_EMAIL, appRole: 'EDITOR', orgRole: null }] })
+    expect(response.status, await response.clone().text()).toBe(200)
+    expect((await response.json() as api.ApprovedStaff).entries.find((entry) => entry.email === IDA_EMAIL)).toEqual({ email: IDA_EMAIL, appRole: 'EDITOR', orgRole: null, bound: false })
+    expect((await l.db.prepare("SELECT email, user_id FROM approved_staff WHERE org_id = ? AND email LIKE 'ida@%'").bind(l.orgId).all()).results)
+      .toEqual([{ email: IDA_EMAIL, user_id: null }])
+    let list = await staff(l)
+    expect(list.entries.map((entry) => entry.email)).toContain(IDA_EMAIL)
+    expect(checks(list)[IDA_EMAIL]).toBe('approved')
+    // Her next request binds the entry to her id.
+    await seen(l, ida())
+    list = await staff(l)
+    expect(list.entries.find((entry) => entry.email === IDA_EMAIL)?.bound).toBe(true)
+    expect(checks(list)[IDA_EMAIL]).toBe('approved')
+    // What the platform never sends is refused, as before.
+    for (const email of ['ida @bücher.test', 'ida@bücher', 'ida@bü\u0007cher.test']) {
+      const refused = await l.api('POST', l.path('/approved-staff'), l.sa, { version: list.version, entries: [{ email, appRole: 'EDITOR', orgRole: null }] })
+      expect(refused.status, email).toBe(400)
+    }
+  })
+
+  it("skips an app admin's address the outbox can't take, and still tells the other admins", async () => {
+    const l = await ledgerHarness()
+    // The gateway allows a local part over 64 characters; the outbox doesn't send to one.
+    const long = `${'a'.repeat(65)}@example.test`
+    await seen(l, consoleHeaders({ userId: 'user-long', role: 'ADMIN', email: long, name: 'Long Example' }))
+    await saveList(l, [...APPROVED, { email: long, appRole: 'ADMIN', orgRole: null }])
+    const logged = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      expect((await l.api('GET', '/api/me', ida())).status).toBe(200)
+      expect((await accessNotices(l)).map((notice) => [notice.to, notice.person])).toEqual([[ADMIN_EMAIL, IDA_EMAIL], [OWNER_EMAIL, IDA_EMAIL]])
+      const skipped = logged.mock.calls.map((call) => String(call[0])).filter((line) => line.includes('admin_notice_skipped'))
+      expect(skipped.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'admin_notice_skipped', orgId: l.orgId, type: 'ops.access_changed', reason: 'recipient' }])
+    } finally {
+      logged.mockRestore()
+    }
   })
 })

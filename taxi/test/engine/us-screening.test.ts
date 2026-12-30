@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, mailOf, notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // What the 2025 US return can't do yet, and the numbers its credits need (figures: SUG-4226 §1 to §4, SUG-7313 for
 // community property). Each question is asked only where its answer changes the return, and an answer to a question the
@@ -12,7 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const rules = rulesFor("us", 2025)!;
 /** The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), left out where a test lists a return's own notes. */
 const notOnEveryReturn = (note: string) => !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:");
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2025/${name}`);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import { textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -48,7 +48,7 @@ const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
   ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false },
   ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
-  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
+  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
 };
 
@@ -56,7 +56,7 @@ const ANSWERS = {
 function stateAnswers(state: string, first: boolean): Record<string, string | boolean> {
   if (state === "CA") return { livedInCaliforniaAllYear: true, caPaidRent: false, caEstimatedPayments: "0", ...(first ? { caFullYearCoverage: true, caUseTax: "0" } : {}) };
   if (state === "NY") {
-    return { livedInNewYorkAllYear: true, nyLocality: "nyc", yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", ...(first ? { nySalesTax: "0" } : {}) };
+    return { livedInNewYorkAllYear: true, nyLocality: "nyc", yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nyTuitionPaid: false, ...(first ? { nySalesTax: "0" } : {}) };
   }
   return {};
 }
@@ -144,11 +144,11 @@ describe("the worksheet's caution on California's and New York's returns", () =>
         if (filing === "joint") expect((await server.call("GET", `/api/years/2025-us/returns/${adults[1]!.id}/forms`)).status).toBe(404);
         for (const person of filing === "joint" ? adults.slice(0, 1) : adults) {
           const text = await printed("2025-us", person.id);
-          expect(count(text, CAUTIONS[state]), person.name).toBe(1);
+          expect(count(text, cautionOf(state)), person.name).toBe(1);
           expect(count(text, ANY_CAUTION), person.name).toBe(1);
-          expect(text).not.toContain(CAUTIONS[other]);
+          expect(text).not.toContain(cautionOf(other));
           // After the state's mailing line, so none of Form 1040's text, nor how to file it with the IRS, says it.
-          expect(text.indexOf(CAUTIONS[state])).toBeGreaterThan(text.indexOf(MAIL[state]));
+          expect(text.indexOf(cautionOf(state))).toBeGreaterThan(text.indexOf(MAIL[state]));
           expect(text.indexOf(MAIL[state])).toBeGreaterThan(text.indexOf("Mail the return to the IRS address for your state on irs.gov/WhereToFile"));
         }
       });

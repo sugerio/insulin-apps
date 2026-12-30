@@ -789,7 +789,10 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
     params: orgParams,
     body: { email: "Morgan.Admin@Example.Test", stakeholderId: STAKEHOLDER_ID, source: "admin" },
     response: { id: ADMIN_LINK_ID, email: "morgan.admin@example.test", stakeholderId: STAKEHOLDER_ID, source: "admin", createdBy: "Owner Example", createdAt: T, removedAt: null, removedBy: null },
-    invalid: [{ body: { email: "morgan.admin@example.test", stakeholderId: STAKEHOLDER_ID, source: "manual" } }],
+    invalid: [
+      { body: { email: "morgan.admin@example.test", stakeholderId: STAKEHOLDER_ID, source: "manual" } },
+      { body: { email: "morgan admin@example.test", stakeholderId: STAKEHOLDER_ID, source: "admin" } },
+    ],
   },
   removeAdminLink: {
     params: { orgId: ORG_ID, id: ADMIN_LINK_ID },

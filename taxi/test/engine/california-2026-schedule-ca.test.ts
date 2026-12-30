@@ -1,19 +1,18 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Schedule CA (540) items the 2026 California return asks as a yes/no and refuses on a Yes (rules/us/2026/states/ca/
 // schedule-ca.yaml, SUG-9214; Figures SUG-9209 §3): each is asked only where it can change the return, of the person
 // preparing on a joint return (for both spouses), and a No changes nothing. The refused golden cases
-// (test/golden/us-2026/ca-*-refused.json) give each refusal's words; these are where each question is asked. People and
+// (us-2026/ca-*-refused) give each refusal's words; these are where each question is asked. People and
 // amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
 const golden = (name: string) =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string | null>> };
+  goldenCase(`us-2026/${name}`) as { input: EngineInput; expected: Record<string, Record<string, string | null>> };
 
 const QUESTIONS = ["caOnlyItemized", "caMovingOrAlimony", "caUsObligations", "caWageDifferences", "caBasisDifferences"] as const;
 

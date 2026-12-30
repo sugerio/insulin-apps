@@ -16,6 +16,7 @@ import {
   noteSchema,
   orgKeySchema,
   pageQuerySchema,
+  platformEmailSchema,
   positiveDecimalSchema,
   queryBooleanSchema,
   ratioSchema,
@@ -128,6 +129,27 @@ describe("identifiers and text", () => {
     expect(emailSchema.parse("  Dana@Mailbox.Example ")).toBe("dana@mailbox.example");
     expect(emailSchema.safeParse("dana@localhost").success).toBe(false);
     expect(emailSchema.safeParse(`${"a".repeat(250)}@b.example`).success).toBe(false);
+  });
+
+  it("an address the platform sent keeps the gateway's shape: an internationalized one as given, never converted", () => {
+    // As the gateway's normalizeEmail: trimmed, lower-cased, at most 254 characters, no spaces, `@` or control characters.
+    expect(platformEmailSchema.parse("ida@bücher.test")).toBe("ida@bücher.test");
+    expect(platformEmailSchema.parse("ida@xn--bcher-kva.test")).toBe("ida@xn--bcher-kva.test");
+    expect(platformEmailSchema.parse("ïda@example.test")).toBe("ïda@example.test");
+    expect(platformEmailSchema.parse("  Ida@Bücher.TEST ")).toBe("ida@bücher.test");
+    expect(platformEmailSchema.parse(`${"a".repeat(65)}@example.test`)).toBe(`${"a".repeat(65)}@example.test`);
+    // An invisible format character is kept: the address is stored and matched exactly as the platform has it.
+    expect(platformEmailSchema.parse("ida@bü\u202echer.test")).toBe("ida@bü\u202echer.test");
+    // Trimmed first, then measured: 254 characters pass with spaces around them, 255 never do.
+    const longest = `${"a".repeat(241)}@example.test`;
+    expect(longest).toHaveLength(254);
+    expect(platformEmailSchema.parse(`  ${longest}  `)).toBe(longest);
+    for (const value of [
+      "ida @bücher.test", "ida.bücher.test", "ida@@bücher.test", "ida@bü@cher.test", "ida@bücher", "ida@bücher.", "ida@.test",
+      "ida@bü\u0007cher.test", "id\u0000a@example.test", `a${longest}`, "",
+    ]) expect(platformEmailSchema.safeParse(value).success, JSON.stringify(value)).toBe(false);
+    // The addresses Cap Table keeps for holders and contacts stay as they were.
+    expect(emailSchema.safeParse("ida@bücher.test").success).toBe(false);
   });
 
   it("notes are trimmed and required", () => {

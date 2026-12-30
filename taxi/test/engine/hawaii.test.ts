@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { parseFormula } from "../../src/app/shared/engine/formula.ts";
@@ -9,7 +7,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Hawaii's 2026 resident return (rules/us/2026/states/hi/, SUG-12286, from SUG-11023's figures): what its golden cases
 // don't show. Each of Hawaii's refusals (R-HI1 to R-HI12) and the shared three stop the printing, once a return, the
@@ -24,7 +22,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const input = goldenInput(`us-2026/${name}`);
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
@@ -132,13 +130,16 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
     const note = "Hawaii's filing requirement doesn't ask you to file Form N-11 for 2026: Taxi prepared it all the same. File it to get back Hawaii tax withheld, or a refundable Hawaii credit, on it";
 
     it("asks a single filer for a return over $9,144 of gross income, and says so where it doesn't", () => {
-      const under = wages("hi-single-wages-interest", { p1: 9144 }, { p1: { hasInterest: false } });
+      // At these wages the earned income credit, Form N-311 and Schedule X ask their answers: given, so the balance is
+      // worked out (a return waiting on an answer has no note, print.ts notRequired).
+      const low = { hasInterest: false, qualifyingChildOfOther: "no", hiCreditsPresence: false, hiRentPaid: "0" };
+      const under = wages("hi-single-wages-interest", { p1: 9144 }, { p1: low });
       expect(lineOf(under, "HI.filingThreshold")).toBe("9144");
       expect(lineOf(under, "HI.grossIncome")).toBe("9144");
       expect(required(under)).toBe("0");
       expect(notesOf(rules, new Evaluation(rules, under), "p1", "finish")).toContain(note);
       expect(notesOf(rules, new Evaluation(rules, under), "p1", "worksheet")).toContain(note);
-      const over = wages("hi-single-wages-interest", { p1: 9145 }, { p1: { hasInterest: false } });
+      const over = wages("hi-single-wages-interest", { p1: 9145 }, { p1: low });
       expect(required(over)).toBe("1");
       expect(notesOf(rules, new Evaluation(rules, over), "p1", "finish")).not.toContain(note);
     });
@@ -307,13 +308,36 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
 
   it("refuses foreign tax the federal return doesn't credit in full (R-HI7)", () => {
     // $20 of foreign tax on a fund's dividends, with no federal tax for it to come off.
-    const input = golden("hi-low-income-family", { p1: { hasDividends: true, foreignIncomeBeyond1099: false, nomineeAmounts: false } });
+    const input = golden("hi-low-income-family", { p1: { hasDividends: true, nomineeAmounts: false } });
     input.slips = [...input.slips, { id: "p1-div", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "100", "7": "20" } }];
     expect(lineOf(input, "S3.1")).toBe("0");
     const reason = "Foreign tax your federal return doesn't credit in full: Hawaii's credit for it (Schedule CR, line 12) isn't worked out by Taxi";
     expect(unhandled(input)).toEqual([reason]);
     expect(blockers(input).p1).toContain(reason);
     expect(lineOf(input, "HI11.7")).toBeNull();
+    // Canada's tax entered under Income from Canada (SUG-11455), with the gate's Yes and nothing else on the card: Hawaii
+    // may credit what the federal credit doesn't use (the Other State and Foreign Tax Credit Worksheet, lines 6 to 8).
+    const card = (amounts: Record<string, string>) =>
+      golden("hi-single-wages-interest", {
+        p1: {
+          ...{ hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false },
+          ...{ canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" },
+          ...{ canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts },
+        },
+      });
+    // Untaxed Canadian wages reach line 7 through federal AGI.
+    const untaxed = card({ canadianWages: "6000" });
+    expect(Number(lineOf(untaxed, "HI11.7")) - Number(lineOf(golden("hi-single-wages-interest"), "HI11.7"))).toBe(6000);
+    expect(unhandled(untaxed)).toEqual([]);
+    // Canada taxed them and the federal credit uses only part of it.
+    const taxed = card({ canadianWages: "50000", canadianWagesTax: "6500" });
+    expect(Number(lineOf(taxed, "F1116.35"))).toBeLessThan(6500);
+    expect(unhandled(taxed)).toEqual([reason]);
+    expect(blockers(taxed).p1).toContain(reason);
+    expect(lineOf(taxed, "HI11.7")).toBeNull();
+    // All of it used: nothing left to credit.
+    const used = card({ canadianWages: "50000", canadianWagesTax: "100" });
+    expect([lineOf(used, "F1116.35"), unhandled(used)]).toEqual(["100", []]);
   });
 
   it("refuses someone counted for the food/excise or renters' credit who wasn't in Hawaii long enough (R-HI8), asked only with the credit", () => {

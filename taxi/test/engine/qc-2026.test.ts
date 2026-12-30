@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Quebec's 2026 TP-1 (rules/ca/2026/qc.yaml and qc-credits.yaml, extending 2025's): what changes beyond its figures,
 // which the golden cases (test/golden/ca-2026/) check to the cent. Taxi Tax Analyst's figures for SUG-4233, section 2.
@@ -11,7 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const rules = rulesFor("ca", 2026)!;
 const previous = rulesFor("ca", 2025)!;
 const GUARD = resolve(import.meta.dirname, "ca-2026-cwb-guard");
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2026/${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`ca-2026/${name}`);
 
 /** What keeps a return from printing. */
 function blockers(evaluation: Evaluation, input: EngineInput, personId: string): string[] {
@@ -261,7 +262,7 @@ describe("a 2026 T2125 business in farming, fishing, forestry, a sawmill or a pu
 
     // 2025: no such question, and self-employed-qc's business is worked out as before.
     const earlier = answer(
-      structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/self-employed-qc.json"), "utf8")) as { input: EngineInput }).input),
+      goldenInput("ca-2025/self-employed-qc"),
       "p1",
       { selfEmploymentKind: "business" },
     );

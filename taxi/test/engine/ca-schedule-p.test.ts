@@ -1,18 +1,17 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Schedule P (540) line 22 and the facts it asks (SUG-9229; figures SUG-9175 §3.2): whether a parent was alive at the end of
 // the year, then at 18 the support test, and from 19 being a full-time student (then the support test). They are asked only
 // where they can change line 22, and an answer left from another year, age or filing status changes nothing. The support
 // test is California's own, on California's earned income, apart from Form 8863 line 7's (Taxi Lead's decision on
-// SUG-12341). The golden cases (test/golden/us-2026/sp-child-exemption-*) check the figures. People and amounts are
+// SUG-12341). The golden cases (us-2026/sp-child-exemption-*) check the figures. People and amounts are
 // fictional.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const FACTS = ["parentAlive", "fullTimeStudentSelf", "caEarnedNotOverHalfSupport"] as const;
 
 /** The input with p1's answers changed, a birth date, and the wages of its W-2s. */

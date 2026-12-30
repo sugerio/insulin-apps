@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
@@ -12,6 +12,7 @@ import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
 import { STATES } from "../support/state-fixtures.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
@@ -20,8 +21,7 @@ import { STATES } from "../support/state-fixtures.ts";
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (folder: string, name: string) =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden", folder, `${name}.json`), "utf8")) as { input: EngineInput; refused?: Record<string, string[]> };
+const golden = (folder: string, name: string) => goldenCase(`${folder}/${name}`);
 
 /** The unsupported() reasons of a formula. */
 function reasons(formula: Formula): string[] {
@@ -537,7 +537,7 @@ describe("community property in 2026", () => {
   // moved on: a move earlier in the year, a spouse's state among the nine (California, in Taxi, and Texas, not),
   // divorced in the year, legally separated, and a registered domestic partner, single or entered as a spouse.
   const yearOn = (text: string) => text.replace(/\b20(2[0-9])\b/g, (year) => String(Number(year) + 1));
-  const cases = readdirSync(resolve(import.meta.dirname, "../golden/us-2025")).filter((file) => file.startsWith("cp-"));
+  const cases = goldenNames("us-2025").filter((name) => name.startsWith("cp-")).map((name) => `${name}.json`);
 
   it("has every branch's case", () => {
     expect(cases.length).toBeGreaterThanOrEqual(18);
@@ -1562,7 +1562,7 @@ describe("the law's changes for 2026", () => {
 });
 
 describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 and D5)", () => {
-  // The golden cases (test/golden/us-2026/ira-*.json, student-loan-*.json, SUG-8919 D1, D2 and D5) match the lines to the
+  // The golden cases (us-2026/ira-*, student-loan-*.json, SUG-8919 D1, D2 and D5) match the lines to the
   // cent; these check what a case can't: who is asked what, each refusal's words, and the form named on Finish.
   const evaluate = (input: EngineInput) => new Evaluation(rules, input);
   const person = (input: EngineInput, personId = "p1") => evaluate(input).result().people.find((each) => each.personId === personId)!;

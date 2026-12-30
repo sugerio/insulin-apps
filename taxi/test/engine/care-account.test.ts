@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2025 care credit with care paid through a dependent care account, a grace-period carryover with no box 10, and a
 // claimable filer's disabled child (incident SUG-6952, fix SUG-8394; the figures and cases are SUG-6953's). The golden
@@ -13,8 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // about, and what Form 2441 and Form IT-216 print for each person.
 
 const rules = rulesFor("us", 2025)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2025");
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2025/${name}`);
 
 function print(input: EngineInput): FilledForm[] {
   const evaluation = new Evaluation(rules, input);

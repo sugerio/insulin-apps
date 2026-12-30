@@ -10,6 +10,7 @@ import { SECRET_KEY, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signResponse } from './helpers/saml-idp.mjs'
 import { seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
 before(async () => { h = await startGateway() })
@@ -861,4 +862,14 @@ test("the login page offers single sign-on, and the Identity providers list's De
   assert.ok(!page.text.includes(`/sso/saml/${oidc.id}`), 'no SAML endpoints for the OIDC provider')
   assert.ok(!page.text.includes(`/sso/oidc/${saml.id}/callback`), 'no redirect URI for the SAML provider')
   assert.ok(!page.text.includes('synthetic-client-secret'))
+})
+
+test("Single sign-on didn't work's Try again keeps an outline button's look: the message's link underline doesn't reach it", async () => {
+  const domain = 'button-failed.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Failed Button Org')
+  const provider = await addProvider(owner, orgId, { domain })
+  const failed = await h.client().post(provider.acs, { SAMLResponse: 'not a SAML answer' })
+  assert.equal(failed.status, 400, failed.text.slice(0, 300))
+  assert.match(failed.text, /Single sign-on didn&#x27;t work/)
+  assertButtonLink(failed, await stylesheet(h), 'Try again', 'outline')
 })

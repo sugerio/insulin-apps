@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // What a 2026 US return names for the person to attach about a Form 1099-R from an IRA (SUG-8977; rules/us/2025/forms.yaml
 // F8606ROTH, F8606ROTHSPOUSE and ROLLOVERPLAN): Form 8606, Part II, for a conversion to a Roth IRA (the audit's sch1-G8
@@ -14,7 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // on a single and a joint return, and not on a return they don't apply to. People and amounts are the golden cases'.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 
 const PART_II = "Form 8606, Nondeductible IRAs, Part II";
 const PART_II_SPOUSE = "Form 8606, Nondeductible IRAs, Part II, for your spouse";

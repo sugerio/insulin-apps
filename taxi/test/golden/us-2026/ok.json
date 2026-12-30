@@ -6251,7 +6251,7 @@
 }
 },
 "ok-sales-tax-relief-dependent-outside":{
-"about":"Oklahoma, ok-hoh-care's head of household whose child of 5 lived in Texas until moving to Oklahoma in 2026: Form 538-S counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), and Taxi doesn't work out the credit without it: refused from line 15 on (R-OK16; ok-hoh-care is the same return answered No)",
+"about":"Oklahoma, ok-hoh-care's head of household whose child of 5 lived with their father in Texas until moving in with her in Oklahoma in May 2026 (8 months with her: still her qualifying child, and she is the custodial parent under the care credit's special rule for parents who live apart): Form 538-S counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), and Taxi doesn't work out the credit without it: refused from line 15 on (R-OK16). By 5011(C) and (D) the credit would be $0 (her own exemption only, and $40,000 over the $20,000 limit, unless a disability raises it); every line before line 15 is ok-hoh-care's, the same return answered No",
 "input":{
 "country":"us",
 "year":2026,
@@ -6265,14 +6265,15 @@
 "birthDate":"2021-02-02",
 "answers":{
 "relationship":"child",
-"monthsWithYou":"12",
+"monthsWithYou":"8",
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"4000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"careSpecialRule":"you"
 }
 }
 ]

@@ -37,4 +37,21 @@ describe("Oregon's Docs", () => {
     for (const each of said) expect(bullet).toMatch(each);
     expect(bullet).toContain("Metro Supportive Housing Services tax");
   });
+
+  it("give each figure to the filing statuses its rule gives it to, in the app and in the public docs", async () => {
+    // params.yaml: orFederalTaxLimitSeparate ($4,375), orFederalTaxLimitJoint (a qualifying surviving spouse too),
+    // orStandardJoint (a qualifying surviving spouse too) and orKidsMax (five children).
+    const said = [
+      /subtracts your federal income tax \(up to \$8,750, or \$4,375 filing separately, less from \$125,000 of federal AGI, or \$250,000 filing jointly, as head of household or as a surviving spouse\)/,
+      /its standard deduction \(\$2,910, \$5,820 filing jointly or as a surviving spouse, \$4,685 for a head of household,/,
+      /the Oregon Kids Credit \(\$1,050 for each child five or younger, up to five children, less as income rises past \$27,250/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Oregon's Form OR-40 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const start = markdown.indexOf("- **Oregon's Form OR-40 (2026).**");
+    const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(bullet).toMatch(each);
+  });
 });

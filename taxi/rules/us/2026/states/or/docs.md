@@ -47,16 +47,18 @@ Oregon's
 - **Oregon's Form OR-40 (2026).**
   A full-year Oregon resident files Form OR-40 with the Oregon Department of Revenue, by the same April 15 deadline.
   Oregon starts from your federal adjusted gross income, adds back interest on other states' bonds, and subtracts your
-  federal income tax (up to $8,750, less as federal AGI rises past $125,000, or $250,000 filing jointly or as head of
-  household), taxable social security, interest on U.S. bonds and notes, the federal deductions for tips, overtime and
-  gifts by people who don't itemize, and a medical subtraction for people 66 or older. It takes off the larger of its
-  itemized deductions (Schedule OR-A) and its standard deduction ($2,910, $5,820 filing jointly, $4,685 for a head of
-  household, more for 65 or older or blind), whether or not you itemize federally, and taxes the rest at 4.75% to 9.9%.
+  federal income tax (up to $8,750, or $4,375 filing separately, less from $125,000 of federal AGI, or $250,000 filing
+  jointly, as head of household or as a surviving spouse), taxable social security, interest on U.S. bonds and notes,
+  the federal deductions for tips, overtime and gifts by people who don't itemize, and a medical subtraction for people
+  66 or older. It takes off the larger of its itemized deductions (Schedule OR-A) and its standard deduction ($2,910,
+  $5,820 filing jointly or as a surviving spouse, $4,685 for a head of household, more for 65 or older or blind),
+  whether or not you itemize federally, and taxes the rest at 4.75% to 9.9%.
   Its credits are a $263 exemption credit for you (unless someone else can claim you), your spouse filing jointly and
   each dependant, none above $100,000 of federal AGI ($200,000 filing jointly, as head of household or as a surviving
   spouse), another $263 for a severe disability or a child with a qualifying disability at federal AGI of $100,000 or
   less, and two that are paid out beyond the tax: the earned income credit (14% of the federal credit, 17% with a child under 3) and the Oregon
-  Kids Credit ($1,050 for each child five or younger, less as income rises past $27,250, and none filing separately).
+  Kids Credit ($1,050 for each child five or younger, up to five children, less as income rises past $27,250, and none
+  filing separately).
   The federal car loan interest deduction and seniors' deduction don't reduce Oregon tax, and there is no kicker on 2026
   returns.
   In Taxi, for a full-year Oregon resident, Taxi prepares Form OR-40, with Schedule OR-ASC and Schedule OR-A when they
@@ -100,15 +102,16 @@ Oregon's Form OR-40 (2026)
 
 A full-year Oregon resident files Form OR-40 with the Oregon Department of Revenue, by the same April 15 deadline. Oregon starts
 from your federal adjusted gross income, adds back interest on other states' bonds, and subtracts your federal income tax (up to
-$8,750, less as federal AGI rises past $125,000, or $250,000 filing jointly or as head of household), taxable social security,
-interest on U.S. bonds and notes, the federal deductions for tips, overtime and gifts by people who don't itemize, and a medical
-subtraction for people 66 or older. It takes off the larger of its itemized deductions (Schedule OR-A) and its standard deduction
-($2,910, $5,820 filing jointly, $4,685 for a head of household, more for 65 or older or blind), whether or not you itemize
-federally, and taxes the rest at 4.75% to 9.9%. Its credits are a $263 exemption credit for you (unless someone else can claim
+$8,750, or $4,375 filing separately, less from $125,000 of federal AGI, or $250,000 filing jointly, as head of household or as a
+surviving spouse), taxable social security, interest on U.S. bonds and notes, the federal deductions for tips, overtime and gifts
+by people who don't itemize, and a medical subtraction for people 66 or older. It takes off the larger of its itemized deductions
+(Schedule OR-A) and its standard deduction ($2,910, $5,820 filing jointly or as a surviving spouse, $4,685 for a head of
+household, more for 65 or older or blind), whether or not you itemize federally, and taxes the rest at 4.75% to 9.9%. Its credits are a $263 exemption credit for you (unless someone else can claim
 you), your spouse filing jointly and each dependant, none above $100,000 of federal AGI ($200,000 filing jointly, as head of
 household or as a surviving spouse), another $263 for a severe disability or a child with a qualifying disability at federal AGI
 of $100,000 or less, and two that are paid out beyond the tax: the earned income credit (14% of the federal credit, 17% with a child under 3)
-and the Oregon Kids Credit ($1,050 for each child five or younger, less as income rises past $27,250, and none filing separately).
+and the Oregon Kids Credit ($1,050 for each child five or younger, up to five children, less as income rises past $27,250, and
+none filing separately).
 The federal car loan interest deduction and seniors' deduction don't reduce Oregon tax, and there is no kicker on 2026 returns.
 
 In Taxi: For a full-year Oregon resident, Taxi prepares Form OR-40, with Schedule OR-ASC and Schedule OR-A when they apply,

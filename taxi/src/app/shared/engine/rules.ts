@@ -611,7 +611,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The eight below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The ten below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -655,6 +655,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // $50 penalty for each non-compliant or unapproved form filed" (SUG-11013 §9.1; Build SUG-12267). Its forms are on
   // files.tax.utah.gov, which onHost takes as a subdomain of tax.utah.gov.
   { name: "Utah State Tax Commission", host: "tax.utah.gov", state: "UT", entry: "typed" },
+  // Its "Agreement to Comply with Reproduction Guidelines for Substitute and Computer Generated Forms" binds tax software
+  // developers: "Submit all substitute CT forms to the Connecticut Department of Revenue Services for approval prior to
+  // releasing them to clients of customers" (SUG-9749 §9.1, under Chengjun Yuan's decision on SUG-10770). Its 2026 forms
+  // aren't fill-in forms, so the person writes each entry by hand on them, printed. Its forms are those of states/ct/ on
+  // portal.ct.gov, which hosts every Connecticut agency's.
+  { name: "Connecticut Department of Revenue Services", host: "portal.ct.gov", state: "CT", entry: "hand" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

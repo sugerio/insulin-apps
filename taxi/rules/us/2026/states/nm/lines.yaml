@@ -512,16 +512,18 @@ lines:
       if(line.NMR.return == 1 and line.NMR.ownClaimable == 0 and line.NMR.incomeKnown <= param.nmRebateLimit, 1, 0)
     source: "7-2-14(A), (D); [RC25] Section 1, statement C: not a dependant; modified gross income up to $36,000"
   # R-NM7 (scope.yaml): the person preparing can be claimed and the spouse filing jointly can't, and the spouse's own claim
-  # could change the return: income the federal return holds within the rebate's $36,000 (the rest of line 13 only adds
-  # to it), a qualifying child with a child income tax credit over 0 for line 9's AGI, a spouse 65 or older with $28,000 or
-  # more of medical care (NMR.medical65), or the spouse's own school supplies as a public school teacher. Line 13's
-  # deduction for dependants can't change: a couple one of whom can be claimed claims no dependant (US.claimsDependants).
+  # could change the return, as far as the figures' limits tell (a potential claim, so it may refuse a return whose result
+  # wouldn't change): income the federal return holds within the rebate's $36,000 (the rest of line 13 only adds to it),
+  # a qualifying child with a child income tax credit over 0 for line 9's AGI, someone 65 or older with $28,000 or more of
+  # medical care (NMR.medical65, the figures' test of the couple), or the spouse's own school supplies as a public school
+  # teacher. Line 13's deduction for dependants can't change: a couple one of whom can be claimed claims no dependant
+  # (US.claimsDependants).
   NMR.spouseMayClaim:
     label: The spouse filing jointly can't be claimed and may qualify for what the person preparing, who can, doesn't (1 for yes)
     formula: >-
       if(line.NMR.return == 1 and line.NMR.joint == 1 and line.NMR.ownClaimable == 1 and spouse.line.NMR.ownClaimable == 0
       and (line.NMR.incomeKnown <= param.nmRebateLimit or (sum(dependants.DEP.qualifyingChild) > 0 and line.NMCITC.2 > 0)
-      or (spouse.person.ageDayBefore >= param.nmAge and line.NMR.medical65 == 1) or spouse.line.NMR.ownTeacherSupplies > 0), 1, 0)
+      or line.NMR.medical65 == 1 or spouse.line.NMR.ownTeacherSupplies > 0), 1, 0)
     source: "7-2-14(A), (D); 7-2-18.13(A); 7-2-18.34(A); 7-2-41(A); [RC25] p. RC-3: \"your spouse may still qualify to claim rebates or credits\""
   RC.6:
     label: "PIT-RC, line 6: workers' compensation"

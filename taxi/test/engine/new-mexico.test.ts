@@ -81,7 +81,7 @@ const REBATE =
 const CLAIMABLE =
   "Someone can claim you as a dependant and your spouse can't be claimed, so your spouse may still qualify on your joint return for New Mexico's rebate and credits (Schedule PIT-RC) or a public school teacher's deduction for school supplies (Schedule PIT-ADJ, line 27). Taxi doesn't work out your spouse's own claim yet, so it doesn't prepare your New Mexico Form PIT-1";
 const CANADA =
-  "Canada taxed wages for work done in Canada: New Mexico may credit the Canadian province's tax on them (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1";
+  "Canada taxed wages for work done in Canada, or interest or dividends while you lived there: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1";
 
 describe("New Mexico's 2026 return (Form PIT-1)", () => {
   it("is prepared beside the federal return for a New Mexico resident, with its balance, and none for another state's", () => {
@@ -497,8 +497,9 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
   // R-NM7 (Taxi Lead's answer on card 8d9a6676): a joint return whose person preparing can be claimed and whose spouse
   // can't, where the spouse's own claim could change the result. The figures test only the person preparing's
   // canBeClaimed (SUG-11018 §10.1 item 4), so the rebate, the medical care credit, the child income tax credit and the
-  // teachers' deduction are 0; TRD's instructions say the spouse "may still qualify to claim rebates or credits".
-  it("refuses a joint return whose person preparing can be claimed and whose spouse can't (R-NM7) where the spouse's own claim could change it, and only there", () => {
+  // teachers' deduction are 0; TRD's instructions say the spouse "may still qualify to claim rebates or credits". The guard
+  // follows the figures' limits, so it refuses where the spouse's claim could change the result, not only where it would.
+  it("refuses a joint return whose person preparing can be claimed and whose spouse can't (R-NM7) where the spouse's own claim could change it, and not outside the figures' limits", () => {
     const claimable: Answers = { canBeClaimed: true, claimerRefundOnly: true };
     const refused = (input: EngineInput) => {
       expect(unhandled(input)).toEqual([CLAIMABLE]);
@@ -522,6 +523,11 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     const medical = golden("nm-medical-65", { p1: claimable });
     expect(lineOf(medical, "NMR.incomeKnown")).toBe("86000");
     refused(medical);
+    // The figures test the medical care at 65 of the couple (NMR.medical65): the person preparing 70, the spouse 56.
+    const mixed = golden("nm-medical-65", { p1: claimable });
+    mixed.people = mixed.people.map((each) => (each.id === "p2" ? { ...each, birthDate: "1970-03-03" } : each));
+    expect(lineOf(mixed, "NMR.medical65")).toBe("1");
+    refused(mixed);
     // The spouse's own school supplies as a public school teacher (nm-itemized-joint, $250,000, no child, under 65).
     const teacher = golden("nm-itemized-joint", { p1: claimable, p2: { nmTeacherSupplies: "500" } });
     expect(asked(teacher, "p2")).toContain("nmTeacherSupplies");
@@ -565,8 +571,9 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
   });
 
   // R-NM8: New Mexico credits tax paid to "another state" (7-2-13), which counts "any political subdivision of a foreign
-  // country" (7-2-2(U)), so a Canadian province's tax on wages for work done in Canada.
-  it("refuses wages for work in Canada with Canadian tax on them (R-NM8), a Canadian employer's or a W-2's, the person preparing's or the spouse's, and not without the tax", () => {
+  // country" (7-2-2(U)), so a Canadian province's tax on wages for work done in Canada, and on interest and dividends
+  // while the person lived there; Canada alone taxes them for someone who didn't (Part XIII).
+  it("refuses Canadian tax a province may have taxed (R-NM8): on wages for work in Canada, a Canadian employer's or a W-2's, the person preparing's or the spouse's, or on interest and dividends while living there, and not without it", () => {
     const abroad = (tax: string, wages: "canadianWages" | "w2WagesWorkInCanada"): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
       canadianWages: "0", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
@@ -585,6 +592,15 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
       expect(blockers(spouse).p1, wages).toContain(CANADA);
       expect(unhandled(golden("nm-joint-children", { p2: abroad("0", wages) })), wages).not.toContain(CANADA);
     }
+    // Canada's 15% on dividends paid to someone in the United States all year: Canada's own, nothing to refuse. While
+    // they lived in Canada part of the year, a province's tax may be in it: refused, the spouse's too.
+    const dividends = (lived: boolean): Answers => ({
+      ...abroad("0", "canadianWages"), canadianWages: "0", canadianDividends: "1000", canadianInvestmentTax: "150", livedAbroadPartYear: lived, usHomeHalfYear: true,
+    });
+    expect(unhandled(golden("nm-single", { p1: dividends(false) }))).not.toContain(CANADA);
+    expect(unhandled(golden("nm-single", { p1: dividends(true) })).filter((each) => each === CANADA)).toHaveLength(1);
+    expect(unhandled(golden("nm-joint-children", { p2: dividends(true) })).filter((each) => each === CANADA)).toHaveLength(1);
+    expect(unhandled(golden("nm-joint-children", { p2: dividends(false) }))).not.toContain(CANADA);
   });
 
   it("refuses what every state's return refuses, in New Mexico's words", () => {

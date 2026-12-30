@@ -66,9 +66,9 @@ New Mexico
   residents) and the medical care credit for persons 65 or older. It doesn't prepare a part-year or nonresident return,
   a separate return or a married head of household's (New Mexico is a community property state), the property tax
   rebates, the child day care credit, the business-related credits or the credit for tax paid to another state or a
-  Canadian province (on wages for work done in Canada), or a joint return where only the spouse preparing it was away or
-  an inmate for that long, or can be claimed as a dependant, and the other spouse may still qualify for the rebate, a
-  credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1,
+  Canadian province, or a joint return where only the spouse preparing it was away or an inmate for that long and the
+  other spouse may still qualify for the rebate, or where only the spouse preparing it can be claimed as a dependant and
+  the other spouse may still qualify for the rebate, a credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1,
   its schedules and its tax rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the
   published rates.
 
@@ -113,9 +113,10 @@ ITIN, or an age of 18 to 24, kept you from the federal credit), the child income
 who weren't residents) and the medical care credit for persons 65 or older. It asks, on Personal info, Income, Deductions and
 Credits, what your New Mexico return needs and what it can't work out. It doesn't prepare a part-year or nonresident return, a
 separate return or a married head of household's (New Mexico is a community property state), the property tax rebates, the child
-day care credit, the business-related credits or the credit for tax paid to another state or a Canadian province (on wages for
-work done in Canada), or a joint return where only the spouse preparing it was away or an inmate for that long, or can be claimed
-as a dependant, and the other spouse may still qualify for the rebate, a credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table (expected from January 2027),
+day care credit, the business-related credits or the credit for tax paid to another state or a Canadian province, or a joint
+return where only the spouse preparing it was away or an inmate for that long and the other spouse may still qualify for the
+rebate, or where only the spouse preparing it can be claimed as a dependant and the other spouse may still qualify for the rebate, a
+credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table (expected from January 2027),
 **Finish** names them as not out yet, and the worksheet holds their lines; the tax is Taxi's estimate from the published rates,
 and the worksheet says so.
 

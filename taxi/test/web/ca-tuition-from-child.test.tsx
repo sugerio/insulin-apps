@@ -1,22 +1,21 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { pageSave, renderApp } from "./support.tsx";
+import { goldenInput } from "../support/golden.ts";
 
 // The provincial or territorial tuition a student designates to a parent or grandparent (line 58600 of Form 428,
 // SUG-11754): Credits asks for it wherever Form 428 has line 58600, even with no federal amount, but in Manitoba only
 // with a federal amount from the child (The Income Tax Act (Manitoba), s. 4.6(15)). The person, answers and slip are
-// those of test/golden/ca-2026/mb-tuition-from-child-provincial-only.json, with no provincial amount answered yet.
+// those of ca-2026/mb-tuition-from-child-provincial-only, with no provincial amount answered yet.
 // A fictional person.
 
 const KEY = "2026-ca";
 const ASK = "Provincial or territorial tuition transferred from a child or grandchild";
-const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/mb-tuition-from-child-provincial-only.json"), "utf8")) as { input: EngineInput }).input;
+const golden = goldenInput("ca-2026/mb-tuition-from-child-provincial-only");
 
 const seed = (province: string, childTuitionTransfer: string, childProvincialTuitionTransfer?: string) => async (server: TestServer): Promise<Person> => {
   const call = async <T,>(method: string, path: string, body?: unknown) => {
@@ -68,7 +67,7 @@ describe("the provincial or territorial tuition transferred from a child, on Cre
 
 // Where the student resided on December 31 (SUG-11756, item 7): asked once line 58600 takes an amount, a choice of Yes or
 // No, so it stays unanswered until one is chosen. Unanswered, the return takes yes as an estimate; No refuses line 58600.
-// The person of test/golden/ca-2026/mb-tuition-from-child-provincial-only.json in British Columbia, with $2,500 from a
+// The person of ca-2026/mb-tuition-from-child-provincial-only in British Columbia, with $2,500 from a
 // child. A fictional person.
 
 const RESIDED = "Did the student (each student, if this amount is for more than one) reside in your province or territory on December 31, 2026?";

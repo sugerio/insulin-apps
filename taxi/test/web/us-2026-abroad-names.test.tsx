@@ -1,12 +1,11 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
+import { goldenCase } from "../support/golden.ts";
 
 // What the 2026 US return of someone living in Canada can't do, named (SUG-8971; rules/us/2025/ftc.yaml SCOPE.ftc,
 // forms.yaml formsToAdd): Credits asks about Form 1116's loss accounts from an earlier year, a yes added there is saved
@@ -26,9 +25,9 @@ const noForms: FormSource = {
   },
 };
 
-const ANSWERS = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/abroad-ftc-wages-interest-single.json"), "utf8")) as {
+const ANSWERS = (goldenCase<{
   input: { answers: { p1: Record<string, string | boolean> } };
-}).input.answers.p1;
+}>("us-2026/abroad-ftc-wages-interest-single")).input.answers.p1;
 
 /** Avery, single, living in Canada all of 2026, with the golden case's answers but those in `unanswered`, and `answers`. */
 async function seed(server: TestServer, unanswered: string[], answers: Record<string, string | boolean> = {}) {

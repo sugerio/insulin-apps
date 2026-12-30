@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -8,16 +7,15 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Kansas's 2026 Form K-40 (rules/us/2026/states/ks/, SUG-12278; figures SUG-11014): who must file, the tax table and the
 // worksheet, separate returns choosing one method, the exemptions for a disabled veteran and a stillbirth and the social
 // security numbers Kansas's credits need (SUG-12598), what it refuses (each refusal stopping the printing, once per
-// return), and which questions it asks of whom. The amounts are the golden cases' (test/golden/us-2026/ks-*.json); these
-// start from them.
+// return), and which questions it asks of whom. The amounts are the golden cases' (us-2026/ks-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */

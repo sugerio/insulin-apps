@@ -2,6 +2,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startGateway } from './helpers/harness.mjs'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
 let withSupport
@@ -120,6 +121,12 @@ test('every page links the privacy notice and terms in its footer; sign-up state
   }
   const signup = await h.client().get(h.url('auth', '/signup'))
   assert.ok(signup.text.includes(`By creating an account you agree to the <a href="${TERMS}">Terms of use</a> and acknowledge the <a href="${PRIVACY}">Privacy notice</a>.`))
+})
+
+test("a message page's buttons aren't styled as its links: the 404 page's See all apps keeps an outline button's look", async () => {
+  const page = await h.client().get(h.url('auth', '/no-such-page'))
+  assert.equal(page.status, 404)
+  assertButtonLink(page, await stylesheet(h), 'See all apps', 'outline')
 })
 
 test('pages are accessible basics: language, title, labelled fields, a live region, a skip link, dark mode', async () => {

@@ -1,22 +1,19 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints, type FoundHint } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year, when
 // either wasn't a resident of Canada on December 31, and with a late spouse's final return (SUG-11552; figures,
 // SUG-11525). The golden cases of ca-2026 hold the amounts; this file checks who is asked what, the refusals, and that
 // 2025, which 2026 extends, takes the same rule. Fictional people.
 
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput }).input;
-
 const SPLIT_QUESTIONS = ["pensionSplitPartYear", "pensionSplitMonths", "pensionSplitLeftCanada"];
 const LATE_SPOUSE = "pensionSplitLateSpouse";
 
 function evaluate(name: string, change: (input: EngineInput) => void = () => {}, year = 2026) {
-  const input = structuredClone(golden(name));
+  const input = structuredClone(goldenInput(name));
   input.year = year;
   change(input);
   const evaluation = new Evaluation(rulesFor("ca", year)!, input);
@@ -144,7 +141,7 @@ describe("pension income splitting: who is asked", () => {
 
 describe("pension income splitting: the hint", () => {
   it("offers the whole half before the months are asked, and says the split is limited to them", () => {
-    const input = structuredClone(golden(married));
+    const input = structuredClone(goldenInput(married));
     noSplit(input);
     const hint = findHints(rulesFor("ca", 2026)!, input).find((each) => each.id === "pensionSplit" && each.personId === "p1");
     // Net incomes $88,800 and $10,000: half the difference, $39,400, under the $40,000 half.

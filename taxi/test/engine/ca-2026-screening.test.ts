@@ -1,9 +1,8 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCases } from "../support/golden.ts";
 
 // What the 2025 Canadian return can't do (SUG-4242: a death, a disposition of crypto-assets; SUG-8380: Quebec's measures
 // for forest producers; SUG-11375 and SUG-11756: a provincial or territorial tuition transfer to a spouse Taxi doesn't
@@ -13,10 +12,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // prints.
 
 const rules = rulesFor("ca", 2026)!;
-const ROOT = resolve(import.meta.dirname, "../golden/ca-2026");
-const refusals = readdirSync(ROOT)
-  .filter((name) => name.endsWith(".json"))
-  .map((file) => ({ file, golden: JSON.parse(readFileSync(join(ROOT, file), "utf8")) as { input: EngineInput; refused?: Record<string, string[]> } }))
+const refusals = goldenCases("ca-2026")
+  .map(({ name, golden }) => ({ file: `${name}.json`, golden }))
   .filter(({ golden }) => golden.refused !== undefined);
 
 describe("the 2026 Canadian return's screening refusals", () => {

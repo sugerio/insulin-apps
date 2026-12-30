@@ -1,23 +1,21 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { goldenInput } from "../support/golden.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // Pension income splitting in a year the couple weren't married or common-law partners all year (SUG-11552; figures,
 // SUG-11525): Personal info asks the spouse who splits whether that was so, and only then the months of Form T1032's
-// line 18, a count from 1 to 12. The couple, answers and slips are those of
-// test/golden/ca-2026/pension-split-married-in-year-on.json: Morgan splits $39,400 with Jamie, married on July 11, 2026,
-// which the months hold to $20,000. Fictional people.
+// line 18, a count from 1 to 12. The couple, answers and slips are those of the golden case
+// ca-2026/pension-split-married-in-year-on: Morgan splits $39,400 with Jamie, married on July 11, 2026, which the months
+// hold to $20,000. Fictional people.
 
 const KEY = "2026-ca";
 const GATE = "You and your spouse or partner weren't married to, or common-law partners of, each other for all of 2026";
 const MONTHS = "Months of 2026 in which you were married to, or common-law partners of, each other";
-const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/pension-split-married-in-year-on.json"), "utf8")) as { input: EngineInput }).input;
+const golden = goldenInput("ca-2026/pension-split-married-in-year-on");
 
 async function seed(server: TestServer): Promise<{ morgan: Person; jamie: Person }> {
   const call = async <T,>(method: string, path: string, body?: unknown) => {

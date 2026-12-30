@@ -1,0 +1,737 @@
+{
+"base":{
+"hasSelfEmployment":false,
+"hasRentalIncome":false,
+"hasForeignIncome":false,
+"hasForeignProperty":false,
+"soldProperty":false,
+"hasSupportReceived":false,
+"rrspDeduction":"0",
+"fhsaDeduction":"0",
+"hasWorkFromHome":false,
+"hasChildCare":false,
+"hasMovingExpenses":false,
+"hasSupportPaid":false,
+"carryingCharges":"0",
+"hasDisabilitySupports":false,
+"nonCapitalLosses":"0",
+"netCapitalLosses":"0",
+"hasDisability":false,
+"spouseInfirm":false,
+"hasInfirmChildren":false,
+"hasInfirmDependant":false,
+"hasDisabledDependant":false,
+"hasVolunteerService":false,
+"homeBuyers":"0",
+"homeAccessibility":"0",
+"hasAdoption":false,
+"studentLoanInterest":"0",
+"childTuitionTransfer":"0",
+"hasOtherDependantMedical":false,
+"politicalContributions":"0",
+"provincialPoliticalContributions":"0",
+"propertyTaxPaid":"0",
+"teacherSupplies":"0",
+"multigenerationalRenovation":"0",
+"trainingCreditLimit":"0",
+"instalmentsPaid":"0",
+"unusedTuition":"0",
+"unusedProvincialTuition":"0",
+"tuitionTransfer":"0",
+"medicalExpenses":"0",
+"physicalActivityFees":"0",
+"donations":"0",
+"childActivityFees":"0",
+"childFitnessFees":"0",
+"homeRenovationExpenses":"0",
+"paidSchoolTaxes":false,
+"childArtsFees":"0",
+"hasNorthernResidence":false,
+"fertilityExpenses":"0",
+"hasRentedHome":false,
+"publicTransitPaid":"0",
+"departureProperty":false,
+"businessCcaClass":"none",
+"rentalCcaClass":"none",
+"childCareDisabledUnder7":"0",
+"childCareDisabled7to16":"0",
+"childCareDisabledOlder":"0",
+"childCareInfirmOlder":"0",
+"childCareSpouseUnable":false,
+"childCareSpouseWeeks":"0",
+"childCareSpouseMonths":"0",
+"qcLivedAlone":false,
+"qcHomeOwner":false,
+"qcHomeOwners":"1",
+"qcGroupDrugPlan":false,
+"qcDrugMonthsJanJun":"6",
+"qcDrugMonthsJulDec":"6",
+"qcChildCareReceipts":"0",
+"hasHomeSupport":false,
+"qcChildTransfer":"0",
+"qcChildTuitionTransfer":"0",
+"qcInstalmentsPaid":"0",
+"died":"no",
+"cryptoDisposed":false,
+"sinStatus":"sin"
+},
+"cases":{
+"pension-split-common-law-from-april-ab":{
+"about":"Devon, 70, and Kai, 66, in Alberta, began living together on April 10, 2025, with no child: they became common-law partners on April 10, 2026, after 12 months (ITA 248(1)), so 9 months count (April to December): $52,000 x 9/12 x 50% = $19,500 (Form T1032, line 18). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Devon Marsh","role":"self","birthDate":"1956-06-02","province":"AB"},
+{"id":"p2","name":"Kai Ibarra","role":"spouse","birthDate":"1960-02-19","province":"AB"}
+],
+"family":{"maritalStatus":"common_law","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"19500","pensionSplitPartYear":true,"pensionSplitMonths":"9"}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Prairie Teachers' Pension Plan","boxes":{"016":"52000","022":"8320"}},
+{"id":"s2","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"9000","20":"9000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"52000",
+"PEN.splitMax":"19500",
+"T1.21000":"19500",
+"PEN.creditBase":"32500",
+"PEN.tax":"8320",
+"PEN.taxSplit":"3120",
+"T1.23600":"32500",
+"T1.43700":"5200"
+},
+"p2":{"T1.11600":"19500","PEN.received":"19500","PEN.creditBase":"19500","T1.23600":"28500","T1.43700":"3120"}
+}
+},
+"pension-split-left-canada-refused-on":{
+"about":"Rowan, 68, splits $30,000 of pension income with Ellis, 63, in Ontario, and left Canada on September 30, 2026: a pensioner must be a resident of Canada at the end of the year (ITA 60.03(1), \"pensioner\" (b); Form T1032, page 1), so the split is refused until it is undone. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Rowan Achebe","role":"self","birthDate":"1958-03-14","province":"ON","residentAllYear":false},
+{"id":"p2","name":"Ellis Varga","role":"spouse","birthDate":"1963-09-30","province":"ON"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"pensionSplit":"30000",
+"daysResident":"273",
+"nonResidentIncome":"0",
+"nonResidentCanadianIncome":"0",
+"spouseIncomeWhileResident":"7500",
+"pensionSplitLeftCanada":true
+}
+},
+"p2":{}
+},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"70000","022":"12000"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"6000","20":"6000"}},
+{"id":"s5","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"4000"}}
+]
+},
+"expected":{"p1":{"PEN.eligible":"80000","T1.21000":null,"T1.43500":null}},
+"refused":{
+"p1":[
+"Pension income can be split only when both of you were residents of Canada on December 31, 2026 (Form T1032). Undo the split to prepare these returns without it"
+]
+}
+},
+"pension-split-married-after-common-law-ab":{
+"about":"Avery, 70, and Robin, 66, in Alberta, common-law partners since 2015, married on May 16, 2026: they were married or common-law partners all year, so no months are asked and the split can be the full half (Form T1032, line 18 doesn't apply). The hint splits $21,500. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Avery Castillo","role":"self","birthDate":"1956-06-02","province":"AB"},
+{"id":"p2","name":"Robin Castillo","role":"spouse","birthDate":"1960-02-19","province":"AB"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"21500","pensionSplitPartYear":false}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Prairie Teachers' Pension Plan","boxes":{"016":"52000","022":"8320"}},
+{"id":"s2","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"9000","20":"9000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"52000",
+"PEN.splitMax":"26000",
+"T1.21000":"21500",
+"PEN.creditBase":"30500",
+"T1.31400":"2000",
+"PEN.tax":"8320",
+"PEN.taxSplit":"3440",
+"T1.23600":"30500",
+"T1.43700":"4880"
+},
+"p2":{
+"T1.11600":"21500",
+"PEN.received":"21500",
+"PEN.creditBase":"21500",
+"T1.31400":"2000",
+"T1.23600":"30500",
+"T1.43700":"3440"
+}
+}
+},
+"pension-split-married-in-january-on":{
+"about":"The same couple married on January 24, 2026: a month counts if they were married at any time in it (ITA 60.03(1), B), so all 12 months count and the split can be the full half; the hint's $39,400 brings their net incomes level. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Morgan Okafor","role":"self","birthDate":"1958-03-14","province":"ON"},
+{"id":"p2","name":"Jamie Lindqvist","role":"spouse","birthDate":"1963-09-30","province":"ON"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"39400","pensionSplitPartYear":true,"pensionSplitMonths":"12"}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"70000","022":"12000"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"6000","20":"6000"}},
+{"id":"s5","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"4000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.splitMax":"40000",
+"T1.21000":"39400",
+"PEN.creditBase":"40600",
+"PEN.taxSplit":"6402.5",
+"T1.23600":"49400",
+"T1.30100":"8762.8",
+"T1.33500":"27214.8",
+"T1.40400":"6916",
+"T1.42000":"3105.93",
+"ON428.8":"2494.7",
+"ON428.10":"6013.5",
+"ON428.46":"1050.32",
+"ON428.53":"1444.38",
+"ON428.89":"600",
+"T1.42800":"2044.38",
+"T1.43500":"5150.31",
+"T1.43700":"6597.5",
+"T1.48400":"1447.19",
+"T1.48500":"0"
+},
+"p2":{
+"T1.11600":"39400",
+"PEN.received":"39400",
+"T1.23600":"49400",
+"T1.42000":"4332.72",
+"ON428.53":"1748.06",
+"T1.42800":"2348.06",
+"T1.43500":"6680.78",
+"T1.43700":"6402.5",
+"T1.48400":"0",
+"T1.48500":"278.28"
+}
+}
+},
+"pension-split-married-in-year-on":{
+"about":"Morgan, 68, and Jamie, 63, married on July 11, 2026, in Ontario: Form T1032 limits the split to 6 months of Morgan's eligible pension income ($80,000 x 6/12 x 50% = $20,000, line 18; ITA 60.03(1), B), where the full half would be $40,000. The $39,400 split accepted from the hint is held to $20,000 (line 22 cannot be more than line 21), and the couple pays $13,364.72, $1,533.63 more than with $39,400. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Morgan Okafor","role":"self","birthDate":"1958-03-14","province":"ON"},
+{"id":"p2","name":"Jamie Lindqvist","role":"spouse","birthDate":"1963-09-30","province":"ON"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"39400","pensionSplitPartYear":true,"pensionSplitMonths":"6"}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"70000","022":"12000"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"6000","20":"6000"}},
+{"id":"s5","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"4000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"80000",
+"PEN.qualifying":"70000",
+"PEN.splitMax":"20000",
+"T1.21000":"20000",
+"PEN.creditBase":"60000",
+"T1.31400":"2000",
+"PEN.tax":"13000",
+"PEN.taxSplit":"3250",
+"T1.15000":"88800",
+"T1.23600":"68800",
+"T1.26000":"68800",
+"T1.30100":"5852.8",
+"T1.33500":"24304.8",
+"T1.33800":"3402.67",
+"T1.40400":"10300.01",
+"T1.42000":"6897.34",
+"ON428.8":"4085.67",
+"ON428.10":"3103.5",
+"ON428.44":"17888.5",
+"ON428.46":"903.37",
+"ON428.53":"3182.3",
+"ON428.89":"600",
+"ON428.90":"3782.3",
+"T1.42800":"3782.3",
+"T1.43500":"10679.64",
+"T1.43700":"9750",
+"T1.48200":"9750",
+"T1.48400":"0",
+"T1.48500":"929.64"
+},
+"p2":{
+"T1.11600":"20000",
+"PEN.received":"20000",
+"PEN.creditBase":"20000",
+"T1.31400":"2000",
+"T1.15000":"30000",
+"T1.23600":"30000",
+"T1.26000":"30000",
+"T1.33500":"18452",
+"T1.33800":"2583.28",
+"T1.40400":"4200",
+"T1.42000":"1616.72",
+"ON428.8":"1515",
+"ON428.44":"14785",
+"ON428.46":"746.64",
+"ON428.53":"768.36",
+"ON428.89":"300",
+"ON428.90":"1068.36",
+"T1.42800":"1068.36",
+"T1.43500":"2685.08",
+"T1.43700":"3250",
+"T1.48200":"3250",
+"T1.48400":"564.92",
+"T1.48500":"0"
+}
+}
+},
+"pension-split-married-in-year-qc":{
+"about":"Hélène, 70, and Marc, 67, in Quebec, married on September 12, 2026: the federal split is limited to 4 months ($36,000 x 4/12 x 50% = $6,000, Form T1032 line 18). Quebec's Schedule Q has no months (a spouse on December 31, up to 50% of line 20): Taxi transfers the federal amount, $6,000, with $900 of the Quebec tax withheld (line 58). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Hélène Gagnon","role":"self","birthDate":"1956-05-22","province":"QC"},
+{"id":"p2","name":"Marc Tremblay","role":"spouse","birthDate":"1959-11-03","province":"QC"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"6000","pensionSplitPartYear":true,"pensionSplitMonths":"4"}},"p2":{}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite des employés municipaux",
+"boxes":{"016":"36000","022":"3600"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite des employés municipaux",
+"boxes":{"A":"36000","J":"5400"}
+},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Retraite Québec","boxes":{"14":"7000","20":"7000"}},
+{"id":"s5","person":"p2","type":"RL2","issuer":"Retraite Québec","boxes":{"C_QPP":"7000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"36000",
+"PEN.splitMax":"6000",
+"T1.21000":"6000",
+"PEN.tax":"3600",
+"PEN.taxSplit":"600",
+"T1.23600":"38800",
+"T1.43700":"3000",
+"TP1.122":"36000",
+"QCQ.20":"36000",
+"TP1.245":"6000",
+"QCQ.58":"900",
+"TP1.451":"5400",
+"TP1.451_1":"900",
+"TP1.451_2":"4500"
+},
+"p2":{
+"T1.11600":"6000",
+"PEN.received":"6000",
+"PEN.creditBase":"6000",
+"T1.23600":"13000",
+"T1.43700":"600",
+"TP1.123":"6000",
+"TP1.451_3":"900"
+}
+}
+},
+"pension-split-married-in-year-receiver-under-65-ns":{
+"about":"Toby, 66, and Uma, 60, in Nova Scotia, married on March 7, 2026: 10 months, so the split is at most $33,000 x 10/12 x 50% = $13,750. Uma is under 65 and Toby's pension other than RRIF payments is $3,000, under $4,000: Form T1032 note 1 recalculates lines 18 to 31 from $3,000, months included, so $1,250 of the split counts for Uma's pension income amount (line 33). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Toby Ellis","role":"self","birthDate":"1960-01-15","province":"NS"},
+{"id":"p2","name":"Uma Ellis","role":"spouse","birthDate":"1966-07-01","province":"NS"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"13750","pensionSplitPartYear":true,"pensionSplitMonths":"10"}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"30000","28":"3000"}},
+{"id":"s2","person":"p1","type":"T4A","issuer":"Atlantic Credit Union Pension Plan","boxes":{"016":"3000","022":"300"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T5","issuer":"Bluenose Savings","boxes":{"13":"2000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"33000",
+"PEN.qualifying":"3000",
+"PEN.splitMax":"13750",
+"T1.21000":"13750",
+"PEN.creditBase":"19250",
+"PEN.tax":"3300",
+"PEN.taxSplit":"1375",
+"T1.23600":"28050",
+"T1.43700":"1925"
+},
+"p2":{
+"T1.11600":"13750",
+"PEN.received":"1250",
+"PEN.creditBase":"1250",
+"T1.31400":"1250",
+"T1.23600":"15750",
+"T1.43700":"1375"
+}
+}
+},
+"pension-split-on":{
+"about":"A retired couple in Ontario, both returns prepared: Morgan, 68, splits half of a workplace pension and RRIF payments with Jamie, 63, who has none (Form T1032). The tax deducted moves with the split, and Jamie claims the pension income amount on the split. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Morgan Reyes","role":"self","birthDate":"1958-02-11","province":"ON"},
+{"id":"p2","name":"Jamie Reyes","role":"spouse","birthDate":"1963-09-30","province":"ON"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"32000","pensionSplitPartYear":false}},"p2":{}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Teachers' Pension Plan","boxes":{"016":"56000","022":"9800"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8700","19":"8700"}},
+{"id":"s4","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"1800"}}
+]
+},
+"expected":{
+"p1":{
+"HH.partner":"1",
+"SPOUSES.together":"1",
+"HH.spouseNetIncome":"33800",
+"T1.11300":"8700",
+"T1.11500":"66000",
+"T1.15000":"74700",
+"T1.21000":"32000",
+"PEN.eligible":"66000",
+"PEN.splitMax":"33000",
+"PEN.qualifying":"56000",
+"PEN.creditBase":"34000",
+"PEN.tax":"10800",
+"PEN.taxSplit":"5236.36",
+"DED.other":"32000",
+"T1.23300":"32000",
+"T1.23400":"42700",
+"T1.23600":"42700",
+"CPP.months":"12",
+"CPP.ympe":"74600",
+"CPP.yampe":"85000",
+"CPP.exemption":"3500",
+"CPP.exemptionLeft":"3500",
+"T2222.12":"8540",
+"T1.26000":"42700",
+"RES.factor":"1",
+"FULL.30000":"16452",
+"T1.30000":"16452",
+"T1.30100":"9208",
+"T1.T84":"25660",
+"T1.31400":"2000",
+"T1.T101":"27660",
+"T1.33500":"27660",
+"T1.33800":"3872.4",
+"T1.35000":"3872.4",
+"T1.40400":"5978",
+"T1.42900":"2105.6",
+"T1.40600":"2105.6",
+"T1.41700":"2105.6",
+"T1.42000":"2105.6",
+"T1.42800":"1539.44",
+"T1.43500":"3645.04",
+"T1.43700":"5563.64",
+"CWB.netIncome":"42700",
+"CWB.spouse":"1",
+"CWB.eligible":"1",
+"CWB.familyIncome":"76500",
+"CWB.claimsBasic":"1",
+"T1.48200":"5563.64",
+"T1.48400":"1918.6",
+"T1.48500":"0",
+"S2.6":"2000",
+"S2.7":"33800",
+"S2.11":"16452",
+"S2.12":"17348",
+"S11.11":"42700",
+"S11.13":"15040",
+"ON428.8":"2156.35",
+"ON428.9":"12989",
+"ON428.10":"6342",
+"ON428.18":"19331",
+"ON428.27":"1796",
+"ON428.28":"21127",
+"ON428.31":"21127",
+"ON428.35":"21127",
+"ON428.44":"21127",
+"ON428.46":"1066.91",
+"ON428.50":"1066.91",
+"ON428.53":"1089.44",
+"ON428.73":"1089.44",
+"ON.reductionClaimant":"1",
+"ON428.77":"300",
+"ON428.81":"1089.44",
+"ON428.83":"1089.44",
+"ON428.86":"1089.44",
+"ON428.89":"450",
+"ON428.90":"1539.44",
+"ON428A.13":"42700",
+"ON428A.28":"33800",
+"ON428A.38":"11500",
+"ONS2.5":"33800",
+"ONS2.4":"1796",
+"ONS2.10":"20811",
+"ONS11.2":"42700",
+"ONS11.4":"21573"
+},
+"p2":{
+"HH.partner":"1",
+"SPOUSES.together":"1",
+"HH.spouseNetIncome":"42700",
+"T1.11600":"32000",
+"T1.12100":"1800",
+"T1.15000":"33800",
+"PEN.received":"32000",
+"PEN.creditBase":"32000",
+"T1.23400":"33800",
+"T1.23600":"33800",
+"CPP.months":"12",
+"CPP.ympe":"74600",
+"CPP.yampe":"85000",
+"CPP.exemption":"3500",
+"CPP.exemptionLeft":"3500",
+"T2222.12":"6760",
+"T1.26000":"33800",
+"RES.factor":"1",
+"FULL.30000":"16452",
+"T1.30000":"16452",
+"T1.T84":"16452",
+"T1.31400":"2000",
+"T1.T101":"18452",
+"T1.33500":"18452",
+"T1.33800":"2583.28",
+"T1.35000":"2583.28",
+"T1.40400":"4732",
+"T1.42900":"2148.72",
+"T1.40600":"2148.72",
+"T1.41700":"2148.72",
+"T1.42000":"2148.72",
+"T1.42800":"1260.26",
+"T1.43500":"3408.98",
+"T1.43700":"5236.36",
+"CWB.spouse":"1",
+"CWB.eligible":"1",
+"T1.48200":"5236.36",
+"T1.48400":"1827.38",
+"T1.48500":"0",
+"S2.6":"11208",
+"S2.7":"42700",
+"S2.11":"16452",
+"S2.12":"26248",
+"S11.11":"33800",
+"S11.13":"15348",
+"ON428.8":"1706.9",
+"ON428.9":"12989",
+"ON428.18":"12989",
+"ON428.27":"1796",
+"ON428.28":"14785",
+"ON428.31":"14785",
+"ON428.35":"14785",
+"ON428.44":"14785",
+"ON428.46":"746.64",
+"ON428.50":"746.64",
+"ON428.53":"960.26",
+"ON428.73":"960.26",
+"ON428.77":"300",
+"ON428.81":"960.26",
+"ON428.83":"960.26",
+"ON428.86":"960.26",
+"ON428.89":"300",
+"ON428.90":"1260.26",
+"ON428A.13":"33800",
+"ON428A.28":"42700",
+"ON428A.38":"11500",
+"ONS2.5":"42700",
+"ONS2.4":"8138",
+"ONS2.10":"29711",
+"ONS11.2":"33800",
+"ONS11.4":"19015"
+}
+}
+},
+"pension-split-short-separation-bc":{
+"about":"Quinn, 67, and Sasha, 65, in British Columbia, married since 1990, lived apart from December 5, 2026, to January 26, 2027, because the relationship broke down: 52 days, under 90, so they were married all year and Sasha is a pension transferee (ITA 60.03(1)); the split can be the full half. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Quinn Adeyemi","role":"self","birthDate":"1959-01-21","province":"BC"},
+{"id":"p2","name":"Sasha Adeyemi","role":"spouse","birthDate":"1961-08-08","province":"BC"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplit":"13600","pensionSplitPartYear":false}},"p2":{}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Coastal Public Service Pension Plan",
+"boxes":{"016":"30000","022":"3000"}
+},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"6000","28":"600"}},
+{"id":"s3","person":"p2","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"36000",
+"PEN.qualifying":"30000",
+"PEN.splitMax":"18000",
+"T1.21000":"13600",
+"PEN.creditBase":"22400",
+"PEN.tax":"3600",
+"PEN.taxSplit":"1360",
+"T1.23600":"22400",
+"T1.43700":"2240"
+},
+"p2":{
+"T1.11600":"13600",
+"PEN.received":"13600",
+"PEN.creditBase":"13600",
+"T1.31400":"2000",
+"T1.23600":"22400",
+"T1.43700":"1360"
+}
+}
+},
+"pension-split-spouse-arrived-on":{
+"about":"Rowan, 68, splits $30,000 of pension income with Ellis, 63, in Ontario, married all year; Ellis moved to Canada on April 1, 2026 and was a resident on December 31: both were residents at the end of the year (ITA 60.03(1)), so the split stands. Half of Rowan's $80,000 of eligible pension income is $40,000 (Form T1032, line 21); $4,875 of the tax deducted goes with the $30,000 split (line 36: $30,000 x $13,000 / $80,000). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Rowan Achebe","role":"self","birthDate":"1958-03-14","province":"ON"},
+{"id":"p2","name":"Ellis Varga","role":"spouse","birthDate":"1963-09-30","province":"ON","residentAllYear":false}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{"differ":{"pensionSplit":"30000","pensionSplitLeftCanada":false,"pensionSplitPartYear":false}},
+"p2":{
+"differ":{
+"daysResident":"275",
+"nonResidentIncome":"0",
+"nonResidentCanadianIncome":"0",
+"spouseIncomeWhileResident":"44300"
+}
+}
+},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"70000","022":"12000"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"6000","20":"6000"}},
+{"id":"s5","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"4000"}}
+]
+},
+"expected":{
+"p1":{
+"PEN.eligible":"80000",
+"PEN.splitMax":"40000",
+"T1.21000":"30000",
+"PEN.creditBase":"50000",
+"PEN.tax":"13000",
+"PEN.taxSplit":"4875",
+"T1.15000":"88800",
+"T1.23600":"58800",
+"T1.43700":"8125"
+},
+"p2":{
+"T1.11600":"30000",
+"PEN.received":"30000",
+"PEN.creditBase":"30000",
+"T1.15000":"40000",
+"T1.23600":"40000",
+"T1.43700":"4875"
+}
+}
+},
+"pension-split-spouse-left-canada-refused-on":{
+"about":"Rowan, 68, splits $30,000 of pension income with Ellis, 63, in Ontario, and Ellis left Canada on September 30, 2026: the spouse a split goes to must be a resident of Canada at the end of the year too (ITA 60.03(1), \"pension transferee\" (a); Form T1032, page 1), so the split is refused until it is undone. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Rowan Achebe","role":"self","birthDate":"1958-03-14","province":"ON"},
+{"id":"p2","name":"Ellis Varga","role":"spouse","birthDate":"1963-09-30","province":"ON","residentAllYear":false}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{"differ":{"pensionSplit":"30000","pensionSplitLeftCanada":true}},
+"p2":{
+"differ":{
+"daysResident":"273",
+"nonResidentIncome":"0",
+"nonResidentCanadianIncome":"0",
+"spouseIncomeWhileResident":"66400"
+}
+}
+},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"70000","022":"12000"}},
+{"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},
+{"id":"s3","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","19":"8800"}},
+{"id":"s4","person":"p2","type":"T4AP","issuer":"Service Canada","boxes":{"14":"6000","20":"6000"}},
+{"id":"s5","person":"p2","type":"T5","issuer":"Lakeview Credit Union","boxes":{"13":"4000"}}
+]
+},
+"expected":{"p1":{"PEN.eligible":"80000","T1.21000":null,"T1.43500":null}},
+"refused":{
+"p1":[
+"Pension income can be split only when both of you were residents of Canada on December 31, 2026 (Form T1032). Undo the split to prepare these returns without it"
+]
+}
+},
+"pension-split-with-late-spouse-refused-on":{
+"about":"Pat, 72, in Ontario, widowed: their spouse died on May 14, 2026, and the legal representative and Pat split pension income with the final return (Form T1032), which goes on both returns. Taxi prepares no final return: refused. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Pat Nakamura","role":"self","birthDate":"1954-04-03","province":"ON"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{"p1":{"differ":{"pensionSplitLateSpouse":true}}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Municipal Pension Plan","boxes":{"016":"45000","022":"6000"}}
+]
+},
+"expected":{"p1":{"T1.15000":null,"T1.43500":null}},
+"refused":{
+"p1":[
+"A split of pension income with the final return of a spouse or common-law partner who died in 2026 (Form T1032) isn't prepared by this app yet. The split goes on both returns, and this app doesn't prepare the final return"
+]
+}
+}
+}
+}

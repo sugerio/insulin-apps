@@ -1,0 +1,132 @@
+# What Oregon's return asks a full-year resident, beyond the federal return's questions (Figures SUG-11011 §6, "Questions
+# the build adds"). Each is asked only where a line reads it, so only of an Oregon resident, and most only where it
+# changes the return: other states' bond interest with tax-exempt interest, the medical costs of someone 66 or older under
+# the AGI limit, the part of income tax paid that isn't Oregon's with that tax to itemize, the two disability answers at
+# federal AGI of $100,000 or less, the federal pension with a Form 1099-R, and the two answers about a spouse filing
+# separately whose return Taxi doesn't prepare. Each is stored only with that year's return and kept out of logs and
+# usage counts (taxi-routine §4). Approved: the amounts by Taxi Lead under Chengjun Yuan's amount rule of 2026-12-28
+# (SUG-11544 Q4: orSeniorMedical, orItemNonOregonTax, orOtherStateInterest, orEstimatedPayments,
+# orPriorYearRefundApplied); the yes/no answers by Taxi Lead (SUG-11011 Q2); orSevereDisability and orDisabledChild by
+# Chengjun Yuan (card 31cac894 on SUG-11011, 2026-12-29).
+questions:
+  # Oregon adds only other states' obligations (ORS 316.680(2)(a)), so no U.S. territory's bonds, as North Carolina's,
+  # Virginia's and South Carolina's help says (SUG-11276).
+  orOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Oregon
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of other states and their cities, counties and districts, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Oregon adds it back
+      on Schedule OR-ASC (code 158). Oregon's own bonds aren't added, nor bonds of Puerto Rico, Guam, the U.S. Virgin
+      Islands, the Northern Mariana Islands or American Samoa, which aren't a state's. Enter 0 if none of it is.
+  orSeniorMedical:
+    type: money
+    module: deductions
+    default: 0
+    ask: >-
+      Your own medical and dental costs you paid in {year} that insurance or anyone else didn't pay back, Medicare
+      premiums included
+    help: >-
+      Oregon lets people 66 or older subtract some of their own medical costs (Schedule OR-ASC, code 351). Count only
+      costs for you, not for a dependant. Leave out costs you deducted another way, such as self-employed health
+      insurance, or paid from a health savings account. Split a cost you share with your spouse, such as one insurance
+      policy, between you, for example in half. If you itemize, count only costs that are in the medical expenses you
+      entered for itemizing.
+  orItemNonOregonTax:
+    type: money
+    module: deductions
+    default: 0
+    ask: >-
+      Of the state and local income tax you entered for itemizing (not on a form), the part paid to a local government in
+      Oregon or to a state other than Oregon
+    help: >-
+      Oregon's itemized deductions keep local income taxes, such as Metro's Supportive Housing Services tax, Multnomah
+      County's Preschool for All tax and Portland's Arts Tax, and income tax paid to other states. They leave out
+      Oregon's own income tax, Paid Leave Oregon contributions and Oregon's statewide transit tax (Schedule OR-A, line
+      5). Enter 0 if all of it was Oregon's.
+  orSevereDisability:
+    type: boolean
+    module: about
+    default: false
+    ask: >-
+      You have a severe disability: you permanently lost the use of one or both legs or feet, or of both hands; you're
+      permanently blind; or a permanent condition keeps you from earning a living, or limits your ability to earn a
+      living, keep a household or get about without special equipment or help
+    help: >-
+      Oregon gives another exemption credit for it (Form OR-40, line 6a or 6b). A licensed physician must describe the
+      disability in a letter, which you keep.
+  orDisabledChild:
+    type: boolean
+    module: about
+    dependant: true
+    default: false
+    ask: >-
+      They were eligible for early intervention or special education services at the end of {year}, for a disability
+      under the Individuals with Disabilities Education Act
+    help: >-
+      Oregon gives another exemption credit for the child (Form OR-40, line 6d). Keep the eligibility statement and the
+      cover sheet of the child's IEP or IFSP with your tax records.
+  orSpouseNoIncome:
+    type: boolean
+    module: about
+    default: false
+    ask: Your spouse had no income in {year}, and nobody can claim them as a dependant
+    help: >-
+      Filing separately, your spouse's exemption then counts on your return too (Form OR-40, line 6b), toward the
+      exemption credit if your federal AGI is $100,000 or less.
+  orSpouseItemizes:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Your spouse itemizes deductions on their {year} Oregon return
+    help: >-
+      Married filing separately, your Oregon standard deduction is $0 if your spouse itemizes on their Oregon return
+      (Schedule OR-A). Taxi then itemizes yours too, unless the federal deduction for gifts by people who don't itemize
+      gives you more.
+  # R-OR2: asked of someone with a Form 1099-R, as South Carolina's retirement question is.
+  orFederalPension:
+    type: boolean
+    module: income
+    default: false
+    ask: Part of a federal pension on your Forms 1099-R is for service before October 1, 1991
+    help: >-
+      Oregon subtracts part of a federal pension (civil service or military) earned before October 1991 on Schedule
+      OR-ASC, which Taxi doesn't work out yet.
+  orAdjustments:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Oregon addition to or subtraction from your income
+    help: >-
+      Such as military pay, a withdrawal from an Oregon 529 college savings or ABLE account not used for qualified
+      expenses, an IRA withdrawal Oregon taxes apart, a wildfire settlement, or tier 2 railroad retirement benefits
+      (Schedule OR-ASC). Taxi doesn't work these out. Other states' bond interest, interest on U.S. bonds and notes,
+      taxable social security, the federal tax subtraction, the medical subtraction at 66 or older and the federal tips,
+      overtime and non-itemizer gift deductions aren't: Taxi works them out.
+  orCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim an Oregon tax credit on Schedule OR-ASC
+    help: >-
+      Such as the Oregon 529 college savings or ABLE credit, or another credit with a Schedule OR-ASC code. Taxi doesn't
+      work these out. The exemption, earned income and Oregon Kids credits aren't: Taxi works them out.
+  orEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Oregon estimated tax you paid for {year}, with an extension payment, by April 15, {nextYear}
+    help: >-
+      Your Oregon estimated payments for {year}, including one made in January {nextYear} and a payment with an extension
+      (Form OR-40, line 35). Not your {lastYear} refund applied to {year}: that is the next question. On a joint return,
+      enter both of yours. Enter 0 if none.
+  orPriorYearRefundApplied:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} Oregon refund applied to {year}'s estimated tax
+    help: >-
+      The part of your {lastYear} Oregon refund you asked to apply to {year} (Form OR-40, line 34). Enter 0 if none.

@@ -249,7 +249,7 @@ every 2026 form of the return, the state's and the IRS's, is out and Taxi prints
 approves returns or forms that software prints for it ({{list tax-basics.barcode}}, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares {{list tax-basics.listedForm}} too, without filling in the {{list tax-basics.listedDepartment}}
-Departments of Revenue's forms or {{list tax-basics.listedAgency}} ({{list tax-basics.listedForm}}, below).
+Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list tax-basics.listedForm}}, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -817,8 +817,8 @@ can bill you.
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with {{list returnForm}} for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only {{list printed}} yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, {{list notOutAgency}}, the
-{{list notOutDepartmentOfRevenue}} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the
+{{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with {{list printedDownload}}, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

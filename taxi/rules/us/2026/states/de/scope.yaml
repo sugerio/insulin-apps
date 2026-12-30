@@ -1,0 +1,76 @@
+# What Taxi's 2026 Form PIT-RES refuses (SUG-11026 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states) on
+# line 24, and Delaware's own, each from the line where the amount Taxi doesn't work out enters: R-DE1 on line 3, R-DE2
+# on line 7, R-DE5 and R-DE7 on line 6, R-DE6 on line 13, R-DE3 on line 30 and R-DE4 on line 34. Each is on the return's filer (the
+# person preparing on one form, each spouse on separate ones), so it is said once a return; a question is each person's
+# own, and on a joint return either spouse's Yes refuses. Each stops the printing. Hints and the golden cases leave them
+# at 0 (test/support/states/de.ts, alwaysZero); test/engine/delaware.test.ts checks each says so.
+lines:
+  DESCOPE.return:
+    label: Situations Taxi's Delaware return doesn't handle (line 24)
+    formula: "if(line.DER.return == 0, 0, line.ST.scope + line.DESCOPE.jointAmount)"
+  DESCOPE.additions:
+    label: Another Delaware addition (line 3; R-DE1)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherAdditions or (line.DER.joint == 1 and spouse.answer.deOtherAdditions)),
+      unsupported("Delaware adds an amount to your income that Taxi doesn't work out: a fiduciary adjustment from an estate or trust, oil and gas percentage depletion over cost depletion, or a net operating loss carried back over $30,000 (Form PIT-RES, line 3)"), 0)
+    source: "[RES] line 3; [IRES] p. 5; 1106(a)(2), (3), (c) [DC]"
+  DESCOPE.subtractions:
+    label: Another Delaware subtraction (line 7; R-DE2)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherSubtractions or (line.DER.joint == 1 and spouse.answer.deOtherSubtractions)),
+      unsupported("Delaware subtracts an amount from your income that Taxi doesn't work out: a Delaware tax refund, a fiduciary adjustment, wages behind the work opportunity credit, a Delaware net operating loss carried forward, retirement plan distributions used for higher education, or a lump-sum distribution taxed on Form PIT-STC (Form PIT-RES, lines 7 and 8a)"), 0)
+    source: "[RES] lines 7, 8a, 25; [IRES] pp. 6-8; 1106(b)(5)-(9) [DC]"
+  DESCOPE.credits:
+    label: Another Delaware credit or payment (lines 30 and 37 to 39; R-DE3)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherCredits or (line.DER.joint == 1 and spouse.answer.deOtherCredits)),
+      unsupported("Taxi works out Delaware's personal, child care, volunteer firefighter and earned income tax credits only: the credits of Form PIT-CRS (such as the land and historic resource or research and development credits), refundable business credits, the organ donation credit, S corporation payments and real estate capital gains tax payments (Form PIT-RES, lines 30 and 37 to 39) aren't worked out"), 0)
+    source: "[IRES] pp. 9-10; 1112, 1118 [DC]"
+  # R-DE4, a product limitation (Taxi Lead's standing answer: Virginia's R4, Kansas's R-KS4, New Mexico's R-NM5).
+  DESCOPE.publicBenefit:
+    label: Refundable credits given back on Schedule 3-A with a federal earned income credit (line 34; R-DE4)
+    formula: >-
+      if(line.DER.return == 1 and line.DE.eic > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Delaware hasn't said whether its earned income tax credit (4.5% or 20% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Delaware return yet"), 0)
+    source: "1117(a)(2) [DC]: \"the corresponding federal earned income credit allowed under § 32\"; [RSS] line 13"
+  # R-DE6: the 2025 PIT-RSA has no line for the federal limit in the 37% bracket, and the 2026 one isn't out. Tested on
+  # the return's choice to itemize before the refusal (so not on line 19, which adds it): separate returns of a couple
+  # both in Taxi take one method, so either spouse's itemized deductions over their standard deduction.
+  DESCOPE.itemizedLimit:
+    label: Itemized deductions reduced federally in the 37% bracket (line 13; R-DE6)
+    formula: >-
+      if(line.DER.return == 1 and line.ITEMW.8 > 0 and (line.DERSA.17 + line.DEJ.16 > line.DEJ.standard
+      or (line.DER.separateBoth == 1 and spouse.line.DERSA.17 + spouse.line.DEJ.16 > spouse.line.DEJ.standard)
+      or (line.DER.spouseOutside == 1 and answer.deSpouseItemizes)),
+      unsupported("Your federal itemized deductions are reduced in the 37% bracket, and Delaware hasn't said yet how its Schedule A (Form PIT-RSA) takes that reduction for {year}: Taxi doesn't prepare this Delaware return yet"), 0)
+    source: "1109(a) [DC]: \"as shall be permitted under the laws of the United States\"; IRC 68 as P.L. 119-21 amends it"
+  # R-DE7, narrowed to what Chengjun Yuan's answer D leaves open (Taxi Lead's R-DE7, approved under SUG-4212): a spouse 60
+  # or over whose exclusion, in whole dollars, differs at the two ends of u's range (persons.yaml).
+  DESCOPE.jointPension:
+    label: A pension exclusion at 60 or over that the capital part of a joint-account amount changes (line 6; R-DE7)
+    formula: >-
+      if(line.DER.return == 1 and line.DER.joint == 1 and line.DER.uLo != line.DER.uHi
+      and line.DE.jointPensionOpen + spouse.line.DE.jointPensionOpen > 0,
+      unsupported("Delaware's pension exclusion at 60 or older counts half of the income from an account you hold jointly with your spouse as each spouse's, and capital gains net of capital losses (30 Del. C. 1106(b)(3)f.1.B.; Form PIT-RES, line 6). Here how much of the joint-account income you entered is capital gains or losses changes the exclusion, and Taxi doesn't ask it, so it doesn't prepare this Delaware return yet"), 0)
+    source: "1106(b)(3)f.1.B. [DC]; [IRES] p. 6: \"capital gains net of capital losses\""
+  # R-DE5: SB 219's domicile test (1106(b)(3)f.4), asked of each person 60 or over with a pension or eligible retirement
+  # income (deDomicile3Years, persons.yaml). A No refuses until the Division's 2026 instructions say how the 3 years are
+  # counted on 2026 returns (Figures open point 1). Its words are f.4.B's: legally domiciled means a resident individual
+  # under 1103 (the tax check, SUG-12950 F1). On a joint return each spouse's No is said, as whose it is, and the person
+  # preparing's refuses at once, before the spouse answers (as DESCOPE.jointAmount below).
+  DESCOPE.domicile:
+    label: Someone 60 or over with a pension or retirement income, not legally domiciled in Delaware for 3 years (line 6; R-DE5)
+    formula: >-
+      if(line.DER.return == 1 and line.DE.domicileNo == 1,
+      unsupported("You're 60 or older and haven't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which you were legally domiciled in Delaware, which counts the years you were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"), 0)
+      + if(line.DER.return == 1 and line.DER.joint == 1 and spouse.line.DE.domicileNo == 1,
+      unsupported("Your spouse is 60 or older and hasn't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which they were legally domiciled in Delaware, which counts the years they were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"), 0)
+    source: "1106(b)(3)f.4 [DC]; [SB219]"
+  # Chengjun Yuan's answer D bounds the amount (SUG-11026 §3): at most the interest, dividends and gains on the person's
+  # forms, at least minus their sales' losses.
+  DESCOPE.jointAmount:
+    label: A joint-account amount outside the person's own interest, dividends, gains and losses
+    formula: >-
+      if(line.DE.jointOutside == 1, unsupported("The part of your interest, dividends and capital gains from accounts you hold jointly with your spouse is more than the interest, dividends and gains on your own forms, or less than minus your sales' losses: check it, as Taxi doesn't prepare this Delaware return until it fits"), 0)
+      + if(line.DER.joint == 1 and spouse.line.DE.jointOutside == 1, unsupported("The part of your spouse's interest, dividends and capital gains from accounts you hold jointly is more than the interest, dividends and gains on their own forms, or less than minus their sales' losses: check it, as Taxi doesn't prepare this Delaware return until it fits"), 0)

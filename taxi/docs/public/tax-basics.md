@@ -240,16 +240,16 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Kansas, Indiana, Alabama or Iowa too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Hawaii, Kansas, Indiana, Alabama or Iowa too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Kansas Department of Revenue, the Indiana Department of Revenue and the Alabama Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Hawaii Department of Taxation, the Kansas Department of Revenue, the Indiana Department of Revenue and the Alabama Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 16 agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 17 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140 and Utah's Form TC-40 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
-Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's, the Rhode Island Division of Taxation's, the West Virginia Tax Division's and the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140 and Utah's Form TC-40, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi
+Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's, the Rhode Island Division of Taxation's, the West Virginia Tax Division's and the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -998,6 +998,33 @@ Departments of Revenue's forms or the District of Columbia's Office of Tax and R
   entry instead: type them into the Office's own fill-in forms from otr.cfo.dc.gov, then print, sign and mail those
   forms, not Taxi's list. Its 2026 forms aren't out yet (the Office posted 2025's in February 2026): Finish names Form
   D-40 and its schedules by the Office of Tax and Revenue.
+- **Montana's Form 2.**
+  A full-year Montana resident files Form 2 with the Montana Department of Revenue by April 15 when they must file a
+  federal return, when they have Montana taxable income after Montana's additions and subtractions, or when they have
+  any Montana addition or subtraction (Schedule I), even without either; filing is also how to get back Montana tax
+  withheld and Montana's earned income credit. The filing status is the federal return's.
+  Montana starts from federal taxable income without the qualified business income deduction, so the federal standard
+  or itemized deduction and the deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) lower its
+  tax; Montana has no exemptions or standard deduction of its own. Schedule I adds other states' bond interest (not
+  Montana's or U.S. territories') and the state income tax in itemized deductions, and subtracts interest on U.S.
+  obligations. Then $5,810 is subtracted for each of you 65 or older. For 2026, net long-term capital gains are taxed at
+  3% and 4.1% and the rest at 4.7% and 5.65%, split at $47,500 (single or married filing separately), $71,250 (head of
+  household) or $95,000 (married filing jointly or qualifying surviving spouse). Pensions, IRA distributions and social
+  security are taxed as on the federal return. The refundable earned income credit is 20% of the federal credit.
+  Montana has no child tax credit or dependent care credit.
+  In Taxi, for 2026, a full-year resident gets Form 2 with Schedule I when it has an addition or a subtraction: the tax
+  on federal taxable income without the qualified business income deduction, after other states' bond interest, the
+  state income tax in itemized deductions, U.S. obligation interest and the subtraction at 65, and the earned income
+  credit. It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid
+  to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC),
+  Schedule I's other additions and subtractions (such as exempt tribal income, military pay, the volunteer firefighter
+  subtraction or 529 contributions), gains Montana taxes at 0% under the Entrepreneur Magnet Act, or a return whose
+  federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit, as Montana's
+  instructions don't say whether the credits given back change its credit; and it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
+  register them each year. Until the Montana Department of Revenue says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+  revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet, only their
+  instructions: Finish names Form 2 and Schedule I by the Montana Department of Revenue.
 - **Rhode Island's Form RI-1040.**
   A full-year Rhode Island resident who must file a federal return files Form RI-1040 with the Rhode Island Division of
   Taxation by April 15, and so does one whose Rhode Island income is more than their Rhode Island standard deduction and
@@ -1029,6 +1056,35 @@ Departments of Revenue's forms or the District of Columbia's Office of Tax and R
   instead: type them into the Division's own fill-in forms from tax.ri.gov, then print, sign and mail those forms, not
   Taxi's list. Its 2026 forms aren't out yet (the Division expects them in early January 2027): Finish names Form
   RI-1040 and its schedules by the Rhode Island Division of Taxation.
+- **Hawaii's Form N-11 (2026).**
+  A full-year Hawaii resident files Form N-11 with the Hawaii Department of Taxation by April 20, 2027, not April 15,
+  with an automatic extension to October 20 to file but not to pay. Hawaii starts from your federal adjusted gross
+  income, adds other states' bond interest (not Hawaii's or the U.S. territories') and the state wages a W-2 shows over
+  its federal wages, and subtracts social security, the pensions it doesn't tax (government pensions and private ones
+  you didn't pay into), up to $9,030 of reserve or Hawaii National Guard pay, and interest on U.S. obligations. It takes
+  its own standard deduction ($8,000, $16,000 filing jointly and $12,000 as head of household, with up to $1,000, or
+  $2,000 filing jointly, of cash gifts to charity) or its own itemized deductions (state and local taxes without a limit,
+  but state income taxes only under a federal AGI of $100,000, $150,000 as head of household or $200,000 filing
+  jointly), $1,144 for each exemption (one more at 65), and a tips deduction of up to $25,000, and taxes the rest at 1.4%
+  to 11%, with 7.25% on a net capital gain. Its credits are paid out beyond the tax: the food/excise tax credit, the
+  credit for low-income household renters, the child and dependent care credit (25% down to 15% of up to $10,000, or
+  $20,000 for two or more), $25 for a new child car seat, and the earned income tax credit (40% of the federal one).
+  In Taxi, for a full-year Hawaii resident, Taxi prepares Form N-11, with Schedule X, Form N-311, Form N-356 and
+  Schedule CR when you need them. It starts from your federal AGI, takes out your social security, the pensions Hawaii
+  doesn't tax and U.S. bond interest, takes Hawaii's standard deduction or your own Hawaii itemized deductions, its
+  $1,144 exemptions and its tips deduction, and works out the tax at Hawaii's 2026 rates (1.4% to 11%, with 7.25% on
+  long-term capital gains) and the refundable food/excise tax, renters', child care, car seat and earned income tax
+  credits. It doesn't prepare a part-year or nonresident return (Form N-15), the credit for tax paid to another state
+  (Schedule CR), a pension Hawaii taxes in part (Schedule J), the renewable energy and other Schedule CR credits, other
+  Hawaii additions or subtractions, the $7,000 exemption for someone certified blind, deaf or totally disabled (Form
+  N-172), the food/excise tax and renters' credits of a household with someone in Hawaii nine months or less, or the
+  General Excise Tax returns a business files, and says so. Until the Department of Taxation says whether the tips
+  deduction is allowed with itemized deductions, it doesn't prepare a return that would take the tips deduction and
+  whose Hawaii itemized deductions are more than its standard deduction. Hawaii treats partners in a civil union as
+  married, with federal amounts worked out as if married, which Taxi doesn't prepare; and a couple filing jointly on the
+  federal return may file separately in Hawaii, but Taxi prepares the Hawaii return with your federal filing status:
+  Finish says so. Until the Department lists its 2026 Form N-11 and schedules on its forms page (from
+  January 2027) and Taxi prints them, Finish names them as not out yet.
 - **Kentucky's Form 740.**
   A full-year Kentucky resident files Form 740 with the Kentucky Department of Revenue by April 15 when their modified
   gross income (federal adjusted gross income with other states' bond interest) is more than the amount for their family
@@ -1243,6 +1299,46 @@ Departments of Revenue's forms or the District of Columbia's Office of Tax and R
   Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
   entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign
   and mail those forms, not Taxi's list.
+- **Mississippi's Form 80-105.**
+  A full-year Mississippi resident files Form 80-105 with the Mississippi Department of Revenue by April 15 when their
+  income is more than their exemptions and standard deduction ($8,300 single, $16,600 for a married couple, plus $1,500
+  for each dependant, for 2026), or to get back Mississippi tax withheld. Mississippi doesn't start from federal
+  adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box 16 of the W-2, plus any
+  dependent care benefits your federal return taxes (Form 1040, line 1e); business
+  income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
+  pensions and IRAs (not early distributions; a deferred compensation pension on a W-2 once you met the plan's
+  retirement age, years of service or other requirements), and interest on U.S. government, U.S. territory and Mississippi bonds aren't
+  taxed, and
+  interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000
+  of National Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the
+  federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax. Then
+  come the standard deduction ($2,300 single or each spouse filing separately, $3,400 head of family, $4,600 married) or
+  Mississippi's itemized deductions, the federal ones less state income taxes, whichever you choose (it's small, so many
+  people who take the federal standard deduction itemize in Mississippi), and the exemptions ($6,000 single, $8,000 head
+  of family, $12,000 married, plus $1,500 for each dependant and for being 65 or older or blind). Each spouse's taxable
+  income is taxed at 0% on its first $10,000 and 4% on the rest, for 2026. The only credit for most people is the
+  dependent care credit, 25% of the federal one with federal AGI of $50,000 or less. Mississippi has no earned income
+  credit or child tax credit. A married couple files one combined return or separate ones, and a married person is
+  head of family only after living apart from their spouse all year.
+  In Taxi, for 2026, a full-year resident gets Form 80-105 with Form 80-107 and, when they apply, Forms 80-108 and
+  80-401. Taxi compares Mississippi's standard and itemized deductions for you. On a joint federal return it prepares one
+  combined Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction
+  between you to give the least tax; filing separately with both returns in Taxi, it gives each return half of your
+  exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's
+  return not in Taxi, it asks whether your spouse lived in Mississippi all year and whether you lived apart all year,
+  then whether your spouse is 65 or older or blind, how many
+  dependants they claim and whether they itemize on their Mississippi return. It doesn't prepare a part-year or
+  nonresident return (Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits,
+  a combined Mississippi return for a couple who files separately federally, or a separate return beside a spouse who
+  didn't live in Mississippi all year or files as head of family, or, with your spouse's return not in Taxi, one where
+  you lived apart all of 2026; and it doesn't ask about the voluntary contributions,
+  applying a refund to 2027 or direct deposit, which you can add yourself. Taxi doesn't fill in the Department's forms,
+  as its rules make a form produced by software a substitute form it approves each year. Until the Mississippi
+  Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those forms, not
+  Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
+  aren't out yet (expected in January 2027): Finish names Form 80-105 and its schedules by the
+  Mississippi Department of Revenue.
 - **Vermont's Form IN-111.**
   A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a
   federal return and have more than $100 of Vermont income, or when they owe Vermont tax, or to get back Vermont tax
@@ -1438,11 +1534,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Kentucky and Alabama Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes, the
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Kentucky, Alabama and Mississippi Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -1937,10 +2033,10 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, Oklahoma, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
-Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, Ohio, Oklahoma, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
-and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the
+and New York's worksheet says to add the wages to Form IT-2. Hawaii, Kansas and Massachusetts may credit the Canadian tax the
 federal credit doesn't use, Minnesota, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what
 the federal credit doesn't use), and Alabama, Arizona, Iowa, Indiana and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
 returns are refused.

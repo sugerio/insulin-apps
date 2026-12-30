@@ -28,23 +28,33 @@ questions:
   spouseItemizes:
     type: boolean
     module: about
-    ask: Your spouse itemizes deductions on their separate return
+    ask: Your spouse itemizes deductions on their own {year} U.S. return
     help: >-
-      When a married couple files separately and one of them itemizes on Schedule A, the other must itemize too (Form
-      1040, line 12b). Asked only when your spouse's return isn't prepared here; when it is, the app has both of you
-      itemize or both take the standard deduction, whichever costs the two of you less tax.
+      Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on their own
+      return, whatever its filing status, head of household included (Form 1040, lines 12b and 12e): on lines 12e and
+      12f you deduct only what you itemize on Schedule A or, from 2026, without itemizing, up to $1,000 of cash gifts to
+      charity (line 12f). This is so filing separately, and as head of household when you count as unmarried only
+      because your spouse was a nonresident alien. A spouse who files Form 1040-NR and claims deductions on its Schedule A
+      (state income tax, for example) itemizes, and so does one who claims itemized deductions on Schedule A with a
+      dual-status return. A spouse who files no U.S. return doesn't. Asked only when your spouse's return isn't prepared
+      here; when it is, the app makes the choice for both of you (Filing separately, whether you itemize).
   itemizeTogether:
     type: choice
-    ask: Filing separately, both of you itemize or both take the standard deduction
+    ask: Filing separately, whether you itemize or take the standard deduction
     help: >-
-      The app's choice when both spouses' separate returns are prepared here: it works out your two returns both ways
-      and keeps the one where the two of you pay less (refunds less amounts owed, state returns included). Until both
-      returns can be worked out, whichever deducts more together.
+      The app's choice when both spouses' separate returns are prepared here: it works out your two returns each way and
+      keeps the one where the two of you pay less (refunds less amounts owed, state returns included). Both filing
+      married filing separately, you both itemize or both take the standard deduction. When one of you is a head of
+      household living apart from the other, the choice is that spouse's: if they itemize, the spouse filing separately
+      gets no standard deduction (Form 1040, line 12b) and takes their own Schedule A or, from 2026, up to $1,000 of cash
+      gifts to charity without itemizing (line 12f), whichever is more; if they don't, the spouse filing separately takes
+      whichever deducts more on their own return. Until both returns can be worked out, whichever deducts more: together,
+      or on the head of household's return.
     options: [deductsMore, itemize, standard]
     optionLabels:
-      deductsMore: Whichever deducts more together
-      itemize: Both itemize
-      standard: Both take the standard deduction
+      deductsMore: Whichever deducts more
+      itemize: Itemize (both of you, or the head of household)
+      standard: Standard deduction (both of you, or the head of household)
     default: deductsMore
     decision: true
     best: true

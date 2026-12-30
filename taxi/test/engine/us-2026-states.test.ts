@@ -175,7 +175,9 @@ describe("New York's 2026 care credit refusals", () => {
       each.slips[0]!.boxes["1"] = each.slips[0]!.boxes["5"] = each.slips[0]!.boxes["16"] = "70000";
     });
     const notAsked = new Evaluation(rules, noCare);
-    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    // The return asks it for the standard deduction alone, which a spouse who itemizes takes away unless they lived apart
+    // (US.noStandard, SUG-10891): the care credit doesn't read it.
+    expect(notAsked.answersRead("p1", "IT216.14").map((read) => read.question)).not.toContain("livedApartLastSixMonths");
     expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
     expect(unhandled(noCare)).not.toMatch(REFUSED);
     // Lived apart: the credit is worked out.

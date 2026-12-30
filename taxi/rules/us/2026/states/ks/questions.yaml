@@ -86,7 +86,7 @@ questions:
     type: boolean
     module: about
     default: false
-    ask: You are a veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability
+    ask: You are an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability
     help: >-
       Kansas allows ${param.ksExemptionEach} more for each disabled veteran on the return (Form K-40, page 1, the Disabled
       Veteran Personal Exemption allowance): honorably discharged, and certified by the U.S. Department of Veterans

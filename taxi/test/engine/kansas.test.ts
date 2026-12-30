@@ -354,8 +354,9 @@ describe("Kansas's 2026 Form K-40", () => {
       const stillbirths = rules.questions.get("ksStillbirths")!;
       expect([veteran.type, veteran.module, veteran.default]).toEqual(["boolean", "about", false]);
       expect([stillbirths.type, stillbirths.module, stillbirths.default]).toEqual(["count", "about", "0"]);
-      // The statute's test is the rate the VA pays, which it pays below a 100% rating too (individual unemployability).
-      expect(veteran.ask).toBe("You are a veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability");
+      // The statute's test: honorably discharged (the VA also pays a discharge "other than dishonorable"), and the rate the VA
+      // pays, which it pays below a 100% rating too (individual unemployability).
+      expect(veteran.ask).toBe("You are an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability");
       expect(stillbirths.ask).toMatch(/stillb/);
     });
   });

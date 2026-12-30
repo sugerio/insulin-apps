@@ -357,7 +357,7 @@ describe("Nebraska's statements, as the worksheet prints them", () => {
       "Puerto Rico 48 U.S.C. 745; Guam 48 U.S.C. 1423a; the U.S. Virgin Islands 48 U.S.C. 1403; American Samoa 48 U.S.C. 1670(b) (obligations issued after October 16, 2004); the Northern Mariana Islands, Covenant § 607(a) (48 U.S.C. 1801 note).",
       'Obligations (name each, and its territory): ______________________". Then name each obligation, and its territory, on its last line',
       // N2's notes, on the worksheet's Nebraska filing steps.
-      "Nebraska: on Schedule I, write the name of each obligation whose interest is on line 1 (line 1a) and on line 2 (line 2a), and each U.S. government obligation on line 17 (line 17a).",
+      "Nebraska: on Schedule I, write the name and the amount of each obligation whose interest is on line 1 (lines 1a and 1b) and on line 2 (lines 2a and 2b), and of each U.S. government obligation on line 17 (lines 17a and 17b).",
       'Nebraska: name each territory\'s obligation, and its territory, on the statement for Schedule I, line 1 (under "Forms to fill in yourself"): the return isn\'t finished until you do.',
     ]) {
       expect(text, words).toContain(words);
@@ -370,7 +370,7 @@ describe("Nebraska's statements, as the worksheet prints them", () => {
     const { sheet, text } = await printed(read("ne-territory-bond-interest-not-required").input);
     expect(toFill(sheet).map((row) => row.text)).toEqual(["A statement for Nebraska Schedule I, line 1, attached to Form 1040N"]);
     expect(text).toContain("Federal Form 1040, line 2a (tax-exempt interest): $6,000.00. Less interest on obligations of U.S. territories included in it: $6,000.00. Nebraska Schedule I, line 1: $0.00, rounded to $0.00.");
-    expect(text).not.toContain("Nebraska: on Schedule I, write the name of each obligation");
+    expect(text).not.toContain("Nebraska: on Schedule I, write the name and the amount of each obligation");
   });
 
   it("lists Form 2441N's fourth qualifying person for its statement", async () => {

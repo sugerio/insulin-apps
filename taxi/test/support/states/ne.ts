@@ -25,7 +25,7 @@ export default {
     "NESCOPE.return": "situations Taxi's Nebraska return doesn't handle (ST.scope and Nebraska's refusals): zero, or says so",
     "NESCOPE.bonds": "the Nebraska and territory parts of a person's tax-exempt interest over all of it: zero, or says so (ne-bond-interest-over-entry-refused.json, test/engine/nebraska.test.ts)",
     "NESCOPE.additions": "other Nebraska additions (Schedule I, lines 4 to 14): zero, or says so (test/engine/nebraska.test.ts)",
-    "NESCOPE.subtractions": "other Nebraska subtractions (Schedule I, lines 18 to 48 but 19, 22, 34, 35 and 41): zero, or says so (test/engine/nebraska.test.ts)",
+    "NESCOPE.subtractions": "other Nebraska subtractions (Schedule I, line 17 beyond Form 1099-INT box 3, and lines 18 to 48 but 19, 22, 34, 35 and 41): zero, or says so (test/engine/nebraska.test.ts)",
     "NESCOPE.credits": "other Nebraska credits (Form 1040N, lines 21, 22, 24 to 33, 41, 43, 46, 47 and 49 to 51): zero, or says so (ne-other-credits-refused.json)",
   },
 } satisfies StateFixture;

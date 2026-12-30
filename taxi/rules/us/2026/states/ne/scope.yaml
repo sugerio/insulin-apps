@@ -32,8 +32,8 @@ lines:
     label: Other Nebraska subtractions (R-NE2)
     formula: >-
       if(answer.neOtherSubtractions or (line.NE.joint == 1 and spouse.answer.neOtherSubtractions),
-      unsupported("Other Nebraska subtractions (Nebraska Schedule I, lines 18 to 48 but 19, 22, 34, 35 and 41), such as U.S. government interest received through a fund, taxable interest on bonds of a U.S. territory (line 17), railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable or Give to Enable Support contributions, Nebraska National Guard pay or a gain on gold or silver bullion, aren't worked out by Taxi"), 0)
-    source: "[SCH] Schedule I lines 18, 20, 21, 23 to 33, 36 to 40 and 42 to 48, and on line 17 a territory's taxable bond interest (Neb. Rev. Stat. 77-2716(1)(a)(i); tax check SUG-12818, N4); [BOOK] pp. 22-27"
+      unsupported("Other Nebraska subtractions (Nebraska Schedule I, line 17 beyond the interest in box 3 of your Forms 1099-INT, and lines 18 to 48 but 19, 22, 34, 35 and 41), such as U.S. government interest received through a fund, interest on bonds of U.S. agencies such as the Federal Home Loan Banks or the Farm Credit System, taxable interest on bonds of a U.S. territory, railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable or Give to Enable Support contributions, Nebraska National Guard pay or a gain on gold or silver bullion, aren't worked out by Taxi"), 0)
+    source: "[SCH] Schedule I lines 18, 20, 21, 23 to 33, 36 to 40 and 42 to 48, and on line 17 what isn't in box 3 of Form 1099-INT: interest on U.S. agencies' bonds held directly and a territory's taxable bond interest (Neb. Rev. Stat. 77-2716(1)(a)(i); tax checks SUG-12818, N4, and SUG-12942, R1); [BOOK] pp. 22-27"
   NESCOPE.credits:
     label: Other Nebraska credits (R-NE3)
     formula: >-

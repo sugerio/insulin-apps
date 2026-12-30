@@ -93,8 +93,8 @@ states:
           qualified expenses (Part II, columns B and C, in whole dollars), as on your federal Form 2441's lines 1 and 2.
       - line: NE.listObligations
         text: >-
-          Nebraska: on Schedule I, write the name of each obligation whose interest is on line 1 (line 1a) and on line 2
-          (line 2a), and each U.S. government obligation on line 17 (line 17a).
+          Nebraska: on Schedule I, write the name and the amount of each obligation whose interest is on line 1 (lines 1a
+          and 1b) and on line 2 (lines 2a and 2b), and of each U.S. government obligation on line 17 (lines 17a and 17b).
       - line: NE.territoryStatement
         text: >-
           Nebraska: name each territory's obligation, and its territory, on the statement for Schedule I, line 1 (under

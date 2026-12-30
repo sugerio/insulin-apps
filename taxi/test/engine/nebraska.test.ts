@@ -141,7 +141,7 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
   // leaves every line of the return unworked.
   const refusals: [string, Answers, string][] = [
     ["R-NE1", { neOtherAdditions: true }, "Other Nebraska additions (Nebraska Schedule I, lines 4 to 14)"],
-    ["R-NE2", { neOtherSubtractions: true }, "Other Nebraska subtractions (Nebraska Schedule I, lines 18 to 48 but 19, 22, 34, 35 and 41)"],
+    ["R-NE2", { neOtherSubtractions: true }, "Other Nebraska subtractions (Nebraska Schedule I, line 17 beyond the interest in box 3 of your Forms 1099-INT, and lines 18 to 48 but 19, 22, 34, 35 and 41)"],
     ["R-NE3", { neOtherCredits: true }, "Other Nebraska credits (Form 1040N, lines 21, 22, 24 to 33, 41, 43, 46, 47 and 49 to 51)"],
   ];
   for (const [id, answers, words] of refusals) {
@@ -252,6 +252,27 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
     expect(asked(joint, "p2")).toEqual(expect.arrayContaining(["neCollegeSavings", "nePropertyTaxCredit", "neEstimatedPayments", "neOtherAdditions"]));
   });
 
+  // The e2e test of SUG-12958: R-NE2 is asked on Deductions and R-NE3 on Credits, beside the amounts those steps ask, and
+  // every line reads NE.prepared, which adds them. Each is taken as No until it is answered, as Kansas's are, so the lines,
+  // and the amounts they read, are worked out on the way; Finish still asks for each before the return prints.
+  it("asks its amounts on their steps before the refusals are answered, and prints only once they are", () => {
+    const refusalIds = ["neOtherAdditions", "neOtherSubtractions", "neOtherCredits"];
+    const input = golden("ne-joint-children");
+    for (const answers of Object.values(input.answers)) for (const id of refusalIds) delete answers[id];
+    for (const who of ["p1", "p2"]) {
+      expect(asked(input, who), who).toEqual(expect.arrayContaining(["neCollegeSavings", "nePropertyTaxCredit", "neEstimatedPayments", ...refusalIds]));
+    }
+    expect(lines(input, ["NESI.22", "NE1040.40", "NE1040.45", "NE1040.64"])).toEqual(lines(golden("ne-joint-children"), ["NESI.22", "NE1040.40", "NE1040.45", "NE1040.64"]));
+    const left = blockers(input).p1;
+    const answered = blockers(golden("ne-joint-children")).p1!;
+    for (const id of refusalIds) {
+      const ask = rules.questions.get(id)!.ask;
+      expect(left, id).toContain(`Not answered yet: ${ask}.`);
+      expect(left, id).toContain(`Spouse: not answered yet: ${ask}.`);
+      expect(answered.filter((text) => text.includes(ask)), id).toEqual([]);
+    }
+  });
+
   // Schedule I lines 1 and 2 (Taxi Lead's option A, 2026-12-30; tax check SUG-12818's addendum): Nebraska's own bonds on
   // line 2, the territories' left off line 1 with a statement, and parts over a person's own tax-exempt interest refused.
   describe("tax-exempt bond interest: Nebraska's on line 2, the territories' off Schedule I", () => {
@@ -264,8 +285,11 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       expect(own.ask).toContain("the part from bonds of Nebraska or its cities, counties and districts");
       expect(own.help).toContain("Interest from the bonds of U.S. territories is asked next.");
       expect(own.help).not.toMatch(/Puerto Rico|Guam/);
-      // N4: Taxi doesn't take off the expenses of holding other states' bonds, and says so.
+      // N4: Taxi doesn't take off the expenses of holding other states' bonds, and says so; W1 (tax check SUG-12942):
+      // Nebraska takes off only the expenses of earning the interest, and only for a federal itemizer.
       expect(own.help).toContain("Taxi adds all of it, so it doesn't take off such expenses");
+      expect(own.help).toContain("If you itemize on your federal return, Nebraska lets you take off the expenses of earning that interest that your federal return didn't allow");
+      expect(own.help).not.toContain("loan");
       const territories = rules.questions.get("neExemptBondInterestTerritories")!;
       for (const territory of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) expect(territories.ask).toContain(territory);
       expect(territories.default).toBe("0");
@@ -322,6 +346,10 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       // N2: the obligations to name on Schedule I, and the territories' on the statement.
       const listNote = nebraska.notes.find((each) => each.line === "NE.listObligations")!.text;
       const territoryNote = nebraska.notes.find((each) => each.line === "NE.territoryStatement")!.text;
+      // L1 (tax check SUG-12942): Taxi prints each line's total, so each obligation's amount is written with its name.
+      expect(listNote).toBe(
+        "Nebraska: on Schedule I, write the name and the amount of each obligation whose interest is on line 1 (lines 1a and 1b) and on line 2 (lines 2a and 2b), and of each U.S. government obligation on line 17 (lines 17a and 17b).",
+      );
       expect(toDo(new Evaluation(rules, golden("ne-territory-bond-interest")))).toEqual(expect.arrayContaining([listNote, territoryNote]));
       expect(toDo(new Evaluation(rules, golden("ne-territory-bond-interest-not-required")))).toEqual([nebraska.toDo.alone, territoryNote]);
       expect(toDo(new Evaluation(rules, golden("ne-senior-bond-interest")))).toEqual(expect.arrayContaining([listNote]));
@@ -342,9 +370,15 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       expect(toDo(new Evaluation(rules, both))).toEqual([nebraska.toDo.alone, territoryNote]);
     });
 
-    it("names a territory's taxable bond interest among the subtractions R-NE2 refuses", () => {
-      expect(rules.questions.get("neOtherSubtractions")!.ask).toContain("taxable interest on bonds of a U.S. territory");
-      expect(unhandled(golden("ne-single-wages-interest", { p1: { neOtherSubtractions: true } }))[0]).toContain("taxable interest on bonds of a U.S. territory (line 17)");
+    it("names a territory's taxable bond interest, and U.S. agencies' bonds held directly, among the subtractions R-NE2 refuses", () => {
+      // R1 (tax check SUG-12942): line 17 holds more than box 3 of Form 1099-INT, which is all Taxi reads there; a U.S.
+      // agency's bond held directly is in box 1.
+      const ask = rules.questions.get("neOtherSubtractions")!.ask;
+      expect(ask).toContain("taxable interest on bonds of a U.S. territory");
+      expect(ask).toContain("interest on bonds of U.S. agencies like the Federal Home Loan Banks");
+      const [message] = unhandled(golden("ne-single-wages-interest", { p1: { neOtherSubtractions: true } }));
+      expect(message).toContain("Nebraska Schedule I, line 17 beyond the interest in box 3 of your Forms 1099-INT, and lines 18 to 48");
+      expect(message).toContain("interest on bonds of U.S. agencies such as the Federal Home Loan Banks or the Farm Credit System, taxable interest on bonds of a U.S. territory");
     });
   });
 

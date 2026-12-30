@@ -19,9 +19,10 @@ questions:
       from bonds of Nebraska or its cities, counties and districts
     help: >-
       Nebraska doesn't tax interest on its own bonds (Schedule I, line 2). It adds interest on other states' bonds, a
-      fund's share from them included (its year-end statement gives its income by state), less any expenses of holding
-      them you didn't deduct on your federal return: Taxi adds all of it, so it doesn't take off such expenses (interest on
-      a loan to buy the bonds, say). Enter 0 if none of it is. Interest from the bonds of U.S. territories is asked next.
+      fund's share from them included (its year-end statement gives its income by state). If you itemize on your federal
+      return, Nebraska lets you take off the expenses of earning that interest that your federal return didn't allow: Taxi
+      adds all of it, so it doesn't take off such expenses. Enter 0 if none of it is. Interest from the bonds of U.S.
+      territories is asked next.
   neExemptBondInterestTerritories:
     type: money
     module: income
@@ -93,10 +94,14 @@ questions:
       Your {year} Form 1040N-ES payments, including one made in January {nextYear}, the part of your {lastYear} Form
       1040N's overpayment you asked to apply to {year}, and what you paid with Form 4868N (Form 1040N, line 40). On a
       joint return, each of you enters your own payments: a payment you made together, only one of you.
-  # R-NE1 to R-NE3 (scope.yaml).
+  # R-NE1 to R-NE3 (scope.yaml). Each is taken as No until it is answered, as Kansas's are: every line of the return
+  # reads NE.prepared, which adds them, so an unanswered one would keep the amounts asked beside them on Deductions and
+  # Credits from being asked there (the e2e test of SUG-12958). Finish lists each one still unanswered, and the return
+  # doesn't print until it is answered.
   neOtherAdditions:
     type: boolean
     module: income
+    default: false
     ask: >-
       You have another Nebraska addition, such as a withdrawal from a NEST or Enable account not used for qualified
       expenses, a federal net operating loss deduction, or a loss on gold or silver bullion
@@ -104,10 +109,11 @@ questions:
   neOtherSubtractions:
     type: boolean
     module: deductions
+    default: false
     ask: >-
-      You have another Nebraska subtraction, such as U.S. government interest received through a fund, taxable interest on
-      bonds of a U.S. territory, railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable
-      contributions, or Nebraska National Guard pay
+      You have another Nebraska subtraction, such as U.S. government interest received through a fund, interest on bonds of
+      U.S. agencies like the Federal Home Loan Banks, taxable interest on bonds of a U.S. territory, railroad retirement
+      benefits, the special capital gains deduction (Form 4797N), Enable contributions, or Nebraska National Guard pay
     help: >-
       Nebraska subtracts these on Schedule I, lines 17 to 48. Taxi works out only the interest in box 3 of your Forms
       1099-INT (line 17: a territory's taxable bond interest is in box 1), social security, military retirement pay, CSRS
@@ -115,6 +121,7 @@ questions:
   neOtherCredits:
     type: boolean
     module: credits
+    default: false
     ask: >-
       You claim another Nebraska credit, such as a Form 3800N credit, the School Readiness, Family Caregiver or volunteer
       emergency responder credit, or the stillborn child credit

@@ -5,8 +5,8 @@ import { STATES, type StateFixture } from "./state-fixtures.ts";
 // LISTED_AGENCIES): the last sentence of the state's `finish`, and of its `mail`, in each year that prepares it, built as
 // state-caution.ts is. Until the agency answers Taxi's letter (SUG-10856), Taxi lists each entry for the person to type
 // into the agency's own fill-in forms, as for Revenu Québec, or to write on its forms by hand where they have no fill-in
-// fields (West Virginia's). Each listed state's agency and site, and why, are in its fixture
-// (test/support/states/<code>.ts), as `listed`.
+// fields (West Virginia's, and Connecticut's: SUG-12276, SUG-9749 §9.1). Each listed state's agency and site, and why,
+// are in its fixture (test/support/states/<code>.ts), as `listed`.
 
 /**
  * The sentence for an agency, by its name and its site: "the North Carolina Department of Revenue", "ncdor.gov"; and the
@@ -19,14 +19,17 @@ export const listed = (agency: string, site: string, noun = "Department") =>
 /**
  * The sentence for an agency whose forms the person writes the entries on by hand (`entry: "hand"`, its forms having no
  * fill-in fields), with how its forms ask them written: "the West Virginia Tax Division", "tax.wv.gov", "Tax Division",
- * "in black ink and capital letters" (SUG-11021 §9.1.4, SUG-12290).
+ * "in black ink and capital letters" (SUG-11021 §9.1.4, SUG-12290). Where its sentence says its forms are printed from
+ * its site (`printed`, Connecticut's: SUG-9749 §9.1.4), how comes first: "write them in blue or black ink on the
+ * Department's own forms, printed from portal.ct.gov". One helper for both, each state's sentence as it was (Taxi Lead
+ * on SUG-12290).
  */
-export const listedByHand = (agency: string, site: string, noun: string, how: string) =>
-  `Until ${agency} says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them on the ${noun}'s own forms from ${site}, ${how}, then sign and mail those forms, not Taxi's list.`;
+export const listedByHand = (agency: string, site: string, noun: string, how: string, printed = false) =>
+  `Until ${agency} says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: ${printed ? `write them ${how} on the ${noun}'s own forms, printed from ${site}` : `write them on the ${noun}'s own forms from ${site}, ${how}`}, then sign and mail those forms, not Taxi's list.`;
 
 /** A listed state's sentence, from its fixture's `listed`: to type into the agency's fill-in forms, or to write by hand. */
-const sentenceOf = ({ agency, site, noun, hand }: NonNullable<StateFixture["listed"]>) =>
-  hand === undefined ? listed(agency, site, noun) : listedByHand(agency, site, noun ?? "Department", hand);
+const sentenceOf = ({ agency, site, noun, hand, printed }: NonNullable<StateFixture["listed"]>) =>
+  hand === undefined ? listed(agency, site, noun) : listedByHand(agency, site, noun ?? "Department", hand, printed);
 
 /** Each listed state's sentence, by its code. */
 export const LISTED: Readonly<Record<string, string>> = Object.fromEntries(STATES.flatMap((state) => (state.listed ? [[state.code, sentenceOf(state.listed)]] : [])));

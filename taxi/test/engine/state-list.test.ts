@@ -3,13 +3,14 @@ import { LISTED_AGENCIES } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { ANY_CAUTION } from "../support/state-caution.ts";
 import { STATES } from "../support/state-fixtures.ts";
-import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.ts";
+import { ANY_LISTED, LISTED, LISTED_YEARS, listed, listedByHand } from "../support/state-list.ts";
 
 // The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts), Chengjun Yuan's decision on
 // SUG-10770: each listed state, in its fixture (test/support/states/<code>.ts, `listed`), says it once in Finish's text
 // (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last sentence, in every
 // year that prepares it, its fixture's `years`. No other state's text, and no other text of these states, says it, and a
-// listed state's entry has no caution (test/support/state-caution.ts): its forms aren't filled in.
+// listed state's entry has no caution (test/support/state-caution.ts): its forms aren't filled in. Connecticut's
+// (SUG-12276), its entries written by hand, says it as `listedByHand` does (its fixture's `hand`, `printed`).
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 
@@ -23,6 +24,14 @@ describe("the sentence on a listed state's return", () => {
     expect(listed("the Utah State Tax Commission", "tax.utah.gov", "Commission")).toBe(
       "Until the Utah State Tax Commission says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms, not Taxi's list.",
     );
+  });
+
+  it("is written by hand for an agency whose forms aren't fill-in forms (Connecticut's, SUG-9749 §9.1.4)", () => {
+    expect(listedByHand("the Connecticut Department of Revenue Services", "portal.ct.gov", "Department", "in blue or black ink", true)).toBe(
+      "Until the Connecticut Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign and mail those forms, not Taxi's list.",
+    );
+    expect(LISTED.CT).toContain(ANY_LISTED);
+    expect(LISTED_AGENCIES.find((agency) => agency.state === "CT")?.entry).toBe("hand");
   });
 
   it("is said only of a state whose agency's forms Taxi lists (engine/rules.ts LISTED_AGENCIES)", () => {

@@ -25,17 +25,6 @@ function golden(name: string, answers: Record<string, Answers> = {}): EngineInpu
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
-/** A federal golden case, its people in North Dakota all year: their slips' states North Dakota's too. */
-function moved(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const input = golden(name);
-  return {
-    ...input,
-    people: input.people.map((person) => ({ ...person, province: "ND" })),
-    slips: input.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).map(([box, value]) => [box, /^[A-Z]{2}$/.test(value) && ["15", "14", "6"].includes(box) ? "ND" : value])) })),
-    answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, livedInStateAllYear: true, ...answers[id] }])),
-  };
-}
-
 /** A golden case with each Form W-2's box 1 (and its state wages) of one person set to an amount. */
 function wages(name: string, personId: string, amount: string): EngineInput {
   const input = golden(name);
@@ -145,13 +134,14 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
   });
 
   it("asks a question of its own only where it changes the return", () => {
-    // Wages and interest only: no Form 1099-DIV and no pension.
+    // Wages and interest only: no pension. Interest (Form 1099-INT, box 1) asks for line 5's U.S. obligation income.
     const single = asked(golden("nd-single-tax-table"));
-    expect(single).toEqual(expect.arrayContaining(["ndMilitaryPay", "ndCollegeSave", "ndPayments", "ndOtherAdjustments", "ndOtherCredits"]));
-    for (const id of ["ndUsFundDividends", "ndPeaceOfficerRetirement", "ndMilitaryRetirement"]) expect(single, id).not.toContain(id);
-    // Ordinary dividends ask for a fund's U.S. obligation dividends; a taxable pension asks for peace officer and military
-    // retirement; social security and IRA distributions alone ask neither.
+    expect(single).toEqual(expect.arrayContaining(["ndUsFundDividends", "ndMilitaryPay", "ndCollegeSave", "ndPayments", "ndOtherAdjustments", "ndOtherCredits"]));
+    for (const id of ["ndPeaceOfficerRetirement", "ndMilitaryRetirement"]) expect(single, id).not.toContain(id);
+    // Ordinary dividends ask for it too; a taxable pension asks for peace officer and military retirement; social security
+    // and IRA distributions alone ask none of them.
     expect(asked(golden("nd-capital-gain-distributions"))).toContain("ndUsFundDividends");
+    expect(asked(golden("nd-retirees-joint"))).not.toContain("ndUsFundDividends");
     expect(asked(golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "0" } }))).toEqual(expect.arrayContaining(["ndPeaceOfficerRetirement", "ndMilitaryRetirement"]));
     // A peace officer's pension that takes all of the taxable pensions leaves nothing for line 14: it isn't asked.
     expect(asked(golden("nd-peace-officer-retirement"))).toContain("ndPeaceOfficerRetirement");
@@ -196,6 +186,22 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(lineOf(both, "ND1.5")).toBe("201");
     // $5,000 claimed of $4,000 of ordinary dividends (Form 1099-DIV, box 1a) is $4,000.
     expect(lineOf(golden("nd-capital-gain-distributions", { p1: { ndUsFundDividends: "5000" } }), "ND1.5")).toBe("4000");
+  });
+
+  it("subtracts on line 5 a federal agency's interest that federal law exempts, in box 1 of a Form 1099-INT, at most the interest and ordinary dividends", () => {
+    // $2,000 of Federal Home Loan Bank bond interest beside $120 of bank interest (SUG-12980, M1): line 5 is $2,000, taxable
+    // income $69,020, the provisional table's tax $379 (row $69,000 to $69,050), and $121 refunded of $500 withheld.
+    const agency = golden("nd-single-tax-table", { p1: { ndUsFundDividends: "2000" } });
+    agency.slips = [...agency.slips, { id: "p1-int-9", person: "p1", type: "INT", issuer: "Example Securities", boxes: { "1": "2000" } }];
+    expect(asked(agency)).toContain("ndUsFundDividends");
+    expect(lineOf(agency, "ND1.5")).toBe("2000");
+    expect(lineOf(agency, "ND1.18")).toBe("69020");
+    expect(lineOf(agency, "ND1.20")).toBe("379");
+    expect(lineOf(agency, "ND1.32")).toBe("121");
+    // $5,000 claimed of $2,120 of interest and no dividends is $2,120.
+    const more = golden("nd-single-tax-table", { p1: { ndUsFundDividends: "5000" } });
+    more.slips = agency.slips;
+    expect(lineOf(more, "ND1.5")).toBe("2120");
   });
 
   it("caps College SAVE contributions at $5,000, and $10,000 on a joint return of both spouses' together", () => {
@@ -261,7 +267,7 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(unhandled(golden("nd-marriage-penalty-military-pay", { p2: { ndMilitaryPay: "0" } }))).toEqual([R_ND3]);
   });
 
-  it("asks none of its own questions where a shared refusal stops the return: a part-year resident, a couple in two states, a Canadian employer's wages", () => {
+  it("asks none of its own questions where a shared refusal stops the return: a part-year resident, a couple in two states, another state's W-2", () => {
     const own = (ids: string[]) => ids.filter((id) => id.startsWith("nd"));
     // With a W-2 and a taxable pension, a full-year resident is asked about them; a part-year resident about nothing of North Dakota's.
     const full = golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "0" } });
@@ -279,16 +285,11 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "MN" } : each));
     expect(own(asked(twoStates, "p1"))).toEqual([]);
     expect(own(asked(twoStates, "p2"))).toEqual([]);
-    // Wages from a Canadian employer, which no W-2 shows (ST.scopeCanadianWages).
-    const canadian = golden("nd-single-tax-table", {
-      p1: {
-        hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
-        canadianWages: "6000", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
-        canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
-      },
-    });
-    expect(unhandled(canadian)).toHaveLength(1);
-    expect(own(asked(canadian))).toEqual([]);
+    // A W-2 for South Dakota (ST.scopeOtherState).
+    const otherState = golden("nd-single-tax-table");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "SD" } } : slip));
+    expect(unhandled(otherState)).toHaveLength(1);
+    expect(own(asked(otherState))).toEqual([]);
   });
 
   it("says a shared refusal of a joint return once, on the return of the person preparing it", () => {
@@ -316,7 +317,7 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(lineOf(twoStates, "ND1.18")).toBeNull();
   });
 
-  it("takes income from Canada of someone in North Dakota all year (SUG-11455): interest and dividends from the federal return, a Canadian employer's wages refused", () => {
+  it("takes income from Canada of someone in North Dakota all year (SUG-11455): wages, interest and dividends from the federal return, and no credit for Canada's tax", () => {
     const card = (amounts: Answers): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
       canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
@@ -332,21 +333,24 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(unhandled(investments)).toEqual([]);
     expect(Number(lineOf(investments, "ND1.1b")) - Number(lineOf(base, "ND1.1b"))).toBe(1500);
     expect(Number(lineOf(investments, "ND1.13")) - Number(lineOf(base, "ND1.13"))).toBe(200);
-    // A Canadian employer's wages, which no W-2 shows (ST.scopeCanadianWages), and the spouse's on a joint return: once each.
-    const wagesOnly = "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's North Dakota return takes wages from box 16 of the Forms W-2 alone, and doesn't add them";
+    // A Canadian employer's wages, which no W-2 shows, are on Form 1040 line 1a, so in federal taxable income (line 1b): no
+    // North Dakota line reads a W-2's box 16, and nothing refuses them (SUG-12980, L1). The person's, and the spouse's on a
+    // joint return, where they are the spouse's qualified income for the marriage penalty credit too.
     const own = golden("nd-single-tax-table", { p1: card({ canadianWages: "6000" }) });
-    expect(unhandled(own)).toEqual([wagesOnly]);
-    for (const line of SHOWN) expect(lineOf(own, line), line).toBeNull();
-    expect(unhandled(golden("nd-marriage-penalty-credit", { p2: card({ canadianWages: "6000" }) }))).toEqual([wagesOnly.replace("Your wages", "Your spouse's wages")]);
-    // Wages from a Canadian employer as the only wages: no W-2 at all.
+    expect(unhandled(own)).toEqual([]);
+    expect(Number(lineOf(own, "ND1.1b")) - Number(lineOf(base, "ND1.1b"))).toBe(6000);
+    const spouse = golden("nd-marriage-penalty-credit", { p2: card({ canadianWages: "6000" }) });
+    expect(unhandled(spouse)).toEqual([]);
+    expect(Number(lineOf(spouse, "NDW.mp3b")) - Number(lineOf(golden("nd-marriage-penalty-credit"), "NDW.mp3b"))).toBe(6000);
+    // Wages from a Canadian employer as the only wages: no W-2 at all, and so no military pay asked.
     const only = golden("nd-single-tax-table", { p1: { ...card({ canadianWages: "85000" }), hasWages: false } });
     only.slips = only.slips.filter((slip) => slip.type !== "W2");
-    expect(unhandled(only)).toEqual([wagesOnly]);
-    expect(lineOf(only, "ND1.18")).toBeNull();
-    // Back in North Dakota by December 31, a Canadian employer's wages from before the move beside a W-2 from after it.
-    const back = moved("moved-to-us-canadian-wages-before-move");
-    expect(unhandled(back)).toEqual([wagesOnly]);
-    expect(lineOf(back, "ND1.18")).toBeNull();
+    expect(unhandled(only)).toEqual([]);
+    expect(lineOf(only, "ND1.18")).not.toBeNull();
+    expect(asked(only)).not.toContain("ndMilitaryPay");
+    // Military pay is at most the W-2 wages, never a Canadian employer's: $95,000 claimed of $90,000 on a W-2, beside $6,000
+    // from Canada, is $90,000.
+    expect(lineOf(golden("nd-military-pay", { p1: card({ canadianWages: "6000", ndMilitaryPay: "95000" }) }), "ND1.11")).toBe("90000");
   });
 
   it("asks the filing requirement of the federal return, Chart A's gross income, and says when North Dakota doesn't require the return", () => {

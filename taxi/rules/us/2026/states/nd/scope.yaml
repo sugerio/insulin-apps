@@ -1,8 +1,8 @@
 # What Taxi's 2026 Form ND-1 refuses (Figures, SUG-11027 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a
-# Canadian employer's wages (ST.scopeCanadianWages, as the figures ask: their wages are the Forms W-2's, though line 11 and
-# the marriage penalty credit read US.ownWages, which counts a Canadian employer's too), and North Dakota's own, R-ND1 to
-# R-ND4, in that order. Each says what Taxi doesn't work out, and stops the printing: every line Form ND-1 and its
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# North Dakota's own, R-ND1 to R-ND4, in that order. A Canadian employer's wages aren't refused (ST.scopeCanadianWages): no
+# North Dakota line reads a W-2's box 16, and they are in federal taxable income (line 1b) and in the marriage penalty
+# credit's qualified income (US.ownEarned), as the worksheet's "Form 1040 line 1z" counts them (tax check SUG-12980, L1). Each says what Taxi doesn't work out, and stops the printing: every line Form ND-1 and its
 # worksheets show adds them (lines.yaml), so a refused return shows no North Dakota line. A question is each person's
 # own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
 # (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/north-dakota.test.ts checks each says so and stops the printing.
@@ -18,7 +18,7 @@ lines:
   NDSCOPE.return:
     label: Situations Taxi's North Dakota return doesn't handle
     formula: >-
-      if(line.ND.return == 0, 0, line.ST.scope + line.ST.scopeCanadianWages + line.NDSCOPE.adjustments + line.NDSCOPE.credits
+      if(line.ND.return == 0, 0, line.ST.scope + line.NDSCOPE.adjustments + line.NDSCOPE.credits
       + line.NDSCOPE.creditMaximum + line.NDSCOPE.creditMilitary)
   NDSCOPE.adjustments:
     label: North Dakota's other additions and subtractions (R-ND1)

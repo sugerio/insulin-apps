@@ -72,8 +72,8 @@ lines:
     label: North Dakota refund, less the amount owed
     formula: "line.ND1.32 - line.ND1.36"
   # North Dakota's own questions are asked only where they can change the return: not where a shared refusal (scope.yaml:
-  # a part-year resident or nonresident, income another state taxes, spouses in two states, a Canadian employer's wages)
-  # stops it whatever the answers. Until those are settled (livedInStateAllYear unanswered) this line has no value, and
+  # a part-year resident or nonresident, income another state taxes, spouses in two states) stops it whatever the
+  # answers. Until those are settled (livedInStateAllYear unanswered) this line has no value, and
   # each line that reads an answer behind it reads none. The refusals are read on the return's filer, so a joint return's
   # are the person preparing's alone (Figures §8), as the scope line says them.
   ND.asks:
@@ -81,16 +81,24 @@ lines:
     formula: "if(line.ND.files == 1, if(line.ND.return == 1, line.ND.scopeClear, spouse.line.ND.scopeClear), 0)"
   ND.scopeClear:
     label: No shared refusal stops this person's North Dakota return (1 for yes)
-    formula: "if(line.ST.scope + line.ST.scopeCanadianWages == 0, 1, 0)"
+    formula: "if(line.ST.scope == 0, 1, 0)"
 
   # Each person's own amounts, which a joint return adds up and the marriage penalty credit reads apart: the answers for
-  # lines 5, 9, 11 and 14, each asked only of someone with the income it is part of, and at most that income, unrounded:
+  # lines 5, 9, 11 and 14, each asked only of someone with the income it can be part of, and at most it, unrounded:
   # the line that adds them rounds once. Lines 9 and 14 share the person's taxable pensions, line 9 first (Figures §12.2,
   # reading 4).
   ND.ownFundDividends:
-    label: This person's dividends from a fund's U.S. obligations
-    formula: "if(line.ND.asks == 1 and sum(DIV.box1A) > 0, min(sum(DIV.box1A), max(0, answer.ndUsFundDividends)), 0)"
-    source: "[BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): the part of a fund's dividends from U.S. obligations, not more than the ordinary dividends (Form 1099-DIV, box 1a)"
+    label: This person's interest and fund dividends from U.S. obligations, beyond box 3 of the Forms 1099-INT
+    formula: >-
+      if(line.ND.asks == 1 and sum(INT.box1) + sum(DIV.box1A) > 0, min(sum(INT.box1) + sum(DIV.box1A), max(0, answer.ndUsFundDividends)),
+      0)
+    source: >-
+      [BK] p. 12, line 5: "Interest income from other securities that is specifically exempted from state income tax by
+      federal statute" (Federal Home Loan Banks, the Federal Farm Credit System and the other agencies it lists) and "The
+      portion of dividend income from a mutual fund attributable to investment in U.S. obligations"; N.D.C.C.
+      57-38-30.3(2)(a), (b); an agency's interest is in Form 1099-INT box 1, box 3 holding only Treasury and savings bond
+      interest (IRS, Instructions for Forms 1099-INT and 1099-OID, box 3): at most box 1 and the ordinary dividends (Form
+      1099-DIV, box 1a) (tax check SUG-12980, M1)
   ND.ownPeaceOfficer:
     label: This person's licensed peace officer retirement benefits subtracted
     formula: "if(line.ND.asks == 1 and line.US.ownPensionTaxable > 0, min(line.US.ownPensionTaxable, max(0, answer.ndPeaceOfficerRetirement)), 0)"
@@ -103,8 +111,8 @@ lines:
     source: "[BK] p. 13, line 14; N.D.C.C. 57-38-30.3(2)(r): at most what is left of the person's taxable pensions after line 9 (asked only while some is left)"
   ND.ownMilitaryPay:
     label: This person's military pay subtracted
-    formula: "if(line.ND.asks == 1 and count(W2.box1) > 0, min(line.US.ownWages, max(0, answer.ndMilitaryPay)), 0)"
-    source: "[BK] p. 13, line 11; N.D.C.C. 57-38-30.3(2)(g): at most the person's wages on their Forms W-2 (ST.scopeCanadianWages refuses a Canadian employer's)"
+    formula: "if(line.ND.asks == 1 and count(W2.box1) > 0, min(line.US.ownWages - line.US.ownCanadianWages, max(0, answer.ndMilitaryPay)), 0)"
+    source: "[BK] p. 13, line 11; N.D.C.C. 57-38-30.3(2)(g): at most the person's wages on their Forms W-2, never a Canadian employer's"
   # The worksheet's qualified income (Figures §6.1, line 3): wages, net self-employment income less the deductible part of
   # the self-employment tax, and the taxable IRAs, pensions and social security, less Form ND-1's lines 8 and 15. Social
   # security is all on line 15, so it nets to nothing, and line 8 is never used. Rounded once, from its parts.
@@ -140,7 +148,8 @@ lines:
       + if(line.ND.joint == 1, sum(spouse.INT.box3) + spouse.line.ND.ownFundDividends, 0), 0), 0)
     source: >-
       [BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): U.S. Treasury and savings bond interest (Form 1099-INT, box 3),
-      and the part of a fund's dividends from U.S. obligations; not Fannie Mae, Freddie Mac or Ginnie Mae interest
+      and the interest and fund dividends from U.S. obligations and federally exempt securities beyond it
+      (ND.ownFundDividends); not Fannie Mae, Freddie Mac or Ginnie Mae interest
   NDW.cg1:
     label: "Capital gain exclusion worksheet, line 1: net long-term capital gain (Schedule D, line 15), before Taxi's checks"
     formula: "if(line.ND.return == 1 and line.US.scheduleD == 1, round(line.SD.15, 0), 0)"

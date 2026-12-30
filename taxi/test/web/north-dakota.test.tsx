@@ -26,9 +26,9 @@ describe("North Dakota's Docs", () => {
     expect(start).toBeGreaterThan(0);
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
-    // Its income from Canada: interest and dividends from the federal return, a Canadian employer's wages refused
-    // (ST.scopeCanadianWages), in the app and in the public tax basics.
-    const canada = /North Dakota's Form ND-1 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages;/;
+    // Its income from Canada: among the states that take it from the federal return (wages, interest and dividends) and give
+    // no credit for Canada's tax, in the app and in the public tax basics.
+    const canada = /On the 2026 state returns, [^;]*\bNorth Dakota\b[^;]* take the income from the federal return;/;
     expect(article).toMatch(canada);
     expect(markdown.replace(/\s+/g, " ")).toMatch(canada);
   });

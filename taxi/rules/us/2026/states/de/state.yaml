@@ -68,11 +68,13 @@ states:
       federal return (the worksheet gives the address). Until the Delaware Division of Revenue says whether its rules for
       tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Division's own fill-in
       forms from revenue.delaware.gov, then print, sign and mail those forms, not Taxi's list.
-    # SUG-11026 §8: deductions and choices Taxi doesn't take; claiming them could only lower the Delaware tax.
+    # SUG-11026 §8: deductions and choices Taxi doesn't take; claiming them could only lower the Delaware tax. Line 27a's
+    # credit for a spouse in Taxi with no gross income (SUG-13084 L2) is named until SUG-13097 computes it.
     disclosures: >-
       Taxi doesn't ask about foreign taxes paid with a federal foreign tax credit or charitable mileage (Form PIT-RES,
       lines 14 and 15), U.S. obligation income other than the interest in box 3 of your Forms 1099-INT and the fund
-      dividends you entered, the 65 or over and blind boxes of a spouse with no income on a separate return (line 21), the
+      dividends you entered, the 65 or over and blind boxes of a spouse with no gross income whom nobody can claim, on a
+      separate return (line 21), and that spouse's personal credit when Taxi prepares their return too (line 27a), the
       special fund contributions (line 43, Schedule PIT-RSS Schedule III) or applying a refund to {nextYear}'s estimated
       tax (line 44): your Delaware tax may be lower than Taxi shows, and you can add them on the form yourself.
     # What the person types in that Taxi doesn't store (SUG-11026 §9, §9.1's T5 and T6). What goes with the PIT-RES:

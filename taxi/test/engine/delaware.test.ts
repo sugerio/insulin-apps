@@ -564,7 +564,15 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
 
   it("says what a separate return claims for a spouse with no income who isn't in Taxi, and that it leaves out their 65 or over and blind boxes", () => {
     expect(rules.questions.get("deSpouseNoIncome")!.help).not.toMatch(/65 or over|blind/);
-    expect(delaware.disclosures).toContain("the 65 or over and blind boxes of a spouse with no income on a separate return (line 21)");
+    expect(delaware.disclosures).toContain(
+      "the 65 or over and blind boxes of a spouse with no gross income whom nobody can claim, on a separate return (line 21),",
+    );
+  });
+
+  // SUG-13084 L2: with both spouses in Taxi, a separate return counts no personal credit for a spouse with no gross
+  // income (DEJ.exemptions counts one only with DER.spouseOutside); until SUG-13097 computes it, Finish names it.
+  it("names line 27a's personal credit of a spouse in Taxi with no gross income among what a separate return leaves out", () => {
+    expect(delaware.disclosures).toContain("and that spouse's personal credit when Taxi prepares their return too (line 27a),");
   });
 
   it("says the list's sentence with the Division's own fill-in forms, last in Finish and once on the worksheet", () => {

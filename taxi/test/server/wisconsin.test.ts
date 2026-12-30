@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -8,9 +6,9 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Wisconsin's 2026 Form 1 through the API (SUG-6889): a couple filing jointly in Wisconsin with three children, from the
 // golden case wi-joint-children-two-earners, is worked out as the case says and stored as entered; a retiree's return
@@ -43,7 +41,7 @@ interface Golden {
   input: EngineInput;
   expected: Record<string, Record<string, string>>;
 }
-const read = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const read = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
 
 /** A golden case's people, answers and slips, entered through the API, with the slips confirmed. */
 async function enter(golden: Golden, change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

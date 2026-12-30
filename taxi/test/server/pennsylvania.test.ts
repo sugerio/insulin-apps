@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,8 +5,8 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { openForTests } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase as readGolden } from "../support/golden.ts";
 
 // Pennsylvania's 2026 PA-40 through the API (SUG-7135), on a stack the switch opens the United States' 2026 on
 // (TAXI_TEST_OPEN_YEARS, lib/test-years.ts): a couple filing jointly in Pennsylvania, from the golden case pa-joint, is
@@ -41,7 +40,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const goldenCase = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const goldenCase = (name: string) => readGolden(`us-2026/${name}`) as Golden;
 const golden = goldenCase("pa-joint");
 
 /** The golden case's people (pa-joint's couple by default), their answers and slips, entered through the API, with the slips confirmed. */

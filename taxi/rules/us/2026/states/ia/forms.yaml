@@ -1,0 +1,126 @@
+# What goes where on Iowa's 2026 Form IA 1040 (SUG-11015 §9, the form Taxi prints, and §9.1, how it is written in):
+# form-layout.yaml says where, measured by npm run form-layout from the Iowa Department of Revenue's fill-in PDF
+# (revenue.iowa.gov, never committed; the layout pins its SHA-256, IA-C1): each place is a field scripts/form-layout.ts
+# names (IDR names each by its line and words, "2 Federal taxable income"). It is on the return that holds the IA 1040
+# (IA.return: the person preparing's on a joint return), and each amount is a line of lines.yaml, never a figure.
+#
+# How it is written in (§9.1):
+#   - a negative amount with a minus sign, its thousands with commas (F1: -7,822): sign: minus, separators: true;
+#   - each amount's dollars in its dollars box and its cents, "00" for a whole amount, in the cents box just right of it
+#     (F2, IA-C4): not wholeDollars, every amount whole dollars where lines.yaml works it out;
+#   - a blank for no entry, but lines 20 and 22 print 0 on a return the low-income exemption leaves without tax (F6);
+#   - the county number in two digits and the school district number in four, zeros included (Pocahontas 76-0072 is 76
+#     and 0072), in their combs;
+#   - all six pages print, each later page with the names ("Taxpayer's Name").
+# An X in each box, in black ink (IA-C3); nothing else is added to the pages, no barcode, vendor id or text (IA-C2).
+#
+# The SSNs, the address, the birth dates, the HOH or QSS child's name, the bank account, the third party designee, the
+# signatures, the phone numbers, e-mail addresses and driver's licence numbers stay for the person (states.IA.toDo).
+forms:
+  IA1040:
+    title: Form IA 1040, Iowa Individual Income Tax Return
+    url: https://revenue.iowa.gov/media/4642/download
+    applies: "line.IA.return == 1"
+    sign: minus
+    separators: true
+    fields:
+      # Step 1: the names, the spouse's on a joint return and on a separate one ("Married filing separately. Enter your
+      # spouse's information above"), and the county and school district of the residence on December 31.
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.US.joint == 1 or line.US.separate == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.US.joint == 1 or line.US.separate == 1" }
+      names2: { text: returnNames }
+      names3: { text: returnNames }
+      names4: { text: returnNames }
+      names5: { text: returnNames }
+      names6: { text: returnNames }
+      county: { count: line.IA.countyCode, digits: 2, when: "line.IA.countyCode > 0" }
+      district: { count: line.IA.districtCode, digits: 4, when: "line.IA.districtCode > 0" }
+      # Step 2: the federal filing status; status 1's "Were you claimed on another person's Iowa return?"; status 3's
+      # spouse's Iowa taxable income, when the low-income exemption or the alternate tax looks at it.
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      claimedYes: { tick: "line.US.single == 1 and line.IA.claimed == 1" }
+      claimedNo: { tick: "line.US.single == 1 and line.IA.claimed == 0" }
+      spouseNetIncome: { value: line.IA.spouseNetIncome, when: "line.US.separate == 1 and (line.IA.exempt == 1 or line.IA.alternate == 1)" }
+      # Step 3: each exemption's number and amount, the four "Check if" boxes (the spouse's on a joint return), and the
+      # total.
+      3aCount: { count: line.IA.personalCount }
+      "3a": line.IA1040.3a
+      3bCount: { count: line.IA.extraCount }
+      "3b": line.IA1040.3b
+      self65: { tick: "line.IA.self65 == 1" }
+      selfBlind: { tick: "line.IA.selfBlind == 1" }
+      spouse65: { tick: "line.IA.joint == 1 and line.IA.spouse65 == 1" }
+      spouseBlind: { tick: "line.IA.joint == 1 and line.IA.spouseBlind == 1" }
+      3cCount: { count: line.IA.dependantCount }
+      "3c": line.IA1040.3c
+      "3d": line.IA1040.3d
+      # Step 4.
+      "1a": line.IA1040.1a
+      "1b": line.IA1040.1b
+      "1c": line.IA1040.1c
+      "1d": line.IA1040.1d
+      "1e": line.IA1040.1e
+      "1f": line.IA1040.1f
+      "2": line.IA1040.2
+      "3": line.IA1040.3
+      "4": line.IA1040.4
+      # Step 5: its box for the alternate tax, the tax reduction or the low-income exemption, and lines 5 to 22. Lines
+      # 20 and 22 print 0 on a return the low-income exemption leaves without tax (F6), and otherwise only when not 0.
+      step5: { tick: "line.IA.step5Box == 1" }
+      "5": line.IA1040.5
+      "7": line.IA1040.7
+      "8": line.IA1040.8
+      "9": line.IA1040.9
+      "11": line.IA1040.11
+      "12": line.IA1040.12
+      "14": line.IA1040.14
+      "16": line.IA1040.16
+      "18": line.IA1040.18
+      "19": line.IA1040.19
+      "20": { value: line.IA1040.20, zero: true, when: "line.IA.exempt == 1 or line.IA1040.20 != 0" }
+      "22": { value: line.IA1040.22, zero: true, when: "line.IA.exempt == 1 or line.IA1040.22 != 0" }
+      # Step 6: line 24's first box, the child and dependent care credit (the second is the early childhood development
+      # credit), and the credits, payments and refund; Step 7, the amount owed.
+      care: { tick: "line.IA.care == 1 and line.IA1040.24 > 0" }
+      "24": line.IA1040.24
+      "25": line.IA1040.25
+      "28": line.IA1040.28
+      "29": line.IA1040.29
+      "30": line.IA1040.30
+      "31a": line.IA1040.31a
+      "32": line.IA1040.32
+      "34": line.IA1040.34
+      "37": line.IA1040.37
+      # Schedule 1 (page 5), by its line ids (form-layout.ts names them on page 5, as its numbers repeat the IA 1040's):
+      # columns A (additions) and B (subtractions), and line 7 in column B.
+      p5:1A: line.IAS1.1A
+      p5:1B: line.IAS1.1B
+      p5:2A: line.IAS1.2A
+      p5:5B: line.IAS1.5B
+      p5:7B: line.IAS1.7B
+      p5:12A: line.IAS1.12A
+      p5:12B: line.IAS1.12B
+      p5:13: line.IAS1.13
+      p5:14: line.IAS1.14
+      p5:15: line.IAS1.15
+      p5:20: line.IAS1.20
+      p5:21: line.IAS1.21
+    # Step 3's dependents (page 2): four rows, each one's first and last name and relationship (their SSNs stay for the
+    # person); with more than four, the box is ticked and the worksheet lists the others.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.dependent == 1"
+      columns: 4
+      more: more
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        relationship:
+          choice: relationship
+          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Relative, parent: Parent, relative: Relative, none: Not related }

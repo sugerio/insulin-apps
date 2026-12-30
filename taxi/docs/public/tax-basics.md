@@ -968,13 +968,13 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   credit. It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid
   to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC),
   Schedule I's other additions and subtractions (such as exempt tribal income, military pay, the volunteer firefighter
-  subtraction or 529 contributions), or a return whose federal return gives back refundable credits on Schedule 3-A
-  while claiming the earned income credit, as Montana hasn't said whether its credit is a share of the federal credit
-  before or after that; and it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
+  subtraction or 529 contributions), gains Montana taxes at 0% under the Entrepreneur Magnet Act, or a return whose
+  federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit, as Montana's
+  instructions don't say whether the credits given back change its credit; and it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
   register them each year. Until the Montana Department of Revenue says whether its rules for tax software let Taxi
   fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
-  revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet (the Department
-  expects them by January 2027): Finish names Form 2 and Schedule I by the Montana Department of Revenue.
+  revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet, only their
+  instructions: Finish names Form 2 and Schedule I by the Montana Department of Revenue.
 - **Kentucky's Form 740.**
   A full-year Kentucky resident files Form 740 with the Kentucky Department of Revenue by April 15 when their modified
   gross income (federal adjusted gross income with other states' bond interest) is more than the amount for their family

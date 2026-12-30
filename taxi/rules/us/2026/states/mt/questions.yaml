@@ -1,7 +1,7 @@
 # What Montana's return asks a full-year resident, beyond the federal return's questions (Figures, SUG-11025 §13, "New
 # questions"). Each is asked only where a line reads it, so only of a Montana resident, and the amounts only where they
 # change the return. The amounts for Schedule I are each person's own: on a joint Form 2 each spouse answers theirs. The
-# payments of Form 2 lines 12 to 14 are asked of the return's filer, the person preparing for both spouses on a joint
+# payments of Form 2 lines 13 to 15 are asked of the return's filer, the person preparing for both spouses on a joint
 # return. The yes/no answers gate refusals only (scope.yaml): each is the person's own, and on a joint return either
 # spouse's Yes refuses the return.
 questions:
@@ -31,15 +31,15 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Montana estimated tax payments for {year}, including one made by April 15, {nextYear}
-    help: Your payments of Montana estimated tax for {year} (Form 2, line 12). On a joint return, both of yours.
+    ask: Montana estimated tax payments for {year}, including one made before April 15, {nextYear}
+    help: Your payments of Montana estimated tax for {year} (Form 2, line 13). On a joint return, both of yours.
   mtOverpaymentApplied:
     type: money
     module: credits
     default: 0
     ask: Your {lastYear} Montana overpayment applied to {year}
     help: >-
-      The part of your {lastYear} Form 2's overpayment you asked to apply to {year}'s estimated tax (Form 2, line 13). On a
+      The part of your {lastYear} Form 2's overpayment you asked to apply to {year}'s estimated tax (Form 2, line 14). On a
       joint return, both of yours.
   mtExtensionPayment:
     type: money
@@ -47,7 +47,7 @@ questions:
     default: 0
     ask: A Montana payment you made for {year} on or after April 15, {nextYear}, before filing
     help: >-
-      A payment of {year}'s Montana tax made on or after April 15, {nextYear}, before you file (Form 2, line 14). On a
+      A payment of {year}'s Montana tax made on or after April 15, {nextYear}, before you file (Form 2, line 15). On a
       joint return, both of yours.
   mtOtherSubtractions:
     type: boolean
@@ -59,7 +59,7 @@ questions:
       retirees or military survivor benefits (Form WMRE); the volunteer firefighter or emergency care provider
       subtraction; contributions to a Montana medical savings account, a first-time homebuyer account, a 529 college
       savings plan or an ABLE account; or a business subtraction (recycled materials, a sale of land to a beginning
-      farmer, a mobile home park sale, and the others on Schedule I)
+      farmer, a mobile home park sale, income from manufacturing ammunition components, and the others on Schedule I)
     help: >-
       Montana subtracts these on Form 2, Schedule I, which Taxi doesn't work out: the documents that show them are Form
       ETM, your military orders or Form W-2, Form WMRE, your volunteer company chief's letter, and your 529 or ABLE
@@ -89,6 +89,19 @@ questions:
     help: >-
       These are on Form 2, Schedule III, which Taxi doesn't work out, and a 501(d) member's earned income credit is
       reduced on Worksheet A. Not Montana's earned income credit: Taxi works it out.
+  # R-MT6: asked only where page 2's line 3 (net long-term capital gains, at most Montana taxable income) is over 0, in the
+  # statute's and the instructions' words (MCA 15-30-3702(1)(a), 15-30-3703; [BK26] p. 12).
+  mtEntrepreneurMagnet:
+    type: boolean
+    module: income
+    default: false
+    ask: >-
+      Your capital gains include a gain on stock you got through your work or service as an employee or director of a
+      company that qualifies under the Montana Entrepreneur Magnet Act
+    help: >-
+      Montana taxes such a gain at 0% (Form 2, page 2, line 4), which Taxi doesn't work out. The company can tell you
+      whether it qualifies: among other things, it started a new activity in Montana after 2020, has operated there at
+      least 60 months in a row, and has at least 25 full-time employees living in Montana.
   mtElderlyCredit:
     type: boolean
     module: credits

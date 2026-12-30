@@ -1,13 +1,13 @@
 # Montana's 2026 full-year resident return, Form 2 with Schedule I when it has an addition or a subtraction (Figures:
 # Montana 2026 resident return (Form 2), SUG-11025; Build SUG-12299). It starts from federal taxable income without the
-# qualified business income deduction (Form 2, lines 1 to 3), adds and subtracts on Schedule I, subtracts an amount for
-# each taxpayer 65 or older (line 6), and taxes net long-term capital gains and the rest of Montana taxable income at
+# qualified business income deduction (Form 2, lines 1 to 4), adds and subtracts on Schedule I, subtracts an amount for
+# each taxpayer 65 or older (line 7), and taxes net long-term capital gains and the rest of Montana taxable income at
 # rates of their own (params.yaml): Colorado's "from federal taxable income" shape. Its refundable earned income credit
-# is a share of the federal one (line 15).
+# is a share of the federal one (line 16).
 #
-# The Montana Department of Revenue's 2026 Form 2 and instructions aren't out (expected by January 2027): every
-# line follows the 2025 Form 2's numbering, and Finish names the forms as not out yet (formsNotOut, below) until a later
-# build lists them (SUG-11025 §12.2, W1).
+# The Montana Department of Revenue posted its 2026 Form 2 instructions on 2026-12-29 ([BK26]), but not the 2026 Form 2
+# or Schedule I: every line follows the instructions' numbering (lines.yaml; tax check SUG-12857, M1), and Finish names
+# the forms as not out yet (formsNotOut, below) until a later build lists them (SUG-11025 §12.2, W1).
 #
 # Taxi doesn't fill in Montana's forms (SUG-11025 §9.1; Chengjun Yuan's decision on SUG-10770, card c2f39cee). The
 # Department's 2026 Income Tax Letter of Intent says "All companies that will reproduce State of Montana tax forms must
@@ -26,6 +26,9 @@
 #     https://revenue.mt.gov/files/Forms/Montana-Individual-Income-Tax-Return-Form-2/2025_Montana_Individual_Income_Tax_Return_Form_2.pdf
 #   [BK] 2025 Montana Form 2 Individual Income Tax Instructions ("V2 9/16/2025"), pages as printed,
 #     https://revenuefiles.mt.gov/files/Forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2025_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf
+#   [BK26] 2026 Montana Form 2 Individual Income Tax Instructions ("V3 10/6/2026", posted 2026-12-29, read 2026-12-30 by
+#     the tax check SUG-12857), pages as printed,
+#     https://revenuefiles.mt.gov/files/Forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2026_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf
 #   [PUB1] 2026 Montana Publication 1, https://revenuefiles.mt.gov/files/Forms/Publication-1/Publication-1-2026.pdf
 #   [CPI] U.S. Bureau of Labor Statistics, CPI-U, U.S. city average, all items, not seasonally adjusted (CUUR0000SA0)
 #   [STATUS] Department of Revenue, "Montana Individual Income Tax Filing Statuses",
@@ -46,16 +49,16 @@ states:
     required: MT.required
     # Montana taxable income, the tax, the earned income credit and the balance (SUG-11025 §13), on the return of a
     # Montana resident (the person preparing's on a joint return).
-    result: [MT2.7, MT2.8, MT2.15, MT2.26, MT2.22]
+    result: [MT2.8, MT2.9, MT2.16, MT2.27, MT2.23]
     resultWhen:
-      MT2.7: &montanaReturn "line.MT.return == 1"
-      MT2.8: *montanaReturn
-      MT2.15: *montanaReturn
-      MT2.26: *montanaReturn
-      MT2.22: *montanaReturn
-    balance: { refund: MT2.26, owing: MT2.22 }
+      MT2.8: &montanaReturn "line.MT.return == 1"
+      MT2.9: *montanaReturn
+      MT2.16: *montanaReturn
+      MT2.27: *montanaReturn
+      MT2.23: *montanaReturn
+    balance: { refund: MT2.27, owing: MT2.23 }
     outcome: MT.net
-    worksheet: [MT2.3, MT2.4, MT2.5, MT2.6, MT2.7, MT2.8, MT2.15]
+    worksheet: [MT2.4, MT2.5, MT2.6, MT2.7, MT2.8, MT2.9, MT2.16]
     # How to file it (finish) is said once every form is out; what Taxi doesn't fill in (disclosures) is said after it,
     # and alone while a form isn't out (SUG-10200).
     finish: >-
@@ -65,14 +68,14 @@ states:
       them into the Department's own fill-in forms from revenue.mt.gov, then print, sign and mail those forms, not Taxi's
       list.
     # SUG-11025 §7: Schedule IV ([BK] pp. 9-10, 35-38: "You may complete Form EST-I ... or the department can figure it
-    # for you"), lines 24 and 25 ([BK] p. 10) and direct deposit, left to the person.
+    # for you"), lines 25 and 26 ([BK26] p. 11) and direct deposit, left to the person.
     disclosures: >-
       Taxi doesn't fill in Montana's Schedule IV: donations to Montana's check-off programs, and the interest on
       underpaid estimated tax, which the Department can work out for you (or Form EST-I). If you file or pay late, the
       Department bills the penalties and interest. Nor does it ask about applying a refund to {nextYear}'s estimated tax
-      or depositing it in a Montana 529 or ABLE account (Form 2, lines 24 and 25), or about direct deposit: you can add
+      or depositing it in a Montana 529 or ABLE account (Form 2, lines 25 and 26), or about direct deposit: you can add
       them on the form yourself.
-    # What the person types in that Taxi doesn't store (SUG-11025 §9.1, point 5), and what goes with Form 2 ([BK] p. 3).
+    # What the person types in that Taxi doesn't store (SUG-11025 §9.1, point 5), and what goes with Form 2 ([BK26] pp. 3-4).
     toDo:
       alone: >-
         Montana: Form 2 comes after the federal forms, as a list of what to type into the Montana Department of
@@ -93,23 +96,24 @@ states:
         text: >-
           On Form 2, also type your spouse's name and Social Security number (or ITIN), as you file separately (Married
           Filing Separately).
-    # [BK] pp. 3-4; MCA 15-30-2604(1)(a), (3), (5): where to mail, the due date, the extension and the payment. The
-    # voucher itself prints PO Box 6309 ([VOUCH]); the booklet's address for a return with a payment is the one used
-    # (SUG-11025 §9, W1 rechecks the 2026 booklet).
+    # [BK26] pp. 3-4; MCA 15-30-2604(1)(a), (3), (5): where to mail, the due date, the extension and the payment; "You
+    # must sign and mail pages 1 and 2 to us" (p. 3), the signature on page 2 (pp. 13-14). The voucher itself prints PO Box
+    # 6309 ([VOUCH]); the booklet's address for a return with a payment is the one used (SUG-11025 §9; the 2026 booklet
+    # prints the same two, tax check SUG-12857).
     mail: >-
       Mail Form 2 by April 15, {nextYear}: with a payment, to the Montana Department of Revenue, PO Box 6308, Helena, MT
       59604-6308, with your check and Form IT, the payment voucher; otherwise (a refund, or nothing to pay) to the
-      Montana Department of Revenue, PO Box 6577, Helena, MT 59604-6577. Sign pages 1 and 2 of Form 2 and send only the
-      pages and schedules with entries, with the W-2s and 1099s that show Montana tax withheld and a copy of your federal
-      return, in blue or black ink and without staples. An automatic extension gives you 6 months more to file, until
+      Montana Department of Revenue, PO Box 6577, Helena, MT 59604-6577. Sign Form 2 on page 2 in blue or black ink, and
+      mail pages 1 and 2, the other pages and schedules only if they have entries, the W-2s and 1099s that show Montana
+      tax withheld and a copy of your federal return, without staples. An automatic extension gives you 6 months more to file, until
       October 15, {nextYear}, but not to pay. Until the Montana Department of Revenue says whether its rules for tax
       software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in
       forms from revenue.mt.gov, then print, sign and mail those forms, not Taxi's list.
 
 # Montana's 2026 forms (SUG-11025 §9), named as not out yet by the Montana Department of Revenue until a year lists them
-# in `forms`: Form 2 always, and Schedule I with an addition (line 4) or a subtraction (line 5) ([BK] p. 3: "Include only
-# the pages of Form 2 on which you entered information"). Daily planning creates the list's build when the Department
-# posts them (expected by January 2027).
+# in `forms`: Form 2 always, and Schedule I with an addition (line 5) or a subtraction (line 6) ([BK26] p. 3: "Include
+# only the pages of Form 2 on which you entered information"). Daily planning creates the list's build when the
+# Department posts them (only the instructions are out, since 2026-12-29).
 formsNotOut:
   MT2:
     title: Form 2, Montana Individual Income Tax Return
@@ -118,4 +122,4 @@ formsNotOut:
   MTI:
     title: Form 2 Schedule I, Montana Adjustments to Federal Taxable Income
     site: revenue.mt.gov
-    applies: "line.MT.return == 1 and (line.MT2.4 > 0 or line.MT2.5 > 0)"
+    applies: "line.MT.return == 1 and (line.MT2.5 > 0 or line.MT2.6 > 0)"

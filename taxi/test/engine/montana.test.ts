@@ -83,15 +83,15 @@ describe("Montana's 2026 Form 2", () => {
     expect(notOut(florida)).toEqual([]);
   });
 
-  it("puts a joint Form 2 on the return of the person preparing, with both spouses' withholding and line 6 for each", () => {
+  it("puts a joint Form 2 on the return of the person preparing, with both spouses' withholding and line 7 for each", () => {
     const input = golden("mt-retirees-joint");
     const [self, spouse] = new Evaluation(rules, input).result().people;
-    expect(self!.lines.filter((each) => each.id.startsWith("MT2.")).map((each) => each.id)).toEqual(["MT2.7", "MT2.8", "MT2.15", "MT2.26", "MT2.22"]);
+    expect(self!.lines.filter((each) => each.id.startsWith("MT2.")).map((each) => each.id)).toEqual(["MT2.8", "MT2.9", "MT2.16", "MT2.27", "MT2.23"]);
     expect(spouse!.lines.filter((each) => each.id.startsWith("MT2."))).toEqual([]);
     expect(balancesOf(rules, spouse!.lines).map((balance) => balance.name)).not.toContain("Montana");
     // Both spouses' Forms 1099-R ($900 and $600), and $5,810 for each spouse 65 or older.
-    expect(["MT2.11a", "MT2.11b", "MT2.6", "MT.seniors"].map((id) => line(input, id))).toEqual(["0", "1500", "11620", "2"]);
-    for (const id of ["MT.return", "MT2.1", "MT2.6", "MT2.11b", "MT2.26"]) expect(line(input, id, "p2"), id).toBe("0");
+    expect(["MT2.12a", "MT2.12b", "MT2.7", "MT.seniors"].map((id) => line(input, id))).toEqual(["0", "1500", "11620", "2"]);
+    for (const id of ["MT.return", "MT2.1", "MT2.7", "MT2.12b", "MT2.27"]) expect(line(input, id, "p2"), id).toBe("0");
   });
 
   it("names Form 2 by the Montana Department of Revenue while it isn't out, and Schedule I with an addition or a subtraction, drawing on nothing of the Department's", () => {
@@ -127,6 +127,16 @@ describe("Montana's 2026 Form 2", () => {
     expect(asked(golden("mt-married-filing-separately"), "p2")).toEqual(expect.arrayContaining(["mtEstimatedPayments", "mtUsObligationIncome"]));
   });
 
+  it("names the 2026 form's lines in the payments' questions, and an estimated payment made before April 15 apart from an extension payment", () => {
+    const question = (id: string) => rules.questions.get(id)!;
+    // [BK26] p. 8: line 13 takes "any payment you made before April 15, 2027", line 15 "any payment you make on or after".
+    expect(question("mtEstimatedPayments").ask).toBe("Montana estimated tax payments for 2026, including one made before April 15, 2027");
+    expect(question("mtExtensionPayment").ask).toContain("on or after April 15, 2027");
+    expect(question("mtEstimatedPayments").help).toContain("(Form 2, line 13)");
+    expect(question("mtOverpaymentApplied").help).toContain("(Form 2, line 14)");
+    expect(question("mtExtensionPayment").help).toContain("(Form 2, line 15)");
+  });
+
   it("adds each spouse's other states' bond interest and U.S. obligation interest on a joint return, and takes out the part Montana doesn't tax", () => {
     const interest = (person: string, boxes: Record<string, string>): InputSlip => ({ id: `${person}-int`, person, type: "INT", issuer: "Example Bank", boxes });
     const input = golden("mt-joint-children", {
@@ -134,7 +144,7 @@ describe("Montana's 2026 Form 2", () => {
       add: [interest("p1", { "1": "60", "3": "300", "8": "400" }), interest("p2", { "3": "50", "8": "200" })],
     });
     // $400 less $100, and $200 less all of it (at most the interest); $300 + $25 (at most box 1) and $50.
-    expect(["MTI.1", "MTI.9", "MT2.4", "MT2.5"].map((id) => line(input, id))).toEqual(["300", "375", "300", "375"]);
+    expect(["MTI.1", "MTI.9", "MT2.5", "MT2.6"].map((id) => line(input, id))).toEqual(["300", "375", "300", "375"]);
     expect(rules.questions.get("mtBondInterest")!.help).toContain(
       "or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)",
     );
@@ -171,8 +181,8 @@ describe("what Montana's 2026 return refuses", () => {
         expect(reasons).toHaveLength(1);
         expect(reasons[0]).toContain(words);
         expect(blockers(input).p1).toContain(reasons[0]);
-        expect(line(input, "MT2.8")).toBeNull();
-        expect(line(input, "MT2.26")).toBeNull();
+        expect(line(input, "MT2.9")).toBeNull();
+        expect(line(input, "MT2.27")).toBeNull();
       });
     }
     it(`says ${id} once when both spouses answer it`, () => {
@@ -200,13 +210,68 @@ describe("what Montana's 2026 return refuses", () => {
     const evaluation = new Evaluation(rules, input);
     expect(["F1040.27a", "F1040.32b"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["7077", "10452"]);
     const reason =
-      "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Montana hasn't said whether its earned income credit (20% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Montana return yet";
+      "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b). Montana's instructions take its earned income credit (20% of the federal credit) from Form 1040 line 27a, but don't say whether the credits given back change it: Taxi doesn't prepare this Montana return yet";
     expect(unhandled(input)).toEqual([reason]);
     expect(blockers(input).p1).toContain(reason);
-    expect(line(input, "MT2.8")).toBeNull();
+    expect(line(input, "MT2.9")).toBeNull();
+    // Wages of $60,000: no earned income credit (line 27a at 0), but $449 of the additional child tax credit is given back
+    // on line 32b. Montana's credit is 0 either way, so the return is prepared; at $58,000 there is $127 of it, refused.
+    const wages = (amount: number) => ({ ...input, slips: [w2("p1-w2-0", "p1", amount)] });
+    const none = new Evaluation(rules, wages(60000));
+    expect(["F1040.27a", "F1040.32b", "MT2.16"].map((id) => none.line("p1", id).value?.toString())).toEqual(["0", "449", "0"]);
+    expect(unhandled(wages(60000))).toEqual([]);
+    expect(line(wages(58000), "F1040.27a")).toBe("127");
+    expect(unhandled(wages(58000))).toEqual([reason]);
     // The earned income credit alone is worked out (mt-eic-two-children: 20% of $6,024).
     expect(unhandled(golden("mt-eic-two-children"))).toEqual([]);
-    expect(line(golden("mt-eic-two-children"), "MT2.15")).toBe("1205");
+    expect(line(golden("mt-eic-two-children"), "MT2.16")).toBe("1205");
+  });
+
+  // R-MT6 (Taxi Lead, on SUG-12955 and SUG-12299): the Montana Entrepreneur Magnet Act's 0% rate ([BK26] pp. i, 11, 12; MCA 15-30-3704),
+  // page 2's line 4, asked only where page 2's line 3 (net long-term capital gains, at most taxable income) is over 0.
+  const MAGNET =
+    "Gains from stock you got through your work as an employee or director of a company that qualifies under the Montana Entrepreneur Magnet Act, which Montana taxes at 0% (Form 2, page 2, line 4), aren't worked out by Taxi";
+  for (const who of ["p1", "p2"]) {
+    it(`refuses the Montana Entrepreneur Magnet Act's gains (R-MT6) for ${who === "p1" ? "the person preparing" : "the spouse"} on a joint return with net long-term capital gains, and stops the printing`, () => {
+      const input = golden("mt-capital-gains-joint", { answers: { [who]: { mtEntrepreneurMagnet: true } } });
+      expect(line(input, "MTTAX.3")).toBe("21000");
+      expect(unhandled(input)).toEqual([MAGNET]);
+      expect(blockers(input).p1).toContain(MAGNET);
+      expect(line(input, "MT2.9")).toBeNull();
+    });
+  }
+
+  it("asks each spouse about the Montana Entrepreneur Magnet Act where page 2's line 3 is over 0, and says R-MT6 once", () => {
+    expect(asked(golden("mt-capital-gains-joint"))).toContain("mtEntrepreneurMagnet");
+    expect(asked(golden("mt-capital-gains-joint"), "p2")).toContain("mtEntrepreneurMagnet");
+    expect(unhandled(golden("mt-capital-gains-joint", { answers: { p1: { mtEntrepreneurMagnet: true }, p2: { mtEntrepreneurMagnet: true } } }))).toEqual([MAGNET]);
+  });
+
+  it("neither asks about the Montana Entrepreneur Magnet Act nor refuses it where page 2's line 3 is 0: no net long-term capital gain, or no taxable income", () => {
+    // Wages and bank interest: no net long-term capital gain.
+    const noGain = golden("mt-single-wages-interest", { answers: { p1: { mtEntrepreneurMagnet: true } } });
+    expect(["MTTAX.2", "MTTAX.3"].map((id) => line(noGain, id))).toEqual(["0", "0"]);
+    expect(asked(noGain)).not.toContain("mtEntrepreneurMagnet");
+    expect(unhandled(noGain)).toEqual([]);
+    // $9,000 of wages and $500 of capital gain distributions: a net long-term capital gain, but no Montana taxable income.
+    const distribution: InputSlip = { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Index Fund", boxes: { "2A": "500" } };
+    const noIncome = golden("mt-eic-no-child", { answers: { p1: { hasDividends: true, mtEntrepreneurMagnet: true } }, add: [distribution] });
+    expect(["MTTAX.1", "MTTAX.2", "MTTAX.3"].map((id) => line(noIncome, id))).toEqual(["0", "500", "0"]);
+    expect(asked(noIncome)).not.toContain("mtEntrepreneurMagnet");
+    expect(unhandled(noIncome)).toEqual([]);
+  });
+
+  it("reads each separate return's own answer about the Montana Entrepreneur Magnet Act", () => {
+    // The second spouse alone has a net long-term capital gain.
+    const distribution: InputSlip = { id: "p2-div-0", person: "p2", type: "DIV", issuer: "Index Fund", boxes: { "2A": "4000" } };
+    const separate = (answers: Record<string, Answers>) => golden("mt-married-filing-separately", { answers: { p2: { hasDividends: true }, ...answers }, add: [distribution] });
+    expect(["p1", "p2"].map((who) => line(separate({}), "MTTAX.3", who))).toEqual(["0", "4000"]);
+    expect(asked(separate({}), "p1")).not.toContain("mtEntrepreneurMagnet");
+    expect(asked(separate({}), "p2")).toContain("mtEntrepreneurMagnet");
+    const first = separate({ p1: { mtEntrepreneurMagnet: true } });
+    expect([unhandled(first, "p1"), unhandled(first, "p2")]).toEqual([[], []]);
+    const second = separate({ p2: { hasDividends: true, mtEntrepreneurMagnet: true } });
+    expect([unhandled(second, "p1"), unhandled(second, "p2")]).toEqual([[], [MAGNET]]);
   });
 
   it("refuses what every state's return refuses, in Montana's words", () => {
@@ -243,13 +308,14 @@ describe("what Montana's 2026 return refuses", () => {
 
 describe("Montana's filing requirement", () => {
   // A single filer of 30 with wages alone (mt-eic-no-child), under the federal filing requirement's $16,100: Montana
-  // asks for Form 2 when its taxable income (line 7) is over $0, or when the federal return may be required.
+  // asks for Form 2 when its taxable income (line 8) is over $0, when Schedule I has an addition or a subtraction (lines 5
+  // and 6), or when the federal return may be required.
   const wages = (amount: number, add: InputSlip[] = []) =>
     golden("mt-eic-no-child", { answers: { p1: { hasInterest: add.length > 0, mtBondInterest: "0" } }, slips: [w2("p1-w2-0", "p1", amount), ...add] });
-  const required = (input: EngineInput) => [line(input, "MT2.7"), line(input, "MT.grossIncome"), line(input, "MT.required")];
+  const required = (input: EngineInput) => [line(input, "MT2.8"), line(input, "MT.grossIncome"), line(input, "MT.required")];
 
   it("asks for the return with Montana taxable income over $0, under the federal filing requirement", () => {
-    // $1 of another state's bond interest, tax-exempt federally, makes line 7 $1.
+    // $1 of another state's bond interest, tax-exempt federally, makes line 8 $1.
     const bond: InputSlip = { id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "8": "1" } };
     expect(required(wages(16099, [bond]))).toEqual(["1", "16099", "1"]);
     expect(required(wages(16099))).toEqual(["0", "16099", "0"]);
@@ -258,6 +324,32 @@ describe("Montana's filing requirement", () => {
   it("asks for the return at the federal filing requirement's gross income, with no Montana taxable income", () => {
     expect(required(wages(16100))).toEqual(["0", "16100", "1"]);
     expect(required(wages(16099))).toEqual(["0", "16099", "0"]);
+  });
+
+  it("asks for the return with a Schedule I addition or subtraction, under the federal filing requirement and with no Montana taxable income", () => {
+    // [BK26] p. 1: "If you did not have a federal filing requirement, but have a Montana addition or subtraction, you also
+    // must file a Montana income tax return". $100 of U.S. savings bond interest (box 3) is subtracted from nothing.
+    const savings: InputSlip = { id: "p1-int-0", person: "p1", type: "INT", issuer: "Treasury", boxes: { "3": "100" } };
+    const subtraction = wages(9000, [savings]);
+    expect(["MT2.6", "MT2.8", "MT.required"].map((id) => line(subtraction, id))).toEqual(["100", "0", "1"]);
+    // At 65, $100 of another state's bond interest is added, and the $5,810 subtraction leaves no taxable income.
+    const bond: InputSlip = { id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "8": "100" } };
+    const addition = wages(9000, [bond]);
+    addition.people[0]!.birthDate = "1956-03-03";
+    expect(["MT2.5", "MT2.7", "MT2.8", "MT.required"].map((id) => line(addition, id))).toEqual(["100", "5810", "0", "1"]);
+    // Without either: not required.
+    expect(line(wages(9000), "MT.required")).toBe("0");
+  });
+
+  it("takes the federal filing requirement's gross income at 65 from the additional amount", () => {
+    // Single and 65 or older: $16,100 and $2,050, $18,150 ([I1040d] p. 12, Chart A).
+    const older = (amount: number) => {
+      const input = wages(amount);
+      input.people[0]!.birthDate = "1960-03-03";
+      return input;
+    };
+    expect([line(older(18149), "MT.filingThreshold"), line(older(18149), "MT.required")]).toEqual(["18150", "0"]);
+    expect(line(older(18150), "MT.required")).toBe("1");
   });
 
   it("says when Montana doesn't require the return, and files it all the same", () => {
@@ -288,12 +380,12 @@ describe("Montana's amounts by the federal filing status and each taxpayer's age
     const ageLine = (name: string, born: Record<string, string>, personId = "p1") => {
       const input = golden(name);
       input.people = input.people.map((each) => (born[each.id] ? { ...each, birthDate: born[each.id]! } : each));
-      return line(input, "MT2.6", personId);
+      return line(input, "MT2.7", personId);
     };
     // Born on January 1, 1962: 65 on December 31, 2026, the day before the birthday; on January 2, not yet.
     expect(ageLine("mt-retirees-joint", { p1: "1962-01-01", p2: "1970-05-05" })).toBe("5810");
     expect(ageLine("mt-retirees-joint", { p1: "1962-01-02", p2: "1970-05-05" })).toBe("0");
-    expect(line(golden("mt-retirees-one-senior"), "MT2.6")).toBe("5810");
+    expect(line(golden("mt-retirees-one-senior"), "MT2.7")).toBe("5810");
     // Separate returns: a spouse of 70 doesn't give the other spouse's return the subtraction.
     expect(ageLine("mt-married-filing-separately", { p2: "1956-01-01" }, "p1")).toBe("0");
     expect(ageLine("mt-married-filing-separately", { p2: "1956-01-01" }, "p2")).toBe("5810");
@@ -331,10 +423,12 @@ describe("what Finish and the worksheet say of filing Montana's return", () => {
     expect(montana.mail).toContain("PO Box 6577, Helena, MT 59604-6577");
     expect(montana.mail).toContain("until October 15, 2027, but not to pay");
     expect(montana.mail).toContain("without staples");
+    // [BK26] p. 3: "You must sign and mail pages 1 and 2 to us"; the signature is on page 2 (pp. 13-14).
+    expect(montana.mail).toContain("Sign Form 2 on page 2");
     for (const text of [montana.finish, montana.mail]) expect(text.trimEnd().endsWith(listedOf("MT"))).toBe(true);
-    // Schedule IV, lines 24 and 25 and direct deposit are left to the person; no caution, as the forms are listed.
+    // Schedule IV, lines 25 and 26 and direct deposit are left to the person; no caution, as the forms are listed.
     expect(montana.disclosures).toContain("Taxi doesn't fill in Montana's Schedule IV");
-    expect(montana.disclosures).toContain("(Form 2, lines 24 and 25)");
+    expect(montana.disclosures).toContain("(Form 2, lines 25 and 26)");
     expect(`${montana.finish} ${montana.mail}`).not.toContain("hasn't confirmed whether a return printed this way");
   });
 });

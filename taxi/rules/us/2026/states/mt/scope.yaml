@@ -1,7 +1,7 @@
 # What Taxi's 2026 Form 2 refuses (Figures, SUG-11025 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Montana's own, R-MT1 to R-MT5. Each says which schedule or credit Taxi doesn't work out, and stops the printing: Form
-# 2's tax (line 8) adds them. A question is each person's own, and on a joint return either spouse's Yes refuses, once.
+# Montana's own, R-MT1 to R-MT6. Each says which schedule or credit Taxi doesn't work out, and stops the printing: Form
+# 2's tax (line 9) adds them. A question is each person's own, and on a joint return either spouse's Yes refuses, once.
 # Montana starts from federal taxable income, so it doesn't add line.ST.scopeCanadianWages: a Canadian employer's wages
 # are in it. Hints and the golden cases leave these at 0 (the state's fixture, test/support/states/mt.ts, alwaysZero).
 lines:
@@ -11,15 +11,16 @@ lines:
     label: Situations Taxi's Montana return doesn't handle
     formula: >-
       if(line.MT.return == 1, line.ST.scope + if(line.MT.resident == 1, line.MTSCOPE.subtractions + line.MTSCOPE.additions
-      + line.MTSCOPE.credits + line.MTSCOPE.elderly + line.MTSCOPE.publicBenefit, 0), 0)
+      + line.MTSCOPE.credits + line.MTSCOPE.elderly + line.MTSCOPE.publicBenefit + line.MTSCOPE.entrepreneurMagnet, 0), 0)
   MTSCOPE.subtractions:
     label: Other Montana subtractions (Schedule I; R-MT1)
     formula: >-
       if(answer.mtOtherSubtractions or (line.MT.joint == 1 and spouse.answer.mtOtherSubtractions),
       unsupported("Montana subtractions Taxi doesn't work out (Form 2, Schedule I), such as exempt tribal income (Form ETM), active duty military pay, the military retirement or survivor benefit subtraction (Form WMRE), the volunteer firefighter or emergency care provider subtraction, contributions to a Montana medical savings, first-time homebuyer, 529 college savings or ABLE account, or a business subtraction"), 0)
     source: >-
-      [BK] pp. 17-22, Schedule I lines 10 to 21, and the volunteer firefighter subtraction (MCA 15-30-2120(3)(o)); a tribal
-      member's and a military member's earned income credit is reduced on Worksheet A ([BK] pp. 8-9)
+      [BK26] pp. 18-23, Schedule I lines 10 to 24, with 2026's volunteer firefighter subtraction (line 14, p. 20; MCA
+      15-30-2120(3)(o)) and ammunition components manufacturing exemption (line 22, code ST, p. 22); a tribal member's and
+      a military member's earned income credit is reduced on Worksheet A ([BK26] p. 9)
   MTSCOPE.additions:
     label: Other Montana additions and taxes (Schedules I and IV; R-MT2)
     formula: >-
@@ -43,11 +44,30 @@ lines:
       [BK] pp. 9, 38-41; MCA 15-30-2337 to -2341: the credit needs the whole household's gross income, taxable and not,
       and the property tax billed or the rent paid, which the federal return doesn't hold
   # R-MT5 (Taxi Lead's standing answer, as Virginia's R4, Delaware's R-DE4 and New Mexico's R-NM5, confirmed for Montana
-  # on 2026-12-29): a federal return that gives back refundable credits on Schedule 3-A (Form 1040 line 32b) and claims
-  # the earned income credit (line 27a), where Montana hasn't said which federal credit its 20% is of.
+  # on 2026-12-29 and reworded on 2026-12-30, O1 of the tax check SUG-12857): a federal return that gives back refundable
+  # credits on Schedule 3-A (Form 1040 line 32b) and claims the earned income credit (line 27a). The 2026 instructions take
+  # the credit from line 27a, but they predate TD 10064 and say nothing of Schedule 3-A.
   MTSCOPE.publicBenefit:
     label: The federal earned income credit with refundable credits given back on Schedule 3-A (R-MT5)
     formula: >-
       if(line.F1040.27a > 0 and line.F1040.32b > 0,
-      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Montana hasn't said whether its earned income credit ({param.mtEitcRate%} of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Montana return yet"), 0)
-    source: "MCA 15-30-2318(1), (2): the credit is a share of \"the federal earned income tax credit\", which the 2025 Form 2 line 15 takes from Form 1040 line 27"
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b). Montana's instructions take its earned income credit ({param.mtEitcRate%} of the federal credit) from Form 1040 line 27a, but don't say whether the credits given back change it: Taxi doesn't prepare this Montana return yet"), 0)
+    source: >-
+      MCA 15-30-2318(1), (2): the credit is a share of "the federal earned income tax credit"; [BK26] p. 9, line 16:
+      "enter your federal earned income tax credit from your Form 1040, page 2, line 27a into the box labeled 'Federal
+      EIC'"
+  # R-MT6 (Taxi Lead's approval of 2026-12-30, on SUG-12955 and SUG-12299; tax check SUG-12857, M3): the Montana Entrepreneur Magnet
+  # Act's 0% rate on a net long-term capital gain from stock acquired through employment or service with a qualifying
+  # corporation, page 2's line 4, first in 2026. Asked only where page 2's line 3 is over 0, on the return's filer's
+  # return (line 3 is 0 on the spouse's of a joint one), each person's own as for R-MT1 to R-MT4: where line 3 is 0, a 0%
+  # rate changes nothing.
+  MTSCOPE.entrepreneurMagnet:
+    label: Gains Montana taxes at 0% under the Montana Entrepreneur Magnet Act (Form 2, page 2, line 4; R-MT6)
+    formula: >-
+      if(if(line.MTTAX.3 > 0, answer.mtEntrepreneurMagnet or (line.MT.joint == 1 and spouse.answer.mtEntrepreneurMagnet), false),
+      unsupported("Gains from stock you got through your work as an employee or director of a company that qualifies under the Montana Entrepreneur Magnet Act, which Montana taxes at 0% (Form 2, page 2, line 4), aren't worked out by Taxi"), 0)
+    source: >-
+      MCA 15-30-3704: "an alternative tax rate of 0% is imposed on the net long-term capital gain that is attributable to
+      the sale or exchange of capital stock of a corporation"; 15-30-3702(1)(a), 15-30-3703; [BK26] p. i: "comes into
+      effect in tax year 2026", p. 11: "Qualifying gains specified in the Entrepreneur Magnet Act are taxed at a rate of
+      0%", p. 12: "Line 4 - Entrepreneur Magnet Act Gains"

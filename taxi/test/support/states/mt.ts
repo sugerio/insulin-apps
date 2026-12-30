@@ -28,5 +28,6 @@ export default {
     "MTSCOPE.credits": "another Montana credit (Schedule III; R-MT3): zero, or says so (mt-other-credits-refused.json)",
     "MTSCOPE.elderly": "the Elderly Homeowner/Renter Credit (Schedule 2EC; R-MT4): zero, or says so (mt-elderly-credit-refused.json)",
     "MTSCOPE.publicBenefit": "the federal earned income credit with refundable credits given back on Schedule 3-A (R-MT5): zero, or says so",
+    "MTSCOPE.entrepreneurMagnet": "gains Montana taxes at 0% under the Montana Entrepreneur Magnet Act (Form 2, page 2, line 4; R-MT6): zero, or says so",
   },
 } satisfies StateFixture;

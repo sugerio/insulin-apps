@@ -11,7 +11,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 import { listedOf } from "../support/state-list.ts";
 
 // Montana's 2026 Form 2 through the API (SUG-12299): retirees filing jointly in Montana, from the golden case
-// mt-retirees-joint (line 6 for both, Montana tax withheld on Forms 1099-R, estimated payments), are worked out as the
+// mt-retirees-joint (line 7 for both, Montana tax withheld on Forms 1099-R, estimated payments), are worked out as the
 // case says, its forms are named as not out yet on its worksheet by the Montana Department of Revenue, with none of its
 // filing steps or the list's sentence while they aren't out; a refusal keeps it from printing.
 
@@ -85,21 +85,22 @@ describe("a 2026 Montana Form 2 through the API", () => {
     const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
-    for (const id of ["MT2.7", "MT2.8", "MT2.15", "MT2.26", "MT2.22"]) expect(lines[id], id).toBe(golden.expected.p1![id]);
-    expect([lines["MT2.7"], lines["MT2.26"]]).toEqual(["17280", "888"]);
+    for (const id of ["MT2.8", "MT2.9", "MT2.16", "MT2.27", "MT2.23"]) expect(lines[id], id).toBe(golden.expected.p1![id]);
+    expect([lines["MT2.8"], lines["MT2.27"]]).toEqual(["17280", "888"]);
     expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
     expect(self.unhandled).toEqual([]);
     // The joint Form 2 is the person preparing's: none of its lines is on the spouse's return.
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("MT2."))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Form 2 by its agency, and sums Form 2 up after the federal return: line 6
-    // for both spouses, the tax and the refund.
+    // No 2026 form is out: the worksheet names Form 2 by its agency, and sums Form 2 up after the federal return on the
+    // 2026 instructions' lines: federal taxable income, line 7 for both spouses, the tax and the refund.
     expect(text).toContain("Montana Department of Revenue: Form 2, Montana Individual Income Tax Return");
     expect(text).not.toContain("Form 2 Schedule I");
-    expect(text).toContain("$11,620.00 Montana: Subtraction for taxpayers 65 or older (Form 2, line 6)");
-    expect(text).toContain("$812.00 Montana: Montana tax (Form 2, line 8)");
-    expect(text).toContain("$888.00 Montana: Refund (Form 2, line 26)");
+    expect(text).toContain("$28,900.00 Montana: Federal taxable income for Montana (Form 2, line 4)");
+    expect(text).toContain("$11,620.00 Montana: Subtraction for taxpayers 65 or older (Form 2, line 7)");
+    expect(text).toContain("$812.00 Montana: Montana tax (Form 2, line 9)");
+    expect(text).toContain("$888.00 Montana: Refund (Form 2, line 27)");
     // Neither how to file it nor the list's sentence while its forms aren't out: they come with the list.
     expect(text).not.toContain(said(montana.toDo.joint));
     expect(text).not.toContain(said(montana.mail));
@@ -116,7 +117,7 @@ describe("a 2026 Montana Form 2 through the API", () => {
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const reason = "Montana's Elderly Homeowner/Renter Credit (Schedule 2EC) isn't worked out by Taxi";
     expect(self.unhandled).toContain(reason);
-    expect(self.lines.find((line) => line.id === "MT2.26")!.value).toBeNull();
+    expect(self.lines.find((line) => line.id === "MT2.27")!.value).toBeNull();
     // Refused as a return that isn't finished (409), naming the refusal, not as a failure.
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");

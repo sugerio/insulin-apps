@@ -302,7 +302,8 @@ adds other states' bond interest and the state income tax in itemized deductions
 obligations and $5,810 for each of you 65 or older, taxes net long-term capital gains at 3% and 4.1% and the rest at
 4.7% and 5.65%, and adds Montana's earned income credit (20% of the federal credit). It doesn't prepare part-year,
 nonresident or mixed-residency returns (Schedule II), the Elderly Homeowner/Renter Credit (Schedule 2EC), Schedule III's
-credits, or Schedule I subtractions such as exempt tribal income, military pay or 529 contributions. It doesn't fill in
+credits, Schedule I subtractions such as exempt tribal income, military pay or 529 contributions, or gains Montana taxes at
+0% under the Entrepreneur Magnet Act. It doesn't fill in
 the Montana Department of Revenue's forms, as the Department asks every company that reproduces its forms, software
 using its official form included, to register them each year (its Income Tax Letter of Intent). Until the Montana
 Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry

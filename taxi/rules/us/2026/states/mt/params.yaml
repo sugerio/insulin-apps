@@ -8,13 +8,27 @@ params:
     label: Montana tax rate on ordinary income up to the filing status's amount
     value: 4.7%
     source: >-
-      MCA 15-30-2103(1), as [HB337] sec. 1 sets it for 2026 (sec. 7: "[Sections 1 and 3] apply to the income tax year
-      beginning January 1, 2026"; sec. 6(1): "[Section 1] terminates December 31, 2026"); [BK] p. 42 and [PUB1] p. 16,
-      "2026 Tax Tables"
+      MCA 15-30-2103(1), as [HB337] sec. 1 sets it for 2026 (sec. 6(1): "[Sections 1 and 3] apply to the income tax
+      year beginning January 1, 2026"; sec. 7: "[Section 1] terminates December 31, 2026"); [BK] p. 42 and [PUB1] p. 16,
+      "2026 Tax Tables"; [BK26] p. 15, "2026 Montana Income Tax Rates"
   mtRateHigh:
     label: Montana tax rate on ordinary income above the filing status's amount
     value: 5.65%
-    source: "MCA 15-30-2103(1) ([HB337] sec. 1); [BK] p. 42; [PUB1] p. 16"
+    source: "MCA 15-30-2103(1) ([HB337] sec. 1); [BK] p. 42; [PUB1] p. 16; [BK26] p. 15"
+  # The 2026 rate table's "Less" amounts, at or above the filing status's amount: the statute's 0.95% of that amount
+  # ($451.25, $902.50, $676.875) rounded to the dollar, as the 2025 table rounded its own (tax check SUG-12857, M2).
+  mtLess:
+    label: Montana's amount less 5.65% of ordinary income, single or married filing separately
+    value: 451
+    source: "[BK26] p. 15, \"2026 Montana Income Tax Rates\", Single and Married Filing Separately: \"$47,500 or greater 5.65% $451\""
+  mtLessHead:
+    label: Montana's amount less 5.65% of ordinary income, head of household
+    value: 677
+    source: "[BK26] p. 15, Head of Household: \"$71,250 or greater 5.65% $677\""
+  mtLessJoint:
+    label: Montana's amount less 5.65% of ordinary income, married filing jointly or qualifying surviving spouse
+    value: 903
+    source: "[BK26] p. 15, Married Filing Jointly and Qualifying Surviving Spouse: \"$95,000 or greater 5.65% $903\""
   mtBracket:
     label: Montana taxable income taxed at the lower rates, single or married filing separately
     value: 47500

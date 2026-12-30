@@ -56,14 +56,14 @@ questions:
     module: about
     ask: You have been a Delaware resident for at least 3 years, as Delaware's pension exclusion counts it
     help: >-
-      Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years in which you were legally domiciled in
-      Delaware (30 Del. C. 1106(b)(3)f.4, Senate Bill 219). For this rule the law counts you as domiciled in Delaware
-      while you were a Delaware resident individual (30 Del. C. 1106(b)(3)f.4.B and 1103): Delaware was your permanent
-      home, or you kept a place to live in Delaware and spent more than 183 days in total of the year here. A time when
-      Delaware was your permanent home doesn't count if, during 18 months in a row, you were in foreign countries for at
-      least 495 full days, in Delaware no more than 45 days, and kept no permanent home here where your spouse, children
-      or parents stayed more than 45 days. That exception doesn't apply to employees of the United States, members of
-      the Armed Forces included.
+      Since August 2026, Delaware's pension exclusion at 60 or older needs you to have been legally domiciled in Delaware
+      for at least 3 years (30 Del. C. 1106(b)(3)f.4, Senate Bill 219). For this rule the law counts you as domiciled in
+      Delaware while you were a Delaware resident individual (30 Del. C. 1106(b)(3)f.4.B and 1103): Delaware was your
+      permanent home, or you kept a place to live in Delaware and spent more than 183 days in total of the year here. A
+      time when Delaware was your permanent home doesn't count under that first test if, during 18 months in a row, you
+      were in foreign countries for at least 495 full days, in Delaware no more than 45 days, and kept no permanent home
+      here where your spouse, children or parents stayed more than 45 days. That exception doesn't apply to employees of
+      the United States, its agencies or instrumentalities, members of the Armed Forces included.
   # Chengjun Yuan's answer D (card 9905ec0f, SUG-11026, 2026-12-27): the half rule of the instructions' p. 5 and 1106(b)(3)f.1.B.
   # Asked of each spouse on a joint federal return with interest, dividends or sales (DE.jointAsked); a Yes asks the amount.
   deJointAccount:

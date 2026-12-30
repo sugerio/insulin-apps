@@ -188,6 +188,11 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(question.help).toContain("you kept a place to live in Delaware and spent more than 183 days in total of the year here");
     expect(question.help).toContain("in foreign countries for at least 495 full days");
     expect(question.help).not.toContain("Your domicile is your permanent home");
+    // In the statute's terms (the tax check at eaa4a150, SUG-13084 L1): "for at least 3 years", not three calendar years;
+    // the 495 days abroad take time out of 1103(1)'s test only; and 1103(1)'s exception names the United States' agencies.
+    expect(question.help).toContain("needs you to have been legally domiciled in Delaware for at least 3 years (30 Del. C. 1106(b)(3)f.4");
+    expect(question.help).toContain("doesn't count under that first test if");
+    expect(question.help).toContain("employees of the United States, its agencies or instrumentalities, members of the Armed Forces included");
     const sixty = golden("de-born-january-1-1967");
     expect(asked(sixty)).toContain("deDomicile3Years");
     expect(unhandled(sixty)).toEqual([]);

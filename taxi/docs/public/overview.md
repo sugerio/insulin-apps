@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   North Carolina's, Massachusetts's, Minnesota's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -60,7 +60,7 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -276,6 +276,30 @@ into the Department's own fill-in forms from dor.mo.gov, then print, sign and ma
 2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Delaware's return (Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule PIT-RSS) for
+a full-year Delaware resident, with the federal return. Delaware starts from your federal adjusted gross income, adds
+other states' bond interest, takes off your taxable social security, U.S. bond interest, a pension exclusion (up to
+$2,000, or $12,500 of a U.S. military pension, under 60), DE529 and ABLE contributions, then its $3,250 standard
+deduction ($6,500 for a couple filing jointly, $2,500 more at 65 or blind) or your Delaware itemized deductions, and
+taxes the rest at 2.2% to 6.6%. A couple filing jointly federally gets whichever of a joint return and a combined
+separate one (on the standard deduction) leaves them better off, with half of the income from accounts they hold
+jointly counted as each spouse's, and where Delaware's rules leave it to the couple how to divide an amount between
+their two columns, Taxi divides it by its own rules and says so (where it can't divide an amount of the federal return
+between them, or where capital losses meet a jointly held account, it prepares the joint return without comparing, or,
+rarely, doesn't prepare the Delaware return yet). Taxi works
+out the $110 personal credits, the child care credit (half the federal one), the volunteer firefighter credit and the
+earned income tax credit (4.5% refundable or 20%), but not a part-year or nonresident return, the credit for tax paid to
+another state, the credits of Form PIT-CRS, or the City of Wilmington's earned income tax, which is a separate return to
+the City. A 2026 law asks 3 years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it, and
+doesn't prepare the Delaware return yet of someone 60 or older with a pension or retirement income who hasn't lived in
+Delaware that long, until the Division says how it counts the 3 years on 2026 returns. It doesn't fill in the
+Delaware Division of Revenue's forms, as the Division's rules ask each form of a Delaware return in tax software to get
+its approval. Until the Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms,
+Taxi lists each entry instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, in their fill-in versions, by the Delaware Division of Revenue. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
@@ -467,7 +491,7 @@ Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-retur
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones (North Carolina's, Massachusetts's, Minnesota's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's are listed instead, to type in, and Connecticut's to write by
+the federal ones (North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's are listed instead, to type in, and Connecticut's to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it

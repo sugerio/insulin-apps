@@ -248,8 +248,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 18 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's, Colorado's and Oregon's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi
-Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's, the Rhode Island Division of Taxation's, the West Virginia Tax Division's and the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi
+Departments of Revenue's forms or the Delaware Division of Revenue's, the District of Columbia's Office of Tax and Revenue's, the Rhode Island Division of Taxation's, the West Virginia Tax Division's or the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -834,6 +834,61 @@ Departments of Revenue's forms or the District of Columbia's Office of Tax and R
   election. Taxi doesn't fill in the Department's forms, as the Department asks software for its individual income tax
   to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out: the download lists their entries in whole
   dollars, with a minus sign and no commas.
+- **Delaware's Form PIT-RES (2026).**
+  A full-year Delaware resident files Form PIT-RES with the Delaware Division of Revenue by April 30 of the next year
+  (Form PIT-EXT gives until October 15 to file, but not to pay) when they must file a federal return, or when their
+  Delaware adjusted gross income is more than $9,378 for a single person (the Division's instructions give a table by age
+  and blindness instead, from $9,400 under 60) or, for a married couple, more than $15,449 together; and to get back
+  Delaware tax withheld or a refundable credit. Delaware starts from federal adjusted gross income, so the federal
+  deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. It adds other states'
+  bond interest (not Delaware's), and subtracts interest on U.S. bonds, a pension exclusion (under 60, up to $2,000 of
+  pensions, or up to $12,500 of a U.S. military pension; from 60, up to $12,500 of pensions and other retirement income:
+  interest, dividends, capital gains and IRA distributions), all of your taxable social security, contributions to a
+  DE529 education savings plan (up to $1,000, $2,000 filing jointly, when federal AGI is under $100,000, $200,000
+  jointly) and to a Delaware ABLE account (up to $5,000, $10,000 jointly), and $2,000 for someone 60 or older, or totally
+  and permanently disabled, with earned income under $2,500 and income of $10,000 or less. Then comes its standard
+  deduction, $3,250 ($6,500 filing jointly) with $2,500 more for each box checked for 65 or older or blind, or its own
+  itemized deductions (Schedule PIT-RSA: federal Schedule A's, without Delaware income tax), which you may take whatever
+  your federal return does. The tax is nothing on the first $2,000 of taxable income, then rises from 2.2% to 6.6% on the
+  amount over $60,000; under $60,000 it comes from the Division's 2026 tax table. Instead of exemptions, Delaware gives
+  credits: $110 for each personal exemption (you, your spouse and each dependent) and $110 more for each of you 60 or
+  older; the child care credit, half the federal one; $1,000 for an active volunteer firefighter or member of a volunteer
+  ambulance or rescue company; and the earned income tax credit, 4.5% of the federal one and refundable, or 20% of it and
+  not refundable, whichever leaves you better off. A couple who file a joint federal return may file a joint Delaware
+  return (filing status 2) or a combined separate one (filing status 4: two separate returns on one form, each spouse's
+  column with its own brackets, standard deduction and credits, and half of the income from accounts held jointly in
+  each), which often costs less when both have income. The City of Wilmington taxes the wages and earnings of people who
+  live or work there (its earned income tax, the City Wage Tax), paid to the City, with a return of its own when the
+  employer doesn't withhold it: it isn't Delaware tax.
+  In Taxi, for 2026, a full-year Delaware resident gets Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule
+  PIT-RSS for the earned income tax credit and the W-2s and 1099-Rs with Delaware tax withheld. It works out Delaware's
+  additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion, taxable social
+  security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older or totally and permanently disabled), the
+  larger of the standard deduction and Delaware itemized deductions, the tax, the $110 personal credits, the child care
+  credit, the volunteer firefighter credit and the earned income tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined
+  separate one, both columns on the standard deduction, leaves them better off, and the joint return when the two are the
+  same; Taxi asks how much of your interest, dividends and capital gains came from accounts you hold jointly, half of
+  which Delaware counts as your spouse's. Where Delaware's rules leave it to the couple how to divide an amount between
+  the two columns (a student loan interest deduction limited for the two of you, taxable social security, a capital loss
+  limited to $3,000, or the child care credit when your taxable incomes are equal), Taxi divides it by its own rules, not
+  Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
+  losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
+  return yet; and it doesn't work out a combined separate
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
+  or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
+  prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the
+  3 years on 2026 returns. It doesn't prepare a part-year or nonresident return (Form PIT-NON), the
+  credit for tax paid to another state, the credits of Form PIT-CRS and the other Delaware credits and payments it
+  doesn't work out, other Delaware additions or subtractions, itemized deductions reduced in the 37% federal bracket, or
+  an earned income tax credit when your federal return gives back refundable credits on Schedule 3-A: the return says
+  so, and isn't printed. Nor does it prepare the City of Wilmington's earned income tax, a separate return to the City:
+  every Delaware return says so, and leaves the city tax on your W-2s out of your Delaware withholding. Taxi doesn't fill
+  in the Division's forms, as its rules ask each form of a Delaware return in tax software to get its approval. Until the
+  Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet: Finish names Form PIT-RES and Schedules PIT-RSA and PIT-RSS, the
+  fill-in versions you type into, as not out yet, by the Delaware Division of Revenue.
 - **Colorado's Form DR 0104 (2026).**
   A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal
   return or owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a
@@ -1569,11 +1624,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -2068,7 +2123,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, Ohio, Oklahoma, Oregon, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Delaware, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, Ohio, Oklahoma, Oregon, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Oregon may subtract Canada's tax on that income, as any foreign income tax (Schedule OR-ASC, code 311), up to what its subtraction of your federal tax leaves of $8,750 ($4,375 filing separately), and gives no credit for it, so Taxi refuses Oregon's return with any foreign income tax unless that subtraction is already $8,750 ($4,375); Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Hawaii, Kansas and Massachusetts may credit the Canadian tax the

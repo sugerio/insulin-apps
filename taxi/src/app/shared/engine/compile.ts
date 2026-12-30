@@ -92,6 +92,7 @@ const sourceQuestion = z.strictObject({
   /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
   optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
+  min: z.number().int().min(1).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
   whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
@@ -508,7 +509,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */

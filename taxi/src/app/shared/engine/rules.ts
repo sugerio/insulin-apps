@@ -2090,11 +2090,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (new Set(state.kinds).size !== state.kinds.length) fail(entry, `Its kinds name a kind twice: ${state.kinds.join(", ")}`);
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
-      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return, directly or
-      // through a state's own lines, which read the shared lines of the kind of return the person files.
-      const kindRead = (id: string) => ruleSet.lines.get(id)!.state !== undefined || references(ruleSet.lines.get(id)!.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.kind");
+      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return: not directly, nor
+      // through a state's own lines or the spouse's shared lines, whose instance the kinds of return choose.
+      const kindRead = (id: string) =>
+        ruleSet.lines.get(id)!.state !== undefined ||
+        references(ruleSet.lines.get(id)!.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.kind" || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))));
       const reader = [...linesReached(STATE_WAGES_LINE)].find(kindRead);
-      if (reader !== undefined) fail(entry, `${STATE_WAGES_LINE} finds a nonresident's return, so it reads no state.kind and no state's own line: ${reader} does`);
+      if (reader !== undefined) fail(entry, `${STATE_WAGES_LINE} finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ${reader} does`);
     }
     // Who publishes its forms goes with where they are: Finish names a form of it that isn't out by its agency.
     if ((state.agency === undefined) !== (state.site === undefined)) fail(entry, "Name its agency and its site together");

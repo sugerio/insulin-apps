@@ -740,8 +740,11 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     const nonresident = (formula: string) =>
       load((rules) => ({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, kinds: ["resident", "nonresident"] } }, lines: { ...rules.lines, "ST.ownWages": { ...rules.lines["ST.ownWages"]!, formula } } }));
     expect(nonresident("sumWhere(W2.box16, W2.box15, state.code)")).not.toThrow();
-    expect(nonresident('if(state.kind == "nonresident", 1, 0)')).toThrow("states.CA: ST.ownWages finds a nonresident's return, so it reads no state.kind and no state's own line: ST.ownWages does");
-    expect(nonresident("line.ST.ownWithheld + line.NJ.scope")).toThrow("no state's own line: NJ.scope does");
+    expect(nonresident('if(state.kind == "nonresident", 1, 0)')).toThrow(
+      "states.CA: ST.ownWages finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ST.ownWages does",
+    );
+    expect(nonresident("line.ST.ownWithheld + line.NJ.scope")).toThrow("no spouse's shared line: NJ.scope does");
+    expect(nonresident("spouse.line.ST.ownWithheld")).toThrow("no spouse's shared line: ST.ownWages does");
     // A state's folder reads the shared state lines and defines none; a line of its that reads them is its state's.
     expect(rulesFor("us", 2026)!.lines.get("NJ.scope")!.state).toBe("NJ");
     expect(rulesFor("us", 2026)!.lines.get("NJ1040.15")!.state).toBe("NJ");

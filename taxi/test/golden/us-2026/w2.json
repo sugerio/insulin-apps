@@ -177,7 +177,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -253,7 +254,8 @@
 "earlyException":false,
 "nyPensionQualifying":"25000",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -330,7 +332,8 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 }
 },

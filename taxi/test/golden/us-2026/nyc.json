@@ -75,7 +75,8 @@
 "citizenOrResident":true,
 "careExpenses":"2800",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -93,7 +94,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "nyBuildAmericaBondInterest":"1000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -165,7 +167,8 @@
 "mortgageOverValue":"no",
 "nyPropertyTaxCredits":"0",
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"nyTuitionPaid":false
 }
 }
 },
@@ -220,7 +223,8 @@
 "nyBuildAmericaBondInterest":"600",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -275,7 +279,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"nyTuitionPaid":false
 }
 }
 },
@@ -341,7 +346,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"nyTuitionPaid":false
 }
 },
 "p2":{
@@ -359,7 +365,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "brokerBasisCorrection":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"nyTuitionPaid":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -445,7 +452,8 @@
 "earlyException":false,
 "nycLivingQuarters":true,
 "nycDays":"200",
-"nycAbode":true
+"nycAbode":true,
+"nyTuitionPaid":false
 }
 }
 },
@@ -511,7 +519,8 @@
 "iraBasis":false,
 "earlyException":false,
 "nycLivingQuarters":true,
-"nycDays":"183"
+"nycDays":"183",
+"nyTuitionPaid":false
 }
 }
 },
@@ -574,7 +583,8 @@
 "earlyException":false,
 "nycLivingQuarters":true,
 "nycDays":"200",
-"nycAbode":false
+"nycAbode":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -643,7 +653,8 @@
 "citizenOrResident":true,
 "careExpenses":"2900",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -662,7 +673,8 @@
 "qualifyingChildOfOther":"no",
 "nycLivingQuarters":true,
 "nycDays":"240",
-"nycAbode":true
+"nycAbode":true,
+"nyTuitionPaid":false
 }
 }
 },

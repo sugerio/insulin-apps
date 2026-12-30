@@ -120,7 +120,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -370,7 +371,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 }
 },

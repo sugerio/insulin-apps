@@ -35,7 +35,7 @@ function listed(compiled: ReturnType<typeof compileListed>, answers: Record<stri
 }
 
 describe("the agencies whose forms Taxi lists", () => {
-  it("are Revenu Québec, the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri Departments of Revenue, the Vermont Department of Taxes, the West Virginia Tax Division, the Rhode Island Division of Taxation, the Utah State Tax Commission and the Connecticut Department of Revenue Services, by their states", () => {
+  it("are Revenu Québec, the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri Departments of Revenue, the Vermont Department of Taxes, the West Virginia Tax Division, the Rhode Island Division of Taxation, the Utah State Tax Commission, the Connecticut Department of Revenue Services and the District of Columbia's Office of Tax and Revenue, by their states", () => {
     expect(LISTED_AGENCIES.map(({ name, host, state, entry }) => [name, host, state, entry])).toEqual([
       ["Revenu Québec", "revenuquebec.ca", undefined, "hand"],
       ["North Carolina Department of Revenue", "ncdor.gov", "NC", "typed"],
@@ -50,6 +50,7 @@ describe("the agencies whose forms Taxi lists", () => {
       ["Utah State Tax Commission", "tax.utah.gov", "UT", "typed"],
       // Its forms aren't fill-in forms: the person writes each entry by hand on them, printed (SUG-9749 §9.1).
       ["Connecticut Department of Revenue Services", "portal.ct.gov", "CT", "hand"],
+      ["Office of Tax and Revenue", "otr.cfo.dc.gov", "DC", "typed"],
     ]);
   });
 
@@ -101,7 +102,7 @@ describe("a listed agency's form is never drawn on, and no other form is listed"
   });
 
   it("refuses byHand on another agency's form, a mass.gov form of another agency included", () => {
-    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN, states\.KY, states\.MO, states\.VT, states\.RI and states\.UT on their agencies' sites are typed in from a list, and those of states\.WV and states\.CT written by hand from one: Taxi draws on the others/;
+    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN, states\.KY, states\.MO, states\.VT, states\.RI, states\.UT and states\.DC on their agencies' sites are typed in from a list, and those of states\.WV and states\.CT written by hand from one: Taxi draws on the others/;
     // In no state's folder, as a form of another Massachusetts agency would be; in a state's that isn't listed; on irs.gov.
     expect(refusal(() => compileListed({ folder: null, url: SITES.MA }))).toMatch(only);
     expect(refusal(() => compileListed({ folder: "ZZ", url: SITES.MA }))).toMatch(only);

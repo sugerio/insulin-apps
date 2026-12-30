@@ -1,0 +1,256 @@
+# Oklahoma's 2026 figures (Figures: Oklahoma 2026 resident return (Form 511), SUG-11010, "Params (2026)"), each with its
+# source (state.yaml names the documents). Every figure that sets the tax is in the 2026 law and on the OTC's 2026 forms,
+# which are out: HB 2764's next cut is 2027's at the earliest (2355(E)).
+params:
+  okBrackets:
+    label: Oklahoma tax rates, single or married filing separately
+    source: "68 O.S. 2355(D)(1) as HB 2764 (2025) amends it [HB2764]; [P26] pp. 25-35: 0% to $3,750, 2.5% to $4,900, 3.5% to $7,200, 4.5% above"
+    value:
+      - { upTo: 3750, rate: 0% }
+      - { upTo: 4900, rate: 2.5% }
+      - { upTo: 7200, rate: 3.5% }
+      - { rate: 4.5% }
+  okBracketsJoint:
+    label: Oklahoma tax rates, married filing jointly, head of household or qualifying surviving spouse
+    source: "68 O.S. 2355(D)(2) [HB2764]: 0% to $7,500, 2.5% to $9,800, 3.5% to $14,400, 4.5% above; [P26] p. 25: the joint column \"must also be used by a Qualified Surviving Spouse\""
+    value:
+      - { upTo: 7500, rate: 0% }
+      - { upTo: 9800, rate: 2.5% }
+      - { upTo: 14400, rate: 3.5% }
+      - { rate: 4.5% }
+  okTableTop:
+    label: Oklahoma taxable income from which the tax is worked out on the worksheet instead of the tax table
+    source: "[P26] p. 25: \"Use this table if your taxable income is less than $95,000\"; p. 35, the worksheet for $95,000 or more"
+    value: 95000
+  okTableFirstRow:
+    label: Top of the tax table's first row (tax 0)
+    source: "[P26] p. 25: the first row is $0 to $3,750; rows of $50 above it, each the tax on the row's middle, to the dollar (checked on all 1,825 rows, SUG-11010 §5)"
+    value: 3750
+  okOverTableSingle:
+    label: Tax at $95,000 of taxable income on the worksheet, single or married filing separately
+    source: "[P26] p. 35, Tax Computation Worksheet for $95,000 or more: $4,060 plus 4.5% over $95,000"
+    value: 4060
+  okOverTableJoint:
+    label: Tax at $95,000 of taxable income on the worksheet, married filing jointly, head of household or qualifying surviving spouse
+    source: "[P26] p. 35: $3,845 plus 4.5% over $95,000"
+    value: 3845
+  okOverTableRate:
+    label: Rate over $95,000 on the worksheet
+    source: "[P26] p. 35; 68 O.S. 2355(D) [HB2764]"
+    value: 4.5%
+  okStandardSingle:
+    label: Oklahoma standard deduction, single or married filing separately
+    source: "68 O.S. 2358(E)(2)(g) [2358]; [F26] line 10; [P26] p. 10"
+    value: 6350
+  okStandardJoint:
+    label: Oklahoma standard deduction, married filing jointly or qualifying surviving spouse
+    source: "68 O.S. 2358(E)(2)(g) [2358]; [F26] line 10"
+    value: 12700
+  okStandardHead:
+    label: Oklahoma standard deduction, head of household
+    source: "68 O.S. 2358(E)(2)(g) [2358]; [F26] line 10"
+    value: 9350
+  okExemption:
+    label: Oklahoma exemption, each
+    source: "68 O.S. 2358(E)(1) [2358]; [F26] line 11: $1,000 for each regular, special, blind and dependant exemption"
+    value: 1000
+  okSpecialSingle:
+    label: Most federal adjusted gross income for the special exemption (65 or older), single
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8"
+    value: 15000
+  okSpecialJoint:
+    label: Most federal adjusted gross income for the special exemption (65 or older), married filing jointly
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8"
+    value: 25000
+  okSpecialSeparate:
+    label: Most federal adjusted gross income for the special exemption (65 or older), married filing separately
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8"
+    value: 12500
+  okSpecialHead:
+    label: Most federal adjusted gross income for the special exemption (65 or older), head of household
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8 (no limit is given for a qualifying surviving spouse)"
+    value: 19000
+  okItemizedCap:
+    label: Most Oklahoma itemized deductions besides medical expenses and gifts to charity
+    source: "68 O.S. 2358(E)(3)(b) [2358]; [F26] Schedule 511-D, lines 7 and 8"
+    value: 17000
+  okRetirementCap:
+    label: Most government and other retirement income a person excludes
+    source: "68 O.S. 2358(E)(8), (13)(d) [2358]; [P26] pp. 15-16, Schedule 511-A lines 5 and 6: $10,000 each"
+    value: 10000
+  ok529Cap:
+    label: Most Oklahoma 529 contributions deducted
+    source: "68 O.S. 2358(E)(16)(b) [2358]; [P26] p. 20, Schedule 511-C line 3: $10,000"
+    value: 10000
+  ok529CapJoint:
+    label: Most Oklahoma 529 contributions deducted on a joint return
+    source: "68 O.S. 2358(E)(16)(b) [2358]; [P26] p. 20: $20,000 on a joint return"
+    value: 20000
+  okChildCreditAgi:
+    label: Most federal adjusted gross income for Oklahoma's child care/child tax credit
+    source: "68 O.S. 2357(B)(2); [P26] p. 10; [F26] Schedule 511-F: $100,000 or less"
+    value: 100000
+  okCareRate:
+    label: Oklahoma child care credit, as a share of the federal child and dependent care credit
+    source: "[P26] p. 10; [F26] Schedule 511-F line 2: 20%"
+    value: 20%
+  okCtcRate:
+    label: Oklahoma child tax credit, as a share of the federal child tax credit and additional child tax credit
+    source: "[P26] p. 10; [F26] Schedule 511-F line 4: 5%"
+    value: 5%
+  okEicRate:
+    label: Oklahoma earned income credit, as a share of the federal credit on the 2020 rules
+    source: "68 O.S. 2357.43 as [EIC26] p. 1 quotes it; [P26] p. 13; [F26] Schedule 511-G line 2: 5%"
+    value: 5%
+  okEicInvestment:
+    label: Most investment income for the earned income credit on the 2020 rules
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]; Pub. 596 (2020) [P596-20], Rule 6: $3,650"
+    value: 3650
+  # The 2020 EIC Table that Form 511-EIC prints, as a formula (SUG-11010 §6): each row of $50 is worked on its middle
+  # with IRC 32(b)(1)'s rates and the 2020 amounts of Rev. Proc. 2019-44 §3.07, the largest credit unrounded in the
+  # phase-out, to the dollar; checked on all 1,125 rows the form prints. The tables below are by the number of
+  # qualifying children (0, 1, 2, 3 or more), read with step().
+  okEicInRate:
+    label: 2020 earned income credit percentage, by qualifying children
+    source: "IRC 32(b)(1)(A); Rev. Proc. 2019-44 §3.07 [RP19-44]: 7.65%, 34%, 40%, 45%"
+    value:
+      - { upTo: 0, rate: 7.65% }
+      - { upTo: 1, rate: 34% }
+      - { upTo: 2, rate: 40% }
+      - { rate: 45% }
+  okEicOutRate:
+    label: 2020 earned income credit phase-out percentage, by qualifying children
+    source: "IRC 32(b)(1)(A); Rev. Proc. 2019-44 §3.07 [RP19-44]: 7.65%, 15.98%, 21.06%, 21.06%"
+    value:
+      - { upTo: 0, rate: 7.65% }
+      - { upTo: 1, rate: 15.98% }
+      - { upTo: 2, rate: 21.06% }
+      - { rate: 21.06% }
+  okEicEarnedAmount:
+    label: 2020 earned income amount, by qualifying children
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]: $7,030, $10,540, $14,800, $14,800"
+    value:
+      - { upTo: 0, rate: 7030 }
+      - { upTo: 1, rate: 10540 }
+      - { upTo: 2, rate: 14800 }
+      - { rate: 14800 }
+  okEicPhaseOut:
+    label: 2020 threshold phase-out amount, by qualifying children
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]: $8,790 with no qualifying child, $19,330 with one or more"
+    value:
+      - { upTo: 0, rate: 8790 }
+      - { rate: 19330 }
+  okEicPhaseOutJoint:
+    label: 2020 threshold phase-out amount, married filing jointly, by qualifying children
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]: $14,680 with no qualifying child, $25,220 with one or more"
+    value:
+      - { upTo: 0, rate: 14680 }
+      - { rate: 25220 }
+  okEicLimit:
+    label: 2020 completed phase-out amount (no credit from it), by qualifying children
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]; [EIC26] p. 2, line 15: $15,820, $41,756, $47,440, $50,954"
+    value:
+      - { upTo: 0, rate: 15820 }
+      - { upTo: 1, rate: 41756 }
+      - { upTo: 2, rate: 47440 }
+      - { rate: 50954 }
+  okEicLimitJoint:
+    label: 2020 completed phase-out amount, married filing jointly, by qualifying children
+    source: "Rev. Proc. 2019-44 §3.07 [RP19-44]; [EIC26] p. 2, line 15: $21,710, $47,646, $53,330, $56,844"
+    value:
+      - { upTo: 0, rate: 21710 }
+      - { upTo: 1, rate: 47646 }
+      - { upTo: 2, rate: 53330 }
+      - { rate: 56844 }
+  okEicAgiTest:
+    label: Federal adjusted gross income from which Form 511-EIC line 19 looks the credit up by it, by qualifying children
+    source: "[EIC26] p. 2, line 19: $8,800 with no qualifying child, $19,350 with one or more"
+    value:
+      - { upTo: 0, rate: 8800 }
+      - { rate: 19350 }
+  okEicAgiTestJoint:
+    label: Federal adjusted gross income from which Form 511-EIC line 19 looks the credit up by it, married filing jointly
+    source: "[EIC26] p. 2, line 19: $14,700 with no qualifying child, $25,250 with one or more"
+    value:
+      - { upTo: 0, rate: 14700 }
+      - { rate: 25250 }
+  okSalesTaxCredit:
+    label: Oklahoma sales tax relief credit for each qualified exemption
+    source: "Form 538-S (2026) [S26], line 15: $40; OAC 710:50-15-96"
+    value: 40
+  okSalesTaxLimit:
+    label: Most gross household income for the sales tax relief credit
+    source: "Form 538-S (2026) [S26], p. 3, Step 2: $20,000 or less"
+    value: 20000
+  okSalesTaxLimitHigh:
+    label: Most gross household income for the sales tax relief credit with a dependant, someone 65 or older, or a disability
+    source: "Form 538-S (2026) [S26], p. 3, Step 3: $50,000 or less"
+    value: 50000
+  okUseTaxRate:
+    label: Oklahoma use tax from federal adjusted gross income, over the Use Tax Table
+    source: "[P26] pp. 11-12, line 19: 0.056% of federal AGI ($54,670 or more)"
+    value: 0.056%
+  okUseTaxTableTop:
+    label: Federal adjusted gross income from which the use tax is 0.056% of it instead of the Use Tax Table
+    source: "[P26] p. 12: the Use Tax Table to $54,670"
+    value: 54670
+  # The Use Tax Table ([P26] p. 12): each row "at least, but less than", read with step() on federal AGI in whole dollars,
+  # so each row's top is one dollar under the next row's start.
+  okUseTaxTable:
+    label: Oklahoma Use Tax Table, by federal adjusted gross income
+    source: "[P26] p. 12, Use Tax Table: $1 under $2,090 up to $30 from $52,795 to $54,670"
+    value:
+      - { upTo: 2089, rate: 1 }
+      - { upTo: 4669, rate: 2 }
+      - { upTo: 6419, rate: 3 }
+      - { upTo: 8169, rate: 4 }
+      - { upTo: 9919, rate: 5 }
+      - { upTo: 11794, rate: 6 }
+      - { upTo: 13544, rate: 7 }
+      - { upTo: 15294, rate: 8 }
+      - { upTo: 17169, rate: 9 }
+      - { upTo: 18919, rate: 10 }
+      - { upTo: 20669, rate: 11 }
+      - { upTo: 22419, rate: 12 }
+      - { upTo: 24294, rate: 13 }
+      - { upTo: 26044, rate: 14 }
+      - { upTo: 27794, rate: 15 }
+      - { upTo: 29669, rate: 16 }
+      - { upTo: 31419, rate: 17 }
+      - { upTo: 33169, rate: 18 }
+      - { upTo: 34919, rate: 19 }
+      - { upTo: 36794, rate: 20 }
+      - { upTo: 38544, rate: 21 }
+      - { upTo: 40294, rate: 22 }
+      - { upTo: 42169, rate: 23 }
+      - { upTo: 43919, rate: 24 }
+      - { upTo: 45669, rate: 25 }
+      - { upTo: 47419, rate: 26 }
+      - { upTo: 49294, rate: 27 }
+      - { upTo: 51044, rate: 28 }
+      - { upTo: 52794, rate: 29 }
+      - { rate: 30 }
+  okFilingSingle:
+    label: Gross income over which a single resident must file
+    source: "[P26] p. 5, Chart A: $7,350"
+    value: 7350
+  okFilingJoint:
+    label: Gross income over which a married couple filing jointly must file
+    source: "[P26] p. 5, Chart A: $14,700"
+    value: 14700
+  okFilingSeparate:
+    label: Gross income over which a married person filing separately must file
+    source: "[P26] p. 5, Chart A: $7,350"
+    value: 7350
+  okFilingHead:
+    label: Gross income over which a head of household must file
+    source: "[P26] p. 5, Chart A: $10,350"
+    value: 10350
+  okFilingSurvivor:
+    label: Gross income over which a qualifying surviving spouse must file
+    source: "[P26] p. 5, Chart A: $13,700"
+    value: 13700
+  okFilingDependant:
+    label: Gross income over which someone another person can claim as a dependent must file
+    source: "[P26] p. 5, Chart B: $6,350, single or married"
+    value: 6350

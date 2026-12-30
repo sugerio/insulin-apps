@@ -42,7 +42,7 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
  * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov, the Arizona
  * Department of Revenue on azdor.gov, the Kansas Department of Revenue on ksrevenue.gov, the Wisconsin Department of
  * Revenue on revenue.wi.gov, the Indiana Department of Revenue on forms.in.gov, the Iowa Department of Revenue on
- * revenue.iowa.gov.
+ * revenue.iowa.gov, the Oklahoma Tax Commission on oklahoma.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -57,6 +57,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host === "revenue.wi.gov" || host.endsWith(".revenue.wi.gov")) return { name: "the Wisconsin Department of Revenue", site: "revenue.wi.gov" };
   if (host === "forms.in.gov") return { name: "the Indiana Department of Revenue", site: "forms.in.gov" };
   if (host.endsWith("revenue.iowa.gov")) return { name: "the Iowa Department of Revenue", site: "revenue.iowa.gov" };
+  if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -66,7 +67,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 // (compatible; Insulin Apps Taxi)" and "Taxi/1.0" are dropped, the same with "+https://…" added are answered), so keep
 // the URL. ftb.ca.gov is the other way round: it refuses (403) a User-Agent with "https://" in it, and answers the same
 // one naming the site without its scheme (measured 2026-11-24), so it gets that. tax.ny.gov answers the usual one
-// (measured 2026-11-24).
+// (measured 2026-11-24), and oklahoma.gov too (measured 2026-12-29).
 const USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +https://taxi.insulinapps.com)";
 const FTB_USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +taxi.insulinapps.com)";
 /** The User-Agent a publisher's site answers. */

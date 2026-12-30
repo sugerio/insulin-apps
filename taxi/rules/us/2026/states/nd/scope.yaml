@@ -1,11 +1,13 @@
 # What Taxi's 2026 Form ND-1 refuses (Figures, SUG-11027 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a
-# Canadian employer's wages (ST.scopeCanadianWages: line 11's military pay is at most the wages on the Forms W-2, and the
-# marriage penalty credit reads the W-2 wages), and North Dakota's own, R-ND1 to R-ND4, in that order. Each says what
-# Taxi doesn't work out, and stops the printing: every line Form ND-1 and its worksheets show adds them (lines.yaml), so
-# a refused return shows no North Dakota line. A question is each person's own, and on a joint return either spouse's
-# Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO);
-# test/engine/north-dakota.test.ts checks each says so and stops the printing.
+# Canadian employer's wages (ST.scopeCanadianWages, as the figures ask: their wages are the Forms W-2's, though line 11 and
+# the marriage penalty credit read US.ownWages, which counts a Canadian employer's too), and North Dakota's own, R-ND1 to
+# R-ND4, in that order. Each says what Taxi doesn't work out, and stops the printing: every line Form ND-1 and its
+# worksheets show adds them (lines.yaml), so a refused return shows no North Dakota line. A question is each person's
+# own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/north-dakota.test.ts checks each says so and stops the printing.
+# North Dakota credits income tax paid to another state, not to a country (57-38-30.3; the Office's page "Credit for
+# Income Tax Paid to Another State & Its Local Jurisdictions"), so it has no NDSCOPE.canadaTax (SUG-11455).
 #
 # R-ND3 and R-ND4 are interim refusals, product limitations Taxi Lead decided on 2026-12-29 (SUG-12240, card 867db34d Q2
 # and Q3) until the Office of State Tax Commissioner publishes its 2026 instructions: they read the marriage penalty

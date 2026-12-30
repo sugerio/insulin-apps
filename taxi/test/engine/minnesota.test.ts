@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandAmount, byHandList, byHandSheets, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
@@ -12,15 +11,15 @@ import { notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Minnesota's 2026 Form M1 (rules/us/2026/states/mn/, SUG-6875; figures SUG-9743): what it refuses, each refusal
 // stopping the list; the app's choice of the 529 credit or subtraction, both ways and on a tie; who is asked what; and
 // the cases of Taxi Lead's Virginia checklist (SUG-11002 item 4) that the golden cases don't hold. The amounts are the
-// golden cases' (test/golden/us-2026/mn-*.json); these start from them.
+// golden cases' (us-2026/mn-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -171,12 +170,48 @@ describe("Minnesota's 2026 Form M1", () => {
       });
     }
 
-    it("but not a Canadian province's tax for a full-year resident (R-MN6): Taxi takes Canadian income only from someone living outside the United States", () => {
-      // US.ownCanadianWages and the rest are 0 unless the person lived abroad on December 31, so mnCanadaProvinceTax is
-      // never asked of a Minnesota resident; the refusal stands for when Taxi takes Canadian income from one.
-      const input = changed("mn-single-renter", { answers: { p1: { hasCanadianIncome: true, canadianWages: "5000", mnCanadaProvinceTax: true } } });
-      expect(unhandled(input)).toEqual([]);
-      expect(line(input, "MNSCOPE.canada")).toBe("0");
+    it("and a Canadian province's tax on a full-year resident's income from Canada (R-MN6), which the federal return takes", () => {
+      // The US return asks each adult in a state about their income from Canada (hasForeignIncomeOrFunds, SUG-11455), so
+      // a Minnesota resident's Canadian wages reach federal AGI and Form M1, line 1, and mnCanadaProvinceTax is asked.
+      const canadian = {
+        hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "5000", canadianInterest: "0", canadianDividends: "0",
+        canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
+        canadianWagesWorkInUs: "no", claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
+      };
+      const base = golden("mn-single-renter");
+      delete base.answers.p1!.mnCanadaProvinceTax;
+      const unanswered = changed("mn-single-renter", { answers: { p1: canadian } });
+      delete unanswered.answers.p1!.mnCanadaProvinceTax;
+      expect(asked(unanswered)).toContain("mnCanadaProvinceTax");
+      const untaxed = changed("mn-single-renter", { answers: { p1: { ...canadian, mnCanadaProvinceTax: false } } });
+      expect(blockers(untaxed).p1).toEqual([]);
+      expect(line(untaxed, "MN1.1")).toBe(String(Number(line(base, "MN1.1")) + 5000));
+      expect(line(untaxed, "MNSCOPE.canada")).toBe("0");
+      const taxed = changed("mn-single-renter", { answers: { p1: { ...canadian, canadianWagesTax: "900", mnCanadaProvinceTax: true } } });
+      expect(unhandled(taxed)).toContain("A Canadian province or territory taxed some of your income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare");
+      // Without the gate's Yes there is no income from Canada, and the question isn't asked.
+      expect(asked(base)).not.toContain("mnCanadaProvinceTax");
+    });
+
+    it("and asks it of someone whose U.S. employer paid them for work done in Canada (R-MN6), a spouse on a joint return too", () => {
+      // A Form W-2's wages for days worked in Canada are income from Canada as well (US.ownGeneralForeign), which the
+      // province where the work was done taxes.
+      const workInCanada = {
+        hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "0", canadianInterest: "0", canadianDividends: "0",
+        canadianQualifiedDividends: "0", canadianWagesTax: "900", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
+        claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "5000",
+      };
+      const unanswered = changed("mn-single-renter", { answers: { p1: workInCanada } });
+      delete unanswered.answers.p1!.mnCanadaProvinceTax;
+      expect(asked(unanswered)).toContain("mnCanadaProvinceTax");
+      const message = "A Canadian province or territory taxed some of your income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare";
+      const taxed = changed("mn-single-renter", { answers: { p1: { ...workInCanada, mnCanadaProvinceTax: true } } });
+      expect(unhandled(taxed)).toContain(message);
+      expect(blockers(taxed).p1).toContain(message);
+      const spouse = changed("mn-joint-children-k12-529", { answers: { p2: { ...workInCanada, mnCanadaProvinceTax: true } } });
+      expect(unhandled(spouse)).toContain(
+        "A Canadian province or territory taxed some of your spouse's income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare",
+      );
     });
   });
 

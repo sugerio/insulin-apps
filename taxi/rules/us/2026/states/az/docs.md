@@ -141,3 +141,9 @@ subtractions and exemptions, care paid in one year for care in another, a househ
 a joint return's excise credit when someone claims one of you as a dependent, and says so. A joint federal return gets a joint
 Form 140: Taxi doesn't prepare the separate Arizona returns you may choose instead, the injured spouse's Form 203, or Form 140-SBI.
 It leaves out the estimated payment penalty (Form 221), which the Department bills, and the voluntary gifts. The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+@@ canadaFromFederal order=0
+Arizona
+
+@@ canadaCreditAny order=0
+Arizona

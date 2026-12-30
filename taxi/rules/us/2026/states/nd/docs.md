@@ -67,8 +67,9 @@ North Dakota
 @@ notOutAgency
 the North Dakota Office of State Tax Commissioner
 
-@@ w2Alone
-North Dakota
+@@ canadaOwnRule
+North Dakota's Form ND-1 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian
+employer's wages;
 
 @@ app.filledReturnForms
 North Dakota's Form ND-1

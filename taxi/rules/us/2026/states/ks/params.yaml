@@ -1,0 +1,100 @@
+# Kansas's 2026 figures (SUG-11014 §§1 to 6, "The build: what it needs"), each with its source (state.yaml names the
+# documents). The 2026 session changed no rate, deduction or exemption ([LEG26]), and the rates weren't cut for 2026
+# ([N25-06]: the revenue test of K.S.A. 79-32,110c failed on August 15, 2025).
+params:
+  ksRates:
+    label: Kansas tax rates, single, head of household or married filing separately
+    source: "K.S.A. 79-32,110(a)(2)(B): 5.2% of Kansas taxable income up to $23,000, $1,196 plus 5.58% of the excess over $23,000; [IP26] p. 34"
+    value:
+      - { upTo: 23000, rate: 5.2%, base: 0 }
+      - { rate: 5.58%, base: 1196 }
+  ksRatesJoint:
+    label: Kansas tax rates, married filing jointly
+    source: "K.S.A. 79-32,110(a)(1)(B): 5.2% of Kansas taxable income up to $46,000, $2,392 plus 5.58% of the excess over $46,000; [IP26] p. 34"
+    value:
+      - { upTo: 46000, rate: 5.2%, base: 0 }
+      - { rate: 5.58%, base: 2392 }
+  ksRateLow:
+    label: Kansas's lower tax rate, for taxable income under the tax table's first row
+    source: "K.S.A. 79-32,110(a): 5.2%. The tax table starts at $26, so the statute's rate is applied below it, to the dollar (SUG-11014 §5, open point 3)"
+    value: 5.2%
+  ksRateHigh:
+    label: Kansas's higher tax rate, for the Tax Computation Worksheet over $100,000
+    source: "[IP26] p. 34, Tax Computation Worksheet: taxable income times 5.58% (.0558); K.S.A. 79-32,110(a)"
+    value: 5.58%
+  ksTableFirst:
+    label: Kansas taxable income at which the tax table's first row starts
+    source: "[IP26] p. 27, the 2026 tax table: its first row is \"At least $26 but not more than $50\""
+    value: 26
+  ksTableTop:
+    label: Kansas taxable income up to which the tax comes from the tax table
+    source: "[IP26] p. 7, line 8: \"If line 7 is $100,000 or less, use the Tax Tables\"; over $100,000, the Tax Computation Worksheet (p. 34)"
+    value: 100000
+  ksWorksheetSub:
+    label: Amount the Tax Computation Worksheet subtracts, single, head of household or married filing separately
+    source: "[IP26] p. 34, Tax Computation Worksheet: 5.58% of taxable income less $87 (the statute's $1,196 gives $87.40: the worksheet's figure is used, SUG-11014 open point 1)"
+    value: 87
+  ksWorksheetSubJoint:
+    label: Amount the Tax Computation Worksheet subtracts, married filing jointly
+    source: "[IP26] p. 34, Tax Computation Worksheet: 5.58% of taxable income less $175 (the statute's $2,392 gives $174.80: the worksheet's figure is used, SUG-11014 open point 1)"
+    value: 175
+  ksStandardSingle:
+    label: Kansas standard deduction, single
+    source: "K.S.A. 79-32,119(c)(2): $3,605; [IP26] p. 6, Standard Deduction Chart"
+    value: 3605
+  ksStandardJoint:
+    label: Kansas standard deduction, married filing jointly
+    source: "K.S.A. 79-32,119(c)(2): $8,240; [IP26] p. 6"
+    value: 8240
+  ksStandardHead:
+    label: Kansas standard deduction, head of household (and qualifying surviving spouse)
+    source: "K.S.A. 79-32,119(c)(2): $6,180; [IP26] p. 6: a qualifying surviving spouse checks the head of household box"
+    value: 6180
+  ksStandardSeparate:
+    label: Kansas standard deduction, married filing separately
+    source: "[IP26] p. 6, Standard Deduction Chart: Married Filing Separate, $4,120 (K.S.A. 79-32,119(c)(2) gives the single, married and head of household amounts only)"
+    value: 4120
+  ksAdditionalUnmarried:
+    label: Kansas additional standard deduction for each box (65 or older, blind), single or head of household
+    source: "K.S.A. 79-32,119(b); [IP26] p. 6, Standard Deduction Worksheet for People 65 or Older or Blind: $850 a box"
+    value: 850
+  ksAdditionalMarried:
+    label: Kansas additional standard deduction for each box (65 or older, blind), married filing jointly or separately
+    source: "K.S.A. 79-32,119(b); [IP26] p. 6, Standard Deduction Worksheet for People 65 or Older or Blind: $700 a box"
+    value: 700
+  ksExemption:
+    label: Kansas exemption allowance, single, head of household or married filing separately
+    source: "K.S.A. 79-32,121(a)(2); Form K-40 (2026), page 1: \"Enter $9,160\""
+    value: 9160
+  ksExemptionJoint:
+    label: Kansas exemption allowance, married filing jointly
+    source: "K.S.A. 79-32,121(a)(1); Form K-40 (2026), page 1: \"Enter $18,320\""
+    value: 18320
+  ksExemptionEach:
+    label: Kansas additional exemption, for head of household, each dependant and each dependant born in the year
+    source: "K.S.A. 79-32,121(a)(3), (4), (b); [N25-07]; Form K-40 (2026), page 1: \"X $2,320\""
+    value: 2320
+  ksMedicalFloor:
+    label: Share of federal adjusted gross income Kansas Schedule A's medical expenses are reduced by
+    source: "Kansas Schedule A (2026), line 3: \"Multiply line 2 by 7.5% (.075)\"; K.S.A. 79-32,120(a)(5)"
+    value: 7.5%
+  ksCareRate:
+    label: Kansas credit for child and dependent care expenses, share of the federal credit
+    source: "K.S.A. 79-32,111c(a), (b): 50% of the credit allowed against the federal tax; [IP26] p. 8, line 14"
+    value: 50%
+  ksEitcRate:
+    label: Kansas earned income tax credit, share of the federal credit
+    source: "K.S.A. 79-32,205(a): 17% of the federal earned income credit; [IP26] p. 8, Earned Income Tax Credit worksheet"
+    value: 17%
+  ksChartASeparate:
+    label: Gross income at which married filing separately must file a federal return (Chart A)
+    source: "[I1040] p. 12, Chart A: married filing separately, any age, $5"
+    value: 5
+  ksPenaltyThreshold:
+    label: Kansas tax due less withholding and credits at which the penalty for underpaid estimated tax may apply
+    source: "[IP26] p. 4: \"If your total tax due less withholding and tax credits is at least $500, you may be subject to a penalty for underpayment of estimated tax\" (Schedule K-210)"
+    value: 500
+  ksSmallAmount:
+    label: Kansas balance due or refund under which nothing is paid or refunded
+    source: "[IP26] p. 9: \"A balance due of less than $5 need not be paid\"; p. 10: \"If line 43 is less than $5 it will not be refunded\""
+    value: 5

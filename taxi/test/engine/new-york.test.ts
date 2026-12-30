@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2025 New York return (rules/us/2025/new-york.yaml) against the Department of Taxation and Finance's own numbers:
 // every row of the 2025 New York State and New York City Tax Tables, every cell of the household credit tables and of
@@ -40,7 +41,7 @@ const NO = {
   hasHsa: false,
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
-  hasValidSSN: true, livedAbroadPartYear: false,
+  hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   canBeClaimed: false,
   isBlind: false,
   estimatedPayments: "0", extensionPayment: "0",
@@ -61,6 +62,8 @@ const NEW_YORKER = {
   // No living quarters in New York City or Yonkers for someone whose home is elsewhere (SUG-9143).
   nycLivingQuarters: false,
   yonkersLivingQuarters: false,
+  // No tuition for their own courses at a school New York counts, asked when their federal education amount is 0 (SUG-12031).
+  nyTuitionPaid: false,
 };
 
 type Kid = { birthDate: string; answers?: Record<string, string | boolean> };
@@ -104,6 +107,8 @@ function newYorker(options: {
       fullTimeStudent: false,
       disabled: false,
       releasedToOther: false,
+      // No New York tuition for them, asked when their federal education amount is 0 (SUG-12031).
+      nyStudentTuitionPaid: false,
       ...each.answers,
     },
   });
@@ -754,6 +759,7 @@ describe("the 2026 New York questions", () => {
   const HELPS = [
     ...["nyPublicRetirement", "nyOtherAdditions", "nyGovernmentPension", "nyPensionQualifying", "nyQualifyingAfter59", "nyInherited", "nyDecedent59"],
     ...["nyInheritedQualifying", "nyDecedentAfter59", "nyBeneficiaryShare", "nyDecedentExclusion", "nyTuition", "nyStudentTuition", "nyEstimatedPayments"],
+    ...["nyTuitionPaid", "nyStudentTuitionPaid", "nySpouseTuition"],
   ];
 
   it("say what a New York government pension leaves out, and that periodic 457 and salary-reduction annuity payments can count on line 29", () => {
@@ -808,17 +814,48 @@ describe("the 2026 New York questions", () => {
     expect(evaluation.result().people[0]!.unhandled.join(" ")).toContain("Other New York additions (Form IT-225) aren't worked out by this app");
   });
 
-  it("ask for the college tuition credit's tuition less financial aid, an employer's reimbursement and refunds, at any approved school", () => {
-    for (const id of ["nyTuition", "nyStudentTuition"]) {
+  // IT-272-I (2026): the school (Eligibility; Tax Law 606(t)(3)), the itemized bills (General information), what to
+  // subtract and what counts as paid (Line H). Figures SUG-12029 §1.2 and §3 (L4 to L6).
+  it("ask for the college tuition credit's tuition less financial aid, an employer's reimbursement and refunds, at any approved school, from the school's bills", () => {
+    for (const id of ["nyTuition", "nyStudentTuition", "nySpouseTuition"]) {
       const tuition = help(rules2026, id);
       expect(tuition, id).toContain(
-        "at a college or university, or a business, trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate or diploma",
+        "at a college or university, or a business, trade, technical or other occupational school, in or outside New York, that New York's Board of Regents approves or a nationally recognized accrediting agency or association the Regents accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal student aid",
       );
+      expect(tuition, id).toContain("Count tuition paid in 2026, by cash, check, card or with a loan, even for a term that starts in a later year");
+      expect(tuition, id).toContain("Take the amounts from the school's itemized tuition bills, not Form 1098-T");
       expect(tuition, id).toContain(
-        "Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of tuition, with any of these you know you'll get after you file",
+        "Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you file whose amount you know",
       );
       expect(tuition, id).toContain("Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them counts");
+      expect(tuition, id).toContain("or for a school that doesn't meet this test");
     }
+  });
+
+  // Who counts as having paid (incident SUG-12028 F2): a relative's payment is treated as paid by the student, and by
+  // whoever claims the student instead; a 529 account's the same; a dependant's own by whoever claims them (IT-272-I
+  // (2026), Line H; Tax Law 606(t)(2)(D)). Filing separately, only what you paid (Spouses filing separately).
+  it("count the tuition someone else paid for the student, a 529 account's included, on the return that New York treats it as paid by", () => {
+    expect(rules2026.questions.get("nyTuition")!.ask).toBe(
+      "Undergraduate tuition paid in 2026 for your own courses, by you, by your spouse on a joint return, by someone else for you (such as a relative), or from a 529 account",
+    );
+    expect(help(rules2026, "nyTuition")).toContain(
+      "Count what you paid; on a joint return, what either of you paid; and what someone else paid for your courses, such as a parent or grandparent, or a 529 account. New York treats it as paid by you, unless someone claims you as a dependent on their New York return, who takes it instead. Filing separately, leave out what your spouse paid for your courses: it goes on their return.",
+    );
+    expect(rules2026.questions.get("nyStudentTuition")!.ask).toBe("Undergraduate tuition paid in 2026 for their courses, by you, by them, by anyone else for them, or from a 529 account");
+    expect(help(rules2026, "nyStudentTuition")).toContain(
+      "You claim them, so New York treats all of it as paid by you: what you paid, what they paid (even from their own earnings, gifts, inheritances or savings), what anyone else paid for them, such as a grandparent or their other parent, and payments from a 529 account.",
+    );
+    expect(help(rules2026, "nySpouseTuition")).toContain(
+      "Count only what you paid. Filing separate New York returns, what your spouse paid, and what anyone else paid for their courses (such as a relative, or a 529 account), go on your spouse's return as tuition for their own courses. Each return counts at most $10,000 for each student (Form IT-272, line I).",
+    );
+    // The yes/no says the same of who paid, and of a spouse filing separately.
+    expect(help(rules2026, "nyTuitionPaid")).toContain(
+      "Count tuition paid by you, by your spouse on a joint return, by someone else for you (such as a relative) or from a 529 account. Filing separately, leave out what your spouse paid for your courses: it goes on their return.",
+    );
+    expect(help(rules2026, "nyStudentTuitionPaid")).toContain(
+      "It counts whatever their age, even if the school doesn't take part in federal student aid or sent no Form 1098-T, and even if they weren't in a degree program or full time. Count tuition paid by you, by them, by anyone else for them (such as a grandparent) or from a 529 account: you claim them, so New York treats it as paid by you.",
+    );
   });
 
   it("count MCTMT estimated tax and the last installment, paid the next year, on line 75", () => {
@@ -835,7 +872,7 @@ describe("the 2026 New York questions", () => {
 
 describe("New York's itemizing of a married filer not filing jointly whose spouse's New York return isn't prepared here", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
   const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>): EngineInput => ({ ...input, answers: { ...input.answers, p1: { ...input.answers.p1, ...answers } } });
   /** Married filing separately, the spouse's return not here and the spouse a nonresident alien, with a child at home but not over half its cost: not a head of household. */
   const separateNraSpouse = (answers: Record<string, string | boolean>) => {
@@ -881,7 +918,7 @@ describe("New York's itemizing of a married filer not filing jointly whose spous
 // isn't read as the new one. The golden cases are us-2026's ny-beneficiary-*.json and the other ny-*.json of Fix B.
 describe("New York's pension exclusion for a beneficiary, and for what qualifies", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
   const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
     const theirs = { ...input.answers[person], ...answers };
     for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];
@@ -1061,7 +1098,7 @@ describe("New York's tax-exempt interest from U.S. territory bonds (IT-201 line 
   // Incident SUG-10842 NY1 (SUG-11275; figures SUG-10843 §1). Line 20 adds other states' and the District of Columbia's
   // bonds only: no State may tax the territories' (48 USC 745, 1423a, 1403, 1670(b); the Covenant, 607(a)), so the
   // question asks for them with New York's. American Samoa's older bonds stay taxed but its industrial development bonds
-  // (Chengjun Yuan, 2026-12-27, on SUG-10842). The amounts are the golden cases' (test/golden/us-2026/ny-*-bond*.json).
+  // (Chengjun Yuan, 2026-12-27, on SUG-10842). The amounts are the golden cases' (us-2026/ny-*-bond*).
   const rules2026 = rulesFor("us", 2026)!;
   const over = "The tax-exempt interest New York doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income";
   const exempt = (person: string, amount: string): EngineInput["slips"][number] => ({ id: `${person}-x`, person, type: "INT", issuer: "Island Muni Fund", boxes: { 8: amount } });
@@ -1112,5 +1149,109 @@ describe("New York's tax-exempt interest from U.S. territory bonds (IT-201 line 
     expect(result.unhandled).not.toContain(over);
     expect(stale.line("p1", "IT201.20").value?.toString()).toBe("0");
     expect(stale.line("p1", "NYS.territoryNote").value?.toString()).toBe("0");
+  });
+});
+
+// The college tuition credit on New York's own test (SUG-12031, incident SUG-12028 F10; Figures SUG-12029 §2): IT-272 has
+// no federal student aid test and no age (Tax Law 606(t)(2)(B), (3)), so a student whose federal education amount is 0 is
+// asked New York's own yes/no, and the amount only on Yes; with a federal amount above 0 the amount is asked as before.
+// The golden cases are us-2026's ny-tuition-*.json.
+describe("New York's college tuition credit on its own test", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
+  const TUITION = ["nyTuitionPaid", "nyTuition", "nyStudentTuitionPaid", "nyStudentTuition"];
+  /** What each adult and each dependant is asked of IT-272, by id, sorted. */
+  const askedOf = (input: EngineInput) => {
+    const result = new Evaluation(rules2026, input).result();
+    return Object.fromEntries([
+      ...result.people.map((person) => [person.personId, person.questions.filter((id) => TUITION.includes(id)).sort()] as const),
+      ...result.dependants.map((dependant) => [dependant.dependantId, dependant.questions.filter((id) => TUITION.includes(id)).sort()] as const),
+    ]);
+  };
+  const answered = (input: EngineInput, who: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
+    const copy = structuredClone(input);
+    const dependant = copy.family.dependants.find((each) => each.id === who);
+    const theirs = dependant ? (dependant.answers ??= {}) : copy.answers[who]!;
+    for (const [id, given] of Object.entries(answers)) {
+      if (given === undefined) delete theirs[id];
+      else theirs[id] = given;
+    }
+    return copy;
+  };
+
+  it("asks two yes/no questions, each storing only the answer, with no default, a dependant's on Personal info", () => {
+    const own = rules2026.questions.get("nyTuitionPaid")!;
+    const student = rules2026.questions.get("nyStudentTuitionPaid")!;
+    expect([own.type, own.module, own.dependant ?? false, own.default]).toEqual(["boolean", "credits", false, undefined]);
+    expect([student.type, student.module, student.dependant, student.default]).toEqual(["boolean", "about", true, undefined]);
+    // A dependant's question is shown only on Personal info (SUG-10176), so the amount is there too.
+    expect(rules2026.questions.get("nyStudentTuition")!.module).toBe("about");
+  });
+
+  it("doesn't ask New York's yes/no when the federal education amount is above 0", () => {
+    // Her own $3,000 and Mia's $9,000 on Form 8863 (ny-student-tuition.json): the amounts, as before, and nothing new.
+    expect(askedOf(golden("ny-student-tuition"))).toEqual({ p1: ["nyTuition"], d1: ["nyStudentTuition"] });
+    // Lifetime learning on her own $6,000, which her parents paid.
+    expect(askedOf(golden("ny-tuition-unclaimed-student-parents-paid"))).toEqual({ p1: ["nyTuition"] });
+    // Theo's $6,000 on the federal route; her own yes/no, as she has no federal amount.
+    expect(askedOf(golden("ny-tuition-grandparent-paid"))).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuition"] });
+  });
+
+  it("asks it when paidForEducation is No or the federal amount is 0, and the amount only on Yes", () => {
+    // paidForEducation No, at a school outside federal aid: Yes, so the amount.
+    const school = golden("ny-tuition-occupational-school");
+    expect(askedOf(school)).toEqual({ p1: ["nyTuition", "nyTuitionPaid"] });
+    expect(askedOf(answered(school, "p1", { nyTuitionPaid: false }))).toEqual({ p1: ["nyTuitionPaid"] });
+    // No tuition at all: the amount is never asked.
+    expect(askedOf(golden("ny-tuition-question-no"))).toEqual({ p1: ["nyTuitionPaid"] });
+    // paidForEducation Yes with her own federal amount 0: her yes/no, then the amount on Yes.
+    const zero = golden("ny-tuition-own-federal-zero");
+    expect(askedOf(zero)).toEqual({ p1: ["nyTuition", "nyTuitionPaid"], d1: ["nyStudentTuition"] });
+    expect(askedOf(answered(zero, "p1", { nyTuitionPaid: false }))).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuition"] });
+    // Each spouse on a joint return, from their own answers.
+    expect(askedOf(golden("ny-tuition-dependant-paid-part"))).toEqual({ p1: ["nyTuitionPaid"], p2: ["nyTuitionPaid"], d1: ["nyStudentTuition"] });
+    // A dependant with no federal amount (13, where it isn't asked): theirs, then the amount on Yes.
+    const young = golden("ny-tuition-dependant-under-14");
+    expect(askedOf(young)).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuition", "nyStudentTuitionPaid"] });
+    expect(askedOf(answered(young, "d1", { nyStudentTuitionPaid: false }))).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuitionPaid"] });
+    // A dependant of 14 or more whose federal amount is 0 (Theo, 19, at a school outside federal aid): the same.
+    const noFederal = answered(golden("ny-tuition-grandparent-paid"), "d1", { studentExpenses: "0", nyStudentTuition: undefined });
+    expect(askedOf(noFederal)).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuitionPaid"] });
+    expect(askedOf(answered(noFederal, "d1", { nyStudentTuitionPaid: true }))).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuition", "nyStudentTuitionPaid"] });
+    // Someone else's dependant asks nothing of IT-272, which they can't claim (question 1): only the federal answers.
+    const claimable = answered(golden("ny-tuition-occupational-school"), "p1", { canBeClaimed: true });
+    expect(askedOf(claimable)).toEqual({ p1: [] });
+  });
+
+  it("counts a dependant's New York tuition whatever their age", () => {
+    const young = golden("ny-tuition-dependant-under-14");
+    for (const birthDate of ["2013-06-30", "2020-01-15", "2026-03-01"]) {
+      const input = structuredClone(young);
+      input.family.dependants[0]!.birthDate = birthDate;
+      const evaluation = new Evaluation(rules2026, input);
+      expect([birthDate, evaluation.line("d1", "DEP.studentExpenses").value?.toString(), evaluation.line("d1", "DEP.nyTuition").value?.toString()]).toEqual([birthDate, "0", "1500"]);
+      expect([evaluation.line("p1", "IT272.3").value?.toString(), evaluation.line("p1", "IT201.68").value?.toString()]).toEqual(["1500", "200"]);
+    }
+  });
+
+  it("lists a new yes/no a saved return reaches without its answer as missing, for the person or dependant it is about", () => {
+    // Her own yes/no, saved before it was asked: missing on her return, and line 68 waits for it.
+    const school = new Evaluation(rules2026, answered(golden("ny-tuition-occupational-school"), "p1", { nyTuitionPaid: undefined, nyTuition: undefined }));
+    expect(school.result().people[0]!.missing.map((each) => each.question)).toEqual(["nyTuitionPaid"]);
+    expect([school.line("p1", "IT201.68").status, school.line("p1", "F1040.24").status]).toEqual(["missing", "complete"]);
+    // The spouse's on a joint return: missing on the spouse's side only.
+    const joint = new Evaluation(rules2026, answered(golden("ny-tuition-dependant-paid-part"), "p2", { nyTuitionPaid: undefined }));
+    const people = joint.result().people;
+    expect(people.map((person) => [person.personId, person.missing.map((each) => each.question)])).toEqual([["p1", []], ["p2", ["nyTuitionPaid"]]]);
+    expect(joint.line("p1", "IT272.3").status).toBe("missing");
+    // A dependant's: missing on the dependant, not on the adult who claims them.
+    const young = new Evaluation(rules2026, answered(golden("ny-tuition-dependant-under-14"), "d1", { nyStudentTuitionPaid: undefined, nyStudentTuition: undefined }));
+    const result = young.result();
+    expect(result.people[0]!.missing).toEqual([]);
+    expect(result.dependants.map((each) => [each.dependantId, each.missing.map((one) => one.question)])).toEqual([["d1", ["nyStudentTuitionPaid"]]]);
+    expect(young.line("p1", "IT201.68").status).toBe("missing");
+    // Yes reaches the amount, which is then missing until it is entered.
+    const yes = new Evaluation(rules2026, answered(golden("ny-tuition-dependant-under-14"), "d1", { nyStudentTuition: undefined }));
+    expect(yes.result().dependants[0]!.missing.map((each) => each.question)).toEqual(["nyStudentTuition"]);
   });
 });

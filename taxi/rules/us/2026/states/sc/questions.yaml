@@ -140,4 +140,5 @@ questions:
       Such as a credit on Form SC1040TC (the Pregnancy Resource credit, say), the tuition tax credit (Form I-319), or
       the classroom teacher expenses, parental, anhydrous ammonia or milk credit (Forms I-360, I-361, I-333, I-334).
       Taxi doesn't work these out. For the credit for taxes paid to another state, Taxi checks the state on each of your
-      forms.
+      forms. If you enter Canada's tax on wages under Income from Canada, Taxi tells you South Carolina may credit the
+      province's part, which it doesn't work out.

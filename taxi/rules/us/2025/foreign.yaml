@@ -3,23 +3,41 @@
 # (Pub. 54, Tax Guide for U.S. Citizens and Resident Aliens Abroad, 2025). Living outside the United States on
 # December 31 is the state "ABROAD" (person.province): no state return. Someone in a state on December 31 who lived
 # outside the United States for part of the year (livedAbroadPartYear, US.livedAbroad) is asked what someone abroad is
-# about the earned income credit's main home and a child's months in the United States, and about their income from
-# Canada; their Form 2555 is refused, as their qualifying period ends at the move (SUG-11452, incident SUG-11449). What
-# stays with December 31 alone: the state, the state tax withheld while abroad, Form 1116's "Resident of" and the order
-# of US.considerUnmarried's questions. A spouse who was a nonresident alien at any time in the year makes the person
-# preparing "considered unmarried" for head of household, wherever they live. What this app doesn't work out for someone
-# living abroad is said on the return (SCOPE.foreign).
+# about the earned income credit's main home and a child's months in the United States; their Form 2555 is refused, as
+# their qualifying period ends at the move (SUG-11452, incident SUG-11449). Two facts apart: where you lived, and what
+# you had from outside the United States. Everyone in a state on December 31, a mover too, is asked the second
+# (hasForeignIncomeOrFunds), and its Yes asks what someone abroad is about their income from Canada (US.foreignIncomeAsked:
+# SUG-11455, the figures of SUG-11454). What stays with December 31 alone: the state, the state tax withheld while abroad,
+# Form 1116's "Resident of" and the order of US.considerUnmarried's questions. A spouse who was a nonresident alien at any
+# time in the year makes the person preparing "considered unmarried" for head of household, wherever they live. What
+# this app doesn't work out of either is said on the return (SCOPE.foreign).
 
 params:
   irsCadPerUsd:
     label: Canadian dollars to one US dollar, the IRS's {year} yearly average
     source: "IRS, Yearly Average Currency Exchange Rates, Canada, 2025: 1.398 (divide the Canadian dollar amount by it)"
     value: 1.398
+  # Canada's tax on a U.S. resident's interest and dividends from Canada (SUG-11454 §2c): only the tax the treaty allows
+  # is credited on Form 1116, whether or not the rest is claimed back from the CRA (Instructions for Form 1116, Foreign
+  # Taxes Not Eligible for a Credit, item 1; Pub. 514, Foreign Tax Liability).
+  canadaTreatyDividendRate:
+    label: Canada's tax on a U.S. resident's dividends from Canada, at most, under the Canada–US tax treaty
+    source: >-
+      Convention between the United States of America and Canada with respect to taxes on income and on capital (1980),
+      as amended, Article X(2)(b): "15 per cent of the gross amount of the dividends in all other cases"; Article XI(1),
+      as replaced by Article 6 of the 2007 Protocol: interest "may be taxed only in" the State of residence
+    value: 15%
+  canadaTreatyRounding:
+    label: What Canada's tax may be over the treaty's rate, for the rounding of slips converted to US dollars
+    source: "Not a figure of the law: Taxi's allowance for rounding the amounts of the slips (SUG-11454 §2c)"
+    value: 1
 
 questions:
   # Asked of each adult whose state on December 31 is a state (US.livedAbroad), SUG-11452: a Yes asks what someone
-  # abroad on December 31 is asked (the main home, a child's months in the United States, the income from Canada and the
-  # refusals for someone abroad), and refuses their Form 2555. Approved by Taxi Lead under the owner's rule for new
+  # abroad on December 31 is asked about the earned income credit (the main home, a child's months in the United States)
+  # and about self-employment and 1099-B sales while abroad, and refuses their Form 2555. Income from Canada is asked of
+  # everyone in a state, whatever this answer (hasForeignIncomeOrFunds, SUG-11455), so the military's rule, which is the
+  # earned income credit's (IRC 32(c)(4)), is said for it alone. Approved by Taxi Lead under the owner's rule for new
   # yes/no answers (taxi-routine §4; SUG-4212, SUG-9138). Stored only as this answer: never copied to another field, a
   # document or a table, never logged, and never in the usage report.
   livedAbroadPartYear:
@@ -29,9 +47,9 @@ questions:
     help: >-
       Your home was in another country, such as Canada, for part of {year}: you moved to the United States during the
       year, or lived abroad for a while. The United States here is the 50 states and the District of Columbia. A trip,
-      a vacation or business travel abroad isn't living there, and a member of the U.S. military on extended active duty
-      outside the United States counts as living in the United States. Then Income asks about your income from Canada
-      for all of {year}, and the earned income credit asks where your main home was.
+      a vacation or business travel abroad isn't living there. Then the earned income credit asks where your main home
+      was, and where your children lived: for it, a member of the U.S. military on extended active duty outside the
+      United States counts as living in the United States.
     default: false
   # The mirror, of someone abroad on December 31 (SUG-11452, the audit's O6): asked only where it changes the return,
   # with Form 2555 claimed (feie.yaml US.ownFeieQualifies: Yes refuses it, a qualifying period of part of the year) and
@@ -75,6 +93,34 @@ questions:
       insurance, and on the AMT's 26% band. Write "NRA" where Form 1040 asks for their social security number if they have none.
       Filing separately or as head of household, you can't take the earned income credit (Form 1040 instructions, line
       27a, Nonresident aliens).
+  # The gate (SUG-11455; figures SUG-11454 §1 and §5): a U.S. citizen or resident reports income from outside the United
+  # States, and someone in a state all year had nowhere to enter it. Asked of each adult whose state on December 31 is a
+  # state, their own, whatever they answered to livedAbroadPartYear (a mover and a member of the military abroad too).
+  # Its Yes asks what someone abroad on December 31 is asked (US.foreignIncomeAsked): the Canadian income card, the
+  # pensions, the funds and the other income from outside the United States, which are refused; and it stops the
+  # foreign tax credit without Form 1116 (investments.yaml S3.1), in place of foreignIncomeBeyond1099. Approved by Taxi
+  # Lead under the owner's rule for new yes/no answers (taxi-routine §4; SUG-11454 Q1 and amendment A). Stored only as
+  # this answer: never copied to another field, a document or a table, never logged, and never in the usage report.
+  hasForeignIncomeOrFunds:
+    type: boolean
+    module: income
+    ask: >-
+      Income from Canada or another country in {year} (pay from a foreign employer or for work done there, a pension,
+      CPP or OAS included), foreign mutual funds or ETFs outside an RRSP or RRIF, or 10% or more of a foreign company
+    help: >-
+      Income from Canada or any other country, wherever it was paid (into a U.S. bank account too): wages from a Canadian
+      or other foreign employer that gives you no Form W-2 for them, even for work you did from home in the United
+      States, or a U.S. employer's pay for days you worked in Canada or another country; interest or dividends from a
+      Canadian bank, company or account (your NR4 or T5 slips, a TFSA's included); a pension, RRSP or RRIF payment;
+      Canada Pension Plan (CPP), Old Age Security (OAS) or employment insurance benefits; or income from another
+      country. Pay on a Form W-2 counts only for the days you worked outside the United States, even if your employer's
+      parent company is foreign. Answer Yes too if, at any time in {year}, you held foreign mutual funds or ETFs outside
+      an RRSP or RRIF (even if they paid you nothing), or 10% or more of a foreign company. "Foreign" means where the fund
+      is organized, not where it was bought or what it holds: a U.S. ETF at a Canadian broker doesn't count; a Canadian
+      or European fund at a U.S. broker does. Interest and dividends on your Forms 1099-INT and 1099-DIV, such as on a
+      Canadian company's shares held at a U.S. brokerage, are entered with those forms and alone aren't a reason to
+      answer Yes; a foreign fund or 10% of a foreign company still is.
+    default: false
   hasCanadianIncome:
     type: boolean
     module: income
@@ -82,8 +128,11 @@ questions:
     help: >-
       Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
       slips), including in a TFSA or RESP, which the United States taxes. If you lived in the United States for part of
-      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Enter them in US
-      dollars: divide Canadian dollars by 1.398, the IRS's {year} yearly average rate.
+      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Living in the United
+      States: the interest and dividends on your NR4 slips (a T5 if the payer has you as a resident), a Canadian
+      employer's wages, and the part of a U.S. employer's W-2 wages for days you worked in Canada (asked below). Not
+      income inside an RRSP or RRIF, which is taxed when it is paid out (Rev. Proc. 2014-55). Enter them in US dollars:
+      divide Canadian dollars by 1.398, the IRS's {year} yearly average rate.
     default: false
   canadianWages:
     type: money
@@ -118,9 +167,9 @@ questions:
   # is sourced where the work is done, by the days worked (Instructions for Form 1116, Compensation for labor or personal
   # services: "sourced on a time basis"), so that part is U.S. income, which Form 1116 and Form 2555 count apart from
   # foreign wages (lines 14(d) and 18(f)), while this app takes all of canadianWages as Canadian. Asked in the card where
-  # that changes the return (US.ownCanadianWagesSourced), of each person for their own; Yes is refused (SCOPE.foreign).
-  # Stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
-  # usage report.
+  # that changes the return (US.ownCanadianWagesSourced), of each person for their own: someone in a state whenever they
+  # have Canadian wages (SUG-11454 §2h). Yes is refused (SCOPE.foreign). Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, and never in the usage report.
   canadianWagesWorkInUs:
     type: choice
     module: income
@@ -130,7 +179,8 @@ questions:
     help: >-
       Wages are from where the work is done: the part of a Canadian employer's wages for days you worked in the United
       States is U.S. income, worked out by your workdays there, which Form 1116 and Form 2555 count apart from your
-      foreign wages. Answer No if you did all of this work outside the United States.
+      foreign wages. Answer No if you did all of this work outside the United States. Living in the United States all
+      year, answer Yes if any of these wages were for days you worked from home or anywhere else in the United States.
     options: [no, yes]
     optionLabels:
       no: "No"
@@ -149,10 +199,13 @@ questions:
       Your business, or other work for yourself, earned income while your home was outside the United States. Answer
       No if you started it after you moved to the United States.
     default: false
-  hasOtherForeignIncome:
+  # hasCanadianPension, hasCanadianFunds and hasOtherForeignIncome are asked of everyone the card is (US.foreignIncomeAsked),
+  # and each Yes is refused (US.ownForeignScope). hasOtherForeignIncome is last, as it asks what the others don't.
+  hasCanadianPension:
     type: boolean
     module: income
-    ask: Income from a country other than Canada or the United States
+    ask: Payments from a Canadian pension, RRSP, RRIF, CPP or OAS
+    help: Including benefits paid into a U.S. bank account, and the Quebec Pension Plan.
     default: false
   hasCanadianFunds:
     type: boolean
@@ -162,10 +215,26 @@ questions:
       Including in a TFSA or RESP, and the trusts that send T3 slips. For the United States they are passive foreign
       investment companies (PFICs), each reported on Form 8621.
     default: false
-  hasCanadianPension:
+  # Broadened (SUG-11455; SUG-11454 Q2 and amendment B, approved by Taxi Lead under taxi-routine §4): the key and its
+  # stored answers are the same, with a wider meaning, for someone abroad too. Stored only as this answer: never copied
+  # to another field, a document or a table, never logged, and never in the usage report.
+  hasOtherForeignIncome:
     type: boolean
     module: income
-    ask: Payments from a Canadian pension, RRSP, RRIF, CPP or OAS
+    ask: >-
+      Other income from outside the United States or from a foreign employer not asked above, mutual funds or ETFs
+      organized in a country other than Canada or the United States (outside an RRSP or RRIF), or 10% or more of a
+      foreign company
+    help: >-
+      Income from a country other than Canada and the United States; pay from an employer in a country other than Canada
+      that gives you no Form W-2 for it, even for work done in the United States (wages on a T4 or RL-1 slip are entered
+      above); income from Canada other than the wages, interest, dividends and pensions above, such as employment
+      insurance benefits, a scholarship, or self-employment work done in Canada that Canada taxed; mutual funds or ETFs
+      organized in a country other than Canada and the United States, such as a European fund, wherever you hold them
+      and even if they paid you nothing; or 10% or more of a foreign company's shares (Form 5471 may be due). A bank or
+      brokerage account outside the United States doesn't count by itself (it is asked with Schedule B); its income does.
+      Not income already entered elsewhere, such as the dividends and interest on your Forms 1099-DIV and 1099-INT (a
+      foreign fund still counts).
     default: false
   # Asked of each adult, wherever they live (SUG-8913 schd-G13): Schedule B's line 7a asks it of everyone, "even if you
   # aren't required to file FinCEN Form 114" (Instructions for Schedule B, Part III).
@@ -222,19 +291,28 @@ lines:
   US.livedAbroad:
     label: Lived outside the United States at some time in {year} (1 for yes)
     formula: "if(line.US.abroad == 1, 1, line.US.partYearAbroad)"
+  # Whether this person is asked about their income from Canada and from outside the United States (SUG-11455): someone
+  # abroad on December 31, as before; someone in a state on that date, a mover too, when they answer Yes to the gate
+  # (hasForeignIncomeOrFunds). Each adult's own, and each Canadian amount below is read only then.
+  US.foreignIncomeAsked:
+    label: This person is asked about their income from Canada or another country (1 for yes)
+    formula: "if(line.US.abroad == 1, 1, if(answer.hasForeignIncomeOrFunds, 1, 0))"
+    source: >-
+      Draft 2026 Instructions for Form 1040, Foreign-Source Income (p. 26): a U.S. citizen or resident reports income
+      from sources outside the United States unless exempt by law or a tax treaty
   US.ownCanadianWages:
     label: This person's wages from a Canadian employer, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)"
     source: "Pub. 525: include all your pay on Form 1040, line 1a, even if you don't receive Form W-2"
   US.ownCanadianInterest:
     label: This person's interest paid in Canada, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
   US.ownCanadianDividends:
     label: This person's dividends paid in Canada, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
   US.ownCanadianQualified:
     label: This person's qualified dividends paid in Canada, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
   # The earned income credit needs a main home in the United States for more than half of the year: yours, and your
   # spouse's on a joint return. Someone who lived outside it at some time in the year is asked; someone in a state all
   # year had it.
@@ -262,18 +340,31 @@ lines:
     source: >-
       Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year;
       Instructions, Head of Household, Married persons who live apart
-  # Read for someone who lived outside the United States at some time in the year (SUG-11452): another country's income,
-  # Canadian funds and pensions apply whatever the dates; self-employment only while abroad (selfEmploymentWhileAbroad,
-  # asked of someone in a state on December 31; someone abroad then is refused as before).
+  # Read for someone asked about their income from outside the United States (US.foreignIncomeAsked, SUG-11455): other
+  # income from outside the United States, Canadian funds and pensions apply whatever the dates, and each is refused
+  # (SUG-11454 §3). A pension's words are a U.S. resident's for someone in a state on December 31 (a mover too). Canada's
+  # tax above the treaty's rate (Article X(2)(b): 15% of the dividends; Article XI(1): none on interest) isn't creditable
+  # (Instructions for Form 1116, Foreign Taxes Not Eligible for a Credit, item 1): for someone in the United States all
+  # year it is refused, saying what to enter; a Canadian resident's tax is the Canadian return's, and a mover's year mixes
+  # both (§2c). Self-employment, for someone who lived outside the United States at some time in the year (SUG-11452),
+  # only while abroad (selfEmploymentWhileAbroad, asked of someone in a state on December 31; someone abroad then is
+  # refused as before), so it never reaches a business run in the United States all year (§2i).
   US.ownForeignScope:
-    label: What this app doesn't work out for this person who lived outside the United States in {year}
+    label: What this app doesn't work out for this person's income from outside the United States, or while they lived outside it
     formula: >-
-      if(line.US.livedAbroad == 0, 0,
-      if(answer.hasOtherForeignIncome, unsupported("Income from a country other than Canada or the United States isn't worked out by this app"), 0)
-      + if(answer.hasCanadianFunds, unsupported("Canadian mutual funds and ETFs held outside an RRSP or RRIF are passive foreign investment companies, each reported on Form 8621, which this app doesn't prepare"), 0)
-      + if(answer.hasCanadianPension, unsupported("Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app"), 0)
-      + if(answer.hasSelfEmployment, if(if(line.US.abroad == 1, true, answer.selfEmploymentWhileAbroad), unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0), 0)
-      + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0))
+      if(line.US.foreignIncomeAsked == 0, 0,
+      if(answer.hasOtherForeignIncome, unsupported("This app doesn't work out income from outside the United States or pay from a foreign employer, other than what is asked above; mutual funds or ETFs organized in a country other than Canada or the United States and held outside an RRSP or RRIF (usually passive foreign investment companies, Form 8621); or 10% or more of a foreign company (Form 5471 may be due)"), 0)
+      + if(answer.hasCanadianFunds, unsupported("Canadian mutual funds and ETFs held outside an RRSP or RRIF are usually passive foreign investment companies (PFICs): Form 8621 is generally filed for each one every year you hold it, even with no income from it, and their distributions and gains are taxed under rules of their own. This app doesn't prepare Form 8621 or work these out"), 0)
+      + if(answer.hasCanadianPension, if(line.US.abroad == 1, unsupported("Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app"),
+      unsupported("Canada Pension Plan (CPP) and Old Age Security (OAS) benefits paid to a U.S. resident are taxed as U.S. social security benefits (Canada–US tax treaty, Article XVIII(5)). A payment from another Canadian pension, an RRSP or a RRIF is taxed by the United States too: its taxable amount depends on what was already taxed and on the treaty, and Canada's tax on it may give a limited credit on Form 1116. This app doesn't work these out")), 0)
+      + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0)
+      + if(line.US.livedAbroad == 0, if(line.US.ownPassiveTax > round(line.US.ownCanadianDividends * param.canadaTreatyDividendRate, 2) + param.canadaTreatyRounding,
+      unsupported("For ordinary portfolio dividends and interest paid to a U.S. resident, Canada's tax is at most {param.canadaTreatyDividendRate%} of the dividends and nothing on the interest (Canada–US tax treaty, Articles X and XI): what Canada withheld above that isn't credited on Form 1116, and can be claimed back from the CRA. Enter only the tax the treaty allows. This app doesn't work out Canada's tax on other income"), 0), 0))
+      + if(line.US.livedAbroad == 1, if(answer.hasSelfEmployment, if(if(line.US.abroad == 1, true, answer.selfEmploymentWhileAbroad), unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0), 0), 0)
+    source: >-
+      Canada–US tax treaty, Articles X(2)(b), XI(1) and XVIII(5)(b); Instructions for Form 1116, Foreign Taxes Not
+      Eligible for a Credit, item 1, and Categories of Income, c. Passive (Subpart F and section 951A inclusions);
+      Instructions for Form 8621 (Rev. December 2025), Who Must File, item 5 (an annual report under section 1298(f))
   # The foreign accounts and assets change no amount, only the forms filed with the return (formsToAdd): they are read
   # here, as 0, so that each adult is asked about accounts, and someone living abroad about assets. A foreign trust is
   # refused, each adult's (SUG-8913 schd-G13): on a joint return, the spouse's read from this side.
@@ -286,10 +377,12 @@ lines:
       unsupported("A distribution from a foreign trust, or being its grantor or a transferor to it, is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0)
       + if(line.US.joint == 1, if(spouse.answer.foreignTrust,
       unsupported("Your spouse received a distribution from, or was a grantor of or a transferor to, a foreign trust: it is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0), 0)
-      + if(line.US.ownCanadianWagesSourced == 1, if(answer.canadianWagesWorkInUs == "yes",
-      unsupported("Part of your wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by your workdays there, which Form 1116 and Form 2555 count apart from your foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"), 0), 0)
-      + if(line.US.joint == 1, if(spouse.line.US.ownCanadianWagesSourced == 1, if(spouse.answer.canadianWagesWorkInUs == "yes",
-      unsupported("Part of your spouse's wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by their workdays there, which Form 1116 and Form 2555 count apart from their foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"), 0), 0), 0)
+      + if(line.US.ownCanadianWagesSourced == 1, if(answer.canadianWagesWorkInUs == "yes", if(line.US.abroad == 1,
+      unsupported("Part of your wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by your workdays there, which Form 1116 and Form 2555 count apart from your foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"),
+      unsupported("Wages from a Canadian employer for work done in the United States are U.S. income, not foreign income on Form 1116, and they can be subject to U.S. social security and Medicare tax, which an employer without a U.S. payroll may not have withheld. This app doesn't work out that tax, or split wages by where the work was done, yet")), 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownCanadianWagesSourced == 1, if(spouse.answer.canadianWagesWorkInUs == "yes", if(spouse.line.US.abroad == 1,
+      unsupported("Part of your spouse's wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by their workdays there, which Form 1116 and Form 2555 count apart from their foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"),
+      unsupported("Your spouse's wages from a Canadian employer for work done in the United States are U.S. income, not foreign income on Form 1116, and they can be subject to U.S. social security and Medicare tax, which an employer without a U.S. payroll may not have withheld. This app doesn't work out that tax, or split wages by where the work was done, yet")), 0), 0), 0)
     source: >-
       Instructions for Schedule B, line 8: a distribution from a foreign trust (a loan of cash or marketable securities
       generally is one) needs additional information, and a grantor of or transferor to a foreign trust may have to file
@@ -297,14 +390,20 @@ lines:
       U.S. income: compensation is sourced on a time basis (Instructions for Form 1116, Income From Sources Outside the
       United States, Compensation for labor or personal services), and Form 2555 leaves U.S.-source pay out of Part IV
       (lines 14(d) and 18(f)); refused where Form 1116 or Form 2555 takes the wages (canadianWagesWorkInUs,
-      US.ownCanadianWagesSourced; the audit's foreign-G5, SUG-8913)
+      US.ownCanadianWagesSourced; the audit's foreign-G5, SUG-8913). For someone in a state on December 31, that part is
+      also wages for "employment" in the United States, whoever the employer (IRC 3121(b)), on which U.S. social security
+      and Medicare tax can be due (IRC 3101, 3102): refused wherever the wages go (SUG-11454 §2f, Taxi Lead's Q3)
   # Where the source of this person's Canadian wages can change the return (canadianWagesWorkInUs, foreign-G5): with Form
   # 1116 on the return, whose general category takes them, or with this person's Form 2555 exclusion (feie.yaml
-  # US.ownFeie). Without either, all of the wages are on line 1a whatever their source.
+  # US.ownFeie). Without either, all of the wages are on line 1a whatever their source; but for someone in a state on
+  # December 31, a Canadian employer's pay for U.S. work is refused (SCOPE.foreign), so it is asked whenever there are
+  # Canadian wages (SUG-11454 §2h): Canada's tax is no proxy for where the work was done.
   US.ownCanadianWagesSourced:
-    label: This person's Canadian wages go on Form 1116 or Form 2555 (1 for yes)
-    formula: "if(line.US.ownCanadianWages == 0, 0, if(line.US.form1116 == 1, 1, line.US.ownFeie))"
-    source: "Instructions for Form 1116, line 1a (general category income); Form 2555, Part IV (foreign earned income)"
+    label: This person's Canadian wages go on Form 1116 or Form 2555, or they live in a state (1 for yes)
+    formula: "if(line.US.ownCanadianWages == 0, 0, if(line.US.abroad == 0, 1, if(line.US.form1116 == 1, 1, line.US.ownFeie)))"
+    source: >-
+      Instructions for Form 1116, line 1a (general category income), and Income From Sources Outside the United States
+      (compensation, sourced on a time basis); Form 2555, Part IV (foreign earned income)
   US.ownStateWithheldAbroad:
     label: State income tax withheld on this person's forms while they lived outside the United States
     formula: "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"

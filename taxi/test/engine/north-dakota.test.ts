@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
@@ -7,7 +5,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // North Dakota's 2026 resident return (rules/us/2026/states/nd/, SUG-12326, from SUG-11027's figures, revision 3): what
 // its golden cases don't show. Each of North Dakota's own refusals (R-ND1 to R-ND4) stops the printing, the person's and,
@@ -23,7 +21,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const input = goldenInput(`us-2026/${name}`);
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
@@ -238,7 +236,7 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(unhandled(golden("nd-marriage-penalty-military-pay", { p2: { ndMilitaryPay: "0" } }))).toEqual([R_ND3]);
   });
 
-  it("refuses what every state's return refuses, in North Dakota's words, and a Canadian employer's wages", () => {
+  it("refuses what every state's return refuses, in North Dakota's words", () => {
     const partYear = golden("nd-single-tax-table", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in North Dakota all of 2026: you file Form ND-1 with Schedule ND-1NR, which Taxi doesn't prepare"]);
     for (const line of SHOWN) expect(lineOf(partYear, line), line).toBeNull();
@@ -251,18 +249,30 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "MN" } : each));
     expect(unhandled(twoStates).length).toBeGreaterThan(0);
     expect(lineOf(twoStates, "ND1.18")).toBeNull();
-    // Wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2 (ST.scopeCanadianWages).
-    const canada = golden("nd-single-tax-table", {
-      p1: {
-        hasWages: false, livedAbroadPartYear: true, usHomeHalfYear: true, hasCanadianIncome: true, canadianWages: "85000", canadianWagesTax: "0",
-        canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0", canadianWagesWorkInUs: "no",
-        w2WagesWorkInCanada: "0", claimForeignExclusion: false,
-      },
+  });
+
+  it("takes income from Canada of someone in North Dakota all year (SUG-11455): interest and dividends from the federal return, a Canadian employer's wages refused", () => {
+    const card = (amounts: Answers): Answers => ({
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+      canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
     });
-    canada.slips = canada.slips.filter((slip) => slip.type !== "W2");
-    expect(unhandled(canada)).toContain(
-      "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's North Dakota return takes wages from box 16 of the Forms W-2 alone, and doesn't add them",
-    );
+    const base = golden("nd-single-tax-table");
+    expect(asked(base)).toContain("hasForeignIncomeOrFunds");
+    // Interest and dividends paid in Canada are on Form 1040, lines 2b and 3b, so in federal taxable income (line 1b); the
+    // qualified dividends are 40% subtracted on line 13. North Dakota's credit (Schedule ND-1CR, 57-38-30.3) is for income tax
+    // paid to another state, not to a foreign country (the Office's page "Credit for Income Tax Paid to Another State & Its
+    // Local Jurisdictions"), so Canada's 15% on the dividends refuses nothing: the federal return credits it on Form 1116.
+    const investments = golden("nd-single-tax-table", { p1: card({ canadianInterest: "1000", canadianDividends: "500", canadianQualifiedDividends: "500", canadianInvestmentTax: "75" }) });
+    expect(unhandled(investments)).toEqual([]);
+    expect(Number(lineOf(investments, "ND1.1b")) - Number(lineOf(base, "ND1.1b"))).toBe(1500);
+    expect(Number(lineOf(investments, "ND1.13")) - Number(lineOf(base, "ND1.13"))).toBe(200);
+    // A Canadian employer's wages, which no W-2 shows (ST.scopeCanadianWages), and the spouse's on a joint return: once each.
+    const wagesOnly = "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's North Dakota return takes wages from box 16 of the Forms W-2 alone, and doesn't add them";
+    const own = golden("nd-single-tax-table", { p1: card({ canadianWages: "6000" }) });
+    expect(unhandled(own)).toEqual([wagesOnly]);
+    for (const line of SHOWN) expect(lineOf(own, line), line).toBeNull();
+    expect(unhandled(golden("nd-marriage-penalty-credit", { p2: card({ canadianWages: "6000" }) }))).toEqual([wagesOnly.replace("Your wages", "Your spouse's wages")]);
   });
 
   it("asks the filing requirement of the federal return, Chart A's gross income, and says when North Dakota doesn't require the return", () => {

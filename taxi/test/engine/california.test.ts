@@ -10,6 +10,7 @@ import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // The 2025 California return (rules/us/2025/california.yaml) against FTB's own numbers: every row of the 2025
 // California Tax Table and of the 2025 California EITC Table, and what the California return says it doesn't handle
@@ -45,7 +46,7 @@ const NO = {
   hasHsa: false,
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
-  hasValidSSN: true, livedAbroadPartYear: false,
+  hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   estimatedPayments: "0", extensionPayment: "0",
 };
 /**
@@ -126,7 +127,7 @@ const lines = (input: EngineInput, ids: string[]) => {
 /** A us-2026 case a year back: 2025 asks whether they lived in California all year as livedInCaliforniaAllYear, 2026 once
  * for every state as livedInStateAllYear (ST.scope). */
 const backTo2025 = (name: string) =>
-  ({ ...(JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8").replaceAll('"livedInStateAllYear"', '"livedInCaliforniaAllYear"')) as { input: EngineInput }).input, year: 2025 }) as EngineInput;
+  ({ ...(JSON.parse(JSON.stringify(goldenCase(`us-2026/${name}`)).replaceAll('"livedInStateAllYear"', '"livedInCaliforniaAllYear"')) as { input: EngineInput }).input, year: 2025 }) as EngineInput;
 
 describe("the 2025 California return", () => {
   it("gives the California Tax Table's tax for every row, at both ends, for each filing status column", () => {
@@ -418,7 +419,7 @@ describe("the 2025 California return", () => {
   });
 
   it("tells a return that itemizes only in California to attach federal Schedule A to Form 540", () => {
-    const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+    const golden = (name: string) => goldenInput(`us-2026/${name}`);
     const attach = (input: EngineInput, where: "finish" | "worksheet") => {
       const year = rulesFor("us", input.year)!;
       return notesOf(year, new Evaluation(year, input), "p1", where).filter((note) => note.includes("federal Schedule A"));
@@ -465,13 +466,13 @@ describe("the 2025 California return", () => {
 
 describe("California separate returns: both itemize or both take the standard deduction (Form 540, line 18)", () => {
   /** A golden case's input (test/golden/us-2025/), to change one fact of it. */
-  const goldenInput = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const separateInput = (name: string) => goldenInput(`us-2025/${name}`);
   const itemizes = (evaluation: Evaluation) => evaluation.input.people.map((person) => evaluation.line(person.id, "CAL.itemizes").value?.toString());
 
   it("keeps whichever deducts more together while the federal returns can't be worked out, and never asks", () => {
     // Ari and Bea (case 10): both itemizing costs them $198 less, but their federal returns are refused (community
     // property, Form 8958), so the year's outcome can't be compared and the app keeps its default.
-    const input = goldenInput("ca-separate-itemize-default");
+    const input = separateInput("ca-separate-itemize-default");
     const decided = decide(rules, input);
     expect(itemizes(decided)).toEqual(["0", "0"]);
     expect(decided.input.answers.p1!.caItemizeTogether).toBeUndefined();
@@ -481,7 +482,7 @@ describe("California separate returns: both itemize or both take the standard de
   });
 
   it("applies the couple's choice to both returns, apart from the federal one", () => {
-    const input = goldenInput("ca-separate-itemize-default");
+    const input = separateInput("ca-separate-itemize-default");
     for (const choice of ["itemize", "standard"]) {
       for (const person of ["p1", "p2"]) input.answers[person]!.caItemizeTogether = choice;
       const evaluation = new Evaluation(rules, input);
@@ -492,7 +493,7 @@ describe("California separate returns: both itemize or both take the standard de
   });
 
   it("doesn't bind a spouse who files no California return", () => {
-    const input = goldenInput("ca-separate-itemize-default");
+    const input = separateInput("ca-separate-itemize-default");
     input.people[1]!.province = "OR";
     const evaluation = new Evaluation(rules, input);
     // Ari's $9,000 is more than the $5,706 standard deduction: Ari itemizes alone.
@@ -501,7 +502,7 @@ describe("California separate returns: both itemize or both take the standard de
   });
 
   it("with only one return here, asks whether the spouse itemizes on their California return, and says when they must", () => {
-    const input = goldenInput("ca-separate-spouse-standard");
+    const input = separateInput("ca-separate-spouse-standard");
     delete input.answers.p1!.caSpouseItemizes;
     const unanswered = new Evaluation(rules, input);
     expect(unanswered.result().people[0]!.missing.map((each) => each.question)).toContain("caSpouseItemizes");
@@ -515,7 +516,7 @@ describe("California separate returns: both itemize or both take the standard de
     input.answers.p1!.caSpouseItemizes = true;
     expect(findHints(rules, input).map((hint) => hint.id)).not.toContain("caSpouseMustItemize");
     // Nothing to do for a spouse whose return is here and files no California return: it isn't bound either way.
-    const away = goldenInput("ca-separate-itemize-default");
+    const away = separateInput("ca-separate-itemize-default");
     away.people[1]!.province = "OR";
     expect(findHints(rules, away).map((hint) => hint.id)).not.toContain("caSpouseMustItemize");
     // Single, or filing jointly, the question isn't asked.
@@ -527,7 +528,7 @@ describe("California separate returns: both itemize or both take the standard de
 // The rules 2026 shares with 2025 (rules/us/2026 extends 2025 and has no California folder yet), fixed for incident
 // SUG-9142 (CA1, CA3, CA4): line 10 counts a dependant only with a number on the return, Schedule CA line 2 column C
 // asks for all the tax-exempt interest California doesn't tax, and the renter's credit asks who had the homeowner's
-// exemption. The amounts are the golden cases' (test/golden/us-2026/ca-dependant-*, ca-*-bond-interest, ca-renter-*).
+// exemption. The amounts are the golden cases' (us-2026/ca-dependant-*, ca-*-bond-interest, ca-renter-*).
 describe("the 2026 California return, in the rules it shares with 2025", () => {
   const rules2026 = rulesFor("us", 2026)!;
   /** The input as 2026's, which asks whether they lived in California all year once, as livedInStateAllYear (ST.scope). */
@@ -629,7 +630,7 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     // ca-separate-both-standard's couple (separate property only), a year on: Bea ($20,000) rents, Ari ($120,000, over the
     // limit) had the exemption on a home of his own.
     const both = (apart: boolean) => {
-      const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ca-separate-both-standard.json"), "utf8")) as { input: EngineInput };
+      const { input } = goldenCase("us-2025/ca-separate-both-standard") as { input: EngineInput };
       input.answers.p1 = { ...input.answers.p1!, caHomeownerExemption: true };
       input.answers.p2 = { ...input.answers.p2!, caPaidRent: true, caHomeownerExemption: false, livedApartAllYear: apart };
       return input;
@@ -654,7 +655,7 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     expect(asked(owners)).not.toContain("livedApartAllYear");
     // A qualifying surviving spouse who rents: $120, or nothing with the exemption.
     const widowed = (exemption: boolean) => {
-      const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/qualifying-surviving-spouse.json"), "utf8")) as { input: EngineInput };
+      const { input } = goldenCase("us-2026/qualifying-surviving-spouse") as { input: EngineInput };
       input.people[0]!.province = "CA";
       input.answers.p1 = { ...input.answers.p1!, ...CALIFORNIAN, caPaidRent: true, caHomeownerExemption: exemption };
       return input;
@@ -706,7 +707,7 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
   // Incident SUG-9157 (CA5, CA6): FTB 3514 counts a qualifying child, and takes the credits for you and your spouse
   // filing jointly, only with a valid SSN (any, valid for employment or not) or an ITIN that hasn't expired, never an
   // ATIN or one applied for (3514 Booklet, Step 1 b and line 7; figures, SUG-9158 §1). The amounts are the golden
-  // cases' (test/golden/us-2026/ca-eitc-*, ca-fytc-*).
+  // cases' (us-2026/ca-eitc-*, ca-fytc-*).
   describe("FTB 3514's numbers", () => {
     /** A California head of household with $4,000 of wages and a child of 4, whose number is `dependantTin` (null: an SSN valid for employment). */
     const parent = (dependantTin: string | null, answers: Record<string, string | boolean> = {}, wages = "4000") => {
@@ -794,7 +795,7 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     // Incident SUG-9157 (CA9, CA10; figures, SUG-9158 §2.2, §2.3 and §3.4): being claimable stops only a filer without a
     // qualifying child (Step 4 f), with no refund-only exception, and never a couple filing jointly (Step 4 d); someone
     // else's qualifying child gets none (Step 3 f, Step 4 e), unless that person files only for a refund. The amounts
-    // are the golden cases' (test/golden/us-2026/ca-eitc-claimable-*, ca-eitc-qc-of-parent-*, ca-eitc-joint-*).
+    // are the golden cases' (us-2026/ca-eitc-claimable-*, ca-eitc-qc-of-parent-*, ca-eitc-joint-*).
     it("gives a claimable parent the credits, and stops a claimable filer only without a qualifying child, refund only or not", () => {
       expect(["F3514.20", "F3514.28"].map((id) => line(parent(null, { canBeClaimed: true }), id))).toEqual(["1149", "1229"]);
       // A parent of 17 whom someone can claim is asked about a baby's number too: the child can give the credits.
@@ -1097,14 +1098,14 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     expect(rules.formsToAdd.filter((each) => each.form === FTB3532).map((each) => each.id)).toEqual(["F3532"]);
     expect(rules2026.formsToAdd.filter((each) => each.form === FTB3532).map((each) => each.id)).toEqual(["F3532"]);
     for (const [year, yearRules] of YEARS) {
-      const input = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-${year}/ca-hoh-care.json`), "utf8")).input as EngineInput;
+      const input = goldenCase(`us-${year}/ca-hoh-care`).input as EngineInput;
       expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("single", year) }]);
     }
   });
 
   it("lists it under the worksheet's forms to fill in yourself, with what to write on each line, in both years", () => {
     for (const [year, yearRules] of YEARS) {
-      const input = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-${year}/ca-hoh-care.json`), "utf8")).input as EngineInput;
+      const input = goldenCase(`us-${year}/ca-hoh-care`).input as EngineInput;
       const evaluation = new Evaluation(yearRules, input);
       const slips = input.slips.map((slip): Slip => ({ ...slip, personId: slip.person, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 0, updatedAt: 0 }));
       const worksheet = printedReturn(yearRules, evaluation, {

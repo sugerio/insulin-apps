@@ -40,6 +40,7 @@
 "itemNoncashGifts":"0",
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "qualifiedOpportunityFund":false,

@@ -136,6 +136,17 @@ formsToAdd:
       line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
       and (sumWhere(W2.box5, W2.box15, "PA") > sumMinWhere(W2.box5, W2.box16, W2.box15, "PA")
       or (line.PA.joint == 1 and sumWhere(spouse.W2.box5, spouse.W2.box15, "PA") > sumMinWhere(spouse.W2.box5, spouse.W2.box16, spouse.W2.box15, "PA")))
+  # Instructions (2025), p. 10: compensation without a W-2 needs evidence of it, "pay stubs and a statement identifying
+  # your employer and the reason you do not have a Form W-2": a Canadian employer's wages (SUG-11455; SUG-11454 §4).
+  PANOW2:
+    form: Evidence of your wages from a Canadian employer, with a statement naming the employer and why you have no Form W-2
+    why: >-
+      because your wages from a Canadian employer, on line 1a, have no Form W-2: the Department asks for evidence of
+      Pennsylvania compensation without one: your pay stubs (your T4 slips may go with them), and a statement identifying
+      the employer and the reason you have no Form W-2. Include them with your return
+    applies: >-
+      line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
+      and line.US.ownCanadianWages + if(line.PA.joint == 1, spouse.line.US.ownCanadianWages, 0) > 0
   # Instructions (2025), p. 21, line 13: withholding over 3.07% of the wages needs the W-2 and an employer's statement.
   PAWITHHELD:
     form: A statement from your employer, with your Form W-2

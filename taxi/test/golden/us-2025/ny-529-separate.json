@@ -63,6 +63,7 @@
 "inmateWages":false,
 "nySpouseTuition":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 },
@@ -119,6 +120,7 @@
 "inmateWages":false,
 "nySpouseTuition":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 }

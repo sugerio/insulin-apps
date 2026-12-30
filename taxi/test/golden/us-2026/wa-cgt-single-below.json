@@ -1,5 +1,5 @@
 {
-"about":"Single Washington resident, $60,000 of wages and a $289,999 long-term gain: $1 under the deduction, no return (WA.cgtNote 0)",
+"about":"Single Washington resident, $60,000 of wages and a $289,999 long-term gain: $1 under the deduction, so the tax isn't possible (WA.mayOwe 0), nothing is asked and no return is due",
 "input":{
 "country":"us",
 "year":2026,
@@ -44,7 +44,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -104,7 +105,13 @@
 "WA.ownLongTermGain":"289999",
 "WA.longTermGain":"289999",
 "WA.gainBeforeCarryover":"289999",
-"WA.cgtNote":"0"
+"WA.mayOwe":"0",
+"WA.notWorkedOut":"0",
+"WA.taxable":"0",
+"WA.tax7":"0",
+"WA.tax29":"0",
+"WA.tax":"0",
+"WA.required":"0"
 }
 }
 }

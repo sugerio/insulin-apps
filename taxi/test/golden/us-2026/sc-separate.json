@@ -61,6 +61,7 @@
 "scOtherSubtractions":false,
 "scOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -114,6 +115,7 @@
 "scOtherCredits":false,
 "scUseTax":"12",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

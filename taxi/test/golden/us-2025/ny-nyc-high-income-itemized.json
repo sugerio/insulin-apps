@@ -66,6 +66,7 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "yonkersLivingQuarters":false,
 "nyGiftsTrustFund":"no"

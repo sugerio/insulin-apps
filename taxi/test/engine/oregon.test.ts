@@ -404,7 +404,7 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     expect(unhandled(golden("or-itemized-joint"))).toEqual([]);
   });
 
-  it("takes income from Canada from federal AGI, and refuses Canada's tax on it, which Oregon may subtract (code 311)", () => {
+  it("takes income from Canada from federal AGI, and refuses Canada's tax on it, which Oregon may subtract (code 311) under line 10's limit", () => {
     // The federal gate's Yes and the Canadian income card (SUG-11455), with nothing in it but the amounts.
     const card = (amounts: Answers): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
@@ -412,16 +412,28 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
       canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
     });
     const reason = "Canada's tax on income from Canada may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out";
-    // Interest paid in Canada with no Canadian tax: in federal AGI, so on line 7, and nothing refused.
+    // Interest, dividends and a Canadian employer's wages with no Canadian tax: in federal AGI, so on line 7, and nothing
+    // refused.
     const single = golden("or-single");
-    const interest = golden("or-single", { p1: card({ canadianInterest: "1000" }) });
-    expect(Number(lineOf(interest, "OR40.7")) - Number(lineOf(single, "OR40.7"))).toBe(1000);
-    expect(unhandled(interest)).toEqual([]);
-    // Canada's 15% on dividends, and Canada's tax on wages: Oregon may subtract it.
+    for (const [amounts, more] of [
+      [{ canadianInterest: "1000" }, 1000],
+      [{ canadianDividends: "2000", canadianQualifiedDividends: "2000" }, 2000],
+      [{ canadianWages: "6000" }, 6000],
+    ] as const) {
+      const input = golden("or-single", { p1: card(amounts) });
+      expect(Number(lineOf(input, "OR40.7")) - Number(lineOf(single, "OR40.7")), JSON.stringify(amounts)).toBe(more);
+      expect(unhandled(input)).toEqual([]);
+    }
+    // Canada's 15% on dividends, and Canada's tax on wages: Oregon may subtract it, line 10 being under $8,750.
+    expect(Number(lineOf(single, "OR40.10"))).toBeLessThan(8750);
     refuses(golden("or-single", { p1: card({ canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" }) }), reason);
     refuses(golden("or-single", { p1: card({ canadianWages: "20000", canadianWagesTax: "2500" }) }), reason);
-    // On a joint return, the spouse's Canadian tax too, once for the return.
+    // On a joint return, the spouse's Canadian tax too, once for the return (line 10 is $5,143 of $8,750).
     refuses(golden("or-joint-children", { p2: card({ canadianWages: "20000", canadianWagesTax: "2500" }) }), reason);
+    // Line 10 already at $8,750: the subtraction is 0 (OR-17, Part C's "Stop"), so nothing is refused.
+    const atLimit = golden("or-ira-early", { p1: card({ canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" }) });
+    expect(lineOf(atLimit, "OR40.10")).toBe("8750");
+    expect(unhandled(atLimit)).toEqual([]);
   });
 
   it("refuses what every state's return refuses, in Oregon's words", () => {

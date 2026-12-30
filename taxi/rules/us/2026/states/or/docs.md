@@ -85,8 +85,9 @@ Oregon
 Oregon
 
 @@ canadaOwnRule
-Oregon subtracts Canada's tax on that income (Schedule OR-ASC, code 311) and gives no credit for it, so Taxi refuses
-Oregon's return with any Canadian tax;
+Oregon may subtract Canada's tax on that income (Schedule OR-ASC, code 311), within what its subtraction of your federal
+tax leaves of that subtraction's limit, and gives no credit for it, so Taxi refuses Oregon's return with Canadian tax
+unless the federal tax subtraction is already at its limit;
 
 @@ app.filledReturnForms
 Oregon's Form OR-40

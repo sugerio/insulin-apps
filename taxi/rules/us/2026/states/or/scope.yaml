@@ -118,15 +118,19 @@ lines:
   # returns after the figures): Oregon gives no credit for it, its credit for tax paid to another state being for "a
   # state, district, territory or possession of the United States" (ORS 316.082(7)), but subtracts a foreign country's
   # income tax when the federal return credits it or doesn't itemize it (code 311), up to $3,000 ($1,500 filing
-  # separately) within the federal tax subtraction's limit, which Taxi doesn't work out. Taxi's federal return credits
-  # Canada's tax on Form 1116, so any Canadian tax on the return is refused, the household's on a joint return, as North
-  # Carolina's NCSCOPE.canadaTax is.
+  # separately) within what the federal tax subtraction (line 10) leaves of its limit, which Taxi doesn't work out.
+  # Taxi's federal return credits Canada's tax on Form 1116, so Canadian tax on the return is refused, the household's on
+  # a joint return, as North Carolina's NCSCOPE.canadaTax is, unless line 10 is already the limit before Table 4's
+  # phase-out (its first row; Part B, code 309, is refused by R-OR2): then the subtraction is 0 (Part C's "Stop").
   ORSCOPE.canadaTax:
     label: Canada's tax on income from Canada, which Oregon may subtract
     formula: >-
-      if(line.US.generalTax + line.US.passiveTax > 0,
+      if(line.US.generalTax + line.US.passiveTax > 0 and line.ORFTW.12 < if(line.US.separate == 1,
+      step(param.orFederalTaxLimitSeparate, 0), if(line.US.single == 1, step(param.orFederalTaxLimit, 0),
+      step(param.orFederalTaxLimitJoint, 0))),
       unsupported("Canada's tax on income from Canada may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out"), 0)
     source: >-
       ORS 316.690(1): "there shall be subtracted from federal taxable income ... the amount of foreign income taxes
-      imposed for the taxable year by a foreign country"; Publication OR-17 (2025), 150-101-431 (Rev. 01-29-26), pp. 72
-      and 76, "Foreign income tax (ORS 316.690)" [Subtraction code 311]; ORS 316.082(7)
+      imposed for the taxable year by a foreign country"; Publication OR-17 (2025), 150-101-431 (Rev. 01-29-26), p. 72,
+      "Part C: Foreign income tax subtraction": "If your total federal tax subtraction ... is $8,500 ..., Stop", and p. 76,
+      "Foreign income tax (ORS 316.690)" [Subtraction code 311]; ORS 316.082(7)

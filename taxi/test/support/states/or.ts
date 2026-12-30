@@ -13,7 +13,8 @@ export default {
     returnForm: "Oregon's Form OR-40",
     notOutDepartmentOfRevenue: "Oregon",
     canadaFromFederal: "Oregon",
-    canadaOwnRule: "Oregon subtracts Canada's tax on that income (Schedule OR-ASC, code 311) and gives no credit for it, so Taxi refuses Oregon's return with any Canadian tax;",
+    canadaOwnRule:
+      "Oregon may subtract Canada's tax on that income (Schedule OR-ASC, code 311), within what its subtraction of your federal tax leaves of that subtraction's limit, and gives no credit for it, so Taxi refuses Oregon's return with Canadian tax unless the federal tax subtraction is already at its limit;",
   },
   // The residency question, which has no default, for an Oregon resident from 2026 (SUG-12285), and Oregon's own
   // questions, for the community property cases test/engine/us-2026.test.ts works out a year on.

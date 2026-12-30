@@ -66,8 +66,9 @@ describe("Indiana's Docs", () => {
     // Taxi works out Indiana's county tax, from the county lived in on January 1 (inCounty), the only local tax beside New
     // York City's and Yonkers's.
     expect(page("overview")).toContain("Taxi works out only New York City's and Yonkers's taxes and Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's.");
+    // The item ends with a semicolon when another state's follows it in the list.
     for (const name of ["overview", "how-it-works"]) {
-      expect(page(name), name).toContain(`the ${caution}: it certifies software vendors' substitute forms, the IT-40's included (its Certified Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for Software Vendors).`);
+      expect(page(name), name).toContain(`the ${caution}: it certifies software vendors' substitute forms, the IT-40's included (its Certified Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for Software Vendors)`);
     }
   });
 

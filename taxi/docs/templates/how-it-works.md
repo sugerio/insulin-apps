@@ -312,7 +312,8 @@ Finish and the worksheet name them as not out, and the download has no list for 
 
 ## {{list listedPossessive}} forms: a list to type in
 
-Taxi does the same for {{list listedPossessive}} 2026 returns. Their agencies each have rules for tax software that may reach
+Taxi does the same for {{list listedPossessive}} 2026 returns. The {{list tax-basics.listedDepartment}} Departments of Revenue and
+the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in

@@ -1,0 +1,655 @@
+# The District of Columbia's 2026 Form D-40, with DC Schedules I and S (SUG-11028 §1 to §7), on the 2025 forms' line
+# numbers. Whole dollars on every line ("Do not enter cents. Round to the nearest dollar", [B25] p. 11): federal AGI is
+# rounded once on line 4, and each line that totals slips or answers is rounded once.
+#
+# Whose lines: the D-40 is on its filer (DCR.return): the person preparing on a joint or combined D-40, which adds the
+# spouse's amounts, and each spouse on separate ones. Calculation J's columns (DCSJ.*) are on each spouse's own return,
+# their own column.
+lines:
+  # The hooks the shared machinery reads (states.DC, state.yaml), and which return a line is on.
+  DCR.files:
+    label: A District of Columbia return is filed with this one (1 for yes)
+    formula: 'if(person.province == "DC" or (line.US.joint == 1 and spouse.person.province == "DC"), 1, 0)'
+    source: "[B25] p. 7: Form D-40 is for a full-year resident (ST.scope refuses the rest)"
+  DCR.joint:
+    label: The District of Columbia's return is a joint one, the joint D-40 or married filing separately on the same return (1 for yes)
+    formula: "line.US.joint"
+    source: "[B25] pp. 11-12: a joint federal return files the joint D-40 or Calculation J's combined one (SUG-11028 §2)"
+  DCR.return:
+    label: This person's District of Columbia return, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.DCR.files == 1 and (person.role == "self" or line.DCR.joint == 0), 1, 0)'
+  # The filing status (SUG-11028 §2): 1 single, 2 married filing jointly, 3 married filing separately, 4 dependent claimed
+  # by someone else, 5 married filing separately on the same return, 6 qualifying widow(er), 7 head of household. A
+  # married head of household is head of household (§2: section 2(b), both of its routes).
+  DCR.statusBase:
+    label: DC filing status before Calculation J's comparison (2 for a joint federal return)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.DCR.joint == 1, 2, if(line.US.qss == 1, 6, if(line.US.hoh == 1, 7,
+      if(line.US.separate == 1, 3, if(line.US.ownClaimedOnAnother == 1, 4, 1))))))
+    source: >-
+      [B25] pp. 11-13: the federal filing status; "Dependent claimed by someone else" for someone who is claimed (filing
+      status 4, SUG-11028 §10.1.4: claimed, not only claimable)
+  DCR.status:
+    label: DC filing status (Form D-40, line 1)
+    formula: "if(line.DCR.statusBase == 2 and line.DCR.combined == 1, 5, line.DCR.statusBase)"
+  DCR.basic:
+    label: DC basic standard deduction for the filing status
+    formula: >-
+      if(line.DCR.statusBase == 2 or line.DCR.statusBase == 6, param.dcBasicJoint,
+      if(line.DCR.statusBase == 7, param.dcBasicHead, param.dcBasic))
+    source: "D.C. Code 47-1801.04(3A)(A)(ii); [B25] p. 13; the same for the joint D-40 and Calculation J's"
+  # Lines from 17 on are worked out once line 16 is: 0, or not worked out with it. It makes the deduction, the credits and
+  # the filing requirement wait for lines 6 and 14 (R-DC1, R-DC2), as SUG-11028 §10's refusal cases pin them.
+  DC.from17:
+    label: Zero once DC adjusted gross income (line 16) is worked out
+    formula: "line.D40.16 * 0"
+
+  # Lines a to d: copied from the federal return ([B25] p. 19, "Copy Line a through d ... Do not recalculate"). Line d,
+  # Schedule 1 line 5, can't arise: Taxi prepares no Schedule E.
+  D40.a:
+    label: "Form D-40, line a: wages, salaries, tips (Form 1040, line 1z)"
+    formula: "if(line.DCR.return == 0, 0, round(line.F1040.1z, 0))"
+  D40.b:
+    label: "Form D-40, line b: business income or loss (Schedule 1, line 3)"
+    formula: "if(line.DCR.return == 0, 0, round(line.S1.3, 0))"
+  D40.c:
+    label: "Form D-40, line c: capital gain or loss (Form 1040, line 7)"
+    formula: "if(line.DCR.return == 0, 0, round(line.F1040.7a, 0))"
+
+  # Lines 4 to 16 (SUG-11028 §3).
+  D40.4:
+    label: Federal adjusted gross income
+    formula: "if(line.DCR.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "[D40-25] line 4; D.C. Code 47-1803.02(b)(1): Form 1040, line 11a"
+  DC.ownOtherStateInterest:
+    label: This person's interest from bonds of other states (asked with tax-exempt interest)
+    formula: >-
+      if(line.DCR.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, min(round(answer.dcOtherStateInterest, 0),
+      round(sum(INT.box8) + sum(DIV.box12), 0)), 0)
+    source: >-
+      D.C. Code 47-1803.02(a)(1)(B)(ii); [B25] p. 4: other states' and their subdivisions' bonds, not DC's, the U.S.
+      territories', or DC Water's, WMATA's and the DC Housing Finance Agency's
+  DCSI.A7:
+    label: "DC Schedule I, Calculation A, line 7: interest from other states' bonds"
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownOtherStateInterest + if(line.DCR.joint == 1, spouse.line.DC.ownOtherStateInterest, 0))"
+  D40.6:
+    label: Additions from DC Schedule I, Calculation A
+    formula: "line.DCSI.A7 + line.DCSCOPE.additions"
+    source: "[SI25] Calculation A, line 9 (line 7 only in Taxi's scope; the rest is R-DC1, scope.yaml)"
+  D40.7:
+    label: Federal adjusted gross income with the additions
+    formula: "line.D40.4 + line.D40.6"
+  D40.10:
+    label: Taxable social security benefits
+    formula: "if(line.DCR.return == 0, 0, round(line.F1040.6b, 0))"
+    source: "D.C. Code 47-1803.02(a)(2)(L); [B25] p. 20, line 10: Form 1040, line 6b"
+  # A survivor 62 or older at the end of the year, at most the taxable pensions their benefits are in (SUG-11028 §3).
+  DC.ownSurvivor:
+    label: This person's DC or federal government survivor benefits (asked at 62 or older with a pension)
+    formula: >-
+      if(line.DCR.files == 1 and person.age >= param.dcSurvivorAge and line.US.ownPensionTaxable > 0,
+      min(round(answer.dcSurvivorBenefits, 0), round(line.US.ownPensionTaxable, 0)), 0)
+    source: "D.C. Code 47-1803.02(a)(2)(N)(ii); [B25] p. 20, line 12: subtracted in full, not Social Security survivor benefits"
+  D40.12:
+    label: DC and federal government survivor benefits
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownSurvivor + if(line.DCR.joint == 1, spouse.line.DC.ownSurvivor, 0))"
+  DC.ownUsInterest:
+    label: This person's interest and fund dividends from U.S. obligations
+    formula: >-
+      if(line.DCR.files == 1, round(sum(INT.box3) + if(sum(DIV.box1A) > 0, min(answer.dcUsObligationDividends, sum(DIV.box1A)), 0), 0), 0)
+    source: >-
+      D.C. Code 47-1803.02(a)(2)(A): "interest and dividend income on obligations or securities of the United States";
+      [SI25] Calculation B, line 1: Form 1099-INT box 3, and a fund's dividends from U.S. obligations
+  DCSI.B1:
+    label: "DC Schedule I, Calculation B, line 1: interest and dividends from U.S. obligations"
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownUsInterest + if(line.DCR.joint == 1, spouse.line.DC.ownUsInterest, 0))"
+  DC.ownCollegeSavings:
+    label: This person's DC College Savings Plan contributions subtracted
+    formula: "if(line.DCR.files == 1, min(round(answer.dcCollegeSavings, 0), param.dcCollegeSavings), 0)"
+    source: "D.C. Code 47-4509(a), (b); [SI25] Calculation B, line 6: up to $4,000 per account owner"
+  DCSI.B6:
+    label: "DC Schedule I, Calculation B, line 6: DC College Savings Plan contributions"
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownCollegeSavings + if(line.DCR.joint == 1, spouse.line.DC.ownCollegeSavings, 0))"
+  D40.14:
+    label: Subtractions from DC Schedule I, Calculation B
+    formula: "line.DCSI.B1 + line.DCSI.B6 + line.DCSCOPE.subtractions"
+    source: "[SI25] Calculation B, line 16 (lines 1 and 6 only in Taxi's scope; the rest is R-DC2, scope.yaml)"
+  D40.15:
+    label: Total subtractions
+    formula: "line.D40.10 + line.D40.12 + line.D40.14"
+    source: "[D40-25] line 15: lines 8 to 14 (lines 8, 9, 11 and 13 can't arise or are refused)"
+  D40.16:
+    label: DC adjusted gross income
+    formula: "line.D40.7 - line.D40.15"
+
+  # Line 18: the same type of deduction as the federal return (D.C. Code 47-1803.04(b); [B25] p. 20, line 17), with the
+  # federal Schedule 1-A deductions DC allows from 2026 ((e)(3) to (6), Form 1040 line 13b; open point 2).
+  DC.itemizes:
+    label: This DC return takes itemized deductions, as the federal return does (1 for yes)
+    formula: "if(line.DCR.return == 0, 0, line.US.itemizes)"
+    source: "[B25] p. 20, line 17: \"You must take the same type of deduction on your DC return as you took on your federal return\""
+  # Calculation F ([B25] p. 20; 47-1803.04(c)): federal Schedule A without state and local income taxes, with the real
+  # estate taxes in full, reduced by 5% of DC AGI over $200,000 ($100,000 married filing separately), the medical
+  # expenses excepted.
+  DCF.f:
+    label: "Calculation F, line f: federal itemized deductions, without state and local taxes, with the real estate taxes in full"
+    formula: "if(line.DC.itemizes == 1, round(line.SA.17, 0) - round(line.SA.7, 0) + round(line.SA.5b, 0), 0)"
+    source: >-
+      [B25] p. 20, Calculation F, lines a to f: Schedule A's total less line 7, plus line 5b (line e, other taxes, is 0 in
+      Taxi); 47-1803.04(c)(1), (d)(1): taxes other than income taxes without the limit of section 164(b)(6)
+  DCF.limit:
+    label: DC adjusted gross income over which Calculation F reduces itemized deductions, for the filing status
+    formula: "if(line.DCR.statusBase == 3, param.dcItemizedLimitSeparate, param.dcItemizedLimit)"
+  DCF.l:
+    label: "Calculation F, line l: 5% of DC adjusted gross income over the limit"
+    formula: "if(line.DC.itemizes == 1 and line.D40.16 > line.DCF.limit, round((line.D40.16 - line.DCF.limit) * param.dcItemizedRate, 0), 0)"
+  DC.itemized:
+    label: DC itemized deductions (Calculation F)
+    formula: >-
+      if(line.D40.16 > line.DCF.limit, round(line.SA.4, 0) + max(0, line.DCF.f - round(line.SA.4, 0) - line.DCF.l), line.DCF.f)
+    source: >-
+      [B25] p. 20, Calculation F, lines g to m: medical expenses (Schedule A line 4; investment interest and casualty
+      losses can't arise) kept whole, the rest less line l, not below 0; 47-1803.04(c)(2)
+  DCSS.G1f:
+    label: "Schedule S, Calculation G-1: boxes for 65 or older and blind"
+    formula: "if(line.DCR.return == 1 and line.DC.itemizes == 0, line.US.boxes, 0) + line.DC.from17"
+    source: "[SS25] Calculation G-1; [B25] p. 4: the federal line 12d boxes (US.boxes), a separate return's spouse's included"
+  DC.perBox:
+    label: Additional standard deduction for each box, for the filing status
+    formula: >-
+      if(line.DCR.statusBase == 1 or line.DCR.statusBase == 4 or line.DCR.statusBase == 7, param.additionalUnmarried,
+      param.additionalMarried)
+    source: >-
+      D.C. Code 47-1801.04(44)(v)(II): section 63(c)(3)'s amounts; [B25] p. 13: "$1,600 ($2,000 if single, head of
+      household, or dependent claimed by someone else and are not married)", 2026's $1,650 and $2,050 (Rev. Proc. 2025-32
+      sec. 4.14(3)); a married head of household's $2,050 (SUG-11028 §2)
+  DCSS.G1g:
+    label: "Schedule S, Calculation G-1: additional standard deduction"
+    formula: "line.DCSS.G1f * line.DC.perBox"
+  DC.baseDeduction:
+    label: DC standard deduction, or itemized deductions
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.DC.itemizes == 1, line.DC.itemized, line.DCR.basic + line.DCSS.G1g)) + line.DC.from17
+    source: "D.C. Code 47-1801.04(44), 47-1803.04(b), (c); [B25] p. 20, line 18"
+  DC.addlDeductions:
+    label: The federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A), which DC allows from 2026
+    formula: "if(line.DCR.return == 0, 0, round(line.F1040.13b, 0)) + line.DC.from17"
+    source: >-
+      D.C. Code 47-1803.04(a)(1), (e)(3) to (6) (D.C. Law 26-189 sec. 7112): sections 224, 225, 163(h)(4) and
+      151(d)(5)(C), as federally; [N26]. On line 18 until the 2026 D-40 gives them a line (open point 2)
+  D40.18:
+    label: Deduction
+    formula: "line.DC.baseDeduction + line.DC.addlDeductions"
+  D40.19:
+    label: DC taxable income
+    formula: "line.D40.16 - line.D40.18"
+    source: "[D40-25] line 19: line 16 less line 18 (it can be negative: the loss oval)"
+
+  # Line 20: the tax table to $100,000, built as the 2025 table is (SUG-11028 §5, open point 1): $50 rows, each taxed at
+  # its midpoint below $60,000 and at its start plus $12.50 from $60,000, rounded to the dollar; the first row ($0 to
+  # $49) is $0, and the last, $100,000 alone, $6,901 (the tax check, SUG-12931 M3). Over $100,000, Calculation I's rates,
+  # rounded.
+  DCR.jointTax:
+    label: DC tax on line 19, the joint D-40's (the tax table or Calculation I)
+    formula: >-
+      if(line.DCR.return == 0, 0, tableTax(param.dcRates, line.D40.19, param.dcTableLimit, param.dcTableRow,
+      param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
+    source: >-
+      D.C. Code 47-1806.03(a)(11), (b); [B25] p. 21, line 20: "If Line 19 is $100,000 or less, use the tax tables ... If
+      Line 19 is more than $100,000, use Calculation I"; pp. 93-102 (2025's table, on unchanged rates: provisional)
+
+  # Calculation J, married filing separately on the same return ([SS25] page 2; SUG-11028 §2), for a joint federal return:
+  # each spouse's column has their own income, with half of joint accounts' (dcJointAccountIncome) and their share of the
+  # taxable social security; line 18 is split for the lowest total tax (Taxi Lead's Q2). The lower of the two taxes
+  # files, a tie jointly (as Delaware's Filing Status 4). Not compared where the sources leave a column open: anything
+  # held only jointly (the columns' AGI don't add up to the joint one), an itemizing couple over $100,000 of DC AGI, a
+  # net capital loss or a spouse's own capital loss over $1,500 (the tax check, SUG-12931 M2), or a limited student loan
+  # interest deduction both paid (Taxi Lead's Q3: Delaware's A1 isn't carried to DC).
+  DC.couple:
+    label: A joint federal return with both spouses here, whose DC return can be Calculation J's (1 for yes)
+    formula: "if(line.DCR.files == 1 and line.DCR.joint == 1, if(family.partnerInYear, 1, 0), 0)"
+  # The person preparing's: the couple's lines Calculation J reads on both columns. Each spouse's items are added as the
+  # federal return has them, in cents (its taxable interest with Treasury interest, its dividends with Canada's), and
+  # rounded once.
+  DC.ownIncome:
+    label: This spouse's own income in their federal adjusted gross income, before the student loan deduction, in cents
+    formula: >-
+      if(line.DC.couple == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownIraTaxable + line.US.ownPensionTaxable + line.SC.31 - line.SE.13 + sum(B.box1D) - sum(B.box1E)
+      + sum(DIV.box2A))
+    source: >-
+      [B25] p. 12: "You will each report only your own income, deductions, and credits"; wages, interest and dividends
+      on the spouse's own forms, their own IRA and pension distributions, their business less half its self-employment
+      tax, their own gains (SUG-11028 §2)
+  DCSJ.own:
+    label: This spouse's own income in their federal adjusted gross income, before the student loan deduction
+    formula: "round(line.DC.ownIncome, 0)"
+  DC.ownCapital:
+    label: This spouse's own capital gain or loss, on their own forms
+    formula: "if(line.DC.couple == 0, 0, sum(B.box1D) - sum(B.box1E) + sum(DIV.box2A))"
+  DC.ownLoan:
+    label: This spouse's student loan interest paid
+    formula: "if(line.DC.couple == 0, 0, line.US.ownStudentLoan)"
+  DCR.loanDeduction:
+    label: The joint return's student loan interest deduction (Schedule 1, line 21)
+    formula: "if(line.DC.couple == 0, 0, line.S1.21)"
+  # A1 isn't carried to DC: both paid and the limit or the phase-out reduced the deduction (Taxi Lead's Q3).
+  DCR.loanLimited:
+    label: Both of you paid student loan interest and its deduction is less than you paid (1 for yes)
+    formula: >-
+      if(line.DCR.loanDeduction > 0 and line.DC.ownLoan > 0 and spouse.line.DC.ownLoan > 0
+      and line.DCR.loanDeduction < line.DC.ownLoan + spouse.line.DC.ownLoan, 1, 0)
+    source: "SUG-11028 §2, Taxi Lead's answer Q3: the joint D-40, not compared (dc-joint-student-loan)"
+  # Each column's deduction: the spouse's own interest, or all of it where one paid it all (SUG-11028 §2).
+  DC.columnLoan:
+    label: This spouse's column's student loan interest deduction, in cents
+    formula: >-
+      if(line.DC.couple == 0, 0, if(if(person.role == "self", line.DCR.loanLimited, spouse.line.DCR.loanLimited) == 1, 0,
+      if(line.DC.ownLoan == 0, 0, if(spouse.line.DC.ownLoan == 0,
+      if(person.role == "self", line.DCR.loanDeduction, spouse.line.DCR.loanDeduction), line.DC.ownLoan))))
+  DCSJ.loan:
+    label: This spouse's column's student loan interest deduction
+    formula: "round(line.DC.columnLoan, 0)"
+  DCSJ.ss:
+    label: This spouse's share of the taxable social security benefits, by their own benefits
+    formula: >-
+      if(line.DC.couple == 0, 0, if(line.US.ownBenefits + spouse.line.US.ownBenefits == 0, 0,
+      if(person.role == "self", line.F1040.6b, spouse.line.F1040.6b) * line.US.ownBenefits
+      / (line.US.ownBenefits + spouse.line.US.ownBenefits)))
+    source: "SUG-11028 §2: line 10 subtracts each column's own share again, so the split never changes a column's DC AGI"
+  # A joint account's income is part of the interest, dividends and gains on the spouse's own forms: asked only of a
+  # spouse who has some, and taken up to them (as Schedule I's A7 and B1 take their answers up to the slips), a sale's
+  # gain up to its proceeds, as a loss in another account can hide it in the net. Not the U.S. obligation interest and
+  # dividends DC subtracts on the form holder's line d: moving half of it would leave its subtraction behind.
+  DC.ownInvestmentIncome:
+    label: This spouse's interest, dividends and capital gain distributions, and their sales' proceeds, on their own forms, less what DC subtracts as U.S. obligation interest
+    formula: >-
+      if(line.DC.couple == 0, 0, line.US.ownTaxableInterest + line.US.ownOrdinaryDividends + sum(DIV.box2A) + sum(B.box1D)
+      - line.DC.ownUsInterest)
+  DC.ownJointAccounts:
+    label: This spouse's income from accounts held jointly, half of which goes to the other column
+    formula: "if(line.DC.ownInvestmentIncome > 0, min(answer.dcJointAccountIncome, line.DC.ownInvestmentIncome), 0)"
+    source: "[B25] p. 12: \"one-half of the income from any securities, bank accounts, real estate, etc., that are registered or titled in both names\""
+  DCSJ.calc:
+    label: This spouse's federal adjusted gross income for Calculation J, from their own items
+    formula: >-
+      line.DCSJ.own - line.DCSJ.loan + round(line.DCSJ.ss, 0) - round(line.DC.ownJointAccounts / 2, 0)
+      + round(spouse.line.DC.ownJointAccounts / 2, 0)
+  DCSJ.a:
+    label: "Calculation J, line a: federal adjusted gross income, this spouse's column"
+    formula: >-
+      if(line.DC.couple == 0, 0, if(person.role == "self", line.DCSJ.calc, spouse.line.D40.4 - spouse.line.DCSJ.calc))
+    source: "[SS25] Calculation J, line a: the two columns add up to the joint return's line 4"
+  # The columns are checked in cents, before each is rounded: rounding each spouse's items can move the columns a few
+  # dollars from the joint return's line 4 with nothing held jointly. A joint account's half moves from one column to the
+  # other, so it leaves their sum as it is.
+  DC.columnExact:
+    label: This spouse's column's federal adjusted gross income from their own items, in cents, before a joint account's half moves
+    formula: "if(line.DC.couple == 0, 0, line.DC.ownIncome - line.DC.columnLoan + line.DCSJ.ss)"
+  DCR.columnsAddUp:
+    label: The columns' federal adjusted gross income adds up to the joint return's, within a dollar (1 for yes)
+    formula: >-
+      if(line.DC.couple == 0, 0, if(line.F1040.11a - line.DC.columnExact - spouse.line.DC.columnExact <= 1
+      and line.DC.columnExact + spouse.line.DC.columnExact - line.F1040.11a <= 1, 1, 0))
+    source: "SUG-11028 §2, N7: anything held only jointly files the joint return, not compared"
+  DCSJ.b:
+    label: "Calculation J, line b: additions, this spouse's column"
+    formula: "if(line.DC.couple == 0, 0, line.DC.ownOtherStateInterest)"
+  DCSJ.d:
+    label: "Calculation J, line d: subtractions, this spouse's column"
+    formula: >-
+      if(line.DC.couple == 0, 0, round(line.DCSJ.ss, 0) + line.DC.ownSurvivor + line.DC.ownUsInterest + line.DC.ownCollegeSavings)
+  DCSJ.e:
+    label: "Calculation J, line e: DC adjusted gross income, this spouse's column"
+    formula: "line.DCSJ.a + line.DCSJ.b - line.DCSJ.d"
+  DCR.compared:
+    label: Taxi compared Calculation J with the joint DC return (1 for yes)
+    formula: >-
+      if(line.DCR.return == 0 or line.DC.couple == 0, 0, if(line.DCR.loanLimited == 0 and line.DCR.columnsAddUp == 1
+      and (line.DC.itemizes == 0 or line.D40.16 <= param.dcItemizedLimitSeparate) and line.F1040.7a >= 0
+      and line.DC.ownCapital + param.dcColumnCapitalLoss >= 0 and spouse.line.DC.ownCapital + param.dcColumnCapitalLoss >= 0, 1, 0))
+      + line.DC.from17
+    source: >-
+      SUG-11028 §2: Calculation F's limitation isn't settled for this status over $100,000, nor the capital loss limit
+      ([B25] p. 19, line c), nor Delaware's A1 for a student loan deduction both paid (Taxi Lead's Q3)
+  DCR.notCompared:
+    label: A joint DC return Taxi didn't compare with Calculation J (1 for yes)
+    formula: "if(line.DCR.return == 1 and line.DC.couple == 1 and line.DCR.compared == 0, 1, 0)"
+  # The split of line 18 between the columns ([SS25] line f: "You may allocate this amount as you wish"): the lowest
+  # total tax of every whole-dollar split, among equals the nearest equal taxable incomes, then the person preparing's
+  # smaller share (Taxi Lead's answers Q2 on SUG-11028 and on SUG-12327's card 8bf58be8; the engine's lowestSplit).
+  # Line 18 and each column's DC AGI are whole dollars, as lowestSplit takes them.
+  DCR.split:
+    label: Calculation J, line f, the person preparing's column's share of line 18
+    formula: >-
+      if(line.DCR.compared == 0, 0, lowestSplit(param.dcRates, line.D40.18, line.DCSJ.e, spouse.line.DCSJ.e,
+      param.dcTableLimit, param.dcTableRow, param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
+    source: "[SS25] Calculation J, line f; Taxi Lead's answers Q2 on SUG-11028 (card 750de991) and on SUG-12327 (card 8bf58be8)"
+  DCSJ.f:
+    label: "Calculation J, line f: this spouse's column's share of the deduction (line 18)"
+    formula: >-
+      if(line.DC.couple == 0, 0, if(person.role == "self", line.DCR.split,
+      if(spouse.line.DCR.compared == 0, 0, spouse.line.D40.18 - spouse.line.DCR.split)))
+  DCSJ.g:
+    label: "Calculation J, line g: taxable income, this spouse's column"
+    formula: "if(line.DC.couple == 0, 0, line.DCSJ.e - line.DCSJ.f)"
+  DCSJ.h:
+    label: "Calculation J, line h: tax, this spouse's column (the tax table or Calculation I)"
+    formula: >-
+      if(line.DC.couple == 0, 0, tableTax(param.dcRates, line.DCSJ.g, param.dcTableLimit, param.dcTableRow,
+      param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
+    source: "[SS25] Calculation J, line h: each column's tax from the tax table or Calculation I"
+  DCR.combinedTax:
+    label: "Calculation J, line i: the two columns' taxes"
+    formula: "if(line.DCR.compared == 0, 0, line.DCSJ.h + spouse.line.DCSJ.h)"
+  DCR.combined:
+    label: This D-40 is married filing separately on the same return, Calculation J's tax being lower (1 for yes)
+    formula: "if(line.DCR.compared == 1 and line.DCR.combinedTax < line.DCR.jointTax, 1, 0)"
+    source: "SUG-11028 §2: the lower tax files, a tie jointly (Delaware's Filing Status 4, Taxi Lead's answers Q2 and Q6 on SUG-11026)"
+  DCR.jointKept:
+    label: Taxi compared Calculation J and kept the joint DC return, which costs no more (1 for yes)
+    formula: "if(line.DCR.compared == 1 and line.DCR.combined == 0, 1, 0)"
+  D40.20:
+    label: Tax
+    formula: "if(line.DCR.combined == 1, line.DCR.combinedTax, line.DCR.jointTax)"
+    source: "[D40-25] line 20; [SS25] Calculation J, line i to line 20 when married filing separately on the same return"
+  # The tax table and Calculation J's taxes are Taxi's estimate until OTR publishes its 2026 table (open point 1).
+  DCR.provisional:
+    label: Line 20 comes from the tax table, which OTR hasn't published for {year} (1 for yes)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.D40.19 <= param.dcTableLimit, 1, if(line.DCR.combined == 1
+      and (line.DCSJ.g <= param.dcTableLimit or spouse.line.DCSJ.g <= param.dcTableLimit), 1, 0)))
+
+  # Lines 21 to 26: the nonrefundable credits and the total tax (SUG-11028 §6, §7).
+  DC.care:
+    label: The DC child and dependent care credit is allowed, as the federal credit is (1 for yes)
+    formula: >-
+      if(line.DCR.return == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1, 1, 0)
+    source: "D.C. Code 47-1806.04(c)(1): a person \"allowed a credit under § 21\": Form 2441 line 11's conditions, not its tax limit"
+  D40.21:
+    label: DC child and dependent care credit
+    formula: "if(line.DC.care == 1, round(line.F2441.9a * param.dcCareRate, 0), 0) + line.DC.from17"
+    source: "D.C. Code 47-1806.04(c)(1), (3); [B25] p. 21, line 21: 32% of Form 2441 line 9c (9a, as Taxi refuses 9b)"
+  # Schedule U's nonrefundable credits: none in Taxi's scope; what the shared machinery refuses (ST.scope, the credit for
+  # tax paid to another state among them), and R-DC3 and R-DC7, enter here.
+  D40.22:
+    label: Nonrefundable credits from DC Schedule U
+    formula: "if(line.DCR.return == 0, 0, line.ST.scope + line.DCSCOPE.credits + line.DCSCOPE.franchise) + line.DC.from17"
+  D40.23:
+    label: Total nonrefundable credits
+    formula: "line.D40.21 + line.D40.22"
+  D40.24:
+    label: Tax after nonrefundable credits
+    formula: "max(0, line.D40.20 - line.D40.23)"
+    source: "[D40-25] line 24: if less than zero, enter zero (D.C. Code 47-1806.04(c)(3))"
+  D40.25:
+    label: Health care shared responsibility payment (DC Schedule HSR)
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.coverage) + line.DC.from17"
+    source: "[B25] p. 5: with full coverage the entire year, \"enter zero ($0) on Line 25\"; otherwise R-DC4"
+  D40.26:
+    label: Total tax
+    formula: "line.D40.24 + line.D40.25"
+
+  # Line 27, the DC earned income tax credit (D.C. Code 47-1806.04(f); SUG-11028 §6): with a qualifying child, 85% of the
+  # federal credit, an ITIN allowed for you, your spouse and your children, the credit then the federal one "but for the
+  # requirement of section 32(m)", worked out with the EIC Table as Illinois's and Colorado's are; without one, DC's own
+  # (the worksheet, [B25] pp. 24-26). None for "Dependent claimed by someone else" ([B25] p. 13).
+  DC.ownNumber:
+    label: This person has an SSN or an IRS-issued ITIN for the DC earned income tax credit (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    source: >-
+      D.C. Code 47-1806.04(f)(1)(D)(ii); [B25] p. 24, Section A, question 2: a social security number (one not valid for
+      employment counts, as section 32(m) is set aside) or an ITIN the IRS issued; not one applied for with Form W-7
+  DC.numbers:
+    label: You, and your spouse on a joint return, each have an SSN or an ITIN for the DC earned income tax credit (1 for yes)
+    formula: "if(line.DC.ownNumber == 0, 0, if(line.DCR.joint == 1, spouse.line.DC.ownNumber, 1))"
+  DEP.dcEitcChild:
+    each: dependant
+    label: A qualifying child for the DC earned income tax credit, with an SSN or an ITIN (1 for yes)
+    formula: >-
+      if(line.DEP.eicQualifyingChild == 1, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing", 1, 0)), 0)
+    source: >-
+      [B25] p. 21, line 27a: "Each qualifying child must have a valid social security number (SSN) or individual tax
+      identification number (ITIN) issued by the IRS"; not an ATIN or a number applied for (SUG-11028 §2, open point 9)
+  DC.eitcKids:
+    label: Qualifying children for the DC earned income tax credit, with an SSN or an ITIN
+    formula: "sum(dependants.DEP.dcEitcChild)"
+  DC.eitcAllowed:
+    label: This return can take the DC earned income tax credit, by its filing status and numbers (1 for yes)
+    formula: "if(line.DCR.return == 1 and line.DCR.statusBase != 4 and line.DC.numbers == 1, 1, 0)"
+    source: "[B25] p. 13: \"You cannot claim the DC EITC, however, if your filing status is Dependent claimed by someone else\"; p. 24, Section A"
+  # The federal credit with DC's count of children, from the EIC Table, where it isn't Form 1040's: a child with an ITIN
+  # (or an SSN not valid for work), or no valid SSN for you or a joint spouse (SUG-11028 §6, dc-mixed-tin-children).
+  DC.eitcTable:
+    label: The DC credit's federal amount needs the EIC Table with DC's count of children (1 for yes)
+    formula: >-
+      if(line.DC.eitcAllowed == 1 and line.DC.eitcKids > 0, if(line.DC.eitcKids != line.US.eicChildren or line.US.eicSSN == 0, 1, 0), 0)
+  DC.eitcKidsTable:
+    label: Qualifying children the EIC Table counts for the DC credit (three or more count as three)
+    formula: "min(3, line.DC.eitcKids)"
+  DC.eitcRateIn:
+    label: Earned income credit rate as it rises, for the children DC counts
+    formula: "if(line.DC.eitcKidsTable == 1, param.eicRateInOneChild, if(line.DC.eitcKidsTable == 2, param.eicRateInTwoChildren, param.eicRateInThreeChildren))"
+  DC.eitcMax:
+    label: Largest earned income credit, for the children DC counts
+    formula: "if(line.DC.eitcKidsTable == 1, param.eicMaxOneChild, if(line.DC.eitcKidsTable == 2, param.eicMaxTwoChildren, param.eicMaxThreeChildren))"
+  DC.eitcEarnedAmount:
+    label: Earned income at which the credit is largest, for the children DC counts
+    formula: "if(line.DC.eitcKidsTable == 1, param.eicEarnedAmountOneChild, if(line.DC.eitcKidsTable == 2, param.eicEarnedAmountTwoChildren, param.eicEarnedAmountThreeChildren))"
+  DC.eitcRateOut:
+    label: Earned income credit phase-out rate, for the children DC counts
+    formula: "if(line.DC.eitcKidsTable == 1, param.eicRateOutOneChild, if(line.DC.eitcKidsTable == 2, param.eicRateOutTwoChildren, param.eicRateOutThreeChildren))"
+  DC.eitcStart:
+    label: Income from which the earned income credit goes down, for the children DC counts
+    formula: >-
+      if(line.DC.eitcKidsTable == 1, if(line.US.joint == 1, param.eicStartOneChildJoint, param.eicStartOneChild),
+      if(line.DC.eitcKidsTable == 2, if(line.US.joint == 1, param.eicStartTwoChildrenJoint, param.eicStartTwoChildren),
+      if(line.US.joint == 1, param.eicStartThreeChildrenJoint, param.eicStartThreeChildren)))
+  DC.eitcLimit:
+    label: Income from which there is no earned income credit, for the children DC counts
+    formula: >-
+      if(line.DC.eitcKidsTable == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild),
+      if(line.DC.eitcKidsTable == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren),
+      if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren)))
+  # The federal credit's tests with a qualifying child (US.eicEligible's order), with DC's numbers in place of the SSN
+  # test; the credit for DC's count must pass every other federal test (SUG-11028, Checks: Codex's second call).
+  DC.eitcEligible:
+    label: Can take the federal earned income credit as DC counts the children and numbers (1 for yes)
+    formula: >-
+      if(line.DC.eitcTable == 0, 0, if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0,
+      if(line.US.earnedIncome < 1, 0, if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
+      if(line.F1040.11a >= line.DC.eitcLimit or line.US.earnedIncome >= line.DC.eitcLimit, 0,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1)))))))))
+    source: >-
+      D.C. Code 47-1806.04(f)(1)(D)(ii): the federal credit "but for the requirement of section 32(m)"; Form 1040
+      instructions, line 27a, Steps 1 to 3 and 5 (eic.yaml US.eicEligible)
+  DC.eitcEarned:
+    label: Earned income for the DC credit's EIC Table, in whole dollars
+    formula: "if(line.DC.eitcEligible == 1, round(line.US.earnedIncome, 0), 0)"
+  DC.eitcRowEarned:
+    label: Start of the EIC Table's row for earned income
+    formula: "if(line.DC.eitcEarned < 50, 1, floor(line.DC.eitcEarned, 50))"
+  DC.eitcRowEndEarned:
+    label: End of the EIC Table's row for earned income, for the children DC counts
+    formula: "if(line.DC.eitcEarned < 50, 50, min(line.DC.eitcRowEarned + 50, line.DC.eitcLimit))"
+  DC.eitcTableEarned:
+    label: Earned income credit from the EIC Table for earned income, for the children DC counts
+    formula: >-
+      if(line.DC.eitcEarned < 1, 0, round(max(0, if(line.DC.eitcRowEndEarned > line.DC.eitcEarnedAmount, line.DC.eitcMax,
+      min(line.DC.eitcRateIn * (line.DC.eitcRowEarned + line.DC.eitcRowEndEarned) / 2, line.DC.eitcMax))
+      - if(line.DC.eitcRowEarned >= line.DC.eitcStart, line.DC.eitcRateOut * ((line.DC.eitcRowEarned + line.DC.eitcRowEndEarned) / 2 - line.DC.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableEarned's rows), in the column of the children DC counts"
+  DC.eitcAgi:
+    label: Federal adjusted gross income for the DC credit's EIC Table, in whole dollars
+    formula: "if(line.DC.eitcEligible == 1, round(line.F1040.11a, 0), 0)"
+  DC.eitcRowAGI:
+    label: Start of the EIC Table's row for adjusted gross income
+    formula: "if(line.DC.eitcAgi < 50, 1, floor(line.DC.eitcAgi, 50))"
+  DC.eitcRowEndAGI:
+    label: End of the EIC Table's row for adjusted gross income, for the children DC counts
+    formula: "if(line.DC.eitcAgi < 50, 50, min(line.DC.eitcRowAGI + 50, line.DC.eitcLimit))"
+  DC.eitcTableAGI:
+    label: Earned income credit from the EIC Table for adjusted gross income, for the children DC counts
+    formula: >-
+      if(line.DC.eitcAgi < 1, 0, round(max(0, if(line.DC.eitcRowEndAGI > line.DC.eitcEarnedAmount, line.DC.eitcMax,
+      min(line.DC.eitcRateIn * (line.DC.eitcRowAGI + line.DC.eitcRowEndAGI) / 2, line.DC.eitcMax))
+      - if(line.DC.eitcRowAGI >= line.DC.eitcStart, line.DC.eitcRateOut * ((line.DC.eitcRowAGI + line.DC.eitcRowEndAGI) / 2 - line.DC.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableAGI's rows), in the column of the children DC counts"
+  DC.eitcFederal:
+    label: The federal earned income credit with the children DC counts, but for section 32(m)
+    formula: >-
+      if(line.DC.eitcEligible == 0, 0, if(line.DC.eitcAgi == line.DC.eitcEarned or line.DC.eitcAgi < line.DC.eitcStart,
+      line.DC.eitcTableEarned, min(line.DC.eitcTableEarned, line.DC.eitcTableAGI)))
+    source: "Form 1040 instructions, EIC Worksheet A: the smaller of the credits on earned income and on AGI, when AGI differs and isn't under the phase-out start"
+  D40.27a:
+    label: Qualifying children for the DC earned income tax credit
+    formula: "if(line.DC.eitcAllowed == 1, line.DC.eitcKids, 0) + line.DC.from17"
+  D40.27b:
+    label: Earned income for the DC earned income tax credit
+    formula: >-
+      if(line.DC.eitcAllowed == 1 and (line.DC.eitcKids > 0 or line.DC.noChildEligible == 1), round(line.US.earnedIncome, 0), 0)
+      + line.DC.from17
+  D40.27c:
+    label: Federal earned income credit, with the children DC counts
+    formula: >-
+      if(line.DC.eitcAllowed == 1 and line.DC.eitcKids > 0, if(line.DC.eitcTable == 1, line.DC.eitcFederal,
+      round(line.F1040.27a, 0)), 0) + line.DC.from17
+    source: "[B25] p. 13: \"Enter your calculated federal EIC amount on Line 27c\" (Form 1040, line 27a, unless DC's count differs)"
+  D40.27d:
+    label: DC earned income tax credit with qualifying children
+    formula: "round(line.D40.27c * param.dcEitcRate, 0)"
+    source: "D.C. Code 47-1806.04(f)(1)(B-2)(ii): 85% of the federal credit for 2026; [N26]"
+  # The credit without a qualifying child: the worksheet's Section A (SUG-11028 §6): 25 to 64 (you, or a joint spouse),
+  # an SSN or an issued ITIN, not claimable, no Form 2555, the federal investment income limit, married only on a joint
+  # return or under section 32(d)(2)'s rule for separated spouses (which needs a qualifying child living with them over
+  # half the year, one DC doesn't count: the tax check, SUG-12931 M1), earned income, and not someone else's qualifying
+  # child.
+  DC.noChildEligible:
+    label: Can take the DC earned income tax credit without a qualifying child (1 for yes)
+    formula: >-
+      if(line.DC.eitcAllowed == 1 and line.DC.eitcKids == 0 and line.US.feie == 0 and line.US.eicAge > 0
+      and line.US.eicInvestment <= param.eicInvestmentLimit and line.US.claimable == 0
+      and if(line.US.eicMarriedNotJoint == 1, if(line.US.eicQualifyingChildren > 0, if(line.US.eicSeparated == 0, 0,
+      if(line.US.eicNraSpouse == 1, 0, 1)), 0), 1) == 1 and line.US.earnedIncome > 0
+      and answer.qualifyingChildOfOther != "taxpayer", 1, 0)
+    source: >-
+      D.C. Code 47-1806.04(f)(1)(C): eligible for the federal credit "under section 32 ... (without regard to the limit in
+      section 32(a)(2))"; 26 U.S.C. 32(d)(2)(B)(ii): a separated spouse "resides with a qualifying child of the individual
+      for more than one-half of such taxable year"; [B25] p. 24, Section A; p. 13: "If you and your spouse have SSNs or
+      ITINs but your child(ren) do not, you need to claim the DC EITC for filers without a qualifying child"
+  DC.noChildIncome:
+    label: The larger of earned income and federal adjusted gross income, for the DC credit without a qualifying child
+    formula: "max(round(line.US.earnedIncome, 0), line.D40.4)"
+    source: "D.C. Code 47-1806.04(f)(1)(C)(ii); [B25] p. 26, line 4: \"the higher of Line 1 or Line 3\""
+  DC.noChildCredit:
+    label: The DC credit without a qualifying child before its phase-out (the worksheet's line 2)
+    formula: >-
+      if(round(line.US.earnedIncome, 0) < param.eicEarnedAmountNoChild, round(round(line.US.earnedIncome, 0) * param.eicRateInNoChild, 0),
+      param.eicMaxNoChild)
+    source: >-
+      D.C. Code 47-1806.04(f)(1)(C), (f)(4): section 32's credit percentage (7.65%) and earned income amount ($8,680 for
+      2026, Rev. Proc. 2025-32 sec. 4.06): $664 at most
+  # At or under the band's floor the credit is line 2 on every reading; from $40,000 none is left; in between it waits for
+  # OTR's 2026 amount (R-DC8, scope.yaml).
+  D40.27e:
+    label: DC earned income tax credit without a qualifying child
+    formula: >-
+      if(line.DC.noChildEligible == 0, 0, if(line.DC.noChildIncome <= param.dcEitcNoChildBandFloor, line.DC.noChildCredit, 0)
+      + line.DCSCOPE.eitcPhaseout) + line.DC.from17
+    source: "[B25] pp. 24-26, the DC EITC Worksheet For Filers Without A Qualifying Child; SUG-11028 §6"
+  D40.28:
+    label: Property tax credit (DC Schedule H)
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.propertyTax) + line.DC.from17"
+    source: "Refused (R-DC5): Taxi doesn't prepare Schedule H"
+  D40.29:
+    label: Refundable credits from DC Schedule U
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.childCare + line.DCSCOPE.credits + line.DCSCOPE.franchise) + line.DC.from17"
+    source: "Refused (R-DC3, R-DC6, R-DC7): Taxi prepares no Schedule U credit"
+  D40.30:
+    label: Total refundable credits
+    formula: "line.D40.27d + line.D40.27e + line.D40.28 + line.D40.29"
+
+  # Lines 31 to 43: payments and the balance (SUG-11028 §7). Lines 34 and 35 are an amended return's, and lines 39 to 41
+  # aren't asked (the disclosures say so).
+  D40.31:
+    label: DC income tax withheld
+    formula: "if(line.DCR.return == 0, 0, round(line.ST.ownWithheld + if(line.DCR.joint == 1, spouse.line.ST.ownWithheld, 0), 0))"
+    source: "[B25] p. 22, line 31: DC tax withheld on your Forms W-2 and 1099, not other states' (state-returns.yaml)"
+  DC.ownEstimated:
+    label: This person's DC estimated tax payments
+    formula: "if(line.DCR.files == 1, round(answer.dcEstimatedPayments, 0), 0)"
+  D40.32:
+    label: DC estimated tax payments, with the overpayment applied
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownEstimated + if(line.DCR.joint == 1, spouse.line.DC.ownEstimated, 0))"
+    source: "[B25] p. 22, line 32: on separate returns, each spouse's own"
+  DC.ownExtension:
+    label: This person's payment with Form FR-127
+    formula: "if(line.DCR.files == 1, round(answer.dcExtensionPayment, 0), 0)"
+  D40.33:
+    label: Tax paid with an extension (Form FR-127)
+    formula: "if(line.DCR.return == 0, 0, line.DC.ownExtension + if(line.DCR.joint == 1, spouse.line.DC.ownExtension, 0))"
+  D40.36:
+    label: Total payments and refundable credits
+    formula: "line.D40.30 + line.D40.31 + line.D40.32 + line.D40.33"
+  D40.37:
+    label: Tax due
+    formula: "max(0, line.D40.26 - line.D40.36)"
+  D40.38:
+    label: Overpayment
+    formula: "max(0, line.D40.36 - line.D40.26)"
+  D40.42:
+    label: Total amount due
+    formula: "line.D40.37"
+    source: "[D40-25] line 42: lines 37, 40 and 41 (underpayment interest and contributions aren't worked out or asked)"
+  D40.43:
+    label: Net refund
+    formula: "line.D40.38"
+    source: "[D40-25] line 43: line 38 less lines 39 to 41 (not asked)"
+  DCR.net:
+    label: District of Columbia refund less the amount owed
+    formula: "line.D40.43 - line.D40.42"
+
+  # Who must file (SUG-11028 §1): for 2025 to 2029, gross income at least the basic standard deduction (D.C. Code
+  # 47-1805.02(1)(B), which displaces the federal test). Gross income is section 61's, before losses and expenses: Taxi
+  # starts from federal total income (Form 1040 line 9, as Colorado's CO.grossIncome), with line 6, less what DC excludes
+  # from gross income, and takes the return as required where line 9 can be less than gross income (as CO.required and
+  # North Carolina's NC.required do): a business (one whose expenses take all its receipts too, as Schedule 1 line 3 is
+  # then 0), a loss on line 7 or 8, a Form 1099-B, a capital loss carried over, or the foreign earned income exclusion.
+  # It changes only the note, never an amount.
+  DC.grossIncome:
+    label: DC gross income for the filing requirement
+    formula: "if(line.DCR.return == 0, 0, line.F1040.9 + line.D40.6 - line.D40.10 - line.D40.12 - line.DCSI.B1)"
+    source: "D.C. Code 47-1803.02(a), (a)(2)(A), (L), (N): section 61's gross income, without what DC excludes from it"
+  DCR.required:
+    label: The District of Columbia requires this D-40 (1 for yes)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.S1.3 != 0 or answer.hasSelfEmployment or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.SD.6 + line.SD.14 > 0 or line.US.feie == 1 or count(B.box1D) > 0
+      or (line.DCR.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1,
+      if(round(line.DC.grossIncome, 0) >= line.DCR.basic, 1, 0))) + line.DC.from17
+    source: >-
+      D.C. Code 47-1805.02(1)(B): "gross income that equals or exceeds the applicable basic standard deduction"; [B25] p. 7,
+      the chart: $15,000, $22,500 or $30,000 by filing status; a return that isn't required still gets back DC tax withheld
+  DCR.federalCopy:
+    label: OTR may ask for a copy of the federal return, by gross income (1 for yes)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.DC.grossIncome > if(line.DCR.statusBase == 2, param.dcFederalCopyJoint, param.dcFederalCopy), 1, 0))
+  DCR.scheduleS:
+    label: This D-40 needs DC Schedule S (1 for yes)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(sum(dependants.DEP.listed) > 0 or line.DCR.statusBase == 6 or line.DCR.statusBase == 7
+      or line.DCSS.G1f > 0 or line.DCR.combined == 1, 1, 0))
+    source: "[SS25]: Calculation G-1, the dependants and qualifying persons, and Calculation J"
+  # A child under 4 on September 30, for the Keep Child Care Affordable Tax Credit's question (R-DC6).
+  DEP.dcYoungChild:
+    each: dependant
+    label: Under 4 on September 30, {year} (1 for yes)
+    formula: >-
+      if(dependant.age < param.dcKeepChildCareAge or (dependant.age == param.dcKeepChildCareAge and dependant.birthMonth >= 10), 1, 0)
+    source: "D.C. Code 47-1806.15; Schedule ELC: a child under 4 by September 30"
+  DC.ownFranchise:
+    label: This person's business must file DC Form D-30 (asked with Schedule C gross income over $12,000; 1 for yes)
+    formula: "if(line.DCR.files == 1 and line.SC.7 > param.dcFranchiseIncome, if(answer.dcFranchiseReturn, 1, 0), 0)"
+    source: "[D30-25] pp. 5-6: not required with gross income of $12,000 or less"

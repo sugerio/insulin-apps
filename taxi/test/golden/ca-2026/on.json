@@ -89,8 +89,13 @@
 "family":{
 "maritalStatus":"married",
 "dependants":[
-{"id":"k1","name":"Robin Reyes","birthDate":"2020-07-01"},
-{"id":"k2","name":"Sky Reyes","birthDate":"2016-02-10"}
+{"id":"k1","name":"Robin Reyes","birthDate":"2020-07-01","answers":{"childImpairment":false}},
+{
+"id":"k2",
+"name":"Sky Reyes",
+"birthDate":"2016-02-10",
+"answers":{"childImpairment":true,"childImpairmentClaim":"either"}
+}
 ]
 },
 "answers":{
@@ -104,7 +109,6 @@
 "unusedProvincialTuition":"3000",
 "infirmDependants":"1",
 "infirmDependantIncome":"14000",
-"infirmChildren":"1",
 "disabledChildren":"1",
 "disabledChildCare":"0",
 "disabledAdults":"1",
@@ -738,6 +742,97 @@
 "T1.48200":"2888.25",
 "T1.48400":"1994.43",
 "T1.48500":"0"
+}
+}
+},
+"on-infirm-children-blended-family-tax-reduction":{
+"about":"Kai and Lee, Ontario, married on July 1, 2026, and not partners before; each claims line 30400 and line 58160 for their own child with an impairment, and line 30500 for that child. Kai, with the higher net income, claims Ontario's tax reductions for both children: line 75 for two children and line 76 for two children with an impairment (5006-PC, lines 75 and 76), not one. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Kai Lindqvist","role":"self","birthDate":"1988-02-17","province":"ON"},
+{"id":"p2","name":"Lee Okafor","role":"spouse","birthDate":"1986-10-05","province":"ON"}
+],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{
+"id":"d1",
+"name":"Wren Lindqvist",
+"birthDate":"2014-05-10",
+"answers":{"eligibleDependant":true,"spouseEligibleDependant":false,"childImpairment":true}
+},
+{
+"id":"d2",
+"name":"Ash Okafor",
+"birthDate":"2017-09-03",
+"answers":{"eligibleDependant":false,"spouseEligibleDependant":true,"childImpairment":true}
+}
+]
+},
+"answers":{
+"p1":{
+"differ":{
+"hasInfirmChildren":true,
+"maritalChangeInYear":true,
+"eligibleDependantInYear":true,
+"dependantNetIncome":"0",
+"eligibleDependantSupport":false
+}
+},
+"p2":{
+"differ":{
+"hasInfirmChildren":true,
+"maritalChangeInYear":true,
+"eligibleDependantInYear":true,
+"dependantNetIncome":"0",
+"eligibleDependantSupport":false
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Lakeshore Transit Ltd.",
+"boxes":{"14":"70000.00","16":"3956.75","18":"1123.07","22":"11000.00","24":"68900.00","26":"70000.00"}
+},
+{
+"id":"s2",
+"person":"p2",
+"type":"T4",
+"issuer":"Kingston Bakery Co-op",
+"boxes":{"14":"40000.00","16":"2171.75","18":"652.00","22":"4500.00","24":"40000.00","26":"40000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.30500":"2740",
+"T1.33500":"41559.82",
+"T1.33800":"5818.37",
+"T1.42000":"4591.31",
+"ON428.53":"2698.77",
+"ON428.75":"1108",
+"ON428.76":"1108",
+"ON428.77":"2516",
+"ON428.80":"2333.23",
+"ON428.81":"365.54",
+"T1.42800":"965.54",
+"T1.43500":"5556.85",
+"T1.48400":"5443.15"
+},
+"p2":{
+"T1.30500":"2740",
+"T1.33500":"39603.75",
+"T1.33800":"5544.53",
+"T1.42000":"4.37",
+"ON428.75":"0",
+"ON428.76":"0",
+"T1.42800":"1114.49",
+"T1.43500":"1118.86",
+"T1.48400":"3381.14"
 }
 }
 },

@@ -572,6 +572,17 @@ describe("Kentucky's 2026 return (Form 740)", () => {
       }
     });
 
+    it("isn't asked where a refusal every state's return makes stops the Kentucky return", () => {
+      const partYear = golden("ky-single-wages", { p1: { livedInStateAllYear: false } });
+      expect(unhandled(partYear)).toEqual([expect.stringContaining("Form 740-NP")]);
+      expect(asked(partYear)).not.toContain("kyNationalGuard");
+      // A joint federal return with the spouse living in Tennessee: neither spouse is asked.
+      const twoStates = golden("ky-joint-combined");
+      twoStates.people = twoStates.people.map((person) => (person.id === "p2" ? { ...person, province: "TN" } : person));
+      expect(unhandled(twoStates).join("\n")).toContain("One of you lived in another state on December 31");
+      for (const who of ["p1", "p2"]) expect(asked(twoStates, who), who).not.toContain("kyNationalGuard");
+    });
+
     it("Yes without military pay: $20 on line 17 and in Schedule ITC, Section B; No: none", () => {
       // ky-single-wages: Kentucky AGI $40,120 less $3,360 is $36,760; 3.5% is $1,286.60, $1,287; less $20, $1,267; $1,300
       // withheld, a $33 refund. No (the golden case): $1,287, a $13 refund.

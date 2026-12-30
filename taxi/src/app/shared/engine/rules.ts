@@ -31,6 +31,11 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 dependants of any age
 //   family.childMonthsUnder6      for each dependant under 18, the months on whose first day they were born and under 6
 //                                 (a list: sum, min)
+//   state.code, state.kind        in a line of a US state's folder (rules/us/<year>/states/<code>/) or a shared state
+//                                 line (ST.*): the state of the return the line is worked out for, and the person's kind
+//                                 of return there that Taxi prepares, "resident", "partYear", "nonresident" or "none"
+//                                 (STATE_KINDS). A shared state line is worked out for the return of each state whose
+//                                 line reads it, and read anywhere else, for the person's state on December 31
 //   spouse.<any of the above but param>   the same, for the spouse
 //   dependants.<line>             a line with `each: dependant`, worked out for each dependant claimed on this return
 //                                 (a list: sum, count, max, min)
@@ -98,7 +103,35 @@ export interface Line {
   module?: Module;
   /** `dependant`: worked out once for each dependant in the year, reading dependant.<…> (rules.ts header). */
   each?: "dependant";
+  /**
+   * The code of the US state whose folder the line is in, when it reads a shared state line (ST.*) or the state of its
+   * return (state.code, state.kind): it reads them for that state's return (the compiler sets it; evaluate.ts).
+   */
+  state?: string;
 }
+
+/**
+ * Whether a line is one of the shared state lines (rules/us/2026/state-returns.yaml), `ST.*`: each is worked out for
+ * the return of the state whose line reads it (Line.state), and read anywhere else, for the person's state on December
+ * 31. They are the year's: a state's folder reads them, and defines none.
+ */
+export const isSharedStateLine = (id: string): boolean => id.startsWith("ST.");
+
+/**
+ * The shared state line of a person's wages reported to the state of the return (box 16 of the Forms W-2 whose box 15
+ * names it). Where it is more than 0, a state that taxes the wages a nonresident earns there, with no agreement that
+ * leaves them to the person's own state, is one they file a nonresident return in (evaluate.ts stateKind).
+ */
+export const STATE_WAGES_LINE = "ST.ownWages";
+
+/**
+ * The kinds of return a person files in a US state: a full-year resident's, a part-year resident's and a nonresident's.
+ * A state's entry declares the kinds Taxi prepares of it (StateReturn.kinds: `resident` alone, unless it says more), and
+ * a formula reads the person's as `state.kind`, which is "none" where they file no return of the state Taxi prepares.
+ */
+export const STATE_KINDS = ["resident", "partYear", "nonresident"] as const;
+export type StateKind = (typeof STATE_KINDS)[number];
+
 export type QuestionType = "money" | "percent" | "count" | "boolean" | "choice";
 /** A question whose answer is a number: an amount, a percent or a count. */
 export const isNumberQuestion = (type: QuestionType) => type === "money" || type === "percent" || type === "count";
@@ -611,9 +644,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The ten below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The fourteen below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
-  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1, and Delaware's in
+  // SUG-11026's, §9.1 (letter 12 of SUG-10856).
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
   // draft of the substitute form to the Department each year for approval."
   { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
@@ -624,6 +658,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // 35 Miss. Admin. Code Pt. I, 03-102: "Any form, other than an official Department form, that is printed, or computer
+  // produced/programmed is a substitute form ... Substitute forms must be approved annually"; 03-107: a $25 penalty for
+  // each form not in compliance, "on the taxpayer, tax preparer, and/or provider" (SUG-11017 §9.1, SUG-12281; Chengjun
+  // Yuan's rule of SUG-10770).
+  { name: "Mississippi Department of Revenue", host: "dor.ms.gov", state: "MS", entry: "typed" },
   // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
   // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
   // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
@@ -671,6 +710,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // and "Substitute Forms must be approved by the end of February"; the D-40 booklet (2025), p. 8: a computer-prepared
   // substitute form only if "approved in advance by the Office of Tax and Revenue (OTR)".
   { name: "Office of Tax and Revenue", host: "otr.cfo.dc.gov", state: "DC", entry: "typed" },
+  // "Approval Process": "To include a Delaware tax return in your software package, each form must receive OCR Approval
+  // by the Delaware Division of Revenue", and its 2026 Letter of Intent may "reject all electronic and/or paper returns
+  // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
+  // forms out.
+  { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
@@ -952,6 +996,8 @@ export interface StateReturn {
   joint?: string;
   /** The line that is 1 when its filing requirement asks for this return: without it, always. */
   required?: string;
+  /** The kinds of return Taxi prepares of the state (STATE_KINDS): its entry's, or `resident` alone. */
+  kinds: StateKind[];
   result: string[];
   balance: { refund: string; owing: string };
   outcome?: string;
@@ -972,8 +1018,8 @@ export interface StateReturn {
 }
 
 /**
- * What an unsupported() reason can name of the state of the return it is on (the person's state, or their spouse's when
- * Taxi prepares no return of theirs): its name, its form, its part-year and nonresident form, the credit for tax paid to
+ * What an unsupported() reason can name of the state of the return it is on (the state a shared state line is worked out
+ * for; or the person's state, or their spouse's when Taxi prepares no return of theirs): its name, its form, its part-year and nonresident form, the credit for tax paid to
  * another state it gives, and, when it has reciprocity agreements, what they change. The evaluation writes them in
  * (`stateWords`), so one reason serves every state.
  */
@@ -1085,6 +1131,7 @@ export const compiledRulesSchema = z.strictObject({
       source: z.string().optional(),
       module: z.enum(MODULES).optional(),
       each: z.literal("dependant").optional(),
+      state: z.string().regex(/^[A-Z]{2}$/).optional(),
     }),
   ),
   questions: z.record(
@@ -1168,6 +1215,7 @@ export const compiledRulesSchema = z.strictObject({
         site: z.string().optional(),
         joint: z.string().optional(),
         required: z.string().optional(),
+        kinds: z.array(z.enum(STATE_KINDS)).min(1).optional(),
         result: z.array(z.string()).min(1),
         resultWhen: z.record(z.string(), z.string()).optional(),
         balance: z.strictObject({ refund: z.string(), owing: z.string() }),
@@ -1402,6 +1450,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
       ...(line.each === undefined ? {} : { each: line.each }),
+      ...(line.state === undefined ? {} : { state: line.state }),
     });
   }
   const questions = new Map(
@@ -1521,10 +1570,11 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const byCode = Object.entries(compiled.states ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const states: StateReturn[] = byCode.map(([code, state]) => {
     const entry = `states.${code}`;
-    const { resultWhen: _resultWhen, outcome, ...rest } = state;
+    const { resultWhen: _resultWhen, outcome, kinds, ...rest } = state;
     return {
       ...rest,
       code,
+      kinds: kinds ?? ["resident"],
       name: text(entry, state.name),
       form: text(entry, state.form),
       partYearForm: text(entry, state.partYearForm),
@@ -2071,7 +2121,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const line of ruleSet.lines.values()) {
     const entry = `lines.${line.id}`;
     const reads = new Set<string>();
-    if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person") !== "number") fail(entry, "A line must be a number");
+    // A line of a state's folder reads the shared state lines for its state's return; they are the year's own.
+    if (line.state !== undefined && !ruleSet.states.some((state) => state.code === line.state)) fail(entry, `Worked out for states.${line.state}, which the year doesn't have`);
+    if (line.state !== undefined && isSharedStateLine(line.id)) fail(entry, "A shared state line (ST.*) is the year's, worked out for each state's return: a state's folder reads it");
+    const forState = line.state !== undefined || isSharedStateLine(line.id);
+    if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person", forState) !== "number") fail(entry, "A line must be a number");
     // An unsupported() reason's amounts ({line.<id>}, or the spouse's {spouse.line.<id>}: evaluate.ts) are lines it reads.
     withReasons(line.formula, (reason) => {
       for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
@@ -2109,6 +2163,18 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     const hooks = [state.joint, state.required].filter((id) => id !== undefined);
     for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome]), ...state.notes.map((note) => note.line), ...hooks]) {
       if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
+    }
+    // The kinds of return it prepares, each once; a nonresident's is found from the wages reported to the state.
+    if (new Set(state.kinds).size !== state.kinds.length) fail(entry, `Its kinds name a kind twice: ${state.kinds.join(", ")}`);
+    if (state.kinds.includes("nonresident")) {
+      if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
+      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return: not directly, nor
+      // through a state's own lines or the spouse's shared lines, whose instance the kinds of return choose.
+      const kindRead = (id: string) =>
+        ruleSet.lines.get(id)!.state !== undefined ||
+        references(ruleSet.lines.get(id)!.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.kind" || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))));
+      const reader = [...linesReached(STATE_WAGES_LINE)].find(kindRead);
+      if (reader !== undefined) fail(entry, `${STATE_WAGES_LINE} finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ${reader} does`);
     }
     // Who publishes its forms goes with where they are: Finish names a form of it that isn't out by its agency.
     if ((state.agency === undefined) !== (state.site === undefined)) fail(entry, "Name its agency and its site together");
@@ -2323,8 +2389,12 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 /** Where a formula is worked out: for an adult's return, or for each dependant (a line with `each: dependant`). */
 type Scope = "person" | "dependant";
 
-function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person"): Type {
-  const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope);
+/**
+ * `forState`: the formula is a line worked out for a state's return (a line of a state's folder, or a shared state line),
+ * which may read the state of its return (state.code, state.kind).
+ */
+function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person", forState = false): Type {
+  const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope, forState);
   switch (formula.kind) {
     case "number":
       return "number";
@@ -2333,7 +2403,7 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
     case "boolean":
       return "boolean";
     case "ref":
-      return refType(ruleSet, formula.path, (message) => fail(message, formula.column), reads, false, scope);
+      return refType(ruleSet, formula.path, (message) => fail(message, formula.column), reads, false, scope, forState);
     case "unary": {
       const operand = typeOf(formula.operand);
       const want = formula.op === "-" ? "number" : "boolean";
@@ -2398,7 +2468,7 @@ function binaryType(formula: Extract<Formula, { kind: "binary" }>, left: Type, r
 }
 
 /** The type of a name, checking that it exists. Lines it reads are added to `reads`. */
-function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => never, reads: Set<string>, spouse = false, scope: Scope = "person"): Type {
+function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => never, reads: Set<string>, spouse = false, scope: Scope = "person", forState = false): Type {
   const name = path.join(".");
   const [head, ...rest] = path;
   // A dependant's line reads the dependant, its other lines, the params and the family facts; nothing of an adult's.
@@ -2437,7 +2507,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     case "spouse":
       if (spouse) return fail(`${name}: spouse. can't be repeated`);
       if (rest[0] === "param") return fail(`${name}: params are the same for both spouses; write param.${rest.slice(1).join(".")}`);
-      return refType(ruleSet, rest, fail, reads, true);
+      return refType(ruleSet, rest, fail, reads, true, "person", forState);
     case "param": {
       const param = rest.length === 1 ? ruleSet.params.get(rest[0]!) : undefined;
       if (!param) return fail(`No param ${name}`);
@@ -2471,6 +2541,11 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (rest.length === 1 && (rest[0] === "province" || rest[0] === "role")) return "string";
       if (rest.length === 1 && rest[0] === "residentAllYear") return "boolean";
       return fail(`${name}: a person has age, ageDayBefore, birthMonth, province, role and residentAllYear`);
+    case "state":
+      // The state of the return a line is worked out for: known in a state's own lines and the shared state lines only.
+      if (!forState) return fail(`${name}: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return`);
+      if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
+      return fail(`${name}: the state of a return has code and kind`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);
@@ -2486,6 +2561,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
 function checkChoice(ruleSet: RuleSet, ref: Formula, other: Formula, fail: (message: string) => never) {
   if (ref.kind !== "ref" || other.kind !== "string") return;
   const path = ref.path[0] === "spouse" || ref.path[0] === "dependant" ? ref.path.slice(1) : ref.path;
+  // A kind of state return is one of STATE_KINDS, or none.
+  const kinds: string[] = [...STATE_KINDS, "none"];
+  if (path.join(".") === "state.kind" && !kinds.includes(other.value)) fail(`"${other.value}" isn't a kind of state return: ${kinds.join(", ")}`);
   const question = path[0] === "answer" ? ruleSet.questions.get(path[1] ?? "") : undefined;
   if (question?.options && !question.options.includes(other.value)) {
     fail(`"${other.value}" isn't an option of ${question.id}: ${question.options.join(", ")}`);

@@ -712,7 +712,7 @@ questions:
     module: credits
     parent: hasInfirmDependant
     ask: Their net income
-    help: Line 23600 of their return, or what it would be.
+    help: Their net world income for all of {year} (line 23600 of their return, plus any income from outside Canada while they didn't live here), or what it would be.
   infirmDependantHome:
     type: choice
     module: credits
@@ -1224,7 +1224,7 @@ questions:
     type: money
     module: about
     ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
-    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
+    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it, and can't be more than a full-year resident's, which their net world income for all of {year} reduces.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
   # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,

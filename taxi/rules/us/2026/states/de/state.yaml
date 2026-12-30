@@ -1,0 +1,200 @@
+# Delaware's 2026 full-year resident return, Form PIT-RES with Schedule PIT-RSA when it itemizes and Schedule PIT-RSS
+# (Schedule II with the earned income tax credit, Schedule IV with Delaware withholding) (Figures: Delaware 2026 resident
+# return (Form PIT-RES), SUG-11026, revision 5; Build SUG-12300). It starts from federal adjusted gross income (Form 1040
+# line 11a), and taxes Delaware's taxable income at 2.2% to 6.6% from the 2026 tax table (params.yaml), Virginia's "from
+# federal AGI, graduated rates" shape, with $110 credits instead of exemptions. A couple filing jointly federally gets
+# whichever of a joint return (Filing Status 2) and a combined separate one (Filing Status 4) leaves them better off
+# (columns.yaml). Delaware's conformity rolls (30 Del. C. 1101, 1105, 1109(a)), so P.L. 119-21 flows through to AGI and
+# itemized deductions; HB 255's decoupling from expensing doesn't reach Taxi's Schedule C. It reads these federal lines:
+# Form 1040 lines 6b (taxable social security), 11a (AGI), 27a (the earned income credit) and 32b (Schedule 3-A),
+# Schedule 3 line 2 (the child care credit), Schedule A (lines 4, 5b, 5c, 8a, 8b, 8d, 12 and 15, the SALT limit, the gift
+# floor, and the 37%-bracket limit ITEMW.8), and, for Filing Status 4's columns, each spouse's own lines (US.own*, SC.31,
+# SE.13, F8889.13; Figures open point 10).
+#
+# The Division of Revenue's 2026 forms aren't out (its forms page lists the 2025 packet; the 2026 PIT-RES is expected late
+# January 2027): every line follows the 2025 PIT-RES's numbering (rev. 20260407), and Finish names the forms as not out
+# yet (formsNotOut, below).
+#
+# Taxi doesn't fill in Delaware's forms (Taxi Lead's Q1 on SUG-11026, 2026-12-27, by Chengjun Yuan's rule on SUG-10770,
+# card c2f39cee): the Division's Approval Process page says "To include a Delaware tax return in your software package,
+# each form must receive OCR Approval by the Delaware Division of Revenue", and its 2026 Letter of Intent that it may
+# "reject all electronic and/or paper returns submitted using your products". Until the Division answers Taxi's letter
+# (SUG-10856, letter 12), Taxi lists each entry for the person to type into the Division's own fill-in forms; Finish's
+# text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that says so
+# (test/support/state-list.ts).
+#
+# The short names in a source are these documents (read 2026-12-27 by SUG-11026):
+#   [DC] Delaware Code Online, Title 30, Chapter 11, "all acts enacted as of October 01, 2026, up to and including 85
+#     Del. Laws, c. 550", https://delcode.delaware.gov/title30/c011/index.html
+#   [SB219] SB 219 with SA 1, 85 Del. Laws c. 426 (signed 2026-08-17), https://legis.delaware.gov
+#   [TT26] 2026 State Income Tax Table (posted 2026-09-03), https://revenuefiles.delaware.gov/2026/TY26_taxtable.pdf
+#   [RES] 2025 Form PIT-RES (rev. 20260407), [RSA] PIT-RSA (rev. 20260414), [RSS] PIT-RSS (rev. 20260415), and [IRES]
+#     their instructions (rev. 03/26/26), https://revenuefiles.delaware.gov/2025/PITForms_Instructions/, pages as printed
+#   [SDA] the Division's Software Developer, Approval Process page, https://revenue.delaware.gov/software-developer/approval-process/
+states:
+  DE:
+    name: Delaware
+    files: DER.files
+    form: Form PIT-RES
+    partYearForm: Form PIT-NON (or Form PIT-RES as a part-year resident)
+    credit: Form PIT-RES, line 28
+    agency: Delaware Division of Revenue
+    site: revenue.delaware.gov
+    joint: DER.joint
+    required: DER.required
+    # Delaware AGI, taxable income, the tax, the credits, the earned income tax credit, payments and the balance (Figures,
+    # "The build: what it needs"), on the return of a Delaware resident (the person preparing's on one form; with Filing
+    # Status 4, Column B, with the couple's balance).
+    result: [PITRES.12, PITRES.23, PITRES.24, PITRES.32, PITRES.34, PITRES.40, PITRES.47, PITRES.46]
+    resultWhen:
+      PITRES.12: &delawareReturn "line.DER.return == 1"
+      PITRES.23: *delawareReturn
+      PITRES.24: *delawareReturn
+      PITRES.32: *delawareReturn
+      PITRES.34: *delawareReturn
+      PITRES.40: *delawareReturn
+      PITRES.47: *delawareReturn
+      PITRES.46: *delawareReturn
+    balance: { refund: PITRES.47, owing: PITRES.46 }
+    outcome: DER.net
+    # Amounts only: the worksheet prints each in dollars, so the filing status (DER.status) isn't one of them; the notes
+    # name Filing Status 2 or 4 where Taxi chose between them.
+    worksheet: [PITRES.1, PITRES.9, PITRES.12, PITRES.22, PITRES.23, PITRES.24, PITRES.32, PITRES.34]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Delaware's Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule PIT-RSS when you have
+      the earned income tax credit or Delaware tax withheld, filed with the Delaware Division of Revenue apart from the
+      federal return (the worksheet gives the address). Until the Delaware Division of Revenue says whether its rules for
+      tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Division's own fill-in
+      forms from revenue.delaware.gov, then print, sign and mail those forms, not Taxi's list.
+    # SUG-11026 §8: deductions and choices Taxi doesn't take; claiming them could only lower the Delaware tax. Line 27a's
+    # credit for a spouse in Taxi with no gross income (SUG-13084 L2) is named until SUG-13097 computes it.
+    disclosures: >-
+      Taxi doesn't ask about foreign taxes paid with a federal foreign tax credit or charitable mileage (Form PIT-RES,
+      lines 14 and 15), U.S. obligation income other than the interest in box 3 of your Forms 1099-INT and the fund
+      dividends you entered, the 65 or over and blind boxes of a spouse with no gross income whom nobody can claim, on a
+      separate return (line 21), and that spouse's personal credit when Taxi prepares their return too (line 27a), the
+      special fund contributions (line 43, Schedule PIT-RSS Schedule III) or applying a refund to {nextYear}'s estimated
+      tax (line 44): your Delaware tax may be lower than Taxi shows, and you can add them on the form yourself.
+    # What the person types in that Taxi doesn't store (SUG-11026 §9, §9.1's T5 and T6). What goes with the PIT-RES:
+    # [IRES] p. 3, "What Documents to Attach".
+    toDo:
+      alone: >-
+        Delaware: Form PIT-RES and its schedules come after the federal forms, as a list of what to type into the Delaware
+        Division of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name, your Taxpayer ID (your Social
+        Security number or ITIN, nine digits, no dashes), your address, phone number and e-mail, your spouse's name and
+        Taxpayer ID beside Filing Status 3 if you're married filing separately, the fire company's number on line 29 if you
+        claim the volunteer firefighter credit, each child's name, Social Security number, date of birth and
+        the two questions on Schedule PIT-RSS lines 7 to 11 when you claim the earned income tax credit, and each W-2's
+        and 1099-R's payer name and number on Schedule IV; then sign Form PIT-RES.
+      joint: >-
+        Delaware: Form PIT-RES and its schedules come after the federal forms, as a list of what to type into the Delaware
+        Division of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names, your Taxpayer IDs (Social
+        Security numbers or ITINs, nine digits, no dashes), your address, phone number and e-mail, the fire company's
+        number on line 29 if you claim the volunteer firefighter credit, each child's name, Social Security number,
+        date of birth and the two questions on Schedule PIT-RSS lines 7 to 11 when you claim the earned income tax credit,
+        and each W-2's and 1099-R's payer name and number on Schedule IV, with whose it is; then sign Form PIT-RES (both
+        of you, on a joint or a combined separate return).
+    notes:
+      # SUG-11026 §8, Not refusals: the City of Wilmington's earned income tax (22 Del. C. § 901), named only.
+      - line: DER.return
+        text: >-
+          If you live or work in the City of Wilmington, its earned income tax (the City Wage Tax) is paid to the City,
+          with its own return when your employer doesn't withhold it; Taxi doesn't prepare it. It isn't Delaware tax:
+          Taxi leaves box 19 of your W-2 out of your Delaware withholding, and deducts it with your local income taxes if
+          you itemize.
+      - line: DER.itin
+        text: >-
+          If you have an ITIN instead of a Social Security number, type it where Form PIT-RES asks for your Taxpayer ID:
+          Delaware asks for a taxpayer ID, which an ITIN is.
+      - line: DER.spouseOutside
+        text: >-
+          If your Delaware adjusted gross income and your spouse's are together more than ${param.deFileMarried},
+          Delaware requires your return.
+      - line: DER.penaltyNote
+        text: >-
+          If you owe more than ${param.dePenaltyNote}, Delaware may add a penalty for underpaid estimated tax (Form
+          PIT-UND), which Taxi doesn't work out.
+      # A couple filing jointly federally (SUG-11026 §2, §8): which status Taxi prepared, and why.
+      - line: DER.combined
+        text: >-
+          Taxi worked out a joint Delaware return (Filing Status 2) and a combined separate one (Filing Status 4), and
+          prepared the combined separate return, which leaves you with a larger refund or a smaller balance due than the
+          joint return would.
+      - line: DER.compared2
+        text: >-
+          Taxi worked out a joint Delaware return (Filing Status 2) and a combined separate one (Filing Status 4), and
+          prepared the joint return, which leaves you with at least as large a refund, or as small a balance due, as the
+          combined separate return would. When the two are the same, Taxi prepares the joint return.
+      # Taxi Lead's words (Q6).
+      - line: DER.itemizedNote
+        text: >-
+          A couple who file a joint federal return may file a combined separate Delaware return (filing status 4), which
+          can lower their Delaware tax. Taxi compares it with a joint return only when both columns take the standard
+          deduction; a combined separate return that itemizes isn't worked out.
+      - line: DER.notComparedJointly
+        text: >-
+          A couple who file a joint federal return may file a combined separate Delaware return (filing status 4), which
+          can lower their Delaware tax. Taxi didn't compare one with your joint return because Taxi couldn't divide an
+          amount on your federal return between you, so it prepared a joint Delaware return.
+      - line: DER.notComparedCapital
+        text: >-
+          A couple who file a joint federal return may file a combined separate Delaware return (filing status 4), which
+          can lower their Delaware tax. Taxi didn't compare one with your joint return because your capital losses are
+          limited for the two of you together, and how they divide depends on how much of the joint-account income you
+          entered is capital gains or losses, which Taxi doesn't ask, so it prepared a joint Delaware return.
+      # Taxi's allocation rules (Chengjun Yuan's A1 to C, card 9905ec0f): shown when Filing Status 4 was worked out with
+      # the rule, whichever status is prepared, and said as Taxi's, not Delaware's.
+      - line: DER.splitLoan
+        text: >-
+          Delaware's rules don't say how a combined separate return divides a student loan interest deduction limited for
+          the two of you together: Taxi divided it in proportion to the interest each of you paid. This is Taxi's rule,
+          not Delaware's.
+      - line: DER.splitBenefits
+        text: >-
+          Delaware's rules don't say how a combined separate return divides the taxable part of your social security
+          benefits: Taxi divided it in proportion to each of your benefits. This is Taxi's rule, not Delaware's.
+      - line: DER.splitLoss
+        text: >-
+          Delaware's rules don't say how a combined separate return divides a capital loss limited to $3,000 for the two
+          of you together: a spouse with a net gain keeps it, and Taxi divided the rest of the $3,000 between the spouses
+          with a net loss, in proportion to their losses. This is Taxi's rule, not Delaware's.
+      - line: DER.careTie
+        text: >-
+          Your taxable incomes are equal, and Delaware's rules don't say which of you then takes the child care credit:
+          Taxi gave it to the column that leaves you better off, or to yours when both are the same. This is Taxi's rule,
+          not Delaware's.
+    # [RES] p. 3; [IRES] pp. 2-3: where to mail and pay, the due date (30 Del. C. 1168: April 30), the extension, and what
+    # to attach; separate filers in separate envelopes.
+    mail: >-
+      Mail Form PIT-RES by April 30, {nextYear}: with a payment, to the Delaware Division of Revenue, PO Box 508,
+      Wilmington, DE 19899-0508, with a check payable to "Delaware Division of Revenue"; with a refund, to PO Box 8710,
+      Wilmington, DE 19899-8710; otherwise (nothing to pay or refund) to PO Box 8711, Wilmington, DE 19899-8711. Attach
+      your W-2s and 1099-Rs, pages 1 and 2 of your federal Form 1040 and its schedules, Schedule EIC and Form 2441 when
+      you claim the earned income tax credit or the child care credit, Schedules PIT-RSA and PIT-RSS when you have them,
+      and your 529 or ABLE account's deposit information with line 8b. Spouses filing separate forms (Filing Status 3)
+      mail them in separate envelopes. Form PIT-EXT gives you until October 15, {nextYear} to file, but not to pay.
+      Until the Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi
+      lists each entry instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print,
+      sign and mail those forms, not Taxi's list.
+
+# Delaware's 2026 forms (SUG-11026 §9), named as not out yet by the Delaware Division of Revenue until a year lists them in
+# `forms`: Form PIT-RES always, Schedule PIT-RSA when the return itemizes, and Schedule PIT-RSS with the earned income tax
+# credit (Schedule II) or Delaware withholding (Schedule IV), either column's on Filing Status 4. Daily planning creates
+# the list's build (§9.1.3's T1 to T9) when the Division posts them (expected late January {nextYear}).
+formsNotOut:
+  PITRES:
+    title: Form PIT-RES, Delaware Individual Resident Income Tax Return
+    site: revenue.delaware.gov
+    applies: "line.DER.return == 1"
+  PITRSA:
+    title: Schedule PIT-RSA, Delaware Resident Itemized Deductions
+    site: revenue.delaware.gov
+    applies: "line.DER.return == 1 and line.DER.itemizes == 1"
+  PITRSS:
+    title: Schedule PIT-RSS, Delaware Resident Schedules
+    site: revenue.delaware.gov
+    applies: >-
+      line.DER.return == 1 and (line.PITRES.34 > 0 or line.PITRES.35 > 0
+      or (line.DER.combined == 1 and (spouse.line.PITRES.34 > 0 or spouse.line.PITRES.35 > 0)))

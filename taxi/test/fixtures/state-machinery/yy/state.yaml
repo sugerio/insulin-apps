@@ -1,0 +1,53 @@
+# Yarrow, a fictional state (../README.md), beside Zephyr: its Form YY-40 taxes a resident's federal AGI, and a
+# nonresident's wages reported to Yarrow, at a flat rate. Taxi prepares both kinds of its return (`kinds`); a married
+# couple files it as their federal return is filed.
+states:
+  YY:
+    name: Yarrow
+    files: YY.files
+    form: Form YY-40
+    partYearForm: Form YY-40NR
+    credit: Schedule YY-CR
+    agency: Yarrow Department of Taxation
+    site: tax.yarrow.example.test
+    joint: YY.joint
+    kinds: [resident, nonresident]
+    result: [YY.tax, YY.payments, YY.refund, YY.owing]
+    resultWhen:
+      YY.tax: &yarrowReturn 'line.YY.files == 1 and (person.role == "self" or line.YY.joint == 0)'
+      YY.payments: *yarrowReturn
+      YY.refund: *yarrowReturn
+      YY.owing: *yarrowReturn
+    balance: { refund: YY.refund, owing: YY.owing }
+    outcome: YY.net
+    worksheet: [YY.tax, YY.payments]
+    finish: After them comes Yarrow's Form YY-40; sign it and mail it to the Yarrow Department of Taxation.
+    toDo:
+      alone: "Yarrow: Form YY-40 comes after the federal forms. Still to do by hand: your county; then sign it."
+      joint: "Yarrow: Form YY-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
+    mail: Mail Form YY-40 to the Yarrow Department of Taxation, PO Box 400, Yarrow City YY 00004 (an invented address).
+params:
+  yarrowRate: { label: Yarrow rate, value: 5%, source: "Synthetic: a test fixture" }
+lines:
+  YY.files:
+    label: A Yarrow return is filed with this one (1 for yes)
+    formula: 'if(state.kind != "none" or (line.US.joint == 1 and spouse.state.kind != "none"), 1, 0)'
+  YY.joint: { label: Yarrow's return is a joint one (1 for yes), formula: "line.US.joint" }
+  YY.nonresident:
+    label: Yarrow's return is a nonresident's (1 for yes)
+    formula: 'if(state.kind == "nonresident" or (line.YY.joint == 1 and spouse.state.kind == "nonresident"), 1, 0)'
+  YY.scope: { label: What Yarrow's return doesn't handle, formula: "line.ST.scope" }
+  YY.base:
+    label: What Yarrow taxes, a resident's federal AGI or a nonresident's Yarrow wages
+    formula: >-
+      if(line.YY.nonresident == 1, line.ST.ownWages + if(line.YY.joint == 1, spouse.line.ST.ownWages, 0),
+      max(0, line.F1040.11a))
+  YY.tax:
+    label: Yarrow tax
+    formula: "if(line.YY.files == 1, round(line.YY.base * param.yarrowRate, 0) + line.YY.scope, 0)"
+  YY.payments:
+    label: Yarrow tax withheld
+    formula: "if(line.YY.files == 1, line.ST.ownWithheld + if(line.YY.joint == 1, spouse.line.ST.ownWithheld, 0), 0)"
+  YY.refund: { label: Yarrow refund, formula: "max(0, line.YY.payments - line.YY.tax)" }
+  YY.owing: { label: Yarrow amount owed, formula: "max(0, line.YY.tax - line.YY.payments)" }
+  YY.net: { label: Yarrow refund less the amount owed, formula: "line.YY.refund - line.YY.owing" }

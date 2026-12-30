@@ -637,6 +637,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
   // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
   { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its 2026 Income Tax Letter of Intent, p. 5: "All companies that will reproduce State of Montana tax forms must
+  // complete substitute form registration annually", one provider type being "Software provider using Montana's official
+  // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".
+  // Its rule is in SUG-11025's figures, §9.1 (Build SUG-12299).
+  { name: "Montana Department of Revenue", host: "revenue.mt.gov", state: "MT", entry: "typed" },
   // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
   // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
   // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
@@ -661,6 +666,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // aren't fill-in forms, so the person writes each entry by hand on them, printed. Its forms are those of states/ct/ on
   // portal.ct.gov, which hosts every Connecticut agency's.
   { name: "Connecticut Department of Revenue Services", host: "portal.ct.gov", state: "CT", entry: "hand" },
+  // "Software Developer Information": "All software providers who offer tax preparation software for electronic and
+  // paper tax forms are required to register with the District of Columbia by completing an annual Letter of Intent",
+  // and "Substitute Forms must be approved by the end of February"; the D-40 booklet (2025), p. 8: a computer-prepared
+  // substitute form only if "approved in advance by the Office of Tax and Revenue (OTR)".
+  { name: "Office of Tax and Revenue", host: "otr.cfo.dc.gov", state: "DC", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
@@ -1874,6 +1884,26 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // A chart of rates by amount (a rate that steps down as income goes up), read as a bracket table: the rate of the
   // row the amount falls in, not a progressive tax.
   step: { args: [2, 2], check: (types) => (types[0] === "table" && types[1] === "number" ? "number" : "takes a bracket table and an amount") },
+  // A printed tax table's tax, built on a rate schedule (the District of Columbia's Form D-40 table, SUG-12327):
+  // tableTax(param.rates, amount, limit, width, below, from, above). The amount is whole dollars (cents are an error),
+  // and under 0 it is taxed as 0. Under the limit, rows `width` wide, each taxed at its start plus `below` (rows from
+  // `from`: plus `above`), the first row 0, and the limit a row of its own; over the limit, the schedule on the amount
+  // itself; rounded to the dollar, half up.
+  tableTax: {
+    args: [7, 7],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount, the table's limit, its rows' width, and the income past a row's start it is taxed at below and from an amount"),
+  },
+  // The share of a total the first of two columns takes for the lowest total tableTax of the two, exactly as if every
+  // whole-dollar share were tried: lowestSplit(param.rates, total, first, second, limit, width, below, from, above). The
+  // total is whole dollars, 0 or more, and each column's amount whole dollars (anything else is an error); the first
+  // column takes 0 to the total, the second the rest, and each column's taxable income is its amount less its share,
+  // floored at 0. Among equal totals the share whose taxable incomes are nearest equal, then the first column's smaller
+  // share (the District of Columbia's Calculation J, line f: "You may allocate this amount as you wish"; Taxi Lead's
+  // answers Q2 on SUG-11028 and on SUG-12327's card 8bf58be8).
+  lowestSplit: {
+    args: [9, 9],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount to split, the two columns' amounts, and tableTax's limit, width, below, from and above"),
+  },
   // sumWhere(B.box1D, B.boxCAT, "A", "D"): the amounts of the slips whose code box holds one of the codes;
   // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side. A code
   // can be a text fact too: sumWhere(W2.box17, W2.box15, person.province) is the tax withheld for the person's own state.

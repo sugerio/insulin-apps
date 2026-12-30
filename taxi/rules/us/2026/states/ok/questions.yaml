@@ -1,0 +1,230 @@
+# What Oklahoma's return asks a full-year resident, beyond the federal return's questions (SUG-11010, "Questions", and
+# §8). Each is asked only when a line reads it, so only of an Oklahoma resident, and most only when they matter: the
+# U.S. obligation dividends with a Form 1099-DIV, other states' bond interest with tax-exempt interest, the retirement
+# questions with a pension, the military pay with a W-2, the sales tax relief answers only where line 15 can be above $0,
+# and the {lastYear} amounts only where an Oklahoma earned income credit can be. Each is a person's own and a joint Form
+# 511 adds both spouses' amounts, but for those asked once per return (of the person preparing, on a joint return): the
+# use tax, the spouse's exemption, the household's other income, what bars the sales tax relief credit, whether someone
+# it counts lived outside Oklahoma and the {lastYear} amounts. Either spouse's Yes to a refusal's question refuses. Taxi
+# Lead approved the amounts (Chengjun Yuan's rule of 2026-12-28, SUG-11544 Q4) and the yes/no and short-choice answers
+# (SUG-4212, SUG-9138); Chengjun Yuan approved the two status answers, okDisabled and okSalesTaxBarred, each in Form
+# 538-S's own words (SUG-12240, card 89fa6a0a; the visa in the form's words on SUG-12696, card b484eefa), and
+# okClaimedLivedOutside (SUG-12696, card b484eefa).
+questions:
+  okUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your ordinary dividends (Form 1099-DIV, box 1a), the part a fund says came from U.S. government obligations
+    help: >-
+      Interest on U.S. Treasury bills, notes and bonds and savings bonds isn't taxed by Oklahoma, nor the part of a mutual
+      fund's dividends its year-end statement identifies as coming from them (Schedule 511-A, line 1). Not Fannie Mae
+      (FNMA) or Ginnie Mae (GNMA) securities. Taxi already takes the interest in box 3 of your Forms 1099-INT. Enter 0 if
+      none of your dividends are.
+  # Oklahoma adds only other states' and their subdivisions' obligations (2358(A)(1)), so no U.S. territory's bonds, as
+  # North Carolina's, South Carolina's and Virginia's help says (SUG-10842, SUG-11276).
+  okOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Oklahoma
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of other states and their cities, counties and districts, including that share of a fund's
+      exempt-interest dividends (the fund's year-end statement shows it by state). Oklahoma adds it back on Schedule
+      511-B. Oklahoma's own bonds aren't added, nor bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or
+      the Northern Mariana Islands, which aren't a state's. Enter 0 if none of it is.
+  okMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is military retirement pay
+    help: >-
+      Retired pay from the U.S. armed forces. Oklahoma excludes all of it (Schedule 511-A, line 4). Enter the taxable
+      amount, or 0 if none.
+  okCsrsRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, federal civil service (CSRS) retirement paid instead of social security
+    help: >-
+      A CSA or CSF Form 1099-R in your name from the Civil Service Retirement System, including the CSRS part of a FERS
+      annuity and the FERS annuity supplement. Oklahoma excludes all of it (Schedule 511-A, line 3). Not the rest of a
+      FERS annuity: that goes in the next question. Enter 0 if none.
+  okGovRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part from an Oklahoma public retirement system or the federal civil service
+    help: >-
+      OPERS, the Teachers' Retirement System, the law enforcement, firefighters' or police systems, a county or city
+      system, the judges', the Wildlife Conservation Commission's or OESC's, or a federal civil service annuity not
+      entered above. Up to ${param.okRetirementCap} of it is excluded (Schedule 511-A, line 5); Taxi then excludes up to
+      the rest of ${param.okRetirementCap} of your other retirement income (line 6) by itself. Enter 0 if none.
+  okMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay for active duty or for service in the Reserves or the National Guard
+    help: >-
+      Oklahoma excludes all of it (Schedule 511-C, line 1). Not civilian pay as a military technician. Enter 0 if none.
+  ok529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions to an Oklahoma 529 College Savings Plan or OklahomaDream 529 account you deduct for {year}
+    help: >-
+      Including earlier years' contributions not yet deducted (since 2005) and those made by April 15, {nextYear}, less any
+      rollover or withdrawal for another purpose. At most ${param.ok529Cap} is deducted, ${param.ok529CapJoint} on a
+      joint return (Schedule 511-C, line 3). Not another state's 529 plan. Enter 0 if none.
+  okEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Oklahoma estimated tax you paid for {year}
+    help: Form OW-8-ES payments or payments on OkTAP, with your {lastYear} overpayment applied to {year} (Form 511, line 22).
+  okExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Oklahoma tax you paid with an extension (Form 504-I) for {year}
+    help: Form 511, line 23.
+  okUseTax:
+    type: choice
+    module: credits
+    ask: Oklahoma use tax on what you bought in {year} without Oklahoma sales tax
+    options: [table, amount, none]
+    optionLabels:
+      table: Use the Use Tax Table (from your federal adjusted gross income)
+      amount: I worked it out on the instructions' worksheet
+      none: No use tax is due
+    help: >-
+      Purchases from out-of-state sellers, online or by catalog, that didn't charge Oklahoma sales tax owe use tax (Form
+      511, line 19). The table is about 0.056% of your federal adjusted gross income; Worksheet One or Two works it out
+      from your purchases, at 7% or your local rate. "No use tax is due" puts an X in line 19's box, which certifies it.
+  okUseTaxAmount:
+    type: money
+    module: credits
+    default: 0
+    ask: The use tax you worked out
+    help: From Worksheet One or Two of the Form 511 instructions (Form 511, line 19).
+  okSpouseExemption:
+    type: boolean
+    module: about
+    ask: Your spouse had no income in {year}, isn't filing a return, and can't be claimed as someone's dependent
+    help: >-
+      Married and not filing jointly, you then claim an exemption for your spouse on Form 511 and write their name and
+      Social Security number there.
+  okHouseholdOtherIncome:
+    type: money
+    module: credits
+    default: 0
+    ask: Income of your household in {year} that isn't on this return
+    help: >-
+      Oklahoma's sales tax relief credit (Form 538-S) counts the gross income of everyone living in your home, taxable or
+      not. Taxi already counts what's on this return and, when your spouse's return is prepared with yours and you lived
+      together at any time in {year}, theirs; your Forms W-2's dependent care benefits and combat pay too. Add the rest: the earned income credits you received in
+      {year}, Roth IRA earnings, unemployment, alimony, child support, public assistance, workers' or veterans'
+      compensation, your dependents' income, a spouse's income whose return isn't prepared with yours, and the income of
+      anyone else living with you. Not gifts, and not 401(k) or IRA contributions. Enter 0 if none.
+  # Each person's own, with no default, asked only where it can change Form 538-S line 15 (lines.yaml, OK538S.disabled).
+  okDisabled:
+    type: boolean
+    module: credits
+    ask: You have a physical disability constituting a substantial handicap to employment
+    help: >-
+      Oklahoma's sales tax relief credit (Form 538-S) then allows household income up to ${param.okSalesTaxLimitHigh}
+      instead of ${param.okSalesTaxLimit}, and Taxi ticks Part 1's box for it. Form 538-S asks you to provide proof of the
+      disability with it.
+  # Once per return, with no default: unanswered, the credit and the balance aren't worked out, never taken as No
+  # (lines.yaml, OK538S.barred). Its visa is immigration status, so the worksheet never lists it. The visa in Form
+  # 538-S's own words, "Individuals living in Oklahoma under a visa", any temporary one, as OAC 710:50-15-96(g)(4) reads
+  # it ("a temporary or restricted status"), not only a visitor's or student's (Chengjun Yuan, SUG-12696, card b484eefa).
+  okSalesTaxBarred:
+    type: boolean
+    module: credits
+    identifier: true
+    ask: >-
+      In {year} you (or your spouse, on a joint return) received Temporary Assistance for Needy Families (TANF) for any
+      month, or continuously received aid to the aged, blind or disabled or Medicaid payment for nursing home care all
+      year, or, convicted of a felony, were an inmate in the custody of the Department of Corrections for any portion of
+      the year, or lived in Oklahoma under a visa
+    help: >-
+      Form 538-S says any of these rules out its sales tax relief credit: a TANF benefit already includes sales tax
+      relief, and the Department of Human Services makes the refund to someone on its aid all year. The return then
+      claims none (Form 511, line 25). The visa is a temporary visa (a visitor's, student's, exchange visitor's or work
+      visa), not a permanent resident's green card, as Oklahoma's rule reads it (OAC 710:50-15-96: a temporary or
+      restricted status).
+  # Once per return, with no default, asked only where line 15, worked out before it, is above $0 and counts a dependant
+  # or a spouse claimed on a return not filed jointly (scope.yaml, OKSCOPE.elsewhere, R-OK16). Unanswered, line 15 and
+  # the balance aren't worked out, never taken as No; a Yes refuses. Chengjun Yuan approved it (SUG-12696, card b484eefa).
+  okClaimedLivedOutside:
+    type: boolean
+    module: credits
+    ask: A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at any time in {year}
+    help: >-
+      Oklahoma's sales tax relief credit (Form 538-S) counts the exemption of a dependent, or of a spouse you claim on
+      your Form 511, only if they lived in Oklahoma all of {year}. Taxi doesn't yet work out the credit without the
+      exemption of someone who lived elsewhere for part of the year, so with a Yes it doesn't prepare your Oklahoma return.
+  okPriorEarnedIncome:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} earned income
+    help: >-
+      From your {lastYear} federal return: Form 1040 line 1z, with any net self-employment earnings. Oklahoma's earned
+      income credit (Form 511-EIC) uses {lastYear}'s earned income if that gives more. If you didn't have to file an
+      Oklahoma return for {lastYear}, enter it only if you'll attach a copy of your {lastYear} federal return. Enter 0 to
+      leave {lastYear} out.
+  okPriorAgi:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} federal adjusted gross income
+    help: From your {lastYear} Form 1040, line 11 (Form 511-EIC, line 17, the {lastYear} column).
+  okOtherSubtractions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have income Oklahoma subtracts that isn't asked about here
+    help: >-
+      Oklahoma depletion, an Oklahoma net operating loss, exempt tribal income, U.S. Railroad Retirement Board benefits,
+      gains from selling exempt government obligations, the Oklahoma capital gain deduction (Form 561), income from an
+      electing pass-through entity, Oklahoma bonus depreciation, a venture capital investment, or another subtraction of
+      Schedule 511-A (lines 7 to 17).
+  okOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have income Oklahoma adds back that isn't asked about here
+    help: >-
+      Losses from a business or property in another state, a lump-sum distribution left out of federal adjusted gross
+      income, a federal net operating loss, recaptured depletion, Oklahoma 529 contributions rolled over or withdrawn for
+      another purpose, a loss from an electing pass-through entity, Oklahoma's bonus depreciation add-back, or another
+      addition of Schedule 511-B (lines 2 to 9).
+  okOutOfStateIncome:
+    type: boolean
+    module: income
+    default: false
+    ask: You had income from property or a business in another state
+    help: >-
+      Such as rent from a property, or a business, located in another state (Form 511, line 4). Not wages, interest,
+      dividends or pensions.
+  okOtherAdjustments:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Oklahoma adjustment (Schedule 511-C)
+    help: >-
+      Changes to a vehicle, home or workplace for a disability, foster care expenses, Parental Choice Tax Credit payments
+      in your income, or line 6's adjustments, such as an Oklahoma medical or health savings account, an ABLE account, a
+      homebuyer savings account or a living organ donation.
+  okOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You're claiming another Oklahoma credit
+    help: >-
+      A credit of Form 511-CR (such as the adoption, caregiver or scholarship organization credits), the low income
+      property tax credit (Form 538-H), the natural disaster credit (Form 576), the zero-emission electricity credit (Form
+      578) or the Parental Choice Tax Credit for homeschool expenses (Form 591-D).

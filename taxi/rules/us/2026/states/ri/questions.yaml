@@ -37,8 +37,10 @@ questions:
     ask: Your contributions in {year} to a Rhode Island CollegeBound Saver (529) account, with any earlier contributions you haven't yet subtracted
     help: >-
       Rhode Island subtracts up to ${param.ri529Cap} of them (${param.ri529CapJoint} on a joint return) on RI Schedule M,
-      line 1f; contributions over that carry forward to later years. Not a rollover from another plan or a change of
-      beneficiary, and not another state's 529 plan. On a joint return, each of you enters your own. Enter 0 if none.
+      line 1f; contributions over that carry forward to later years. Only contributions to an account you're the
+      participant of when you make them count, not a gift into someone else's. Not a rollover from another plan or a
+      change of beneficiary, and not another state's 529 plan. If you include earlier contributions carried over, attach
+      how you worked out the carryover to your RI-1040. On a joint return, each of you enters your own. Enter 0 if none.
   riMilitaryPension:
     type: money
     module: income
@@ -64,7 +66,7 @@ questions:
     help: >-
       For people 65 or older or receiving social security disability, domiciled in Rhode Island all year, with household
       income of ${param.riPropertyTaxIncome} or less, whose home was subject to property tax (or who paid rent on one): up
-      to $715. Taxi doesn't prepare Form RI-1040H.
+      to ${param.riPropertyTaxMax}. Taxi doesn't prepare Form RI-1040H.
   riUseTax:
     type: money
     module: credits

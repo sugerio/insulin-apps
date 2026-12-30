@@ -44,8 +44,12 @@ lines:
     label: The property tax relief credit can apply to this return (1 for yes)
     formula: >-
       if(line.RIR.return == 1 and line.RI1040.1 <= param.riPropertyTaxIncome and (person.ageDayBefore >= 65
-      or line.US.ownBenefits > 0 or (line.RIR.joint == 1 and (spouse.person.ageDayBefore >= 65 or spouse.line.US.ownBenefits > 0))), 1, 0)
-    source: "[ADV26-24] p. 5; [I26] p. I-6, line 14c; [1040H25]: 65 or older or receiving social security disability, household income of $41,425 or less"
+      or line.US.ownBenefits > 0 or (family.partnerInYear and (spouse.person.ageDayBefore >= 65 or spouse.line.US.ownBenefits > 0))
+      or (not family.partnerInYear and (line.US.separate == 1 or line.US.marriedHoh == 1))), 1, 0)
+    source: >-
+      [ADV26-24] p. 5; [I26] p. I-6, line 14c; [1040H25] line D: "you or your spouse" 65 or older or receiving social
+      security disability, household income of $41,425 or less. A married person filing a separate return whose spouse
+      isn't in Taxi's year is asked whatever their own age: Taxi can't tell the spouse's
   RISCOPE.propertyTax:
     label: Rhode Island's property tax relief credit (Form RI-1040H; R-RI5)
     formula: >-

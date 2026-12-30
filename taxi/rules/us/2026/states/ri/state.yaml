@@ -4,7 +4,7 @@
 # on Schedule M, takes off the standard deduction and $5,250 for each exemption, both phased out over $261,000, and taxes
 # the rest at 3.75%, 4.75% and 5.99% (params.yaml), the shape of Virginia's and South Carolina's returns. Rhode Island
 # follows the Internal Revenue Code as it changes ("adjusted gross income for federal income tax purposes", 44-30-12(a)),
-# decoupled for 2026 only from section 174A, which Taxi's federal return doesn't reach.
+# for 2026 decoupled only from section 174A (permanently, from 2026), which Taxi's federal return doesn't reach.
 #
 # The Division of Taxation's 2026 forms aren't out (its booklet, schedules and tax table are expected in early January
 # {nextYear}): every line follows the draft 2026 instructions' numbering [I26], and Finish names the forms as not out yet
@@ -79,22 +79,25 @@ states:
       interest (Form RI-2210 or RI-2210A, line 15b): if you owe it, complete the form, add the interest to line 15a or
       take it from line 16.
     # What the person types in that Taxi doesn't store (Figures, "The build: what it needs", toDo; T3 to T8): numbers,
-    # the address, dates of birth, Schedule W's column D, the attestation boxes and the signatures.
+    # the address, dates of birth, Schedule W's column D ([I26] p. I-7: a W-2's box 15, not box b), the attestation boxes
+    # and the signatures.
     toDo:
       alone: >-
         Rhode Island: Form RI-1040 and its schedules come after the federal forms, as a list of what to type into the
         Rhode Island Division of Taxation's fill-in forms. Also type in what Taxi doesn't have: your Social Security
         number (or ITIN), your address and city or town of legal residence, each dependant's Social Security number and
-        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and each
-        employer's or payer's identification number in column D of RI Schedule W. Tick the boxes beside line 12a (the
+        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and
+        the state identification number from box 15 of each W-2 (not box b), and each other payer's federal
+        identification number, in column D of RI Schedule W. Tick the boxes beside line 12a (the
         use tax is accurate) and line 12b (health coverage all year) yourself, choose the electoral system contribution
         if you want it, then sign Form RI-1040.
       joint: >-
         Rhode Island: Form RI-1040 and its schedules come after the federal forms, as a list of what to type into the
         Rhode Island Division of Taxation's fill-in forms. Also type in what Taxi doesn't have: your Social Security
         numbers (or ITINs), your address and city or town of legal residence, each dependant's Social Security number and
-        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and each
-        employer's or payer's identification number in column D of RI Schedule W. Tick the boxes beside line 12a (the
+        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and
+        the state identification number from box 15 of each W-2 (not box b), and each other payer's federal
+        identification number, in column D of RI Schedule W. Tick the boxes beside line 12a (the
         use tax is accurate) and line 12b (health coverage all year) yourselves, choose the electoral system contribution
         if you want it, then sign Form RI-1040 (both of you).
     # What only some returns have left (Figures §7, §9 and "The build: what it needs"): each said on the worksheet, under
@@ -130,8 +133,8 @@ states:
         text: "Rhode Island: attach a copy of Form RI-4868 to your RI-1040, for the payment on line 14f."
       - line: RI.smallBalance
         text: >-
-          Rhode Island: an amount due under $5 needn't be paid, and the Division doesn't pay a refund under $5 unless you
-          ask for it on the return.
+          Rhode Island: an amount due under ${param.riSmallAmount} needn't be paid, and the Division doesn't pay a refund
+          under ${param.riSmallAmount} unless you ask for it.
     # [I26] pp. I-1, I-2, I-5 and I-7: where to mail and pay, what goes with the RI-1040, the due date and the extension
     # (Figures §9; open point 2: the address without a payment or a refund is the form's footer's).
     mail: >-

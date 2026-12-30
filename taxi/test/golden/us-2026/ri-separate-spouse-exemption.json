@@ -89,7 +89,8 @@
 "riOtherCredits":false,
 "riUseTax":"0",
 "riFullYearCoverage":true,
-"riSpouseExemption":true
+"riSpouseExemption":true,
+"riPropertyTaxRelief":false
 }
 },
 "slips":[

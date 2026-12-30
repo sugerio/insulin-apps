@@ -88,6 +88,10 @@ params:
     label: Federal AGI up to which the property tax relief credit (Form RI-1040H) is asked about
     source: "[ADV26-24] p. 5: household income of $41,425 or less, which is never less than federal AGI ([1040H25] lines 18 to 32)"
     value: 41425
+  riPropertyTaxMax:
+    label: The property tax relief credit's most (Form RI-1040H), named in its question's help
+    source: "[ADV26-24] p. 5: the maximum credit, $715"
+    value: 715
   riUseTaxLookup:
     label: The use tax lookup table's rate, as a share of federal AGI
     source: "[I26] p. I-12, RI Schedule U; 44-30-100: 0.08% (0.0008 times federal AGI)"

@@ -89,7 +89,8 @@
 "riFullYearCoverage":true,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"riSpouseExemption":true
+"riSpouseExemption":true,
+"riPropertyTaxRelief":false
 }
 },
 "slips":[

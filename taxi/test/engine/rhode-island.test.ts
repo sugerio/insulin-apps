@@ -191,12 +191,31 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(lineOf(golden("ri-military-pension"), "RISM.1u")).toBe("24000");
   });
 
+  // [PUB26] p. 7 (the figures §3, line 1r): the modification isn't for "completed rollovers". A taxable code G amount is
+  // money that went to a Roth IRA or a designated Roth account, which New York's exclusion leaves out too.
+  it("subtracts no taxable rollover into a Roth account (code G) as a pension on line 1r", () => {
+    const rollover = withBoxes(golden("ri-retiree-at-limit"), "R", { "7A": "G" });
+    expect(lineOf(rollover, "F1040.5b")).toBe("87000");
+    expect(lineOf(rollover, "RISM.1r")).toBe("0");
+    // Beside a pension, only the pension comes off.
+    const both = golden("ri-retiree-at-limit");
+    const pension = both.slips.find((slip) => slip.type === "R")!;
+    both.slips = [...both.slips, { ...pension, id: "rollover", boxes: { "1": "5000", "2A": "5000", "7A": "G" } }];
+    expect(lineOf(both, "F1040.5b")).toBe("92000");
+    expect(lineOf(both, "RI.ownPensionBase")).toBe("87000");
+  });
+
   it("caps CollegeBound Saver contributions at $500, or $1,000 on a joint return", () => {
     expect(lineOf(golden("ri-single"), "RISM.1f")).toBe("500");
     expect(lineOf(golden("ri-529-joint"), "RISM.1f")).toBe("1000");
     // Each spouse of a separate return has their own $500.
     const separate = golden("ri-separate", { p1: { ri529: "800" }, p2: { ri529: "800" } });
     expect(["p1", "p2"].map((id) => lineOf(separate, "RISM.1f", id))).toEqual(["500", "500"]);
+    // Only contributions to an account the person is a participant of, and a carryover's computation goes with the return
+    // (44-30-12(c)(4)(ii)(A), (c)(4)(v); the tax check's L1).
+    const help = rules.questions.get("ri529")!.help!.replace(/\s+/g, " ");
+    expect(help).toContain("Only contributions to an account you're the participant of when you make them count, not a gift into someone else's");
+    expect(help).toContain("attach how you worked out the carryover to your RI-1040");
   });
 
   it("requires the return with a federal one, or with line 3 over lines 4 and 6, and says when it doesn't", () => {
@@ -303,7 +322,7 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     for (const id of ["riUseTax", "riFullYearCoverage", "riSpouseExemption", "riPropertyTaxRelief"]) expect(asked(golden("ri-joint-children"), "p2"), id).not.toContain(id);
   });
 
-  it("asks about the property tax relief credit only at federal AGI of $41,425 or less, with someone 65 or older or with social security", () => {
+  it("asks about the property tax relief credit only at federal AGI of $41,425 or less, with someone 65 or older or with social security, or a spouse Taxi doesn't see", () => {
     expect(asked(golden("ri-retiree-low-income"))).toContain("riPropertyTaxRelief");
     // Under 65 with no social security: not asked; 65 or older over $41,425 of AGI: not asked either.
     expect(asked(golden("ri-eic-over-tax"))).not.toContain("riPropertyTaxRelief");
@@ -315,6 +334,17 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(lineOf(senior("41425"), "RI1040.1")).toBe("41425");
     expect(asked(senior("41425"))).toContain("riPropertyTaxRelief");
     expect(asked(senior("41426"))).not.toContain("riPropertyTaxRelief");
+    // RI-1040H counts "you or your spouse" (line D; the tax check's L6): a married person filing a separate return whose
+    // spouse isn't in Taxi's year is asked whatever their own age, as Taxi can't tell the spouse's.
+    for (const name of ["ri-separate-spouse-not-in-taxi", "ri-married-hoh-nra-spouse"]) expect(asked(golden(name)), name).toContain("riPropertyTaxRelief");
+    // Spouses in the year on separate returns: each is asked when the other is 65 or older, and neither when both are younger.
+    expect(asked(golden("ri-separate-low-income"))).not.toContain("riPropertyTaxRelief");
+    const olderSpouse = golden("ri-separate-low-income");
+    olderSpouse.people = olderSpouse.people.map((each) => (each.id === "p2" ? { ...each, birthDate: "1955-05-05" } : each));
+    expect(asked(olderSpouse, "p1")).toContain("riPropertyTaxRelief");
+    const olderSelf = golden("ri-separate-low-income");
+    olderSelf.people = olderSelf.people.map((each) => (each.id === "p1" ? { ...each, birthDate: "1955-05-05" } : each));
+    expect(asked(olderSelf, "p2")).toContain("riPropertyTaxRelief");
     // It has no default where it is asked: the return waits for the answer.
     const unanswered = golden("ri-retiree-low-income");
     delete (unanswered.answers.p1 as Answers).riPropertyTaxRelief;
@@ -438,7 +468,7 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     // ri-single's $796 refund, less $793 more of use tax: $3.
     const three = golden("ri-single", { p1: { riUseTax: "828" } });
     expect(lineOf(three, "RI1040.17")).toBe("3");
-    expect(notes(three)).toContain("the Division doesn't pay a refund under $5 unless you ask for it");
+    expect(notes(three)).toContain("the Division doesn't pay a refund under $5 unless you ask for it.");
     expect(notes(golden("ri-single"))).not.toContain("under $5");
   });
 
@@ -459,6 +489,8 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(rhodeIsland.mail).toContain("October 15, 2027 to file, but not to pay");
     expect(rhodeIsland.mail).toContain("Spouses filing separate returns mail them in separate envelopes");
     expect(rhodeIsland.toDo.alone).toContain("Tick the boxes beside line 12a (the use tax is accurate) and line 12b (health coverage all year) yourself");
+    // Schedule W column D ([I26] p. I-7; the tax check's L5): box 15's state number of each W-2, not box b.
+    for (const text of [rhodeIsland.toDo.alone, rhodeIsland.toDo.joint]) expect(text).toContain("the state identification number from box 15 of each W-2 (not box b), and each other payer's federal identification number, in column D of RI Schedule W");
     expect(rhodeIsland.disclosures).toContain("underestimating interest (Form RI-2210 or RI-2210A, line 15b)");
     // The list's sentence names the Division's fill-in forms, last in Finish and in the mailing, and no caution.
     expect(rhodeIsland.finish.endsWith(listedOf("RI"))).toBe(true);

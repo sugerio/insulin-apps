@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PLACEHOLDER, PLACEHOLDER_MEANS, byHandSheet } from "../../src/app/shared/engine/by-hand.ts";
 import { isRevenuQuebec } from "../../src/app/shared/engine/rules.ts";
 import { fontsOf, linesOf, overlap, overlapsOf, textsOf, type PageText } from "../support/pdf.ts";
+import { COMPILED_ROOT } from "../../scripts/rules-source.ts";
 
 // The worksheet's rows as printed, read back with pdfjs: a row's text wraps to the left of the amount column, and its
 // answer or amount goes at the right, beside the text's first line when it leaves 6 points between them, else on a
@@ -360,7 +362,7 @@ describe("a name on the worksheet", () => {
 // test grows with the number of states: a state's file (us-2026-il.json) adds its folder's questions to its year, and the
 // year's file (us-2026.json) has the others. Each is printed as its year asks it, with every state's folder.
 describe("every question of every compiled rules file", () => {
-  const folder = new URL("../../src/app/shared/rules/", import.meta.url);
+  const folder = pathToFileURL(`${COMPILED_ROOT}/`);
   const files = readdirSync(folder).filter((file) => file.endsWith(".json")).sort();
   const nameOf = (file: string) => file.replace(/\.json$/, "");
   /** The questions a state's file adds to its year or replaces there; none for a year's own file. */

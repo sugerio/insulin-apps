@@ -801,7 +801,13 @@
 "family":{"maritalStatus":"widowed","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"paidSchoolTaxes":true,"schoolTaxes":"1800","schoolTaxAdvance":"1500","homeOwnedDays":"365"},
+"differ":{
+"paidSchoolTaxes":true,
+"schoolTaxes":"1800",
+"schoolTaxAdvance":"1500",
+"homeOwnedDays":"365",
+"pensionSplitLateSpouse":false
+},
 "absent":["dependantNetIncome","hasPensionIncome","hasEiBenefits"]
 }
 },
@@ -900,7 +906,8 @@
 "otherDependantMedical":"4000",
 "otherDependantIncome":"3000",
 "rentPaid":"12000",
-"rentMonths":"12"
+"rentMonths":"12",
+"pensionSplitLateSpouse":false
 },
 "absent":["dependantNetIncome","hasEiBenefits"]
 }

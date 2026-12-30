@@ -130,6 +130,7 @@ forms:
       "80": line.T1.30400
       "81": line.T1.30425
       "82": line.T1.30450
+      "30499": { count: line.IC.count, when: "line.IC.count > 0" }
       "83": line.T1.30500
       "84": line.T1.T84
       "85": line.T1.T84
@@ -322,6 +323,7 @@ forms:
       "81": line.T1.30400
       "82": line.T1.30425
       "83": line.T1.30450
+      "30499": { count: line.IC.count, when: "line.IC.count > 0" }
       "84": line.T1.30500
       "85": line.T1.T84
       "86": line.T1.T84
@@ -3629,6 +3631,13 @@ notes:
       # least the caregiver amount. With it at nothing, their net world income for the year took the caregiver amount.
       - when: "line.SP.care < line.SP.careProrated and line.SP.amount == line.SP.prorated and line.T1.30425 == 0 and line.CAP.30300 > 0"
         text: "Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it"
+  # A yes to hasInfirmChildren with no dependant under 18 in the year: line 30500 is claimed for each child, asked about
+  # on Personal info, so it is $0 until the child is in the year (figures, SUG-11564; SUG-12194). A message, not a
+  # refusal: for the person, not the return.
+  INFIRMCHILD:
+    text: "Add your child under 18 with an impairment to this year on Profile: line 30500 is claimed for each child, and is $0 while no dependant under 18 is in {year}"
+    applies: "answer.hasInfirmChildren and line.IC.minors == 0"
+    worksheet: false
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

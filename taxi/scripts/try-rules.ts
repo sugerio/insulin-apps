@@ -1,17 +1,29 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Evaluation, type Explanation } from "../src/app/shared/engine/evaluate.ts";
-import { storedRulesFor } from "./rules-source.ts";
+import { GOLDEN_ROOT, goldenFolders, readGoldenFolder, storedRulesFor } from "./rules-source.ts";
 
-// npm run rules:try -- <file.json>: evaluates a year's returns and prints each return's result lines, why each one is what
-// it is, and what is estimated, missing or not handled. The file is an engine input, or a golden case (whose
-// `input` is used). Example: npm run rules:try -- test/golden/ca-2025/single-employee-on.json
+// npm run rules:try -- <folder>/<name> | <file.json>: evaluates a year's returns and prints each return's result lines, why
+// each one is what it is, and what is estimated, missing or not handled. A golden case is named by its folder and name
+// (its `input` is used); a file is an engine input, or a golden case. Example: npm run rules:try -- ca-2025/single-employee-on
 
-const file = process.argv[2];
-if (!file) {
-  console.error("usage: npm run rules:try -- <case.json>");
+const arg = process.argv[2];
+if (!arg) {
+  console.error("usage: npm run rules:try -- <folder>/<name> | <case.json>");
   process.exit(1);
 }
-const json = JSON.parse(readFileSync(file, "utf8")) as { input?: unknown; year?: number };
+/** A golden case by its folder and name (ca-2025/single-employee-on), packed or loose. */
+function golden(path: string): unknown {
+  const [folder, name] = path.replace(/^test\/golden\//, "").replace(/\.json$/, "").split("/");
+  const found = folder && name && goldenFolders().includes(folder) ? readGoldenFolder(join(GOLDEN_ROOT, folder)) : undefined;
+  const golden = found?.packed.get(name!)?.golden ?? found?.loose.get(name!)?.golden;
+  if (!golden) {
+    console.error(`No file or golden case ${path} (a golden case is named by its folder and name: ca-2025/single-employee-on)`);
+    process.exit(1);
+  }
+  return golden;
+}
+const json = (existsSync(arg) ? JSON.parse(readFileSync(arg, "utf8")) : golden(arg)) as { input?: unknown; year?: number };
 const input = (json.input ?? json) as { year: number; people: { id: string; name: string }[] };
 const rules = storedRulesFor((input as { country?: "ca" | "us" }).country ?? "ca", input.year);
 if (!rules) {

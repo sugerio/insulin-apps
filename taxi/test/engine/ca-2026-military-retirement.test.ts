@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // California 2026 excludes up to $20,000 of uniformed services retired pay and of Survivor Benefit Plan annuities
 // (Schedule CA (540), line 5, column B; R&TC 17132.9 and 17132.10), at or under a federal AGI of $125,000 ($250,000
 // jointly), and railroad retirement (Figures SUG-9209 §1). A Form 1099-R says which in box CA5B, a choice the person makes
-// on the slip's page (rules/us/2026/retirement.yaml); the golden cases (test/golden/us-2026/ca-military-*.json,
+// on the slip's page (rules/us/2026/retirement.yaml); the golden cases (us-2026/ca-military-*,
 // ca-railroad-retirement-refused.json) work the main ones out. These check what they leave out: the refusals of a former
 // spouse's share and of a spouse's Form RRB-1099-R, an empty box, the AGI limits themselves, and where the choice is asked.
 
@@ -17,7 +16,7 @@ interface Golden {
   input: EngineInput;
   expected: Record<string, Record<string, string | null>>;
 }
-const golden = (name: string): Golden => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as Golden;
+const golden = (name: string): Golden => goldenCase(`us-2026/${name}`) as Golden;
 
 /** A golden case's input with some slips' boxes changed (undefined removes a box), and its people's states. */
 function changed(name: string, boxes: Record<string, Record<string, string | undefined>>, province?: string): EngineInput {

@@ -144,7 +144,7 @@ The **Access** column uses these names:
 | POST | `/api/orgs/{orgId}/signatories` | Add an officer who signs for the company; in a browser only | Admin |
 | PATCH | `/api/orgs/{orgId}/signatories/{id}` | Change a signatory: name, title, e-mail, or whether they're active; in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/admin-links` | Links between admins and stakeholders, which block self-dealing | Read |
-| POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder | Admin |
+| POST | `/api/orgs/{orgId}/admin-links` | Link an admin's address to a stakeholder: the address exactly as Insulin Apps sends it, an internationalized one included | Admin |
 | POST | `/api/orgs/{orgId}/admin-links/{id}/remove` | Remove an admin link | Admin |
 | GET | `/api/orgs/{orgId}/payment-instructions` | The active payment instructions, a change waiting for confirmation, and earlier versions; account numbers and IBANs masked except for app admins | Read |
 | POST | `/api/orgs/{orgId}/payment-instructions` | Propose new payment instructions (`details`); one change waits at a time; in a browser only | Admin |

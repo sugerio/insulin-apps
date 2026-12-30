@@ -1,21 +1,20 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // What the 2026 California return doesn't work out, asks or says (SUG-9213; figures, SUG-9209 §2): form FTB 3800 for a
 // child's unearned income taxable by California, Form 540 line 43's Joint Custody and Senior Head of Household credits
 // and the prior year AMT credit (FTB 3510), each asked only where it could change the tax; the Foster Youth Tax Credit's
 // ages by the day before the birthday (Chengjun Yuan's decision on SUG-9324); the notes on a W-2 without California's
 // state boxes and on a W-2 pension from a nonqualified plan on another state's line; and the FTB 5805 hint. The golden
-// cases (test/golden/us-2026/ca-ftb3800-*, ca-*-hoh-credit, ca-prior-year-amt-credit, ca-foster-youth-born-*) check the
+// cases (us-2026/ca-ftb3800-*, ca-*-hoh-credit, ca-prior-year-amt-credit, ca-foster-youth-born-*) check the
 // figures. People, employers and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 
 const value = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((person) => person.personId === personId)!.questions;

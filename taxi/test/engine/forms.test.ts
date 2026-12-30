@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
@@ -8,13 +7,13 @@ import { fillForms, formAmount, formNumber, personalFacts, splitName, type Amoun
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The CRA forms a return is printed on (rules/ca/2025/forms.yaml): which forms each golden case's returns get,
 // every amount written on them against the case's expected lines, the bracket tables against the tax lines, and
 // the other kinds of field (Step 1's name and dates, ticks, counts).
 
 const rules = rulesFor("ca", 2025)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/ca-2025");
 // How the agencies ask for amounts: the CRA's, the IRS's and California's brackets, Revenu Québec's minus sign, and New
 // York's minus sign with no commas.
 const BRACKETS: AmountStyle = { negative: "brackets", separators: true };
@@ -25,7 +24,7 @@ interface Golden {
   input: { people: { id: string }[] };
   expected: Record<string, Record<string, string>>;
 }
-const golden = (name: string) => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as Golden;
+const golden = (name: string) => goldenCase(`ca-2025/${name}`) as Golden;
 
 /** Every row of the profile's forms that holds one of its expected lines as it is: blank when zero, else that amount. */
 function checkForms(name: string, forms: readonly string[]) {
@@ -331,8 +330,8 @@ describe("2025 forms", () => {
 
   /** Every golden case's returns, with their forms. */
   const everyReturn = () =>
-    readdirSync(GOLDEN)
-      .filter((file) => file.endsWith(".json"))
+    goldenNames("ca-2025")
+      .map((name) => `${name}.json`)
       .flatMap((file) => {
         const input = golden(file.replace(/\.json$/, "")).input as { people: { id: string; province: string }[] };
         const evaluation = new Evaluation(rules, input);

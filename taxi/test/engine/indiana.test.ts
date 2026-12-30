@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decide } from "../../src/app/shared/engine/decide.ts";
@@ -9,15 +8,15 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Indiana's 2026 IT-40 (rules/us/2026/states/in/, SUG-11856; figures SUG-9746): what it refuses (R-IN1 to R-IN8), each
 // refusal stopping the printing; the Lake County credit against the property tax deduction, worked out both ways
 // (decide.ts); which questions it asks of whom; the county tax's rate and code; and the lines the golden cases leave at
-// 0. The amounts are the golden cases' (test/golden/us-2026/in-*.json); these start from them.
+// 0. The amounts are the golden cases' (us-2026/in-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 
 /** A golden case's input with some answers changed (by person). */
 function changed(name: string, answers: Record<string, Record<string, string | boolean>>): EngineInput {

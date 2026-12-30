@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2025 New York return (rules/us/2025/new-york.yaml) against the Department of Taxation and Finance's own numbers:
 // every row of the 2025 New York State and New York City Tax Tables, every cell of the household credit tables and of
@@ -835,7 +836,7 @@ describe("the 2026 New York questions", () => {
 
 describe("New York's itemizing of a married filer not filing jointly whose spouse's New York return isn't prepared here", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
   const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>): EngineInput => ({ ...input, answers: { ...input.answers, p1: { ...input.answers.p1, ...answers } } });
   /** Married filing separately, the spouse's return not here and the spouse a nonresident alien, with a child at home but not over half its cost: not a head of household. */
   const separateNraSpouse = (answers: Record<string, string | boolean>) => {
@@ -881,7 +882,7 @@ describe("New York's itemizing of a married filer not filing jointly whose spous
 // isn't read as the new one. The golden cases are us-2026's ny-beneficiary-*.json and the other ny-*.json of Fix B.
 describe("New York's pension exclusion for a beneficiary, and for what qualifies", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
   const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
     const theirs = { ...input.answers[person], ...answers };
     for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];
@@ -1061,7 +1062,7 @@ describe("New York's tax-exempt interest from U.S. territory bonds (IT-201 line 
   // Incident SUG-10842 NY1 (SUG-11275; figures SUG-10843 §1). Line 20 adds other states' and the District of Columbia's
   // bonds only: no State may tax the territories' (48 USC 745, 1423a, 1403, 1670(b); the Covenant, 607(a)), so the
   // question asks for them with New York's. American Samoa's older bonds stay taxed but its industrial development bonds
-  // (Chengjun Yuan, 2026-12-27, on SUG-10842). The amounts are the golden cases' (test/golden/us-2026/ny-*-bond*.json).
+  // (Chengjun Yuan, 2026-12-27, on SUG-10842). The amounts are the golden cases' (us-2026/ny-*-bond*).
   const rules2026 = rulesFor("us", 2026)!;
   const over = "The tax-exempt interest New York doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income";
   const exempt = (person: string, amount: string): EngineInput["slips"][number] => ({ id: `${person}-x`, person, type: "INT", issuer: "Island Muni Fund", boxes: { 8: amount } });

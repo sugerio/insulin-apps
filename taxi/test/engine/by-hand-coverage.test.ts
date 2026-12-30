@@ -1,5 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandList, byHandWhere, byHandWrite, type ByHandForm } from "../../src/app/shared/engine/by-hand.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -7,6 +5,7 @@ import { fillForms, formAmount, formNumber, personalFacts, type FilledForm } fro
 import type { FormLanguage } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
+import { goldenCase, goldenCases, goldenFolders } from "../support/golden.ts";
 
 // Chengjun Yuan's test (SUG-4203, 2026-12-22): the list to copy by hand onto Revenu Québec's forms covers every entry
 // Taxi drew on them before. In every Canadian year whose Revenu Québec forms are compiled (2025's today, 2026's once they
@@ -14,7 +13,6 @@ import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
 // places on a Revenu Québec form is in the list once, on the same form, page, line and column, with the same value written
 // in Revenu Québec's style (a minus sign; 1,234.56, or 1 234,56 in French). These are the entries the PDF drew before.
 
-const GOLDEN = resolve(import.meta.dirname, "../golden");
 const QUEBEC = { negative: "minus", separators: true } as const;
 
 interface Golden {
@@ -23,14 +21,12 @@ interface Golden {
 }
 
 /** The Canadian years with golden cases and compiled rules, each with its cases. */
-const years = readdirSync(GOLDEN)
+const years = goldenFolders()
   .flatMap((dir) => (/^ca-\d{4}$/.test(dir) ? [Number(dir.slice(3))] : []))
   .flatMap((year) => {
     const rules = rulesFor("ca", year);
     if (!rules) return [];
-    const dir = join(GOLDEN, `ca-${year}`);
-    const cases = existsSync(dir) ? readdirSync(dir).filter((file) => file.endsWith(".json")) : [];
-    return [{ year, rules, cases: cases.map((file) => ({ name: file, golden: JSON.parse(readFileSync(join(dir, file), "utf8")) as Golden })) }];
+    return [{ year, rules, cases: goldenCases(`ca-${year}`).map(({ name, golden }) => ({ name: `${name}.json`, golden: golden as Golden })) }];
   });
 
 /** What the drawn form had at an entry, as the list must give it: the line, the column's heading, and the value. */
@@ -96,7 +92,7 @@ describe("the list to copy by hand onto Revenu Québec's forms covers every entr
 
   describe("each destination on its own (2025)", () => {
     const rules = rulesFor("ca", 2025)!;
-    const golden = (name: string) => JSON.parse(readFileSync(join(GOLDEN, "ca-2025", `${name}.json`), "utf8")) as Golden;
+    const golden = (name: string) => goldenCase(`ca-2025/${name}`) as Golden;
     const rowsOf = (name: string, form: string, language: FormLanguage = "en", person?: string) => {
       const example = golden(name);
       const personId = person ?? Object.keys(example.expected)[0]!;

@@ -27,11 +27,12 @@ lines:
     formula: "line.MN1.24 - line.MN1.26"
   # Minnesota asks for Form M1 wherever the federal return is required (289A.08 subd. 1(a): IRC 6012), and wherever
   # Minnesota gross income reaches the table's amount; Finish says it doesn't ask only where neither does. The federal
-  # test is Colorado's (CO.required, SUG-11232 M2), which counts as required wherever line 9 can't tell: someone who can
-  # be claimed (Chart B, in place of p. 6's dependant test, which would say required less often), a separate return
-  # ($5), business income (Chart C), a loss on line 7 or 8, any Form 1099-B or capital loss carryover (gross income
-  # counts each gain, which a loss nets on line 7), the foreign earned income exclusion, a tax on Schedule 2 or the
-  # alternative minimum tax, an HSA distribution.
+  # test is Colorado's (CO.required, SUG-11232 M2), and a business's gross income, which Colorado's doesn't read. It
+  # counts as required wherever line 9 can't tell: someone who can be claimed (Chart B, in place of p. 6's dependant
+  # test, which would say required less often), a separate return ($5), business income (Chart C), a loss on line 7 or
+  # 8, any Form 1099-B or capital loss carryover (gross income counts each gain, which a loss nets on line 7), the
+  # foreign earned income exclusion, a tax on Schedule 2 or the alternative minimum tax, an HSA distribution, and a
+  # business's gross income (Schedule C line 7: Chart A counts it, not the net profit line 9 holds, which can be $0).
   # Subd. 1(a)(2)'s relief for a resident under the single amount isn't built (SUG-11891 F1, SUG-11928): where it might
   # apply, Taxi says nothing, as DOR's p. 6 would.
   MN.required:
@@ -41,16 +42,18 @@ lines:
       Minn. Stat. 289A.08 subd. 1(a) and (d); [M1-I] p. 6, Who Must File: a full-year resident who must file a federal
       return, or whose income is at least the table's amount for the filing status and age
   MN.federalRequired:
-    label: The federal return is required, as Colorado's note tests it (1 for yes)
+    label: The federal return is required, as Colorado's note tests it, and from a business's gross income (1 for yes)
     formula: >-
       if(line.MN.return == 0, 0,
       if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
       or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
       or line.F8889.14a + if(line.MN.joint == 1, spouse.line.F8889.14a, 0) > 0
-      or count(B.box1D) + if(line.MN.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      or count(B.box1D) + if(line.MN.joint == 1, count(spouse.B.box1D), 0) > 0
+      or line.SC.7 + if(line.MN.joint == 1, spouse.line.SC.7, 0) > 0, 1,
       if(line.F1040.9 >= line.MN.federalThreshold, 1, 0)))
     source: >-
-      Instructions for Form 1040 ({year}), Charts A to C, as CO.required reads them (SUG-11232, M2): Form 1040 line 9
+      Instructions for Form 1040 ({year}), Charts A to C, as CO.required reads them (SUG-11232, M2), with Chart A's
+      gross income of a business, Schedule C line 7, not its net profit (as LAR.grossOther reads it): Form 1040 line 9
       stands for Chart A's gross income (it holds only the taxable part of social security) where none of the flags shows
       income it nets or leaves out
   MN.federalThreshold:

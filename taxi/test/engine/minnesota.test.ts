@@ -584,7 +584,7 @@ describe("Minnesota's 2026 Form M1", () => {
     expect([line(federal, "MNM.16"), line(federal, "MN.required")]).toEqual(["6000", "0"]);
   });
 
-  describe("is required wherever the federal return is (289A.08 subd. 1(a): IRC 6012), tested as Colorado's CO.required tests it", () => {
+  describe("is required wherever the federal return is (289A.08 subd. 1(a): IRC 6012), tested as Colorado's CO.required tests it and on a business's gross income", () => {
     // SUG-11891 F1 (SUG-11928): Minnesota asks for Form M1 wherever the federal return is required, which Taxi tests on
     // Form 1040 line 9 against Chart A's amount, a Form 1099-B (gross income counts each gain, which a loss nets on line
     // 7), and Colorado's other flags. Minnesota tax is $0 in each case here, so only Finish's sentence was wrong. Line 9
@@ -628,6 +628,27 @@ describe("Minnesota's 2026 Form M1", () => {
       expect([line(younger, "F1040.9"), line(younger, "MN.grossIncome"), line(younger, "MN.required")]).toEqual(["17000", "14000", "1"]);
       expect([line(older, "F1040.9"), line(older, "MN.grossIncome"), line(older, "MN.required")]).toEqual(["17000", "14000", "0"]);
       expect(saysNotRequired(older)).toHaveLength(1);
+    });
+
+    it("a business whose expenses take all its receipts: Chart A counts its gross income (Schedule C line 7), not its net profit", () => {
+      // Line 9 and Schedule 1 line 3 hold the $0 net profit and there is no self-employment tax, so only the business's
+      // gross income shows that the federal return is required: alone, or as the spouse's on a joint return.
+      const business = (receipts: string) => ({
+        hasSelfEmployment: true,
+        notaryFees: false,
+        ...Object.fromEntries(Object.entries(golden("mn-freelancer-single").answers.p1!).filter(([id]) => id.startsWith("business")).map(([id, value]) => [id, typeof value === "string" && /^\d/.test(value) ? "0" : value])),
+        businessIncome: receipts,
+        businessSupplies: receipts,
+      });
+      const alone = changed("mn-freelancer-single", { answers: { p1: { mnEstimatedPayments: "0", ...business("20000") } }, slips: [] });
+      expect([line(alone, "SC.7"), line(alone, "S1.3"), line(alone, "F1040.9"), line(alone, "F1040.23")]).toEqual(["20000", "0", "0", "0"]);
+      expect([line(alone, "MN.required"), line(alone, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(alone)).toEqual([]);
+      const w2 = golden("mn-marriage-credit-self-employed").slips.filter((slip) => slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": "10000" } }));
+      const spouse = changed("mn-marriage-credit-self-employed", { answers: { p1: { hasSelfEmployment: false, wantsPublicBenefit: "no" }, p2: business("40000") }, slips: w2 as InputSlip[] });
+      expect([line(spouse, "SC.7"), line(spouse, "S1.3"), line(spouse, "F1040.9"), line(spouse, "MN.grossIncome")]).toEqual(["0", "0", "10000", "10000"]);
+      expect([line(spouse, "MN.required"), line(spouse, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(spouse)).toEqual([]);
     });
 
     it("single, $12,000 of wages and $5,000 of U.S. bond interest (the review's C2): 1, as 289A.08 subd. 1(a)(2)'s relief isn't built", () => {

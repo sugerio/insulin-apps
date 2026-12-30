@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, tableTax, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -9,16 +7,16 @@ import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // The District of Columbia's 2026 Form D-40 (rules/us/2026/states/dc/, SUG-12327; figures SUG-11028): what it refuses,
 // each refusal stopping the printing, R-DC8's band at its floor and its top; its forms, named as not out yet by the
 // Office of Tax and Revenue; the filing requirement; Calculation J against the joint D-40, its split tried against
 // every whole-dollar split; the provisional table's note; and which questions it asks of whom. The amounts are the
-// golden cases' (test/golden/us-2026/dc-*.json); these start from them.
+// golden cases' (us-2026/dc-*, in test/golden/us-2026/dc.json); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -287,7 +285,7 @@ describe("Calculation J, married filing separately on the same return", () => {
 describe("what the District of Columbia's 2026 return refuses", () => {
   // Each refusal says why, and keeps the return from printing: the balance isn't worked out.
   const R = (id: string) => {
-    const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${id}.json`), "utf8")) as { refused: Record<string, string[]> };
+    const golden = goldenCase<{ refused: Record<string, string[]> }>(`us-2026/${id}`);
     return golden.refused.p1![0]!;
   };
   const refusals: [string, EngineInput, string, string][] = [

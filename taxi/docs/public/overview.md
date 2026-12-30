@@ -60,13 +60,13 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Iowa's Form IA 1040 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's and Wisconsin's yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's and Iowa's yet: a 2026 return is worked out, but Finish
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -189,7 +189,7 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
-itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms), Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms), Kansas's (Form K-40, printed on the Kansas Department of Revenue's own 2026 forms) and Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms) for
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms), Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms), Kansas's (Form K-40, printed on the Kansas Department of Revenue's own 2026 forms), Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms) and Iowa's (Form IA 1040, printed on the Iowa Department of Revenue's own 2026 forms) for
 their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
@@ -361,6 +361,17 @@ country, a joint return of spouses who lived in two Indiana counties on January 
 your spouse had no income (Indiana's $1,000 exemption for that spouse has no line on Form IT-40). Nor does it prepare a
 return with Indiana's other add-backs, deductions or credits, a 529 or ABLE credit taken back (Schedule IN-CR), or a
 city or county income tax paid outside Indiana. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+For a full-year Iowa resident, Taxi prepares Form IA 1040 with its Schedule 1, and prints it on the Iowa Department of
+Revenue's own 2026 fill-in IA 1040. It starts from your federal taxable income, adds and subtracts what Iowa treats
+differently (it doesn't tax social security, or retirement income once you're 55, and it subtracts College Savings Iowa
+contributions and, at 65, health insurance premiums), works out the 3.8% tax or Iowa's low-income exemption, alternate
+tax or tax reduction, the exemption and K-12 tuition credits, your school district's surtax and your county's EMS
+surtax, and Iowa's refundable earned income and child care credits. Personal info asks the Iowa county and school
+district you lived in on December 31, which set the two surtaxes, and Taxi prints their numbers on the IA 1040. It
+doesn't prepare a part-year or nonresident return (IA 126), the out-of-state tax credit (IA 130), the capital gain
+deduction (IA 100), or the credits on the IA 148 schedule. See
+[Tax basics](/docs/taxi/tax-basics#iowas-form-ia-1040-2026).
 
 For 2026, Taxi prepares Vermont's return (Form IN-111, with Schedules IN-112, IN-153 and IN-119 where they apply) for a
 full-year Vermont resident: it starts from federal adjusted gross income, adds other states' bond interest, subtracts
@@ -1297,9 +1308,16 @@ Form IT-201 yourself.
   the return with Form IT-370 (for 2026, where the number is all the credit waits for). For 2025, with no number for you
   or your spouse on a joint return, none either, and Finish says to claim it on an amended return once you have one. Not
   worked out for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
-  undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
-  reimbursement and refunds, up to $10,000 for each student: you, your spouse and each dependent you claim; married and
-  not filing jointly, Credits asks what you paid for your spouse's courses, and the return counts only what you paid); the
+  undergraduate tuition at a college, university or occupational school New York's Board of Regents approves or a
+  nationally recognized accrediting agency or association the Regents accept accredits, and that offers a course of study
+  leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal student aid, less
+  financial aid, an employer's reimbursement and refunds, up to $10,000 for each student: you,
+  your spouse and each dependent you claim, whatever their age. Tuition paid by you, by the student, by someone else for
+  them (such as a relative) or from a 529 account counts as New York treats it: paid by the student, or by whoever claims
+  the student as a dependent. A student the federal education answers already count is asked only the New York amount;
+  any other is first asked whether such tuition was paid, then, only on Yes, the amount: yours on Credits, a dependent's
+  on Personal info, under their name. Married and not filing jointly, Credits asks what you paid for your spouse's
+  courses, and for those the return counts only what you paid); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
@@ -1345,6 +1363,18 @@ which no state may tax, was added on Form IT-201, line 20, and so was a fund's s
 New York return with tax-exempt interest from those bonds or from a fund that holds them, answer again on Income and
 print it again: lines 20, 24 and 33, the tax, and the refund or amount owed can change. If you already mailed it and it
 differs, New York corrects a return already filed with Form IT-201-X, which Taxi doesn't prepare.
+
+**A New York return with the college tuition credit, printed earlier.** Taxi used to count only the tuition you (or,
+filing jointly, your spouse) paid, and to ask for New York tuition only of a student whose federal education credit it
+worked out. So it left out tuition paid for a student by someone else (a parent, a grandparent or the student, for
+example) or from a 529 account, and tuition at a school outside federal student aid, or of a student it didn't ask about
+(a dependent under 14, or one with no federal education amount). If one of these is yours and you printed a 2025 or 2026
+New York return before this changed, check the New York tuition you entered before for your own courses (filing jointly,
+your spouse's own courses too) and for each dependent, and add what someone else or a 529 account paid for them (filing separately, not what your spouse paid for your
+courses, which goes on their return), answer the new questions (your own on Credits, a dependent's on Personal info) and
+print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with them. If you already mailed it
+and it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi
+doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
@@ -1452,7 +1482,7 @@ Taxi never asks for a social insurance number (SIN), a social security number, a
 or bank details, and none of its fields holds them: for a US year it stores only whether a person has a number, which
 kind, or that they are applying for one. You write those on the paper return when you sign it. Where a state's tax
 depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
-Indiana's county on January 1, for its county tax. An uploaded slip is kept as it was uploaded, so the SIN
+Indiana's county on January 1, for its county tax and Iowa's county and school district on December 31, for its school district and EMS surtaxes. An uploaded slip is kept as it was uploaded, so the SIN
 and address printed on it are in the file until you delete it or upload a new version that Taxi reads.
 
 ## On Insulin Apps

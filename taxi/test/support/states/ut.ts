@@ -11,7 +11,7 @@ export default {
   // The Tax Commission's Substitute Tax Forms Guide requires its approval before substitute forms are distributed, and says
   // it may have a return re-filed on official forms and fine each unapproved form $50 (SUG-11013 §9.1); its sentence names
   // the Commission's fill-in forms, not a Department's. Its 2026 forms aren't out.
-  listed: { agency: "the Utah State Tax Commission", site: "tax.utah.gov", forms: [], word: "Commission" },
+  listed: { agency: "the Utah State Tax Commission", site: "tax.utah.gov", forms: [], noun: "Commission" },
   docs: {
     returnForm: "Utah's Form TC-40",
     "app.us-tax-basics.notOutAgencies": "the Utah State Tax Commission,",

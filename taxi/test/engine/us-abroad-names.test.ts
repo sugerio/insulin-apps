@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, mailOf, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // What the US return of someone living abroad can't do, named (SUG-8971, from the audit's gaps, SUG-8913): Form 1116's
 // loss accounts from earlier years and a net loss from U.S. sources (foreign-G7), refused; Form 1116's statements
@@ -18,7 +17,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules2026 = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>, personId = "p1"): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

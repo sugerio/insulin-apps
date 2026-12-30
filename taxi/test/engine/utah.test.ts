@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { listedAgencyOf, type RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -8,10 +6,10 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Utah's 2026 Form TC-40 (rules/us/2026/states/ut/, SUG-12267; figures SUG-11013): what its golden cases
-// (test/golden/us-2026/ut-*.json) don't show. Each refusal stops the printing, said once a return; its questions are asked
+// (test/golden/us-2026/ut.json) don't show. Each refusal stops the printing, said once a return; its questions are asked
 // only where they change the return; its filing requirement is the federal one (Charts A to C); the at-home parent credit
 // and a spouse's military retirement credit, which no golden case has; and its forms, named as not out yet by the Utah
 // State Tax Commission, which Taxi lists and never draws on.
@@ -21,7 +19,7 @@ const utah = rules.states.find((state) => state.code === "UT")!;
 type InputSlip = EngineInput["slips"][number];
 type Answers = Record<string, string | boolean>;
 
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
 function changed(name: string, { answers = {}, slips, add = [] }: { answers?: Record<string, Answers>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
@@ -350,6 +348,9 @@ describe("Utah's filing requirement, the federal one", () => {
   it("says when Utah doesn't require the return, and files it all the same to get back the tax withheld", () => {
     const low = single("10000");
     low.slips[0]!.boxes["17"] = "150";
+    // At this income the federal EIC asks it: until it is answered, Utah's balance isn't worked out, and Finish has no
+    // such note (print.ts, notRequired).
+    low.answers.p1!.qualifyingChildOfOther = "no";
     expect(required(low)).toBe("0");
     expect(notesOf(rules, new Evaluation(rules, low), "p1", "finish")).toContain(
       "Utah's filing requirement doesn't ask you to file Form TC-40 for 2026: Taxi prepared it all the same. File it to get back Utah tax withheld, or a refundable Utah credit, on it",

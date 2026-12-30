@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // New York City and Yonkers residents without a home there, separate returns' household credits, Build America Bond
 // interest and the Charitable Gifts Trust Fund (SUG-9143, Fix C of incident SUG-9136; Figures SUG-9138 §C4 to §C7). Each
@@ -12,7 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules = rulesFor("us", 2026)!;
 const golden = (name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`us-2026/${name}`);
 const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
   const theirs = { ...input.answers[person], ...answers };
   for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];

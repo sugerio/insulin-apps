@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   {{list listedPossessive}} 2026 returns: once the agency's forms are out (Minnesota's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   {{list listedPossessive}} 2026 returns: once the agency's forms are out ({{list listedOut}} are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -232,9 +232,12 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
 {{items overview.approvalItems}}
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
-yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
-Washington resident, from 2026, Finish and the worksheet say when that return is due, or may be, from the long-term
-capital gains on Schedule D, line 15, and the federal return still prints. See
+yearly deduction on a return of its own, the capital gains excise tax return, filed online in the Washington Department
+of Revenue's My DOR. For a full-year Washington resident, from 2026, Taxi works that return out from the long-term
+capital gains on Schedule D, line 15, and Finish and the worksheet list each entry to type into My DOR, page by page,
+with the tax to pay; the federal return prints as before. Where Taxi can't work it out (a part-year resident, spouses in
+two states, Washington's other exemptions, deductions and credits), Finish says why, and the federal return still
+prints. See
 [US tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 The US return covers (the amounts below are 2025's; what changes for 2026 is under

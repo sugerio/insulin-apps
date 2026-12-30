@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // What the 2025 Canadian return can't do, or names (figures, SUG-4226 §6 to §8): a death and a disposition of
 // crypto-assets are refused, Revenu Québec's Cryptoasset Return is named, and a person without a SIN is told what goes
@@ -12,7 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // longer applies changes nothing. People and amounts are fictional.
 
 const rules = rulesFor("ca", 2025)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`ca-2025/${name}`);
 
 /** One employee in Ontario (or Quebec), every question answered, with these answers changed. */
 function employee(province: "ON" | "QC", answers: Record<string, string | boolean | null> = {}): Evaluation {

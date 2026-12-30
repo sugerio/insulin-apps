@@ -135,7 +135,9 @@ full-year resident: printed on the state's own forms once they are out and Taxi 
 then; or, for a state whose agency's forms Taxi doesn't fill in until the agency answers (`LISTED_AGENCIES`,
 `src/app/shared/engine/rules.ts`), with the entries listed for the agency's own fill-in forms, not printed. The Docs
 (Getting started and US tax basics, and the public docs' overview and tax basics) name each of these returns and what
-it covers.
+it covers. For a full-year Washington resident it also works out Washington's capital gains
+excise tax return (`rules/us/2026/washington.yaml`) and lists each entry to type into the Department of Revenue's My
+DOR, where it is filed online.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
@@ -167,8 +169,9 @@ npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
 npm run rules      # check the YAML, write the compiled JSON (not in git: dev, test, typecheck and build run it first)
-npm run golden     # after adding or changing a golden case: write it in the golden form
-npm run rules:try -- test/golden/ca-2025/single-employee-on.json
+npm run golden     # after adding or changing a golden case: pack it (test/golden/<country>-<year>/<group>.json)
+npm run golden -- --show us-2026/ny-single-albany   # a golden case in full
+npm run rules:try -- ca-2025/single-employee-on
 TAXI_TEST_OPEN_YEARS=us:2027 npm run dev   # also offer a year that is compiled but not open yet (local and test stacks only)
 ```
 

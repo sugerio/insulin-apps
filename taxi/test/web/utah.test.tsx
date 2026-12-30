@@ -15,7 +15,7 @@ const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../
 
 describe("Utah's Docs", () => {
   it("name the Utah State Tax Commission's forms beside the Departments of Revenue's in the public tax basics, and Finish naming Form TC-40 by it", () => {
-    const sentence = /without filling in the [^(]* Departments of Revenue's forms or the Utah State Tax Commission's \(([^)]*), below\)/.exec(page("tax-basics"));
+    const sentence = /without filling in the [^(]* Departments of Revenue's forms or [^(]*the Utah State Tax Commission's \(([^)]*), below\)/.exec(page("tax-basics"));
     expect(sentence).not.toBeNull();
     expect(sentence![1]).toContain("Utah's Form TC-40");
     expect(page("tax-basics")).toContain("Finish names Form TC-40 and its schedules by the Utah State Tax Commission.");

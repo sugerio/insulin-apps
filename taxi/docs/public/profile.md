@@ -178,7 +178,8 @@ number itself. Without a social security number valid for employment, it asks wh
 instead (a social security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7,
 one issued after the return's due date, or none of these; for a dependant, an ATIN too), never the number. With an ITIN
 applied for with Form W-7, it asks when the return is mailed, only where a credit that needs the number by the due date
-rests on it. It also asks whether each adult has died before the return was filed. See
+rests on it; neither answer is listed on the worksheet. It also asks whether each adult has died before the return was
+filed. See
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return).
 
 Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as

@@ -230,7 +230,8 @@ export const profile: DocTopic = {
             Without a social security number valid for employment, it asks which number the IRS knows the person by instead (a social
             security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7, one issued after the
             return's due date, or none of these; for a dependant, an ATIN too), never the number. With an ITIN applied for with Form W-7,
-            it asks when the return is mailed, only where a credit that needs the number by the due date rests on it. It also asks whether
+            it asks when the return is mailed, only where a credit that needs the number by the due date rests on it; neither answer is listed
+            on the worksheet. It also asks whether
             each adult has died before the return was filed. See{" "}
             <DocLink to="us-tax-basics" section="ssn">The social security number</DocLink> and{" "}
             <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.

@@ -107,11 +107,14 @@ lines:
   # Line 1, qualifying dependents: those this return claims with a credit under IRC 24, the child tax credit or the credit
   # for other dependents (Schedule 8812 lines 4 and 6), so a dependant with an SSN, an ITIN or an ATIN (or one applied for)
   # counts and one with no number doesn't, nor one issued, or applied for, after the due date, which IRC 24 doesn't take
-  # (DEP.odcDependent, US.filersTinInTime; SUG-9810). The credit being phased out by income doesn't matter (Figures §3.1).
+  # (DEP.odcDependent, US.filersTinInTime; SUG-9810), read in that order so the mailing is asked only where it decides.
+  # The credit being phased out by income doesn't matter (Figures §3.1).
   DEP.utQualifying:
     each: dependant
     label: A qualifying dependent for Utah, with a credit under IRC 24 (1 for yes)
-    formula: "if(return.line.US.claimsDependants == 1, if(return.line.US.filersTinInTime == 1, line.DEP.odcDependent, 0), 0)"
+    formula: >-
+      if(return.line.US.claimsDependants == 1, if(return.line.US.filersTinIfOnTime == 0, 0, if(line.DEP.odcDependent == 0, 0,
+      return.line.US.filersTinInTime)), 0)
     source: >-
       59-10-1018(1)(c): "an individual with respect to whom the claimant is allowed to claim a tax credit under Section 24,
       Internal Revenue Code"; [I26] p. 8, Line 1: those you were allowed to claim for a tax credit on federal form 1040

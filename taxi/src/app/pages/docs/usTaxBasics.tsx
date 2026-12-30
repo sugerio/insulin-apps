@@ -1200,7 +1200,8 @@ export const usTaxBasics: DocTopic = {
             whether a postponement moves that date. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
             Operation's address in place of the usual one, and the return's credits follow the rules above; mailed late, Finish says which
             credits the application is too late for. A dependant's Form W-7 goes only with a benefit the return claims for them: without
-            one, Finish says why and the dependant isn't listed on Form 1040. Which number a person has is never listed on the worksheet.
+            one, Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already
+            issued). Which number a person has, and when a return with Form W-7 is mailed, are never listed on the worksheet.
             Finish says when an education credit is left out for a number missing, and which one rests on an ITIN applied for or renewed;
             a 2025 lifetime learning credit lost only to the date says how the Code and the Instructions for Form 8863 differ, so you can
             claim it yourself knowingly; a dependant's lifetime learning credit that rests on an ITIN applied for or renewed, with nothing

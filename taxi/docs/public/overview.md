@@ -911,7 +911,7 @@ and the credit for child care, but not for those credits; a 2025 lifetime learni
 how the Code and the Instructions for Form 8863 differ, so you can claim it yourself knowingly. Form W-7 for a
 dependant goes only with a benefit the return claims for them (head of household, a qualifying surviving spouse, the
 credit for child care, the credit for other dependents or, for 2025, the American opportunity credit); without one,
-Finish says why, and the dependant isn't listed on Form 1040. A dependant's lifetime learning credit that rests on an ITIN applied for
+Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
 A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,

@@ -56,6 +56,19 @@ describe("a number issued, or applied for, after the due date", () => {
     expect(line(ca, "DEP.calEitcNumber", "d1")).toBe("0");
   });
 
+  it("counts for Minnesota's child credits and Illinois's earned income credit only a number issued, or applied for, by the due date", () => {
+    // Schedule M1DQC, step 2: an SSN, ITIN or ATIN issued by the due date, or applied for by then.
+    const mn = (dependantTin: string, w7Mailed: string) =>
+      ["DEP.mnNumber", "MNCW.8"].map((id) => line(withAnswers(withDependant(golden("us-2026/mn-itin-filer-cwfc"), { hasSSN: false, dependantTin }), "p1", { w7Mailed }), id, id.startsWith("DEP.") ? "d1" : "p1"));
+    expect(mn("applying", "onTime")).toEqual(["1", "1800"]);
+    expect(mn("applying", "late")).toEqual(["0", "0"]);
+    expect(mn("late", "onTime")).toEqual(["0", "0"]);
+    // Pub-132: a valid SSN or IRS-issued ITIN by the due date of the return, extensions included.
+    const il = (tin: string) => ["IL.eitcNumbers", "IL1040.29"].map((id) => line(withAnswers(golden("us-2026/il-eitc-itin-filer"), "p1", { tin }), id));
+    expect(il("itin")).toEqual(["1", "686"]);
+    expect(il("late")).toEqual(["0", "0"]);
+  });
+
   it("doesn't count a number issued late, or applied for with a Form W-7 mailed late, for the credit for other dependents, the joint child tax credit or the education credits", () => {
     // The credit for other dependents: the mother's ITIN issued late, or applied for and mailed late; renewed late still counts.
     expect(["S8812.6", "F1040.19"].map((id) => line(golden("us-2026/odc-parent-itin-issued-late"), id))).toEqual(["0", "0"]);
@@ -101,6 +114,46 @@ describe("a number issued, or applied for, after the due date", () => {
     const own = withAnswers(canada, "p1", { hasValidSSN: false, tin: "applying" });
     expect(asked(own).person).not.toContain("w7Mailed");
     expect(added(own).find((each) => each.form.startsWith("Form W-7"))!.why).not.toContain("Mailed after");
+    // Nor where your own number, or your spouse's, already loses the credit for other dependents whatever the date:
+    // no number, or one issued late.
+    for (const tin of ["none", "late"]) {
+      const lost = withAnswers(golden("us-2026/odc-parent-applying-late"), "p1", { hasValidSSN: false, tin });
+      delete lost.answers.p1!.w7Mailed;
+      expect(asked(lost).person, tin).not.toContain("w7Mailed");
+      expect(line(lost, "F1040.24"), tin).not.toBeNull();
+      expect(finish(lost).filter((note) => note.startsWith("Mailed after the return's due date")), tin).toEqual([]);
+    }
+    // Nor on a Utah return, whose qualifying dependents are the credit for other dependents', with only a dependant
+    // resident in Canada or Mexico.
+    const utah = withDependant(withAnswers(golden("us-2026/ut-filer-without-ssn"), "p1", { tin: "applying" }), { citizenOrResident: false, residentCanadaMexico: true });
+    delete utah.answers.p1!.w7Mailed;
+    expect(asked(utah).person).not.toContain("w7Mailed");
+    expect(line(utah, "DEP.utQualifying", "d1")).toBe("0");
+    // Nor on a Minnesota return, for a dependant applying who can't be a Schedule M1DQC child for their age, with no
+    // number of your own: Minnesota reads the child's number last.
+    const mn = withAnswers(golden("us-2026/mn-itin-filer-cwfc"), "p1", { tin: "none" });
+    mn.family.dependants.push({
+      id: "d2",
+      name: "Ivo Rossi",
+      birthDate: "1996-04-04",
+      answers: { relationship: "sibling", monthsWithYou: "12", grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: false, dependantTin: "applying", disabled: false, fullTimeStudent: false, mnK12Grade: "none", mnK12Expenses: "0", mnK12Tuition: "0", releasedToOther: false },
+    });
+    delete mn.answers.p1!.w7Mailed;
+    expect(asked(mn).person).not.toContain("w7Mailed");
+    expect(["MN.dqcChildren", "MNCW.8"].map((id) => line(mn, id))).toEqual(["2", "1800"]);
+    // Nor for Form W-7's sentence on the credit for other dependents, where the dependant applying is a parent abroad
+    // whom that credit never counts (head of household through her), and another parent keeps the credit.
+    const abroad = withDependant(golden("us-2026/odc-parent-applying-late"), { monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true, fatherOrMother: true, paidHalfOfParentHome: true });
+    abroad.family.dependants.push({
+      id: "d2",
+      name: "Luis Moreno",
+      birthDate: "1955-02-02",
+      answers: { grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: true, relationship: "parent", monthsWithYou: "12", fatherOrMother: true },
+    });
+    delete abroad.answers.p1!.w7Mailed;
+    expect(asked(abroad).person).not.toContain("w7Mailed");
+    expect(line(abroad, "S8812.6")).toBe("1");
+    expect(added(abroad).filter((each) => each.form.startsWith("Form W-7"))).toHaveLength(1);
     // A postponed deadline refuses the return: the sources checked don't say whether it moves the ITIN date.
     const postponed = evaluate(golden("us-2026/odc-parent-applying-postponed")).result().people[0]!;
     expect(postponed.unhandled.join(" ")).toMatch(/^Your deadline was postponed for a disaster or for service in a combat zone/);
@@ -126,6 +179,23 @@ describe("a number issued, or applied for, after the due date", () => {
     expect(added(hoh).filter((each) => each.form.startsWith("Form W-7"))).toHaveLength(1);
     expect(finish(hoh)).toContain(
       "Mailed after the return's due date, the Form W-7 for Rosa Moreno is too late for the credit for other dependents, which needs an ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't claim it for Rosa Moreno. What the return still claims for Rosa Moreno, such as head of household or the credit for child care, uses Rosa Moreno's ITIN whenever it is mailed",
+    );
+    // With another dependant who keeps the credit for other dependents, her Form W-7 doesn't say it counts in time.
+    const second = structuredClone(hoh);
+    const { dependantTin: _applying, ...luis } = second.family.dependants[0]!.answers!;
+    second.family.dependants.push({ ...structuredClone(second.family.dependants[0]!), id: "d2", name: "Luis Moreno", answers: { ...luis, hasSSN: true } });
+    expect(line(second, "S8812.6")).toBe("1");
+    const rosa = added(second).filter((each) => each.form.startsWith("Form W-7"));
+    expect(rosa).toHaveLength(1);
+    expect(rosa[0]!.why).not.toContain("counts as issued in time");
+    // A renewal that can't go for want of a benefit keeps the ITIN already issued: the dependant stays listed (decision O4).
+    const renewing = withDependant(golden("us-2026/odc-dependant-applying-late"), { citizenOrResident: false, residentCanadaMexico: true, childMarried: false, dependantTin: "renewing" });
+    expect(added(renewing).filter((each) => each.form.startsWith("Form W-7"))).toEqual([]);
+    expect(finish(renewing).filter((note) => note.includes("ITIN Operation"))).toEqual([]);
+    expect(["DEP.w7", "DEP.w7Sent", "DEP.listed"].map((id) => line(renewing, id, "d1"))).toEqual(["1", "0", "1"]);
+    expect(finish(renewing).filter((note) => note.startsWith("Form W-7 for Tomas Vega can't go"))).toEqual([]);
+    expect(finish(renewing)).toContain(
+      "Form W-7 to renew Tomas Vega's ITIN can't go with this return. The IRS renews a dependent's ITIN only for a tax benefit the return claims for them, such as head of household, qualifying surviving spouse, or the credits for child care or for other dependents (Instructions for Form W-7, Allowable tax benefit), and this return claims none for Tomas Vega. Write Tomas Vega's ITIN on the return as it is: the return still lists Tomas Vega as a dependent",
     );
     // Your own Form W-7, mailed late, says which credits it is too late for.
     const filer = added(golden("us-2026/odc-filer-applying-late")).find((each) => each.form.startsWith("Form W-7"))!;
@@ -155,6 +225,12 @@ describe("a number issued, or applied for, after the due date", () => {
     // Never in 2026, whose credits need a social security number.
     const notes = new Set(rules[2026].notes.map((note) => note.id));
     for (const id of ["LLCLATE", "LLCLATESPOUSE", "LLCLATEDEP", "W7LATEEDU", "W7SPOUSELATEEDU"]) expect(notes.has(id), id).toBe(false);
+  });
+});
+
+describe("the mailing answer", () => {
+  it("is never listed on the worksheet, as it says someone applies for an ITIN", () => {
+    for (const each of [2025, 2026] as const) expect(rules[each].questions.get("w7Mailed")!.identifier, String(each)).toBe(true);
   });
 });
 

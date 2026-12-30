@@ -486,10 +486,12 @@ questions:
   # an ITIN applied for with this return: the credit for other dependents, the child tax credit on a joint return and,
   # for 2025, the education credits. Never for a renewal, which counts whatever the date (O2). A postponement refuses
   # the return (O1): the sources checked don't say whether it moves the ITIN date. 2026 writes its own help: its dates
-  # are written out, as no placeholder moves a date off a weekend.
+  # are written out, as no placeholder moves a date off a weekend. It says someone applies for an ITIN, so it is never
+  # listed on the worksheet, in a log, a usage count or AI reading (identifier).
   w7Mailed:
     type: choice
     module: about
+    identifier: true
     ask: When this return and its Form W-7 are mailed
     help: >-
       An ITIN applied for with this return counts for the credit for other dependents, for the child tax credit on a
@@ -826,9 +828,17 @@ lines:
       if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, 0,
       if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing", 1, 0)), 0)
     source: "Instructions for Form W-7 (Rev. December 2024), How To Apply, p. 5: attach each Form W-7 to the front of the return"
+  # A dependant applying for an ITIN whom the credit for other dependents would count if the return were mailed by its
+  # due date: the mailing decides for them (forms.yaml formsToAdd.W7DEP's sentence reads it only then).
+  DEP.odcApplying:
+    each: dependant
+    label: Applies for an ITIN with this return, and counts for the credit for other dependents if it is mailed by the due date (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, if(dependant.answer.hasSSN, 0,
+      if(dependant.answer.dependantTin == "applying", 1, 0)), 0)
   # Form W-7 sent with this return for a dependant (forms.yaml formsToAdd.W7DEP, notes.W7MAIL): only with a benefit the
   # return claims for them (education.yaml DEP.w7Benefit; decision O4, SUG-9239). Without one, notes.W7DEPNONE says so
-  # and they count as a dependant with no number (DEP.listed).
+  # and one applying counts as a dependant with no number (DEP.listed); one renewing keeps the ITIN (W7DEPRENEWNONE).
   DEP.w7Sent:
     each: dependant
     label: Form W-7 goes with this return for this dependant (1 for yes)
@@ -880,8 +890,9 @@ lines:
       USC §2(b)(1)(B): the father or mother of the taxpayer; Reg. §1.2-2(b)(4), (c)(2) and (d); Pub. 501, Table 4
   # Listed in Form 1040's Dependents: your dependent, on a return that claims dependants, with a number or one applied
   # for or renewed with Form W-7 (IRC 6109; figures, SUG-8917 §3.2 and §3.3, decision O7). One with no number isn't
-  # listed (forms.yaml F1040 dependants), nor one whose Form W-7 can't go with the return for want of a benefit
-  # (DEP.w7Sent; decision O4). DEP.listedBase is the list before that, which the benefits read.
+  # listed (forms.yaml F1040 dependants), nor one whose Form W-7 applying for an ITIN can't go with the return for want of
+  # a benefit (DEP.w7Sent; decision O4): a renewal that can't go keeps the ITIN already issued. DEP.listedBase is the list
+  # before that, which the benefits read.
   DEP.listedBase:
     each: dependant
     label: Your dependent with a number, or one applied for or renewed with this return (1 for yes)
@@ -889,7 +900,7 @@ lines:
   DEP.listed:
     each: dependant
     label: Listed as your dependent on Form 1040 (1 for yes)
-    formula: "if(line.DEP.listedBase == 0, 0, if(line.DEP.w7 == 1, line.DEP.w7Sent, 1))"
+    formula: 'if(line.DEP.listedBase == 0, 0, if(line.DEP.w7 == 0, 1, if(dependant.answer.dependantTin == "applying", line.DEP.w7Sent, 1)))'
     source: >-
       Instructions, Dependents: enter each dependent's social security number, or the ITIN or ATIN of one who doesn't
       have and can't get one (Pub. 501, Social Security Numbers (SSNs) for Dependents); an ITIN applied for with Form
@@ -1057,11 +1068,13 @@ lines:
   S8812.5:
     label: Child tax credit before the reduction
     formula: "line.S8812.4 * param.childTaxCredit"
+  # Read in turn, so the mailing (US.w7InTime) is asked only where it decides: the filers' numbers as they would count on
+  # time, then the dependants', then the filers' with the mailing.
   S8812.6:
     label: Other dependents
     formula: >-
-      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.dependent) == 0, 0, if(sum(dependants.DEP.odcDependent) == 0, 0,
-      if(line.US.filersTinInTime == 0, 0, sum(dependants.DEP.odcDependent) - line.S8812.4))))
+      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.dependent) == 0, 0, if(line.US.filersTinIfOnTime == 0, 0,
+      if(sum(dependants.DEP.odcDependent) == 0, 0, if(line.US.filersTinInTime == 0, 0, sum(dependants.DEP.odcDependent) - line.S8812.4)))))
     source: >-
       Schedule 8812, line 6: each dependent who isn't counted on line 4, including a child the CTC can't be claimed for
       without a valid SSN, who has an SSN, ITIN or ATIN; none when you, or your spouse filing jointly, have neither an SSN

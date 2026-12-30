@@ -387,7 +387,8 @@ lines:
     each: dependant
     label: This return claims a benefit for this dependant, other than an education credit, for which the IRS issues their ITIN (1 for yes)
     formula: >-
-      if(if(line.DEP.odcDependent == 1, return.line.US.filersTinInTime == 1, false), 1, if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
+      if(if(return.line.US.filersTinIfOnTime == 1, if(line.DEP.odcDependent == 1, return.line.US.filersTinInTime == 1, false), false), 1,
+      if(return.line.US.hoh == 1 and line.DEP.hohQualifying == 1, 1,
       if(return.line.US.hoh == 1 and line.DEP.hohParent == 1, 1,
       if(return.line.US.qss == 1 and line.DEP.qssChild == 1, 1, if(line.DEP.careCounted > 0, 1, 0)))))
     source: >-

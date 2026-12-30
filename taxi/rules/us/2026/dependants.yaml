@@ -84,6 +84,7 @@ questions:
   w7Mailed:
     type: choice
     module: about
+    identifier: true
     ask: When this return and its Form W-7 are mailed
     help: >-
       An ITIN applied for with this return counts for the credit for other dependents and for the child tax credit on a

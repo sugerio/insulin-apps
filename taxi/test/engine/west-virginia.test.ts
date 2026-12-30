@@ -12,10 +12,11 @@ import { goldenCase } from "../support/golden.ts";
 
 // West Virginia's 2026 resident return (rules/us/2026/states/wv/, SUG-12290, from SUG-11021's figures): what its golden
 // cases don't show. The Tax Table holds by its rule at its rows and at $100,000; the filing requirement at its edges; a
-// joint IT-140's columns add up to federal AGI; each of West Virginia's refusals (R-WV1 to R-WV6) stops the printing,
+// joint IT-140's columns add up to federal AGI; each of West Virginia's refusals (R-WV1 to R-WV4) stops the printing,
 // once per return, the person's and on a joint return the spouse's; its questions are asked only where they change the
-// return; its forms are named by the West Virginia Tax Division while they aren't out, and never drawn on; and Finish
-// and the worksheet end with the sentence that says Taxi lists its entries, to write on the Division's own forms.
+// return, the status answers that replaced R-WV5 and R-WV6 (SUG-12601) too; its forms are named by the West Virginia Tax
+// Division while they aren't out, and never drawn on; and Finish and the worksheet end with the sentence that says Taxi
+// lists its entries, to write on the Division's own forms.
 
 const rules = rulesFor("us", 2026)!;
 const westVirginia = rules.states.find((state) => state.code === "WV")!;
@@ -283,8 +284,11 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     expect(asked(golden("wv-retirees-joint"), "p2")).not.toContain("wvMilitaryRetirement");
     expect(asked(golden("wv-retirees-joint"), "p2")).not.toContain("wvUseTax");
     expect(asked(golden("wv-retirees-joint"), "p2")).toContain("wvEstimatedPayments");
-    // No status question is asked yet (R-WV5, R-WV6 stand in): Chengjun Yuan's decision, SUG-12240.
-    for (const id of ["wvDisabled", "wvSurvivingSpouse", "wvSpouseWasSenior"]) expect(rules.questions.has(id), id).toBe(false);
+    // The status answers (below): someone under 65 with income is asked whether they are disabled, a couple of 65 or
+    // older isn't, and no one but a surviving spouse is asked the year of a death.
+    expect(single).toContain("wvDisabled");
+    for (const who of ["p1", "p2"]) expect(asked(golden("wv-retirees-joint"), who), who).not.toContain("wvDisabled");
+    for (const id of ["wvSurvivingSpouse", "wvSpouseWasSenior"]) expect(single, id).not.toContain(id);
   });
 
   it("says U.S. territory bonds aren't added, as the territory-bond ruling has every state's help say (SUG-10842)", () => {
@@ -323,64 +327,111 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     }
   }
 
-  // R-WV5 (SUG-12290, until Taxi asks wvDisabled): someone under 65 at the end of 2026 with their own social security
-  // benefits or a disability pension (Form 1099-R code 3).
-  it("refuses a return where someone under 65 has social security benefits or a disability pension (R-WV5), and no other", () => {
-    const reason =
-      "West Virginia lets someone under 65 whom a physician certified as permanently and totally disabled subtract up to $8,000 of income (Schedule M line 47, with Schedule H), and Taxi doesn't ask about that yet, so Taxi doesn't prepare your West Virginia Form IT-140 when someone under 65 has social security benefits or a disability pension";
-    const withBenefits = (birthDate: string) => {
-      const input = golden("wv-single-wages-interest", { p1: { hasSocialSecurity: true } });
-      input.people = input.people.map((person) => ({ ...person, birthDate }));
+  // Schedule M line 47 under 65 (SUG-12601; Chengjun Yuan's card 89fa6a0a on SUG-12240), in place of R-WV5: wvDisabled,
+  // asked of someone under 65 at the end of 2026 only where line 47 would be over 0 for them, their income (at most
+  // $8,000) over their lines 29 to 34.
+  it("asks whether someone under 65 was certified permanently and totally disabled only where line 47 would be over 0", () => {
+    const born = (input: EngineInput, birthDate: string) => ({ ...input, people: input.people.map((person) => ({ ...person, birthDate })) });
+    // Born January 2, 1962: 64 at the end of 2026, asked. Born January 1, 1962: 65, line 47 by age, not asked.
+    expect(asked(born(golden("wv-single-wages-interest"), "1962-01-02"))).toContain("wvDisabled");
+    expect(asked(born(golden("wv-single-wages-interest"), "1962-01-01"))).not.toContain("wvDisabled");
+    expect(lineOf(born(golden("wv-single-wages-interest"), "1962-01-01"), "WVM.47cA")).toBe("8000");
+    // Income that lines 29 to 34 take all of ($5,000 of U.S. savings bond interest, line 29): line 47 can't be over 0,
+    // so it isn't asked; a dollar of other interest more, and it is.
+    const bonds = (taxable: string) => {
+      const input = golden("wv-single-wages-interest", { p1: { hasWages: false } });
+      input.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "First Bank", boxes: { "1": taxable, "3": "5000" } }];
+      return input;
+    };
+    expect(lineOf(bonds("0"), "WVM.29A")).toBe("5000");
+    expect(asked(bonds("0"))).not.toContain("wvDisabled");
+    expect(asked(bonds("1"))).toContain("wvDisabled");
+    expect(lineOf(golden("wv-single-wages-interest", { p1: { wvDisabled: true } }), "WVM.47A")).toBe("8000");
+    expect(lineOf(golden("wv-single-wages-interest"), "WVM.47A")).toBe("0");
+    // On a joint return each spouse is asked for their own column: the spouse's Yes is column B's line 47.
+    const joint = golden("wv-joint-children");
+    expect(asked(joint, "p2")).toContain("wvDisabled");
+    const spouse = golden("wv-joint-children", { p2: { wvDisabled: true } });
+    expect(Number(lineOf(spouse, "WV.shareB"))).toBeGreaterThan(8000);
+    expect([lineOf(spouse, "WV.disabledB"), lineOf(spouse, "WVM.47cB"), lineOf(spouse, "WVM.47B"), lineOf(spouse, "WVM.47A")]).toEqual(["1", "8000", "8000", "0"]);
+    expect(Number(lineOf(spouse, "WV140.3"))).toBe(Number(lineOf(joint, "WV140.3")) + 8000);
+  });
+
+  it("prepares, without refusing it, a return where someone under 65 has social security benefits or a disability pension", () => {
+    const withBenefits = (answers: Answers = {}) => {
+      const input = golden("wv-single-wages-interest", { p1: { hasSocialSecurity: true, ...answers } });
+      input.people = input.people.map((person) => ({ ...person, birthDate: "1962-01-02" }));
       input.slips = [...input.slips, { id: "p1-ssa-0", person: "p1", type: "SSA", issuer: "SSA", boxes: { "5": "9000" } }];
       return input;
     };
-    // Born January 2, 1962: 64 at the end of 2026.
-    expect(unhandled(withBenefits("1962-01-02"))).toEqual([reason]);
-    expect(blockers(withBenefits("1962-01-02")).p1).toContain(reason);
-    expect(lineOf(withBenefits("1962-01-02"), "WV140.8")).toBeNull();
-    // Born January 1, 1962: 65 at the end of 2026, so line 47 applies, and it is worked out.
-    expect(unhandled(withBenefits("1962-01-01"))).toEqual([]);
-    expect(lineOf(withBenefits("1962-01-01"), "WVM.47cA")).toBe("8000");
-    // Under 65 without benefits or code 3: worked out.
-    expect(unhandled(golden("wv-single-wages-interest"))).toEqual([]);
+    // R-WV5 refused it: now it is worked out, with line 47 at 0 on a No and the person's income less line 34 on a Yes.
+    expect(unhandled(withBenefits())).toEqual([]);
+    expect(blockers(withBenefits()).p1).toEqual([]);
+    expect(lineOf(withBenefits(), "WV140.8")).not.toBeNull();
+    expect(lineOf(withBenefits(), "WVM.47A")).toBe("0");
+    const yes = withBenefits({ wvDisabled: true });
+    expect(Number(lineOf(yes, "WVM.47A"))).toBe(8000 - Number(lineOf(yes, "WVM.34A")));
     // A disability pension (code 3) under 65, on Form 1099-R.
     const disability = golden("wv-single-wages-interest", { p1: { hasPension: true, pensionBeforeMinimumAge: false } });
     disability.slips = [...disability.slips, { id: "p1-r-0", person: "p1", type: "R", issuer: "Plan", boxes: { "1": "6000", "2A": "6000", "7A": "3" } }];
-    expect(unhandled(disability)).toEqual([reason]);
-    // On a joint return, a spouse under 65 with benefits: refused once.
+    expect(unhandled(disability)).toEqual([]);
+    expect(asked(disability)).toContain("wvDisabled");
+    // On a joint return, a spouse under 65 with benefits.
     const joint = golden("wv-retirees-joint");
     joint.people = joint.people.map((person) => (person.role === "spouse" ? { ...person, birthDate: "1970-05-05" } : person));
-    expect(unhandled(joint)).toEqual([reason]);
-    // Everyone else under 65 is told on Finish.
-    expect(westVirginia.disclosures).toContain("Taxi doesn't take West Virginia's subtraction of up to $8,000 of income for someone under 65");
+    expect(unhandled(joint)).toEqual([]);
+    // Finish no longer says Taxi doesn't take the subtraction.
+    expect(westVirginia.disclosures).not.toContain("permanently and totally disabled");
+    expect(rules.lines.has("WVSCOPE.disabled")).toBe(false);
   });
 
-  // R-WV6 (SUG-12290, until Taxi asks wvSurvivingSpouse and wvSpouseWasSenior): an unmarried filer whose spouse died in
-  // 2024 or 2025, where line 48, worked out for a 2025 death at 65, would be over 0.
-  it("refuses a surviving spouse whose deduction may be over 0 (R-WV6), but not after an earlier death or with nothing to deduct", () => {
-    const reason =
-      "West Virginia lets a surviving spouse who hasn't remarried subtract up to $8,000 of income the year after the death of a spouse who was 65 or older or disabled (Schedule M line 48), and Taxi doesn't ask about that yet, so Taxi doesn't prepare your West Virginia Form IT-140 when your spouse died in 2024 or 2025";
-    expect(unhandled(golden("wv-surviving-spouse-deduction"))).toEqual([reason]);
-    expect(unhandled(golden("wv-qss"))).toEqual([reason]);
-    expect(blockers(golden("wv-qss")).p1).toContain(reason);
-    expect(lineOf(golden("wv-qss"), "WV.survivorCould")).toBe("8000");
-    // A spouse who died earlier: no box (d) and nothing refused.
-    const earlier = golden("wv-surviving-spouse-deduction", { p1: { spouseDiedIn2023Or2024: false } });
-    expect(unhandled(earlier)).toEqual([]);
-    expect(lineOf(earlier, "WV140.exD")).toBe("0");
-    // A widow of 70 whose $10,000 of taxable social security covers the $8,000: line 48 at 0, worked out with box (d).
-    const covered = golden("wv-surviving-spouse-deduction", { p1: { hasSocialSecurity: true, hasWages: false, hasInterest: false } });
-    covered.people = covered.people.map((person) => ({ ...person, birthDate: "1956-04-04" }));
+  // Schedule M line 48 (SUG-12601; Chengjun Yuan's card 89fa6a0a on SUG-12240), in place of R-WV6: for an unmarried filer
+  // whom the federal answers show widowed in 2024 or 2025, the year of the death (wvSurvivingSpouse), only where line 48
+  // would be over 0, and for a death last year whether the spouse was 65 or older or disabled (wvSpouseWasSenior).
+  it("asks a surviving spouse the year of the death only where line 48 would be over 0, and the spouse's age only for last year", () => {
+    const survivor = (answers: Answers = {}) => golden("wv-surviving-spouse-deduction", { p1: answers });
+    expect(asked(survivor())).toEqual(expect.arrayContaining(["wvSurvivingSpouse", "wvSpouseWasSenior"]));
+    expect([lineOf(survivor(), "WVM.48A"), lineOf(survivor(), "WV140.exD")]).toEqual(["8000", "1"]);
+    expect(rules.questions.get("wvSurvivingSpouse")!.optionLabels).toEqual({ lastYear: "2025", yearBefore: "2024" });
+    // 2024: box (d)'s exemption, no line 48, and the spouse's age isn't asked.
+    const earlier = survivor({ wvSurvivingSpouse: "yearBefore" });
+    expect(asked(earlier)).toContain("wvSurvivingSpouse");
+    expect(asked(earlier)).not.toContain("wvSpouseWasSenior");
+    expect([lineOf(earlier, "WVM.48A"), lineOf(earlier, "WV140.exD"), lineOf(earlier, "WV140.4")]).toEqual(["0", "1", "40120"]);
+    // 2025, a spouse under 65 and not disabled: no line 48 (and wv-qss).
+    expect(lineOf(survivor({ wvSpouseWasSenior: false }), "WVM.48A")).toBe("0");
+    // Unanswered, the year is missing, never taken as either: line 48 and the return from it aren't worked out.
+    const input = survivor();
+    const { wvSurvivingSpouse: _year, wvSpouseWasSenior: _senior, ...rest } = input.answers.p1!;
+    input.answers = { p1: rest };
+    const unanswered = new Evaluation(rules, input);
+    expect(unanswered.result().people[0]!.missing.map((each) => each.question)).toContain("wvSurvivingSpouse");
+    expect(unanswered.line("p1", "WVM.48A").status).toBe("missing");
+    expect(unanswered.result().people[0]!.questions).not.toContain("wvSpouseWasSenior");
+    // Married again and filing jointly: no box (d) or line 48, and neither is asked of either spouse.
+    for (const who of ["p1", "p2"]) expect(asked(golden("wv-joint-children"), who), who).not.toContain("wvSurvivingSpouse");
+    // A spouse who died earlier (the federal answer No): no box (d), and neither is asked.
+    const longAgo = survivor({ spouseDiedIn2023Or2024: false });
+    expect(asked(longAgo)).not.toContain("wvSurvivingSpouse");
+    expect([lineOf(longAgo, "WVM.48A"), lineOf(longAgo, "WV140.exD")]).toEqual(["0", "0"]);
+    // A survivor of 65 or older: line 47 takes the $8,000 first (lines 47 and 48 together at most $8,000), so line 48
+    // can't be over 0 and the year isn't asked; box (d) still.
+    const senior = { ...survivor(), people: survivor().people.map((person) => ({ ...person, birthDate: "1956-04-04" })) };
+    expect([lineOf(senior, "WVM.47A"), lineOf(senior, "WV.survivorCould"), lineOf(senior, "WV140.exD")]).toEqual(["8000", "0", "1"]);
+    expect(asked(senior)).not.toContain("wvSurvivingSpouse");
+    // A widow under 65 whose taxable social security covers the $8,000: line 48 at 0 whatever the year, not asked.
+    const covered = survivor({ hasSocialSecurity: true, hasWages: false });
     covered.slips = [
       { id: "p1-ssa-0", person: "p1", type: "SSA", issuer: "SSA", boxes: { "5": "40000" } },
       { id: "p1-int-0", person: "p1", type: "INT", issuer: "First Bank", boxes: { "1": "30000" } },
     ];
-    covered.answers = { ...covered.answers, p1: { ...covered.answers.p1, hasInterest: true } };
     expect(Number(lineOf(covered, "WVM.34A"))).toBeGreaterThanOrEqual(8000);
     expect(lineOf(covered, "WV.survivorCould")).toBe("0");
-    expect(unhandled(covered)).toEqual([]);
-    expect(lineOf(covered, "WV140.exD")).toBe("1");
-    expect(lineOf(covered, "WVM.48A")).toBe("0");
+    expect(asked(covered)).not.toContain("wvSurvivingSpouse");
+    // R-WV6 refused these: now nothing is refused (and the golden cases wv-qss and wv-surviving-spouse-deduction).
+    expect(unhandled(survivor())).toEqual([]);
+    expect(blockers(golden("wv-qss")).p1).toEqual([]);
+    expect(rules.lines.has("WVSCOPE.survivor")).toBe(false);
   });
 
   it("refuses what every state's return refuses, in West Virginia's words, with its reciprocity agreements", () => {
@@ -453,7 +504,7 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     expect(westVirginia.mail.split(sentence)).toHaveLength(2);
   });
 
-  it("says its notes where they apply: box (d), line 47's birth year, a separate return's spouse, Form 2441, the MV-1 letter", () => {
+  it("says its notes where they apply: box (d), line 47's birth year and disability, a separate return's spouse, Form 2441, the MV-1 letter", () => {
     const notes = (input: EngineInput, personId = "p1") => {
       const evaluation = new Evaluation(rules, input);
       const line = (id: string) => evaluation.line(personId, id).value;
@@ -461,6 +512,19 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     };
     expect(notes(golden("wv-single-wages-interest"))).toBe("");
     expect(notes(golden("wv-retirees-joint"))).toContain("On Schedule M, line 47(a), write the year of birth");
+    expect(notes(golden("wv-retirees-joint"))).not.toContain("line 47(b)");
+    // A disability under 65 (SUG-12601): the year it began on line 47(b), and Schedule H the first year; not line 47(a).
+    expect(notes(golden("wv-disabled-under-65"))).toContain(
+      "On Schedule M, line 47(b), write the year the disability began of each person under 65 whose income Taxi entered there. Send Schedule H, signed by the physician, or a copy of federal Schedule R, Part II, with the West Virginia return the first year, or when the disability status changed; otherwise keep a copy of the one sent before.",
+    );
+    expect(notes(golden("wv-disabled-under-65"))).not.toContain("line 47(a)");
+    // A joint return of a spouse of 65 or older and a spouse under 65 who is disabled says both.
+    const both = golden("wv-joint-children", { p2: { wvDisabled: true } });
+    both.people = both.people.map((person) => (person.role === "self" ? { ...person, birthDate: "1956-04-04" } : person));
+    expect([lineOf(both, "WVM.47cA"), lineOf(both, "WVM.47cB")]).toEqual(["8000", "8000"]);
+    expect(notes(both)).toContain("line 47(a), write the year of birth");
+    expect(notes(both)).toContain("line 47(b), write the year the disability began");
+    expect(notes(golden("wv-surviving-spouse-deduction"))).toContain("beside box (d), also write your late spouse's Social Security number and the year they died");
     expect(notes(golden("wv-married-filing-separately"))).toContain("write your spouse's name and Social Security number");
     expect(notes(golden("wv-married-hoh"))).not.toContain("write your spouse's name");
     expect(notes(golden("wv-care-one-child"))).toContain("federal Form 2441");

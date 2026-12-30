@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the return may be due (WA.cgtNote 2)",
+"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the tax is possible (WA.mayOwe 1): Taxi doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
 "input":{
 "country":"us",
 "year":2026,
@@ -145,7 +145,13 @@
 "WA.ownLongTermGain":"400000",
 "WA.longTermGain":"250000",
 "WA.gainBeforeCarryover":"250000",
-"WA.cgtNote":"2"
+"WA.mayOwe":"1",
+"WA.notWorkedOut":"1",
+"WA.taxable":"0",
+"WA.tax7":"0",
+"WA.tax29":"0",
+"WA.tax":"0",
+"WA.required":"0"
 }
 }
 }

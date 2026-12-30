@@ -1275,30 +1275,6 @@ export const usTaxBasics: DocTopic = {
         </>
       ),
     },
-    45, // Washington's capital gains excise tax: after Ohio's section (40), before Pennsylvania's (50)
-    {
-      id: "washington-capital-gains",
-      title: "Washington's capital gains excise tax",
-      body: (
-        <>
-          <p>
-            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
-            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
-            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
-            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
-            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
-            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
-            payment files one too.
-          </p>
-          <InApp>
-            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
-            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
-            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
-            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
-          </InApp>
-        </>
-      ),
-    },
     1000, // Wages in another state and 2026 US returns: after every state's section
     {
       id: "other-state-wages",

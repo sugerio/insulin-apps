@@ -345,6 +345,30 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
   });
 
+  it("refuses the marriage penalty credit with wages excluded on Form 2555 where only the statute, which leaves them out, gives a credit (R-ND4)", () => {
+    // Both spouses exclude wages: the person $70,000 of W-2 wages and $30,000 excluded, the spouse $60,000 and $50,000.
+    // Taxable income $97,800. The worksheet's line 3 counts $100,000 and $110,000, line 6 $83,900: no credit. The
+    // statute's counts $70,000 and $60,000, line 6 $43,900: $293 less $84, a $209 credit. Neither reading is chosen: refused.
+    const abroad = (excluded: string): Answers => ({
+      livedAbroadPartYear: true, usGovernmentPay: false, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false,
+      hasCanadianFunds: false, hasOtherForeignIncome: false, canadianWages: excluded, canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0",
+      canadianQualifiedDividends: "0", canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
+      claimForeignExclusion: true, foreignBonaFide: true,
+    });
+    const input = golden("nd-marriage-penalty-credit", { p1: abroad("30000"), p2: abroad("50000") });
+    const w2 = { p1: "70000", p2: "60000" } as Record<string, string>;
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": w2[slip.person]!, "5": w2[slip.person]!, "16": w2[slip.person]! } } : slip));
+    expect(lineOf(input, "F2555.42", "p1")).toBe("30000");
+    expect(lineOf(input, "F2555.42", "p2")).toBe("50000");
+    expect(lineOf(input, "NDW.mp1")).toBe("97800");
+    expect(lineOf(input, "NDW.mp3a")).toBe("100000");
+    expect(lineOf(input, "NDW.mp3b")).toBe("110000");
+    expect(lineOf(input, "NDW.mp12")).toBe("0");
+    expect(lineOf(input, "NDW.statute")).toBe("209");
+    expect(unhandled(input)).toContain(R_ND4);
+    for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
+  });
+
   it("refuses what every state's return refuses, in North Dakota's words", () => {
     const partYear = golden("nd-single-tax-table", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in North Dakota all of 2026: you file Form ND-1 with Schedule ND-1NR, which Taxi doesn't prepare"]);

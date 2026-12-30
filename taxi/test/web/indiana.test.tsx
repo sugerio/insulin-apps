@@ -55,7 +55,7 @@ describe("Indiana's Docs", () => {
     await renderApp("/docs/getting-started");
     await screen.findByRole("heading", { level: 1, name: "Getting started" });
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
-    expect(text).toContain("and Indiana's on the Indiana Department of Revenue's own 2026 forms (in whole dollars, with a minus sign for a negative amount and no commas, as Indiana asks)");
+    expect(text).toContain("Indiana's on the Indiana Department of Revenue's own 2026 forms (in whole dollars, with a minus sign for a negative amount and no commas, as Indiana asks)");
 
     // The public overview and how it works describe the return and how it prints, and say the caution once, in their lists.
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
@@ -66,15 +66,17 @@ describe("Indiana's Docs", () => {
     // Taxi works out Indiana's county tax, from the county lived in on January 1 (inCounty), the only local tax beside New
     // York City's and Yonkers's.
     expect(page("overview")).toContain("Taxi works out only New York City's and Yonkers's taxes and Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's.");
+    // The item ends with a semicolon when another state's follows it in the list.
     for (const name of ["overview", "how-it-works"]) {
-      expect(page(name), name).toContain(`the ${caution}: it certifies software vendors' substitute forms, the IT-40's included (its Certified Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for Software Vendors).`);
+      expect(page(name), name).toContain(`the ${caution}: it certifies software vendors' substitute forms, the IT-40's included (its Certified Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for Software Vendors)`);
     }
   });
 
   // Indiana's inCounty is a code of the place a person lived, the first answer of its kind (Chengjun Yuan's answer on
   // SUG-12019): what Taxi stores says so beside "never a home address", in the app and in the public docs.
   it("say, where they list what Taxi stores, that it asks a state's code of the place you lived, never an address: Indiana's county (SUG-12019)", async () => {
-    const said = "Where a state's tax depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address: Indiana's county on January 1, for its county tax.";
+    // Other states' codes may follow Indiana's in the list (Iowa's school district, test/web/iowa.test.tsx).
+    const said = "Where a state's tax depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address: Indiana's county on January 1, for its county tax";
     await renderApp("/docs/getting-started");
     const section = ((await screen.findByRole("heading", { level: 2, name: "What the app stores" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     expect(section).toContain(`a social insurance number (SIN), a home address or bank details. You write those on the paper return when you sign it. ${said}`);

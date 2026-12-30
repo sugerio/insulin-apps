@@ -124,8 +124,9 @@ version, or copied by hand (Revenu Québec's), has none of these settings.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
 (`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts,
-Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's and the West Virginia Tax Division's
-(Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the return needs, the PDF lists what goes
+Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's, the West Virginia Tax Division's and
+the Rhode Island Division of Taxation's (Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms
+the return needs, the PDF lists what goes
 where (`src/app/shared/engine/by-hand.ts`),
 for the person to copy by hand onto Revenu Québec's form, to type into the state agency's own fill-in form, or to write
 by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`, West Virginia's). A US

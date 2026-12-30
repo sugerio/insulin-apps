@@ -1,13 +1,20 @@
 import { z } from "zod";
-import { Dec } from "./decimal.ts";
+import { Dec, pow10 } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { STATE_WAGES_LINE, documentName, isNumberQuestion, isSharedStateLine, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type StateKind, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
 // memoized: a value is computed the first time something asks for it, so a question only matters when a line that is
 // reached reads it. Each value records what it read, which is what `explain` walks.
+//
+// A US year's shared state lines (rules.ts isSharedStateLine, ST.*) and the state of a return (state.code, state.kind)
+// are worked out for one state's return at a time: a line of a state's folder (Line.state) reads them for its own
+// state, and anything else for the person's state on December 31. Each is a value of its own for each state, kept under
+// its name with the state's code after it (`p1:line.ST.ownWages@NJ`), so one evaluation works out a resident return and
+// a nonresident one side by side, each from its own state's boxes; the same name, `ST.ownWages@NJ`, gives it to `line`,
+// `explain` and `linesOf`.
 
 export const engineInputSchema = z.strictObject({
   /** The rule set's country: the input is refused by another country's rules. Left out, it isn't checked. */
@@ -195,9 +202,10 @@ export class Evaluation {
     }
   }
 
-  /** A line of a person's return. */
+  /** A line of a person's return; a shared state line for one state's return as `ST.ownWages@NJ`. */
   line(personId: string, lineId: string): { value: Dec | null; status: Status } {
-    const key = this.key(personId, ["line", ...splitLine(lineId)]);
+    const [id, state] = atState(lineId);
+    const key = this.key(personId, ["line", ...splitLine(id)], state);
     for (const recorder of this.recorders) recorder.add(key);
     const node = this.node(key);
     return { value: node.value as Dec | null, status: node.status };
@@ -212,7 +220,10 @@ export class Evaluation {
     return { value: Array.isArray(value) ? null : (value as Dec | string | boolean | null), status: computed.status };
   }
 
-  /** The lines a person's result reads, in the rules' order: what their return is made of (not another province's). */
+  /**
+   * The lines a person's result reads, in the rules' order: what their return is made of (not another province's). A
+   * shared state line is named for each state's return it is read for, by the states' codes: `ST.ownWithheld@NJ`.
+   */
   linesOf(personId: string): string[] {
     const reached = new Set<string>();
     const walk = (key: string) => {
@@ -221,7 +232,27 @@ export class Evaluation {
       for (const next of this.node(key).reads) walk(next);
     };
     for (const id of this.resultOf(personId)) walk(this.key(personId, ["line", ...splitLine(id)]));
-    return [...this.rules.lines.keys()].filter((id) => reached.has(this.key(personId, ["line", ...splitLine(id)])));
+    const prefix = `${personId}:line.`;
+    const states = new Map<string, string[]>();
+    for (const key of reached) {
+      if (!key.startsWith(prefix) || !key.includes("@")) continue;
+      const [id, state] = atState(key.slice(prefix.length));
+      states.set(id, [...(states.get(id) ?? []), state!]);
+    }
+    return [...this.rules.lines.keys()].flatMap((id) =>
+      states.has(id) ? states.get(id)!.sort().map((state) => `${id}@${state}`) : reached.has(this.key(personId, ["line", ...splitLine(id)])) ? [id] : [],
+    );
+  }
+
+  /**
+   * The state returns a person files that Taxi prepares, each with its kind (stateKind), in the order of the states'
+   * codes. Whether the state's filing requirement asks for it is the state's own `required` line.
+   */
+  stateReturns(personId: string): { code: string; kind: StateKind }[] {
+    return this.rules.states.flatMap((state) => {
+      const kind = this.node(this.key(personId, ["state", "kind"], state.code)).value as StateKind | "none" | null;
+      return kind === null || kind === "none" ? [] : [{ code: state.code, kind }];
+    });
   }
 
   /** The adults' answers a line reads, directly or through other lines (the spouse's too), worked out from this person's side. */
@@ -232,7 +263,8 @@ export class Evaluation {
       reached.add(key);
       for (const next of this.node(key).reads) walk(next);
     };
-    walk(this.key(personId, ["line", ...splitLine(lineId)]));
+    const [id, state] = atState(lineId);
+    walk(this.key(personId, ["line", ...splitLine(id)], state));
     const read: { personId: string; question: string }[] = [];
     for (const key of reached) {
       for (const person of this.input.people) {
@@ -292,9 +324,10 @@ export class Evaluation {
     return this.spouseOf(personId);
   }
 
-  /** Why a name (as a formula writes it, from this person's side) has its value. */
+  /** Why a name (as a formula writes it, from this person's side; a shared state line's for one state, `line.ST.x@NJ`) has its value. */
   explain(personId: string, ref: string): Explanation {
-    return this.explainKey(this.key(personId, ref.split(".")), ref, personId);
+    const [name, state] = atState(ref);
+    return this.explainKey(this.key(personId, name.split("."), state), ref, personId);
   }
 
   /**
@@ -303,7 +336,18 @@ export class Evaluation {
    * millions (test/golden/us-2026).
    */
   value(personId: string, ref: string): string | null {
-    return display(this.node(this.key(personId, ref.split("."))).value);
+    const [name, state] = atState(ref);
+    return display(this.node(this.key(personId, name.split("."), state)).value);
+  }
+
+  /**
+   * A line's label, formula and source as its explanation gives them, without explaining what it read: a shared state
+   * line's for one state's return (`ST.ownWages@NJ`) names that state, and its reasons are said in that state's words.
+   */
+  describe(personId: string, lineId: string): { label: string; formula: string; source?: string } {
+    const [id, state] = atState(lineId);
+    const node = this.node(this.key(personId, ["line", ...splitLine(id)], state));
+    return { label: node.label, formula: node.formula ?? this.rules.lines.get(id)!.text, ...(node.source === undefined ? {} : { source: node.source }) };
   }
 
   /** Every return's result lines, and what is missing, estimated or not handled. */
@@ -416,20 +460,24 @@ export class Evaluation {
 
   /**
    * The node key of a name read from a person's side; `spouse.` moves to the spouse, and a dependant's `return.` to the
-   * return the dependant is on (the person preparing's when no one is named).
+   * return the dependant is on (the person preparing's when no one is named). A shared state line or the state of a
+   * return is for `state`'s return, the same for both spouses: without one, for the person's state on December 31.
    */
-  private key(personId: string, path: string[]): string {
+  private key(personId: string, path: string[], state?: string): string {
     if (path[0] === "return") {
       const dependant = this.input.family.dependants.find((each) => each.id === personId);
-      return this.key(dependant?.claimedBy ?? this.selfId(), path.slice(1));
+      return this.key(dependant?.claimedBy ?? this.selfId(), path.slice(1), state);
     }
     if (path[0] === "spouse") {
       const other = this.spouseOf(personId);
       if (!other) return `${personId}:${path.join(".")}`;
-      return this.key(other, path.slice(1));
+      return this.key(other, path.slice(1), state);
     }
     if (path[0] === "param" || path[0] === "family") return path.join(".");
-    return `${personId}:${path.join(".")}`;
+    const name = `${personId}:${path.join(".")}`;
+    if (!isStateBound(path)) return name;
+    const code = state ?? this.input.people.find((each) => each.id === personId)?.province ?? null;
+    return code === null ? name : `${name}@${code}`;
   }
 
   /** The dependants of the year: those born by December 31 (one added while last year's return is prepared isn't one). */
@@ -499,30 +547,72 @@ export class Evaluation {
 
   /**
    * An unsupported() reason with the words of the state of the return it is on written in (rules.ts STATE_WORDS): the
-   * person's own state's, or, when Taxi prepares no return of their state, their spouse's (a joint return of a couple
-   * living in two states). A line's formula as an explanation shows it gets them too, so its reasons read as the return
-   * says them.
+   * state a line is worked out for (`state`), when Taxi prepares its return; or the person's own state's, or, when Taxi
+   * prepares no return of their state, their spouse's (a joint return of a couple living in two states). A line's formula
+   * as an explanation shows it gets them too, so its reasons read as the return says them.
    */
-  private withStateWords(personId: string, reason: string): string {
+  private withStateWords(personId: string, reason: string, state?: string): string {
     if (!reason.includes("{")) return reason;
     const provinceOf = (id: string | undefined) => this.input.people.find((each) => each.id === id)?.province;
     const own = provinceOf(personId);
     const theirs = provinceOf(this.spouseOf(personId));
-    const state = this.rules.states.find((each) => each.code === own) ?? this.rules.states.find((each) => each.code === theirs);
-    return state === undefined ? reason : stateWords(this.rules, state, reason);
+    const words =
+      this.rules.states.find((each) => each.code === state) ??
+      this.rules.states.find((each) => each.code === own) ??
+      this.rules.states.find((each) => each.code === theirs);
+    return words === undefined ? reason : stateWords(this.rules, words, reason);
   }
 
   /**
    * An unsupported() reason as the return says it: the words of its state (`withStateWords`), and the amounts it names,
-   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in (an excess
-   * contribution's amount, adjustments.yaml).
+   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in, for the same state's
+   * return (an excess contribution's amount, adjustments.yaml).
    */
-  private reasonWords(personId: string, reason: string, reads: string[]): string {
-    return this.withStateWords(personId, reason).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
-      const key = this.key(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)]);
+  private reasonWords(personId: string, reason: string, reads: string[], state?: ForState): string {
+    return this.withStateWords(personId, reason, this.wordsOf(personId, state)).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+      const key = this.refKey(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)], state);
       reads.push(key);
       return moneyText(this.node(key).value as Dec | null);
     });
+  }
+
+  /**
+   * The node key of a name a formula worked out for `state`'s return reads (`key` for any other). The state of the return
+   * (state.code, state.kind) is that state's, the person's and the spouse's. A shared state line of the person's own is
+   * for the state a shared state line is worked out for (`fixed`), or, from a line of a state's folder, for the state
+   * whose lines the person reads on that state's return (`instanceFor`); the spouse's, always for the one the spouse reads.
+   */
+  private refKey(personId: string, path: string[], state: ForState | undefined): string {
+    if (state === undefined) return this.key(personId, path);
+    const whose = path[0] === "spouse" ? this.spouseOf(personId) : personId;
+    const own = path[0] === "spouse" ? path.slice(1) : path;
+    if (whose === undefined || !isStateBound(own)) return this.key(personId, path);
+    if (own[0] === "state" || (whose === personId && state.fixed)) return this.key(whose, own, state.code);
+    return this.key(whose, own, this.instanceFor(whose, state.code));
+  }
+
+  /**
+   * The state whose shared state lines a person's side of `code`'s return reads: `code`'s, when they file a return of
+   * it that Taxi prepares (stateKind), or their spouse does and they both lived in one state on December 31 (a couple's
+   * return of it, with the spouse's own boxes for it); otherwise their own state's on December 31, as anything else
+   * reads. So while every state Taxi prepares is a resident's, each person reads their own state's, as before; a state's
+   * lines worked out for someone who doesn't file it (Pennsylvania's tax forgiveness reads a spouse's PA-40 lines) keep
+   * reading that person's own state's. The kinds it reads choose the instance and are none of the line's inputs: they
+   * read no answer and refuse nothing. A kind that reads answers (the residency history's, SUG-12314) records them here.
+   */
+  private instanceFor(personId: string, code: string): string | undefined {
+    const provinceOf = (id: string) => this.input.people.find((each) => each.id === id)?.province ?? undefined;
+    const own = provinceOf(personId);
+    if (own === code) return code;
+    const files = (id: string) => !["none", null].includes(this.node(this.key(id, ["state", "kind"], code)).value as string | null);
+    const spouse = this.spouseOf(personId);
+    if (files(personId) || (spouse !== undefined && provinceOf(spouse) === own && files(spouse))) return code;
+    return own;
+  }
+
+  /** The state whose words a formula worked out for `state`'s return says (`withStateWords`): the one whose lines it reads. */
+  private wordsOf(personId: string, state: ForState | undefined): string | undefined {
+    return state === undefined ? undefined : state.fixed ? state.code : this.instanceFor(personId, state.code);
   }
 
   private spouseOf(personId: string): string | undefined {
@@ -551,7 +641,9 @@ export class Evaluation {
     }
     const colon = key.indexOf(":");
     const personId = key.slice(0, colon);
-    const path = key.slice(colon + 1).split(".");
+    // A shared state line's or a state fact's name ends with the state of the return it is for (`key`).
+    const [name, state] = atState(key.slice(colon + 1));
+    const path = name.split(".");
     const dependant = this.input.family.dependants.find((each) => each.id === personId);
     if (dependant) return this.computeDependant(dependant, path);
     const person = this.input.people.find((each) => each.id === personId)!;
@@ -578,15 +670,28 @@ export class Evaluation {
         const line = this.rules.lines.get(rest.join("."))!;
         const reads: string[] = [];
         const notes: string[] = [];
-        const computed = this.formula(line.formula, personId, reads, notes);
+        // A shared state line is worked out for its own state's return, and a line of a state's folder reads them for its
+        // state's (`refKey`).
+        const at: ForState | undefined = state !== undefined ? { code: state, fixed: true } : line.state !== undefined ? { code: line.state, fixed: false } : undefined;
+        const computed = this.formula(line.formula, personId, reads, notes, at);
+        // A shared state line names the state whose return it is for, as the worksheet names a state's lines.
+        const named = state === undefined ? undefined : this.rules.states.find((each) => each.code === state)?.name;
         return {
           ...computed,
-          label: line.label,
-          formula: this.withStateWords(personId, line.text),
+          label: named === undefined ? line.label : `${named}: ${line.label}`,
+          formula: this.withStateWords(personId, line.text, this.wordsOf(personId, at)),
           source: line.source,
           reads: [...new Set(reads)],
           ...(notes.length > 0 ? { notes } : {}),
         };
+      }
+      case "state": {
+        // The state of the return a line is worked out for, and the person's kind of return there. Without a state, the
+        // person's state on December 31 isn't given yet: no state of theirs is known, and they file none Taxi prepares.
+        if (state === undefined && rest[0] === "code") return { ...MISSING, label: "The state of the return", reads: [`${personId}:person.province`] };
+        if (state === undefined) return { value: "none", status: "complete", label: "The kind of return this person files in the state that Taxi prepares", reads: [] };
+        if (rest[0] === "code") return { value: state, status: "complete", label: "The state of the return", reads: [] };
+        return this.stateKind(person, state);
       }
       case "answer": {
         const question = this.rules.questions.get(rest[0]!)!;
@@ -642,6 +747,30 @@ export class Evaluation {
     }
   }
 
+  /**
+   * The kind of return a person files in a state, of those Taxi prepares of it (its `kinds`), or "none" (rules.ts
+   * STATE_KINDS): a resident's in the state they lived in on December 31; a nonresident's in a state that taxes the wages
+   * a nonresident earns there (other-states.yaml, `wages: taxed`) and leaves no wages of a resident of the person's state
+   * to that state (`reciprocity`), where their Forms W-2 report wages to it (STATE_WAGES_LINE, for its return). Someone
+   * who lived outside the United States on December 31 files none. Whether they must file it is the state's own
+   * `required` line; a kind it doesn't prepare stays refused on the person's own state's return (state-returns.yaml). A
+   * part-year resident's comes with where each adult lived in the year (SUG-12314).
+   */
+  private stateKind(person: EngineInput["people"][number], code: string): Node {
+    const state = this.rules.states.find((each) => each.code === code);
+    const label = `${state?.name ?? code}: the kind of return this person files there that Taxi prepares`;
+    const kind = (value: StateKind | "none", reads: string[] = [], status: Status = "complete"): Node => ({ value, status, label, reads });
+    if (state === undefined) return kind("none");
+    if (person.province === code) return kind(state.kinds.includes("resident") ? "resident" : "none");
+    const work = this.rules.otherStates.get(code);
+    const home = person.province ?? "";
+    if (!state.kinds.includes("nonresident") || work?.wages !== "taxed" || !this.rules.otherStates.has(home) || work.reciprocity.includes(home)) return kind("none");
+    const key = this.key(person.id, ["line", ...splitLine(STATE_WAGES_LINE)], code);
+    const wages = this.node(key);
+    if (wages.value === null) return { ...MISSING, label, reads: [key] };
+    return kind((wages.value as Dec).isPositive() ? "nonresident" : "none", [key], wages.status);
+  }
+
   /** The family facts: the same for both returns. */
   private familyValue(name: string): Node {
     const { family, year } = this.input;
@@ -690,8 +819,9 @@ export class Evaluation {
     }
   }
 
-  private formula(formula: Formula, personId: string, reads: string[], notes: string[]): Computed {
-    const evaluate = (inner: Formula) => this.formula(inner, personId, reads, notes);
+  /** `state`: the state whose return the formula is worked out for, whose shared state lines and state facts it reads (`refKey`). */
+  private formula(formula: Formula, personId: string, reads: string[], notes: string[], state?: ForState): Computed {
+    const evaluate = (inner: Formula) => this.formula(inner, personId, reads, notes, state);
     switch (formula.kind) {
       case "number":
         return { value: Dec.from(formula.value), status: "complete" };
@@ -699,7 +829,7 @@ export class Evaluation {
       case "boolean":
         return { value: formula.value, status: "complete" };
       case "ref": {
-        const key = this.key(personId, formula.path);
+        const key = this.refKey(personId, formula.path, state);
         reads.push(key);
         const node = this.node(key);
         return { value: node.value, status: node.status };
@@ -720,7 +850,7 @@ export class Evaluation {
       }
       case "call": {
         if (formula.name === "unsupported") {
-          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads));
+          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads, state));
           return MISSING;
         }
         if (formula.name === "countIssuers") {
@@ -848,6 +978,23 @@ function splitLine(id: string): string[] {
   return id.split(".");
 }
 
+/**
+ * The state whose return a formula is worked out for: a shared state line's own state (`fixed`), or the state of the
+ * folder a line is in, whose return each person reads the shared state lines of their side for (Evaluation.instanceFor).
+ */
+type ForState = { code: string; fixed: boolean };
+
+/** Whether a name, read from a person's own side, is worked out for one state's return: a shared state line, or a state fact. */
+function isStateBound(path: string[]): boolean {
+  return path[0] === "state" || (path[0] === "line" && isSharedStateLine(path.slice(1).join(".")));
+}
+
+/** A name and the state of the return it is for, when it names one: `ST.ownWages@NJ` → ["ST.ownWages", "NJ"]. */
+function atState(name: string): [string, string | undefined] {
+  const at = name.indexOf("@");
+  return at < 0 ? [name, undefined] : [name.slice(0, at), name.slice(at + 1)];
+}
+
 function display(value: Value): string | null {
   if (value === null) return null;
   if (value instanceof Dec) return value.toString();
@@ -917,6 +1064,14 @@ function call(name: string, args: Value[]): Value {
       return (args[0] as Dec).floorToUnit(args[1] as Dec);
     case "bracket":
       return bracket(args[0] as BracketRow[], args[1] as Dec);
+    case "tableTax": {
+      const [rows, amount, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec];
+      return tableTax(rows, amount, { limit, width, below, from, above });
+    }
+    case "lowestSplit": {
+      const [rows, total, first, second, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec, Dec, Dec];
+      return lowestSplit(rows, total, first, second, { limit, width, below, from, above });
+    }
     case "step": {
       // Each row is "more than the row above, but not more than upTo", as the CRA's charts print it.
       const amount = args[1] as Dec;
@@ -926,6 +1081,256 @@ function call(name: string, args: Value[]): Value {
       throw new EngineError("ENGINE_FUNCTION", `No function ${name}`);
   }
 }
+
+/**
+ * A printed tax table built on a rate schedule (formulas tableTax and lowestSplit): under `limit`, rows `width` wide, each
+ * taxed at its start plus `below` of income (rows from `from`: plus `above`), the first row 0, and `limit` itself a row
+ * of its own, taxed the same way (the District of Columbia's table ends "100,000 - $ 6,901"); over `limit`, the schedule
+ * on the amount itself. Every tax is rounded to the dollar, half up.
+ */
+interface TaxTable {
+  limit: Dec;
+  width: Dec;
+  below: Dec;
+  from: Dec;
+  above: Dec;
+}
+
+/** The whole dollars around an amount that a table taxes the same: from `start` (null: every amount below) to `end`. */
+interface TaxRun {
+  start: Dec | null;
+  end: Dec | null;
+  tax: Dec;
+}
+
+const HALF = Dec.from("0.5");
+
+/** An amount outside a function's domain is an error, never a guess. A Dec is always finite: it must be whole dollars. */
+function wholeDollars(name: string, what: string, amount: Dec): void {
+  if (!amount.isInteger()) throw new EngineError("ENGINE_FUNCTION", `${name} takes whole dollars: ${what} is ${amount.toString()}`);
+}
+
+/**
+ * The table's shape, so that its tax never falls as the amount rises but once, from the limit's row to the schedule a
+ * dollar over it (the row is taxed past its start, as the printed table is): whole-dollar rows from 0 to a limit that is
+ * a whole number of rows (so every row is taxed below the limit), each taxed inside the row, on a schedule of
+ * whole-dollar steps going up and rates of 0 or more, only its last row open (as the rules' own check of a schedule
+ * says), whose tax never falls from one row to the next.
+ */
+function checkTable(name: string, rows: BracketRow[], table: TaxTable): void {
+  wholeDollars(name, "the table's limit", table.limit);
+  wholeDollars(name, "the table's rows' width", table.width);
+  wholeDollars(name, "the table's change", table.from);
+  const shape =
+    table.width.isPositive() && table.limit.gte(table.width) && table.limit.isMultipleOf(table.width) && !table.from.isNegative() &&
+    !table.below.isNegative() && table.below.lt(table.width) && !table.above.isNegative() && table.above.lt(table.width) &&
+    rows.length > 0 &&
+    rows.every((row, at) => (row.upTo === null) === (at === rows.length - 1) && !row.rate.isNegative() && !row.base?.isNegative() &&
+      (row.upTo === null || (row.upTo.isInteger() && row.upTo.gt(at === 0 ? Dec.ZERO : rows[at - 1]!.upTo!))));
+  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit of whole rows, taxed inside each row, on a schedule of whole-dollar steps going up and rates of 0 or more, only its last row open`);
+  // A form's base for each row (bracket's first way): none may start below where the row before it ends.
+  if (rows.every((row) => row.base !== undefined)) {
+    let floor = Dec.ZERO;
+    for (let at = 1; at < rows.length; at++) {
+      const before = rows[at - 1]!;
+      if (rows[at]!.base!.lt(before.base!.add(before.upTo!.sub(floor).mul(before.rate)))) throw new EngineError("ENGINE_FUNCTION", `${name} takes a schedule whose tax never falls: the row from ${before.upTo!.toString()} starts below the one before it`);
+      floor = before.upTo!;
+    }
+  }
+}
+
+/** The run of a whole-dollar amount: its row to the limit (the limit's alone); over it, the amounts the schedule rounds to its tax. */
+function taxRun(rows: BracketRow[], amount: Dec, table: TaxTable): TaxRun {
+  if (amount.lt(table.width)) return { start: null, end: table.width.sub(1), tax: Dec.ZERO };
+  if (amount.lte(table.limit)) {
+    const start = amount.floorToUnit(table.width);
+    const taxed = start.add(start.gte(table.from) ? table.above : table.below);
+    return { start, end: start.lt(table.limit) ? start.add(table.width).sub(1) : start, tax: bracket(rows, taxed).roundTo(0, "HALF_UP") };
+  }
+  // The schedule's row the amount is in (more than `lower`, at most `upTo`), where each dollar adds `rate`.
+  let lower = Dec.ZERO;
+  let row = rows[rows.length - 1]!;
+  for (const each of rows) {
+    if (each.upTo === null || amount.lte(each.upTo)) {
+      row = each;
+      break;
+    }
+    lower = each.upTo;
+  }
+  const exact = bracket(rows, amount);
+  const tax = exact.roundTo(0, "HALF_UP");
+  const floor = Dec.max(table.limit.add(1), lower.add(1));
+  if (row.rate.isZero()) return { start: floor, end: row.upTo, tax };
+  // Half up, `tax` is every exact amount from tax - 0.5 up to, not including, tax + 0.5.
+  const end = amount.add(tax.add(HALF).sub(exact).divideTo(row.rate, 0, "CEIL")).sub(1);
+  const start = amount.sub(exact.sub(tax).add(HALF).divideTo(row.rate, 0, "FLOOR"));
+  return { start: Dec.max(floor, start), end: row.upTo === null ? end : Dec.min(end, row.upTo), tax };
+}
+
+/**
+ * A printed tax table's tax on a whole-dollar taxable income (cents are an error): under 0 it is taxed as 0; to the
+ * limit, the tax on its row's start plus `below` (rows from `from`: plus `above`), the first row 0, the limit a row of
+ * its own; over the limit, the rate schedule on the amount itself; rounded to the dollar, half up.
+ */
+export function tableTax(rows: BracketRow[], amount: Dec, table: TaxTable): Dec {
+  wholeDollars("tableTax", "the amount", amount);
+  checkTable("tableTax", rows, table);
+  return taxRun(rows, amount, table).tax;
+}
+
+/**
+ * The first column's share of a total split between two columns for the lowest total tableTax, exactly as if every
+ * whole-dollar share were tried (the District of Columbia's Calculation J, line f: Taxi Lead's answers Q2 on SUG-11028 and
+ * on SUG-12327's card 8bf58be8).
+ *
+ * Its domain, each thing outside it an error: the total is whole dollars, 0 or more; each column's amount is whole
+ * dollars (under 0 for a loss). The first column takes a share from 0 to the total and the second the rest, so the two
+ * shares add up to it; each column's taxable income is its amount less its share, floored at 0. Among shares of equal
+ * total tax: the one whose taxable incomes are nearest equal, then the first column's smaller share. Every tax and every
+ * distance is a Dec.
+ *
+ * It needn't try each share, and gives what trying each would:
+ * - A total that covers both columns leaves both at 0 from the share `one` on: a tie, with nothing to search.
+ * - Past lo or hi a column is already at 0, so going further raises only the other's taxable income and their distance,
+ *   and its tax but where it falls, once: from the limit's row to a dollar over it. So the only share there that can win
+ *   is the one that takes the other column a dollar over the limit.
+ * - From lo to hi, a stretch over which each column keeps one rate and one place in the table repeats: one period on (a
+ *   whole number of rows over which both rates give whole dollars), the total tax changes by the same whole number of
+ *   dollars. If it rises, no share past the stretch's first period can be lowest; if it falls, none before its last; if
+ *   it stays, the nearest share of the lowest tax to equal taxable incomes is within a period of the nearest share.
+ * - What is left is tried in segments over which neither column's tax changes (a row of the table; over the limit, the
+ *   dollars the schedule rounds to one tax), each at its share nearest equal taxable incomes.
+ */
+export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: Dec, table: TaxTable): Dec {
+  wholeDollars("lowestSplit", "the total", total);
+  if (total.isNegative()) throw new EngineError("ENGINE_FUNCTION", `lowestSplit splits a total of 0 or more: it is ${total.toString()}`);
+  wholeDollars("lowestSplit", "the first column's amount", first);
+  wholeDollars("lowestSplit", "the second column's amount", second);
+  checkTable("lowestSplit", rows, table);
+  const one = first.clampZero();
+  const two = second.clampZero();
+  if (total.gte(one.add(two))) return one;
+  const lo = Dec.max(Dec.ZERO, total.sub(two));
+  const hi = Dec.min(total, one);
+  // A share s leaves the first column first - s and the second offset + s; their difference is twice the distance of s
+  // from the share of equal taxable incomes, (first - offset) / 2.
+  const offset = second.sub(total);
+  const twiceEqual = first.sub(offset);
+  const nearest = twiceEqual.divideTo(2, 0, "FLOOR");
+  // The shares where a column enters a new stretch: the first's amount falls below a start, the second's reaches one.
+  const cuts = [lo, hi.add(1)];
+  for (const start of stretchStarts(rows, table)) cuts.push(first.sub(start).add(1), start.sub(offset));
+  const ends = cuts.filter((cut) => cut.gte(lo) && cut.lte(hi.add(1))).sort((x, y) => (x.lt(y) ? -1 : x.gt(y) ? 1 : 0));
+  const tried: [Dec, Dec][] = [];
+  for (let at = 0; at + 1 < ends.length; at++) {
+    const from = ends[at]!;
+    const to = ends[at + 1]!.sub(1);
+    if (to.lt(from)) continue;
+    const columnOne = stretch(rows, first.sub(from), table);
+    const columnTwo = stretch(rows, offset.add(from), table);
+    const period = lcm(columnOne.period, columnTwo.period);
+    let [low, high] = [from, to];
+    if (to.sub(from).gt(Dec.of(2n * period))) {
+      const change = columnTwo.rate.sub(columnOne.rate).mul(Dec.of(period));
+      if (change.isPositive()) high = from.add(Dec.of(period - 1n));
+      else if (change.isNegative()) low = to.sub(Dec.of(period - 1n));
+      else {
+        const centre = Dec.min(Dec.max(nearest, from), to);
+        low = Dec.max(from, centre.sub(Dec.of(period)));
+        high = Dec.min(to, centre.add(Dec.of(period)));
+      }
+    }
+    tried.push([low, high]);
+  }
+  // A table whose rates repeat too slowly to leave few shares to try is an error, never a guess.
+  const shares = Dec.sum(tried.map(([low, high]) => high.sub(low).add(1)));
+  if (shares.gt(MAX_SHARES)) throw new EngineError("ENGINE_FUNCTION", `lowestSplit would try ${shares.toString()} shares, more than ${MAX_SHARES}: its table's rates repeat too slowly`);
+  let best: Best | undefined;
+  for (const [low, high] of tried) best = sweep(rows, table, first, offset, twiceEqual, nearest, low, high, best);
+  // Past hi (or lo), the share that takes the second (or first) column a dollar over the limit, where the tax falls.
+  const over = table.limit.add(1);
+  for (const share of [first.sub(over), over.sub(offset)]) {
+    if (share.isNegative() || share.gt(total) || (share.gte(lo) && share.lte(hi))) continue;
+    const taxable = [first.sub(share).clampZero(), offset.add(share).clampZero()] as const;
+    const tax = taxRun(rows, taxable[0], table).tax.add(taxRun(rows, taxable[1], table).tax);
+    const distance = taxable[0].sub(taxable[1]).abs();
+    // The sweep's distance is the columns' before flooring (the same in lo to hi, but where a column is under 0).
+    const ahead = first.sub(best!.share).clampZero().sub(offset.add(best!.share).clampZero()).abs();
+    if (tax.lt(best!.tax) || (tax.eq(best!.tax) && (distance.lt(ahead) || (distance.eq(ahead) && share.lt(best!.share))))) best = { tax, share, distance };
+  }
+  return best!.share;
+}
+
+/** lowestSplit's best share so far: its total tax and its taxable incomes' difference. */
+interface Best {
+  tax: Dec;
+  share: Dec;
+  distance: Dec;
+}
+
+/** Tries the shares from low to high in segments over which neither column's tax changes; an equal later share loses. */
+function sweep(rows: BracketRow[], table: TaxTable, first: Dec, offset: Dec, twiceEqual: Dec, nearest: Dec, low: Dec, high: Dec, best: Best | undefined): Best {
+  let runOne = taxRun(rows, first.sub(low), table);
+  let runTwo = taxRun(rows, offset.add(low), table);
+  for (let share = low; ; ) {
+    let end = high;
+    if (runOne.start !== null) end = Dec.min(end, first.sub(runOne.start));
+    if (runTwo.end !== null) end = Dec.min(end, runTwo.end.sub(offset));
+    const tax = runOne.tax.add(runTwo.tax);
+    const pick = Dec.min(Dec.max(nearest, share), end);
+    const distance = twiceEqual.sub(pick.mul(2)).abs();
+    if (!best || tax.lt(best.tax) || (tax.eq(best.tax) && distance.lt(best.distance))) best = { tax, share: pick, distance };
+    share = end.add(1);
+    if (share.gt(high)) return best;
+    if (runOne.start !== null && first.sub(share).lt(runOne.start)) runOne = taxRun(rows, first.sub(share), table);
+    if (runTwo.end !== null && offset.add(share).gt(runTwo.end)) runTwo = taxRun(rows, offset.add(share), table);
+  }
+}
+
+/**
+ * The amounts from which a column's tax may change rate or period: the first row, the table's change, the limit's row
+ * and the dollar over it, and each step of the schedule (in the table, the rows around it, as a row is taxed past its
+ * start). More is safe.
+ */
+function stretchStarts(rows: BracketRow[], table: TaxTable): Dec[] {
+  const change = table.from.isMultipleOf(table.width) ? table.from : table.from.floorToUnit(table.width).add(table.width);
+  const starts = [table.width, change, table.limit, table.limit.add(1)];
+  for (const row of rows) {
+    if (row.upTo === null) continue;
+    if (row.upTo.lt(table.limit)) {
+      const around = row.upTo.floorToUnit(table.width);
+      starts.push(around, around.add(table.width));
+    } else starts.push(row.upTo.add(1));
+  }
+  return starts;
+}
+
+/**
+ * The rate and period of the stretch an amount is in: one period on, its tax is rate × period dollars more. In the
+ * table's first row (and below it) 0 every dollar; in the table, a whole number of rows; over the limit, the dollars over
+ * which the rate gives whole dollars.
+ */
+function stretch(rows: BracketRow[], amount: Dec, table: TaxTable): { rate: Dec; period: bigint } {
+  if (amount.lt(table.width)) return { rate: Dec.ZERO, period: 1n };
+  const inTable = amount.lte(table.limit);
+  const start = amount.floorToUnit(table.width);
+  const taxed = inTable ? start.add(start.gte(table.from) ? table.above : table.below) : amount;
+  const row = rows.find((each) => each.upTo === null || taxed.lte(each.upTo))!;
+  const denominator = pow10(row.rate.scale) / gcd(row.rate.mantissa < 0n ? -row.rate.mantissa : row.rate.mantissa, pow10(row.rate.scale));
+  return { rate: row.rate, period: inTable ? lcm(denominator, table.width.mantissa) : denominator };
+}
+
+function gcd(x: bigint, y: bigint): bigint {
+  while (y !== 0n) [x, y] = [y, x % y];
+  return x === 0n ? 1n : x;
+}
+
+function lcm(x: bigint, y: bigint): bigint {
+  return (x / gcd(x, y)) * y;
+}
+
+/** The most shares lowestSplit tries: for DC's table at most about 25,000 (32 stretches of at most 801), whatever the total. */
+const MAX_SHARES = 1_000_000;
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */
 export function bracket(rows: BracketRow[], amount: Dec): Dec {

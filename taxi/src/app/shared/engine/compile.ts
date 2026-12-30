@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
-import { percentToDecimal } from "./formula.ts";
+import { parseFormula, percentToDecimal, references } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, isRevenuQuebec, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -92,6 +92,7 @@ const sourceQuestion = z.strictObject({
   /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
   optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
+  min: z.number().int().min(1).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
   whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
@@ -414,6 +415,14 @@ const sourceState = z.strictObject({
    */
   joint: z.string().min(1).optional(),
   required: z.string().min(1).optional(),
+  /**
+   * The kinds of return Taxi prepares of the state (rules.ts STATE_KINDS): `resident` alone when it names none. A
+   * person's kind of return there is `state.kind` (evaluate.ts stateKind); a kind it doesn't prepare stays refused.
+   */
+  kinds: z
+    .array(z.enum(STATE_KINDS, { error: (issue) => `${String(issue.input)} isn't a kind of state return: ${STATE_KINDS.join(", ")}` }))
+    .min(1)
+    .optional(),
   result: z.array(z.string().min(1)).min(1),
   resultWhen: z.record(z.string(), z.string().min(1)).optional(),
   balance: z.strictObject({ refund: z.string().min(1), owing: z.string().min(1) }),
@@ -500,7 +509,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */
@@ -516,6 +525,22 @@ export function compileStored(chain: SourceYear[], hash: (text: string) => strin
 function stateFolder(dir: string, path: string): string | undefined {
   const prefix = `${dir}/states/`;
   return path.startsWith(prefix) ? path.slice(prefix.length).split("/")[0]!.toUpperCase() : undefined;
+}
+
+/**
+ * Whether a line reads a shared state line (ST.*), directly or as an amount its unsupported() reason names, or the state
+ * of its return (state.code, state.kind). One whose formula doesn't parse reads nothing here: loading says what is wrong.
+ */
+function readsStateReturn(line: z.infer<typeof sourceLine>): boolean {
+  if (/\{(?:spouse\.)?line\.ST\.[^}]+\}/.test(line.formula)) return true;
+  try {
+    return references(parseFormula(line.formula)).some(({ path }) => {
+      const own = path[0] === "spouse" ? path.slice(1) : path;
+      return own[0] === "state" || (own[0] === "line" && isSharedStateLine(own.slice(1).join(".")));
+    });
+  } catch {
+    return false;
+  }
 }
 
 function compileYear(chain: SourceYear[], hash: (text: string) => string): { base: CompiledRules; parts: StatePart[]; where: (entry: string) => string } {
@@ -608,7 +633,12 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
             if (section === "formsNotOut" && earlierForms.has(id)) {
               throw new RuleError({ file: file.path, entry: key }, `forms.${id} is a form of an earlier year, named as not out until this year lists it: formsNotOut names a form new in this year`);
             }
-            target[section][id] = entry;
+            if (section === "lines" && state !== undefined && isSharedStateLine(id)) {
+              throw new RuleError({ file: file.path, entry: key }, "The shared state lines (ST.*) are the year's (state-returns.yaml), worked out for each state's return: a state's folder reads them");
+            }
+            // A line of a state's folder that reads the shared state lines or the state of its return reads them for its
+            // state's return (rules.ts Line.state).
+            target[section][id] = section === "lines" && state !== undefined && readsStateReturn(entry as z.infer<typeof sourceLine>) ? { ...entry, state } : entry;
             origin.set(key, file.path);
             if (section === "forms" && target === merged) own.add(id);
           }
@@ -857,7 +887,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
   if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
-    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency?.entry === "typed") fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency) fail(`The ${agency.name}' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
   if (!agency) {
@@ -876,7 +907,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
       if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
     }
   }
-  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
+  // A US agency's list, typed in or written by hand, may say more of a form; Revenu Québec's says nothing of its own.
+  if (form.byHand.notes && agency!.state === undefined) fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),

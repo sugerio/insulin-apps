@@ -49,7 +49,7 @@ const NEW_YORK: Answers = {
   ...FLORIDA,
   ...{ hasPension: true, indirectRollover: false, hasRothContribution: true, rothContribution: "4000" },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false },
-  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false },
+  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false, nyTuitionPaid: false },
 };
 
 /** One person's 2026 return: Florida (a W-2 with $800 of cash tips in box 12, code TP) or New York (with the code G rollover), answered as given. */

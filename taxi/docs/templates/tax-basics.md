@@ -49,6 +49,14 @@ expenses, can be claimed by either one. You are separated once you have lived ap
 relationship broke down, and from the day you started living apart; apart for less, you are still married or living
 common-law.
 
+Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
+a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
+day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
+made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months you
+were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out
+until you give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of
+you wasn't a resident on December 31: no split is allowed then, and Taxi says so.
+
 ## The amount for an eligible dependant
 
 The amount for an eligible dependant (line 30400 of the return, and line 58160 of your province's or territory's form)
@@ -170,7 +178,12 @@ is due six months after the death. On Revenu Québec's TP-1, "Succession" follow
 death goes on line 20.
 
 Personal info asks whether each adult has died, in the year or after it, before the return was filed. Taxi doesn't
-prepare either return yet: Finish says so, and the forms aren't printed.
+prepare either return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether
+they split pension income with the final return of their spouse or partner who died in the year (Form T1032), or, in
+Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
+survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
+asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
+made one.
 
 ## Crypto-assets
 
@@ -236,7 +249,7 @@ every 2026 form of the return, the state's and the IRS's, is out and Taxi prints
 approves returns or forms that software prints for it ({{list tax-basics.barcode}}, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares {{list tax-basics.listedForm}} too, without filling in the {{list tax-basics.listedDepartment}}
-Departments of Revenue's forms or {{list tax-basics.listedAgency}} ({{list tax-basics.listedForm}}, below).
+Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list tax-basics.listedForm}}, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -441,7 +454,9 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency}} ({{list tax-b
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  yourself in 2025. Married and not filing jointly (filing separately, or as head of household only because your
+  spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on their own return, Form
+  1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
   of them: foreign real estate and personal property taxes aren't deductible. New York and California still deduct
   foreign real estate taxes on their own returns (Form IT-196, line 8, and Schedule CA (540), line 6, column C), and
@@ -805,10 +820,11 @@ out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 111
 and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi
 prints {{list printed}}: when your return needs one that isn't out, **Finish** says the return isn't ready to file and
 names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of Taxation
-and Finance, {{list notOutAgency}}, the {{list notOutDepartmentOfRevenue}} Departments of Revenue), with the forms new
+and Finance, the {{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new
 in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the
-refundable American opportunity credit (Form 1040, line 27a, 28 or 29). The download holds the forms that are out,
-filled in, and the worksheet, until they are. Taxi adds each form once it is out; don't file before. On Form 1040's new
+refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's
+forms that are out, filled in, and the worksheet, with {{list printedDownload}}. Taxi adds each form once it is out; don't
+file before. On Form 1040's new
 question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an
 alien lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid
 for employment, and leaves both boxes for you to tick otherwise: **Finish** says which, as the answer is about the day

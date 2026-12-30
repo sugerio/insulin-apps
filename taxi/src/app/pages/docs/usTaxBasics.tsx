@@ -17,6 +17,8 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //   app.us-tax-basics.listedSentences  its sentences, for a state whose entries Taxi lists instead of filling in its forms
 //                                  (Form 1040)
 //   listedPossessive               "North Carolina's", for such a state (State returns)
+//   listedByHandPossessive         "Connecticut's", for such a state whose entries are written by hand on its agency's
+//                                  forms, which aren't fill-in forms (State returns)
 //   canadaFromFederal              "Virginia", for a state whose return takes a resident's income from Canada from the
 //                                  federal return, order=0 so the list runs by state code (Living in the United States
 //                                  with income from Canada; each state gives at least one canada… fragment)
@@ -616,7 +618,9 @@ export const usTaxBasics: DocTopic = {
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
             separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
-            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
+            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. Married and not filing jointly (filing separately, or as
+            head of household only because your spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on
+            their own return, Form 1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes.
           </p>
           <p>
             Real estate and personal property taxes count only when paid to a U.S. state, the District of Columbia, a U.S. territory such as
@@ -643,8 +647,12 @@ export const usTaxBasics: DocTopic = {
             and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net investment income tax; Taxi takes the
             larger of the two and doesn't work that choice out yet. The state and local tax
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
-            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
-            itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
+            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out each way (both of you
+            itemizing, or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+            whether that spouse itemizes, which leaves the spouse filing separately no standard deduction) and keeps whichever costs the two
+            of you less in tax. With only your return here, married and not filing jointly, Personal info asks whether your spouse itemizes on
+            their own U.S. return (Form 1040-NR included): if they do, you have no standard deduction, and from 2026 you may still take line
+            12f's cash gifts without itemizing. Taxi used to leave the tax
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
             out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return
@@ -1256,7 +1264,7 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones
-            ({stateList("listedPossessive")} are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1439,8 +1447,9 @@ export const usTaxBasics: DocTopic = {
             your return needs one that isn't out, <b>Finish</b> says the return isn't ready to file and names each form that isn't out by
             agency (the IRS, {stateRun("app.us-tax-basics.notOutAgencies")} the {stateList("notOutDepartmentOfRevenue")} Departments of
             Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional
-            child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). The download holds the forms that
-            are out, filled in, and the worksheet, until they are. Taxi adds each form once it is out; don't file before. On Form 1040's new
+            child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download
+            holds the IRS's forms that are out, filled in, and the worksheet, with {stateList("printedDownload")}. Taxi adds each form once it
+            is out; don't file before. On Form 1040's new
             question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an alien
             lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid for employment,
             and leaves both boxes for you to tick otherwise: <b>Finish</b> says which, as the answer is about the day you file. On Schedule

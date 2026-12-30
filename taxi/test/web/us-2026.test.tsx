@@ -107,6 +107,8 @@ describe("the United States' 2026 tax year", () => {
     const notes = screen.getByRole("heading", { name: "How these answers affect the tax" }).closest<HTMLElement>('[data-slot="card"]')!;
     expect(notes.textContent).toContain("Standard deduction. $16,100, plus $2,050 ($1,650 if married)");
     expect(notes.textContent).toContain("The credit is 20% to 50% of up to $3,000 ($6,000 for two");
+    // Married and not filing jointly, no standard deduction when the spouse itemizes on their own return (SUG-10891).
+    expect(notes.textContent).toContain("If you file separately, or as head of household only because your spouse was a nonresident alien, you get no standard deduction when your spouse itemizes deductions on their own U.S. return (Form 1040-NR included)");
     // And the states whose return 2026 prepares with the federal one, from the same rules: every state with a 2026 folder,
     // by its name in its fixture (test/support/states/), in the order of their names.
     const states = stateFolders(2026).map((code) => stateFixture(code).name).sort();

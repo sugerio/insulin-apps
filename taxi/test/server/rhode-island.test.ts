@@ -1,0 +1,138 @@
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Estimate, Person, TaxYear } from "#shared";
+import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
+import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
+
+// Rhode Island's 2026 RI-1040 through the API (SUG-12291), the United States' 2026 being open: two retirees filing
+// jointly, one of them at full retirement age, from the golden case ri-retirees-joint-one-eligible, are worked out as
+// the case says, and their PDF is the IRS's 2026 forms they use and the worksheet, naming the RI-1040 and its schedules
+// as not out yet by the Rhode Island Division of Taxation, and drawing on none of its forms; a refusal keeps it from
+// printing.
+
+let server: TestServer;
+afterEach(() => server.close());
+
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Rhode Island's aren't out: printing downloads none. */
+const noForms: FormSource = {
+  checkHash: false,
+  fetch(url) {
+    throw new Error(`No 2026 form is out: ${url} was asked for`);
+  },
+};
+
+beforeEach(async () => {
+  server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
+});
+
+async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
+  const answer = await response;
+  const body = await answer.json();
+  expect(answer.status, JSON.stringify(body)).toBe(status);
+  return body as T;
+}
+
+type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
+const golden = goldenCase("us-2026/ri-retirees-joint-one-eligible") as Golden;
+
+/** The golden case's couple, their dependants, answers and slips, entered through the API, with the slips confirmed. */
+async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
+  const { input } = golden;
+  const ids: Record<string, string> = {};
+  for (const each of input.people) {
+    const person = await json<Person>(server.call("POST", "/api/people", { body: { name: each.name, relationship: each.role, birthDate: each.birthDate } }), 201);
+    ids[each.id] = person.id;
+  }
+  for (const each of input.family.dependants) {
+    const person = await json<Person>(server.call("POST", "/api/people", { body: { name: each.name, relationship: "child", birthDate: each.birthDate } }), 201);
+    ids[each.id] = person.id;
+  }
+  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: Object.values(ids) } }), 201);
+  year = await json<TaxYear>(
+    server.call("PUT", "/api/years/2026-us/personal-info", {
+      body: {
+        revision: year.revision,
+        maritalStatus: "married",
+        filingStatus: "joint",
+        adults: input.people.map((each) => ({ personId: ids[each.id], province: "RI", residentAllYear: true })),
+      },
+    }),
+  );
+  for (const slip of input.slips) {
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: ids[slip.person], type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
+  }
+  const answers: Record<string, Record<string, string | boolean>> = structuredClone(input.answers);
+  for (const each of input.family.dependants) answers[each.id] = structuredClone(each.answers ?? {});
+  change(answers);
+  for (const [personId, each] of Object.entries(answers)) {
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids[personId], answers: each } }));
+  }
+  year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+  return { ids, year };
+}
+
+/** The worksheet's text. */
+async function worksheet(personId: string): Promise<string> {
+  const response = await server.call("GET", `/api/years/2026-us/returns/${personId}/forms`);
+  expect(response.status, await response.clone().text()).toBe(200);
+  const doc = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+  const items: string[] = [];
+  for (let page = 1; page <= doc.numPages; page += 1) {
+    items.push(...(await (await doc.getPage(page)).getTextContent()).items.flatMap((item) => ("str" in item && item.str.trim() ? [item.str] : [])));
+  }
+  return items.join(" ").replace(/\s+/g, " ");
+}
+
+describe("a 2026 RI-1040 through the API", () => {
+  it("is worked out as the golden case says, beside the federal return, and printed as the worksheet while Rhode Island's forms aren't out", async () => {
+    const { ids, year } = await enter();
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    for (const id of ["F1040.11a", "RI1040.1", "RI1040.3", "RI1040.7", "RI1040.8", "RI1040.13a", "RI1040.14g", "RI1040.15c", "RI1040.17"]) {
+      expect(lines[id], id).toBe(golden.expected.p1![id]);
+    }
+    expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    // The joint RI-1040 is the person preparing's: none of its lines is on the spouse's return.
+    expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("RI1040"))).toEqual([]);
+
+    const text = await worksheet(ids.p1!);
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Rhode Island's aren't: the worksheet names
+    // them by their agency, and sums the RI-1040 up.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 1-A (Form 1040), Additional Deductions.");
+    for (const form of [
+      "Form RI-1040, Resident Individual Income Tax Return",
+      "RI Schedule W, Rhode Island W-2 and 1099 Information",
+      "RI Schedule E, Rhode Island Exemptions",
+      "RI Schedule M, Rhode Island Modifications to Federal AGI",
+      "Social Security Modification Worksheet (kept with your records)",
+    ]) {
+      expect(text).toContain(`Rhode Island Division of Taxation: ${form}`);
+    }
+    // No payment: no RI-1040V.
+    expect(text).not.toContain("Form RI-1040V");
+    expect(text).toContain("$1,000.00 Rhode Island: Refund (Form RI-1040, line 17)");
+    expect(text).toContain("$28,799.12 Rhode Island: Modified federal AGI (Form RI-1040, line 3)");
+  });
+
+  it("isn't printed when it is refused: another Rhode Island credit, the spouse's", async () => {
+    const { ids, year } = await enter((answers) => {
+      answers.p2!.riOtherCredits = true;
+    });
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    const reason = "Taxi works out Rhode Island's earned income credit and its credit for child and dependent care only";
+    expect(self.unhandled.join("\n")).toContain(reason);
+    expect(self.lines.find((line) => line.id === "RI1040.17")!.value).toBeNull();
+    // Refused as a return that isn't finished (409), naming the refusal, not as a failure.
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain(reason);
+  });
+});

@@ -712,7 +712,7 @@ questions:
     module: credits
     parent: hasInfirmDependant
     ask: Their net income
-    help: Line 23600 of their return, or what it would be.
+    help: Their net world income for all of {year} (line 23600 of their return, plus any income from outside Canada while they didn't live here), or what it would be.
   infirmDependantHome:
     type: choice
     module: credits
@@ -1224,7 +1224,7 @@ questions:
     type: money
     module: about
     ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
-    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
+    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it, and can't be more than a full-year resident's, which their net world income for all of {year} reduces.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
   # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,
@@ -1383,6 +1383,62 @@ questions:
       ttnItn: You have a temporary tax number (TTN) or an individual tax number (ITN) from the CRA instead
       none: You have none of these yet
     default: sin
+
+  # Pension income splitting (Form T1032; figures, SUG-11525 §5). Each stores a yes, a no or, for the months, a count
+  # from 1 to 12 on the return of the person asked, never a date, and is asked only where it changes the return: (a)
+  # gate and (e) left Canada of the spouse who splits, once a split is made, (e) only when either spouse was a resident
+  # for part of the year; (b) the months only after (a) is yes; (d) of someone widowed on December 31. Taxi Lead
+  # approved (a), (d) and (e), and Chengjun Yuan the months (card ecb179c6 on SUG-11519). Read by federal.yaml
+  # PEN.splitMonths, T1.21000 and SCOPE.lateSpouseSplit.
+  pensionSplitPartYear:
+    type: boolean
+    module: about
+    ask: You and your spouse or partner weren't married to, or common-law partners of, each other for all of {year}
+    help: >-
+      Yes if you married in {year} without having lived common-law with each other since before {year}, or became
+      common-law partners in {year}: that is once you had lived together in a conjugal relationship for 12 months in a
+      row or, if sooner, once you lived together in one as the parents of the same child (from the day you moved in, if
+      you already were). Yes too if, as common-law partners, you lived apart for 90 days or more in {year} because the
+      relationship broke down. Answer No if you were married or partners at some time in every month of {year}, such as
+      a wedding in January. No too if you married in {year} after being common-law partners of each other since before
+      {year}, or lived apart for less than 90 days, or apart for work, school or health reasons. A couple living apart
+      at the end of {year} because the relationship broke down can't split if the separation lasts 90 days or more:
+      their status on December 31 is then separated. If you file before the 90 days have passed, your status is still
+      married or common-law. If the separation then lasts 90 days, your status changes from its first day, and the split
+      must be undone: tell the CRA (and Revenu Québec).
+    default: false
+  pensionSplitMonths:
+    type: count
+    module: about
+    parent: pensionSplitPartYear
+    min: 1
+    max: 12
+    # Unanswered, a what-if that reads it (the pensionSplit hint after an undo) is worked out at each of 1 to 12 months
+    # and keeps the least saving: a larger split can cost an income-tested credit. Never kept as an answer.
+    whatIf: { counts: "1", atBest: "12" }
+    ask: Months of {year} in which you were married to, or common-law partners of, each other
+    help: "Count every month in which you were, even for a day: married on July 11, count July to December, 6. Form T1032, line 18."
+  pensionSplitLeftCanada:
+    type: boolean
+    module: about
+    ask: You or your spouse or partner weren't resident in Canada for income tax purposes on December 31, {year}
+    help: >-
+      Pension income can be split only when both of you were residents of Canada on December 31, {year} (Form T1032).
+      Answer Yes if either of you wasn't, such as having left Canada in {year} or having lived outside Canada all year.
+      Answer No if both of you were, also when one of you became a resident in {year}, or left and became one again
+      before the end of it.
+    default: false
+  pensionSplitLateSpouse:
+    type: boolean
+    module: about
+    ask: >-
+      You and the legal representative of your spouse or partner who died in {year} split pension income for {year}
+      (Form T1032), or, in Quebec, transferred retirement income (Schedule Q)
+    help: >-
+      Only if your spouse or common-law partner died in {year}. The split goes on their final return and on yours,
+      whichever of you received the pension. In Quebec, answer Yes too for a transfer of retirement income on Revenu
+      Québec's Schedule Q alone.
+    default: false
 
   # Decisions between spouses: which return claims what either spouse may claim. Changed by accepting a hint
   # (hints.yaml); each spouse claims their own until then.

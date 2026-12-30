@@ -91,7 +91,9 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 }
 }
 },

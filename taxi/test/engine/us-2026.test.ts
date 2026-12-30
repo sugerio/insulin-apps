@@ -1888,7 +1888,9 @@ describe("Schedule 1-A for a married head of household without a joint return (i
     delete noCode.answers.p1!.livedApartLastSixMonths;
     noCode.family.dependants = apart.family.dependants;
     delete noCode.slips[0]!.boxes["12TT"];
-    expect(evaluate(noCode).result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    // (The return asks it for the standard deduction alone, which a spouse who itemizes takes away unless they lived
+    // apart: US.noStandard, SUG-10891.)
+    expect(evaluate(noCode).answersRead("p1", "S1A.14c").map((read) => read.question)).not.toContain("livedApartLastSixMonths");
     expect([lines(evaluate(noCode), ["S1A.14c"]), overtimeNote(noCode)]).toEqual([{ "S1A.14c": "0" }, true]);
     // A married head of household who lived apart (7703(b), route ii: s1a-hoh-apart-senior) with overtime answered and
     // no code TT keeps the note an unmarried filer gets: line 16 has $0.00, the amount there.
@@ -2025,9 +2027,11 @@ describe("The education credits for a married head of household without a joint 
     const unanswered = b1();
     delete unanswered.answers.p1!.livedApartLastSixMonths;
     const person = (input: EngineInput) => evaluate(input).result().people[0]!;
-    expect(person(unanswered).questions).not.toContain("livedApartLastSixMonths");
-    expect(person(unanswered).missing).toEqual([]);
-    expect(lines(evaluate(unanswered), ["US.educationAllowed", "S3.3"])).toEqual({ "US.educationAllowed": "0", "S3.3": "0" });
+    // Asked for the standard deduction alone, which a spouse who itemizes takes away unless they lived apart
+    // (US.noStandard, SUG-10891): not for whether the credits are allowed.
+    for (const id of ["US.educationAllowed"]) expect(evaluate(unanswered).answersRead("p1", id).map((read) => read.question)).not.toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing.map((each) => each.question)).toEqual(["livedApartLastSixMonths"]);
+    expect(lines(evaluate(unanswered), ["US.educationAllowed"])).toEqual({ "US.educationAllowed": "0" });
     // No (route i) or Yes (route iii): the expenses and the credit aren't asked; with a spouse who isn't a nonresident
     // alien, living apart (route ii), they are.
     const asked = (livedApart: boolean, nonresidentAlien = true) => {
@@ -2220,37 +2224,41 @@ describe("The Code's married amounts for a married head of household through a n
     // Route (i) with a child at home: real estate taxes of 26,000 make the SALT limit depend on it, 20,200 (the separate
     // return's limit up to 252,500 of modified AGI) and 5,000 don't; at wages of 600,000, where that limit is 5,000, 6,000
     // do. A net capital loss of 5,000 does, one of 1,500 doesn't.
-    const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions.includes("livedApartLastSixMonths");
+    // The return asks it anyway, for the standard deduction, which a spouse who itemizes on a U.S. return takes away
+    // unless they lived apart (US.noStandard, SUG-10891): so each check is of the amount's own line.
+    const asked = (input: EngineInput, line: string) => evaluate(input).answersRead("p1", line).some((read) => read.question === "livedApartLastSixMonths");
     const unanswered = (input: EngineInput) => {
       const changed = route(input, "i");
       delete changed.answers.p1!.livedApartLastSixMonths;
       return changed;
     };
     const salt = unanswered(C("salt-hoh-nra-spouse"));
-    expect([asked(salt), evaluate(salt).line("p1", "SA.saltLimit").status]).toEqual([true, "missing"]);
+    expect([asked(salt, "SA.5e"), evaluate(salt).line("p1", "SA.saltLimit").status]).toEqual([true, "missing"]);
     const small = answering(salt, { itemRealEstateTax: "5000" });
-    expect([asked(small), lines(small, ["SA.5e"])]).toEqual([false, { "SA.5e": "5000" }]);
+    expect([asked(small, "SA.5e"), lines(small, ["SA.5e"])]).toEqual([false, { "SA.5e": "5000" }]);
     const atLimit = answering(salt, { itemRealEstateTax: "20200" });
-    expect([asked(atLimit), lines(atLimit, ["US.saltLimitSeparate", "SA.5e"])]).toEqual([false, { "US.saltLimitSeparate": "20200", "SA.5e": "20200" }]);
+    expect([asked(atLimit, "SA.5e"), lines(atLimit, ["US.saltLimitSeparate", "SA.5e"])]).toEqual([false, { "US.saltLimitSeparate": "20200", "SA.5e": "20200" }]);
     const overLimit = answering(salt, { itemRealEstateTax: "20200.01" });
-    expect([asked(overLimit), evaluate(overLimit).line("p1", "SA.5e").status]).toEqual([true, "missing"]);
+    expect([asked(overLimit, "SA.5e"), evaluate(overLimit).line("p1", "SA.5e").status]).toEqual([true, "missing"]);
     const highIncome = answering(salt, { itemRealEstateTax: "6000" });
-    expect(asked(highIncome)).toBe(false);
+    expect(asked(highIncome, "SA.5e")).toBe(false);
     for (const box of ["1", "5"]) highIncome.slips[0]!.boxes[box] = "600000";
-    expect([asked(highIncome), lines(highIncome, ["US.saltLimitSeparate"])]).toEqual([true, { "US.saltLimitSeparate": "5000" }]);
+    expect([asked(highIncome, "SA.5e"), lines(highIncome, ["US.saltLimitSeparate"])]).toEqual([true, { "US.saltLimitSeparate": "5000" }]);
     expect(evaluate(highIncome).line("p1", "SA.5e").status).toBe("missing");
     const loss = unanswered(C("capital-loss-hoh-nra-spouse"));
-    expect(asked(loss)).toBe(true);
+    expect(asked(loss, "SD.21")).toBe(true);
     loss.slips.find((slip) => slip.boxes.CAT === "A")!.boxes["1D"] = "9000";
     loss.slips.find((slip) => slip.boxes.CAT === "D")!.boxes["1D"] = "14500";
-    expect([asked(loss), lines(loss, ["SD.16", "SD.21"])]).toEqual([false, { "SD.16": "-1500", "SD.21": "-1500" }]);
+    expect([asked(loss, "SD.21"), lines(loss, ["SD.16", "SD.21"])]).toEqual([false, { "SD.16": "-1500", "SD.21": "-1500" }]);
   });
 
   it("asks it at mortgage debt, mortgage insurance and AMT income just over the separate return's amounts, not at them", () => {
     // Each on route (i) with a child at home and the question unanswered, real estate taxes at 5,000 so the SALT limit
     // can't bind. Tax-exempt interest of 13,000 (Form 1099-INT box 8, not in AGI) is over the earned income credit's
     // investment income limit, so the credit, which asks it of a married head of household with a child, doesn't.
-    const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions.includes("livedApartLastSixMonths");
+    // The return asks it anyway, for the standard deduction, which a spouse who itemizes on a U.S. return takes away
+    // unless they lived apart (US.noStandard, SUG-10891): so each check is of the amount's own line.
+    const asked = (input: EngineInput, line: string) => evaluate(input).answersRead("p1", line).some((read) => read.question === "livedApartLastSixMonths");
     const unanswered = (name: string, answers: Record<string, unknown> = {}) => {
       const changed = answering(route(C(name), "i"), answers);
       delete changed.answers.p1!.livedApartLastSixMonths;
@@ -2259,28 +2267,32 @@ describe("The Code's married amounts for a married head of household through a n
     // Mortgage debt of exactly 375,000: the interest is deducted on either route; 375,001 asks, as the interest is refused on route (i).
     const debt = unanswered("mortgage-debt-hoh-nra-spouse", { itemRealEstateTax: "5000" });
     debt.slips.find((slip) => slip.type === "F1098")!.boxes["2"] = "375000";
-    expect([asked(debt), lines(debt, ["SA.8a"])]).toEqual([false, { "SA.8a": "24000" }]);
+    expect([asked(debt, "SA.8a"), lines(debt, ["SA.8a"])]).toEqual([false, { "SA.8a": "24000" }]);
     debt.slips.find((slip) => slip.type === "F1098")!.boxes["2"] = "375001";
-    expect([asked(debt), evaluate(debt).line("p1", "SA.8a").status]).toEqual([true, "missing"]);
+    expect([asked(debt, "SA.8a"), evaluate(debt).line("p1", "SA.8a").status]).toEqual([true, "missing"]);
     // Mortgage insurance at an AGI of exactly 50,000: all of it on either route; at 50,000.01 it asks.
     const premiums = unanswered("mortgage-insurance-hoh-nra-spouse-50000", { itemRealEstateTax: "5000", hasInterest: true, foreignIncomeBeyond1099: false });
     premiums.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Municipal Fund", boxes: { 8: "13000" } });
-    expect([asked(premiums), lines(premiums, ["US.eicEligible", "F1040.11a", "SA.8d"])]).toEqual([false, { "US.eicEligible": "0", "F1040.11a": "50000", "SA.8d": "1200" }]);
+    expect([asked(premiums, "SA.8d"), lines(premiums, ["US.eicEligible", "F1040.11a", "SA.8d"])]).toEqual([false, { "US.eicEligible": "0", "F1040.11a": "50000", "SA.8d": "1200" }]);
     premiums.slips[0]!.boxes["1"] = "50000.01";
-    expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    expect([asked(premiums, "SA.8d"), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
     // At an AGI of 109,000 head of household's nine $1,000 steps leave 10% of the premiums, the separate return nothing,
     // so it asks; over 109,000 nothing is left either way, so it doesn't.
     premiums.slips[0]!.boxes["1"] = "109000";
-    expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    expect([asked(premiums, "SA.8d"), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
     premiums.slips[0]!.boxes["1"] = "109000.01";
-    expect([asked(premiums), lines(premiums, ["SA.8d"])]).toEqual([false, { "SA.8d": "0" }]);
+    expect([asked(premiums, "SA.8d"), lines(premiums, ["SA.8d"])]).toEqual([false, { "SA.8d": "0" }]);
     // Form 6251 line 6 of exactly 122,250 (C5 with 62,350 of private activity bond interest): 26% on either route,
     // 31,785; a dollar more asks.
     const amt = unanswered("amt-hoh-nra-spouse");
     amt.slips.find((slip) => slip.type === "INT")!.boxes = { 8: "62350", 9: "62350" };
-    expect([asked(amt), lines(amt, ["F6251.6", "F6251.39"])]).toEqual([false, { "F6251.6": "122250", "F6251.39": "31785" }]);
+    // Form 6251 starts from taxable income, which reads the question anyway for the standard deduction (US.noStandard,
+    // SUG-10891): so at exactly 122,250 each route gives the same, with the spouse not itemizing, and a dollar more doesn't.
+    const either = (which: "i" | "iii") => lines(answering(route(amt, which), { spouseItemizes: false }), ["F6251.6", "F6251.39"]);
+    expect([either("i"), either("iii")]).toEqual([{ "F6251.6": "122250", "F6251.39": "31785" }, { "F6251.6": "122250", "F6251.39": "31785" }]);
     amt.slips.find((slip) => slip.type === "INT")!.boxes = { 8: "62351", 9: "62351" };
-    expect([asked(amt), evaluate(amt).line("p1", "F6251.39").status]).toEqual([true, "missing"]);
+    expect([asked(amt, "F6251.39"), evaluate(amt).line("p1", "F6251.39").status]).toEqual([true, "missing"]);
+    expect(either("i")["F6251.39"]).not.toBe(either("iii")["F6251.39"]);
   });
 
   it("fixes 2025 through the rules it shares: SUG-10254 E1 and E2 a year back", () => {
@@ -2330,6 +2342,7 @@ describe("The Code's married amounts for a married head of household through a n
       "notes OVERTIMECAP": "overtime",
       "lines US.saltSeparate": "state and local taxes",
       "lines SD.21": "capital losses",
+      "lines US.noStandard": "standard deduction",
       "lines US.mortgageDebtSeparate": "mortgage debt",
       "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
@@ -2340,6 +2353,8 @@ describe("The Code's married amounts for a married head of household through a n
       // considered unmarried under IRC 7703(b) isn't bound by (SUG-12482).
       "lines KSR.itemizes": "and whether you may itemize without your spouse.",
       "lines KSR.spouseSsn": "in Kansas, whether your spouse's social security number counts for its credits",
+      // 2026 only (rules/us/2026/states/al/): Alabama's property tax cap, §164's for the person (tax check SUG-12663, C).
+      "lines AL.saltCap": "state and local taxes",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2356,14 +2371,14 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.itemizes", "lines KSR.spouseSsn"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.itemizes", "lines KSR.spouseSsn", "lines AL.saltCap"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, whether Taxi prepares your Minnesota Form M1 and, in Kansas, whether your spouse's social security number counts for its credits and whether you may itemize without your spouse.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, whether you get a standard deduction when your spouse itemizes on their own return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, whether Taxi prepares your Minnesota Form M1 and, in Kansas, whether your spouse's social security number counts for its credits and whether you may itemize without your spouse.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

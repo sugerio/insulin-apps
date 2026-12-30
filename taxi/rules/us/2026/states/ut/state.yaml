@@ -1,0 +1,144 @@
+# Utah's 2026 full-year resident return, Form TC-40 with Schedules TC-40_A and TC-40_W and the worksheets of Form TC-150
+# (Figures: Utah 2026 resident return (TC-40), SUG-11013; Build SUG-12267). Utah starts from federal adjusted gross
+# income (Form 1040 line 11a), Illinois's "from federal AGI, flat rate" shape, and taxes it at a flat 4.45% less the
+# taxpayer tax credit, which stands in for a standard deduction and exemptions (params.yaml). Its conformity is rolling:
+# its AGI is the federal one (59-10-103(1)(a)), and the credit reads Form 1040's deduction (59-10-1018(2)). It reads these
+# federal lines: line 11a (AGI), line 2a (tax-exempt interest, for TC-150's modified AGI), line 6b (taxable social
+# security), line 12e (the standard or itemized deduction), line 27a (the earned income credit), Schedule 1-A line 43
+# (S1A.37, the senior deduction, for line 19), Schedule A lines 5b, 5c and 5e, whether the federal return itemizes (and
+# the spouse's, for line 19 on a separate return), the dependants with a credit under IRC 24 (DEP.odcDependent), and the
+# person's own Forms W-2 (boxes 1, 15 to 17), 1099-INT (boxes 3, 8, 15, 17), 1099-DIV (boxes 12, 14, 16), 1099-NEC
+# (boxes 5, 6), 1099-R (boxes 2a, 14, 15) and Schedule C's gross income.
+#
+# The Tax Commission's 2026 fill-in forms aren't out (its vendor files are, marked "FINAL" and "DRAFT", with sample data and
+# no fields; the 2025 set came on January 5, 2026): every line follows the redesigned 2026 TC-40's numbering and codes,
+# and Finish names the forms as not out yet (formsNotOut, below) until a later build lists them.
+#
+# Taxi doesn't fill in Utah's forms (Figures §9.1; Chengjun Yuan's decision on SUG-10770, card c2f39cee). The Tax
+# Commission's Substitute Tax Forms Guide says "You must have Tax Commission approval before you may release substitute
+# forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer, preparer
+# and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a $50 penalty
+# for each non-compliant or unapproved form filed": the rule's "may reject" limb, as for Missouri. Until it answers, Taxi
+# lists each entry for the person to type into the Commission's own fill-in forms, as for North Carolina; Finish's text
+# (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that says so
+# (test/support/state-list.ts). No caution sentence.
+#
+# The short names in a source are these documents (read 2026-12-28 by Taxi Tax Analyst, SUG-11013 "Sources"):
+#   [F26] Utah State Tax Commission, Form TC-40 2026 with Schedules TC-40_A, _B, _S and _W, vendor file marked "FINAL
+#     12/1/26", https://files.tax.utah.gov/tax/forms/drafts/tc-40.pdf
+#   [I26] 2026 TC-40 Instructions, marked "DRAFT 12/28/26" (pages as the booklet numbers them),
+#     https://files.tax.utah.gov/tax/forms/drafts/tc-40inst.pdf
+#   [W26] Form TC-150 2026, Credits, Recaptures and Use Tax Worksheets, marked "FINAL 11/24/26",
+#     https://files.tax.utah.gov/tax/forms/drafts/tc-150.pdf
+#   [P547] TC-547 (Rev. 10/26) and TC-546, https://files.tax.utah.gov/tax/forms/drafts/tc-547.pdf and tc-546.pdf
+#   Code sections (59-10-103, 59-10-1018 and so on): the Utah Code, Title 59, Chapter 10, current versions,
+#     https://le.utah.gov/xcode/Title59/Chapter10/59-10-S1018.html and its siblings
+#   [I1040d] IRS, draft 2026 Instructions for Form 1040, Chart A, https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
+states:
+  UT:
+    name: Utah
+    files: UT.files
+    form: Form TC-40
+    partYearForm: Form TC-40 with Schedule TC-40_B
+    credit: Form TC-40_S, code NN008PT
+    agency: Utah State Tax Commission
+    site: tax.utah.gov
+    joint: UT.joint
+    required: UT.required
+    # Federal AGI, Utah taxable income, the tax, the taxpayer tax credit, the tax after it, the credits, the tax after them,
+    # total tax, payments and the balance (Figures §7), on the return of a Utah resident (the person preparing's on a joint
+    # return).
+    result: [UT40.2, UT40.7, UT40.8, UT40.18, UT40.20, UT40.21, UT40.24, UT40.29, UT40.35, UT40.38, UT40.39]
+    resultWhen:
+      UT40.2: &utahReturn "line.UT.return == 1"
+      UT40.7: *utahReturn
+      UT40.8: *utahReturn
+      UT40.18: *utahReturn
+      UT40.20: *utahReturn
+      UT40.21: *utahReturn
+      UT40.24: *utahReturn
+      UT40.29: *utahReturn
+      UT40.35: *utahReturn
+      UT40.38: *utahReturn
+      UT40.39: *utahReturn
+    balance: { refund: UT40.39, owing: UT40.38 }
+    outcome: UT.net
+    worksheet: [UT40.2, UT40.3, UT40.6, UT40.7, UT40.8, UT40.18, UT40.21, UT40.23, UT40.28, UT40.35]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Utah's Form TC-40, with Schedules TC-40_A and TC-40_W and Form TC-150 when you have them, filed
+      with the Utah State Tax Commission apart from the federal return (the worksheet gives the address). Until the Utah
+      State Tax Commission says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+      instead: type them into the Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms,
+      not Taxi's list.
+    # [I26] pp. 5, 10-13: optional, and Taxi doesn't ask; the Tax Commission bills penalties and interest; the injured
+    # spouse allocation isn't a different return (Figures §2, §7, §11).
+    disclosures: >-
+      Taxi doesn't ask about voluntary contributions (Form TC-40, line 25), a my529 deposit of your refund or a refund
+      applied to {nextYear} (line 40), or a direct deposit (line 41): you can add them on the form yourself. The Utah
+      State Tax Commission bills any penalty and interest on a late return or payment. A joint federal return gets a joint
+      Utah return: Taxi doesn't prepare the injured spouse allocation (federal Form 8379) for a joint refund applied to a
+      spouse's Utah debt.
+    # What the person types in that Taxi doesn't store (Figures §9.1.5): Taxi stores no SSN, ITIN, address, phone, e-mail
+    # address, employer identification number or Utah withholding account number. What goes with the TC-40: [I26] p. 3.
+    toDo:
+      alone: >-
+        Utah: Form TC-40 and its schedules come after the federal forms, as a list of what to type into the Utah State
+        Tax Commission's fill-in forms. Also type in what Taxi doesn't have: your name, Social Security number (or ITIN),
+        address, phone and e-mail address, the election campaign fund code (N for none), and on Schedule TC-40_W each
+        employer's or payer's ID number, Utah withholding account number and address. Then print the pages with entries,
+        sign Form TC-40, and mail it without your W-2s, 1099s or federal return.
+      joint: >-
+        Utah: Form TC-40 and its schedules come after the federal forms, as a list of what to type into the Utah State
+        Tax Commission's fill-in forms. Also type in what Taxi doesn't have: your names, Social Security numbers (or
+        ITINs), address, phone and e-mail addresses, the election campaign fund code (N for none), and on Schedule
+        TC-40_W each employer's or payer's ID number, Utah withholding account number and address. Then print the pages
+        with entries, sign Form TC-40 (both of you), and mail it without your W-2s, 1099s or federal return.
+    notes:
+      # [I26] p. 9, line 19: a qualified exempt taxpayer marks the box and enters 0 on line 20.
+      - line: UT40.19
+        text: >-
+          You are a qualified exempt taxpayer (Form TC-40, line 19): your Utah taxable income is no more than your federal
+          standard deduction (with the senior deduction), so you owe no Utah income tax. Type X in line 19's box and 0 on
+          line 20.
+    # [I26] pp. 1, 3, 12, 14; [F26] p. 4: the addresses, the due date, the automatic extension and what not to send.
+    mail: >-
+      Mail the Utah forms by April 15, {nextYear}: with a payment (an amount on line 38, with Form TC-547 and a check
+      payable to "Utah State Tax Commission", with "{year} TC-40" and a daytime phone number on it), to Utah State Tax
+      Commission, 210 N 1950 W, Salt Lake City, UT 84134-0266; all other returns, refunds included, to Utah State Tax
+      Commission, 210 N 1950 W, Salt Lake City, UT 84134-0260. An extension to October 15, {nextYear} is automatic for
+      filing, not for paying: by April 15, prepay 90% of your {year} tax or 100% of your {lastYear} tax with Form TC-546 or
+      at tap.utah.gov, or penalties apply. Attach Schedules TC-40_A and TC-40_W and Form TC-150 when you have entries on
+      them; don't send your W-2s, 1099s or a copy of your federal return. Until the Utah State Tax Commission says whether
+      its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the
+      Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms, not Taxi's list.
+
+# Utah's 2026 forms, named as not out yet by the Utah State Tax Commission until a year lists them in `forms` (Figures
+# §9): the TC-40 always; Schedule TC-40_A "ONLY if data entered" (lines 3, 6, 21 or 23); Schedule TC-40_W with Utah
+# withholding (line 30a, "You must enter withholding tax information on form TC-40_W", [I26] p. 3); Form TC-150 with a
+# credit it works out or use tax ("Attach form TC-150 if claiming certain credits … or reporting use tax", [I26] p. 3);
+# and Form TC-547 to pay an amount due ([I26] p. 30).
+formsNotOut:
+  UT40:
+    title: Form TC-40, Utah Individual Income Tax Return
+    site: tax.utah.gov
+    applies: "line.UT.return == 1"
+  UT40A:
+    title: Schedule TC-40_A, Income Tax Supplemental Schedule
+    site: tax.utah.gov
+    applies: "line.UT.return == 1 and (line.UT40.3 > 0 or line.UT40.6 > 0 or line.UT40.21 > 0 or line.UT40.23 > 0)"
+  UT40W:
+    title: Schedule TC-40_W, Withholding
+    site: tax.utah.gov
+    applies: "line.UT.return == 1 and line.UT40.30a > 0"
+  UT150:
+    title: Form TC-150, Credits, Recaptures and Use Tax Worksheets
+    site: tax.utah.gov
+    applies: >-
+      line.UT.return == 1 and (line.UTA.AN001 + line.UTA.AN002 + line.UTA.AN003 + line.UTA.AN004 + line.UTA.AN005
+      + line.UTA.AN007 > 0 or line.UT40.28 > 0)
+  UT547:
+    title: Form TC-547, Individual Income Tax Return Payment Coupon
+    site: tax.utah.gov
+    applies: "line.UT.return == 1 and line.UT40.38 > 0"

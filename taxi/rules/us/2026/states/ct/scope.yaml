@@ -1,0 +1,56 @@
+# What Taxi's 2026 CT-1040 refuses (SUG-9749 §8): the shared refusals every state's return makes (line.ST.scope: part-year
+# residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Connecticut's own, R-CT1 to R-CT7. Each says which form or line Taxi doesn't prepare, and stops the printing: the CT-1040's
+# tax (line 6) adds them, so lines 6 to 30 aren't worked out. A question is each person's own, and on a joint return
+# either spouse's Yes refuses, once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO);
+# test/engine/connecticut.test.ts checks each says so and stops the printing.
+lines:
+  CTSCOPE.return:
+    label: Situations Taxi's Connecticut return doesn't handle
+    formula: >-
+      if(line.CT.return == 0, 0, line.ST.scope + line.CTSCOPE.additions + line.CTSCOPE.subtractions + line.CTSCOPE.credits
+      + line.CTSCOPE.amt + line.CTSCOPE.publicBenefit + line.CTSCOPE.nraHoh + line.CTSCOPE.qssPension)
+  CTSCOPE.additions:
+    label: Another Connecticut addition (Form CT-1040, Schedule 1, lines 33 to 37; R-CT1)
+    formula: >-
+      if(answer.ctOtherAdditions or (line.CT.joint == 1 and spouse.answer.ctOtherAdditions),
+      unsupported("You have a Connecticut addition to income Taxi doesn't work out (Form CT-1040, Schedule 1, lines 33 to 37), so Taxi doesn't prepare your Connecticut Form CT-1040"), 0)
+    source: "[I] pp. 7-8, lines 33 to 37"
+  CTSCOPE.subtractions:
+    label: Another Connecticut subtraction (Form CT-1040, Schedule 1, lines 43, 46, 47, 48a, 48c and 49; R-CT2)
+    formula: >-
+      if(answer.ctOtherSubtractions or (line.CT.joint == 1 and spouse.answer.ctOtherSubtractions),
+      unsupported("You have a Connecticut subtraction from income Taxi doesn't work out (Form CT-1040, Schedule 1, lines 43, 46, 47, 48a, 48c or 49), so Taxi doesn't prepare your Connecticut Form CT-1040"), 0)
+    source: "[I] pp. 9-11, lines 43, 46, 47, 48a, 48c and 49"
+  CTSCOPE.credits:
+    label: A Connecticut credit Taxi doesn't prepare (Form CT-1040, lines 13 and 20b to 20g; R-CT3)
+    formula: >-
+      if(answer.ctOtherCredits or (line.CT.joint == 1 and spouse.answer.ctOtherCredits),
+      unsupported("You claim a Connecticut credit Taxi doesn't prepare (Schedule CT-IT Credit, Schedule CT-PE, Form CT-1040 CRC, Form CT-FIP, Form CT-QSB XCH, or Form CT-1040 line 20d or 20e), so Taxi doesn't prepare your Connecticut Form CT-1040"), 0)
+    source: "[I] pp. 3-4, lines 13 and 20b to 20g"
+  CTSCOPE.amt:
+    label: The federal alternative minimum tax, so Connecticut's Form CT-6251 (R-CT4)
+    formula: >-
+      if(line.F6251.11 > 0,
+      unsupported("You owe the federal alternative minimum tax, so you also file Connecticut's Form CT-6251, which Taxi doesn't prepare: Taxi doesn't prepare your Connecticut Form CT-1040"), 0)
+    source: "[I] p. 2, line 9: \"If you were required to pay the federal alternative minimum tax for {year}, you must file Form CT-6251\""
+  CTSCOPE.publicBenefit:
+    label: Refundable credits given back on Schedule 3-A with an earned income credit (R-CT5)
+    formula: >-
+      if(line.F1040.32b > 0 and line.F1040.27a > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Connecticut hasn't said how its earned income tax credit (Schedule CT-EITC, line 8) reads the federal earned income credit then: Taxi doesn't prepare this Connecticut return yet"), 0)
+    source: "CGS 12-704e reads the credit \"claimed and allowed\"; [EITC] line 8 reads Form 1040 line 27a and names no line 32b (as Missouri's R-MO5)"
+  CTSCOPE.nraHoh:
+    label: A married head of household whose spouse is a nonresident alien (R-CT6)
+    formula: >-
+      if(line.US.hohNraSpouse == 1,
+      unsupported("Your spouse is a nonresident alien and you file your federal return as head of household: Connecticut's instructions say you then file its return as married filing separately, while its law follows your federal filing status, so Taxi doesn't prepare your Connecticut Form CT-1040 until that is settled"), 0)
+    # Living apart (IRC 7703(b)) makes no exception: p. 1's sentence reaches every spouse of a nonresident alien (tax check
+    # SUG-12472). US.hohNraSpouse reads the spouse as the federal return does, so nothing new is asked.
+    source: "[I] p. 1, Special Rules for Married Individuals, against CGS 12-702(b)(1) and 12-703 (SUG-9749 §2, §12.2)"
+  CTSCOPE.qssPension:
+    label: A qualifying surviving spouse with pension, annuity or IRA income (R-CT7)
+    formula: >-
+      if(line.US.qss == 1 and line.F1040.4b + line.F1040.5b > 0,
+      unsupported("You file as a qualifying surviving spouse with pension, annuity or IRA income: Connecticut's pension and annuity subtraction (Form CT-1040, Schedule 1, line 48b) gives no income limit for a qualifying surviving spouse, so Taxi doesn't prepare your Connecticut Form CT-1040"), 0)
+    source: "[I] pp. 10, 24-25, and CGS 12-701(a)(20)(B)(xxi), (xxii), (xxviii), (xxix) name no such status (SUG-9749 §3.5)"

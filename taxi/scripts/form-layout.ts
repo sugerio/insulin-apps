@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
-import { measureForm, measureRqForm, measureWiForm, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
+import { measureCtForm, measureForm, measureRqForm, measureWiForm, type CtPlace, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
 // npm run form-layout -- <country>/<year> <FORM>=<print PDF> <FORM>-fr=<French print PDF> ...
@@ -17,19 +17,58 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // draws); scripts/form-measure.ts says how a place is found from them. The two publishers draw their boxes differently,
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
-// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
-// url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
-// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, and a Minnesota form (its url on
+// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its url
+// on tax.ny.gov), an Arizona form (azdor.gov) or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
+// (its url on tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
-// dor.mo.gov), whose tooltips name no line; a Wisconsin form published without fields (Schedule WI-2441) is placed by
-// the line numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names,
-// which start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its
-// url on forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
+// dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names,
+// each amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line
+// numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which
+// start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7"). A Connecticut form (portal.ct.gov) has no
+// fields and no cents lines: its lines are placed by their printed numbers and cents, its boxes by their labels
+// (measureCtForm, CT_PLACES).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
+
+/**
+ * The places on a Connecticut Department of Revenue Services form that aren't lines, by the label printed at them (its
+ * nth on the page, from the top): the filing status and the attached schedules' boxes on the CT-1040, Schedule CT-EITC's
+ * Yes and No boxes, and Schedule CT-Dependent's, with its four dependants' names and relationship codes.
+ */
+const CT_PLACES: Record<string, Record<string, CtPlace>> = {
+  CT1040: {
+    single: { kind: "tick", page: 1, label: "Single" },
+    hoh: { kind: "tick", page: 1, label: "Head of household" },
+    separate: { kind: "tick", page: 1, label: "Married filing separately" },
+    joint: { kind: "tick", page: 1, label: "Married filing jointly" },
+    qss: { kind: "tick", page: 1, label: "Qualifying surviving spouse" },
+    dependentSchedule: { kind: "tick", page: 1, label: "Schedule CT-Dependent" },
+  },
+  CTEITC: {
+    claimedYes: { kind: "tick", page: 1, label: "Yes", nth: 1 },
+    investmentNo: { kind: "tick", page: 1, label: "No", nth: 2 },
+    filedNo: { kind: "tick", page: 1, label: "No", nth: 3 },
+    childrenYes: { kind: "tick", page: 1, label: "Yes", nth: 5 },
+    childrenNo: { kind: "tick", page: 1, label: "No", nth: 4 },
+    jointNo: { kind: "tick", page: 2, label: "No", nth: 3 },
+    childYes: { kind: "tick", page: 2, label: "Yes", nth: 4 },
+    childNo: { kind: "tick", page: 2, label: "No", nth: 4 },
+  },
+  CTDEP: {
+    claimedYes: { kind: "tick", page: 1, label: "Yes" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((nth) => [
+        [`firstName@${nth}`, { kind: "text", page: 1, label: "First name", nth }],
+        [`lastName@${nth}`, { kind: "text", page: 1, label: "Last name", nth }],
+        [`code@${nth}`, { kind: "text", page: 1, label: "Last name", nth, lastBox: true }],
+      ]),
+    ),
+  },
+};
 
 /**
  * The places on a form that aren't amount rows, by the label printed at them: the T1's Step 1 (the person's name, birth
@@ -103,6 +142,9 @@ const partIII = (suffix: string): Record<string, IrsPlace> => ({
 });
 /** Each schedule's "Name(s) shown on return". */
 const names = (field: string): Record<string, IrsPlace> => ({ names: { field, label: "Name(s) shown on" } });
+/** Iowa's amounts, each its dollars' field (by its name, which is its label) and its cents' field, named "<field> (cents)". */
+const iowaAmounts = (amounts: Record<string, string>): Record<string, IrsPlace> =>
+  Object.fromEntries(Object.entries(amounts).map(([key, field]) => [key, { field, label: field, cents: `${field} (cents)` }]));
 /** A Kansas form's fields, each labelled by its name (its tooltip can name another field: Form K-40's "Enter "2" in this box" says "enter the first four letters of your last name"). */
 const ksByName = (fields: IrsField[]): IrsField[] => fields.map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
 /** A Kansas field named here: its name, which is its label, with what kind of place it is. */
@@ -676,6 +718,100 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   NJHCC: {
     names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
     covered: { field: "Group1#1", label: "Group1" },
+  },
+  // Iowa's Form IA 1040 (revenue.iowa.gov): each field is named by its line and words ("2 Federal taxable income"; some
+  // tooltips misname theirs: Schedule 1's "1A Interest" says "1 Interest"), and each amount has its dollars in one box
+  // and its cents in a small one just right of it, "<the same name> (cents)" (`cents`), so every place is named here,
+  // none found by a line number. Page 1: the names, the county number and the school district number (combs of two and
+  // four cells), the five filing status boxes in the order printed (1 single to 5 qualifying surviving spouse), status
+  // 1's "claimed on another person's Iowa return?" (Yes left, No right, as printed), status 3's spouse's Iowa taxable
+  // income, and Step 3's number of each exemption (a box before its amount), its amounts and the four "Check if" boxes.
+  // Page 2: the four rows of dependents (each one's SSN stays for the person) and the box for more than four, lines 1a to
+  // 15, and the Step 5 box above line 5. Page 3: lines 16 to 33, line 24's first box (the child and dependent care
+  // credit; the second is the early childhood development credit). Page 4: lines 34 to 37. Page 5: Schedule 1, its
+  // lines by Taxi's line ids on that page (`p5:`), as its numbers repeat the IA 1040's. Each later page's "Taxpayer's
+  // Name" is one field with a box on each of pages 2 to 6.
+  IA1040: {
+    firstName: { field: "First Name", label: "First Name" },
+    lastName: { field: "Last Name", label: "Last Name" },
+    spouseFirstName: { field: "Spouse's First Name", label: "Spouse's First Name" },
+    spouseLastName: { field: "Spouse's Last Name", label: "Spouse's Last Name" },
+    ...Object.fromEntries([2, 3, 4, 5, 6].map((page, index) => [`names${page}`, { field: `Taxpayers Name#${index + 1}`, label: "Taxpayers Name" }])),
+    county: { field: "County No", label: "County No", comb: true },
+    district: { field: "School District Number", label: "School District Number", comb: true },
+    single: { field: "Filing Status#1", label: "Filing Status" },
+    joint: { field: "Filing Status#2", label: "Filing Status" },
+    separate: { field: "Filing Status#3", label: "Filing Status" },
+    hoh: { field: "Filing Status#4", label: "Filing Status" },
+    qss: { field: "Filing Status#5", label: "Filing Status" },
+    claimedYes: { field: "Single - Claimed on another person's return?#1", label: "Claimed on another person's return?" },
+    claimedNo: { field: "Single - Claimed on another person's return?#2", label: "Claimed on another person's return?" },
+    "3aCount": { field: "a Personal Credit. Enter 1 (enter 2 if filing status 2 or 4)", label: "a Personal Credit", count: true },
+    "3bCount": { field: "b Enter 1 for each taxpayer 65 or older and/or 1 for each taxpayer who is blind", label: "65 or older", count: true },
+    "3cCount": { field: "IIIc Dependends", label: "IIIc Dependends", count: true },
+    self65: { field: "Check if - over 65", label: "Check if - over 65" },
+    selfBlind: { field: "Check if - blind", label: "Check if - blind" },
+    spouse65: { field: "Check if - spouse over 65", label: "Check if - spouse over 65" },
+    spouseBlind: { field: "Check if - Spouse is blind", label: "Check if - Spouse is blind" },
+    more: { field: "If more than four dependents, check the box", label: "If more than four dependents" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((row) => [
+        [`firstName@${row}`, { field: `${row} Dependents first name`, label: "Dependents first name" }],
+        [`lastName@${row}`, { field: `${row} Dependents last name`, label: "Dependents last name" }],
+        [`relationship@${row}`, { field: `${row} Relationship`, label: "Relationship" }],
+      ]),
+    ),
+    step5: { field: "Check if using alternate tax (line 5), tax reduction calculation (line 12), or low-income exemption", label: "Check if using alternate tax" },
+    care: { field: "24 Check one#1", label: "24 Check one" },
+    ...iowaAmounts({
+      spouseNetIncome: "Spouse's net income",
+      "3a": "III a Personal Credit",
+      "3b": "b Amount for IIIb",
+      "3c": "IIIc Dependends - Amount",
+      "3d": "IIIc Total. Add lines a, b, and c",
+      "1a": "1a Federal total income from federal 1040, line 9",
+      "1b": "1b Federal adjustments to income from federal 1040, line 10",
+      "1c": "1c Federal adjusted gross income from federal 1040, line 11",
+      "1d": "1d Standard deduction or itemized deductions from federal 1040, line 12",
+      "1e": "1e Qualified business income deduction from federal 1040, line 13",
+      "1f": "1f Enhanced Deduction for Seniors from federal Schedule 1-A, line 37",
+      "2": "2 Federal taxable income",
+      "3": "3 Net Iowa modifications from IA 1040 Schedule 1, line 22",
+      "4": "4 Iowa taxable income. Add lines 2 and 3",
+      "5": "5 Iowa Tax from tables or alternate tax",
+      "7": "7 Total Tax. Add lines 5 and 6",
+      "8": "8 Total exemption credit amount from Step 3",
+      "9": "9 Tuition and textbook credit for dependents K-12",
+      "11": "11 Total Credits. Add lines 8, 9, and 10",
+      "12": "12 BALANCE. Subtract line 11 from line 7",
+      "14": "14 BALANCE. Subtract line 13 from line 12",
+      "16": "16 BALANCE. Subtract line 15 from line 14",
+      "18": "18 BALANCE. Subtract line 17 from line 16",
+      "19": "19 School district surtax or EMS surtax",
+      "20": "20 Total state and local tax. Add lines 18 and 19",
+      "22": "22 Total contributions. Add lines 20 and 21",
+      "24": "24 Amount",
+      "25": "25 Iowa Earned Income Tax Credit",
+      "28": "28 Iowa income tax withheld",
+      "29": "29 Estimated and voucher payments",
+      "30": "30 TOTAL. Add lines 23 through 29",
+      "31a": "31a If line 30 is more than line 22, subtract line 22 from line 30",
+      "32": "32 Amount of line 31 to be REFUNDED",
+      "34": "34 If line 30 is less than line 22, subtract line 30 from line 22",
+      "37": "37 TOTAL AMOUNT DUE. ADD lines 34, 35 and 36",
+      "p5:1A": "1A Interest",
+      "p5:1B": "1B Interest",
+      "p5:2A": "2A Dividends",
+      "p5:5B": "5B Social Security Benefits",
+      "p5:7B": "7 IRA/Pension/Railroad Retirement Income",
+      "p5:12A": "12A Total modifications to federal total income. Add lines 1 through 11",
+      "p5:12B": "12B Total modifications to federal total income. Add lines 1 through 11",
+      "p5:13": "13 Net modifications to federal total income.Subtract line 12 column B from A",
+      "p5:14": "14 Education Savings Plans",
+      "p5:15": "15 Health Insurance Deduction for taxpayers over 65",
+      "p5:20": "20B Total modifications to federal taxable income. Add lines 14 through 19",
+      "p5:21": "21 Net modifications to federal taxable income. Subtract line 20 column B from A",
+    }),
   },
   // Indiana's forms (forms.in.gov): a field's name is its label, as its tooltip doesn't say its line ("Enter the
   // amount"), so an amount is the row of the line its name says ("Line 7", "Line 11a", CT-40's "Line 1A": nyLineOf).
@@ -1337,6 +1473,83 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "name", label: "Name(s) shown on Form 1" },
     names2: { field: "name2", label: "Name(s) shown on Form 1" },
   },
+  // Oklahoma's Form 511 (oklahoma.gov): its amount rows by their fields' names (okLineOf), its schedules' as A1 … G4.
+  // The names, the filing status, page 1's exemptions (numbers) and 65-or-older boxes, the dependents and "If more than
+  // four dependents … place an 'X' here", line 11's number of exemptions, line 19's box for no use tax (its field named
+  // for line 20) and Schedule 511-D's line 7. The SSNs, the address, status 3's spouse and the SSN atop each later page
+  // stay for the person.
+  F511: {
+    firstName: { field: "511 Your First Name", label: "Your First Name" },
+    lastName: { field: "511 Your Last Name", label: "Your Last Name" },
+    spouseFirstName: { field: "511 sFirst Name", label: "sFirst Name" },
+    spouseLastName: { field: "511 sLast Name", label: "sLast Name" },
+    single: { field: "Filing Status Single", label: "Single" },
+    joint: { field: "Filing Status Married Filing Joint Return", label: "Joint" },
+    separate: { field: "Filing Status Married Filing Separate", label: "Separate" },
+    hoh: { field: "Filing Status Head of Household with Qualifying Person", label: "Head of Household" },
+    qss: { field: "Filing Status Qualifying Surviving Spouse with Depended Child", label: "Qualifying Surviving Spouse" },
+    ...Object.fromEntries(
+      ["Regular", "Special", "Blind", "Total"].flatMap((kind) => [
+        [`${kind.toLowerCase()}You`, { field: `Exemptions Yourself ${kind}`, label: `Yourself ${kind}`, count: true }],
+        [`${kind.toLowerCase()}Spouse`, { field: `Exemptions Spouse ${kind}`, label: `Spouse ${kind}`, count: true }],
+      ]),
+    ),
+    dependents: { field: "Exemptions Number of Dependents", label: "Number of Dependents", count: true },
+    exemptions: { field: "Exemptions Add the Totals", label: "Add the Totals", count: true },
+    you65: { field: "511 65 Yourself", label: "65 Yourself" },
+    spouse65: { field: "511 65 Spouse", label: "65 Spouse" },
+    more: { field: "Dependents. if more than four dependents place an X here", label: "more than four dependents" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((row) => [
+        [`firstName@${row}`, { field: `511 Dependents First Name ${row}`, label: "Dependents First Name" }],
+        [`lastName@${row}`, { field: `511 Dependents Last Name ${row}`, label: "Dependents Last Name" }],
+        [`relationship@${row}`, { field: `511 Dependents Relationship ${row}`, label: "Dependents Relationship" }],
+      ]),
+    ),
+    exemptions11: { field: "511 Part 2 11 A", label: "Part 2 11 A", count: true },
+    noUseTax: { field: "Part 3 20 ck", label: "Part 3 20 ck" },
+    D7yes: { field: "511D 7 Yes", label: "511D 7 Yes" },
+    D7no: { field: "511D 7 No", label: "511D 7 No" },
+  },
+  // Form 511-EIC: the name atop both pages, and the YES and NO boxes of lines 15, 18 and 19 in each column (the 2025
+  // column's p15yes … p19no), named, as its amounts are, for an earlier edition's years (okLineOf).
+  OK511EIC: {
+    names: { field: "Name Shown on Form 511 or Form 511-NR#1", label: "Name Shown on Form 511" },
+    names2: { field: "Name Shown on Form 511 or Form 511-NR#2", label: "Name Shown on Form 511" },
+    ...Object.fromEntries(
+      [
+        ["15", "No qualifying children or qualifying children?"],
+        ["18", "Are the amounts on lines 15 and 17 the same?"],
+        ["19", "If you have qualifyiing children?"],
+      ].flatMap(([line, words]) =>
+        [
+          ["", "2024"],
+          ["p", "2023"],
+        ].flatMap(([prefix, year]) => [
+          [`${prefix}${line}yes`, { field: `Part II Line ${line} ${words} ${year}#1`, label: `Part II Line ${line}` }],
+          [`${prefix}${line}no`, { field: `Part II Line ${line} ${words} ${year}#2`, label: `Part II Line ${line}` }],
+        ]),
+      ),
+    ),
+  },
+  // Form 538-S: the names, Part 1's boxes (a physical disability, 65 or over, and Yes for a resident all year), Part 2's
+  // qualified exemptions A to D, line 13's "specify" and line 15's number of exemptions. Part 2's dependents, the SSNs
+  // and the addresses stay for the person.
+  OK538S: {
+    firstName: { field: "538-S Taxpayer First Name", label: "Taxpayer First Name" },
+    lastName: { field: "538-S Taxpayer Last Name", label: "Taxpayer Last Name" },
+    spouseFirstName: { field: "538-S Spouse First Name", label: "Spouse First Name" },
+    spouseLastName: { field: "538-S Spouse Last Name", label: "Spouse Last Name" },
+    disabled: { field: "538-S Physical Disability", label: "Physical Disability" },
+    age65: { field: "538-S 65 or Over", label: "65 or Over" },
+    resident: { field: "538-S Oklahoma Resident#1", label: "Oklahoma Resident" },
+    A: { field: "538-S Exemptions A", label: "Exemptions A", count: true },
+    B: { field: "538-S Exemptions B", label: "Exemptions B", count: true },
+    C: { field: "538-S Exemptions C1", label: "Exemptions C1", count: true },
+    D: { field: "538-S Exemptions D1", label: "Exemptions D1", count: true },
+    "13a": { field: "538-S Part 3 13a", label: "Part 3 13a" },
+    exemptions15: { field: "538-S Part 4 15-1", label: "Part 4 15-1", count: true },
+  },
 };
 
 /** IRS_PLACES's New York forms for a year whose PDFs name their fields as 2025's do, with a year's changes added. */
@@ -1659,9 +1872,15 @@ for (const spec of specs) {
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")
                     ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                    : publishedOn(form, "oklahoma.gov")
+                      ? measureIrsForm(await readOkFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: okLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                    : publishedOn(form, "revenue.iowa.gov")
+                      ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
                     : publishedOn(form, "dor.mo.gov")
                       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
-                      : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+                      : publishedOn(form, "portal.ct.gov")
+                        ? measureCtForm(items, CT_PLACES[form])
+                        : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

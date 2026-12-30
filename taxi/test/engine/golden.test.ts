@@ -24,6 +24,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
   "SCOPE.logging": "the logging tax credits of a resident of British Columbia or Quebec are not worked out: the line is zero or says so (test/engine/ca-logging.test.ts)",
+  "SCOPE.lateSpouseSplit": "a pension split with the final return of a spouse or partner who died is not prepared: the line is zero or says so (ca-2026/pension-split-with-late-spouse-refused-on, test/engine/ca-pension-split.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",
@@ -87,6 +88,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
   "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
+  "ST.nonresident": "a state return that is a nonresident's (SUG-12310): no state Taxi prepares has one yet, so zero (test/engine/state-machinery.test.ts, with Yarrow)",
 };
 for (const [id, why] of Object.entries(stateAlwaysZero())) {
   if (id in ALWAYS_ZERO) throw new Error(`${id} is both in ALWAYS_ZERO and in a state's fixture: keep it in the fixture`);
@@ -139,6 +141,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
     // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
     // *-build-america-bond.json and *-gifts-trust-fund-*.json.
+    // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
+    // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
+    // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -199,6 +204,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ownGiftsTrustFund",
       "NYS.giftsTrustFund",
       "NYS.giftsTrustFundNote",
+      "US.noStandard",
+      "US.hohItemizes",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

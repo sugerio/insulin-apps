@@ -1,0 +1,402 @@
+# Filing Status 4, combined separate (SUG-11026 §2): for a couple filing jointly federally, "two separate returns which
+# have been combined on the same form" ([IRES] p. 5), each spouse in a column with their own income, standard deduction
+# and credits: Column A on the spouse's return, Column B on the person preparing's (DEC.*). Taxi Lead's answers (Q2, Q6):
+# it is worked out with both columns on the standard deduction and compared with the joint return (joint.yaml), and the
+# better Delaware net balance is filed, a tie the joint return. Chengjun Yuan's answers A1 to D (card 9905ec0f) divide what
+# the sources leave to the couple: Taxi's allocation rules, not Delaware's, which the notes say (state.yaml). What Taxi still
+# can't divide stops the comparison (Taxi Lead's interim rule: N7, N8), and the joint return is filed with a note.
+lines:
+  DER.column:
+    label: This person's column of a combined separate return is worked out (1 for yes)
+    formula: "if(line.DER.joint == 1, 1, 0)"
+
+  # The couple's amounts, on the person preparing's return (DEF.*).
+  DEF.loanA:
+    label: Column A's share of the joint return's student loan interest deduction (A1)
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0, if(spouse.line.US.ownStudentLoan > 0 and line.US.ownStudentLoan > 0,
+      round(line.S1.21 * spouse.line.US.ownStudentLoan / (spouse.line.US.ownStudentLoan + line.US.ownStudentLoan), 2),
+      if(spouse.line.US.ownStudentLoan > 0, line.S1.21, 0)))
+    source: "Chengjun Yuan's answer A1 (card 9905ec0f): in proportion to the interest each spouse paid; 1162(b)(1) [DC] keeps the joint return's amount"
+  DEF.capLimited:
+    label: The spouses' capital losses together are over the joint return's $3,000 limit (1 for yes)
+    formula: 'if(line.DER.column == 1 and person.role == "self" and spouse.line.DE.capOwn + line.DE.capOwn < -3000, 1, 0)'
+    source: "IRC 1211(b): Form 1040 line 7a at -$3,000"
+  # A3 (Chengjun Yuan): a spouse with a net gain keeps it; the rest of line 7a goes to the spouses with a net loss in
+  # proportion to their losses. After the half rule moved u into Column A (p. 5), so at both ends of u's range.
+  DEF.capALo:
+    label: Column A's capital gain or loss, at the least u
+    formula: >-
+      if(line.DEF.capLimited == 0 or spouse.line.DE.capOwn + line.DER.uLo >= 0, if(line.DER.column == 0 or person.role != "self", 0, spouse.line.DE.capOwn + line.DER.uLo),
+      if(line.DE.capOwn - line.DER.uLo >= 0, line.F1040.7a - (line.DE.capOwn - line.DER.uLo),
+      line.F1040.7a * (spouse.line.DE.capOwn + line.DER.uLo) / (spouse.line.DE.capOwn + line.DE.capOwn)))
+    source: "Chengjun Yuan's answer A3 (card 9905ec0f); [IRES] p. 6, the Line 1 worksheet, row 7a"
+  DEF.capAHi:
+    label: Column A's capital gain or loss, at the most u
+    formula: >-
+      if(line.DEF.capLimited == 0 or spouse.line.DE.capOwn + line.DER.uHi >= 0, if(line.DER.column == 0 or person.role != "self", 0, spouse.line.DE.capOwn + line.DER.uHi),
+      if(line.DE.capOwn - line.DER.uHi >= 0, line.F1040.7a - (line.DE.capOwn - line.DER.uHi),
+      line.F1040.7a * (spouse.line.DE.capOwn + line.DER.uHi) / (spouse.line.DE.capOwn + line.DE.capOwn)))
+  DEF.ssA:
+    label: Column A's share of the taxable social security (A2)
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0, if(spouse.line.US.ownBenefits + line.US.ownBenefits > 0,
+      round(line.F1040.6b * spouse.line.US.ownBenefits / (spouse.line.US.ownBenefits + line.US.ownBenefits), 2), 0))
+    source: "Chengjun Yuan's answer A2 (card 9905ec0f): in proportion to each spouse's benefits"
+  # Column A's line 1: the spouse's own items, with the half rule's move (the capital at u and half of each amount's
+  # rest) and A1's and A2's shares.
+  DEF.colALo:
+    label: Column A's federal adjusted gross income, at the least u
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0, round(spouse.line.DE.ownItems + round(line.DEF.capALo - spouse.line.DE.capOwn
+      + line.DE.jointHalf - spouse.line.DE.jointHalf - line.DER.uLo, 2) - line.DEF.loanA + line.DEF.ssA, 0))
+  DEF.colAHi:
+    label: Column A's federal adjusted gross income, at the most u
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0, round(spouse.line.DE.ownItems + round(line.DEF.capAHi - spouse.line.DE.capOwn
+      + line.DE.jointHalf - spouse.line.DE.jointHalf - line.DER.uHi, 2) - line.DEF.loanA + line.DEF.ssA, 0))
+  # N7 (Taxi Lead's interim rule): each row of the Line 1 worksheet must come from the spouses' own amounts.
+  DEF.unattributed:
+    label: An amount of federal AGI Taxi holds only jointly, row by row (1 for yes)
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0,
+      if(line.F1040.1z != line.US.ownWages + spouse.line.US.ownWages
+      or line.F1040.2b != line.US.ownTaxableInterest + spouse.line.US.ownTaxableInterest
+      or line.F1040.3b != line.US.ownOrdinaryDividends + spouse.line.US.ownOrdinaryDividends
+      or line.S1.3 != line.SC.31 + spouse.line.SC.31
+      or line.F1040.4b != line.US.ownIraTaxable + spouse.line.US.ownIraTaxable
+      or line.F1040.5b != line.US.ownPensionTaxable + line.US.ownNqdcPension + spouse.line.US.ownPensionTaxable + spouse.line.US.ownNqdcPension
+      or line.F1040.9 != line.F1040.1z + line.F1040.2b + line.F1040.3b + line.S1.3 + line.F1040.7a + line.F1040.4b + line.F1040.5b + line.F1040.6b
+      or line.F1040.10 != line.SE.13 + line.US.ownIraDeduction + line.F8889.13 + spouse.line.SE.13 + spouse.line.US.ownIraDeduction + spouse.line.F8889.13 + line.S1.21
+      or line.F1040.11a - line.F1040.6b != spouse.line.DE.ownItems - spouse.line.DE.capOwn + line.DE.ownItems - line.DE.capOwn
+      + if(line.DEF.capLimited == 1, line.F1040.7a, spouse.line.DE.capOwn + line.DE.capOwn) - line.S1.21, 1, 0))
+    source: "Taxi Lead's interim rule (Q4, SUG-11026 §2, N7): the Line 1 worksheet's rows ([IRES] p. 6)"
+  # N8: with the loss limit applying, Column A's line 1 depends on how much of a joint-account amount is capital.
+  DEF.capitalOpen:
+    label: Column A's line 1 depends on the capital part of a joint-account amount (1 for yes)
+    formula: "if(line.DEF.colALo != line.DEF.colAHi, 1, 0)"
+    source: "Taxi Lead's interim rule (SUG-11026 §2, N8)"
+  # Anything refused leaves both statuses unworked: no comparison is made.
+  DER.refusedBoth:
+    label: The couple's return is refused, so no comparison is made (1 for yes)
+    formula: >-
+      if(line.DER.column == 0 or person.role != "self", 0, if(line.DE.domicileNo + spouse.line.DE.domicileNo > 0
+      or line.DE.jointOutside + spouse.line.DE.jointOutside > 0 or (line.DER.uLo != line.DER.uHi and line.DE.jointPensionOpen + spouse.line.DE.jointPensionOpen > 0)
+      or answer.deOtherAdditions or spouse.answer.deOtherAdditions or answer.deOtherSubtractions or spouse.answer.deOtherSubtractions
+      or answer.deOtherCredits or spouse.answer.deOtherCredits or (line.DE.eic > 0 and line.F1040.32b > 0)
+      or (line.ITEMW.8 > 0 and line.DERSA.17 + line.DEJ.16 > line.DEJ.standard), 1, 0))
+  DER.notCompared:
+    label: Filing Status 4 isn't compared, as Taxi can't divide an amount between your columns (1 for yes)
+    formula: "if(line.DER.column == 1 and person.role == \"self\" and line.DER.refusedBoth == 0 and line.DEF.unattributed + line.DEF.capitalOpen > 0, 1, 0)"
+  DER.compared:
+    label: The joint return and Filing Status 4 were both worked out (1 for yes)
+    formula: "if(line.DER.column == 1 and person.role == \"self\" and line.DER.refusedBoth == 0 and line.DEF.unattributed + line.DEF.capitalOpen == 0, 1, 0)"
+  DER.notComparedJointly:
+    label: Not compared because an amount is held only jointly (N7; 1 for yes)
+    formula: "if(line.DER.notCompared == 1 and line.DEF.unattributed == 1, 1, 0)"
+  DER.notComparedCapital:
+    label: Not compared because the capital part of a joint-account amount divides the loss limit (N8; 1 for yes)
+    formula: "if(line.DER.notCompared == 1 and line.DEF.unattributed == 0, 1, 0)"
+  DER.splitLoan:
+    label: Taxi's rule A1 divided the student loan interest deduction (1 for yes)
+    formula: >-
+      if(line.DER.compared == 1 and spouse.line.US.ownStudentLoan > 0 and line.US.ownStudentLoan > 0
+      and line.S1.21 < spouse.line.US.ownStudentLoan + line.US.ownStudentLoan, 1, 0)
+  DER.splitBenefits:
+    label: Taxi's rule A2 divided the taxable social security (1 for yes)
+    formula: "if(line.DER.compared == 1 and spouse.line.US.ownBenefits > 0 and line.US.ownBenefits > 0, 1, 0)"
+  DER.splitLoss:
+    label: Taxi's rule A3 divided the capital loss limit (1 for yes)
+    formula: >-
+      if(line.DER.compared == 1 and line.DEF.capLimited == 1 and spouse.line.DE.capOwn + line.DER.uLo != 0
+      and line.DE.capOwn - line.DER.uLo != 0, 1, 0)
+
+  # Each column (DEC.*), from its own items: Column A's line 1 from the worksheet, Column B's federal AGI less it, so the two
+  # add up ([IRES] p. 1).
+  DEC.1:
+    label: Federal adjusted gross income, this column (Form PIT-RES, line 1, Filing Status 4)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", round(line.F1040.11a, 0) - line.DEF.colALo, spouse.line.DEF.colALo))'
+    source: "[IRES] p. 6, the Line 1 worksheet; p. 1: \"columns A and B equal the total amounts\""
+  DEC.2:
+    label: Interest on other states' bonds, this column (line 2)
+    formula: "if(line.DER.column == 0, 0, line.DE.otherStateInterest)"
+  DEC.4:
+    label: Total, this column (line 4)
+    formula: "line.DEC.1 + line.DEC.2"
+  DEC.5:
+    label: U.S. obligation interest, this column (line 5)
+    formula: "if(line.DER.column == 0, 0, line.DE.usObligation)"
+  DEC.6:
+    label: Pension exclusion, this column (line 6)
+    formula: "if(line.DER.column == 0, 0, line.DE.exclusion)"
+  DEC.8a:
+    label: Taxable social security, this column (line 8a)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", round(line.F1040.6b, 0) - round(line.DEF.ssA, 0), round(spouse.line.DEF.ssA, 0)))'
+  DEC.529:
+    label: DE529 contributions subtracted, this column (line 8b)
+    formula: "if(line.DER.column == 0, 0, if(line.DEC.1 >= param.de529Agi, 0, min(param.de529, round(answer.de529, 0))))"
+    source: "[IRES] p. 7, line 8b: \"married filing separately combined ... whose individual federal adjusted gross income is less than $100,000\"; Chengjun Yuan's answer B"
+  DEC.able:
+    label: ABLE contributions subtracted, this column (line 8b)
+    formula: "if(line.DER.column == 0, 0, min(param.deAble, round(answer.deAble, 0)))"
+  DEC.8b:
+    label: DE529 and ABLE contributions, this column (line 8b)
+    formula: "line.DEC.529 + line.DEC.able"
+  DEC.9:
+    label: Total subtractions, this column (line 9)
+    formula: "line.DEC.5 + line.DEC.6 + line.DEC.8a + line.DEC.8b"
+  DEC.10:
+    label: Line 4 less line 9, this column (line 10)
+    formula: "line.DEC.4 - line.DEC.9"
+  # A disability under 60 is asked in a column only when the columns are compared: N7 and N8 file the joint return.
+  DEC.compared:
+    label: The couple's columns are compared (1 for yes)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", line.DER.compared, spouse.line.DER.compared))'
+  DEC.11:
+    label: Exclusion at 60 or over or disabled, this column (line 11)
+    formula: >-
+      if(line.DER.column == 1 and line.US.ownEarned < param.deElderlyEarned and line.DEC.10 <= param.deElderlyAgi
+      and (line.DE.age60 == 1 or (line.DEC.10 > 0 and line.DEC.compared == 1 and answer.deDisabled)), param.deElderly, 0)
+    source: "1106(b)(2) [DC]; [IRES] p. 7: each column on its own"
+  DEC.12:
+    label: Delaware adjusted gross income, this column (line 12)
+    formula: "line.DEC.10 - line.DEC.11"
+  DEC.20:
+    label: Standard deduction, this column (line 20a)
+    formula: "if(line.DER.column == 0, 0, param.deStd)"
+    source: "1108(a)(3) [DC]; [IRES] p. 8: $3,250 in each column"
+  DEC.21:
+    label: Additional standard deductions, this column (line 21)
+    formula: "if(line.DER.column == 0, 0, param.deAddStd * line.US.ownBoxes)"
+    source: "1108(b) [DC]; [IRES] p. 8, line 21, item 4: each spouse's own boxes in their own column"
+  DEC.22:
+    label: Total deductions, this column (line 22)
+    formula: "line.DEC.20 + line.DEC.21"
+  DEC.23:
+    label: Taxable income, this column (line 23)
+    formula: "max(0, line.DEC.12 - line.DEC.22)"
+  DEC.24:
+    label: Tax, this column (line 24)
+    formula: >-
+      if(line.DER.column == 0, 0, if(person.role == "self", line.DESCOPE.return, spouse.line.DESCOPE.return))
+      + if(line.DEC.23 < param.deTableStart, 0, if(line.DEC.23 < param.deTableTop,
+      round(bracket(param.deRates, floor(line.DEC.23 - param.deTableStart, 50) + param.deTableStart + 25), 0),
+      round(bracket(param.deRates, line.DEC.23), 0)))
+    source: "1102(a)(14), (d)(1) [DC]; [TT26]: one schedule for every filing status, each column taxed alone"
+  DEC.27b:
+    label: Credit at 60 or over, this column (line 27b)
+    formula: "param.deCredit * line.DE.age60"
+  DEC.own:
+    label: This spouse's own personal credit in their column (1, or 0 if listed as someone's dependent)
+    formula: "if(line.DER.column == 0, 0, 1 - line.DE.ownClaimed)"
+    source: "Taxi Lead's Q3 (SUG-11026 §2): each spouse's own $110 in their own column; [IRES] p. 8"
+  DEC.29:
+    label: Volunteer firefighter credit, this column (line 29)
+    formula: "if(line.DER.column == 0, 0, param.deFirefighter * line.DE.firefighter)"
+    source: "1113 [DC]; [IRES] p. 9: \"Only one $1,000 credit may be claimed by each spouse\", in their own column"
+  DEC.fixed:
+    label: This column's credits other than the dependants' and child care
+    formula: "param.deCredit * line.DEC.own + line.DEC.27b + line.DEC.29"
+  DEC.35:
+    label: Delaware tax withheld, this column (line 35)
+    formula: "if(line.DER.column == 0, 0, line.DE.ownWithheld)"
+  DEC.36:
+    label: Estimated tax and extension payments, this column (line 36)
+    formula: "if(line.DER.column == 0, 0, line.DE.ownPayments)"
+    source: "[IRES] p. 10, line 36; 1162(c) [DC]: each spouse's own in their column (no split changes lines 46 and 47)"
+  DEC.40:
+    label: Total payments, this column (line 40)
+    formula: "line.DEC.35 + line.DEC.36"
+  DEC.threshold:
+    label: The instructions' filing amount, this column
+    formula: >-
+      if(line.DER.column == 0, 0, if(line.DE.ownClaimed == 1, if(line.DE.ownCategory >= 3, param.deFileTableClaimed65Blind,
+      if(line.DE.ownCategory == 2, param.deFileTableClaimed65, param.deFileTableClaimed)),
+      if(line.DE.ownCategory >= 3, param.deFileTable65Blind, if(line.DE.ownCategory == 2, param.deFileTable65,
+      if(line.DE.ownCategory == 1, param.deFileTable60, param.deFileTable)))))
+    source: "[IRES] p. 2: Filing Status 4's column, by each spouse's own age and blindness, or as claimed as a dependant on another's return"
+
+  # The dependants' $110s, split "in increments of $110" ([IRES] p. 8), and the child care credit at equal taxable
+  # incomes: Taxi Lead's Q3, the split that leaves the couple the best net balance, the earned income tax credit included,
+  # among equals the fewest in Column A; and Chengjun Yuan's answer C, the better column, Column B on a tie. Each split is
+  # tried: none in Column A here, and each other number on the dependants' own lines (DEK.*).
+  DEF.n:
+    label: Dependants whose $110 the columns split
+    formula: "if(line.DER.column == 0 or person.role != \"self\", 0, line.DEJ.dependants)"
+  DEF.care:
+    label: Child care credit, half the federal credit, for the column with the lower taxable income
+    formula: "if(line.DER.column == 0 or person.role != \"self\", 0, round(line.S3.2 * param.deCareRate, 0))"
+    source: "1114(a), (b) [DC]; [IRES] p. 10, line 31"
+  DEF.careBAllowed:
+    label: Column B may take the child care credit (its taxable income isn't higher; 1 for yes)
+    formula: "if(line.DER.column == 1 and person.role == \"self\" and line.DEC.23 <= spouse.line.DEC.23, 1, 0)"
+  DEF.careAAllowed:
+    label: Column A may take the child care credit (its taxable income isn't higher; 1 for yes)
+    formula: "if(line.DER.column == 1 and person.role == \"self\" and spouse.line.DEC.23 <= line.DEC.23, 1, 0)"
+  DEF.taxA:
+    label: Column A's tax (line 26), for the dependants' split
+    formula: "if(line.DER.column == 0 or person.role != \"self\", 0, spouse.line.DEC.24)"
+  DEF.fixedA:
+    label: Column A's credits other than the dependants' and child care, for the dependants' split
+    formula: "if(line.DER.column == 0 or person.role != \"self\", 0, spouse.line.DEC.fixed)"
+  DEF.paid:
+    label: Both columns' payments
+    formula: "if(line.DER.column == 0 or person.role != \"self\", 0, line.DEC.40 + spouse.line.DEC.40)"
+  DEF.aB0:
+    label: Column A's line 33, no dependant in it, child care in B
+    formula: "if(line.DEF.careBAllowed == 0, 0, spouse.line.DEC.24 - min(spouse.line.DEC.24, spouse.line.DEC.fixed))"
+  DEF.bB0:
+    label: Column B's line 33, every dependant in it, child care in B
+    formula: "if(line.DEF.careBAllowed == 0, 0, line.DEC.24 - min(line.DEC.24, line.DEC.fixed + param.deCredit * line.DEF.n + line.DEF.care))"
+  DEF.netB0:
+    label: The couple's net balance, no dependant in Column A, child care in B
+    formula: >-
+      line.DEF.paid - line.DEF.aB0 - line.DEF.bB0 + if(line.DE.eic == 0, 0, if(line.DEJ.e14 >= max(line.DEF.aB0, line.DEF.bB0), line.DEJ.e14,
+      min(max(line.DEF.aB0, line.DEF.bB0), line.DEJ.e15)))
+  DEF.aA0:
+    label: Column A's line 33, no dependant in it, child care in A
+    formula: "if(line.DEF.careAAllowed == 0, 0, spouse.line.DEC.24 - min(spouse.line.DEC.24, spouse.line.DEC.fixed + line.DEF.care))"
+  DEF.bA0:
+    label: Column B's line 33, every dependant in it, child care in A
+    formula: "if(line.DEF.careAAllowed == 0, 0, line.DEC.24 - min(line.DEC.24, line.DEC.fixed + param.deCredit * line.DEF.n))"
+  DEF.netA0:
+    label: The couple's net balance, no dependant in Column A, child care in A
+    formula: >-
+      line.DEF.paid - line.DEF.aA0 - line.DEF.bA0 + if(line.DE.eic == 0, 0, if(line.DEJ.e14 >= max(line.DEF.aA0, line.DEF.bA0), line.DEJ.e14,
+      min(max(line.DEF.aA0, line.DEF.bA0), line.DEJ.e15)))
+  DEF.bestB:
+    label: The couple's best net balance with child care in Column B
+    formula: "if(line.DEF.careBAllowed == 0, -1000000000, max(line.DEF.netB0, dependants.DEK.netB))"
+  DEF.bestA:
+    label: The couple's best net balance with child care in Column A
+    formula: "if(line.DEF.careAAllowed == 0, -1000000000, max(line.DEF.netA0, dependants.DEK.netA))"
+  DEF.best:
+    label: The couple's best net balance on Filing Status 4
+    formula: "if(line.DER.compared == 0, 0, max(line.DEF.bestB, line.DEF.bestA))"
+  DEF.careInA:
+    label: Column A takes the child care credit (1 for yes)
+    formula: "if(line.DER.compared == 1 and line.DEF.bestB < line.DEF.best, 1, 0)"
+  DEF.k:
+    label: Dependants whose $110 goes in Column A
+    formula: >-
+      if(line.DER.compared == 0, 0, if(line.DEF.careInA == 0, if(line.DEF.netB0 == line.DEF.best, 0, min(dependants.DEK.kB)),
+      if(line.DEF.netA0 == line.DEF.best, 0, min(dependants.DEK.kA))))
+
+  DEK.one:
+    label: This dependant is claimed (1 for yes)
+    each: dependant
+    formula: "line.DEP.dependent"
+  DEK.k:
+    label: Dependants in Column A, up to this one
+    each: dependant
+    formula: "sumBefore(return.dependants.DEK.one) + line.DEK.one"
+  DEK.aB:
+    label: Column A's line 33 with this many dependants in it, child care in B
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careBAllowed == 0, 0, return.line.DEF.taxA - min(return.line.DEF.taxA,
+      return.line.DEF.fixedA + param.deCredit * line.DEK.k))
+  DEK.bB:
+    label: Column B's line 33 with the other dependants in it, child care in B
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careBAllowed == 0, 0, return.line.DEC.24 - min(return.line.DEC.24,
+      return.line.DEC.fixed + param.deCredit * (return.line.DEF.n - line.DEK.k) + return.line.DEF.care))
+  DEK.netB:
+    label: The couple's net balance with this many dependants in Column A, child care in B
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careBAllowed == 0, -1000000000, return.line.DEF.paid - line.DEK.aB - line.DEK.bB
+      + if(return.line.DE.eic == 0, 0, if(return.line.DEJ.e14 >= max(line.DEK.aB, line.DEK.bB), return.line.DEJ.e14,
+      min(max(line.DEK.aB, line.DEK.bB), return.line.DEJ.e15))))
+  DEK.aA:
+    label: Column A's line 33 with this many dependants in it, child care in A
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careAAllowed == 0, 0, return.line.DEF.taxA - min(return.line.DEF.taxA,
+      return.line.DEF.fixedA + param.deCredit * line.DEK.k + return.line.DEF.care))
+  DEK.bA:
+    label: Column B's line 33 with the other dependants in it, child care in A
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careAAllowed == 0, 0, return.line.DEC.24 - min(return.line.DEC.24,
+      return.line.DEC.fixed + param.deCredit * (return.line.DEF.n - line.DEK.k)))
+  DEK.netA:
+    label: The couple's net balance with this many dependants in Column A, child care in A
+    each: dependant
+    formula: >-
+      if(return.line.DEF.careAAllowed == 0, -1000000000, return.line.DEF.paid - line.DEK.aA - line.DEK.bA
+      + if(return.line.DE.eic == 0, 0, if(return.line.DEJ.e14 >= max(line.DEK.aA, line.DEK.bA), return.line.DEJ.e14,
+      min(max(line.DEK.aA, line.DEK.bA), return.line.DEJ.e15))))
+  DEK.kB:
+    label: This many dependants in Column A gives the best balance with child care in B (the number, or 9999)
+    each: dependant
+    formula: "if(line.DEK.one == 1 and line.DEK.netB == return.line.DEF.best, line.DEK.k, 9999)"
+  DEK.kA:
+    label: This many dependants in Column A gives the best balance with child care in A (the number, or 9999)
+    each: dependant
+    formula: "if(line.DEK.one == 1 and line.DEK.netA == return.line.DEF.best, line.DEK.k, 9999)"
+
+  # The columns' credits once split, and their balances.
+  DEC.exemptions:
+    label: Personal credits, this column (line 27a's count)
+    formula: >-
+      if(line.DER.column == 0, 0, line.DEC.own + if(person.role == "self", line.DEF.n - line.DEF.k, spouse.line.DEF.k))
+  DEC.27a:
+    label: Personal credits, this column (line 27a)
+    formula: "param.deCredit * line.DEC.exemptions"
+  DEC.31:
+    label: Child care credit, this column (line 31)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", if(line.DEF.careInA == 1, 0, line.DEF.care), if(spouse.line.DEF.careInA == 1, spouse.line.DEF.care, 0)))'
+  DEC.32:
+    label: Non-refundable credits, this column (line 32)
+    formula: "min(line.DEC.24, line.DEC.27a + line.DEC.27b + line.DEC.29 + line.DEC.31)"
+  DEC.33:
+    label: Balance, this column (line 33)
+    formula: "line.DEC.24 - line.DEC.32"
+  # The earned income tax credit goes in the column with "the greater tax otherwise due" (1117(b); PIT-RSS line 12: line
+  # 33), Column B on a tie (Figures open point 4).
+  DEC.eitcHere:
+    label: This column takes the earned income tax credit (1 for yes)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", if(line.DEC.33 >= spouse.line.DEC.33, 1, 0), if(line.DEC.33 > spouse.line.DEC.33, 1, 0)))'
+  DEC.eic:
+    label: Federal earned income credit, in this column
+    formula: 'if(line.DEC.eitcHere == 0, 0, if(person.role == "self", line.DE.eic, spouse.line.DE.eic))'
+  DEC.e12:
+    label: Tax before the earned income tax credit, this column (PIT-RSS Schedule II, line 12)
+    formula: "if(line.DEC.eic == 0, 0, line.DEC.33)"
+  DEC.e14:
+    label: The refundable credit, 4.5%, this column
+    formula: "round(line.DEC.eic * param.deEitcRefundable, 0)"
+  DEC.e15:
+    label: The non-refundable credit, 20%, this column
+    formula: "round(line.DEC.eic * param.deEitcNonrefundable, 0)"
+  DEC.refundable:
+    label: The earned income tax credit is refundable, this column (1 for yes)
+    formula: "if(line.DEC.eic > 0 and line.DEC.e14 >= line.DEC.e12, 1, 0)"
+  DEC.e16:
+    label: Refundable earned income tax credit, this column
+    formula: "if(line.DEC.refundable == 1, line.DEC.e14, 0)"
+  DEC.e17:
+    label: Non-refundable earned income tax credit, this column
+    formula: "if(line.DEC.refundable == 0 and line.DEC.eic > 0, min(line.DEC.e12, line.DEC.e15), 0)"
+  DEC.34:
+    label: Earned income tax credit, this column (line 34)
+    formula: "line.DEC.e16 + line.DEC.e17"
+  DEC.41:
+    label: Balance due, this column (line 41)
+    formula: "max(0, line.DEC.33 - line.DEC.34 - line.DEC.40)"
+  DEC.42:
+    label: Overpayment, this column (line 42)
+    formula: "max(0, line.DEC.34 + line.DEC.40 - line.DEC.33)"
+  DEC.46:
+    label: Net balance due, both columns (line 46, on Column B)
+    formula: 'if(line.DER.column == 0 or person.role != "self", 0, max(0, line.DEC.41 + spouse.line.DEC.41 - line.DEC.42 - spouse.line.DEC.42))'
+    source: "[IRES] p. 11: \"If you are using Filing Status 4, enter the total\""
+  DEC.47:
+    label: Net refund, both columns (line 47, on Column B)
+    formula: 'if(line.DER.column == 0 or person.role != "self", 0, max(0, line.DEC.42 + spouse.line.DEC.42 - line.DEC.41 - spouse.line.DEC.41))'
+  DEC.jointShare:
+    label: Joint-account income the half rule moved into this column (negative when moved out)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", -round(line.DE.jointHalf - spouse.line.DE.jointHalf, 0), round(spouse.line.DE.jointHalf - line.DE.jointHalf, 0)))'
+    source: "Chengjun Yuan's answer D (card 9905ec0f); [IRES] p. 5"

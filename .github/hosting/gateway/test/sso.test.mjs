@@ -13,6 +13,7 @@ import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { emailKey } from '../src/owner-domain.ts'
 import { joinOrgBySso } from '../src/db/sso.ts'
 import { insertSession } from '../src/db/sessions.ts'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
 before(async () => { h = await startGateway() })
@@ -1106,4 +1107,14 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE id = ?1', member.id), 1)
   assert.equal(scimJson(await byUserName(token, key)).totalResults, 0)
   assert.equal((await echoOf(client)).status, 403)
+})
+
+test("Single sign-on didn't work's Try again keeps an outline button's look: the message's link underline doesn't reach it", async () => {
+  const domain = 'button-failed.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Failed Button Org')
+  const provider = await addProvider(owner, orgId, { domain })
+  const failed = await h.client().post(provider.acs, { SAMLResponse: 'not a SAML answer' })
+  assert.equal(failed.status, 400, failed.text.slice(0, 300))
+  assert.match(failed.text, /Single sign-on didn&#x27;t work/)
+  assertButtonLink(failed, await stylesheet(h), 'Try again', 'outline')
 })

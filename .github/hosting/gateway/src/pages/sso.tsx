@@ -625,7 +625,7 @@ export function ssoFailedPage(ctx: Context, text: string): Html {
     <AuthCard title="Single sign-on didn't work">
       <div className={cn("flex flex-col gap-4 text-sm text-muted-foreground", proseLinks)}>
         <p>{text}</p>
-        <a className={cn(buttonVariants({ variant: "outline" }), "w-full")} href="/sso">
+        <a className={cn(buttonVariants({ variant: "outline" }), "text-foreground", "w-full")} data-slot="button" href="/sso">
           Try again
         </a>
       </div>
@@ -643,7 +643,7 @@ export function ssoRequiredPage(ctx: Context, email: string, returnTo: string | 
           Your organization requires its own sign-in for <strong className="text-foreground">{email}</strong>, so passwords, Google and
           password resets aren&apos;t available for this address. Sign in through one of its identity providers instead.
         </p>
-        <a className={cn(buttonVariants(), "w-full")} href={href}>
+        <a className={cn(buttonVariants(), "w-full")} data-slot="button" href={href}>
           Sign in with SSO
         </a>
       </div>

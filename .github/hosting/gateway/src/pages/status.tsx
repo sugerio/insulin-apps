@@ -16,9 +16,10 @@ function Message({ children }: { children: ReactNode }) {
   return <div className={cn("flex flex-col gap-4 text-sm text-muted-foreground", proseLinks)}>{children}</div>
 }
 
+/** A button in a message: `data-slot` keeps the message's link styles off it, and an outline one sets its text colour. */
 function ButtonLink({ href, children, primary = false }: { href: string; children: ReactNode; primary?: boolean }) {
   return (
-    <a className={cn(buttonVariants({ variant: primary ? "default" : "outline" }), "w-full")} href={href}>
+    <a className={cn(buttonVariants({ variant: primary ? "default" : "outline" }), !primary && "text-foreground", "w-full")} data-slot="button" href={href}>
       {children}
     </a>
   )

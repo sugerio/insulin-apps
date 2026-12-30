@@ -19,9 +19,12 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
 // url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
-// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, and a Minnesota form (its url on
-// revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field"; a Wisconsin form published without
-// fields (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm). An Indiana form (its url on
+// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
+// revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
+// dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names, each
+// amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line numbers
+// and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which start with
+// their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
 // forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
@@ -101,6 +104,25 @@ const partIII = (suffix: string): Record<string, IrsPlace> => ({
 });
 /** Each schedule's "Name(s) shown on return". */
 const names = (field: string): Record<string, IrsPlace> => ({ names: { field, label: "Name(s) shown on" } });
+/** Iowa's amounts, each its dollars' field (by its name, which is its label) and its cents' field, named "<field> (cents)". */
+const iowaAmounts = (amounts: Record<string, string>): Record<string, IrsPlace> =>
+  Object.fromEntries(Object.entries(amounts).map(([key, field]) => [key, { field, label: field, cents: `${field} (cents)` }]));
+/** A Kansas form's fields, each labelled by its name (its tooltip can name another field: Form K-40's "Enter "2" in this box" says "enter the first four letters of your last name"). */
+const ksByName = (fields: IrsField[]): IrsField[] => fields.map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+/** A Kansas field named here: its name, which is its label, with what kind of place it is. */
+const ks = (field: string, kind: Omit<IrsPlace, "field" | "label"> = {}): IrsPlace => ({ field, label: field.replace(/#\d+$/, ""), ...kind });
+/**
+ * The line a Kansas field's name starts with: Form K-40's "1 federal adjusted gross income, …" is 1, Schedule S's "line a1
+ * state and municipal bond interest" A1, Kansas Schedule A's "8a Home mortgage interest …" 8a and "1. Medical and dental
+ * expenses …" 1. Form K-40's codes beside lines 41 and 42 ("41 school district number", "43 Historic Site number") aren't
+ * amounts.
+ */
+function ksLineOf(label: string): string | null {
+  if (/ number$/i.test(label)) return null;
+  const schedule = /^line a(\d{1,2}) /.exec(label);
+  if (schedule) return `A${schedule[1]}`;
+  return /^(\d{1,2}[a-d]?)[.\s]/.exec(label)?.[1] ?? null;
+}
 /** A field whose name is its label (Indiana's), as it is named, with what kind of place it is. */
 const byName = (field: string, kind: Omit<IrsPlace, "field" | "label"> = {}): IrsPlace => ({ field, label: field.replace(/#\d+$/, ""), ...kind });
 /** Indiana's fields, each labelled by its name, as their tooltips don't say their line ("Enter the amount"). */
@@ -113,6 +135,274 @@ const labelledByName = (fields: IrsField[]): IrsField[] => fields.map((field) =>
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // Kansas's Form K-40 (ksrevenue.gov): its amounts are found by the line their fields' names start with (ksLineOf). Named
+  // here: the names, the filing status and residency boxes, page 1's exemptions (each box, count and amount, by its
+  // name), each minus box beside lines 1 to 3, and the dependants' names and relationships, six rows on page 1 (their
+  // dates of birth and SSNs stay for the person).
+  K40: {
+    firstName: ks("your first name"),
+    lastName: ks("your last name"),
+    spouseFirstName: ks("spouses first name"),
+    spouseLastName: ks("spouses last name"),
+    single: ks("filing status - single"),
+    joint: ks("filing status - married filing joint"),
+    separate: ks("filing status - married filing separate"),
+    hoh: ks("filing status - head of household"),
+    resident: ks("residency status - resident"),
+    jointBox: ks("Check Box - Married individuals filing a joint return, check the box to the left, enter 2 in the box to the right and enter $18,320 in the currency box"),
+    jointCount: ks('Enter "2" in this box - Only if Married filing Joint', { count: true }),
+    jointAmount: ks("Enter $18,320 - Only if Married Filing Joint Return"),
+    singleBox: ks(
+      'Check Box - Married individuals filing a seperate return, individuals with a filing status of Single or Head of Household, check the box to the left, enter "1" in the box to the right and $9,160 in the currency box',
+    ),
+    singleCount: ks('Enter "1" in this box - Only if married filing seperate, filing status of single, or Heads of Household', { count: true }),
+    singleAmount: ks("Enter $9,160 - Only if married filing seperate, filing status of single, or Heads of Household"),
+    hohAmount: ks("If filing status is Head of Household, enter $2,320. If not - leave blank"),
+    dependentsCount: ks(
+      "Dependents, enter the number of individuals you may claim as a dependent in the first box, multiply by $2,320 and enter total in the currency box to the right",
+      { count: true },
+    ),
+    dependentsAmount: ks("multiply number of dependents by $2,320 and enter total here"),
+    bornCount: ks("Enter the number of children you may claim as a dependent who were born in this tax year", { count: true }),
+    bornAmount: ks("multiply number of exemptions by $2,320 and enter total here_1"),
+    exemptionsCount: ks("total kansas exemptions", { count: true }),
+    exemptionsAmount: ks("Total Kansas Exemption Amount. Add all amounts and enter result here"),
+    minus1: ks("1 if a negative check this field"),
+    minus2: ks("2 if a negative check this field"),
+    minus3: ks("3 if a negative check this field"),
+    ...Object.fromEntries(
+      ["", "_1", "_2", "_3", "_4", "_5"].flatMap((suffix, index) => [
+        [`name@${index + 1}`, ks(`enter requested information for all persons claimed as a dependent - name${suffix}`)],
+        [`relationship@${index + 1}`, ks(`enter requested information for all persons claimed as a dependent - relationship${suffix}`)],
+      ]),
+    ),
+  },
+  // Kansas's Schedule S: page 1's names (each field has a box on page 2 too, `#2`), and line A27's minus box, which the
+  // PDF names "line a25 net modification - negative".
+  KSSCHS: {
+    firstName: ks("your first name#1"),
+    lastName: ks("your last name#1"),
+    spouseFirstName: ks("spouses first name#1"),
+    spouseLastName: ks("spouses last name#1"),
+    minusA27: ks("line a25 net modification - negative"),
+  },
+  // Kansas Schedule A: the names, and the box for itemizing on the federal return.
+  KSSCHA: {
+    firstName: ks("Your First Name"),
+    lastName: ks("Last Name"),
+    spouseFirstName: ks("Spouse First Name"),
+    spouseLastName: ks("Spouse Last Name"),
+    federalItemized: ks("Check this box if you claimed itemized deductions on your federal return"),
+  },
+  // The Missouri Department of Revenue's fill-in forms (dor.mo.gov), placed by their fields' names, whose tooltips (TU)
+  // name no line: each amount is a box of its own, its text not set to the right (`amount`), and a column Y or S is a row
+  // of its own (`line1Y`, `line1S`), named in words in the form's byHand. On Form MO-A, four fields have two boxes each,
+  // which the form fills with the same value: "ABLE Yourself" and "ABLE Spouse" (lines 6 and 15; Taxi lists line 15, the
+  // second box), "Taxable Pension Spouse" (Part 3, Section A line 1S and Section B line 6S) and "Earnings Taxes" (Part 2
+  // line 10 and the Net State Income Taxes worksheet's line 3): the form's byHand notes say so.
+  MO1040: {
+    single: { field: "Check Box 6", label: "Single Filing Status" },
+    claimed: { field: "Check Box 7", label: "Claimed as Dependent" },
+    combined: { field: "Check Box 8", label: "Married Filing Combined" },
+    separate: { field: "Married Filing Separately", label: "Married Filing Separately" },
+    hoh: { field: "Head of Household", label: "Head of Household" },
+    widow: { field: "Qualifying Widow(er)", label: "Qualifying Widow(er)" },
+    age62Y: { field: "Age 62-64 Yourself", label: "yourself is Age 62 to Age 64" },
+    age62S: { field: "Age 62-64 Spouse", label: "spouse is Age 62 to Age 64" },
+    age65Y: { field: "Age 65 or Older Yourself", label: "yourself is age 65 or older" },
+    age65S: { field: "Age 65 or older Spouse", label: "spouse is age 65 or older" },
+    blindY: { field: "Blind yourself", label: "yourself is blind" },
+    blindS: { field: "Blind spouse", label: "spouse is blind" },
+    disabledY: { field: "Disabled yourself", label: "yourself is 100% disabled" },
+    federalReturn: { field: "Federal Return", label: "federal return is attached" },
+    line1Y: { field: "FAGI Yourself 1", label: "FAGI yourself", amount: true },
+    line1S: { field: "FAGI Spouse 1", label: "Spouse's FAGI", amount: true },
+    line2Y: { field: "Total Addtions Yourself 1", label: "Total Addions Yourself", amount: true },
+    line2S: { field: "Total Additions Spouse 1", label: "Total Additions Spouse", amount: true },
+    line3Y: { field: "Total Income Yourself 1", label: "Total Income Yourself", amount: true },
+    line3S: { field: "Total Income Spouse 1", label: "Total Income Spouse", amount: true },
+    line4Y: { field: "Enter Total Subractions Yourself 1", label: "Total Subractions Yourself", amount: true },
+    line4S: { field: "Total Subtractions Spouse 1", label: "Total Subtractions Spouse", amount: true },
+    line5Y: { field: "Missouri Adjusted Gross Income Yourself 1", label: "Adjusted Gross Income-Yourself", amount: true },
+    line5S: { field: "Missouri Adjusted Gross Income Spouse 1", label: "Adjusted Gross Income-Spouse", amount: true },
+    "6": { field: "Total MAGI 1", label: "Total Missouri Adjusted Gross Income", amount: true },
+    line7Y: { field: "Income Percentage Yourself 1", label: "Income Perecentage Yourself", amount: true },
+    line7S: { field: "Income Percentage Spouse 1", label: "Income Perecentage Spouse", amount: true },
+    "8": { field: "Pension Exemption 1", label: "Pension, Social Security", amount: true },
+    "9": { field: "Federal Tax 1", label: "Tax from federal return", amount: true },
+    "10": { field: "Other Federal Tax 1", label: "other tax from federal return", amount: true },
+    "11": { field: "Total Federal Tax 1", label: "Total tax from federal return", amount: true },
+    "12": { field: "Federal tax percentage 1", label: "federal tax percentage", amount: true },
+    "13": { field: "Federal income tax deduction 1", label: "federal income tax deduction", amount: true },
+    "14": { field: "Missouri standard or itemized deduction 1", label: "Missouri standard deduction", amount: true },
+    "15": { field: "Additional exemption for HOH or Qualifying Widow(er) 1", label: "additional deduction for head of household", amount: true },
+    "16": { field: "Long term car insurance deduction 1", label: "long term care insurance deduction", amount: true },
+    "17": { field: "Health Care sharing ministry deduction 1", label: "health care sharing ministry deduction", amount: true },
+    "18": { field: "Active Duty Military deduction 1", label: "Active Duty Military Deduction", amount: true },
+    "19": { field: "Inactive Duty Military Deduction 1", label: "inactive duty military deduction", amount: true },
+    "25": { field: "Total Deductions 2", label: "Total Deductions", amount: true },
+    "26": { field: "Subtotal 2", label: "subtract line 25 from line 6", amount: true },
+    line27Y: { field: "Deduction Percent Yourself 2", label: "Lines 7Y", amount: true },
+    line27S: { field: "Deduction Percent Spouse 2", label: "Lines 7S", amount: true },
+    line29Y: { field: "Taxable income yourself 2", label: "Taxable income yourself", amount: true },
+    line29S: { field: "Taxable income spouse 2", label: "Taxable income spouse", amount: true },
+    line30Y: { field: "Tax yourself 2", label: "Tax yourself", amount: true },
+    line30S: { field: "Tax spouse 2", label: "Tax spouse", amount: true },
+    line32Y: { field: "MO income percent yourself 2", label: "MO income percentage yourself", amount: true },
+    line32S: { field: "MO income percent spouse 2", label: "MO income percentage spouse", amount: true },
+    line33Y: { field: "Balance 2", label: "subtract line 31y from line 30y", amount: true },
+    line33S: { field: "Balance spouse 2", label: "subtract line 31s from line 30s", amount: true },
+    line35Y: { field: "Subtotal yourself 2", label: "Subtotal yourself", amount: true },
+    line35S: { field: "Subtotal spouse 2", label: "Subtotal spouse", amount: true },
+    "36": { field: "Total tax 2", label: "Total tax", amount: true },
+    "37": { field: "Missouri withholding 2", label: "Missouri Withholding amount", amount: true },
+    "38": { field: "Missouri estimated tax payments 2", label: "estimated tax payments", amount: true },
+    "43": { field: "Property tax credit 2", label: "Property tax credit", amount: true },
+    "44": { field: "Working family tax credit 2", label: "working family tax credit", amount: true },
+    "45": { field: "Total payments and credits 2", label: "total payments and credit", amount: true },
+    "49": { field: "Overpayment 2", label: "Overpayment amount", amount: true },
+    "53": { field: "Refund 1", label: "subtract Lines 50, 51, and 52", amount: true },
+    "54": { field: "Underpayment", label: "If line 36 is larger than line 45", amount: true },
+    "56": { field: "Amount Due", label: "Amount Due", amount: true },
+  },
+  MOA: {
+    line1Y: { field: "Yourself Interest on State and Local", label: "interest on state and local", amount: true },
+    line1S: { field: "Spouse Interest on State and Local", label: "interest on state and local", amount: true },
+    line7Y: { field: "Total Additions Yourself", label: "total Additions", amount: true },
+    line7S: { field: "Total Additions Spouse", label: "total additions Spouse", amount: true },
+    line8Y: { field: "Exempt Fed Interest Yourself", label: "exempt federal", amount: true },
+    line8S: { field: "Exempt Fed Interest Spouse", label: "exempt federal", amount: true },
+    line10Y: { field: "Military Retirement Yourself", label: "military retirement benefits for Yourself", amount: true },
+    line10S: { field: "Military Retirement Spouse", label: "military retirement benefits for Spouse", amount: true },
+    line12Y: { field: "529 Contributions Yourself", label: "529 plan", amount: true },
+    line12S: { field: "529 Contributions Spouse", label: "529 plan", amount: true },
+    line13Y: { field: "QHIP Yourself", label: "Health Insurance Premiums Yourself", amount: true },
+    line13S: { field: "QHIP Spouse", label: "health insurance premiums Spouse", amount: true },
+    line15Y: { field: "ABLE Yourself#2", label: "Achieving a Better", amount: true },
+    line15S: { field: "ABLE Spouse#2", label: "Achieving a Better", amount: true },
+    line17Y: { field: "Business Income Deduction Yourself", label: "Business Income Deduction Yourself", amount: true },
+    line17S: { field: "Business Income Deduction Spouse", label: "Business Income Deduction Spouse", amount: true },
+    line18Y: { field: "Capital Gain Yourself", label: "Capital Gain Yourself", amount: true },
+    line18S: { field: "Capital Gain Spouse", label: "Capital Gain Spouse", amount: true },
+    line19Y: { field: "Total Subtractions Yourself", label: "Total Subtractions Yourself", amount: true },
+    line19S: { field: "Total Subtractions Spouse", label: "Total Subtractions Spouse", amount: true },
+    itemized1: { field: "Fed Itemized Deductions", label: "itemized deductions", amount: true },
+    itemized2: { field: "Social Security Tax", label: "Social Security Tax Yourself", amount: true },
+    itemized3: { field: "Social Security Tax Spouse", label: "Social Security Tax Spouse", amount: true },
+    itemized6: { field: "Medicare Tax", label: "Medicare Tax", amount: true },
+    itemized7: { field: "Self Employment Tax", label: "Self Employment Tax", amount: true },
+    itemized8: { field: "Total Line", label: "Add lines 1 through 7", amount: true },
+    itemized9: { field: "State and local ", label: "State and local income taxes from federal schedule A", amount: true },
+    itemized10: { field: "Earnings Taxes#1", label: "earnings tax", amount: true },
+    itemized11: { field: "Net State Income Taxes", label: "Net state income taxes", amount: true },
+    itemized12: { field: "Missouri Itemized Deduction", label: "Missouri Itemized Deductions", amount: true },
+    worksheet1: { field: "State and Local Sum", label: "sum of your state and local taxes", amount: true },
+    worksheet2: { field: "State and Local Income Taxes", label: "state and local income taxes", amount: true },
+    worksheet3: { field: "Earnings Taxes#2", label: "earnings tax", amount: true },
+    worksheet4: { field: "Subtract ", label: "Subtract Line 3 from Line 2", amount: true },
+    worksheet5: { field: "Divide", label: "Divide Line 4 by Line 1", amount: true },
+    worksheet6: { field: "Fed Schedule A Amount", label: "Line 5e", amount: true },
+    worksheet7: { field: "Multiply", label: "Multiply Line 6", amount: true },
+    a1Y: { field: "Taxable Pension", label: "public sources yourself", amount: true },
+    a1S: { field: "Taxable Pension Spouse#1", label: "Spouse", amount: true },
+    a2Y: { field: "Max pension", label: "line 1Y", amount: true },
+    a2S: { field: "Max pension spouse", label: "Line 1S", amount: true },
+    a3Y: { field: "Taxable Social Security Calc Yourself", label: "Line 3y", amount: true },
+    a3S: { field: "Taxable Social Security Amount Spouse", label: "Line 3s", amount: true },
+    a4Y: { field: "Pension SS Calc Yourself", label: "Subtract line 3y", amount: true },
+    a4S: { field: "Pension SS Calc Spouse", label: "Subtract Line 3S", amount: true },
+    a5: { field: "Total public pension", label: "Total public pension", amount: true },
+    b1: { field: "Missouri Adjusted Gross Income", label: "Missouri Adjusted Gross Income", amount: true },
+    b2: { field: "Taxable SS Benefits", label: "Taxable Social Security Benefits", amount: true },
+    b3: { field: "MAGI calc", label: "Subtract Line 2 from Line 1", amount: true },
+    b4: { field: "Filing Status Amount", label: "filing status amount", amount: true },
+    b5: { field: "Filing Status Subtract", label: "Subtract Line 4 from Line 3", amount: true },
+    b6Y: { field: "Taxable Pension Yourself", label: "private sources yourself", amount: true },
+    b6S: { field: "Taxable Pension Spouse#2", label: "Spouse", amount: true },
+    b7Y: { field: "Max Pension Yourself", label: "6y or $6,000", amount: true },
+    b7S: { field: "Max Pension Spouse", label: "Line 6S or $6,000", amount: true },
+    b8: { field: "Max Pension Addition", label: "Add Lines 7Y and 7S", amount: true },
+    b9: { field: "Total Private Pension", label: "total private pension", amount: true },
+    c1Y: { field: "Taxable Social Security Benefits Yourself", label: "social security benefits Yourself", amount: true },
+    c1S: { field: "Taxable Social Security Benefits Spouse", label: "social security benfits spouse", amount: true },
+    c2Y: { field: "Taxable Social Security Disability benefits", label: "social security disability benefits", amount: true },
+    c2S: { field: "Taxable Social Security Disability Spouse", label: "disability benefits spouse", amount: true },
+    c3Y: { field: "SS or SSD", label: "line 1y or 2y", amount: true },
+    c3S: { field: "SS or SSD Spouse", label: "Line 1S or 2S", amount: true },
+    c4: { field: "Total SSS or SSD", label: "add lines 3y and 3s", amount: true },
+    d: { field: "Total Calculation", label: "line 5 from section", amount: true },
+  },
+  MO5695: {
+    "1": { field: "1", label: "1", amount: true },
+    "2": { field: "2", label: "2", amount: true },
+    "3": { field: "3", label: "3", amount: true },
+    line4Y: { field: "4Y", label: "4Y", amount: true },
+    line4S: { field: "4S", label: "4S", amount: true },
+    line5Y: { field: "5Y", label: "5Y", amount: true },
+    line5S: { field: "5S", label: "5S", amount: true },
+    line6Y: { field: "6Y", label: "6Y", amount: true },
+    line6S: { field: "6S", label: "6S", amount: true },
+    line7Y: { field: "7Y", label: "7Y", amount: true },
+    line7S: { field: "7S", label: "7S", amount: true },
+    "8": { field: "8", label: "8", amount: true },
+    line9Y: { field: "9Y", label: "9Y", amount: true },
+    line9S: { field: "9S", label: "9S", amount: true },
+    "10": { field: "10", label: "10", amount: true },
+    "11": { field: "11", label: "11", amount: true },
+    "12": { field: "12", label: "12", amount: true },
+    "13": { field: "13", label: "13", amount: true },
+    "14": { field: "14", label: "14", amount: true },
+    "15": { field: "15", label: "15", amount: true },
+    "16": { field: "16", label: "16", amount: true },
+    line17Y: { field: "17Y", label: "17Y", amount: true },
+    line17S: { field: "17S", label: "17S", amount: true },
+  },
+  MOPTS: {
+    qualA: { field: "65 Or older", label: "65 years of age or older" },
+    qualB: { field: "100% Disabled Veteran", label: "100% Disabled Veteran" },
+    qualC: { field: "100% Disabled", label: "100% disabled" },
+    qualD: { field: "60 or older", label: "surving spouse benefits" },
+    single: { field: "Single", label: "Single" },
+    combined: { field: "Married Filing Combined", label: "Married Filing Combined" },
+    apart: { field: "Married Living Separate", label: "married living separate" },
+    "1": { field: "Income from 1040", label: "MO-1040, Line 6", amount: true },
+    "2": { field: "Nontaxable Social Security benefits", label: "non taxable social security", amount: true },
+    "3": { field: "Total Pention and Annuities", label: "pensions, annuities", amount: true },
+    "5": { field: "Veterans payments", label: "veterans payments", amount: true },
+    "6": { field: "Public Assistance and SSI", label: "received by you, your spouse", amount: true },
+    "7": { field: "Nonbusiness Loss ", label: "nonbusiness loss", amount: true },
+    "8": { field: "Total Household income", label: "total household income", amount: true },
+    "9": { field: "Filing Status Amount", label: "filing status amount", amount: true },
+    "10": { field: "Net Household income", label: "net household income", amount: true },
+    "11": { field: "Property Tax Paid", label: "property t", amount: true },
+    "12": { field: "Rent Amount", label: "Certification of", amount: true },
+    "13": { field: "Total Real Estate or Rent", label: "Lines 11 and 12", amount: true },
+    "14": { field: "Chart Total", label: "chart", amount: true },
+  },
+  MOCRP: {
+    typeA: { field: "Rental Type#1", label: "rental unit type" },
+    typeB: { field: "Rental Type#2", label: "rental unit type" },
+    typeE: { field: "Rental Type#5", label: "rental unit type" },
+    typeG: { field: "Rental Type#7", label: "rental unit type" },
+    shared1: { field: "Shared Residence Percent#1", label: "Shared Residence" },
+    shared2: { field: "Shared Residence Percent#2", label: "Shared Residence" },
+    shared3: { field: "Shared Residence Percent#3", label: "Shared Residence" },
+    "6": { field: "Gross Rent Paid", label: "gross rent", amount: true },
+    "7": { field: "Rental Type Percent", label: "corresponding percent", amount: true },
+    "8": { field: "Net Rent Paid", label: "net rent paid", amount: true },
+    "9": { field: "Rent Credit Calculation", label: "Multiply Line 8 by 20%", amount: true },
+  },
+  MOWFTC: {
+    line1Yes: { field: "Check Box 1#1", label: "" },
+    line2No: { field: "Checkbox 2#2", label: "" },
+    line3No: { field: "Checkbox 3#2", label: "" },
+    "5": { field: "5", label: "5", amount: true },
+    "6": { field: "6", label: "6", amount: true },
+    "7": { field: "7", label: "7", amount: true },
+    "8": { field: "8", label: "8", amount: true },
+    "9": { field: "9", label: "9", amount: true },
+    "10": { field: "10", label: "10", amount: true },
+  },
   // Minnesota's forms (revenue.state.mn.us), placed by their fields' names (readMnFields): Form M1's lines A to F, its
   // names and filing status; the columns A (you) and B (your spouse) of Schedules M1MA and M1SLC, each a box of its own
   // (`line1A`); Schedule M1W's rows of
@@ -390,6 +680,100 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   NJHCC: {
     names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
     covered: { field: "Group1#1", label: "Group1" },
+  },
+  // Iowa's Form IA 1040 (revenue.iowa.gov): each field is named by its line and words ("2 Federal taxable income"; some
+  // tooltips misname theirs: Schedule 1's "1A Interest" says "1 Interest"), and each amount has its dollars in one box
+  // and its cents in a small one just right of it, "<the same name> (cents)" (`cents`), so every place is named here,
+  // none found by a line number. Page 1: the names, the county number and the school district number (combs of two and
+  // four cells), the five filing status boxes in the order printed (1 single to 5 qualifying surviving spouse), status
+  // 1's "claimed on another person's Iowa return?" (Yes left, No right, as printed), status 3's spouse's Iowa taxable
+  // income, and Step 3's number of each exemption (a box before its amount), its amounts and the four "Check if" boxes.
+  // Page 2: the four rows of dependents (each one's SSN stays for the person) and the box for more than four, lines 1a to
+  // 15, and the Step 5 box above line 5. Page 3: lines 16 to 33, line 24's first box (the child and dependent care
+  // credit; the second is the early childhood development credit). Page 4: lines 34 to 37. Page 5: Schedule 1, its
+  // lines by Taxi's line ids on that page (`p5:`), as its numbers repeat the IA 1040's. Each later page's "Taxpayer's
+  // Name" is one field with a box on each of pages 2 to 6.
+  IA1040: {
+    firstName: { field: "First Name", label: "First Name" },
+    lastName: { field: "Last Name", label: "Last Name" },
+    spouseFirstName: { field: "Spouse's First Name", label: "Spouse's First Name" },
+    spouseLastName: { field: "Spouse's Last Name", label: "Spouse's Last Name" },
+    ...Object.fromEntries([2, 3, 4, 5, 6].map((page, index) => [`names${page}`, { field: `Taxpayers Name#${index + 1}`, label: "Taxpayers Name" }])),
+    county: { field: "County No", label: "County No", comb: true },
+    district: { field: "School District Number", label: "School District Number", comb: true },
+    single: { field: "Filing Status#1", label: "Filing Status" },
+    joint: { field: "Filing Status#2", label: "Filing Status" },
+    separate: { field: "Filing Status#3", label: "Filing Status" },
+    hoh: { field: "Filing Status#4", label: "Filing Status" },
+    qss: { field: "Filing Status#5", label: "Filing Status" },
+    claimedYes: { field: "Single - Claimed on another person's return?#1", label: "Claimed on another person's return?" },
+    claimedNo: { field: "Single - Claimed on another person's return?#2", label: "Claimed on another person's return?" },
+    "3aCount": { field: "a Personal Credit. Enter 1 (enter 2 if filing status 2 or 4)", label: "a Personal Credit", count: true },
+    "3bCount": { field: "b Enter 1 for each taxpayer 65 or older and/or 1 for each taxpayer who is blind", label: "65 or older", count: true },
+    "3cCount": { field: "IIIc Dependends", label: "IIIc Dependends", count: true },
+    self65: { field: "Check if - over 65", label: "Check if - over 65" },
+    selfBlind: { field: "Check if - blind", label: "Check if - blind" },
+    spouse65: { field: "Check if - spouse over 65", label: "Check if - spouse over 65" },
+    spouseBlind: { field: "Check if - Spouse is blind", label: "Check if - Spouse is blind" },
+    more: { field: "If more than four dependents, check the box", label: "If more than four dependents" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((row) => [
+        [`firstName@${row}`, { field: `${row} Dependents first name`, label: "Dependents first name" }],
+        [`lastName@${row}`, { field: `${row} Dependents last name`, label: "Dependents last name" }],
+        [`relationship@${row}`, { field: `${row} Relationship`, label: "Relationship" }],
+      ]),
+    ),
+    step5: { field: "Check if using alternate tax (line 5), tax reduction calculation (line 12), or low-income exemption", label: "Check if using alternate tax" },
+    care: { field: "24 Check one#1", label: "24 Check one" },
+    ...iowaAmounts({
+      spouseNetIncome: "Spouse's net income",
+      "3a": "III a Personal Credit",
+      "3b": "b Amount for IIIb",
+      "3c": "IIIc Dependends - Amount",
+      "3d": "IIIc Total. Add lines a, b, and c",
+      "1a": "1a Federal total income from federal 1040, line 9",
+      "1b": "1b Federal adjustments to income from federal 1040, line 10",
+      "1c": "1c Federal adjusted gross income from federal 1040, line 11",
+      "1d": "1d Standard deduction or itemized deductions from federal 1040, line 12",
+      "1e": "1e Qualified business income deduction from federal 1040, line 13",
+      "1f": "1f Enhanced Deduction for Seniors from federal Schedule 1-A, line 37",
+      "2": "2 Federal taxable income",
+      "3": "3 Net Iowa modifications from IA 1040 Schedule 1, line 22",
+      "4": "4 Iowa taxable income. Add lines 2 and 3",
+      "5": "5 Iowa Tax from tables or alternate tax",
+      "7": "7 Total Tax. Add lines 5 and 6",
+      "8": "8 Total exemption credit amount from Step 3",
+      "9": "9 Tuition and textbook credit for dependents K-12",
+      "11": "11 Total Credits. Add lines 8, 9, and 10",
+      "12": "12 BALANCE. Subtract line 11 from line 7",
+      "14": "14 BALANCE. Subtract line 13 from line 12",
+      "16": "16 BALANCE. Subtract line 15 from line 14",
+      "18": "18 BALANCE. Subtract line 17 from line 16",
+      "19": "19 School district surtax or EMS surtax",
+      "20": "20 Total state and local tax. Add lines 18 and 19",
+      "22": "22 Total contributions. Add lines 20 and 21",
+      "24": "24 Amount",
+      "25": "25 Iowa Earned Income Tax Credit",
+      "28": "28 Iowa income tax withheld",
+      "29": "29 Estimated and voucher payments",
+      "30": "30 TOTAL. Add lines 23 through 29",
+      "31a": "31a If line 30 is more than line 22, subtract line 22 from line 30",
+      "32": "32 Amount of line 31 to be REFUNDED",
+      "34": "34 If line 30 is less than line 22, subtract line 30 from line 22",
+      "37": "37 TOTAL AMOUNT DUE. ADD lines 34, 35 and 36",
+      "p5:1A": "1A Interest",
+      "p5:1B": "1B Interest",
+      "p5:2A": "2A Dividends",
+      "p5:5B": "5B Social Security Benefits",
+      "p5:7B": "7 IRA/Pension/Railroad Retirement Income",
+      "p5:12A": "12A Total modifications to federal total income. Add lines 1 through 11",
+      "p5:12B": "12B Total modifications to federal total income. Add lines 1 through 11",
+      "p5:13": "13 Net modifications to federal total income.Subtract line 12 column B from A",
+      "p5:14": "14 Education Savings Plans",
+      "p5:15": "15 Health Insurance Deduction for taxpayers over 65",
+      "p5:20": "20B Total modifications to federal taxable income. Add lines 14 through 19",
+      "p5:21": "21 Net modifications to federal taxable income. Subtract line 20 column B from A",
+    }),
   },
   // Indiana's forms (forms.in.gov): a field's name is its label, as its tooltip doesn't say its line ("Enter the
   // amount"), so an amount is the row of the line its name says ("Line 7", "Line 11a", CT-40's "Line 1A": nyLineOf).
@@ -1262,6 +1646,8 @@ for (const spec of specs) {
         ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
         : publishedOn(form, "azdor.gov")
           ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: azLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
+          : publishedOn(form, "ksrevenue.gov")
+            ? measureIrsForm(ksByName(await readFtbFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: ksLineOf, exempt: IRS_EXEMPT[form], ...asked })
           : publishedOn(form, "nj.gov")
             ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
             : publishedOn(form, "tax.virginia.gov")
@@ -1272,7 +1658,11 @@ for (const spec of specs) {
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")
                     ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
-                    : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+                    : publishedOn(form, "revenue.iowa.gov")
+                      ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
+                    : publishedOn(form, "dor.mo.gov")
+                      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
+                      : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

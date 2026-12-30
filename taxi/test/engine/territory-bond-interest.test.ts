@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Interest on U.S. territory bonds on the 2026 Georgia, Massachusetts, Illinois and Ohio returns (SUG-11276, incident
 // SUG-10842: GA1, MA1, IL1, OH1; figures SUG-11273 §7), and on New York's and California's, 2025 and 2026 (SUG-11275,
@@ -13,10 +11,10 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // questions now ask for the territories' bonds too, California's for American Samoa's, and Illinois's other subtractions
 // name them, so an answer given before may leave them out: each state's return with tax-exempt interest says so on the
 // worksheet, from either spouse's on a joint return, storing nothing. The amounts are the golden cases'
-// (test/golden/us-2026/*-territory-*.json and *-american-samoa-*.json).
+// (us-2026/*-territory-* and *-american-samoa-*).
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 const TERRITORIES = "Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands and American Samoa";
@@ -164,7 +162,7 @@ describe("New York's and California's note in 2025", () => {
   // New York's and California's questions are 2025's, which 2026 extends, so a 2025 return answered before says so too:
   // 2025's own entries for the two states (rules/us/2025/states.yaml) hold the same notes.
   const rules2025 = rulesFor("us", 2025)!;
-  const golden2025 = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden2025 = (name: string): EngineInput => goldenInput(`us-2025/${name}`);
   const neither = { NY: absent, CA: absent };
 
   it("is on a 2025 New York or California return with tax-exempt interest, the person preparing's on a joint one", () => {

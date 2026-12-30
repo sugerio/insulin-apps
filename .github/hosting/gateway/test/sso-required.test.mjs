@@ -15,6 +15,7 @@ import { insertSession } from '../src/db/sessions.ts'
 import { insertChallenge } from '../src/db/mfa.ts'
 import { accountBySso, joinOrgBySso, markSsoLinked, touchProviderUse } from '../src/db/sso.ts'
 import { emailKey } from '../src/owner-domain.ts'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
 before(async () => { h = await startGateway() })
@@ -268,6 +269,17 @@ test('T19: requirement 4 refuses sign-up, password, confirmation link, forgot, r
   const before = (await h.mails(existing.email)).length
   assert.equal((await h.client().post(h.url('auth', '/forgot-password'), { email: existing.email, 'cf-turnstile-response': TOKENS.forgot })).status, 200)
   await h.waitForMail(existing.email, before + 1)
+})
+
+test("the Use single sign-on page's Sign in with SSO is a primary button: the message's link colour and underline don't reach it", async () => {
+  const domain = 'button-covered.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Button Org')
+  const person = await h.user({ email: `person@${domain}` })
+  await seedProvider(orgId, domain)
+  await turnOn(owner, orgId)
+  const page = await h.signIn(h.client(), { email: person.email })
+  assertUseSso(page, person.email, 'password sign-in')
+  assertButtonLink(page, await stylesheet(h), 'Sign in with SSO')
 })
 
 test('T20: requirement 4 holds where sign-ins finish: a Google account matched by its subject whose stored address is covered', async () => {

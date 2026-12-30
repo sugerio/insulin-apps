@@ -462,16 +462,17 @@ lines:
   KSR.numbers:
     label: The social security numbers Kansas's credits ask for are given (1 for yes)
     formula: >-
-      if(line.KSR.return == 0, 0, if(line.KSR.ownSsn == 1 and sum(dependants.DEP.ksNoSsn) == 0
-      and if(line.KSR.joint == 1, spouse.line.KSR.ownSsn, line.KSR.spouseSsn) == 1, 1, 0))
+      if(line.KSR.return == 0, 0, if(line.KSR.ownSsn == 1, if(sum(dependants.DEP.ksNoSsn) == 0,
+      if(if(line.KSR.joint == 1, spouse.line.KSR.ownSsn, line.KSR.spouseSsn) == 1, 1, 0), 0), 0))
     source: >-
       K.S.A. 79-32,265(a): no credit for an individual who fails to provide a valid social security number issued to them,
       their spouse and their dependants (and 79-32,111c(c)); [FAQ]: "The primary taxpayer, spouse and all dependents must
       have a valid SSN". [IP26] p. 8, before line 14, names the spouse only "if married filing joint": the statute, which
       has no such limit, is followed
   # The statute's other test, a number had for the whole year (ksSsnIssuedInYear, of someone who has one), asked only
-  # where a credit would be more than 0; filing jointly, the spouse's only when the person preparing's was issued during
-  # the year.
+  # where a credit would be more than 0 and the other numbers are given; filing jointly, the spouse's only when the person
+  # preparing's was issued during the year. Each test is an if() inside the one before, not an "and", which reads its
+  # right side while its left is still unanswered.
   KSR.ownSsnAllYear:
     label: This person had their social security number all of {year} (1 for yes)
     formula: "if(line.KSR.ownSsn == 1, if(answer.ksSsnIssuedInYear, 0, 1), 0)"
@@ -487,7 +488,7 @@ lines:
       provision does not apply to dependent children of the taxpayer(s)"
   KSR.credits:
     label: Kansas allows its credits on this return, the social security numbers it asks for given, and had all year (1 for yes)
-    formula: "if(line.KSR.return == 0, 0, if(line.KSR.numbers == 1 and line.KSR.allYear == 1, 1, 0))"
+    formula: "if(line.KSR.return == 0, 0, if(line.KSR.numbers == 1, if(line.KSR.allYear == 1, 1, 0), 0))"
     source: "K.S.A. 79-32,265(a), (b)"
   K40.14:
     label: Credit for child and dependent care expenses
@@ -564,7 +565,7 @@ lines:
     formula: "if(line.KSR.numbers == 0 and line.KSR.wouldCredit == 1, 1, 0)"
   KSR.notAllYear:
     label: Kansas allows no credit on this return, as no social security number was had all year, where one would be over 0 (1 for yes)
-    formula: "if(line.KSR.numbers == 1 and line.KSR.allYear == 0, 1, 0)"
+    formula: "if(line.KSR.numbers == 1, if(line.KSR.allYear == 0, 1, 0), 0)"
   KSR.penalty:
     label: Kansas tax due less withholding and credits is $500 or more, so Schedule K-210's penalty may apply (1 for yes)
     formula: "if(line.KSR.return == 1 and line.K40.18 - line.K40.19 - line.K40.22 >= param.ksPenaltyThreshold, 1, 0)"

@@ -92,6 +92,7 @@ const sourceQuestion = z.strictObject({
   /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
   optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
+  min: z.number().int().min(1).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
   whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
@@ -500,7 +501,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */
@@ -857,7 +858,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
   if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
-    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency?.entry === "typed") fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency) fail(`The ${agency.name}' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
   if (!agency) {
@@ -876,7 +878,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
       if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
     }
   }
-  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
+  // A US agency's list, typed in or written by hand, may say more of a form; Revenu Québec's says nothing of its own.
+  if (form.byHand.notes && agency!.state === undefined) fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),

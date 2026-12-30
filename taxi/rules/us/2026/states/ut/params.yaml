@@ -1,0 +1,128 @@
+# Utah's 2026 figures (Figures: Utah 2026 resident return (TC-40), SUG-11013, "Params (2026)"), each with its source
+# (state.yaml names the documents). Every figure is in the Tax Commission's final 2026 TC-40 ("FINAL 12/1/26") or TC-150
+# ("FINAL 11/24/26") and in the Utah Code as amended through the 2026 session; the draft instructions of 12/28/26 agree.
+# The social security, military retirement and health benefit plan credits take the income tax rate, utRate (59-10-1042(2)(a),
+# 1043(2)(a), 1023(2)(b): "the percentage listed in Subsection 59-10-104(2)").
+params:
+  utRate:
+    label: Utah individual income tax rate
+    value: 4.45%
+    source: "59-10-104(2)(b), as amended by S.B. 60 (Laws of Utah 2026, ch. 250); [F26] line 8; [I26] p. 8"
+  utPersonalExemption:
+    label: Utah personal exemption for each qualifying dependent (TC-40, line 9)
+    value: 2167
+    source: >-
+      59-10-1018(1)(g) and (6): $1,750, indexed from 2020 and rounded to the dollar (1,750 x 1.23856 = 2,167.48); [F26]
+      line 9; [I26] p. 8
+  utCreditRate:
+    label: Share of the exemptions and the federal deduction that is the initial taxpayer tax credit (TC-40, line 14)
+    value: 6%
+    source: "59-10-1018(2); [F26] line 14"
+  utPhaseOutBase:
+    label: Base phase-out amount of the taxpayer tax credit, single or married filing separately (TC-40, line 15)
+    value: 18696
+    source: "59-10-1018(4), (5): $15,095, indexed from 2020 and rounded; [F26] line 15; [I26] p. 9"
+  utPhaseOutBaseHoh:
+    label: Base phase-out amount of the taxpayer tax credit, head of household (TC-40, line 15)
+    value: 28045
+    source: "59-10-1018(4), (5): $22,643, indexed from 2020 and rounded; [F26] line 15; [I26] p. 9"
+  utPhaseOutBaseJoint:
+    label: Base phase-out amount of the taxpayer tax credit, married filing jointly or qualifying surviving spouse (TC-40, line 15)
+    value: 37392
+    source: "59-10-1018(5)(c): twice the single amount; [F26] line 15; [I26] p. 9"
+  utPhaseOutRate:
+    label: Taxpayer tax credit phase-out for each dollar of Utah taxable income over the base (TC-40, line 17)
+    value: 1.3%
+    source: "59-10-1018(4): \"$.013 for each dollar\"; [F26] line 17"
+  utEitcRate:
+    label: Utah earned income tax credit, as a share of the federal earned income credit (TC-150, line 2)
+    value: 20%
+    source: "59-10-1044(2)(a); [W26] p. 1, earned income tax credit worksheet, line 2"
+  utCtcAmount:
+    label: Utah child tax credit for each child under 6 (TC-150, line 2)
+    value: 1000
+    source: "59-10-1047(2), as amended by H.B. 290 (Laws of Utah 2026, ch. 360); [W26] p. 1, child tax credit worksheet, line 2"
+  utCtcAge:
+    label: Age at the end of the year a child is under for the Utah child tax credit
+    value: 6
+    source: "59-10-1047(1)(e): \"under six years old on the last day\" of the year; [I26] p. 15"
+  utCtcStart:
+    label: Modified AGI over which the Utah child tax credit phases out, single or head of household (TC-150, line 8)
+    value: 49000
+    source: "59-10-1047(4), as amended by H.B. 290 (2026); [W26] p. 1, child tax credit worksheet, line 8"
+  utCtcStartJoint:
+    label: Modified AGI over which the Utah child tax credit phases out, married filing jointly or qualifying surviving spouse (TC-150, line 8)
+    value: 61000
+    source: "59-10-1047(4), as amended by H.B. 290 (2026); [W26] p. 1, child tax credit worksheet, line 8"
+  utCtcStartSeparate:
+    label: Modified AGI over which the Utah child tax credit phases out, married filing separately (TC-150, line 8)
+    value: 30500
+    source: "59-10-1047(4), as amended by H.B. 290 (2026); [W26] p. 1, child tax credit worksheet, line 8"
+  utCtcRate:
+    label: Utah child tax credit phase-out for each dollar of modified AGI over the limit (TC-150, line 10)
+    value: 10%
+    source: "59-10-1047, as amended by H.B. 290 (2026): $0.10 for each dollar; [W26] p. 1, child tax credit worksheet, line 10"
+  utSsCreditStart:
+    label: Modified AGI over which the social security benefits credit phases out, single (TC-150, line 10)
+    value: 54000
+    source: "59-10-1042(4), as amended by H.B. 60 (Laws of Utah 2025, ch. 182); [W26] p. 3, line 10"
+  utSsCreditStartJoint:
+    label: Modified AGI over which the social security benefits credit phases out, married filing jointly, head of household or qualifying surviving spouse (TC-150, line 10)
+    value: 90000
+    source: "59-10-1042(4); [W26] p. 3, line 10"
+  utSsCreditStartSeparate:
+    label: Modified AGI over which the social security benefits credit phases out, married filing separately (TC-150, line 10)
+    value: 45000
+    source: "59-10-1042(4); [W26] p. 3, line 10"
+  utSsCreditRate:
+    label: Social security benefits credit phase-out for each dollar of modified AGI over the limit (TC-150, line 12)
+    value: 2.5%
+    source: "59-10-1042: $0.025 for each dollar; [W26] p. 3, line 12"
+  utRetirementCredit:
+    label: Retirement credit for each person born on or before December 31, 1952 (TC-150, line 1)
+    value: 450
+    source: "59-10-1019(2); [W26] p. 2, retirement credit worksheet, line 1"
+  utRetirementAge:
+    label: Age at the end of the year from which the retirement credit is allowed
+    value: 74
+    source: "59-10-1019(1)(a): \"born on or before December 31, 1952\", 74 or older at the end of 2026; [I26] p. 15"
+  utRetirementStart:
+    label: Modified AGI over which the retirement credit phases out, single (TC-150, line 7)
+    value: 25000
+    source: "59-10-1019(4); [W26] p. 2, retirement credit worksheet, line 7"
+  utRetirementStartJoint:
+    label: Modified AGI over which the retirement credit phases out, married filing jointly, head of household or qualifying surviving spouse (TC-150, line 7)
+    value: 32000
+    source: "59-10-1019(4); [W26] p. 2, retirement credit worksheet, line 7"
+  utRetirementStartSeparate:
+    label: Modified AGI over which the retirement credit phases out, married filing separately (TC-150, line 7)
+    value: 16000
+    source: "59-10-1019(4); [W26] p. 2, retirement credit worksheet, line 7"
+  utRetirementRate:
+    label: Retirement credit phase-out for each dollar of modified AGI over the limit (TC-150, line 9)
+    value: 2.5%
+    source: "59-10-1019: $0.025 for each dollar; [W26] p. 2, retirement credit worksheet, line 9"
+  utHealthCap:
+    label: Most health benefit plan credit, single, head of household or married filing separately, with no dependant (TC-150, line 9)
+    value: 300
+    source: "59-10-1023(3); [W26] p. 2, health benefit plan credit worksheet, line 9"
+  utHealthCapJoint:
+    label: Most health benefit plan credit, married filing jointly with no dependant (TC-150, line 9)
+    value: 600
+    source: "59-10-1023(3); [W26] p. 2, health benefit plan credit worksheet, line 9"
+  utHealthCapDependants:
+    label: Most health benefit plan credit, with a dependant (TC-150, line 9)
+    value: 900
+    source: "59-10-1023(3): with a dependant the return claims (IRC 151); [W26] p. 2, health benefit plan credit worksheet, line 9"
+  utAtHomeCredit:
+    label: At-home parent credit for each qualifying child (TC-40_A, code NN001PT)
+    value: 100
+    source: "59-10-1005, as amended by Laws of Utah 2026, ch. 155; [I26] p. 19"
+  utAtHomeEarningsMax:
+    label: Most the at-home parent may have had of W-2 wages and Schedule C gross income together
+    value: 3000
+    source: "59-10-1005; [I26] p. 19: $3,000 or less"
+  utAtHomeAgiMax:
+    label: Most federal adjusted gross income of a return with the at-home parent credit
+    value: 50000
+    source: "59-10-1005; [I26] p. 19: $50,000 or less"

@@ -179,14 +179,20 @@ export interface Question {
    */
   identifier?: boolean;
   options?: string[];
+  /** For a count: the least it can be, where 0 isn't an answer (Form T1032's months married, 1 to 12). */
+  min?: number;
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
   /**
-   * For a yes/no or a choice with no default that a what-if may read before anyone was asked it (Schedule 3-A's lines 7
-   * and 8 on a return filed the other way): what a what-if counts it as while it has no answer (`counts`, the answer no
-   * outcome can be better for), and the answer that can only do better (`atBest`). A hint's change and the app's best
-   * decisions are worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint
-   * that saves only with `atBest` shows its `unanswered` words, with no amount. Neither is ever kept as an answer.
+   * For a yes/no, a choice or a count with no default that a what-if may read before anyone was asked it (Schedule
+   * 3-A's lines 7 and 8 on a return filed the other way; Form T1032's months married once a split is made). For a
+   * yes/no or a choice: what a what-if counts it as while it has no answer (`counts`, the answer no outcome can be
+   * better for), and the answer that can only do better (`atBest`). A hint's change and the app's best decisions are
+   * worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint that saves
+   * only with `atBest` shows its `unanswered` words, with no amount. For a count, whose outcome needn't rise or fall
+   * with it, the two are the ends of the answers it can be: a hint's what-if that reads it is worked out at each whole
+   * number from one to the other, and keeps the least (hints.ts); the best decisions count `counts`. Neither is ever
+   * kept as an answer.
    */
   whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
@@ -605,7 +611,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The ten below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -637,6 +643,24 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
   // its entries are written by hand on them.
   { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
+  // [SPEC25] p. 4, the Division of Taxation's Form Specifications, Tax Year 2025: "Software developers must comply with
+  // the required specifications within this document for each form to be considered approved for use. ... Failure to
+  // follow the specifications may result in completed tax forms submitted by the public, being rejected by the Rhode
+  // Island Division of Taxation. If a 2D layout is available for a form, software developers must support the 2D
+  // barcode" (SUG-11024 §9.1, SUG-12291).
+  { name: "Rhode Island Division of Taxation", host: "tax.ri.gov", state: "RI", entry: "typed" },
+  // The Tax Commission's Substitute Tax Forms Guide: "You must have Tax Commission approval before you may release
+  // substitute forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer,
+  // preparer and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a
+  // $50 penalty for each non-compliant or unapproved form filed" (SUG-11013 §9.1; Build SUG-12267). Its forms are on
+  // files.tax.utah.gov, which onHost takes as a subdomain of tax.utah.gov.
+  { name: "Utah State Tax Commission", host: "tax.utah.gov", state: "UT", entry: "typed" },
+  // Its "Agreement to Comply with Reproduction Guidelines for Substitute and Computer Generated Forms" binds tax software
+  // developers: "Submit all substitute CT forms to the Connecticut Department of Revenue Services for approval prior to
+  // releasing them to clients of customers" (SUG-9749 §9.1, under Chengjun Yuan's decision on SUG-10770). Its 2026 forms
+  // aren't fill-in forms, so the person writes each entry by hand on them, printed. Its forms are those of states/ct/ on
+  // portal.ct.gov, which hosts every Connecticut agency's.
+  { name: "Connecticut Department of Revenue Services", host: "portal.ct.gov", state: "CT", entry: "hand" },
   // "Software Developer Information": "All software providers who offer tax preparation software for electronic and
   // paper tax forms are required to register with the District of Columbia by completing an annual Letter of Intent",
   // and "Substitute Forms must be approved by the end of February"; the D-40 booklet (2025), p. 8: a computer-prepared
@@ -1082,6 +1106,7 @@ export const compiledRulesSchema = z.strictObject({
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       optionAmounts: z.record(z.string(), z.string()).optional(),
+      min: z.number().int().min(1).optional(),
       max: z.number().int().min(1).optional(),
       whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
@@ -1975,15 +2000,27 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
     }
     if (question.whatIf !== undefined) {
-      if (question.type !== "boolean" && question.type !== "choice") fail(entry, "whatIf is for a yes/no or a choice");
+      if (question.type !== "boolean" && question.type !== "choice" && question.type !== "count") fail(entry, "whatIf is for a yes/no, a choice or a count");
       if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
-      const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
       const { counts, atBest } = question.whatIf;
-      if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      if (question.type === "count") {
+        // A count's answers aren't listed: each is a whole number from its min (0 without one) to its max, if it has one.
+        const fits = (answer: string | boolean) =>
+          typeof answer === "string" && /^(0|[1-9]\d*)$/.test(answer) && Number(answer) >= (question.min ?? 0) && (question.max === undefined || Number(answer) <= question.max);
+        if (!fits(counts) || !fits(atBest) || counts === atBest) fail(entry, "A count's whatIf answers are two different whole numbers from its min to its max: what a what-if counts, and the better one");
+      } else {
+        const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
+        if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      }
     }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
       if (question.default !== undefined && Number(question.default) > question.max) fail(entry, `The default is more than the max, ${question.max}`);
+    }
+    if (question.min !== undefined) {
+      if (question.type !== "count") fail(entry, "Only a count has a min");
+      if (question.max !== undefined && question.min > question.max) fail(entry, `The min is more than the max, ${question.max}`);
+      if (question.default !== undefined && Number(question.default) < question.min) fail(entry, `The default is less than the min, ${question.min}`);
     }
     if (question.parent !== undefined) {
       const parent = ruleSet.questions.get(question.parent);

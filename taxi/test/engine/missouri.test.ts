@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandList, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
@@ -10,7 +9,7 @@ import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.t
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Missouri's 2026 resident return (rules/us/2026/states/mo/, SUG-12187, from SUG-9745's figures): what its golden cases
 // don't show. Each of Missouri's own refusals (R-MO1 to R-MO8) stops the printing, the person's and, on a combined return,
@@ -24,7 +23,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
@@ -90,12 +89,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       ["Missouri", "183", "0"],
     ]);
     expect(evaluation.line("p1", "MO.net").value?.toString()).toBe("183");
-    // Living in Kansas: no Missouri return, and no Missouri question asked.
+    // Living in Kansas: Kansas's return, but no Missouri return, and no Missouri question asked.
     const kansas = golden("mo-single-wages");
     kansas.people = kansas.people.map((each) => ({ ...each, province: "KS" }));
     kansas.slips = kansas.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "KS" } } : slip));
     const elsewhere = new Evaluation(rules, kansas).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal", "Kansas"]);
     expect(elsewhere.questions.filter((id) => id.startsWith("mo"))).toEqual([]);
   });
 
@@ -759,15 +758,31 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
 
     it("asks for it from $1,200 of Missouri adjusted gross income, and not a dollar under it", () => {
       // The standard deduction is at least $1,350 (a dependant's), so $1,200 decides only where it would be less: tried on
-      // the rules with no standard deduction, so the test fails without the $1,200 rule.
+      // the rules with no standard deduction for the filing status (US.standardOwn, which the filing test reads), so the test fails
+      // without the $1,200 rule.
       const compiled = compiledRulesFor("us", 2026)!;
-      const noStandard = loadRuleSet({ ...compiled, lines: { ...compiled.lines, "US.standard": { ...compiled.lines["US.standard"]!, formula: "0" } } });
+      const noStandard = loadRuleSet({ ...compiled, lines: { ...compiled.lines, "US.standardOwn": { ...compiled.lines["US.standardOwn"]!, formula: "0" } } });
       const at = (wages: string) => new Evaluation(noStandard, withWages(wages)).line("p1", "MO.required").value?.toString();
       expect(new Evaluation(noStandard, withWages("1079")).line("p1", "MO1040.6").value?.toString()).toBe("1199");
       expect(at("1079")).toBe("0");
       expect(at("1080")).toBe("1");
       // On the real rules, both are under the standard deduction.
       expect(lineOf(withWages("1080"), "MO.required")).toBe("0");
+    });
+
+    it("compares Missouri adjusted gross income with the filing status's standard deduction, also when a spouse who itemizes leaves none", () => {
+      // Married filing separately, the spouse's return not prepared here and itemizing (IRC 63(c)(6)(A), SUG-10891): the
+      // federal standard deduction is zero, but the filing requirement's is still the filing status's $16,100 ([I] p. 3,
+      // "your standard deduction for your filing status"), as before the fix.
+      const separate = (wages: string) => {
+        const input = withWages(wages);
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        input.answers.p1 = { ...input.answers.p1, spouseItemizes: true, partnerNotMarried: false, spouseLivedInCommunityState: false };
+        return input;
+      };
+      expect(["US.noStandard", "US.standard", "US.standardOwn", "MO1040.6", "MO.federalRequired"].map((id) => lineOf(separate("15979"), id))).toEqual(["1", "0", "16100", "16099", "1"]);
+      expect(lineOf(separate("15979"), "MO.required")).toBe("0");
+      expect(lineOf(separate("15980"), "MO.required")).toBe("1");
     });
 
     it("says on Finish that Missouri doesn't require it, but that filing gets the withholding and the property tax credit back", () => {

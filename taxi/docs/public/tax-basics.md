@@ -1095,8 +1095,8 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   for tax paid to another state or country, or any Schedule OC credit. It doesn't prepare a joint return where you or
   your spouse has no social security number (Alabama's instructions ask for one), nor, until the Alabama Department of
   Revenue publishes its 2026 Form 40, a return with qualified overtime pay (Alabama's new overtime deduction), nor a
-  single filer's return Alabama may treat as head of family through an unmarried child or grandchild who lived with you
-  but isn't your dependent, and says so. Your city or county occupational tax, withheld from your pay, isn't part of Form 40, but Taxi deducts it on
+  return Alabama files as single but may treat as head of family through an unmarried child or grandchild who lived with
+  you but isn't your dependent, and says so. Your city or county occupational tax, withheld from your pay, isn't part of Form 40, but Taxi deducts it on
   Schedule A when you itemize. Donations (Schedule DC), Alabama Election Campaign Fund contributions and an amount
   applied to 2027 can be added by hand. Until the Department publishes the 2026 Form 40 and its schedules (expected in
   January 2027), Finish names them as not out yet.

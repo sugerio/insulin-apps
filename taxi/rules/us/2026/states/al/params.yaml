@@ -154,10 +154,6 @@ params:
     label: Cap on property taxes (Schedule A lines 5 and 8 together), before its reduction
     source: "40-18-15(a)(3)c, f ([HB527]): only as deductible under 26 USC §164, whose §164(b)(6) cap for {year} is $40,400; [OBBBA] p. 11"
     value: 40400
-  alSaltCapSeparate:
-    label: Cap on property taxes, married filing separately
-    source: "26 USC §164(b)(6)(B) as 40-18-15(a)(3)f reads it: half, $20,200"
-    value: 20200
   alSaltStart:
     label: Alabama AGI over which the property tax cap is reduced
     source: "26 USC §164(b)(7) for {year}: $505,000, with Alabama AGI ([BK] p. 19: limits use Alabama AGI)"
@@ -174,10 +170,12 @@ params:
     label: Lowest property tax cap
     source: "26 USC §164(b)(7)(B): $10,000"
     value: 10000
-  alSaltFloorSeparate:
-    label: Lowest property tax cap, married filing separately
-    source: "26 USC §164(b)(7)(B): $5,000"
-    value: 5000
+  alSaltHalfSeparate:
+    label: Share of the property tax cap, married filing separately
+    source: >-
+      26 USC §164(b)(6) as 40-18-15(a)(3)f reads it: half the applicable limitation amount, after its §164(b)(7)
+      reduction; Schedule A instructions, State and Local Tax Deduction Worksheet, line 10: half the amount on line 9
+    value: 50%
   alCarLoanLimit:
     label: Car loan interest Alabama deducts (Schedule A line 11c), before its phase-out
     source: "[BK] p. 31, car loan interest worksheet; [OBBBA] p. 12; [OBBBA-FAQ]: $10,000"

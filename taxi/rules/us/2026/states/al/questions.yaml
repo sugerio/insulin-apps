@@ -203,12 +203,13 @@ questions:
       nephew, or in-law you paid more than half the support of can be your Alabama dependent even when their income keeps
       them off your federal return. Not a foster child, a cousin or a friend. Taxi doesn't work out Alabama's own
       dependents.
-  # Head of family for a federal single filer (tax check SUG-12402, O1; Taxi Lead's (b) on SUG-12486, approved under
+  # Head of family for a filer Alabama makes single (tax check SUG-12402, O1; Taxi Lead's (b) on SUG-12486, approved under
   # SUG-4212 and SUG-9138: a yes or no that gates unsupported(), storing no number). Alabama's booklet counts an unmarried
   # child or descendant who "does not have to be your dependent" ([BK] p. 6, test 2(a)), and r. 810-3-19-.02 also adopts
   # 26 U.S.C. 2(b), whose qualifying child Taxi's federal head of household already takes: the two readings differ for
-  # such a child who isn't a federal qualifying child, so a Yes refuses rather than guess. Asked only of a federal single
-  # filer (US.single: not a qualifying surviving spouse, whom head of family excludes) on an Alabama return.
+  # such a child who isn't a federal qualifying child, so a Yes refuses rather than guess. Asked only of a filer Alabama
+  # makes single (AL.status 1: a federal single filer, or a federal head of household without a qualifying person Alabama
+  # counts; tax check SUG-12663, A), not a qualifying surviving spouse, whom head of family excludes.
   alHofUnmarriedChild:
     type: boolean
     module: about

@@ -7,14 +7,15 @@
 # dependent exemptions, and taxes the rest by the Tax Table's rule (params.yaml), as South Carolina's return does its own
 # (#201).
 #
-# It reads these federal lines (SUG-11009 §10.1): F1040.1e (line 5b), F1040.2a, F1040.2b and F1040.3b with Form 1099-INT
-# box 3 (line 6), SC.31 (Part I line 2), SD.16, SD.6 and SD.14 (Part I line 3), US.ownIraTaxable and
+# It reads these federal lines (SUG-11009 §10.1): F1040.1e (Part I line 7), F1040.2a, F1040.2b and F1040.3b with Form
+# 1099-INT box 3 (line 6), SC.31 (Part I line 2), SD.16, SD.6 and SD.14 (Part I line 3), US.ownIraTaxable and
 # US.ownPensionTaxable (Schedule RS line 9), the federal IRA worksheet's US.iraPhasedOut, US.iraPhaseOutStart,
 # US.iraPhaseOutRange, US.iraLimit and US.ownIraLimit (Part II line 1, with Alabama AGI), F8889.13 (Part II line 12),
 # SA.1, SA.5b, SA.5c, SA.8a, SA.8d, S1A.23, S3.11, US.ownCashGifts and US.ownNoncashGifts with Form W-2 boxes 4, 6 and
 # 19 (Schedule A), F1040.22, F8960.17, F1040.27a, F1040.28 and F1040.29 (the federal income tax deduction worksheet,
 # line 12), DEP.listed, DEP.qualifyingChild, DEP.hohQualifying, DEP.hohParent and DEP.releasedAway (Schedule DS and head
-# of family), and the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh, US.single and US.itemizes.
+# of family), the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh, US.qss and US.itemizes, and
+# US.marriedNotJoint (the property tax cap).
 #
 # Whose lines: Form 40 and its schedules are on the return's filer (AL.return): the person preparing on a joint return,
 # which adds the spouse's amounts, and each spouse on separate ones. A line named AL.own… is each person's own. Every
@@ -53,7 +54,7 @@ lines:
   AL.grossIncome:
     label: Alabama gross income
     formula: >-
-      if(line.AL.return == 0, 0, line.AL40.5b + line.AL40.6 + round(line.AL.ownReceipts + if(line.AL.joint == 1, spouse.line.AL.ownReceipts, 0), 0)
+      if(line.AL.return == 0, 0, line.AL40.5b + line.AL40P1.7 + line.AL40.6 + round(line.AL.ownReceipts + if(line.AL.joint == 1, spouse.line.AL.ownReceipts, 0), 0)
       + max(0, line.AL40P1.3) + line.ALRS.P9 + line.ALRS.S9)
     source: >-
       [BK] p. 4: gross income is income Alabama taxes, not nontaxable benefits; p. 7, "Do not include these amounts when
@@ -108,11 +109,11 @@ lines:
   AL40.5a:
     label: "Form 40, line 5a: Alabama income tax withheld (Schedule W-2, line 18, column G)"
     formula: "if(line.AL.return == 1, line.AL.ownWithheld + if(line.AL.joint == 1, spouse.line.AL.ownWithheld, 0), 0)"
-  # Line 5b also takes the taxable dependent care benefits (Form 1040, line 1e, the couple's on a joint return), which no
-  # W-2 box holds: Alabama excludes the benefits as the federal return does (SUG-11009 §3.5; 40-18-14(a)(3)l, IRC 129).
+  # Line 5b is Schedule W-2's line 18 alone ([BK] p. 8): the taxable dependent care benefits, which no W-2 box holds, go on
+  # Part I, line 7 (tax check SUG-12663, B).
   AL40.5b:
-    label: "Form 40, line 5b: wages, salaries, tips (Schedule W-2, line 18, columns I and J, and taxable dependent care benefits)"
-    formula: "if(line.AL.return == 1, line.AL.ownWages + if(line.AL.joint == 1, spouse.line.AL.ownWages, 0) + round(line.F1040.1e, 0), 0)"
+    label: "Form 40, line 5b: wages, salaries, tips (Schedule W-2, line 18, columns I and J)"
+    formula: "if(line.AL.return == 1, line.AL.ownWages + if(line.AL.joint == 1, spouse.line.AL.ownWages, 0), 0)"
   # Line 6: interest on U.S. obligations (Form 1099-INT box 3) left out, other states' bond interest added, Alabama's own
   # and the U.S. territories' left out (alAlabamaBondInterest), dividends in full ([BK] pp. 7-8, 22; 40-18-14(a)(3)d, f).
   AL.ownExemptAdded:
@@ -185,10 +186,15 @@ lines:
     label: "Form 40, Part I, line 6: farm income"
     formula: "0"
     source: "Schedule F is refused federally in Taxi's scope"
+  # Part I, line 7: the taxable dependent care benefits (Form 1040, line 1e, the couple's on a joint return), "items not
+  # included in 'State wages' box on W-2 forms" ([BK] p. 8, line 7): Alabama excludes the benefits as the federal return
+  # does (SUG-11009 §3.5; 40-18-14(a)(3)l, IRC 129). Any other income for this line is asked as alOtherAdditions (R-AL1).
   AL40P1.7:
-    label: "Form 40, Part I, line 7: other income"
-    formula: "0"
-    source: "[BK] p. 15: asked as alOtherAdditions (R-AL1); a foreign earned income exclusion's negative amount is refused (R-AL9)"
+    label: "Form 40, Part I, line 7: other income (taxable dependent care benefits, federal Form 2441, line 26)"
+    formula: "if(line.AL.return == 1, round(line.F1040.1e, 0), 0)"
+    source: >-
+      [BK] p. 8, line 7, and p. 15, Part I, line 7 (tax check SUG-12663, B); other income asked as alOtherAdditions
+      (R-AL1); a foreign earned income exclusion's negative amount is refused (R-AL9)
   AL40P1.8:
     label: "Form 40, Part I, line 8: total other income"
     formula: "line.AL40P1.1 + line.AL40P1.2 + line.AL40P1.3 + line.AL40P1.4 + line.AL40P1.5 + line.AL40P1.6 + line.AL40P1.7"
@@ -348,13 +354,16 @@ lines:
     formula: "max(0, line.ALSA.1 - line.ALSA.3)"
   # Lines 5 and 8: property taxes, "only to the extent that the taxes are deductible for federal income tax purposes
   # under U.S.C. § 164" (40-18-15(a)(3)f): §164(b)(6)'s cap on real and personal property taxes together, with Alabama
-  # AGI. State income taxes aren't deductible (40-18-15(a)(3)c).
+  # AGI. State income taxes aren't deductible (40-18-15(a)(3)c). The separate return's cap is the federal one's
+  # (SA.saltLimit): the full cap reduced from the separate start, then halved. A married head of household takes it only
+  # when not unmarried under IRC 7703(b) (US.marriedNotJoint), so one who lived apart has the full cap, though Alabama
+  # makes them married filing separately (tax check SUG-12663, C).
   AL.saltCap:
     label: Cap on property taxes, with Alabama adjusted gross income
     formula: >-
-      if(line.AL.status == 3, max(param.alSaltFloorSeparate, param.alSaltCapSeparate - param.alSaltRate * max(0, line.AL40.10 - param.alSaltStartSeparate)),
+      if(line.AL.status == 3 and line.US.marriedNotJoint == 1, param.alSaltHalfSeparate * max(param.alSaltFloor, param.alSaltCap - param.alSaltRate * max(0, line.AL40.10 - param.alSaltStartSeparate)),
       max(param.alSaltFloor, param.alSaltCap - param.alSaltRate * max(0, line.AL40.10 - param.alSaltStart)))
-    source: "40-18-15(a)(3)f ([HB527]); 26 USC §164(b)(6) and (7); [OBBBA] p. 11; [BK] p. 19"
+    source: "40-18-15(a)(3)f ([HB527]); 26 USC §164(b)(6) and (7); Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10; [OBBBA] p. 11; [BK] p. 19"
   ALSA.5:
     label: "Alabama Schedule A, line 5: real estate taxes"
     formula: "if(line.AL.return == 1, round(min(line.SA.5b, line.AL.saltCap), 0), 0)"

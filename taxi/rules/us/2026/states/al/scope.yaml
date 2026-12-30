@@ -115,7 +115,7 @@ lines:
     label: Alabama Forms W-2 with state wages in box 16 and others without
     formula: >-
       if(line.AL.ownMixedBox16 + if(line.AL.joint == 1, spouse.line.AL.ownMixedBox16, 0) > 0,
-      unsupported("Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16, or enter them in box 16 at Confirm, as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40"), 0)
+      unsupported("Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16 (if a form shows them and Taxi didn't read them, enter them at Confirm), as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40"), 0)
     source: "[W2S] column I, \"Alabama State Wages\" (box 16); [BK] p. 8"
   # Someone who makes the filer head of household federally whom Alabama may not count (DEP.alHofOpen): a grandchild,
   # niece or nephew (one answer in Taxi) who isn't their Alabama dependant, as Alabama counts the grandchild for head of
@@ -127,13 +127,16 @@ lines:
       if(line.US.hoh == 1 and line.US.marriedHoh == 0 and line.AL.hofPerson == 0 and sum(dependants.DEP.alHofOpen) > 0,
       unsupported("Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent), so Taxi doesn't prepare your Alabama Form 40"), 0)
     source: "[BK] p. 6, Head of Family, test 2: a home for you and (a) your unmarried child, adopted child, grandchild or stepchild, or (c) any relative whom you can claim as a dependent"
-  # Head of family for a federal single filer through an unmarried child or descendant who isn't their federal dependent
-  # (alHofUnmarriedChild, questions.yaml; tax check SUG-12402, O1, Taxi Lead's (b) on SUG-12486): Alabama's booklet and
-  # r. 810-3-19-.02's adoption of 26 U.S.C. 2(b) read it two ways, so a Yes refuses until ALDOR's 2026 booklet settles it.
+  # Head of family for a filer Alabama makes single through an unmarried child or descendant who isn't their federal
+  # dependent (alHofUnmarriedChild, questions.yaml; tax check SUG-12402, O1, Taxi Lead's (b) on SUG-12486): Alabama's
+  # booklet and r. 810-3-19-.02's adoption of 26 U.S.C. 2(b) read it two ways, so a Yes refuses until ALDOR's 2026 booklet
+  # settles it. A federal head of household whom Alabama makes single (through a foster child, or a relative who isn't
+  # their Alabama dependent) is asked too, as test 2(a) can still apply to them (tax check SUG-12663, A); a qualifying
+  # surviving spouse isn't, as head of family excludes them.
   ALSCOPE.headOfFamilySingle:
-    label: A federal single filer Alabama may treat as head of family through an unmarried child who isn't their dependent
+    label: A filer Alabama makes single whom it may treat as head of family through an unmarried child who isn't their dependent
     formula: >-
-      if(line.AL.return == 1 and line.US.single == 1, if(answer.alHofUnmarriedChild,
+      if(line.AL.return == 1 and line.AL.status == 1 and line.US.qss == 0, if(answer.alHofUnmarriedChild,
       unsupported("Alabama may let you file as head of family through an unmarried child or grandchild who lived with you, even one who isn't your dependent, and Taxi doesn't work that out yet, so Taxi doesn't prepare your Alabama Form 40"), 0), 0)
     source: >-
       [BK] p. 6, Head of Family, test 2(a): "Your unmarried child, grandchild, great-grandchild, etc., adopted child, or

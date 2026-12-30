@@ -102,13 +102,14 @@ const R = {
 } as const;
 
 
-// L4 (tax check SUG-12402): a blank box can't be copied, so the message asks for a corrected W-2 or the wages.
+// L4 (tax check SUG-12402): a blank box can't be copied, so the message asks for a corrected W-2, or the wages a form shows
+// that Taxi didn't read (tax check SUG-12663, D: the booklet says not to change a W-2's amounts).
 // M2 (tax check SUG-12402): a parent elsewhere makes the filer head of family, so the refusal names only the grandchild,
 // niece or nephew.
 const HOF_OPEN =
   "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent), so Taxi doesn't prepare your Alabama Form 40";
 const W2_MIXED =
-  "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16, or enter them in box 16 at Confirm, as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40";
+  "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: ask your employer for a corrected Form W-2 that shows your Alabama wages in box 16 (if a form shows them and Taxi didn't read them, enter them at Confirm), as Alabama's Schedule W-2 takes them, or Taxi doesn't prepare your Alabama Form 40";
 
 /** Says exactly this, once, and stops the printing: no tax or balance on the return, and Finish's blockers name it. */
 function refusedOnce(input: EngineInput, reason: string, personId = "p1") {
@@ -178,13 +179,17 @@ describe("Alabama's 2026 return (Form 40)", () => {
     );
   });
 
-  it("adds the taxable dependent care benefits (Form 1040, line 1e), which no Form W-2 box holds, once for the return", () => {
+  it("adds the taxable dependent care benefits (Form 1040, line 1e), which no Form W-2 box holds, on Part I, line 7, once for the return (tax check SUG-12663, B)", () => {
     // $5,000 of benefits in box 10 for $3,300 of care: Alabama excludes them as the federal return does (40-18-14(a)(3)l,
-    // IRC 129), so the $1,700 the federal return taxes is Alabama income too.
+    // IRC 129), so the $1,700 the federal return taxes is Alabama income too. Line 5b is Schedule W-2's line 18 alone; the
+    // benefits are "items not included in 'State wages' box on W-2 forms" ([BK] p. 8, line 7).
     const input = moved("care-benefits-taxable");
     expect(lineOf(input, "F1040.1e")).toBe("1700");
-    expect(lineOf(input, "AL40.5b")).toBe("49700");
+    expect(lineOf(input, "AL40.5b")).toBe("48000");
+    expect([lineOf(input, "AL40P1.7"), lineOf(input, "AL40P1.8"), lineOf(input, "AL40.7")]).toEqual(["1700", "1700", "1700"]);
     expect(lineOf(input, "AL40.10")).toBe("49700");
+    // Still Alabama gross income, for the filing requirement.
+    expect(Number(lineOf(input, "AL.grossIncome")) - Number(lineOf(input, "AL40.5b")) - Number(lineOf(input, "AL40.6"))).toBe(1700);
     // On a joint return line 1e is the couple's, on the return of the person preparing, and counted once: $6,000 of
     // benefits for $3,000 of care.
     const joint = moved("care-joint-two-children");
@@ -192,8 +197,10 @@ describe("Alabama's 2026 return (Form 40)", () => {
     joint.family = { ...joint.family, dependants: joint.family.dependants.map((each, index) => ({ ...each, answers: { ...each.answers, careExpenses: index === 0 ? "2000" : "1000" } })) };
     const benefits = lineOf(joint, "F1040.1e");
     expect(Number(benefits)).toBeGreaterThan(0);
-    expect(lineOf(joint, "AL40.5b")).toBe(String(60000 + 25000 + Number(benefits)));
+    expect(lineOf(joint, "AL40.5b")).toBe(String(60000 + 25000));
+    expect(lineOf(joint, "AL40P1.7")).toBe(benefits);
     expect(lineOf(joint, "AL40.5b", "p2")).toBe("0");
+    expect(lineOf(joint, "AL40P1.7", "p2")).toBe("0");
   });
 
   it("refuses each of Alabama's yes-or-no refusals once for the return, the person's answer or the spouse's on a joint return (R-AL1 to R-AL6)", () => {
@@ -480,6 +487,25 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(["p1", "p2"].map((id) => lineOf(split, "AL.itemizes", id))).toEqual(["1", "1"]);
   });
 
+  it("caps property taxes as the federal return does for the person: a married head of household unmarried under IRC 7703(b) has the full cap, a separate return half of it after the reduction (tax check SUG-12663, C)", () => {
+    // Lived apart all year (IRC 7703(b)): married filing separately in Alabama, but §164's full cap, as 40-18-15(a)(3)f
+    // follows it, with Alabama AGI.
+    const caps = (input: EngineInput) => ["AL.status", "SA.saltLimit", "AL.saltCap", "ALSA.5"].map((id) => lineOf(input, id));
+    expect(caps(golden("al-married-hoh-property-tax-over-separate-cap"))).toEqual(["3", "40400", "40400", "30000"]);
+    // A head of household only through a nonresident-alien spouse, and a federal separate return: the separate cap.
+    const nra = { livedApartLastSixMonths: false, spouseNonresidentAlien: true, livedApartAllYear: false, alSpouseDeduction: "noReturn" };
+    expect(caps(golden("al-married-hoh-property-tax-over-separate-cap", { p1: nra }))).toEqual(["3", "20200", "20200", "20200"]);
+    const separate = { livedApartLastSixMonths: false, livedApartAllYear: false, alSpouseDeduction: "itemized" };
+    expect(lineOf(golden("al-married-hoh-property-tax-over-separate-cap", { p1: separate }), "US.separate")).toBe("1");
+    expect(caps(golden("al-married-hoh-property-tax-over-separate-cap", { p1: separate }))).toEqual(["3", "20200", "20200", "20200"]);
+    // The separate cap is the federal one's with Alabama AGI: the full cap less 30% of the AGI over the separate start, at
+    // least $10,000, then halved. At $300,000, half of $40,400 - $14,250; at $400,000, half the floor.
+    const separateAt = (amount: number) => wages(golden("al-itemized-separate", { p1: { itemRealEstateTax: "20000" } }), "p1", amount);
+    const withAgi = (input: EngineInput) => [lineOf(input, "AL40.10"), ...caps(input).slice(1)];
+    expect(withAgi(separateAt(300000))).toEqual(["300000", "13075", "13075", "13075"]);
+    expect(withAgi(separateAt(400000))).toEqual(["400000", "5000", "5000", "5000"]);
+  });
+
   it("takes the tax from the Tax Table's rule: $0 under $50, $1 under $100, rows of $100 at their middle, and the continued rule from $100,000", () => {
     // The wages that leave this taxable income, from a case's single W-2: al-dependent-student's below $1,000 (its
     // standard deduction and exemption, $4,500, and no federal tax), al-single-wages-interest's near $100,000.
@@ -662,12 +688,17 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(asked(texas)).not.toContain("alSeTaxPaid");
   });
 
-  it("refuses a federal single filer whom Alabama may treat as head of family through an unmarried child who isn't their dependent, asking no one else (tax check SUG-12402, O1)", () => {
+  it("refuses a filer Alabama makes single whom it may treat as head of family through an unmarried child who isn't their dependent, asking no one else (tax check SUG-12402, O1; SUG-12663, A)", () => {
     const reason = "Alabama may let you file as head of family through an unmarried child or grandchild who lived with you, even one who isn't your dependent, and Taxi doesn't work that out yet, so Taxi doesn't prepare your Alabama Form 40";
     expect(asked(golden("al-single-wages-interest"))).toContain("alHofUnmarriedChild");
     refusedOnce(golden("al-single-wages-interest", { p1: { alHofUnmarriedChild: true } }), reason);
     expect(unhandled(golden("al-single-wages-interest", { p1: { alHofUnmarriedChild: false } }))).toEqual([]);
-    // Not of a federal head of household, a joint or separate return, a qualifying surviving spouse, or outside Alabama.
+    // A federal head of household whom Alabama makes single (siblings the filer doesn't support over half aren't Alabama
+    // dependants) is asked too, as test 2(a) can still make them head of family.
+    expect(asked(golden("al-hoh-siblings-not-supported"))).toContain("alHofUnmarriedChild");
+    refusedOnce(golden("al-hoh-siblings-not-supported", { p1: { alHofUnmarriedChild: true } }), reason);
+    // Not of a filer Alabama makes head of family, a joint or separate return, a qualifying surviving spouse, or outside
+    // Alabama.
     expect(asked(golden("al-hoh-two-children"))).not.toContain("alHofUnmarriedChild");
     expect(asked(golden("al-joint-children"))).not.toContain("alHofUnmarriedChild");
     expect(asked(golden("al-joint-children"), "p2")).not.toContain("alHofUnmarriedChild");

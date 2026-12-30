@@ -459,7 +459,9 @@
 "heldCommunityProperty":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 }
 }
 },
@@ -1365,7 +1367,8 @@
 "usGovernmentPay":false,
 "separateSpouseBoxes":false,
 "nomineeAmounts":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"spouseItemizes":false
 }
 }
 },
@@ -2554,7 +2557,9 @@
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
-"inmateWages":false
+"inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 },
 "absent":[
 "canadianWagesTax",
@@ -2642,7 +2647,9 @@
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
-"inmateWages":false
+"inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 },
 "absent":[
 "canadianWagesTax",
@@ -2730,7 +2737,9 @@
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
-"inmateWages":false
+"inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 },
 "absent":[
 "canadianWagesTax",

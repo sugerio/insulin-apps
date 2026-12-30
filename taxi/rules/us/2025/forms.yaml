@@ -96,7 +96,10 @@ forms:
       youBlind: { tick: answer.isBlind }
       spouseSenior: { tick: "line.US.joint == 1 and spouse.person.ageDayBefore >= 65" }
       spouseBlind: { tick: "line.US.joint == 1 and spouse.answer.isBlind" }
-      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)" }
+      # Line 12b, on a separate return only (Instructions, line 12b: "If your filing status is married filing separately and
+      # your spouse itemizes deductions on their return"): when the spouse itemizes on their own return (US.noStandard),
+      # or, both filing separately here, when the couple itemizes (itemizeTogether). A head of household's box stays blank.
+      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, if(spouse.line.US.hoh == 1, line.US.noStandard == 1, line.US.itemizes == 1), line.US.noStandard == 1)" }
       12e: line.F1040.12e
       13a: line.F1040.13a
       13b: line.F1040.13b

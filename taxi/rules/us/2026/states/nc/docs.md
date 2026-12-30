@@ -47,7 +47,8 @@ North Carolina
   A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when
   their federal gross income is more than North Carolina's standard deduction ($12,750 single or married filing
   separately, $19,125 head of household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0
-  filing separately when the spouse itemizes), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
+  when your spouse itemizes and you file separately, or as head of household only because your spouse was a
+  nonresident alien), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
   adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
   don't lower its tax. Schedule S adds other states' bond interest (not North Carolina's or U.S. territories'), and
   deducts taxable social security, interest on
@@ -98,8 +99,8 @@ For 2026 it prepares North Carolina's Form D-400 too, without filling in the Nor
 
 A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when their federal
 gross income is more than North Carolina's standard deduction ($12,750 single or married filing separately, $19,125 head of
-household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0 filing separately when the spouse
-itemizes), or to get back North Carolina tax withheld.
+household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0 when your spouse
+itemizes and you file separately, or as head of household only because your spouse was a nonresident alien), or to get back North Carolina tax withheld.
 The filing status is the federal return's. North Carolina starts from federal adjusted gross income, so the federal deductions
 for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. Schedule S adds other states' bond interest
 (not North Carolina's or U.S. territories'), and deducts taxable social security, interest on U.S. bonds, Bailey retirement benefits (from a government plan you were vested

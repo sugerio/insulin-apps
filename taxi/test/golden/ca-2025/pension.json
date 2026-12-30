@@ -86,7 +86,7 @@
 {"id":"p2","name":"Jamie Reyes","role":"spouse","birthDate":"1962-09-30","province":"ON"}
 ],
 "family":{"maritalStatus":"married","dependants":[]},
-"answers":{"p1":{"differ":{"pensionSplit":"32000"}},"p2":{}},
+"answers":{"p1":{"differ":{"pensionSplit":"32000","pensionSplitPartYear":false}},"p2":{}},
 "slips":[
 {"id":"s1","person":"p1","type":"T4A","issuer":"Lakeside Teachers' Pension Plan","boxes":{"016":"56000","022":"9800"}},
 {"id":"s2","person":"p1","type":"T4RIF","issuer":"Harbour Trust","boxes":{"16":"10000","28":"1000"}},

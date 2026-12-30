@@ -441,10 +441,11 @@ lines:
   # dependent child with an impairment counted on line 75, and a spouse whose disability amount moves on ON(S2). One
   # child or adult is often both infirm and approved for the disability tax credit: the app counts the larger of the
   # two numbers, not their sum.
+  # The children with an impairment are the couple's, whoever claims line 30500 for them (federal.yaml IC.impaired).
   ON.impairedChildren:
-    label: Children under 18 with an impairment claimed on this return
-    formula: "max(if(answer.hasInfirmChildren, answer.infirmChildren, 0), if(answer.hasDisabledDependant, answer.disabledChildren, 0))"
-    source: "Ontario tax information (5006-PC), line 76: dependent children with an impairment counted on line 75"
+    label: Children under 18 with an impairment in the year (either spouse's), or with the disability amount claimed on this return
+    formula: "max(line.IC.impaired, if(answer.hasDisabledDependant, answer.disabledChildren, 0))"
+    source: "Ontario tax information (5006-PC), line 76: dependent children with an impairment counted on line 75, whoever claims line 30500 for them"
   ON.impairedAdults:
     label: Dependants 18 or older with an impairment claimed on this return (the infirm dependant and those with the disability tax credit, who have no income, are different people)
     formula: >-

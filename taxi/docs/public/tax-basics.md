@@ -103,6 +103,47 @@ Taxi can't tell who you named there). In Manitoba, Taxi doesn't add the caregive
 dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a
 divorce or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
 
+## The Canada caregiver amount for infirm children
+
+The Canada caregiver amount for infirm children under 18 (line 30500 of the return, $2,740 for 2026) is for each child
+under 18 at the end of the year who, because of a physical or mental impairment, is likely to depend on others, for a
+long and continuous period of indefinite duration, for much more help with personal needs and care than children of the
+same age. Your child includes your spouse's or partner's child, your child's spouse or partner, and a child in your
+custody and control who is wholly dependent on you. The amount isn't reduced because the child was born, adopted or
+died in the year.
+
+It is claimed once for each child, on one return. If the child lived all year with both parents (a step-parent counts),
+either parent may claim it. If not, shared custody included, only someone who may claim the amount for an eligible
+dependant (line 30400) for the child can, or could but for one of the reasons Schedule 5 lists: they claimed the spouse
+or partner amount (line 30300), they claimed line 30400 for another dependant, someone else in their home claimed line
+30400 for another dependant, or the child's income is too high. If those who could claim it don't agree who does, no one
+can. Someone required to pay support for the child generally can't claim it. Schedule 2 moves what the claimant can't
+use to their spouse or partner.
+
+In Taxi, Credits asks each of you whether one of your children under 18 has an impairment. Once either of you says yes,
+Personal info asks about each dependant under 18 at the end of the year, once for both of you, on the return of the
+person preparing, where the dependants are:
+
+- whether they have such an impairment;
+- for a child with one that neither of you names for line 30400, who may claim it: they lived all year with you and
+  their other parent, you qualify, your spouse or partner qualifies, or neither of you;
+- whether whoever claims it is required to pay support for them, for a child claimed without line 30400 claimed for
+  them, or for a child who lived with both parents when the one of you who claims made support payments.
+
+None of these has a usual answer: line 30500 isn't worked out until they are answered, and a year saved with the number
+of children asked before asks them again. If you say yes and no dependant under 18 is in the year, Finish says to add the
+child to the year on Profile.
+
+The child you name for line 30400 takes line 30500 on that return. For a child who lived with both of you all year,
+Taxi claims it on the return of the one of you who lived in Canada longer in the year, whose amount is the larger (it is
+reduced for a part-year resident's days outside Canada, unless they can claim the full amounts), then the one with the
+higher net income, then the person preparing: that is Taxi's rule, not the law's, and Schedule 2 moves to the other
+what that return can't use. If their other parent's return isn't prepared here and they claim it, answer Neither. Line 30499 of the
+return prints the number of children.
+
+Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay
+support for (the exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
+
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
@@ -240,12 +281,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Oregon, Hawaii, Kansas, New Mexico, Indiana, Alabama or Iowa too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Oregon, Hawaii, Kansas, New Mexico, Indiana, Alabama, Iowa or North Dakota too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Oregon Department of Revenue, the Hawaii Department of Taxation, the Kansas Department of Revenue, the New Mexico Taxation and Revenue Department, the Indiana Department of Revenue and the Alabama Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Oregon Department of Revenue, the Hawaii Department of Taxation, the Kansas Department of Revenue, the New Mexico Taxation and Revenue Department, the Indiana Department of Revenue, the Alabama Department of Revenue and the North Dakota Office of State Tax Commissioner
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 19 agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 20 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's, Colorado's and Oregon's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi
@@ -1467,6 +1508,29 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
   aren't out yet (expected in January 2027): Finish names Form 80-105 and its schedules by the
   Mississippi Department of Revenue.
+- **North Dakota's Form ND-1 (2026).**
+  A full-year North Dakota resident who must file a federal return files Form ND-1 with the North Dakota Office of State
+  Tax Commissioner, by the same April 15 deadline, with the same filing status as the federal return. North Dakota starts
+  from your federal taxable income, even when it is negative, has no standard deduction, exemption or refundable credit
+  of its own, and adds back nothing the federal return deducts. It subtracts interest on U.S. obligations, 40% of a net
+  long-term capital gain and 40% of qualified dividends, taxable social security, military pay, military retirement, a
+  retired licensed peace officer's pension and contributions to its College SAVE 529 plan (up to $5,000, or $10,000
+  filing jointly), and taxes the rest at 0%, 1.95% and 2.5%: for 2026, nothing up to $49,575 single ($82,800 filing
+  jointly, $41,400 separately, $66,400 as head of household), from its Tax Table below $100,000. A joint return gets the
+  marriage penalty credit, the joint tax less the tax the two spouses would owe as single filers. An overpayment or a
+  balance under $5 is entered as zero.
+  In Taxi, for a full-year North Dakota resident, Taxi prepares Form ND-1 with its capital gain exclusion and marriage
+  penalty credit worksheets. It starts from your federal taxable income, subtracts U.S. bond interest, 40% of your
+  long-term capital gains and qualified dividends, your taxable social security, military pay and retirement, a retired
+  peace officer's pension and College SAVE contributions, and works out the tax and the marriage penalty credit for a
+  joint return. It doesn't prepare a part-year or nonresident return (Schedule ND-1NR), the credit for tax paid to another
+  state (Schedule ND-1CR), North Dakota's other adjustments (Schedule ND-1SA) or other credits (Schedule ND-1TC), and until
+  North Dakota publishes its 2026 instructions it doesn't prepare a joint return whose marriage penalty credit would be
+  over $312, or that has the credit and subtracts military pay or military or peace officer retirement or excludes wages
+  on Form 2555: the return says so, and isn't printed. North Dakota's 2026 Tax Table isn't published yet: Taxi works out the tax below $100,000 from
+  the published 2026 rates as the 2025 table did, and says the figure may change by a few dollars. North Dakota's 2026
+  Form ND-1 isn't out yet: Finish names it as not out yet, by the North Dakota Office of State Tax Commissioner, and the
+  worksheet holds its lines.
 - **Vermont's Form IN-111.**
   A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a
   federal return and have more than $100 of Vermont income, or when they owe Vermont tax, or to get back Vermont tax
@@ -1662,11 +1726,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner and the Vermont Department of Taxes), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -2165,7 +2229,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Delaware, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, New Mexico, Ohio, Oklahoma, Oregon, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Delaware, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, North Dakota, New Mexico, Ohio, Oklahoma, Oregon, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Oregon may subtract Canada's tax on that income, as any foreign income tax (Schedule OR-ASC, code 311), up to what its subtraction of your federal tax leaves of $8,750 ($4,375 filing separately), and gives no credit for it, so Taxi refuses Oregon's return with any foreign income tax unless that subtraction is already $8,750 ($4,375); Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Hawaii, Kansas and Massachusetts may credit the Canadian tax the

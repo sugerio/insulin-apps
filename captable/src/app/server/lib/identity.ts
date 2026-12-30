@@ -14,8 +14,19 @@ const PREVIEW = {
   name: 'Preview admin',
 }
 
-function storableEmail(value: string | null): string | null {
-  const email = value?.trim().toLowerCase() || null
+/**
+ * The address the platform sent, as Cap Table matches and records it: trimmed and lower-cased here, once, in JavaScript,
+ * as every stored address is. SQL's lower() folds ASCII only, so a sender that keeps capitals (`IDA@BÜCHER.TEST`) would
+ * otherwise miss `ida@bücher.test` everywhere it is matched: the self-dealing guard, holder matching, signing, tax ids.
+ * No shape check (that is storableEmail's): an unexpected address stays one, because the guard skips someone with no
+ * address. Never converted to punycode or normalized (api.platformEmailSchema).
+ */
+function signedInEmail(value: string | null): string | null {
+  return value?.trim().toLowerCase() || null
+}
+
+/** The signed-in address as `users` keeps it: only one shaped like an address (the table's CHECK), else none. */
+function storableEmail(email: string | null): string | null {
   return email !== null && email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null
 }
 
@@ -90,7 +101,8 @@ export async function resolveCurrentIdentity(
   if (current.userId.length < 3 || current.userId.length > 80
     || current.organizationId.length < 1 || current.organizationId.length > 128) return null
 
-  const storedEmail = storableEmail(current.email)
+  const email = signedInEmail(current.email)
+  const storedEmail = storableEmail(email)
   const displayName = current.name?.slice(0, 200) ?? null
   await db.prepare(
     `INSERT INTO users (id, email, display_name, version, created_at, updated_at)
@@ -105,7 +117,7 @@ export async function resolveCurrentIdentity(
   const grant = readPlatformGrant(request, current.role)
   const access = await resolveAccess(db, {
     permissions: grant.permissions,
-    email: current.email,
+    email,
     organizationId: current.organizationId,
   }, now)
   // The people seen with staff access, for the admin notices and the approved-staff check (lib/access/members.ts). Not
@@ -116,7 +128,7 @@ export async function resolveCurrentIdentity(
     }, access.companyId, now)
   }
   return {
-    user: { id: current.userId, email: current.email, displayName: current.name },
+    user: { id: current.userId, email, displayName: current.name },
     consoleOrganizationId: current.organizationId,
     consoleRole: current.role as AppRole,
     permissions: grant.permissions,

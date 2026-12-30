@@ -1,0 +1,143 @@
+# What Rhode Island's return asks a full-year resident, beyond the federal return's questions (Figures SUG-11024,
+# "Questions"; Taxi Lead's approval on SUG-12240 and card 6be374c7). Each is asked only where a line reads it, so only of
+# a Rhode Island resident, and most only when they matter: other states' bond interest with tax-exempt interest, fund
+# dividends from U.S. obligations with a Form 1099-DIV, the military pension with taxable pensions, the property tax
+# relief credit at federal AGI of $41,425 or less with someone 65 or older or with social security, and the spouse's
+# exemption only on a married person's return that isn't joint, whose spouse isn't in the year. Each is the person's own:
+# on a joint RI-1040 each spouse answers theirs, summed or, for a refusal, either spouse's Yes refuses; but the use tax,
+# the coverage, the property tax relief credit and the spouse's exemption, which the return's filer answers once. Each
+# stores the answer only, and none is logged or counted.
+questions:
+  # Rhode Island adds only other states' obligations (44-30-12(b)(1)), so no U.S. territory's bonds (SUG-10842, SUG-11276).
+  riOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Rhode Island
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV), the
+      part from bonds of other states and their cities, counties and authorities, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Rhode Island adds it
+      to your income on RI Schedule M, line 2a. Rhode Island's own bonds aren't added, nor bonds of Puerto Rico, Guam,
+      the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's. Enter 0 if none of
+      it is.
+  riUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Dividends from a fund that it reports as income from U.S. government obligations
+    help: >-
+      Rhode Island doesn't tax income from U.S. government obligations: it subtracts this with your Treasury and savings
+      bond interest (RI Schedule M, line 1a), which Taxi takes from box 3 of your 1099-INT. The fund's year-end statement
+      gives its share. Not Fannie Mae, Ginnie Mae or Freddie Mac securities. Enter 0 if none.
+  ri529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a Rhode Island CollegeBound Saver (529) account, with any earlier contributions you haven't yet subtracted
+    help: >-
+      Rhode Island subtracts up to ${param.ri529Cap} of them (${param.ri529CapJoint} on a joint return) on RI Schedule M,
+      line 1f; contributions over that carry forward to later years. Only contributions to an account you're the
+      participant of when you make them count, not a gift into someone else's. Not a rollover from another plan or a
+      change of beneficiary, and not another state's 529 plan. If you include earlier contributions carried over, attach
+      how you worked out the carryover to your RI-1040. On a joint return, each of you enters your own. Enter 0 if none.
+  riMilitaryPension:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is a U.S. military service pension
+    help: >-
+      Retired pay from the U.S. armed forces for your own service. Rhode Island subtracts all of it on RI Schedule M,
+      line 1u, at any age or income. Enter the taxable amount (box 2a), or 0 if none.
+  # A form's own question (RI-1040 line 12b's box), with no default: the PR opens with it and its merge waits for Chengjun
+  # Yuan's answer (SUG-12240). With a No, R-RI4 refuses.
+  riFullYearCoverage:
+    type: boolean
+    module: about
+    ask: You, your spouse and everyone you claim had health coverage (minimum essential coverage) every month of {year}
+    help: >-
+      Rhode Island asks it on Form RI-1040, line 12b: with coverage all year, you tick the box beside the line yourself.
+      Without it, Rhode Island's individual mandate penalty or its coverage exemptions apply (Form IND-HEALTH), which Taxi
+      doesn't work out yet.
+  riPropertyTaxRelief:
+    type: boolean
+    module: credits
+    ask: You'll claim Rhode Island's property tax relief credit (Form RI-1040H)
+    help: >-
+      For people 65 or older or receiving social security disability, domiciled in Rhode Island all year, with household
+      income of ${param.riPropertyTaxIncome} or less, whose home was subject to property tax (or who paid rent on one): up
+      to ${param.riPropertyTaxMax}. Taxi doesn't prepare Form RI-1040H.
+  riUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Rhode Island use tax for {year} (RI Schedule U)
+    help: >-
+      Tax on things you bought in {year} for use in Rhode Island without its sales tax, online or out of state: 7% of
+      the price, less sales tax paid to another state. Or use RI Schedule U's lookup table: {param.riUseTaxLookup%} of
+      your federal adjusted gross income, plus the tax on each purchase of $1,000 or more. Tick the box beside line 12a
+      yourself to certify the amount. On a joint return, answer for both of you. Enter 0 if none is due.
+  # Taxi Lead's answer to Q2 (card 6be374c7): asked only on a married person's return that isn't joint (married filing
+  # separately, or a married head of household), whose spouse isn't in the year, and who can't be claimed. It stores the
+  # answer, never the spouse's number.
+  riSpouseExemption:
+    type: boolean
+    module: deductions
+    ask: >-
+      Your spouse has a social security number or an ITIN, had no gross income in {year} (for a nonresident alien, none
+      for U.S. tax purposes), isn't filing a {year} return, and can't be claimed as a dependent on anyone's return
+    help: >-
+      Then Rhode Island lets you claim your spouse's exemption on your separate return too: check "Spouse" on RI Schedule
+      E, line 1b, and write your spouse's name and SSN or ITIN in the spouse's boxes at the top of page 1 of Form RI-1040.
+      A spouse with neither number (your federal return shows "NRA") gets no exemption: answer No.
+  riEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Rhode Island estimated tax you paid for {year}, with your {lastYear} overpayment applied to it
+    help: >-
+      Your Form RI-1040ES payments for {year}, including one made in January {nextYear}, and the {lastYear} overpayment
+      you asked to apply to {year} (RI-1040, line 14b). On a joint return, each of you enters your own; a payment you
+      made together, only one of you. Enter 0 if none.
+  riExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid with Form RI-4868, or another payment toward your {year} Rhode Island tax
+    help: >-
+      What you paid to Rhode Island with your extension request for {year} (Form RI-4868), or another payment toward
+      this return (RI-1040, line 14f): attach a copy of Form RI-4868. Not a federal Form 4868 payment. Enter 0 if none.
+  riOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another amount Rhode Island adds to your income (RI Schedule M, lines 2b to 2k)
+    help: >-
+      Such as a fiduciary adjustment from an estate or trust, the recapture of a family education account or
+      CollegeBound Saver subtraction, federal bonus depreciation, tax a pass-through entity paid for you, unemployment
+      compensation not in federal AGI, a forgiven Paycheck Protection Program loan over $250,000, or research and
+      experimental expenditures deducted under section 174A. Taxi doesn't work these out. Other states' bond interest
+      isn't one: Taxi adds it.
+  riOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another amount Rhode Island subtracts from your income (RI Schedule M, lines 1b to 1e, 1g to 1p, 1s, 1t, 1v or 1w)
+    help: >-
+      Such as a fiduciary adjustment, railroad retirement benefits, a CollegeBound Saver distribution included in federal
+      AGI, a family education account, a writer's, composer's or artist's exempt income, a living organ donation,
+      insurance benefits for a dependant or domestic partner, a Rhode Island opportunity zone investment, or the section
+      174A amortization deduction. Taxi doesn't work these out. U.S. government interest, CollegeBound Saver
+      contributions, social security and pensions at full retirement age, and a military service pension aren't: Taxi
+      subtracts them.
+  riOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim another Rhode Island credit, a recapture of one, or the lead paint credit (Form RI-6238)
+    help: >-
+      Such as a credit on RI Schedule CR (the historic structures, low-income housing, qualified jobs or Wavemaker
+      Fellowship credits, say), a recapture of credits (RI-1040 line 10b) or the residential lead paint credit (Form
+      RI-6238). Taxi doesn't work these out. The earned income credit and the credit for child and dependent care
+      aren't: Taxi works them out. For the credit for taxes paid to another state, Taxi checks the state on each of your
+      forms.

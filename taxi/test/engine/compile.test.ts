@@ -45,7 +45,7 @@ function compileError(chain: SourceYear[]): string {
 }
 
 /**
- * Stores the last year of a chain as src/app/shared/rules/ stores it, on the compile of the year before it; checks that
+ * Stores the last year of a chain as node_modules/.taxi-rules/ stores it, on the compile of the year before it; checks that
  * it reads back as its own compile, and returns what the file holds.
  */
 function stored(chain: SourceYear[]): Record<string, unknown> {
@@ -373,7 +373,7 @@ describe("compiling rule files", () => {
   });
 });
 
-describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () => {
+describe("storing a rule set (node_modules/.taxi-rules/<country>-<year>.json)", () => {
   const first = year(2025, null, { "a.yaml": base }, {
     result: ["A.1", "A.2"],
     resultWhen: { "A.2": "line.A.1 > 0" },

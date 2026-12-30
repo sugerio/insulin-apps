@@ -248,8 +248,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 15 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
-Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
+Departments of Revenue's forms or the Rhode Island Division of Taxation's and the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -962,6 +962,37 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Rhode Island's Form RI-1040.**
+  A full-year Rhode Island resident who must file a federal return files Form RI-1040 with the Rhode Island Division of
+  Taxation by April 15, and so does one whose Rhode Island income is more than their Rhode Island standard deduction and
+  exemptions; anyone files it to get back Rhode Island tax withheld or the earned income credit. A joint federal return
+  makes a joint RI-1040, and separate ones separate RI-1040s. Rhode Island starts from federal adjusted gross income, so
+  the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. RI
+  Schedule M adds other states' bond interest (not Rhode Island's or U.S. territories') and subtracts interest on U.S.
+  bonds, CollegeBound Saver contributions (up to $500, or $1,000 filing jointly), a military service pension, and, for someone at full retirement age (born on or before January 1, 1960, for 2026), taxable social security when federal AGI is under $110,500 ($138,100 filing jointly or as a qualifying widow(er)) and up to $50,000 of their pensions and annuities (not IRAs) when it is $110,500 ($138,100) or less. Then come the
+  standard deduction ($11,200 single or married filing separately, $16,800 head of household, $22,400 married filing
+  jointly or qualifying widow(er), for 2026, none more for age or blindness) and $5,250 for each exemption (none if
+  someone can claim you), both 20% less for each $7,450 (or part of it) of income over $261,000 and gone over $290,800. The tax is 3.75%
+  up to $82,050, 4.75% to $186,450 and 5.99% above, from the tax table under $100,000, the same for every filing status.
+  Rhode Island's credits include 25% of the federal credit for child and dependent care and its earned income credit,
+  16% of the federal one, paid out beyond the tax.
+  In Taxi, for 2026, a full-year resident gets Form RI-1040 with RI Schedules W, E, I and EIC, and RI Schedule M when
+  the income has a modification: the tax on your federal adjusted gross income after Rhode Island's modifications, the
+  standard deduction and the exemptions with their phase-out, the credit for child and dependent care and the Rhode
+  Island earned income credit. It asks, on Personal info, Income, Deductions and Credits, what your Rhode Island return
+  needs: other states' bond interest with tax-exempt interest, a fund's U.S. government dividends, CollegeBound Saver
+  contributions, a military pension with a pension, whether everyone had health coverage all year, use tax and
+  payments, and on a separate return whose spouse had no income and has an SSN or ITIN, whether to claim their
+  exemption. A dependant whose ITIN you apply for with Form W-7 isn't counted until it is issued, and the worksheet says
+  how to claim them then. It doesn't prepare a part-year or nonresident return (Form RI-1040NR), the credit for tax paid
+  to another state, the property tax relief credit (Form RI-1040H), the individual mandate penalty (Form IND-HEALTH),
+  RI Schedule CR's credits, the lead paint credit, or Rhode Island's other modifications, and says so; and it doesn't
+  ask about the check-off contributions or work out underestimating interest. Taxi doesn't fill in the Division's forms,
+  as its rules for software developers say forms that don't follow its specifications may be rejected. Until the Rhode
+  Island Division of Taxation says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Division's own fill-in forms from tax.ri.gov, then print, sign and mail those forms, not
+  Taxi's list. Its 2026 forms aren't out yet (the Division expects them in early January 2027): Finish names Form
+  RI-1040 and its schedules by the Rhode Island Division of Taxation.
 - **Kentucky's Form 740.**
   A full-year Kentucky resident files Form 740 with the Kentucky Department of Revenue by April 15 when their modified
   gross income (federal adjusted gross income with other states' bond interest) is more than the amount for their family
@@ -1308,10 +1339,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Iowa's Form IA 1040 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Iowa's Form IA 1040 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's and Iowa's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the West Virginia Tax Division and the Vermont Department of Taxes, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Rhode Island Division of Taxation, the West Virginia Tax Division and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Kentucky and Alabama Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
@@ -1731,7 +1762,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, Rhode Island, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the

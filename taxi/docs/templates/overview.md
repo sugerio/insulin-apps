@@ -780,8 +780,17 @@ even when line 12f's cash gifts, which go with not itemizing, came to more than 
 If one of these was yours and the return isn't filed yet, answer on Personal info whether your spouse itemizes on their
 own U.S. return if it asks, and print it again; with both of your returns here, print both again, as Taxi now also works
 out whether the head of household itemizing costs the two of you less. Form 1040 lines 12b, 12e and 12f, Schedule A,
-the tax and the refund or amount owed can change. A return already filed is corrected with Form 1040-X, which Taxi
-doesn't prepare.
+the state return's deduction, the tax and the refund or amount owed can change. A return already filed is corrected
+with Form 1040-X, which Taxi doesn't prepare. Where a return took a standard deduction it didn't have, its standard
+deduction is corrected to zero. Whether a return itemizes can also be changed after it is filed (Pub. 501, Changing
+your mind). But when your spouse filed a separate return, the change is allowed only if your spouse makes a consistent
+change on their own return and the two of you file a written consent to the assessment of any additional tax
+attributable to it (IRC 63(e)(3); Treas. Reg. 1.63-1(c)). A change that claims a refund must still be made in time,
+generally within 3 years after the return was filed or 2 years after the tax was paid, whichever is later (Treas. Reg.
+1.63-1(b); IRC 6511). With both of your returns here, where the head of household itemized and the spouse filing
+separately took the standard deduction, compare the two returns Taxi now works out: they show whether the head of
+household taking the standard deduction instead costs the two of you less. Whether a head of household living apart
+needs the other spouse's consent to change after filing isn't settled, so ask the IRS before amending that way.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

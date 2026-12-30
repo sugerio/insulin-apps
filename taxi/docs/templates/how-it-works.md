@@ -116,11 +116,10 @@ computes is stored: each time a year is read, it computes again from what was en
 - **Missing:** a question it needs has no answer and no usual answer.
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
-both of you itemize or both take the standard deduction, or, when one of you files as head of household living apart
-from the other, whether that spouse itemizes, which leaves the spouse filing separately no standard deduction
-(federally, and on California's and New York's returns, each
+both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
-IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+IRC 7703(b)); and federally, when one of you files as head of household living apart from the other, whether that
+spouse itemizes, which leaves the spouse filing separately no standard deduction. The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
 less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more:
 together for two spouses filing separately, or on the head of household's own return (with line 12f's gifts from 2026)
 when one of you files as head of household living apart. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule

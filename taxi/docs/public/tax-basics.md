@@ -754,7 +754,8 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's, the W
   A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when
   their federal gross income is more than North Carolina's standard deduction ($12,750 single or married filing
   separately, $19,125 head of household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0
-  filing separately when the spouse itemizes), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
+  when your spouse itemizes and you file separately, or as head of household only because your spouse was a
+  nonresident alien), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
   adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
   don't lower its tax. Schedule S adds other states' bond interest (not North Carolina's or U.S. territories'), and
   deducts taxable social security, interest on
@@ -1497,7 +1498,9 @@ a retirement income exclusion from age 62 (up to $35,000, or $65,000 from 65, co
 or under 62 for someone permanently and totally disabled, a military retirement exclusion under 62, and from 2026 to
 2028 up to $1,750 of overtime and up to $1,750 of cash tips for each person. It then takes its standard deduction
 ($15,000, or $30,000 filing jointly, with nothing more at 65 or for blindness) or, if you itemize on your federal
-return, the federal itemized deductions less other states' income taxes and the state and local taxes over $10,000
+return, or file separately while your spouse itemizes (you must then itemize on Georgia, from your federal Schedule A,
+even if you don't itemize federally), the federal itemized deductions less other states' income taxes and the state and
+local taxes over $10,000
 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a heartbeat at the end of the
 year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a federal AGI under
 $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and dependent care

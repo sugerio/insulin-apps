@@ -278,7 +278,7 @@ export const routes = {
     method: "PUT",
     path: "/api/years/:year/answers",
     summary:
-      "Save an adult's answers to the year's questions, or a dependant's in the year to the questions asked about dependants: {question: value}, money as decimal text, yes/no as true/false, null to clear. The questions are in GET /api/years/{year}/estimate. A choice the app makes by working the year out each way (on a US return filed separately with both returns here, whether both spouses itemize; on a Minnesota return, the 529 credit or subtraction) can't be answered: 400. Send the revision you read.",
+      "Save an adult's answers to the year's questions, or a dependant's in the year to the questions asked about dependants: {question: value}, money as decimal text, yes/no as true/false, null to clear. The questions are in GET /api/years/{year}/estimate. A choice the app makes by working the year out each way (on a US return filed separately with both returns here, whether both spouses itemize, or federally, with one of them a head of household living apart, whether that spouse itemizes; on a Minnesota return, the 529 credit or subtraction) can't be answered: 400. Send the revision you read.",
     permission: "taxi.prepare",
     params: yearParams,
     body: saveAnswersSchema,

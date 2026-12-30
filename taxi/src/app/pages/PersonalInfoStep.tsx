@@ -157,8 +157,11 @@ function UsTaxNotes({ year }: { year: number }) {
         <p>
           <b className="text-foreground">Standard deduction.</b> {amount("standardSingle")}, plus {amount("additionalUnmarried")} ({amount("additionalMarried")} if married) for being 65 or older and again for being
           blind. Someone who can be claimed as a dependent gets less. If your itemized deductions on Schedule A come to more, the return takes
-          them instead. Filing separately, both of you itemize or neither does: with both returns here, the app works out both and keeps
-          whichever costs the two of you less in tax.
+          them instead. If you file separately, or as head of household only because your spouse was a nonresident alien, you get no
+          standard deduction when your spouse itemizes deductions on their own U.S. return (Form 1040-NR included): you deduct what you
+          itemize or, from 2026, line 12f's cash gifts, whichever is more. Filing separately with both returns here, the app works out your
+          two returns each way (both of you itemizing or both taking the standard deduction; or, when one of you files as head of household
+          living apart from the other, whether that spouse itemizes) and keeps whichever costs the two of you less in tax.
         </p>
         <p>
           <b className="text-foreground">Dependants.</b> Each dependant in the year is asked a few questions below. They decide who is a

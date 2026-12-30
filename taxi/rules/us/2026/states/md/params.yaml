@@ -1,0 +1,356 @@
+# Maryland's 2026 figures (Figures: Maryland 2026 resident return (Form 502), SUG-9747, revision 2), each with its source
+# (state.yaml names the documents). Every figure is the Comptroller of Maryland's 2026 booklet's, forms' or the Tax-General
+# Article's; none is predicted (card 9c2cd5f0's answer: Maryland waits for the booklet, which posted on 2026-12-30).
+params:
+  # The filing requirement (Figures §1): the 2026 federal standard deductions, the booklet's Minimum Filing Levels.
+  mdFilingLevelSingle:
+    label: Maryland gross income from which a single filer (or a dependent taxpayer) under 65 must file
+    source: "[BK26] Instruction 1, Minimum Filing Level Table 1: $16,100"
+    value: 16100
+  mdFilingLevelSingle65:
+    label: Maryland gross income from which a single filer 65 or older must file
+    source: "[BK26] Instruction 1, Minimum Filing Level Table 2: $18,150"
+    value: 18150
+  mdFilingLevelJoint:
+    label: Maryland gross income from which a married couple filing jointly, both under 65, must file
+    source: "[BK26] Instruction 1, Table 1: $32,200"
+    value: 32200
+  mdFilingLevelJoint65:
+    label: Added to the joint filing level for each spouse 65 or older
+    source: "[BK26] Instruction 1, Table 2: $33,850 with one spouse 65 or older, $35,500 with both"
+    value: 1650
+  mdFilingLevelSeparate:
+    label: Maryland gross income from which a married person filing separately must file, at any age
+    source: "[BK26] Instruction 1, Tables 1 and 2: $16,100"
+    value: 16100
+  mdFilingLevelHoh:
+    label: Maryland gross income from which a head of household under 65 must file
+    source: "[BK26] Instruction 1, Table 1: $24,150"
+    value: 24150
+  mdFilingLevelHoh65:
+    label: Maryland gross income from which a head of household 65 or older must file
+    source: "[BK26] Instruction 1, Table 2: $26,200"
+    value: 26200
+  mdFilingLevelQss:
+    label: Maryland gross income from which a qualifying surviving spouse under 65 must file
+    source: "[BK26] Instruction 1, Table 1: $32,200"
+    value: 32200
+  mdFilingLevelQss65:
+    label: Maryland gross income from which a qualifying surviving spouse 65 or older must file
+    source: "[BK26] Instruction 1, Table 2: $33,850"
+    value: 33850
+
+  # Subtractions (Figures §3.2).
+  mdCareMaxOne:
+    label: Child and dependent care expenses Maryland subtracts, at most, for one qualifying person
+    source: "[BK26] Instruction 13, line 9: the smaller of the expenses on federal Form 2441 line 6 and $3,000"
+    value: 3000
+  mdCareMaxTwo:
+    label: Child and dependent care expenses Maryland subtracts, at most, for two or more qualifying persons
+    source: "[BK26] Instruction 13, line 9: $6,000 for two or more"
+    value: 6000
+  mdPensionMax:
+    label: Maryland pension exclusion, at most, before social security and railroad retirement benefits
+    source: "[BK26] Worksheet 13A, line 2; [PEX26]: \"For calendar year 2026, the maximum pension exclusion is $40,600\"; Tax-General 10-209"
+    value: 40600
+  mdPensionAge:
+    label: Age at the end of the year from which the pension exclusion and the senior tax credit apply
+    source: "[BK26] Instruction 13, line 10a; Instruction 18, line 24: 65 or older on the last day of the year"
+    value: 65
+  mdTwoIncomeMax:
+    label: Two-income subtraction, at most
+    source: "[BK26] Instruction 13, line 14, Worksheet 13D: up to $1,200"
+    value: 1200
+  mdMilitaryAge:
+    label: Age at the end of the year from which the larger military retirement subtraction and the public safety retirement subtraction apply
+    source: "[BK26] Instruction 13, codes u and v: 55 or older on the last day of the year"
+    value: 55
+  mdMilitaryMax55:
+    label: Military retirement income subtracted, at most, at 55 or older (Form 502SU, code u)
+    source: "[BK26] Instruction 13, code u: up to $20,000"
+    value: 20000
+  mdMilitaryMaxUnder55:
+    label: Military retirement income subtracted, at most, under 55 (Form 502SU, code u)
+    source: "[BK26] Instruction 13, code u: up to $12,500"
+    value: 12500
+  mdPublicSafetyMax:
+    label: Public safety retirement income subtracted, at most, at 55 or older (Form 502SU, code v)
+    source: "[BK26] p. i (\"increased to $16,000 for tax year 2026\") and Instruction 13, code v; [90D] p. B-12"
+    value: 16000
+  mdTeacherSuppliesMax:
+    label: Classroom supplies a teacher subtracts, at most (Form 502SU, code tt)
+    source: "[BK26] Instruction 13, code tt: up to $250"
+    value: 250
+
+  # Deductions and exemptions (Figures §4).
+  mdStandardSingle:
+    label: Maryland standard deduction, single, married filing separately or dependent taxpayer
+    source: "[BK26] Instruction 16: \"If your filing status is single, dependent, or married filing separately, your standard deduction amount is $3,400\""
+    value: 3400
+  mdStandardJoint:
+    label: Maryland standard deduction, married filing jointly, head of household or qualifying surviving spouse
+    source: "[BK26] Instruction 16: \"If your filing status is married filing jointly, head of household, or qualifying surviving spouse, your standard deduction amount is $6,850\"; Tax-General 10-217"
+    value: 6850
+  mdItemizedPhaseoutRate:
+    label: Share of federal AGI over the threshold that reduces Maryland's itemized deductions
+    source: "[BK26] Worksheet 14A; [TA-25] IV.B: 7.5%"
+    value: 7.5%
+  mdItemizedPhaseoutStart:
+    label: Federal AGI from which Maryland's itemized deductions are reduced
+    source: "[BK26] Worksheet 14A; [TA-25] IV.B: $200,000; not indexed"
+    value: 200000
+  mdItemizedPhaseoutStartSeparate:
+    label: Federal AGI from which Maryland's itemized deductions are reduced, married filing separately
+    source: "[BK26] Worksheet 14A; [TA-25] IV.B: $100,000"
+    value: 100000
+  mdExemptionsSingle:
+    label: Maryland exemption amount by federal AGI, single, married filing separately or dependent taxpayer (Chart 10A)
+    source: "[BK26] Instruction 10, Chart 10A (p. 4); Tax-General 10-211(c): $3,200 to $100,000, $1,600 to $125,000, $800 to $150,000, none above"
+    value:
+      - { upTo: 100000, rate: 3200 }
+      - { upTo: 125000, rate: 1600 }
+      - { upTo: 150000, rate: 800 }
+      - { rate: 0 }
+  mdExemptionsJoint:
+    label: Maryland exemption amount by federal AGI, married filing jointly, head of household or qualifying surviving spouse (Chart 10A)
+    source: "[BK26] Instruction 10, Chart 10A (p. 4); Tax-General 10-211(c): $3,200 to $150,000, $1,600 to $175,000, $800 to $200,000, none above"
+    value:
+      - { upTo: 150000, rate: 3200 }
+      - { upTo: 175000, rate: 1600 }
+      - { upTo: 200000, rate: 800 }
+      - { rate: 0 }
+  mdExemptionAgeBlind:
+    label: Maryland exemption for 65 or older, and for blindness, each
+    source: "Tax-General 10-211(b)(3), (4); [BK26] Instruction 10: $1,000 each, not reduced by income"
+    value: 1000
+  mdExemptionAge:
+    label: Age at the end of the year from which the $1,000 exemption, and the dependant's second exemption, apply
+    source: "[BK26] Instruction 10; Form 502B: 65 or older on the last day of the year"
+    value: 65
+  mdExemptionAdjustmentStart:
+    label: Federal AGI over which Form 502SU's exemption adjustment (code hh) applies, single or married filing separately
+    source: "[BK26] Instruction 13, code hh, Worksheet 13C: over $100,000"
+    value: 100000
+  mdExemptionAdjustmentStartJoint:
+    label: Federal AGI over which Form 502SU's exemption adjustment (code hh) applies, married filing jointly, head of household or qualifying surviving spouse
+    source: "[BK26] Instruction 13, code hh, Worksheet 13C: over $150,000"
+    value: 150000
+
+  # The tax (Figures §5).
+  mdRatesSingle:
+    label: Maryland tax rate schedule I, single, married filing separately or dependent taxpayer
+    source: >-
+      [BK26] Instruction 17, Maryland Tax Computation Worksheet Schedule I; [WTF26] p. 1; Tax-General 10-105(a): 2% to
+      $1,000, 3% to $2,000, 4% to $3,000, 4.75% to $100,000, 5% to $125,000, 5.25% to $150,000, 5.5% to $250,000, 5.75%
+      to $500,000, 6.25% to $1,000,000 and 6.5% above; not indexed
+    value:
+      - { upTo: 1000, rate: 2%, base: 0 }
+      - { upTo: 2000, rate: 3%, base: 20 }
+      - { upTo: 3000, rate: 4%, base: 50 }
+      - { upTo: 100000, rate: 4.75%, base: 90 }
+      - { upTo: 125000, rate: 5%, base: 4697.50 }
+      - { upTo: 150000, rate: 5.25%, base: 5947.50 }
+      - { upTo: 250000, rate: 5.5%, base: 7260 }
+      - { upTo: 500000, rate: 5.75%, base: 12760 }
+      - { upTo: 1000000, rate: 6.25%, base: 27135 }
+      - { rate: 6.5%, base: 58385 }
+  mdRatesJoint:
+    label: Maryland tax rate schedule II, married filing jointly, head of household or qualifying surviving spouse
+    source: >-
+      [BK26] Instruction 17, Schedule II; [WTF26] p. 1; Tax-General 10-105(a): 2% to $1,000, 3% to $2,000, 4% to $3,000,
+      4.75% to $150,000, 5% to $175,000, 5.25% to $225,000, 5.5% to $300,000, 5.75% to $600,000, 6.25% to $1,200,000 and
+      6.5% above; not indexed
+    value:
+      - { upTo: 1000, rate: 2%, base: 0 }
+      - { upTo: 2000, rate: 3%, base: 20 }
+      - { upTo: 3000, rate: 4%, base: 50 }
+      - { upTo: 150000, rate: 4.75%, base: 90 }
+      - { upTo: 175000, rate: 5%, base: 7072.50 }
+      - { upTo: 225000, rate: 5.25%, base: 8322.50 }
+      - { upTo: 300000, rate: 5.5%, base: 10947.50 }
+      - { upTo: 600000, rate: 5.75%, base: 15072.50 }
+      - { upTo: 1200000, rate: 6.25%, base: 32322.50 }
+      - { rate: 6.5%, base: 69822.50 }
+  mdTableLimit:
+    label: Maryland taxable net income below which the tax comes from the tax table
+    source: "[BK26] Instruction 17: \"You must use the tax tables if your taxable income is less than $100,000\"; Worksheet 17A from $100,000"
+    value: 100000
+  mdCapitalGainAgi:
+    label: Federal AGI over which Maryland's additional tax on net capital gain applies
+    source: "[BK26] Instruction 16, line 20a; [CG26]; Tax-General 10-105(a)(3), (4): over $350,000"
+    value: 350000
+  mdCapitalGainRate:
+    label: Maryland's additional tax on net capital gain (Form 502 line 21c)
+    source: "[F502-26] line 21c: \"Multiply Line 20a by .02\"; Tax-General 10-105(a)(3), (4)"
+    value: 2%
+
+  # The local tax (Figures §5.4): the 2026 Local Tax Rate Chart, by the county's code (the political subdivision code's
+  # first two digits). Anne Arundel's is the rate its local credits use (its tax is by brackets, below); Frederick's is
+  # by bracket (below), so its row here is 0.
+  mdCountyRates:
+    label: Maryland local tax rate of the county or Baltimore City where you lived on December 31, {year}, by its code
+    source: >-
+      [BK26] Instruction 19, "2026 Local Tax Rate Chart", the same as [WTF26] pp. 1-2; county codes from [BK26] Instruction 6;
+      Allegany .0320 and Kent .0330 for 2026 ([BK26] p. i); Anne Arundel .0270 for its local earned income and poverty level
+      credits (Worksheets 19B, 19C)
+    value:
+      - { upTo: 1, rate: 0.0320 }
+      - { upTo: 2, rate: 0.0270 }
+      - { upTo: 3, rate: 0.0320 }
+      - { upTo: 4, rate: 0.0320 }
+      - { upTo: 5, rate: 0.0320 }
+      - { upTo: 6, rate: 0.0320 }
+      - { upTo: 7, rate: 0.0303 }
+      - { upTo: 8, rate: 0.0274 }
+      - { upTo: 9, rate: 0.0303 }
+      - { upTo: 10, rate: 0.0330 }
+      - { upTo: 11, rate: 0 }
+      - { upTo: 12, rate: 0.0265 }
+      - { upTo: 13, rate: 0.0306 }
+      - { upTo: 14, rate: 0.0320 }
+      - { upTo: 15, rate: 0.0330 }
+      - { upTo: 16, rate: 0.0320 }
+      - { upTo: 17, rate: 0.0320 }
+      - { upTo: 18, rate: 0.0320 }
+      - { upTo: 19, rate: 0.0320 }
+      - { upTo: 20, rate: 0.0320 }
+      - { upTo: 21, rate: 0.0240 }
+      - { upTo: 22, rate: 0.0295 }
+      - { upTo: 23, rate: 0.0320 }
+      - { rate: 0.0225 }
+  mdAnneArundelSingle:
+    label: Anne Arundel County's local tax, single, married filing separately or dependent taxpayer
+    source: "[BK26] Instruction 19 and Worksheet 19D; [WTF26] p. 2: 2.70% to $50,000, 2.94% to $400,000, 3.20% above, each on the income in its bracket"
+    value:
+      - { upTo: 50000, rate: 2.70%, base: 0 }
+      - { upTo: 400000, rate: 2.94%, base: 1350 }
+      - { rate: 3.20%, base: 11640 }
+  mdAnneArundelJoint:
+    label: Anne Arundel County's local tax, married filing jointly, head of household or qualifying surviving spouse
+    source: "[BK26] Instruction 19 and Worksheet 19D; [WTF26] p. 2: 2.70% to $75,000, 2.94% to $480,000, 3.20% above"
+    value:
+      - { upTo: 75000, rate: 2.70%, base: 0 }
+      - { upTo: 480000, rate: 2.94%, base: 2025 }
+      - { rate: 3.20%, base: 13932 }
+  mdFrederickSingle:
+    label: Frederick County's local tax rate by taxable net income, single, married filing separately or dependent taxpayer
+    source: "[BK26] Instruction 19: .0225 to $25,000, .0275 to $50,000, .0296 to $150,000, .0320 above, the bracket's rate on all of the income"
+    value:
+      - { upTo: 25000, rate: 0.0225 }
+      - { upTo: 50000, rate: 0.0275 }
+      - { upTo: 150000, rate: 0.0296 }
+      - { rate: 0.0320 }
+  mdFrederickJoint:
+    label: Frederick County's local tax rate by taxable net income, married filing jointly, head of household or qualifying surviving spouse
+    source: "[BK26] Instruction 19: .0225 to $25,000, .0275 to $100,000, .0296 to $250,000, .0320 above"
+    value:
+      - { upTo: 25000, rate: 0.0225 }
+      - { upTo: 100000, rate: 0.0275 }
+      - { upTo: 250000, rate: 0.0296 }
+      - { rate: 0.0320 }
+
+  # Credits (Figures §6).
+  mdEicShare:
+    label: Maryland earned income credit as a share of the federal credit, a married couple or anyone with a qualifying child
+    source: "[BK26] Instruction 18, line 22, Worksheet 18A; Tax-General 10-704(c)(1)(i): 50%"
+    value: 50%
+  mdEicRefundShare:
+    label: Refundable Maryland earned income credit as a share of the federal credit, before the Maryland tax
+    source: "[BK26] Instruction 21, line 45, Worksheet 21A: 45%"
+    value: 45%
+  mdLocalEicTimes:
+    label: Times the local tax rate the federal earned income credit is multiplied by for the local earned income credit
+    source: "[BK26] Instruction 19, line 30, Worksheet 19B; Tax-General 10-704(d): the federal credit times 10 times the local rate"
+    value: 10
+  mdPovertyRate:
+    label: Poverty level credit as a share of earned income
+    source: "[BK26] Instruction 18, line 23, Worksheet 18B; Tax-General 10-709: 5%"
+    value: 5%
+  mdPovertyLevelOne:
+    label: Poverty level for one person
+    source: "[BK26] Worksheet 18B; [HHS26]: $15,960"
+    value: 15960
+  mdPovertyLevelEach:
+    label: Added to the poverty level for each person after the first
+    source: "[BK26] Worksheet 18B; [HHS26]: $5,680 each ($21,640 for two, $55,720 for eight)"
+    value: 5680
+  mdSeniorCredit:
+    label: Senior tax credit, single, married filing separately, dependent taxpayer, or a joint return with one spouse 65 or older
+    source: "[BK26] Instruction 18, line 24; [F502-26] line 24: $1,000"
+    value: 1000
+  mdSeniorCreditJoint:
+    label: Senior tax credit, a joint return with both spouses 65 or older, a head of household or a qualifying surviving spouse
+    source: "[BK26] Instruction 18, line 24: $1,750"
+    value: 1750
+  mdSeniorCreditAgi:
+    label: Federal AGI up to which the senior tax credit applies, single, married filing separately or dependent taxpayer
+    source: "[BK26] Instruction 18, line 24: $100,000"
+    value: 100000
+  mdSeniorCreditAgiJoint:
+    label: Federal AGI up to which the senior tax credit applies, married filing jointly, head of household or qualifying surviving spouse
+    source: "[BK26] Instruction 18, line 24: $150,000"
+    value: 150000
+  mdCareCreditShare:
+    label: Maryland child and dependent care credit before its phase-out, as a share of the federal credit allowed
+    source: "[CR26] Part B and its instructions, p. 2: \"the credit starts at 32% of the federal credit allowed\"; Tax-General 10-716"
+    value: 0.32
+  mdCareCreditStep:
+    label: What each band of federal AGI over the start takes off the care credit's decimal
+    source: "[CR26] instructions, p. 3, the 2026 chart: .0032 less for each band"
+    value: 0.0032
+  mdCareCreditStart:
+    label: Federal AGI up to which the care credit's decimal is .3200, every filing status but married filing jointly
+    source: "[CR26] instructions, p. 3, the 2026 chart: .3200 below $30,001"
+    value: 30000
+  mdCareCreditBand:
+    label: Width of each band of federal AGI in the care credit's chart, every filing status but married filing jointly
+    source: "[CR26] instructions, p. 3, the 2026 chart: $2,000 bands ($30,001-$32,000 .3168 … $114,001-$115,700 .1824)"
+    value: 2000
+  mdCareCreditLimit:
+    label: Federal AGI over which there is no care credit, every filing status but married filing jointly
+    source: "[CR26] instructions, p. 2: \"phased out for taxpayers with federal adjusted gross incomes above … $115,700 for all other filing statuses\"; the chart's 0 from $115,701"
+    value: 115700
+  mdCareCreditStartJoint:
+    label: Federal AGI up to which the care credit's decimal is .3200, married filing jointly
+    source: "[CR26] instructions, p. 3, the 2026 chart: .3200 below $50,001"
+    value: 50000
+  mdCareCreditBandJoint:
+    label: Width of each band of federal AGI in the care credit's chart, married filing jointly
+    source: "[CR26] instructions, p. 3, the 2026 chart: $3,000 bands ($50,001-$53,000 .3168 … $176,001-$179,000 .1824; $179,001-$179,850 .1792)"
+    value: 3000
+  mdCareCreditLimitJoint:
+    label: Federal AGI over which there is no care credit, married filing jointly
+    source: "[CR26] instructions, p. 2: \"above $179,850 for married filing joint\"; the chart's 0 from $179,851"
+    value: 179850
+  mdCareRefundAgi:
+    label: Federal AGI up to which the care credit's excess over the tax is refunded, every return but a joint one
+    source: "[CR26] Part CC line 7, Worksheet 21B; [BK26] Instruction 21, line 46 (7): $62,900 for an individual return"
+    value: 62900
+  mdCareRefundAgiJoint:
+    label: Federal AGI up to which the care credit's excess over the tax is refunded, a joint return
+    source: "[CR26] Part CC line 7, Worksheet 21B; [BK26] Instruction 21, line 46 (7): $94,350 for a joint return"
+    value: 94350
+  mdChildCredit:
+    label: Maryland child tax credit for each qualified child
+    source: "[BK26] Instruction 21, line 46 (8), Worksheet 21C; [CR26] Part CC line 8; Tax-General 10-751: $500"
+    value: 500
+  mdChildCreditAgi:
+    label: Federal AGI up to which the Maryland child tax credit is whole
+    source: "[BK26] Worksheet 21C; Tax-General 10-751: $15,000"
+    value: 15000
+  mdChildCreditStep:
+    label: What each $1,000 (or part of it) of federal AGI over $15,000 takes off each child's Maryland child tax credit
+    source: "[BK26] Worksheet 21C; Tax-General 10-751: $50 for each $1,000 or fraction of it, none from $24,001"
+    value: 50
+  mdChildCreditAge:
+    label: Age at the end of the year below which a child counts for the Maryland child tax credit
+    source: "[BK26] Instruction 21, line 46 (8): a child under 6 at the end of the year"
+    value: 6
+  mdChildCreditDisabledAge:
+    label: Age at the end of the year up to which a child with a disability counts for the Maryland child tax credit
+    source: "[BK26] Instruction 21, line 46 (8): 6 to 16, with a disability as defined in Education Article 8-401"
+    value: 16
+  mdChildCreditBand:
+    label: Federal AGI over $15,000 that takes $50 off each child's Maryland child tax credit, or part of it
+    source: "[BK26] Worksheet 21C; Tax-General 10-751: each $1,000 or fraction of it"
+    value: 1000

@@ -1,0 +1,53 @@
+# What Taxi's 2026 Form 502 refuses (Figures, SUG-9747 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Maryland's own, R-MD1 to R-MD6. Each says what Taxi doesn't work out, and stops the printing: Maryland AGI (line 16)
+# adds them, so lines 16 to 54 aren't worked out. A question is each person's own, and on a joint return either spouse's
+# Yes refuses; the joint return's question, which the person preparing answers. Hints and the golden cases leave them at
+# 0 (test/support/states/md.ts, alwaysZero); test/engine/maryland.test.ts checks each says so and stops the printing.
+lines:
+  MDSCOPE.return:
+    label: Situations Taxi's Maryland return doesn't handle
+    formula: >-
+      if(line.MDR.return == 0, 0, line.ST.scope + line.MDSCOPE.additions + line.MDSCOPE.subtractions + line.MDSCOPE.credits
+      + line.MDSCOPE.jointArea + line.MDSCOPE.capitalGain + line.MDSCOPE.spouseNoIncome)
+  MDSCOPE.additions:
+    label: Another Maryland addition (Form 502, line 4 or 5; R-MD1)
+    formula: >-
+      if(line.MDR.asks == 1, if(answer.mdOtherAdditions or (line.MDR.joint == 1 and spouse.answer.mdOtherAdditions),
+      unsupported("You have a Maryland addition to income Taxi doesn't work out (Form 502, line 4 or 5), so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "[BK26] Instruction 12"
+  MDSCOPE.subtractions:
+    label: Another Maryland subtraction (Form 502SU, or Form 502 line 10b or 12; R-MD2)
+    formula: >-
+      if(line.MDR.asks == 1, if(answer.mdOtherSubtractions or (line.MDR.joint == 1 and spouse.answer.mdOtherSubtractions),
+      unsupported("You claim a Maryland subtraction Taxi doesn't work out (on Form 502SU, or Form 502, line 10b or 12), so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "[BK26] Instruction 13"
+  MDSCOPE.credits:
+    label: Another Maryland credit (Form 502CR or 500CR; R-MD3)
+    formula: >-
+      if(line.MDR.asks == 1, if(answer.mdOtherCredits or (line.MDR.joint == 1 and spouse.answer.mdOtherCredits),
+      unsupported("You claim a Maryland credit Taxi doesn't work out (on Form 502CR or Form 500CR), so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "[BK26] Instructions 18 and 21; [CR26]"
+  # Instruction 19's SPECIAL NOTE: asked of the person preparing a joint Form 502 only (mdJointDifferentArea, in place of
+  # the spouse's county; Taxi Lead on SUG-12019).
+  MDSCOPE.jointArea:
+    label: Spouses filing jointly who lived in different Maryland counties or taxing areas (R-MD4)
+    formula: >-
+      if(line.MDR.asks == 1, if(line.MDR.joint == 1 and answer.mdJointDifferentArea,
+      unsupported("You and your spouse lived in different Maryland counties or taxing areas on December 31, {year}: Maryland asks you to file separate returns, or to split the local tax between you on a joint one, which Taxi doesn't prepare"), 0), 0)
+    source: "[BK26] Instruction 7; Instruction 19, SPECIAL NOTE"
+  # Asked only at federal AGI over $350,000 with a gain on line 1c, where Form 502CG applies.
+  MDSCOPE.capitalGain:
+    label: A capital gain Maryland's additional 2% tax leaves out (Form 502CG, lines 2 to 7; R-MD5)
+    formula: >-
+      if(line.MDR.asks == 1, if(line.MD502.1 > param.mdCapitalGainAgi and line.MD502.1c > 0
+      and (answer.mdCapitalGainExcluded or (line.MDR.joint == 1 and spouse.answer.mdCapitalGainExcluded)),
+      unsupported("Some of your capital gain is from a sale Maryland's additional 2% tax leaves out (Form 502CG, lines 2 to 7), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "[CG26] lines 2 to 7; Tax-General 10-105(a)(3), (4)"
+  # Asked only on a separate return (status 3).
+  MDSCOPE.spouseNoIncome:
+    label: A separate return whose spouse had no income (R-MD6)
+    formula: >-
+      if(line.MDR.asks == 1, if(line.MD502.filingStatus == 3 and answer.mdSpouseNoIncome,
+      unsupported("Your spouse had no income in {year}: Maryland may let you claim your spouse's exemption (Form 502, filing status 2, for a spouse who had no income), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "Form 502, filing status 2 (\"Married filing joint return or spouse had no income\"); Tax-General 10-211(a)(2)"

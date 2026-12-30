@@ -1,0 +1,703 @@
+# Maryland's 2026 Form 502 with Forms 502B, 502SU, 502CR (Parts B, AA, CC) and 502CG (Figures, SUG-9747 revision 2, §1 to
+# §9; Build SUG-12604). The ids follow the 2026 Form 502's line numbers, which renumber every line from 21 on (21a to 21c
+# and 21; 24 the senior tax credit; 29 the local tax; 51 the refund, 54 the amount due). The return starts from federal
+# adjusted gross income, adds lines 2 and 3, subtracts lines 9 to 14 (Form 502SU's codes ab, hh, u, v, xb and tt on line
+# 13) to Maryland AGI (line 16), takes the standard deduction or, for a federal itemizer, Schedule A less the income taxes
+# and the phase-out, and the exemptions (Chart 10A), and taxes the rest from the tax table below $100,000 (each row's
+# middle) and Worksheet 17A from $100,000, with the 2% tax on net capital gain over $350,000 of federal AGI (Form
+# 502CG). The local tax (line 29) is the rate of the county or Baltimore City lived in on December 31 (Anne Arundel's by
+# brackets, Frederick's by bracket). It reads these federal lines: F1040.11a, F1040.1z, F1040.2a (through
+# US.ownExemptInterest), F1040.4b, F1040.5b, F1040.6b, F1040.7a, F1040.9, F1040.27a, US.earnedIncome, US.eicInvestment,
+# US.eicSSN, US.eicTableEarned, US.eicTableAGI (with the federal credit's other tests), S1.3, S3.2, SA.17, SA.5a, SA.5e,
+# F2441.2, F2441.6, the own-items lines of Virginia's VA.ownItems, Form 1099-INT box 3, Form 1099-R box 2a, Form
+# SSA-1099 box 5, DEP.listed, and ST.ownWithheld with Form W-2 boxes 15 and 19 (line 42).
+#
+# Whose lines: Form 502 is on the return's filer (MDR.return): the person preparing on a joint return, which adds the
+# spouse's amounts, and each spouse on separate ones. Every amount is in whole dollars ([BK26] "Completing the return":
+# "Fifty cents and above should be rounded to the next dollar"): each line that takes a federal amount or sums slips or
+# answers is rounded once.
+lines:
+  # The hooks the shared machinery reads (states.MD, state.yaml), and which return a line is on.
+  MDR.files:
+    label: A Maryland return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MD" or (line.US.joint == 1 and spouse.person.province == "MD"), 1, 0)'
+    source: "[BK26] Instruction 1: Form 502 is a full-year resident's (ST.scope refuses the rest)"
+  MDR.joint:
+    label: Form 502 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[BK26] Instruction 7: \"Married couples who file joint federal returns must file joint Maryland returns\" (spouses in two counties are refused, R-MD4)"
+  MDR.return:
+    label: This person's Form 502, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.MDR.files == 1 and (person.role == "self" or line.MDR.joint == 0), 1, 0)'
+  # Maryland's own questions are asked only of a return no shared refusal stops (line.ST.scope), as North Dakota's are:
+  # until those are settled (livedInStateAllYear unanswered) this line has no value, and each line that reads an answer
+  # behind it reads none. A joint return's are settled on the return of the person preparing it.
+  MDR.asks:
+    label: Maryland's own questions are asked of this person (1 for yes)
+    formula: "if(line.MDR.files == 1, if(line.MDR.return == 1, line.MDR.scopeClear, spouse.line.MDR.scopeClear), 0)"
+  MDR.scopeClear:
+    label: No shared refusal stops this person's Maryland return (1 for yes)
+    formula: "if(line.ST.scope == 0, 1, 0)"
+
+  # Form 502's filing status (Figures §2): the federal one, but a dependent taxpayer, someone another person can claim
+  # ("whether or not" they do), is status 6. A married head of household is status 4, never counted as married.
+  MD502.filingStatus:
+    label: "Form 502 filing status (1 single, 2 joint, 3 separate, 4 head of household, 5 qualifying surviving spouse, 6 dependent taxpayer)"
+    formula: >-
+      if(line.MDR.return == 0, 0, if(line.MDR.joint == 1, 2, if(line.US.claimable == 1, 6, if(line.US.separate == 1, 3,
+      if(line.US.hoh == 1, 4, if(line.US.qss == 1, 5, 1))))))
+    source: "[BK26] Instruction 7: the federal filing status; \"Any person who can be claimed as a dependent on their parent's (or any other person's) federal return\" is a dependent taxpayer; \"Any person who filed as a head of household on their federal return\" is head of household"
+  MDR.jointFigures:
+    label: Form 502 takes the joint figures (married filing jointly, head of household or qualifying surviving spouse; 1 for yes)
+    formula: "if(line.MD502.filingStatus == 2 or line.MD502.filingStatus == 4 or line.MD502.filingStatus == 5, 1, 0)"
+    source: "[BK26] Instructions 10, 16, 17 and 19: the standard deduction, Chart 10A, Schedule II and the local brackets go by these three statuses"
+
+  # The filing requirement (Figures §1): Maryland gross income at or over the level for the filing status and age.
+  # Taxi has no gross income line: Form 1040 line 9 without taxable social security, with lines 2 and 3, stands in for
+  # it, less the subtractions for a dependent taxpayer. It understates gross income where receipts or gains come before
+  # expenses and losses, so a return with a business, a Form 1099-B, a loss or a capital loss carried over is taken as
+  # required, as South Carolina's SCR.required does, and Finish never says Maryland doesn't ask for a return it does.
+  MDR.required:
+    label: Maryland requires this Form 502 (1 for yes)
+    formula: >-
+      if(line.MDR.return == 0, 0, if(line.MDR.grossIncome >= line.MDR.filingLevel
+      or answer.hasSelfEmployment or line.F1040.7a < 0 or line.SD.6 + line.SD.14 > 0 or count(B.box1D) > 0
+      or (line.MDR.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1, 0))
+    source: >-
+      [BK26] Instruction 1, "To determine if you are required to file": Maryland gross income (federal gross income without
+      social security or railroad retirement, plus Maryland additions; for a dependent taxpayer, less Maryland
+      subtractions) that "equals or exceeds" the minimum filing level; under it, a return gets back Maryland tax withheld
+      and Maryland's refundable credits
+  MDR.grossIncome:
+    label: Maryland gross income, as near as the federal return shows it
+    formula: >-
+      if(line.MDR.return == 0, 0, line.F1040.9 - line.F1040.6b + line.MD502.2 + line.MD502.3
+      - if(line.MD502.filingStatus == 6, line.MD502.15 - line.MD502.11, 0))
+  MDR.filingLevel:
+    label: Maryland gross income from which a return is required, for the filing status and age
+    formula: >-
+      if(line.MD502.filingStatus == 2, param.mdFilingLevelJoint + param.mdFilingLevelJoint65 * (if(person.ageDayBefore >= param.mdExemptionAge, 1, 0)
+      + if(spouse.person.ageDayBefore >= param.mdExemptionAge, 1, 0)),
+      if(line.MD502.filingStatus == 3, param.mdFilingLevelSeparate,
+      if(line.MD502.filingStatus == 4, if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelHoh65, param.mdFilingLevelHoh),
+      if(line.MD502.filingStatus == 5, if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelQss65, param.mdFilingLevelQss),
+      if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelSingle65, param.mdFilingLevelSingle)))))
+    source: "[BK26] Instruction 1, Minimum Filing Level Tables 1 and 2 (\"If you or your spouse is 65 or over, use the MINIMUM FILING LEVEL TABLE 2\")"
+  MDR.net:
+    label: Maryland refund, less the amount owed
+    formula: "line.MD502.51 - line.MD502.54"
+
+  # Form 502, lines 1 to 1e: the income (Figures §3.1). A result line (states.MD's result) has a plain label: the
+  # worksheet adds the form and the line (server/lib/forms.ts).
+  MD502.1:
+    label: Federal adjusted gross income
+    formula: "if(line.MDR.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[BK26] Instruction 11: Form 1040 line 11"
+  MD502.1a:
+    label: "Form 502, line 1a: wages, salaries, tips"
+    formula: "if(line.MDR.return == 1, round(line.F1040.1z, 0), 0)"
+    source: "[BK26] Instruction 11: Form 1040 line 1z"
+  MD502.1b:
+    label: "Form 502, line 1b: earned income"
+    formula: >-
+      if(line.MDR.return == 1 and (line.F1040.27a > 0 or line.MD502.22 > 0 or line.MD502.23 > 0), round(line.US.earnedIncome, 0), 0)
+    source: "[BK26] Instruction 11: \"your earned income used to calculate your federal earned income credit (EIC), Maryland earned income credit, or poverty level credit\""
+  MD502.1c:
+    label: "Form 502, line 1c: capital gain or loss"
+    formula: "if(line.MDR.return == 1, round(line.F1040.7a, 0), 0)"
+    source: "[BK26] Instruction 11: Form 1040 line 7"
+  MD502.1d:
+    label: "Form 502, line 1d: taxable pensions, IRAs and annuities"
+    formula: "if(line.MDR.return == 1, round(line.F1040.4b + line.F1040.5b, 0), 0)"
+    source: "[BK26] Instruction 11: Form 1040 lines 4b and 5b (Form 502R attached)"
+  MD502.1e:
+    label: "Form 502, line 1e: investment income over the federal limit (1 for Y)"
+    formula: "if(line.MDR.return == 1 and line.US.eicInvestment > param.eicInvestmentLimit, 1, 0)"
+    source: "[F502-26] p. 2; [BK26] Instruction 11: \"Place a 'Y' in the box if the amount of your investment income is more than $12,200\", the federal 2026 limit"
+
+  # Lines 2 to 7: additions (Figures §3.2). Lines 4 and 5 are 0: Form 4972 isn't prepared, and the other additions are
+  # refused (mdOtherAdditions, R-MD1).
+  MDR.ownBondInterest:
+    label: This person's interest from bonds of states other than Maryland
+    formula: >-
+      if(line.MDR.asks == 1, if(line.US.ownExemptInterest > 0, max(0, line.US.ownExemptInterest - answer.mdBondInterestNotAdded), 0), 0)
+    source: >-
+      [BK25] Instruction 12, line 2, repeated in [BK26]: tax-exempt interest from other states' and their subdivisions'
+      bonds, a fund's share included; Maryland's own and the U.S. territories' aren't added (federal law exempts them)
+  MD502.2:
+    label: "Form 502, line 2: non-Maryland state and local bond interest"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownBondInterest + if(line.MDR.joint == 1, spouse.line.MDR.ownBondInterest, 0), 0), 0)"
+  MDR.ownPickup:
+    label: This person's state retirement pickup (Form W-2, box 14)
+    formula: "if(line.MDR.asks == 1, if(count(W2.box1) > 0, answer.mdStatePickup, 0), 0)"
+    source: "[BK25] Instruction 12, line 3, repeated in [BK26]: the pickup amount in W-2 box 14"
+  MD502.3:
+    label: "Form 502, line 3: state retirement pickup"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownPickup + if(line.MDR.joint == 1, spouse.line.MDR.ownPickup, 0), 0), 0)"
+  MD502.4:
+    label: "Form 502, line 4: lump-sum distributions (Form 4972)"
+    formula: "0"
+    source: "[BK26] Instruction 12, line 4: Form 4972 isn't prepared federally"
+  MD502.5:
+    label: "Form 502, line 5: other additions"
+    formula: "0"
+    source: "[BK26] Instruction 12, line 5: refused (R-MD1)"
+  MD502.6:
+    label: "Form 502, line 6: total additions"
+    formula: "line.MD502.2 + line.MD502.3 + line.MD502.4 + line.MD502.5"
+  MD502.7:
+    label: Federal adjusted gross income with the additions
+    formula: "line.MD502.1 + line.MD502.6"
+
+  # Lines 8 to 15: subtractions (Figures §3.2). Lines 8, 10b and 12 are 0: a taxable state refund is refused federally,
+  # the ranger exclusion is refused (R-MD2), and part-year residents are refused (ST.scope).
+  MD502.8:
+    label: "Form 502, line 8: taxable state and local tax refunds"
+    formula: "0"
+    source: "[BK26] Instruction 13, line 8: a taxable state refund is refused on the federal return"
+  MD502.9:
+    label: "Form 502, line 9: child and dependent care expenses"
+    formula: >-
+      if(line.MDR.return == 1, round(min(line.F2441.6, if(line.F2441.2 >= 2, param.mdCareMaxTwo, param.mdCareMaxOne)), 0), 0)
+    source: "[BK26] Instruction 13, line 9: the smaller of federal Form 2441 line 6 and $3,000 ($6,000 for two or more qualifying persons)"
+  # Line 10a, the pension exclusion, is each person's (Worksheet 13A, a column each): 65 or older, or totally disabled or
+  # with a totally disabled spouse (mdTotallyDisabled, asked only of someone under 65 with such a pension).
+  MDR.ownPensionBase:
+    label: This person's taxable pension from an employee retirement system, less military and public safety retirement subtracted
+    formula: >-
+      if(line.MDR.files == 0, 0, max(0, sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") - line.MDR.ownMilitary - line.MDR.ownPublicSafety))
+    source: >-
+      [BK26] Instruction 13, line 10a, Worksheet 13A: taxable pensions and annuities from an employee retirement system
+      (Form 1099-R, not an IRA, SEP or Roth: Taxi's type R, not RIRA; not a rollover, code G or H), less the military and
+      public safety retirement subtracted on Form 502SU (codes u and v)
+  MDR.ownPensionExclusion:
+    label: This person's Maryland pension exclusion
+    formula: >-
+      if(line.MDR.ownPensionBase <= 0, 0, if(person.ageDayBefore >= param.mdPensionAge, line.MDR.ownPensionMax,
+      if(line.MDR.asks == 1, if(answer.mdTotallyDisabled, line.MDR.ownPensionMax, 0), 0)))
+    source: >-
+      [BK26] Instruction 13, line 10a, Worksheet 13A (line 2, $40,600); Tax-General 10-209: 65 or older on the last day of
+      the year, or totally disabled, or with a totally disabled spouse; the maximum less the social security and railroad
+      retirement benefits received (Form SSA-1099 box 5)
+  MDR.ownPensionMax:
+    label: This person's pension exclusion, if they qualify
+    formula: "min(line.MDR.ownPensionBase, max(0, param.mdPensionMax - sum(SSA.box5)))"
+  MD502.10a:
+    label: "Form 502, line 10a: pension exclusion"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownPensionExclusion + if(line.MDR.joint == 1, spouse.line.MDR.ownPensionExclusion, 0), 0), 0)"
+  MD502.10b:
+    label: "Form 502, line 10b: ranger exclusion"
+    formula: "0"
+    source: "[BK26] Instruction 13, line 10b, Worksheet 13E: refused (R-MD2)"
+  MD502.11:
+    label: "Form 502, line 11: taxable social security and railroad retirement"
+    formula: "if(line.MDR.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[BK26] Instruction 13, line 11: Form 1040 line 6b"
+  MD502.12:
+    label: "Form 502, line 12: income received as a nonresident"
+    formula: "0"
+    source: "[BK26] Instruction 13, line 12: part-year residents are refused (ST.scope)"
+
+  # Form 502SU (line 13): the codes Taxi works out; the rest are refused (mdOtherSubtractions, R-MD2).
+  MDR.ownUsObligation:
+    label: This person's interest and fund dividends from U.S. obligations
+    formula: "if(line.MDR.files == 0, 0, sum(INT.box3) + if(line.MDR.asks == 1, if(count(DIV.box1A) > 0, answer.mdUsObligationDividends, 0), 0))"
+    source: "[BK26] Instruction 13, code ab: U.S. savings bonds and Treasury obligations (Form 1099-INT box 3) and that part of a fund's dividends; not GNMA"
+  MD502SU.ab:
+    label: "Form 502SU, code ab: income from U.S. obligations"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownUsObligation + if(line.MDR.joint == 1, spouse.line.MDR.ownUsObligation, 0), 0), 0)"
+  # Code hh (Worksheet 13C): with code ab and federal AGI over the start, the exemptions as Chart 10A gives them on federal
+  # AGI less code ab, less those it gives on federal AGI (lines A and C; line B isn't reduced).
+  MDR.exemptionAmountWithoutUs:
+    label: Maryland exemption amount on federal AGI less income from U.S. obligations (Chart 10A)
+    formula: "step(if(line.MDR.jointFigures == 1, param.mdExemptionsJoint, param.mdExemptionsSingle), line.MD502.1 - line.MD502SU.ab)"
+  MD502SU.hh:
+    label: "Form 502SU, code hh: exemption adjustment for U.S. obligation income"
+    formula: >-
+      if(line.MDR.return == 1 and line.MD502SU.ab > 0
+      and line.MD502.1 > if(line.MDR.jointFigures == 1, param.mdExemptionAdjustmentStartJoint, param.mdExemptionAdjustmentStart),
+      max(0, (line.MDR.exemptionAmountWithoutUs - line.MDR.exemptionAmount) * (line.MD502.exA + line.MD502.exC)), 0)
+    source: "[BK26] Instruction 13, code hh, Worksheet 13C: over $100,000 of federal AGI ($150,000 joint, head of household or surviving spouse)"
+  MDR.ownMilitary:
+    label: This person's military retirement income subtracted
+    formula: >-
+      if(line.MDR.asks == 1, if(line.US.ownPensionTaxable > 0, min(answer.mdMilitaryRetirement, line.US.ownPensionTaxable,
+      if(person.age >= param.mdMilitaryAge, param.mdMilitaryMax55, param.mdMilitaryMaxUnder55)), 0), 0)
+    source: "[BK26] Instruction 13, code u: up to $20,000 at 55 or older on the last day of the year, $12,500 younger, of the taxable pensions"
+  MD502SU.u:
+    label: "Form 502SU, code u: military retirement income"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownMilitary + if(line.MDR.joint == 1, spouse.line.MDR.ownMilitary, 0), 0), 0)"
+  MDR.ownPublicSafety:
+    label: This person's public safety retirement income subtracted
+    formula: >-
+      if(line.MDR.asks == 1, if(line.US.ownPensionTaxable > 0 and person.age >= param.mdMilitaryAge,
+      min(answer.mdPublicSafetyRetirement, max(0, line.US.ownPensionTaxable - line.MDR.ownMilitary), param.mdPublicSafetyMax), 0), 0)
+    source: "[BK26] p. i and Instruction 13, code v: up to $16,000 at 55 or older, from an employee retirement system, for service as a public safety employee"
+  MD502SU.v:
+    label: "Form 502SU, code v: public safety retirement income"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownPublicSafety + if(line.MDR.joint == 1, spouse.line.MDR.ownPublicSafety, 0), 0), 0)"
+  MDR.ownCollegeSavings:
+    label: This person's Maryland 529 College Investment Plan contributions
+    formula: "if(line.MDR.asks == 1, answer.mdCollegeSavings, 0)"
+    source: "[BK26] Instruction 13, code xb: up to $2,500 a contributor for each beneficiary (the question's help)"
+  MD502SU.xb:
+    label: "Form 502SU, code xb: Maryland 529 College Investment Plan contributions"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownCollegeSavings + if(line.MDR.joint == 1, spouse.line.MDR.ownCollegeSavings, 0), 0), 0)"
+  MDR.ownTeacherSupplies:
+    label: This person's classroom supplies subtracted
+    formula: "if(line.MDR.asks == 1, min(answer.mdTeacherSupplies, param.mdTeacherSuppliesMax), 0)"
+    source: "[BK26] p. i and Instruction 13, code tt: up to $250 each, not deducted federally"
+  MD502SU.tt:
+    label: "Form 502SU, code tt: teachers' classroom supplies"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownTeacherSupplies + if(line.MDR.joint == 1, spouse.line.MDR.ownTeacherSupplies, 0), 0), 0)"
+  MD502SU.total:
+    label: "Form 502SU: total subtractions"
+    formula: "line.MD502SU.ab + line.MD502SU.hh + line.MD502SU.u + line.MD502SU.v + line.MD502SU.xb + line.MD502SU.tt"
+  MD502.13:
+    label: "Form 502, line 13: subtractions from Form 502SU"
+    formula: "line.MD502SU.total"
+  # Line 14, the two-income subtraction (Worksheet 13D): on a joint return, the smaller of the spouses' own Maryland
+  # income (each one's items in federal AGI, as Virginia's VA.ownItems, with their own additions, less their own
+  # subtractions; the care expenses of line 9 split evenly), at most $1,200.
+  MDR.ownItems:
+    label: This person's own wages, interest, dividends, capital gains, retirement and business income in federal AGI, less their own adjustments
+    formula: >-
+      if(line.MDR.files == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort + line.US.ownLongProceeds - line.US.ownLongCost
+      - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
+      + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+    source: "[BK26] Worksheet 13D, line 1: each spouse's income in federal AGI"
+  MDR.ownIncome:
+    label: This person's own Maryland income for the two-income subtraction
+    formula: >-
+      line.MDR.ownItems + line.MDR.ownBondInterest + line.MDR.ownPickup - line.MDR.ownPensionExclusion - line.MDR.ownUsObligation
+      - line.MDR.ownMilitary - line.MDR.ownPublicSafety - line.MDR.ownCollegeSavings - line.MDR.ownTeacherSupplies
+      - (line.MD502.9 + spouse.line.MD502.9) / 2
+    source: "[BK26] Worksheet 13D: each spouse's income, plus their Maryland additions, less their Maryland subtractions; joint care expenses split evenly"
+  MD502.14:
+    label: "Form 502, line 14: two-income subtraction"
+    formula: >-
+      if(line.MDR.return == 1 and line.MDR.joint == 1, round(min(param.mdTwoIncomeMax, max(0, min(line.MDR.ownIncome, spouse.line.MDR.ownIncome))), 0), 0)
+    source: "[BK26] Instruction 13, line 14, Worksheet 13D: a joint return, the smaller of the two spouses' Maryland incomes, up to $1,200"
+  MD502.15:
+    label: Total subtractions
+    formula: >-
+      line.MD502.8 + line.MD502.9 + line.MD502.10a + line.MD502.10b + line.MD502.11 + line.MD502.12 + line.MD502.13 + line.MD502.14
+  # Line 16 adds the refusals (MDSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here.
+  MD502.16:
+    label: Maryland adjusted gross income
+    formula: "if(line.MDR.return == 1, line.MD502.7 - line.MD502.15 + line.MDSCOPE.return, 0)"
+    source: "[F502-26] line 16: line 7 less line 15"
+
+  # Lines 17 to 20: the deduction, the exemptions and taxable net income (Figures §4, §5.2).
+  MDR.standard:
+    label: Maryland standard deduction for the filing status
+    formula: "if(line.MDR.jointFigures == 1, param.mdStandardJoint, param.mdStandardSingle)"
+  MDR.itemizedPhaseout:
+    label: Maryland's reduction of itemized deductions (Worksheet 14A)
+    formula: >-
+      round(param.mdItemizedPhaseoutRate * max(0, line.MD502.1
+      - if(line.MD502.filingStatus == 3, param.mdItemizedPhaseoutStartSeparate, param.mdItemizedPhaseoutStart)), 0)
+    source: "[BK26] Worksheet 14A: 7.5% of federal AGI over $200,000 ($100,000 married filing separately)"
+  MDR.itemized:
+    label: Maryland itemized deductions, for a federal itemizer
+    formula: >-
+      if(line.MDR.return == 1 and line.US.itemizes == 1,
+      round(line.SA.17, 0) - round(min(line.SA.5a, line.SA.5e), 0) - line.MDR.itemizedPhaseout, 0)
+    source: >-
+      [BK26] Instruction 16: "You may itemize your deductions only if you itemized deductions on your federal return":
+      federal Schedule A line 17 (17a), less the state and local income taxes used as a deduction for federal purposes
+      (17b: Schedule A line 5a, but not more than the deduction line 5e allows, the note's $40,400 or $20,200 cap when
+      it binds in full; [BK26] p. iv), less the reduction (17c)
+  MD502.itemizes:
+    label: Form 502 itemizes (1 for yes)
+    formula: "if(line.MDR.return == 1 and line.US.itemizes == 1 and line.MDR.itemized > line.MDR.standard, 1, 0)"
+    source: "[BK26] Instruction 16: an itemizer may still take the standard deduction; Taxi takes the larger"
+  MD502.17a:
+    label: "Form 502, line 17a: total federal itemized deductions"
+    formula: "if(line.MD502.itemizes == 1, round(line.SA.17, 0), 0)"
+  MD502.17b:
+    label: "Form 502, line 17b: state and local income taxes deducted federally"
+    formula: "if(line.MD502.itemizes == 1, round(min(line.SA.5a, line.SA.5e), 0), 0)"
+  MD502.17c:
+    label: "Form 502, line 17c: reduction of itemized deductions"
+    formula: "if(line.MD502.itemizes == 1, line.MDR.itemizedPhaseout, 0)"
+  MD502.17:
+    label: Standard or itemized deduction
+    formula: >-
+      if(line.MDR.return == 1, if(line.MD502.itemizes == 1, line.MD502.17a - line.MD502.17b - line.MD502.17c, line.MDR.standard), 0)
+    source: "[BK26] Instruction 16: $3,400 single, separate or dependent; $6,850 joint, head of household or surviving spouse"
+  # Line 18 as computed: negative when the deduction is larger (Taxi Lead's answer to Q3, Figures §5.2).
+  MD502.18:
+    label: "Form 502, line 18: net income"
+    formula: "if(line.MDR.return == 1, line.MD502.16 - line.MD502.17, 0)"
+    source: "[F502-26] line 18: \"Net income (Subtract Line 17 from Line 16.)\", with no floor; a negative amount prints with a minus sign ([TB26] VIII.D.4)"
+  # The exemptions (Form 502's Exemptions area, Form 502B): A, you and your spouse; B, 65 or older and blind; C,
+  # dependants (Form 502B line 3, a dependant 65 or older counted twice); D, their total, line 19.
+  MDR.exemptionAmount:
+    label: Maryland exemption amount for each exemption, on federal AGI (Chart 10A)
+    formula: "step(if(line.MDR.jointFigures == 1, param.mdExemptionsJoint, param.mdExemptionsSingle), line.MD502.1)"
+  MD502.exA:
+    label: "Form 502, exemptions, line A: you and your spouse (count)"
+    formula: "if(line.MDR.return == 0 or line.MD502.filingStatus == 6, 0, if(line.MDR.joint == 1, 2, 1))"
+    source: "Tax-General 10-211(a); [BK26] Instruction 10: none for a dependent taxpayer"
+  MD502.exAamt:
+    label: "Form 502, exemptions, line A: amount"
+    formula: "line.MD502.exA * line.MDR.exemptionAmount"
+  MD502.exB:
+    label: "Form 502, exemptions, line B: 65 or older and blind (count)"
+    formula: >-
+      if(line.MDR.return == 0, 0, if(person.ageDayBefore >= param.mdExemptionAge, 1, 0) + if(answer.isBlind, 1, 0)
+      + if(line.MDR.joint == 1, if(spouse.person.ageDayBefore >= param.mdExemptionAge, 1, 0) + if(spouse.answer.isBlind, 1, 0), 0))
+    source: "Tax-General 10-211(b)(3), (4): $1,000 each, on the last day of the year as federally (IRC 63(f))"
+  MD502.exBamt:
+    label: "Form 502, exemptions, line B: amount"
+    formula: "param.mdExemptionAgeBlind * line.MD502.exB"
+  DEP.mdListed65:
+    each: dependant
+    label: A dependant 65 or older, with a second Maryland exemption (1 for yes)
+    formula: "if(line.DEP.listed == 1 and (dependant.age >= param.mdExemptionAge or (dependant.age == param.mdExemptionAge - 1 and dependant.bornJanuary1 == 1)), 1, 0)"
+    source: "Tax-General 10-211(b)(2); Form 502B, column 5: \"check both 4 and 5\""
+  MD502B.1:
+    label: "Form 502B, line 1: dependants"
+    formula: "if(line.MDR.return == 1, sum(dependants.DEP.listed), 0)"
+    source: "Form 502B, column 4: the dependants of the federal return"
+  MD502B.2:
+    label: "Form 502B, line 2: dependants 65 or older"
+    formula: "if(line.MDR.return == 1, sum(dependants.DEP.mdListed65), 0)"
+  MD502B.3:
+    label: "Form 502B, line 3: dependent exemptions"
+    formula: "line.MD502B.1 + line.MD502B.2"
+  MD502.exC:
+    label: "Form 502, exemptions, line C: dependants (count, Form 502B line 3)"
+    formula: "line.MD502B.3"
+  MD502.exCamt:
+    label: "Form 502, exemptions, line C: amount"
+    formula: "line.MD502.exC * line.MDR.exemptionAmount"
+  MD502.exD:
+    label: "Form 502, exemptions, line D: total exemptions"
+    formula: "line.MD502.exAamt + line.MD502.exBamt + line.MD502.exCamt"
+  MD502.19:
+    label: Exemption amount
+    formula: "line.MD502.exD"
+  MD502.20:
+    label: Taxable net income
+    formula: "if(line.MDR.return == 1, max(0, line.MD502.18 - line.MD502.19), 0)"
+    source: "[F502-26] line 20: line 18 less line 19; 0 when negative (a reading, Figures §12.2), printed blank"
+
+  # Lines 20a to 21: the tax (Figures §5). Below $100,000 of taxable net income it is the tax table's, as the Comptroller
+  # builds it: rows $50 wide (but $0-$50, $50-$75 and $75-$100), each the schedule at the row's middle, rounded to
+  # the dollar, the first row $0 (all 1,935 rows of the 2026 table are). From $100,000, Worksheet 17A on the income itself.
+  MDR.tableMiddle:
+    label: Middle of the tax table's row for taxable net income
+    formula: "if(line.MD502.20 < 100, floor(line.MD502.20, 25) + 12.5, floor(line.MD502.20, 50) + 25)"
+    source: "[BK26] pp. 26-32, the 2026 tax table: rows 0-50, 50-75, 75-100, then $50 rows (Figures §5.2)"
+  MDR.taxBase:
+    label: Amount the tax schedule is worked on, the table row's middle below $100,000
+    formula: "if(line.MD502.20 < param.mdTableLimit, line.MDR.tableMiddle, line.MD502.20)"
+  MD502.21a:
+    label: "Form 502, line 21a: Maryland tax"
+    formula: >-
+      if(line.MDR.return == 0 or line.MD502.20 < 50, 0,
+      round(bracket(if(line.MDR.jointFigures == 1, param.mdRatesJoint, param.mdRatesSingle), line.MDR.taxBase), 0))
+    source: "[BK26] Instruction 17: the tax table under $100,000 (its first row, $0 to $50, is $0), Worksheet 17A from $100,000"
+  MD502CG.1:
+    label: "Form 502CG, line 1: net capital gain"
+    formula: "if(line.MDR.return == 1 and line.MD502.1 > param.mdCapitalGainAgi and line.MD502.1c > 0, line.MD502.1c, 0)"
+    source: "[CG26] line 1: Form 502 line 1c, at federal AGI over $350,000; [BK26] Instruction 16, line 20a"
+  MD502CG.9:
+    label: "Form 502CG, line 9: capital gain subject to the additional tax"
+    formula: "line.MD502CG.1"
+    source: "[CG26] lines 2 to 9: the gains lines 2 to 7 leave out aren't in Taxi's federal scope, or are refused (mdCapitalGainExcluded, R-MD5)"
+  MD502.20a:
+    label: "Form 502, line 20a: net capital gain income (Form 502CG, line 9)"
+    formula: "line.MD502CG.9"
+  MD502.21b:
+    label: "Form 502, line 21b: recapture of the student loan debt relief credit"
+    formula: "0"
+    source: "[F502-26] line 21b: refused with the credit (R-MD3)"
+  MD502.21c:
+    label: "Form 502, line 21c: additional tax on net capital gain"
+    formula: "round(param.mdCapitalGainRate * line.MD502.20a, 0)"
+    source: "[F502-26] line 21c: \"Multiply Line 20a by .02\""
+  MD502.21:
+    label: Total Maryland tax
+    formula: "line.MD502.21a + line.MD502.21b + line.MD502.21c"
+
+  # Lines 22 to 28: the state credits (Figures §6). Line 22's base is the federal earned income credit, or, when it is 0
+  # only because of the social security number test or the minimum age (without a qualifying child), the EIC Table's
+  # amount with those two tests left out, as line 27a's own formula takes it.
+  MDR.under65:
+    label: You, or your spouse filing jointly, are under 65 at the end of {year} (1 for yes)
+    formula: "if(person.age < 65, 1, if(line.US.joint == 1, if(spouse.person.age < 65, 1, 0), 0))"
+    source: "Form 1040 instructions, line 27a, Step 4: under 65; Maryland leaves out only the minimum age (Tax-General 10-704(c)(3))"
+  MDR.eicRelief:
+    label: The federal earned income credit is 0 only for the social security number or the minimum age, which Maryland leaves out (1 for yes)
+    formula: >-
+      if(line.MDR.return == 0 or line.F1040.27a > 0, 0, if(line.MDR.asks == 0, 0,
+      if(line.US.eicSSN == 1 and (line.US.eicHasQualifyingChild == 1 or line.US.eicAge > 0), 0,
+      if(line.US.claimable == 1 and line.US.eicHasQualifyingChild == 0, 0, if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
+      if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
+      if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
+      if(line.US.eicHasQualifyingChild == 1,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.MDR.under65 == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1)))))))))))))))
+    source: >-
+      [BK26] Instruction 18, line 22: the federal credit figured "disregarding the SSN requirement and, without a qualifying
+      child, the minimum age"; Tax-General 10-704(c)(1)(i), (c)(3); the federal credit's other tests as US.eicEligible
+      takes them (Form 1040 instructions, line 27a); someone another person can claim, without a qualifying child, has
+      none (Figures §10.5, item 4: Maryland's relief doesn't lift the dependent test)
+  MDR.eicBase:
+    label: Federal earned income credit Maryland's credits are worked on
+    formula: >-
+      if(line.MDR.return == 0, 0, if(line.F1040.27a > 0, line.F1040.27a, if(line.MDR.eicRelief == 0, 0,
+      if(line.F1040.11a == line.US.earnedIncome or line.F1040.11a < line.US.eicStart, line.US.eicTableEarned,
+      min(line.US.eicTableEarned, line.US.eicTableAGI)))))
+    source: "Form 1040 line 27a, or the EIC Table as EIC Worksheet A takes it (md-eic-itin-no-child: $664)"
+  # 100% for single, head of household and surviving spouse filers (and a dependent taxpayer) without a qualifying
+  # child; 50% for a married couple, joint or separate, and anyone with one (the booklet's reading over the statute's,
+  # Figures §6).
+  MDR.eicFull:
+    label: Maryland's earned income credit is the whole federal credit, refundable past the tax (1 for yes)
+    formula: "if(line.MD502.filingStatus == 2 or line.MD502.filingStatus == 3 or line.US.eicHasQualifyingChild == 1, 0, 1)"
+    source: "[BK26] Instruction 18, line 22, Worksheets 18A and 18A.1"
+  MD502.22:
+    label: "Form 502, line 22: Maryland earned income credit"
+    formula: "if(line.MDR.eicBase <= 0, 0, if(line.MDR.eicFull == 1, line.MDR.eicBase, round(param.mdEicShare * line.MDR.eicBase, 0)))"
+    source: "[BK26] Instruction 18, line 22: 50% of the federal credit, or 100% without a qualifying child (single, head of household or surviving spouse)"
+  MD502.eicNotFederal:
+    label: "Form 502, line 22: claiming the Maryland earned income credit without the federal one (1 for checked)"
+    formula: "if(line.MD502.22 > 0 and line.F1040.27a == 0, 1, 0)"
+    source: "[F502-26] line 22, the first box (new for 2026)"
+  MD502.eicChild:
+    label: "Form 502, line 22: claiming the Maryland earned income credit with a qualifying child (1 for checked)"
+    formula: "if(line.MD502.22 > 0 and line.US.eicHasQualifyingChild == 1, 1, 0)"
+    source: "[F502-26] line 22, the second box (new for 2026)"
+  # Line 23, the poverty level credit (Worksheet 18B), where the tax is more than the state earned income credit
+  # (Worksheet 18A line 3 over 0, or 18A.1 line 3 at least 0), never for a dependent taxpayer.
+  MDR.povertyEarned:
+    label: Wages and net self-employment profit for the poverty level credit (Worksheet 18B, line 2)
+    formula: "if(line.MDR.return == 1, round(line.F1040.1z + max(0, line.S1.3), 0), 0)"
+    source: "[BK26] Worksheet 18B, line 2: wages, salaries, tips and other employee compensation, plus net profit from self-employment (no loss)"
+  MDR.povertyLevel:
+    label: Poverty level for the people on the federal return
+    formula: "param.mdPovertyLevelOne + param.mdPovertyLevelEach * (if(line.MDR.joint == 1, 1, 0) + sum(dependants.DEP.listed))"
+    source: "[BK26] Worksheet 18B; [HHS26]: by the number of people on the federal return"
+  MDR.povertyQualifies:
+    label: The poverty level credit applies (1 for yes)
+    formula: >-
+      if(line.MDR.return == 0 or line.MD502.filingStatus == 6, 0,
+      if(line.MD502.21 > line.MD502.22 or (line.MDR.eicFull == 1 and line.MD502.22 > 0 and line.MD502.21 >= line.MD502.22),
+      if(max(line.MD502.7, line.MDR.povertyEarned) < line.MDR.povertyLevel, 1, 0), 0))
+    source: >-
+      [BK26] Instruction 18, line 23, Worksheets 18A (line 3 greater than zero), 18A.1 (line 3 zero or more) and 18B: the
+      larger of Form 502 line 7 and Worksheet 18B line 2 under the poverty level; not a dependent taxpayer
+  MD502.23:
+    label: "Form 502, line 23: poverty level credit"
+    formula: "if(line.MDR.povertyQualifies == 1, round(param.mdPovertyRate * line.MDR.povertyEarned, 0), 0)"
+    source: "[BK26] Worksheet 18B: 5% of line 2; Tax-General 10-709"
+  # Line 24, the senior tax credit, on Form 502 itself from 2026 (Form 502CR Part M in 2025).
+  MDR.seniors:
+    label: People on the return 65 or older at the end of {year}
+    formula: >-
+      if(person.ageDayBefore >= param.mdPensionAge, 1, 0) + if(line.MDR.joint == 1, if(spouse.person.ageDayBefore >= param.mdPensionAge, 1, 0), 0)
+  MD502.24:
+    label: "Form 502, line 24: senior tax credit"
+    formula: >-
+      if(line.MDR.return == 0 or line.MDR.seniors == 0, 0,
+      if(line.MDR.jointFigures == 1, if(line.MD502.1 > param.mdSeniorCreditAgiJoint, 0,
+      if(line.MD502.filingStatus == 2 and line.MDR.seniors == 1, param.mdSeniorCredit, param.mdSeniorCreditJoint)),
+      if(line.MD502.1 > param.mdSeniorCreditAgi, 0, param.mdSeniorCredit)))
+    source: >-
+      [BK26] Instruction 18, line 24: 65 or older, $1,000 at federal AGI up to $100,000; $1,750 joint (both 65 or older),
+      head of household or surviving spouse at federal AGI up to $150,000, $1,000 when only one spouse on a joint return is
+      65 or older
+  # Line 25, Form 502CR Part AA line 14: Part B, the child and dependent care credit (the other parts are refused, R-MD3).
+  MD502CR.B1:
+    label: "Form 502CR, Part B, line 1: federal adjusted gross income"
+    formula: "if(line.MDR.return == 1 and line.S3.2 > 0, line.MD502.1, 0)"
+  MD502CR.B2:
+    label: "Form 502CR, Part B, line 2: federal child and dependent care credit"
+    formula: "if(line.MDR.return == 1 and line.S3.2 > 0, round(line.S3.2, 0), 0)"
+    source: "[CR26] Part B, line 2: the federal credit allowed (Form 2441, on Schedule 3 line 2)"
+  # The chart's decimal: .3200 to the start, then .0032 less for each band (or part of one) over it, none past the limit.
+  # Federal AGI is in whole dollars, so the bands over the start are (AGI - start - 1) / band, rounded down, plus one.
+  MDR.careBands:
+    label: Bands of federal AGI over the start of Form 502CR Part B's chart
+    formula: >-
+      if(line.MDR.joint == 1, if(line.MD502.1 <= param.mdCareCreditStartJoint, 0,
+      floor((line.MD502.1 - param.mdCareCreditStartJoint - 1) / param.mdCareCreditBandJoint, 1) + 1),
+      if(line.MD502.1 <= param.mdCareCreditStart, 0,
+      floor((line.MD502.1 - param.mdCareCreditStart - 1) / param.mdCareCreditBand, 1) + 1))
+  MD502CR.B3:
+    label: "Form 502CR, Part B, line 3: decimal from the chart"
+    formula: >-
+      if(line.MD502CR.B2 == 0 or line.MD502.1 > if(line.MDR.joint == 1, param.mdCareCreditLimitJoint, param.mdCareCreditLimit), 0,
+      param.mdCareCreditShare - param.mdCareCreditStep * line.MDR.careBands)
+    source: "[CR26] instructions, pp. 2-3, the 2026 chart: a joint return's column, and every other filing status's (Figures §6)"
+  MD502CR.B4:
+    label: "Form 502CR, Part B, line 4: Maryland child and dependent care credit"
+    formula: "round(line.MD502CR.B2 * line.MD502CR.B3, 0)"
+  MD502CR.AA14:
+    label: "Form 502CR, Part AA, line 14: total credits"
+    formula: "line.MD502CR.B4"
+  MD502.25:
+    label: "Form 502, line 25: credits from Form 502CR"
+    formula: "line.MD502CR.AA14"
+  MD502.26:
+    label: "Form 502, line 26: business tax credits (Form 500CR)"
+    formula: "0"
+    source: "[F502-26] line 26: filed electronically only; refused (R-MD3)"
+  MD502.27:
+    label: Total state credits
+    formula: "line.MD502.22 + line.MD502.23 + line.MD502.24 + line.MD502.25 + line.MD502.26"
+  MD502.28:
+    label: Maryland tax after credits
+    formula: "max(0, line.MD502.21 - line.MD502.27)"
+    source: "[F502-26] line 28: line 21 less line 27, \"If less than 0, enter 0\""
+
+  # Lines 29 to 35: the local tax (Figures §5.4) and its credits.
+  MDR.countyCode:
+    label: Code of the county or Baltimore City you lived in on December 31 (the political subdivision code's first two digits)
+    formula: >-
+      if(line.MDR.return == 1 and line.MDR.asks == 1, if(answer.mdCounty == "01", 1, 0) + if(answer.mdCounty == "02", 2, 0) + if(answer.mdCounty == "03", 3, 0) + if(answer.mdCounty == "04", 4, 0) + if(answer.mdCounty == "05", 5, 0) + if(answer.mdCounty == "06", 6, 0) + if(answer.mdCounty == "07", 7, 0) + if(answer.mdCounty == "08", 8, 0) + if(answer.mdCounty == "09", 9, 0) + if(answer.mdCounty == "10", 10, 0) + if(answer.mdCounty == "11", 11, 0) + if(answer.mdCounty == "12", 12, 0) + if(answer.mdCounty == "13", 13, 0) + if(answer.mdCounty == "14", 14, 0) + if(answer.mdCounty == "15", 15, 0) + if(answer.mdCounty == "16", 16, 0) + if(answer.mdCounty == "17", 17, 0) + if(answer.mdCounty == "18", 18, 0) + if(answer.mdCounty == "19", 19, 0) + if(answer.mdCounty == "20", 20, 0) + if(answer.mdCounty == "21", 21, 0) + if(answer.mdCounty == "22", 22, 0) + if(answer.mdCounty == "23", 23, 0) + if(answer.mdCounty == "24", 24, 0), 0)
+    source: "[BK26] Instruction 6: the political subdivision codes, by county (01 Allegany to 24 Worcester, 04 Baltimore City)"
+  MDR.localRate:
+    label: Local tax rate (Anne Arundel's for its local credits, Frederick's by its bracket)
+    formula: >-
+      if(line.MDR.return == 0, 0, if(line.MDR.countyCode == 11,
+      step(if(line.MDR.jointFigures == 1, param.mdFrederickJoint, param.mdFrederickSingle), line.MD502.20),
+      step(param.mdCountyRates, line.MDR.countyCode)))
+    source: "[BK26] Instruction 19, the 2026 Local Tax Rate Chart"
+  MD502.localRate:
+    label: "Form 502, line 29: local tax rate (blank for Anne Arundel)"
+    formula: "if(line.MDR.countyCode == 2, 0, line.MDR.localRate)"
+    source: "[F502-26] line 29: \"Multiply Line 20 by your local tax rate .0__\"; Anne Arundel uses its table or Worksheet 19D"
+  MD502.29:
+    label: Local tax
+    formula: >-
+      if(line.MDR.return == 0, 0, if(line.MDR.countyCode == 2, if(line.MD502.20 < 50, 0,
+      round(bracket(if(line.MDR.jointFigures == 1, param.mdAnneArundelJoint, param.mdAnneArundelSingle), line.MDR.taxBase), 0)),
+      round(line.MD502.20 * line.MDR.localRate, 0)))
+    source: >-
+      [BK26] Instruction 19, Worksheet 19A: taxable net income times the rate; Anne Arundel's own tax table under $100,000
+      (its rows by the same midpoint rule, 578 rows checked) and Worksheet 19D from $100,000
+  MD502.30:
+    label: "Form 502, line 30: local earned income credit"
+    formula: "if(line.MD502.22 > 0, round(line.MDR.eicBase * param.mdLocalEicTimes * line.MDR.localRate, 0), 0)"
+    source: "[BK26] Instruction 19, Worksheet 19B; Tax-General 10-704(d): the federal credit times 10 times the local rate (Anne Arundel .0270)"
+  MD502.31:
+    label: "Form 502, line 31: local poverty level credit"
+    formula: "if(line.MD502.23 > 0, round(line.MDR.povertyEarned * line.MDR.localRate, 0), 0)"
+    source: "[BK26] Worksheet 19C; Tax-General 10-709(d): Worksheet 18B line 2 times the local rate (Anne Arundel .0270)"
+  MD502.32:
+    label: "Form 502, line 32: credit for local tax paid to another state (Form 502CR Part BB)"
+    formula: "0"
+    source: "[CR26] Part BB: income another state taxes is refused (ST.scope)"
+  MD502.33:
+    label: "Form 502, line 33: total local credits"
+    formula: "line.MD502.30 + line.MD502.31 + line.MD502.32"
+  MD502.34:
+    label: Local tax after credits
+    formula: "max(0, line.MD502.29 - line.MD502.33)"
+  MD502.35:
+    label: Total Maryland and local tax
+    formula: "line.MD502.28 + line.MD502.34"
+  MD502.41:
+    label: "Form 502, line 41: total Maryland income tax, local income tax and contributions"
+    formula: "line.MD502.35"
+    source: "[F502-26] line 41: lines 35 to 40; the contributions (lines 36 to 40) aren't asked (state.yaml, disclosures)"
+
+  # Lines 42 to 54: payments and the balance (Figures §7). Lines 43, 50 and 52 are 0 in Taxi's scope.
+  MDR.ownWithheld:
+    label: Maryland and local tax withheld on this person's forms
+    formula: 'if(line.MDR.files == 0, 0, line.ST.ownWithheld + sumWhere(W2.box19, W2.box15, "MD"))'
+    source: "[BK26] Instruction 21, line 42: \"the amounts identified as Maryland and local tax withheld\" on Forms W-2 (boxes 17 and 19 where box 15 is MD) and 1099"
+  MD502.42:
+    label: "Form 502, line 42: Maryland and local tax withheld"
+    formula: "if(line.MDR.return == 1, round(line.MDR.ownWithheld + if(line.MDR.joint == 1, spouse.line.MDR.ownWithheld, 0), 0), 0)"
+  MD502.43:
+    label: "Form 502, line 43: nonresident real property sale (Form MW506NRS)"
+    formula: "0"
+    source: "[BK26] Instruction 21, line 43: a nonresident's"
+  MD502.44:
+    label: "Form 502, line 44: estimated tax, extension and overpayment applied"
+    formula: >-
+      if(line.MDR.return == 1 and line.MDR.asks == 1, round(answer.mdEstimatedPayments + if(line.MDR.joint == 1, spouse.answer.mdEstimatedPayments, 0), 0), 0)
+    source: "[BK26] Instruction 21, line 44: {year} estimated payments, an extension payment and a {lastYear} overpayment applied"
+  MD502.45:
+    label: "Form 502, line 45: refundable earned income credit"
+    formula: >-
+      if(line.MD502.22 == 0, 0, if(line.MDR.eicFull == 1, max(0, line.MD502.22 - line.MD502.21),
+      max(0, round(param.mdEicRefundShare * line.MDR.eicBase - line.MD502.21, 0))))
+    source: "[BK26] Instruction 21, line 45, Worksheet 21A (45% of the federal credit less the Maryland tax) and Worksheet 18A.1 line 4 (the credit less the tax)"
+  MD502CR.CC7:
+    label: "Form 502CR, Part CC, line 7: refundable child and dependent care credit"
+    formula: >-
+      if(line.MD502CR.B4 > 0 and line.MD502.1 <= if(line.MDR.joint == 1, param.mdCareRefundAgiJoint, param.mdCareRefundAgi),
+      max(0, line.MD502CR.B4 - line.MD502.21), 0)
+    source: "[CR26] Part CC line 7, Worksheet 21B; [BK26] Instruction 21, line 46 (7): Part B line 4 less the Maryland tax (lines 21a to 21c) at federal AGI up to $62,900 ($94,350 joint)"
+  # Part CC line 8, the Maryland child tax credit: $500 for each qualified child under 6 at the end of the year, or 6 to
+  # 16 with a disability (mdChildDisability, asked only where the credit is more than 0), less $50 for each $1,000 (or
+  # part of it) of federal AGI over $15,000.
+  MDR.childCreditEach:
+    label: Maryland child tax credit for each qualified child, after its reduction
+    formula: >-
+      if(line.MDR.return == 0, 0, max(0, param.mdChildCredit - param.mdChildCreditStep * if(line.MD502.1 <= param.mdChildCreditAgi, 0,
+      floor((line.MD502.1 - param.mdChildCreditAgi - 1) / param.mdChildCreditBand, 1) + 1)))
+    source: "[BK26] Worksheet 21C; Tax-General 10-751: $500 less $50 for each $1,000 or fraction of it over $15,000, none from $24,001"
+  DEP.mdChildUnder6:
+    each: dependant
+    label: A dependant under 6 for the Maryland child tax credit (1 for yes)
+    formula: "if(line.DEP.listed == 1 and dependant.age < param.mdChildCreditAge, 1, 0)"
+    source: "[BK26] Instruction 21, line 46 (8): a qualified child under 6 at the end of the year"
+  DEP.mdChildDisabled:
+    each: dependant
+    label: A dependant 6 to 16 with a disability, for the Maryland child tax credit (1 for yes)
+    formula: >-
+      if(line.DEP.listed == 1 and dependant.age >= param.mdChildCreditAge and dependant.age <= param.mdChildCreditDisabledAge,
+      if(dependant.answer.mdChildDisability, 1, 0), 0)
+    source: "[BK26] Instruction 21, line 46 (8): 6 to 16 with a disability as defined in Education Article 8-401, the assessment attached"
+  MD502CR.CC8:
+    label: "Form 502CR, Part CC, line 8: Maryland child tax credit"
+    formula: >-
+      if(line.MDR.childCreditEach <= 0, 0, line.MDR.childCreditEach * (sum(dependants.DEP.mdChildUnder6)
+      + if(line.MDR.asks == 1, sum(dependants.DEP.mdChildDisabled), 0)))
+  MD502CR.CC10:
+    label: "Form 502CR, Part CC, line 10: total refundable credits"
+    formula: "line.MD502CR.CC7 + line.MD502CR.CC8"
+  MD502.46:
+    label: "Form 502, line 46: refundable credits (Form 502CR, Part CC)"
+    formula: "line.MD502CR.CC10"
+  MD502.47:
+    label: "Form 502, line 47: total payments and credits"
+    formula: "line.MD502.42 + line.MD502.43 + line.MD502.44 + line.MD502.45 + line.MD502.46"
+  MD502.48:
+    label: "Form 502, line 48: balance due"
+    formula: "max(0, line.MD502.41 - line.MD502.47)"
+  MD502.49:
+    label: "Form 502, line 49: overpayment"
+    formula: "max(0, line.MD502.47 - line.MD502.41)"
+  MD502.50:
+    label: "Form 502, line 50: overpayment applied to {nextYear} estimated tax"
+    formula: "0"
+    source: "[BK26] Instruction 22, line 50: left to the person (state.yaml, disclosures)"
+  MD502.52:
+    label: "Form 502, line 52: interest on underpaid estimated tax (Form 502UP)"
+    formula: "0"
+    source: "[BK26] Instruction 22: \"you may leave Lines 52 and 53 blank and the Revenue Administration Division will calculate the interest charges and send you a bill\""
+  MD502.51:
+    label: Refund
+    formula: "max(0, line.MD502.49 - line.MD502.50 - line.MD502.52)"
+    source: "[F502-26] line 51: line 49 less lines 50, 52 and 53"
+  MD502.54:
+    label: Total amount due
+    formula: "line.MD502.48 + line.MD502.52"
+    source: "[F502-26] line 54: lines 48, 52 and 53"
+  # What the worksheet says only of some returns (state.yaml, notes).
+  MDR.interestNote:
+    label: A Maryland balance due of $500 or more, which may owe interest on underpaid estimated tax (1 for yes)
+    formula: "if(line.MDR.return == 1 and line.MD502.48 >= 500, 1, 0)"
+    source: "[BK26] Instruction 22, line 52 and Form 502UP: interest when the tax due is $500 or more"

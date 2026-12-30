@@ -1857,8 +1857,8 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // A printed tax table's tax, built on a rate schedule (the District of Columbia's Form D-40 table, SUG-12327):
   // tableTax(param.rates, amount, limit, width, below, from, above). The amount is whole dollars (cents are an error),
   // and under 0 it is taxed as 0. Under the limit, rows `width` wide, each taxed at its start plus `below` (rows from
-  // `from`: plus `above`), the first row 0; from the limit, the schedule on the amount itself; rounded to the dollar,
-  // half up.
+  // `from`: plus `above`), the first row 0, and the limit a row of its own; over the limit, the schedule on the amount
+  // itself; rounded to the dollar, half up.
   tableTax: {
     args: [7, 7],
     check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount, the table's limit, its rows' width, and the income past a row's start it is taxed at below and from an amount"),

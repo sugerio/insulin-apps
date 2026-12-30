@@ -187,7 +187,8 @@ lines:
 
   # Line 20: the tax table to $100,000, built as the 2025 table is (SUG-11028 §5, open point 1): $50 rows, each taxed at
   # its midpoint below $60,000 and at its start plus $12.50 from $60,000, rounded to the dollar; the first row ($0 to
-  # $49) is $0. From $100,000, Calculation I's rates, rounded.
+  # $49) is $0, and the last, $100,000 alone, $6,901 (the tax check, SUG-12931 M3). Over $100,000, Calculation I's rates,
+  # rounded.
   DCR.jointTax:
     label: DC tax on line 19, the joint D-40's (the tax table or Calculation I)
     formula: >-
@@ -202,8 +203,8 @@ lines:
   # taxable social security; line 18 is split for the lowest total tax (Taxi Lead's Q2). The lower of the two taxes
   # files, a tie jointly (as Delaware's Filing Status 4). Not compared where the sources leave a column open: anything
   # held only jointly (the columns' AGI don't add up to the joint one), an itemizing couple over $100,000 of DC AGI, a
-  # net capital loss, or a limited student loan interest deduction both paid (Taxi Lead's Q3: Delaware's A1 isn't
-  # carried to DC).
+  # net capital loss or a spouse's own capital loss over $1,500 (the tax check, SUG-12931 M2), or a limited student loan
+  # interest deduction both paid (Taxi Lead's Q3: Delaware's A1 isn't carried to DC).
   DC.couple:
     label: A joint federal return with both spouses here, whose DC return can be Calculation J's (1 for yes)
     formula: "if(line.DCR.files == 1 and line.DCR.joint == 1, if(family.partnerInYear, 1, 0), 0)"
@@ -223,6 +224,9 @@ lines:
   DCSJ.own:
     label: This spouse's own income in their federal adjusted gross income, before the student loan deduction
     formula: "round(line.DC.ownIncome, 0)"
+  DC.ownCapital:
+    label: This spouse's own capital gain or loss, on their own forms
+    formula: "if(line.DC.couple == 0, 0, sum(B.box1D) - sum(B.box1E) + sum(DIV.box2A))"
   DC.ownLoan:
     label: This spouse's student loan interest paid
     formula: "if(line.DC.couple == 0, 0, line.US.ownStudentLoan)"
@@ -302,7 +306,8 @@ lines:
     label: Taxi compared Calculation J with the joint DC return (1 for yes)
     formula: >-
       if(line.DCR.return == 0 or line.DC.couple == 0, 0, if(line.DCR.loanLimited == 0 and line.DCR.columnsAddUp == 1
-      and (line.DC.itemizes == 0 or line.D40.16 <= param.dcItemizedLimitSeparate) and line.F1040.7a >= 0, 1, 0))
+      and (line.DC.itemizes == 0 or line.D40.16 <= param.dcItemizedLimitSeparate) and line.F1040.7a >= 0
+      and line.DC.ownCapital + param.dcColumnCapitalLoss >= 0 and spouse.line.DC.ownCapital + param.dcColumnCapitalLoss >= 0, 1, 0))
       + line.DC.from17
     source: >-
       SUG-11028 §2: Calculation F's limitation isn't settled for this status over $100,000, nor the capital loss limit
@@ -518,18 +523,22 @@ lines:
     source: "D.C. Code 47-1806.04(f)(1)(B-2)(ii): 85% of the federal credit for 2026; [N26]"
   # The credit without a qualifying child: the worksheet's Section A (SUG-11028 §6): 25 to 64 (you, or a joint spouse),
   # an SSN or an issued ITIN, not claimable, no Form 2555, the federal investment income limit, married only on a joint
-  # return or under section 32(d)(2)'s rule for separated spouses, earned income, and not someone else's qualifying child.
+  # return or under section 32(d)(2)'s rule for separated spouses (which needs a qualifying child living with them over
+  # half the year, one DC doesn't count: the tax check, SUG-12931 M1), earned income, and not someone else's qualifying
+  # child.
   DC.noChildEligible:
     label: Can take the DC earned income tax credit without a qualifying child (1 for yes)
     formula: >-
       if(line.DC.eitcAllowed == 1 and line.DC.eitcKids == 0 and line.US.feie == 0 and line.US.eicAge > 0
       and line.US.eicInvestment <= param.eicInvestmentLimit and line.US.claimable == 0
-      and if(line.US.eicMarriedNotJoint == 1, line.US.eicSeparated, 1) == 1 and line.US.earnedIncome > 0
+      and if(line.US.eicMarriedNotJoint == 1, if(line.US.eicQualifyingChildren > 0, if(line.US.eicSeparated == 0, 0,
+      if(line.US.eicNraSpouse == 1, 0, 1)), 0), 1) == 1 and line.US.earnedIncome > 0
       and answer.qualifyingChildOfOther != "taxpayer", 1, 0)
     source: >-
       D.C. Code 47-1806.04(f)(1)(C): eligible for the federal credit "under section 32 ... (without regard to the limit in
-      section 32(a)(2))"; [B25] p. 24, Section A; p. 13: "If you and your spouse have SSNs or ITINs but your child(ren) do
-      not, you need to claim the DC EITC for filers without a qualifying child"
+      section 32(a)(2))"; 26 U.S.C. 32(d)(2)(B)(ii): a separated spouse "resides with a qualifying child of the individual
+      for more than one-half of such taxable year"; [B25] p. 24, Section A; p. 13: "If you and your spouse have SSNs or
+      ITINs but your child(ren) do not, you need to claim the DC EITC for filers without a qualifying child"
   DC.noChildIncome:
     label: The larger of earned income and federal adjusted gross income, for the DC credit without a qualifying child
     formula: "max(round(line.US.earnedIncome, 0), line.D40.4)"

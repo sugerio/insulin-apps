@@ -210,7 +210,7 @@ describe("Calculation J, married filing separately on the same return", () => {
   /** The DC tax of a taxable income, as the figures build the 2026 table (SUG-11028 §5), never from the rules. */
   function dcTax(income: number): number {
     if (income < 50) return 0;
-    if (income >= 100000) return halfUp(rateTax(2 * income));
+    if (income > 100000) return halfUp(rateTax(2 * income));
     const row = Math.floor(income / 50) * 50;
     return halfUp(rateTax(2 * row + (row >= 60000 ? 25 : 50)));
   }
@@ -227,7 +227,7 @@ describe("Calculation J, married filing separately on the same return", () => {
     return best!;
   }
 
-  it("takes the tax table's every row as the figures build it, the $0 row included, and Calculation I from exactly $100,000", () => {
+  it("takes the tax table's every row as the figures build it, the $0 row and $100,000's included, and Calculation I over it", () => {
     const rates = rules.params.get("dcRates")!.value as BracketRow[];
     const param = (id: string) => rules.params.get(id)!.value as Dec;
     const table = { limit: param("dcTableLimit"), width: param("dcTableRow"), below: param("dcTableMiddle"), from: param("dcTableAnchorFrom"), above: param("dcTableQuarter") };
@@ -236,10 +236,12 @@ describe("Calculation J, married filing separately on the same return", () => {
       expect([tax(row), tax(row + 49)], String(row)).toEqual([dcTax(row), dcTax(row)]);
     }
     // $0 to $49 is $0, not its midpoint's $1; $50 is 4% of $75. $59,999 is taxed at its row's midpoint, $2,200 + 6.5% of
-    // $19,975 = $3,498.38, and $60,000 at its start plus $12.50, $3,501.06. $99,999, the table's last row, is $3,500 + 8.5%
-    // of $39,962.50 = $6,896.81; exactly $100,000 is Calculation I's $6,900 (open point 1), as dc-tax-100000 gives it.
-    expect([49, 50, 59999, 60000, 99999, 100000].map(tax)).toEqual([0, 3, 3498, 3501, 6897, 6900]);
-    expect(lines(golden("dc-tax-100000"), ["D40.19", "D40.20"])).toEqual(["100000", "6900"]);
+    // $19,975 = $3,498.38, and $60,000 at its start plus $12.50, $3,501.06. $99,999 is $3,500 + 8.5% of $39,962.50 =
+    // $6,896.81; exactly $100,000 is the table's last row, "100,000 - $ 6,901" ($3,500 + 8.5% of $40,012.50), as
+    // dc-tax-100000 gives it (the tax check, SUG-12931 M3); $100,001 is Calculation I's $6,900.
+    expect([49, 50, 59999, 60000, 99999, 100000, 100001].map(tax)).toEqual([0, 3, 3498, 3501, 6897, 6901, 6900]);
+    expect(tax(100000)).toBe(dcTax(100000));
+    expect(lines(golden("dc-tax-100000"), ["D40.19", "D40.20"])).toEqual(["100000", "6901"]);
   });
 
   it("files the lower of the two taxes, a tie jointly, and says which it filed", () => {
@@ -254,6 +256,8 @@ describe("Calculation J, married filing separately on the same return", () => {
     const couples: [number, number][] = [
       [90000, 30000], [60000, 60000], [45000, 75000], [120000, 30000], [150000, 140000], [52000, 50000], [100000, 41000], [85000, 85000],
       [61000, 59000], [200000, 10000], [33333, 44444], [99999, 100001], [130000, 70000], [70000, 10000], [40000, 45000], [250000, 250000],
+      // One earner whose taxable income is exactly $100,000: a dollar of the deduction to the spouse with none takes it over.
+      [0, 130000], [130000, 0],
     ];
     for (const [first, second] of couples) {
       const input = wages("dc-joint-children", { p1: first, p2: second });
@@ -272,18 +276,18 @@ describe("Calculation J, married filing separately on the same return", () => {
     // them is taken up to them, and moves no wages.
     const typo = changed("dc-joint-account", { answers: { p1: { dcJointAccountIncome: "40000" } } });
     expect([line(typo, "DCSJ.a"), line(typo, "DCSJ.a", "p2")]).toEqual(["82000", "22000"]);
-    // A joint account's $2,000 gain that the spouse's own $10,000 loss hides in their net: still half to the other column.
+    // A joint account's $2,000 gain that the spouse's own $3,000 loss hides in their net: still half to the other column.
     const hidden = (answer: string) => {
       const input = changed("dc-capital-gains-joint", { answers: { p1: { hasDividends: false, dcJointAccountIncome: answer }, p2: { hasBrokerSales: true } } });
       input.slips = [
         ...input.slips.filter((slip) => slip.type === "W2"),
         { id: "p1-b-0", person: "p1", type: "B", issuer: "Joint Brokerage", boxes: { CAT: "D", "1D": "12000", "1E": "10000" } },
-        { id: "p1-b-1", person: "p1", type: "B", issuer: "Own Brokerage", boxes: { CAT: "D", "1D": "5000", "1E": "15000" } },
+        { id: "p1-b-1", person: "p1", type: "B", issuer: "Own Brokerage", boxes: { CAT: "D", "1D": "5000", "1E": "8000" } },
         { id: "p2-b-0", person: "p2", type: "B", issuer: "Other Brokerage", boxes: { CAT: "D", "1D": "30000", "1E": "10000" } },
       ];
       return input;
     };
-    expect(lines(hidden("2000"), ["F1040.7a", "DCR.compared"])).toEqual(["12000", "1"]);
+    expect(lines(hidden("2000"), ["F1040.7a", "DC.ownCapital", "DCR.compared"])).toEqual(["19000", "-1000", "1"]);
     expect(Number(line(hidden("2000"), "DCSJ.a", "p2")) - Number(line(hidden("0"), "DCSJ.a", "p2"))).toBe(1000);
     // A joint account's $10,000 of U.S. Treasury interest: DC subtracts it on the form holder's line d, so none of it
     // moves (moving half would leave its subtraction behind).
@@ -351,6 +355,7 @@ describe("Calculation J, married filing separately on the same return", () => {
   it.each([
     ["an itemizing couple over $100,000 of DC AGI", golden("dc-itemized-joint"), "the itemized deductions' limitation over $100,000"],
     ["a student loan interest deduction both paid that its limit reduced", golden("dc-joint-student-loan"), "a student loan interest deduction you both paid"],
+    ["one spouse's own capital loss over $1,500, though line 7 is a gain", golden("dc-joint-column-capital-loss"), "a capital loss of one of you over $1,500"],
   ])("isn't compared for %s: the joint D-40 files, and the worksheet says so", (_, input, words) => {
     expect(lines(input, ["DCR.compared", "DCR.notCompared", "DCR.status"])).toEqual(["0", "1", "2"]);
     expect(worksheetNotes(input).join(" ")).toContain(words);

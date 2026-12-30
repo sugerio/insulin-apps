@@ -27,7 +27,7 @@ function made(schedule: [number, number][], limit: number, width: number, below2
   const halfUp = (value: number) => Math.floor((value + 10000) / 20000);
   const tax = (amount: number) => {
     if (amount < width) return 0;
-    if (amount >= limit) return halfUp(exact(2 * amount));
+    if (amount > limit) return halfUp(exact(2 * amount));
     const start = Math.floor(amount / width) * width;
     return halfUp(exact(2 * start + (start >= from ? above2 : below2)));
   };
@@ -53,6 +53,8 @@ function made(schedule: [number, number][], limit: number, width: number, below2
 const PLAIN = made([[20000, 500], [80000, 700], [Infinity, 900]], 50000, 20, 20, 30000, 10);
 // Steps inside rows, a rate of 0, a change off the rows' edges, and cents past a row's start; 676 rows of $37.
 const ODD = made([[7777, 333], [12345, 0], [33333, 777], [Infinity, 1234]], 25012, 37, 37, 9001, 11);
+// The limit's own row taxed $19 past its start, at 9%: $3,302 at $50,000, then the schedule's $3,300 a dollar over it.
+const DROP = made([[20000, 500], [40000, 700], [Infinity, 900]], 50000, 20, 20, 30000, 38);
 
 const taxOf = (amount: number) => Number(tableTax(PLAIN.rows, Dec.of(amount), PLAIN.table).toString());
 const splitOf = (made: typeof PLAIN, whole: number, first: number, second: number) =>
@@ -67,15 +69,19 @@ function numbers(seed: number) {
 }
 
 describe("tableTax", () => {
-  it("taxes a row at its start plus `below`, from `from` plus `above`, the first row 0, and the amount itself from the limit", () => {
+  it("taxes a row at its start plus `below`, from `from` plus `above`, the first row 0, the limit a row of its own, and the amount itself over it", () => {
     // $0 to $19 is $0 (the midpoint would be $1); row $20 is 5% of $30; row $1,000 to $1,019: 5% of $1,010, $50.50 → $51;
-    // row $30,000: $1,000 + 7% of $10,005 → $1,700; $50,000 and over: the schedule, to the dollar.
+    // row $30,000: $1,000 + 7% of $10,005 → $1,700; $50,000, its own row: $1,000 + 7% of $30,005 → $3,100; over it, the
+    // schedule, to the dollar.
     expect([0, 19, 20, 1019, 29999, 30000, 49999, 50000, 50001, -500].map(taxOf)).toEqual([0, 0, 2, 51, 1699, 1700, 3099, 3100, 3100, 0]);
+    // Where the limit's row is taxed far enough past its start, the tax falls a dollar over it.
+    expect([DROP.tax(49999), DROP.tax(50000), DROP.tax(50001)]).toEqual([3300, 3302, 3300]);
   });
 
-  it("matches the plain arithmetic at every amount, both tables", () => {
-    for (const each of [PLAIN, ODD]) {
+  it("matches the plain arithmetic at every amount, all three tables, at and around the limits", () => {
+    for (const each of [PLAIN, ODD, DROP]) {
       for (let amount = -40; amount < 90000; amount += 7) expect(Number(tableTax(each.rows, Dec.of(amount), each.table).toString()), String(amount)).toBe(each.tax(amount));
+      for (const amount of [24974, 24975, 25011, 25012, 25013, 49999, 50000, 50001]) expect(Number(tableTax(each.rows, Dec.of(amount), each.table).toString()), String(amount)).toBe(each.tax(amount));
     }
   });
 
@@ -115,6 +121,21 @@ describe("lowestSplit", () => {
     for (const [whole, first, second] of [[40000, 200000, 190000], [40000, 120000, 90000], [60000, 100000, 100000], [30001, 95001, 70000]]) {
       expect(splitOf(PLAIN, whole!, first!, second!), `${whole} ${first} ${second}`).toBe(PLAIN.brute(whole!, first!, second!));
       expect(splitOf(ODD, whole!, first!, second!), `${whole} ${first} ${second}`).toBe(ODD.brute(whole!, first!, second!));
+    }
+  });
+
+  it("takes a column a dollar over the limit, past either end of the shares, where the tax falls there", () => {
+    // A column at 0 and the other's taxable income exactly at the limit: a dollar of deduction the first can't use takes the
+    // second to $50,001, $2 less; and the other way round.
+    expect([splitOf(DROP, 3000, 0, 53000), DROP.brute(3000, 0, 53000)]).toEqual([1, 1]);
+    expect([splitOf(DROP, 3000, 53000, 0), DROP.brute(3000, 53000, 0)]).toEqual([2999, 2999]);
+    const next = numbers(240);
+    for (let at = 0; at < 200; at++) {
+      const whole = next(0, 4000);
+      const small = next(-60, 80);
+      const large = 50000 + whole - Math.max(0, small) + next(-3, 3);
+      const [first, second] = at % 2 ? [small, large] : [large, small];
+      expect(splitOf(DROP, whole, first, second), `${whole} ${first} ${second}`).toBe(DROP.brute(whole, first, second));
     }
   });
 

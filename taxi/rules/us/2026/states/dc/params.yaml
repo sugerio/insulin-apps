@@ -24,6 +24,13 @@ params:
     label: DC adjusted gross income over which itemized deductions are reduced, married filing separately
     source: "D.C. Code 47-1803.04(c)(2)(B)(i); [B25] p. 20, Calculation F: $100,000 if married filing separately"
     value: 100000
+  dcColumnCapitalLoss:
+    label: A spouse's own capital loss over which Calculation J isn't compared (the limit married filing separately takes)
+    source: >-
+      [B25] p. 19, line c: "The maximum allowable annual capital loss claim is $3000 ($1500 if married or registered
+      domestic partner filing separately)", which doesn't say which a column of Calculation J takes: over $1,500 the
+      reading changes the column, so it isn't compared (the tax check, SUG-12931 M2, by Taxi Lead's Q3 rule)
+    value: 1500
   dcItemizedRate:
     label: Reduction of itemized deductions, as a share of DC adjusted gross income over the limit
     source: "D.C. Code 47-1803.04(c)(2): \"reduced by 5% of the excess\"; [B25] p. 20, Calculation F, line l"
@@ -43,14 +50,15 @@ params:
       - { upTo: 1000000, rate: 9.75%, base: 42775 }
       - { rate: 10.75%, base: 91525 }
   dcTableLimit:
-    label: DC taxable income from which the tax is Calculation I's, not the tax table's
+    label: DC taxable income to which the tax is the tax table's, Calculation I's only over it
     source: >-
       [B25] p. 21, line 20: "If Line 19 is $100,000 or less, use the tax tables ... If Line 19 is more than $100,000, use
-      Calculation I"; the table's last row is $99,950 to $99,999 (pp. 93-102), so $100,000 is Calculation I's (open point 1)
+      Calculation I"; the table (pp. 93-102) ends with a row of $100,000 alone, "100,000 - $ 6,901" (printed p. 102; the
+      tax check, SUG-12931 M3)
     value: 100000
   dcTableRow:
     label: Width of a row of the DC tax table
-    source: "[B25] pp. 93-102: rows of $50 from $0 to $99,999; the first, $0 to $49, is $0"
+    source: "[B25] pp. 93-102: rows of $50 from $0 to $99,999, then $100,000 alone; the first, $0 to $49, is $0"
     value: 50
   dcTableMiddle:
     label: Income past a row's start at which the DC tax table taxes the row, below the anchor's change

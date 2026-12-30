@@ -107,8 +107,8 @@ states:
         text: >-
           Taxi prepared a joint DC return and didn't compare married filing separately on the same return (Calculation J),
           because something it needs isn't settled for that status: an amount held only jointly, the itemized deductions'
-          limitation over $100,000, a net capital loss, or a student loan interest deduction you both paid that its limit
-          reduced. You may still compare it yourself.
+          limitation over $100,000, a net capital loss or a capital loss of one of you over $1,500, or a student loan
+          interest deduction you both paid that its limit reduced. You may still compare it yourself.
       # Open point 1: the 2026 table isn't out, so line 20 (and Calculation J's taxes) are built by the 2025 table's rule.
       - line: DCR.provisional
         text: >-

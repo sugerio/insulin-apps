@@ -56,7 +56,8 @@
 "neOtherAdditions":false,
 "neOtherSubtractions":false,
 "neOtherCredits":false,
-"neExemptBondInterest":"50"
+"neExemptBondInterest":"50",
+"neExemptBondInterestTerritories":"0"
 }
 },
 "slips":[

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import { formsToAdd, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
@@ -121,6 +121,14 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       // The first spouse's wages and withholding change; the second's return doesn't.
       const changed: EngineInput = { ...input, slips: input.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "90000", "16": "90000", "17": "1000" } } : slip)) };
       expect(lines(changed, ["NE1040.4", "NE1040.5", "NE1040.14", "NE1040.35", "NE1040.64"], "p2")).toEqual(before);
+      // Nor do the first spouse's Nebraska answers, a refusal of their own return included (the lane's O7).
+      const answered = golden("ne-married-filing-separately", {
+        p1: { neCollegeSavings: "4000", nePropertyTaxCredit: "300", neEstimatedPayments: "500", neChildCareTaxCredit: "700", neOtherCredits: true },
+      });
+      expect(unhandled(answered)).toHaveLength(1);
+      expect(unhandled(answered, "p2")).toEqual([]);
+      const ids = ["NE1040.4", "NE1040.5", "NE1040.14", "NE1040.35", "NE1040.64", "NESI.22", "NE1040.40", "NE1040.45", "NE1040.48"];
+      expect(lines(answered, ids, "p2")).toEqual(lines(input, ids, "p2"));
       // The spouse with the child counts the child; the other counts only themselves.
       const apart = golden("ne-separate-living-apart-eitc");
       expect([lines(apart, ["NE1040.4"])[0], lines(apart, ["NE1040.4"], "p2")[0]]).toEqual(["2", "1"]);
@@ -247,13 +255,96 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
     expect(asked(joint, "p2")).toEqual(expect.arrayContaining(["neCollegeSavings", "nePropertyTaxCredit", "neEstimatedPayments", "neOtherAdditions"]));
   });
 
-  it("subtracts the territories' bond interest with Nebraska's, and caps it at the tax-exempt interest", () => {
-    const question = rules.questions.get("neExemptBondInterest")!;
-    expect(question.ask).toContain("from bonds of Nebraska or of a U.S. territory");
-    for (const territory of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) expect(question.help).toContain(territory);
-    // $300 of tax-exempt interest, $100 of it from Nebraska bonds (ne-senior-bond-interest); all of it from a territory's.
-    expect(lines(golden("ne-senior-bond-interest"), ["NESI.1", "NESI.2", "NESI.3"])).toEqual(["300", "100", "200"]);
-    expect(lines(golden("ne-senior-bond-interest", { p1: { neExemptBondInterest: "900" } }), ["NESI.1", "NESI.2", "NESI.3"])).toEqual(["300", "300", "0"]);
+  // Schedule I lines 1 and 2 (Taxi Lead's option A, 2026-12-30; tax check SUG-12818's addendum): Nebraska's own bonds on
+  // line 2, the territories' left off line 1 with a statement, and parts over a person's own tax-exempt interest refused.
+  describe("tax-exempt bond interest: Nebraska's on line 2, the territories' off Schedule I", () => {
+    const OVER = "The parts of your tax-exempt interest you entered as from Nebraska's bonds and from U.S. territories' bonds add up to more than your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12): correct them on Income";
+    const SPOUSE_OVER = "The parts of your spouse's tax-exempt interest entered as from Nebraska's bonds and from U.S. territories' bonds add up to more than your spouse's tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12): correct them on Income, on your spouse's return";
+    const toAdd = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId);
+
+    it("asks Nebraska's own bonds, then the territories', each of a person with tax-exempt interest only", () => {
+      const own = rules.questions.get("neExemptBondInterest")!;
+      expect(own.ask).toContain("the part from bonds of Nebraska or its cities, counties and districts");
+      expect(own.help).toContain("Interest from the bonds of U.S. territories is asked next.");
+      expect(own.help).not.toMatch(/Puerto Rico|Guam/);
+      // N4: Taxi doesn't take off the expenses of holding other states' bonds, and says so.
+      expect(own.help).toContain("Taxi adds all of it, so it doesn't take off such expenses");
+      const territories = rules.questions.get("neExemptBondInterestTerritories")!;
+      for (const territory of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) expect(territories.ask).toContain(territory);
+      expect(territories.default).toBe("0");
+      expect([...rules.questions.keys()].indexOf("neExemptBondInterestTerritories")).toBe([...rules.questions.keys()].indexOf("neExemptBondInterest") + 1);
+      for (const id of ["neExemptBondInterest", "neExemptBondInterestTerritories"]) {
+        expect(asked(golden("ne-senior-bond-interest")), id).toContain(id);
+        expect(asked(golden("ne-single-wages-interest")), id).not.toContain(id);
+        // On a joint return, each spouse with their own tax-exempt interest answers their own.
+        expect(asked(golden("ne-territory-bond-interest-joint"), "p2"), id).toContain(id);
+        expect(asked(golden("ne-joint-children"), "p2"), id).not.toContain(id);
+      }
+    });
+
+    it("leaves out a spouse's answer without tax-exempt interest of their own", () => {
+      const stale = golden("ne-joint-children", { p2: { neExemptBondInterestTerritories: "500", neExemptBondInterest: "500" } });
+      expect(lines(stale, ["NE.territoryInterest", "NESI.1", "NESI.2", "NESCOPE.return"])).toEqual(["0", "0", "0", "0"]);
+      expect(unhandled(stale)).toEqual([]);
+    });
+
+    it("refuses parts over the person's own tax-exempt interest, in cents before any rounding, once, and stops the printing", () => {
+      // $3,000 of tax-exempt interest (ne-territory-bond-interest): $400 and $2,600 is all of it; one cent more isn't.
+      expect(unhandled(golden("ne-territory-bond-interest", { p1: { neExemptBondInterestTerritories: "2600" } }))).toEqual([]);
+      const over = golden("ne-territory-bond-interest", { p1: { neExemptBondInterestTerritories: "2600.01" } });
+      expect(unhandled(over)).toEqual([OVER]);
+      expect(blockers(over).p1).toContain(OVER);
+      const evaluation = new Evaluation(rules, over);
+      for (const each of NEBRASKA_LINES) expect(evaluation.line("p1", each).value, each).toBeNull();
+      expect(toAdd(over).map((each) => each.form)).not.toEqual(expect.arrayContaining([expect.stringContaining("Nebraska Schedule I, line 1")]));
+    });
+
+    it("refuses the spouse's over-entry on a joint return, in the spouse's words, though the couple's interest would cover it", () => {
+      // Riya has $1,200 of tax-exempt interest; Chris's $2,500.40 would cover a joint cap, but not Riya's own.
+      const over = golden("ne-territory-bond-interest-joint", { p2: { neExemptBondInterestTerritories: "800" } });
+      expect(unhandled(over)).toEqual([SPOUSE_OVER]);
+      expect(blockers(over).p1).toContain(SPOUSE_OVER);
+      expect(line(new Evaluation(rules, over), "NE1040.64")).toBeNull();
+      // Each spouse's own: the person preparing's over-entry is in their words.
+      expect(unhandled(golden("ne-territory-bond-interest-joint", { p1: { neExemptBondInterest: "1500" } }))).toEqual([OVER]);
+    });
+
+    it("prints the statement for Schedule I, line 1, attached to Schedule I, or to Form 1040N when there is none, and asks for the obligations' names", () => {
+      const statement = (input: EngineInput) => toAdd(input).filter((each) => each.form.startsWith("A statement for Nebraska Schedule I, line 1"));
+      const [joint] = statement(golden("ne-territory-bond-interest-joint"));
+      expect(joint!.form).toBe("A statement for Nebraska Schedule I, line 1, attached to Schedule I");
+      expect(joint!.why).toContain(
+        'Federal Form 1040, line 2a (tax-exempt interest): $3,700.40. Less interest on obligations of U.S. territories included in it: $1,300.90. Nebraska Schedule I, line 1: $2,399.50, rounded to $2,400.00.',
+      );
+      expect(joint!.why).toContain("Obligations (name each, and its territory): ______________________");
+      expect(joint!.why).toContain("the Northern Mariana Islands, Covenant § 607(a) (48 U.S.C. 1801 note)");
+      // Only a territory's interest: no Schedule I, so the statement goes with Form 1040N.
+      expect(statement(golden("ne-territory-bond-interest-not-required")).map((each) => each.form)).toEqual(["A statement for Nebraska Schedule I, line 1, attached to Form 1040N"]);
+      expect(statement(golden("ne-other-state-bond-interest-required"))).toEqual([]);
+      expect(statement(golden("ne-senior-bond-interest"))).toEqual([]);
+      // N2: the obligations to name on Schedule I, and the territories' on the statement.
+      const listNote = nebraska.notes.find((each) => each.line === "NE.listObligations")!.text;
+      const territoryNote = nebraska.notes.find((each) => each.line === "NE.territoryStatement")!.text;
+      expect(toDo(new Evaluation(rules, golden("ne-territory-bond-interest")))).toEqual(expect.arrayContaining([listNote, territoryNote]));
+      expect(toDo(new Evaluation(rules, golden("ne-territory-bond-interest-not-required")))).toEqual([nebraska.toDo.alone, territoryNote]);
+      expect(toDo(new Evaluation(rules, golden("ne-senior-bond-interest")))).toEqual(expect.arrayContaining([listNote]));
+      expect(toDo(new Evaluation(rules, golden("ne-senior-bond-interest")))).not.toContain(territoryNote);
+      expect(toDo(new Evaluation(rules, golden("ne-single-wages-interest")))).toEqual([nebraska.toDo.alone]);
+    });
+
+    it("names a territory's taxable bond interest among the subtractions R-NE2 refuses", () => {
+      expect(rules.questions.get("neOtherSubtractions")!.ask).toContain("taxable interest on bonds of a U.S. territory");
+      expect(unhandled(golden("ne-single-wages-interest", { p1: { neOtherSubtractions: true } }))[0]).toContain("taxable interest on bonds of a U.S. territory (line 17)");
+    });
+  });
+
+  it("takes Form 2441N line 8 from DOR's table by line 7, federal AGI in whole dollars, not the federal decimal with its cents", () => {
+    // ne-care-agi-cents-edge, with $3,000 of care: AGI just over a limit rounds down onto it (tax check SUG-12818, M1).
+    const at = (wages: string) => lines(withSlips(golden("ne-care-agi-cents-edge"), "W2", { "1": wages, "5": wages, "16": wages }), ["NE1040.5", "F2441.8", "NE2441N.8", "NE2441N.11"]);
+    expect(at("15000.49")).toEqual(["15000", "0.49", "0.5", "1500"]);
+    expect(at("15001")).toEqual(["15001", "0.49", "0.49", "1470"]);
+    expect(at("23000.30")).toEqual(["23000", "0.45", "0.46", "1242"]);
+    expect(at("29000.40")).toEqual(["29000", "0.42", "0.43", "387"]);
   });
 
   it("tells a couple filing jointly to enter a parcel's tax and a Form 7203 credit once, as lines 45 and 48 add both spouses' answers", () => {

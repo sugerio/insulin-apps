@@ -18,7 +18,7 @@ describe("Nebraska's Docs", () => {
       /Schedule I adds interest from other states' bonds and subtracts interest on U\.S\. bonds, social security, military retirement pay, Civil Service Retirement System annuities and up to \$10,000 of NEST contributions \(\$5,000 filing separately\)/,
       /For 2026 the tax is 2\.46% to 4\.55%, with 29\.6% of the federal tax on early distributions, less a \$176 personal exemption credit for each person and dependent/,
       /when Nebraska's adjustments are under \$5,000, the tax after these credits is no more than the federal tax before credits/,
-      /the part of your tax-exempt interest from bonds of Nebraska or of a U\.S\. territory/,
+      /the parts of your tax-exempt interest from bonds of Nebraska and of a U\.S\. territory/,
       /the Child Care Tax Credit reserved for you \(only with a dependent five or under and a federal AGI of \$150,000 or less\)/,
       /It doesn't prepare a part-year or nonresident return \(Schedule III\), the credit for tax paid to another state \(Schedule II\), Nebraska's other additions and subtractions \(such as the special capital gains deduction, Form 4797N\), or its other credits \(such as Form 3800N's, the School Readiness and Family Caregiver credits, or the stillborn child credit\), and says so/,
       /It leaves out use tax \(Form 3\), the underpayment penalty \(Form 2210N\), which the Department bills/,
@@ -41,6 +41,9 @@ describe("Nebraska's Docs", () => {
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     expect(overview).toMatch(/For a full-year Nebraska resident, Taxi prepares Form 1040N, with Schedule I, Form 2441N and Form PTC when you need them, and prints them on the Nebraska Department of Revenue's own 2026 forms/);
     expect(overview).toMatch(/It doesn't prepare a part-year or nonresident return \(Schedule III\), the credit for tax paid to another state \(Schedule II\), the special capital gains deduction \(Form 4797N\), or the other credits that need a certificate from the Department of Revenue, such as Form 3800N's/);
+    // The territories' bond interest, left off Schedule I with a statement (Taxi Lead's option A, tax check SUG-12818).
+    expect(overview).toMatch(/Nebraska adds interest from other states' bonds, not from bonds of Puerto Rico, Guam, the U\.S\. Virgin Islands, the Northern Mariana Islands or American Samoa, which federal law also exempts from state tax: Taxi leaves it off Schedule I and gives the statement that says why/);
+    expect(overview).not.toMatch(/isn't taxed by Nebraska, as federal law bars any state from taxing it/);
     expect(overview).toMatch(/the Nebraska Department of Revenue hasn't confirmed whether a return printed this way \(its own forms, filled in by Taxi\) needs its approval: its Guidelines for Substitute Nebraska Tax Forms \(7-203\)/);
     // How it works says how Nebraska's forms print.
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");

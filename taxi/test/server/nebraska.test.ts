@@ -4,8 +4,8 @@ import { PDFDocument } from "pdf-lib";
 import { parse } from "yaml";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
-import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { buildReturnPdf, type Worksheet } from "../../src/app/server/lib/forms-pdf.ts";
+import { printedReturn, type FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
@@ -86,9 +86,10 @@ describe("a 2026 Nebraska Form 1040N through the API", () => {
     const { ids, year } = await enter(golden);
     expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
     const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
-    // What was stored: each spouse's NEST contributions and the Child Care Tax Credit DOR reserved, and the children on
-    // the joint return.
+    // What was stored: each spouse's NEST contributions (the second spouse's too, the lane's O2) and the Child Care Tax
+    // Credit DOR reserved, and the children on the joint return.
     expect(estimate.input.answers[ids.p1!]).toMatchObject({ neCollegeSavings: "7000", neChildCareTaxCredit: "1000", livedInStateAllYear: true });
+    expect(estimate.input.answers[ids.p2!]).toMatchObject({ neCollegeSavings: "4000", livedInStateAllYear: true });
     expect(estimate.input.family.dependants.map((each) => each.id).sort()).toEqual([ids.d1, ids.d2, ids.d3].sort());
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
@@ -308,5 +309,87 @@ describe("Nebraska's forms as drawn", () => {
     const owes = await drawn(golden("ne-freelancer-single"));
     expect(owes.forms).toEqual(["NE1040N", "NE1040V"]);
     expect(row(owes.pages, "NE1040V", "amount")).toEqual(["336"]);
+  });
+});
+
+// What the worksheet, printed after the forms, gives for Nebraska's statements (tax check SUG-12818): the statement for
+// Schedule I, line 1, with the interest on U.S. territory obligations left off it (Taxi Lead's option A), and Form
+// 2441N's qualifying persons over the three its line 2 has room for (N1).
+describe("Nebraska's statements, as the worksheet prints them", () => {
+  const rules = rulesFor("us", 2026)!;
+  const blank = async (pages: number) => {
+    const doc = await PDFDocument.create();
+    for (let page = 0; page < pages; page += 1) doc.addPage([612, 792]);
+    return doc.save();
+  };
+  /** The return as it prints, its forms on blank pages: the worksheet, and every text the PDF draws, in order. */
+  async function printed(input: EngineInput): Promise<{ sheet: Worksheet; text: string }> {
+    const evaluation = new Evaluation(rules, input);
+    const joint = input.family.filingStatus === "joint";
+    const { filled, worksheet } = printedReturn(rules, evaluation, {
+      year: { year: 2026, country: "us" },
+      joint,
+      personId: "p1",
+      name: input.people[0]!.name,
+      facts: personalFacts(input, "p1"),
+      language: "en",
+      slips: [],
+      people: input.people.filter((each) => joint || each.id === "p1").map((each) => ({ personId: each.id, name: each.name, answers: input.answers[each.id]! })),
+      hints: [],
+      now: Date.UTC(2027, 1, 1),
+    });
+    const bytes = await buildReturnPdf(await Promise.all(filled.map(async (each) => ({ filled: each, template: await blank(each.form.pages) }))), worksheet);
+    const text = (await textsOf(bytes)).flat().map((each) => each.text).join(" ").replace(/\s+/g, " ");
+    return { sheet: worksheet([]), text };
+  }
+  const toFill = (sheet: Worksheet) => sheet.sections.find((section) => section.heading === "Forms to fill in yourself")?.rows ?? [];
+
+  it("prints the statement for Schedule I, line 1 with the couple's amounts as the federal return prints them, and the blank line for the obligations", async () => {
+    const { sheet, text } = await printed(read("ne-territory-bond-interest-joint").input);
+    expect(toFill(sheet).map((row) => row.text)).toContain("A statement for Nebraska Schedule I, line 1, attached to Schedule I");
+    for (const words of [
+      'On it, with your name and Social Security number, write: "Statement for Nebraska Schedule I, line 1: interest on U.S. territory obligations.',
+      "Federal Form 1040, line 2a (tax-exempt interest): $3,700.40.",
+      "Less interest on obligations of U.S. territories included in it: $1,300.90.",
+      "Nebraska Schedule I, line 1: $2,399.50, rounded to $2,400.00.",
+      "isn't interest on obligations of the District of Columbia or of another state, which Neb. Rev. Stat. 77-2716(1)(c) adds.",
+      "Puerto Rico 48 U.S.C. 745; Guam 48 U.S.C. 1423a; the U.S. Virgin Islands 48 U.S.C. 1403; American Samoa 48 U.S.C. 1670(b) (obligations issued after October 16, 2004); the Northern Mariana Islands, Covenant § 607(a) (48 U.S.C. 1801 note).",
+      'Obligations (name each, and its territory): ______________________". Then name each obligation, and its territory, on its last line',
+      // N2's notes, on the worksheet's Nebraska filing steps.
+      "Nebraska: on Schedule I, write the name of each obligation whose interest is on line 1 (line 1a) and on line 2 (line 2a), and each U.S. government obligation on line 17 (line 17a).",
+      'Nebraska: name each territory\'s obligation, and its territory, on the statement for Schedule I, line 1 (under "Forms to fill in yourself"): the return isn\'t finished until you do.',
+    ]) {
+      expect(text, words).toContain(words);
+    }
+    // Schedule I's line 1 as printed: $2,400.
+    expect(text).toContain("2,400");
+  });
+
+  it("attaches the statement to Form 1040N when only a territory's bond interest leaves the return with no Schedule I", async () => {
+    const { sheet, text } = await printed(read("ne-territory-bond-interest-not-required").input);
+    expect(toFill(sheet).map((row) => row.text)).toEqual(["A statement for Nebraska Schedule I, line 1, attached to Form 1040N"]);
+    expect(text).toContain("Federal Form 1040, line 2a (tax-exempt interest): $6,000.00. Less interest on obligations of U.S. territories included in it: $6,000.00. Nebraska Schedule I, line 1: $0.00, rounded to $0.00.");
+    expect(text).not.toContain("Nebraska: on Schedule I, write the name of each obligation");
+  });
+
+  it("lists Form 2441N's fourth qualifying person for its statement", async () => {
+    // ne-care-agi-22000 with four children in care: three on Form 2441N's line 2, the fourth on a statement (the federal
+    // Form 2441 isn't printed: with no federal tax, there is no federal credit).
+    const input = read("ne-care-agi-22000").input;
+    const child = input.family.dependants[0]!;
+    const four: EngineInput = {
+      ...input,
+      family: {
+        ...input.family,
+        dependants: ["Ana", "Ben", "Cal", "Dee"].map((name, index) => ({ ...child, id: `d${index + 1}`, name: `${name} Vega`, birthDate: `202${index}-03-03`, answers: { ...child.answers, careExpenses: String(2000 - index * 100) } })),
+      },
+    };
+    const { sheet } = await printed(four);
+    const rows = toFill(sheet);
+    const statement = rows.find((row) => row.text === "A statement with your other qualifying persons, attached to Form 2441N")!;
+    expect(statement.notes).toEqual([
+      expect.stringMatching(/^Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying expenses, as on your federal Form 2441\. .*put your name and Social Security number on it\./),
+      "Dee Vega: (A) first name: Dee; (A) last name: Vega; (B) Social Security number: fill in yourself; (C) qualified expenses, in whole dollars, as on your federal Form 2441's line 2, column (d): fill in yourself",
+    ]);
   });
 });

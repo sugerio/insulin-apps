@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 // jurisdiction fits. The pull request checks and the release check that allowance with
 // .github/scripts/check-insulin-app.mjs. Taxi keeps to a budget below it, so the pull request that nears the allowance
 // fails here first, while there is still room to make the files smaller (taxi/AGENTS.md, "Where things live": the
-// stored forms of the rule sets and of the golden cases) or to bring a new measured forecast.
+// stored forms of the rule sets, and the golden cases packed one file per group, each person's answers stored against
+// the pack's base) or to bring a new measured forecast.
 
 const APP_ROOT = resolve(import.meta.dirname, "../..");
 // Raised to the allowance on 2026-12-30 (Chengjun Yuan) until the golden packs (#237, SUG-12837) merge; then restore

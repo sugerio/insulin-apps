@@ -1,19 +1,19 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // Washington's 2026 capital gains excise tax return (rules/us/2026/washington.yaml; Figures: SUG-11032, built on
 // SUG-12268): the order of its questions, where Taxi stops working it out, its edges, and the list of entries for My DOR.
-// The golden cases (test/golden/us-2026/wa-return-*.json, wa-cgt-*.json) pin its lines to the cent.
+// The golden cases (us-2026/wa-return-*, wa-cgt-*.json) pin its lines to the cent.
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = join(APP_ROOT, "test/golden/us-2026");
-const golden = (name: string) => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string | null>> };
-const CASES = readdirSync(GOLDEN).filter((file) => /^wa-(return|cgt)-.*\.json$/.test(file)).map((file) => file.slice(0, -".json".length));
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput; expected: Record<string, Record<string, string | null>> };
+const CASES = goldenNames("us-2026").filter((name) => /^wa-(return|cgt)-/.test(name));
 const QUESTIONS = ["livedInStateAllYear", "waCarryover", "waCharity", "waOtherExemptions", "waOtherCredits"];
 const line = (evaluation: Evaluation, id: string, personId = "p1") => evaluation.line(personId, id).value?.toString() ?? null;
 const washingtonNotes = (input: EngineInput, personId: string, where: "finish" | "worksheet" = "finish") =>

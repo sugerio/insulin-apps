@@ -17,6 +17,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { APP_ROOT, compileNamed, formLayoutTarget, readYear, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 import { textsOf } from "../support/pdf.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Each US state's rules for a year are in a folder of their own (rules/us/<year>/states/<code>/), so a state's change
 // touches its own files only. The fixtures (test/fixtures/state-files/) are a synthetic year, xx 2030, with two
@@ -124,7 +125,7 @@ describe("a state's rules in a folder of their own", () => {
     const own = loadRuleSet(compiled);
     const us2025 = rulesFor("us", 2025)!;
     for (const name of ["ny-529-joint-both-owners", "ny-nyc-joint-children", "ca-dependent-student", "ca-hoh-care"]) {
-      const { input: year } = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput };
+      const { input: year } = goldenCase(`us-2025/${name}`) as { input: EngineInput };
       const expected = combinedOutcome(us2025, new Evaluation(us2025, year));
       expect(expected, name).not.toBeNull();
       expect(combinedOutcome(own, new Evaluation(own, year))?.toString(), name).toBe(expected!.toString());

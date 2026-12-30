@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -7,6 +5,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { NY_RECORDS, nySlipsReturn } from "../support/ny-slips.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // A form's table of slips (New York's Form IT-2 and IT-1099-R): each of the return's slips of a type in a column of the
 // form, the spouse's after the person's on a joint return, with the boxes the form asks for.
@@ -219,7 +218,7 @@ describe("New York's 2025 Forms IT-2 and IT-1099-R", () => {
 
 describe("New York's IT-201, lines 72 to 74, and the IT-2 and IT-1099-R records sent with it", () => {
   const rules = rulesFor("us", 2025)!;
-  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden = (name: string) => goldenInput(`us-2025/${name}`);
   // Each form's boxes for the state's tax, and the local tax with the box naming its place.
   const BOXES = { IT2: { state: "17a", local: "19a", place: "20a" }, IT1099R: { state: "12a", local: "15a", place: "locality" } } as const;
 

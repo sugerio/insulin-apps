@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
@@ -7,7 +5,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 import { listedOf } from "../support/state-list.ts";
 
 // Delaware's 2026 resident return (rules/us/2026/states/de/, SUG-12300, from SUG-11026's figures): what its golden cases
@@ -24,7 +22,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const input = goldenInput(`us-2026/${name}`);
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
@@ -310,7 +308,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
 
   it("doesn't compare Filing Status 4 when an amount of federal AGI isn't on a spouse's own lines (N7), and says why", () => {
     // Ohio's couple with a pension from a nonqualified plan on a W-2 (Schedule 1, line 8t), moved to Delaware, both under 60.
-    const { input: ohio } = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/oh-joint-nqdc-spouse-qualifying.json"), "utf8")) as { input: EngineInput };
+    const ohio = goldenInput("us-2026/oh-joint-nqdc-spouse-qualifying");
     const input: EngineInput = {
       ...ohio,
       people: ohio.people.map((person) => ({ ...person, province: "DE", birthDate: person.id === "p1" ? "1975-01-15" : "1976-06-20" })),

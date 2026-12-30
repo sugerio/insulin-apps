@@ -973,8 +973,10 @@ Departments of Revenue's forms or the District of Columbia's Office of Tax and R
   DC starts from federal adjusted gross income, adds other states' bond interest (not DC's or U.S. territories'), and
   subtracts taxable social security, DC and federal government survivor benefits at 62 or older, interest on U.S. bonds
   and a fund's dividends from them, and up to $4,000 of DC College Savings Plan contributions for each account owner.
-  The deduction is the same type as on the federal return: DC's own standard deduction, with $1,650 or $2,050 more for
-  each box for 65 or older and blind, or your federal itemized deductions without state and local income taxes and with
+  The deduction is the same type as on the federal return: DC's own standard deduction (none when your spouse itemizes on
+  their own return and you file separately, or as head of household only because your spouse was a nonresident alien),
+  with $1,650 or $2,050 more for each box for 65 or older and blind, or your federal itemized deductions without state
+  and local income taxes and with
   your real estate taxes in full, reduced over $200,000 of DC adjusted gross income ($100,000 married filing
   separately); for 2026, DC adds the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A). One rate schedule, from 4% to 10.75%,
   taxes every filing status, from the tax table up to $100,000. A married couple filing jointly federally may file a

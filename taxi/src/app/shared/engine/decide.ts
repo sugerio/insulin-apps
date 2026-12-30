@@ -95,7 +95,7 @@ export function combinedOutcome(rules: RuleSet, evaluation: Evaluation): Dec | n
  * return shows (its refund's `resultWhen`), as the year's line counts California's and New York's: on a joint return
  * the person preparing's only, and none outside the state. Null when whether it shows can't be worked out yet.
  */
-function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string): string[] | null {
+export function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string): string[] | null {
   const lines = rules.outcome === undefined ? [] : [rules.outcome];
   for (const state of rules.states) {
     if (state.outcome === undefined) continue;

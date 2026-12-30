@@ -1,6 +1,6 @@
 import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { AUTHORIZED_SOFTWARE, byHandList, byHandSheets, listedBy } from "../../shared/engine/by-hand.ts";
+import { AUTHORIZED_SOFTWARE, byHandList, byHandSheets, listOf, listedBy } from "../../shared/engine/by-hand.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import { EngineError } from "../../shared/engine/errors.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
@@ -17,9 +17,10 @@ import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspa
 // A return printed on the official forms (the CRA's; or the IRS's Form 1040 and its schedules, and a state's), with a
 // worksheet: built on request from what is stored, only once the return is finished (shared/print.ts). The listed
 // agencies' forms are never drawn on (engine/rules.ts LISTED_AGENCIES): Revenu Québec's TP-1 and schedules in any year,
-// and until each answers, the North Carolina, Massachusetts and Minnesota Departments of Revenue's. The PDF lists what
-// goes on each of them after the forms Taxi draws (engine/by-hand.ts), for the person to copy by hand onto Revenu
-// Québec's own form, or to type into the state agency's own fill-in form, and none of them is downloaded. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
+// and until each answers, the North Carolina, Massachusetts and Minnesota Departments of Revenue's and the Connecticut
+// Department of Revenue Services'. The PDF lists what goes on each of them after the forms Taxi draws (engine/by-hand.ts),
+// for the person to copy by hand onto Revenu Québec's own form or Connecticut's, or to type into the state agency's own
+// fill-in form, and none of them is downloaded. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
 // anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
 // never filled in the wrong places. A year prints only on its own forms (compile.ts): while some of a later year's
@@ -415,9 +416,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
           ? "None of the forms Taxi fills in for this return is out yet."
           : "None of this return's forms is out yet, so none comes before this worksheet.",
       ...lists.map(({ agency, titles }) =>
-        agency.entry === "hand"
-          ? `Before this worksheet${formNames ? " too" : ""} is the list of what to copy by hand onto Revenu Québec's forms that are out, which Taxi doesn't fill in: ${titles}.`
-          : `Before this worksheet${formNames ? " too" : ""} is the list of what to type into the ${agency.name}'s fill-in forms that are out, which Taxi doesn't fill in: ${titles}.`,
+        `Before this worksheet${formNames ? " too" : ""} is ${listOf(agency)} that are out, which Taxi doesn't fill in: ${titles}.`,
       ),
       input.notOut.some(({ agency }) => agency === "Revenu Québec")
         ? `Don't file until every form is out: once its agency puts out its ${input.year.year} version, Taxi adds each of the CRA's forms, and for each of Revenu Québec's the list of what to copy onto it by hand (Taxi doesn't fill them in); this worksheet shows every amount until then.`
@@ -620,9 +619,9 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
 /**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
- * the same for it, filed apart with the state, and the list of what to type into its agency's fill-in forms for a state
- * whose forms Taxi lists (`lists`); for another state, that its return is filed elsewhere; and the result, from the
- * rules' result lines. `stateSections` are each state's notes on this return under its name, which the
+ * the same for it, filed apart with the state, and the list of what to type into its agency's fill-in forms (or to write
+ * by hand on them, Connecticut's) for a state whose forms Taxi lists (`lists`); for another state, that its return is
+ * filed elsewhere; and the result, from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
  * worksheet shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(
@@ -645,7 +644,7 @@ function usWorksheet(
     spouseState: string | null;
     replaced: ("self" | "spouse")[];
     mail: string | null;
-    /** A listed state's forms, which Taxi lists for the person to type into its agency's fill-in forms. */
+    /** A listed state's forms, which Taxi lists for the person to type into its agency's fill-in forms, or write by hand on them. */
     lists: { agency: ListedAgency; titles: string }[];
   },
 ): { intro: string[]; result: WorksheetRow[]; stateSections: Worksheet["sections"] } {
@@ -698,7 +697,11 @@ function usWorksheet(
   return {
     intro: [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.${lists
-        .map(({ agency, titles }) => ` After them comes the list of what to type into the ${agency.name}'s own fill-in forms, which Taxi doesn't fill in: ${titles}.`)
+        .map(({ agency, titles }) =>
+          agency.entry === "typed"
+            ? ` After them comes the list of what to type into the ${agency.name}'s own fill-in forms, which Taxi doesn't fill in: ${titles}.`
+            : ` After them comes ${listOf(agency)}, printed from its site, which Taxi doesn't fill in: ${titles}.`,
+        )
         .join("")}`,
       `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
       `Still to do by hand before you file on paper: ${tooLong}${NUMBERS_BY_HAND} (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,

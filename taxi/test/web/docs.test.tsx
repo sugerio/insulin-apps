@@ -424,6 +424,11 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
+  it("say in the API's docs that a count starts at the least its question allows, such as 1 for Form T1032's months married (SUG-11552)", () => {
+    const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
+    expect(api).toMatch(/A count is a whole number from 0, or the least its question allows \(1 for Form T1032's months married or living common-law\), to 999, or the most its question allows/);
+  });
+
   it("start no wrapped line of a list item in the public docs with a year or a form number and a period or parenthesis, which the docs site shows as a numbered list (SUG-11141)", () => {
     const folder = resolve(import.meta.dirname, "../../docs/public");
     for (const name of readdirSync(folder).filter((each) => each.endsWith(".md"))) {
@@ -586,6 +591,18 @@ describe("the in-app Docs", () => {
     expect(page("how-it-works")).toContain(
       `${docsList("how-it-works.listedNotOut")} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not out, and the download has no list for them.`,
     );
+  });
+
+  // State returns: a state's forms print after the federal ones, and the listed states' are listed instead, to type into the
+  // agency's fill-in forms or, where its forms aren't fill-in forms (Connecticut's), to write by hand on them.
+  it("say in State returns that the listed states' entries are listed instead of printed, to type in or to write by hand", async () => {
+    const listed = `${docsList("listedPossessive")} are listed instead, to type in, and ${docsList("listedByHandPossessive")} to write by hand`;
+    expect(docsList("listedByHandPossessive")).toContain("Connecticut's");
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(`its forms print after the federal ones (${listed}), with where to mail them.`);
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain(`its forms print after the federal ones (${listed}, above), with where to mail them.`);
   });
 
   // A married head of household and a spouse filing separately, both North Carolina returns here (tax check SUG-11041).

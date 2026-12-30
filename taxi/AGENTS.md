@@ -149,7 +149,10 @@ fragment that applies. `test/shared/state-docs.test.ts` checks every state folde
 `npm run rules` compiles the folder to a file of its own (`node_modules/.taxi-rules/us-<year>-il.json`), added to the year's
 by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state
 picker and its messages, and the state's notes and mailing on Finish and the worksheet, come from the year's `states`
-(`preparedStates`); a state without an entry gets the federal return only, as before. To add a state: its folder, from
+(`preparedStates`: the picker lists those that prepare a resident's return); a state without an entry gets the federal
+return only, as before, but for someone Taxi prepares another state's return for (a nonresident's), whom Personal info
+and the worksheet tell instead that Taxi doesn't prepare their own state's (a state with no income tax return keeps
+its "no state income tax" words). To add a state: its folder, from
 its `Figures:` task's figures and golden cases, then `npm run rules`; its `docs.md`, then `npm run docs`; and its test
 fixture, `test/support/states/<code>.ts` (below). `rules/README.md` has the details, and `test/fixtures/state-files/` two
 fictional states as an example (`test/engine/state-files.test.ts`).

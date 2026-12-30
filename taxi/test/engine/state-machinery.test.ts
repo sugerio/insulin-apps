@@ -963,7 +963,15 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(withLine("ST.scopeOtherState", { formula: 'if(state.kind == "partYear" and state.code == "NJ", 1, 0)' })).not.toThrow();
     expect(withLine("ST.scopeOtherState", { formula: 'if(state.kind == "visitor", 1, 0)' })).toThrow('"visitor" isn\'t a kind of state return: resident, partYear, nonresident, none');
     expect(withLine("SCOPE.return", { formula: 'if(state.kind == "resident", 1, 0)' })).toThrow(
-      "lines.SCOPE.return, column 4: state.kind: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return",
+      "lines.SCOPE.return, column 4: state.kind: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return",
+    );
+    // A form to add reads it in a state's folder only, where the compiler gives it its state (FormToAdd.state).
+    const year = compiled.formsToAdd.find((each) => each.each === undefined && each.state === undefined)!;
+    const withFormToAdd = (fields: Partial<CompiledRules["formsToAdd"][number]>) =>
+      load((rules) => ({ ...rules, formsToAdd: rules.formsToAdd.map((each) => (each.id === year.id ? { ...each, ...fields } : each)) }));
+    expect(withFormToAdd({ applies: 'state.kind == "resident"', state: "NJ" })).not.toThrow();
+    expect(withFormToAdd({ applies: 'state.kind == "resident"' })).toThrow(
+      `formsToAdd.${year.id}, column 1: state.kind: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`,
     );
     expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
     expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code and kind");

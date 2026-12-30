@@ -61,7 +61,8 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   (`toDo`, filing `alone` and `joint`), and what only some returns have left (`notes`: each a `line` and a `text`,
   which the worksheet says after `toDo` on a return where that line is 1, as California's on FTB 3514's Part IX with
   the Foster Youth Tax Credit); and where to mail it (`mail`). While a form of the return isn't out yet, Finish says
-  the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`.
+  the `disclosures` without `finish`, and the worksheet the `notes` under the return's name (the state's, for its first
+  return) without `toDo` or `mail`.
   A state's filing can hold more than one return (`returns`, after its own: New Jersey's NJ-1040NR beside its NJ-1040
   for a part-year resident): each a `name`, which its balance has, and its own `files`, `form`, hooks, `result`,
   `resultWhen`, `balance`, `outcome`, `worksheet`, `finish`, `disclosures`, `toDo`, `notes` and `mail`. Finish,
@@ -165,11 +166,12 @@ works out a person's resident return and a nonresident one side by side, each fr
 and Explain and the worksheet name each instance by its state (`Zephyr: State income tax withheld…`; in code,
 `evaluation.line("p1", "ST.ownWithheld@NJ")`). The compiler marks the lines of a state's folder that read them
 (`Line.state`), and refuses a shared line (`ST.*`) in a state's folder and `state.*` anywhere but a state's lines and
-the shared ones; a form to add of a state's folder that reads them is that state's too (`FormToAdd.state`), its
-words' amounts included; read anywhere else (a form, the year's forms to add, a hint), a shared line is for the person's
-state on December 31, as is a state's line worked out for someone who files no return of that state (Pennsylvania's tax
-forgiveness reads a spouse's PA-40 lines), so while every state prepares a resident's return alone each person reads
-their own state's, as before. A person's kinds of return come from today's facts (`Evaluation.stateReturns`): a
+forms to add and the shared lines; a form to add of a state's folder that reads them is that state's too
+(`FormToAdd.state`), its words' amounts included, but for the `applies` of one for each dependant, worked out from the
+dependant's side; read anywhere else (a form, the year's forms to add, a hint), a shared line is for the person's
+state on December 31, as is a state's line worked out for someone who files no return of that state (Pennsylvania's
+tax forgiveness reads a spouse's PA-40 lines), so while every state prepares a resident's return alone each person
+reads their own state's, as before. A person's kinds of return come from today's facts (`Evaluation.stateReturns`): a
 resident's in the state they lived in on December 31 (`person.province`); a nonresident's in a state whose wages a W-2
 reports to it (box 15, box 16, through `ST.ownWages`) when `other-states.yaml` says it taxes them (`wages: taxed`) and
 no `reciprocity` entry of its leaves them to the person's own state, and when its entry's `kinds` has `nonresident`.
@@ -186,8 +188,10 @@ Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task 
 
 `npm run rules` compiles each state's folder to a file of its own, `node_modules/.taxi-rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
-info's state picker, the balances, and the notes on Finish and the worksheet come from the year's `states`; a state
-without an entry keeps the "federal return only" note.
+info's state picker (the states whose entry prepares a resident's return), the balances, and the notes on Finish and the
+worksheet come from the year's `states`; a state without an entry keeps the "federal return only" note, but for someone
+Taxi prepares another state's return for (a nonresident's), who is told instead that Taxi doesn't prepare their own
+state's; a state with no income tax return keeps its "no state income tax" words.
 
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
 task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's

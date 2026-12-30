@@ -2439,8 +2439,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 type Scope = "person" | "dependant";
 
 /**
- * `forState`: the formula is a line worked out for a state's return (a line of a state's folder, or a shared state line),
- * which may read the state of its return (state.code, state.kind).
+ * `forState`: the formula is worked out for a state's return (a line or a form to add of a state's folder, or a shared
+ * state line), which may read the state of its return (state.code, state.kind).
  */
 function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person", forState = false): Type {
   const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope, forState);
@@ -2591,8 +2591,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (rest.length === 1 && rest[0] === "residentAllYear") return "boolean";
       return fail(`${name}: a person has age, ageDayBefore, birthMonth, province, role and residentAllYear`);
     case "state":
-      // The state of the return a line is worked out for: known in a state's own lines and the shared state lines only.
-      if (!forState) return fail(`${name}: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return`);
+      // The state of the return a line is worked out for: known in a state's own lines and forms to add, and the shared
+      // state lines, only.
+      if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
       if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
       return fail(`${name}: the state of a return has code and kind`);
     default: {

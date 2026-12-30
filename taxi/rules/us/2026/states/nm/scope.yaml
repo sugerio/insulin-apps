@@ -1,0 +1,105 @@
+# What Taxi's 2026 PIT-1 refuses (Figures, SUG-11018 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# New Mexico's own, R-NM1 to R-NM9. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
+# 18) adds them, and so do PIT-RC lines 14, 23 and 25 and PIT-1 line 25, so lines 18 to 42 and PIT-RC 14 to 26 aren't
+# worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. A married couple not
+# filing jointly is refused by the federal return first (SCOPE.communityProperty: New Mexico is a community property
+# state), with no PIT-1 (NMR.return). Hints and the golden cases leave these lines at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/new-mexico.test.ts checks each says so and stops the printing.
+lines:
+  NMSCOPE.return:
+    label: Situations Taxi's New Mexico return doesn't handle
+    formula: >-
+      if(line.NMR.return == 0, 0, line.ST.scope + line.NMSCOPE.additions + line.NMSCOPE.deductions + line.NMSCOPE.credits
+      + line.NMSCOPE.centenarian + line.NMSCOPE.wftcTakeBack + line.NMSCOPE.rebate + line.NMSCOPE.claimable
+      + line.NMSCOPE.canadaTax + line.NMSCOPE.gains)
+  NMSCOPE.additions:
+    label: Another New Mexico addition (Schedule PIT-ADJ, lines 2 to 5; R-NM1)
+    formula: >-
+      if(answer.nmOtherAdditions or (line.NMR.joint == 1 and spouse.answer.nmOtherAdditions),
+      unsupported("New Mexico adds some amounts to your income on Schedule PIT-ADJ that Taxi doesn't work out: a federal net operating loss carried over, contributions refunded or rolled out of a New Mexico 529 plan that you deducted before, a gift of land behind the land conservation tax credit, or tax a pass-through entity paid on its distributed income (lines 2 to 5)"), 0)
+    source: "[ADJ25] lines 2 to 5"
+  NMSCOPE.deductions:
+    label: Another New Mexico deduction or exemption (Schedule PIT-ADJ; R-NM2)
+    formula: >-
+      if(answer.nmOtherDeductions or (line.NMR.joint == 1 and spouse.answer.nmOtherDeductions),
+      unsupported("Taxi doesn't work out this New Mexico deduction or exemption on Schedule PIT-ADJ: a New Mexico net operating loss, railroad retirement benefits, income of a member of a New Mexico Indian nation, tribe or pueblo earned and lived on its land (a pension from that work too), a medical care savings account, 40% of a gain from selling a business, organ donation expenses, the National Guard life insurance reimbursement, a state income tax refund, U.S. Public Health Service pay, the liquor license lessor or cannabis business deductions (lines 8, 10, 11, 14, 16, 19 to 23 and 26)"), 0)
+    source: "[ADJ25] lines 8, 10, 11, 14, 16 (40% of a business sale), 19 to 23 and 26; 7-2-5.5 (tribal income)"
+  NMSCOPE.credits:
+    label: Another New Mexico rebate or credit (Schedule PIT-RC, sections 3 to 5 and line 24, and PIT-CR; R-NM3)
+    formula: >-
+      if(answer.nmOtherCredits or (line.NMR.joint == 1 and spouse.answer.nmOtherCredits),
+      unsupported("Taxi works out New Mexico's working families tax credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older only: the property tax rebates, the child day care credit and the special needs adopted child tax credit (Schedule PIT-RC, sections 3 to 5 and line 24) and the business-related credits (Schedule PIT-CR) aren't worked out"), 0)
+    source: "[RC25]; [I25] p. PIT-1-11"
+  # R-NM4: a married person 100 or older who isn't a dependant exempts half the couple's community income and all their
+  # own separate income (7-2-5.7), which needs the division Taxi doesn't make.
+  NMSCOPE.centenarian:
+    label: A spouse 100 or older on a joint return (Schedule PIT-ADJ, line 12; R-NM4)
+    formula: >-
+      if(line.NMR.joint == 1 and ((person.ageDayBefore >= param.nmCentenarianAge and line.NMR.ownClaimable == 0)
+      or (spouse.person.ageDayBefore >= param.nmCentenarianAge and spouse.line.NMR.ownClaimable == 0)),
+      unsupported("A married person 100 or older exempts half of the couple's community income and all of their own separate income in New Mexico (Schedule PIT-ADJ, line 12), and Taxi doesn't divide community and separate income yet"), 0)
+    source: "7-2-5.7; [ADJ25] p. ADJ-4, line 12"
+  # R-NM5, a product limitation (as Virginia's R4 and Kansas's R-KS4): 7-2-18.15(A) ("for which that taxpayer is
+  # eligible") and (E) ("allowed pursuant to 26 U.S.C. 32") don't settle whether the credit starts before or after
+  # Schedule 3-A's take-back. Taxi Lead's Q2 answer (2026-12-27): refuse from line 18 on, never a credit of 0.
+  NMSCOPE.wftcTakeBack:
+    label: A working families tax credit beside Schedule 3-A's take-back (R-NM5)
+    formula: >-
+      if(line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that: Taxi doesn't prepare this New Mexico return yet"), 0)
+    source: "7-2-18.15(A), (E); Figures open point 2"
+  # R-NM6: on a joint return, the person preparing was outside New Mexico or an inmate of a public institution more than
+  # six months and the spouse qualifies. TRD's instructions let that spouse claim the rebate without the person preparing
+  # ("If you were an inmate and your spouse was not an inmate, your spouse may still qualify to claim rebates or
+  # credits", [RC25] p. RC-3), but the figures (SUG-11018) don't work that claim out, so Taxi refuses the return where a
+  # rebate could be over 0 (NMR.selfOut is asked only there) rather than give none (listed for Taxi Lead, SUG-12328). It
+  # reads the rebate's helper lines, not the scope line, so there is no cycle.
+  NMSCOPE.rebate:
+    label: A low income comprehensive tax rebate that only the spouse filing jointly may qualify for (R-NM6)
+    formula: >-
+      if(line.NMR.selfOut == 1 and line.NMR.householdOut == 0,
+      unsupported("You were outside New Mexico or an inmate of a public institution for more than six months of {year} and your spouse wasn't, so New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) may still be your spouse's to claim on your joint return. Taxi doesn't work that out yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-14(B); [RC25] pp. RC-2, RC-3"
+  # R-NM7 (Taxi Lead's answer on card 8d9a6676, SUG-12328): on a joint return whose person preparing can be claimed as a
+  # dependant and whose spouse can't, the figures' tests of "not a dependent" read the person preparing's (SUG-11018
+  # §10.1 item 4), so the rebate, the medical care credit, the child income tax credit and the teachers' deduction are 0.
+  # TRD's instructions say the spouse "may still qualify to claim rebates or credits" ([RC25] p. RC-3), so Taxi refuses the
+  # return where the spouse's own claim could change it (NMR.spouseMayClaim) rather than give none. It reads helper lines,
+  # not the scope line, so there is no cycle.
+  NMSCOPE.claimable:
+    label: A joint return whose person preparing can be claimed and whose spouse can't, where the spouse may qualify (R-NM7)
+    formula: >-
+      if(line.NMR.spouseMayClaim == 1,
+      unsupported("Someone can claim you as a dependant and your spouse can't be claimed, so your spouse may still qualify on your joint return for New Mexico's rebate and credits (Schedule PIT-RC) or a public school teacher's deduction for school supplies (Schedule PIT-ADJ, line 27). Taxi doesn't work out your spouse's own claim yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-14(A); 7-2-18.13(A); 7-2-18.34(A); 7-2-41(A); [RC25] p. RC-2, Section 1's statement C, and p. RC-3"
+  # R-NM8: New Mexico credits income tax paid to "another state" (7-2-13(A)), and "'state' means any state of the United
+  # States, ... or any political subdivision of a foreign country" (7-2-2(U)): a Canadian province's tax on income from
+  # Canada can give the credit (Form PIT-1, line 20), which Taxi doesn't work out. The income from Canada Taxi takes is wages,
+  # interest and dividends (pensions, funds and the rest are refused, US.ownForeignScope). Wages for work done in Canada,
+  # a Canadian employer's or a U.S. employer's for days worked there (US.generalForeign), are taxed by Canada and the
+  # province together, in one answer (US.ownGeneralTax, each person's with their own wages); interest and dividends paid
+  # to someone who didn't live in Canada are taxed by Canada alone (Part XIII, the treaty's rates), but while they lived
+  # there a province taxes them too (US.ownPassiveTax). Taxi asks only whether someone lived outside the United States in
+  # the year (US.livedAbroad), not where or when the income was paid, and can't tell the province's part of the tax, nor
+  # whether New Mexico's limit leaves a credit, so it refuses any such tax: a conservative refusal. The figures
+  # (SUG-11018) don't cover income from Canada (SUG-11455): listed for Taxi Lead and the tax check (SUG-12328).
+  NMSCOPE.canadaTax:
+    label: Canadian tax on income from Canada that a province may have taxed, for New Mexico's credit for tax paid to another state (Form PIT-1, line 20; R-NM8)
+    formula: >-
+      if(line.NMR.return == 1 and ((line.US.ownGeneralForeign > 0 and line.US.ownGeneralTax > 0)
+      or (line.US.livedAbroad == 1 and line.US.ownPassiveTax > 0) or (line.NMR.joint == 1
+      and ((spouse.line.US.ownGeneralForeign > 0 and spouse.line.US.ownGeneralTax > 0)
+      or (spouse.line.US.livedAbroad == 1 and spouse.line.US.ownPassiveTax > 0)))),
+      unsupported("Canada taxed wages for work done in Canada, or interest or dividends in a year you lived outside the United States: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-2(U); 7-2-13(A) [ITA] pp. 10, 41; [I25] p. PIT-1-28, line 20; Canada–US tax treaty, Articles X and XI"
+  # R-NM9 (tax check SUG-12973 D1): PIT-RC line 9 counts each sale's gain without its losses, but a Form 1099-B in Taxi is
+  # a summary whose losing sales already lower its gain. Where counting each summary's whole proceeds as gain
+  # (NMR.rebateMost) would give another rebate than the summaries' gains (NMR.rebate), Taxi can't tell which is right, so
+  # it refuses, as Louisiana's LASCOPE.federal does for the same summaries. A product limitation, not in SUG-11018 §8.
+  NMSCOPE.gains:
+    label: A rebate the losses netted in a Form 1099-B summary could change (Schedule PIT-RC, line 9; R-NM9)
+    formula: >-
+      if(line.NMR.gainMore > 0 and line.NMR.rebateMost != line.NMR.rebate,
+      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) counts on line 9 the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net, so Taxi can't tell which rebate you get: it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "[RC25] p. RC-4, line 9; 7-2-2(L); 3.3.1.10(B) NMAC; tax check SUG-12973 D1"

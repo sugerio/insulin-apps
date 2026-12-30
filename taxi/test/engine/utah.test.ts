@@ -144,6 +144,21 @@ describe("Utah's 2026 Form TC-40", () => {
     expect(line(changed("ut-military-retiree", { answers: { p1: { utMilitaryRetirement: "45000" } } }), "UT150.MIL2A")).toBe("1335");
   });
 
+  it("reads the spouse's itemizing on line 19's worksheet for a separate filer considered unmarried through a nonresident-alien spouse", () => {
+    // Married filing separately, a nonresident-alien spouse who files Form 1040-NR and itemizes, a son at home but not
+    // over half the cost of the home: not head of household, yet considered unmarried for it (US.considerUnmarried). Line
+    // 2 is "0 if [your spouse] did" itemize ([I26] p. 9), as the federal standard deduction is (SUG-10891).
+    const input = changed("ut-itemize-spouse-hoh-nra-spouse-exempt-test", { answers: { p1: { paidHalfOfHome: false, separateSpouseBoxes: false, legalSeparationApart: false } } });
+    input.family.dependants = [
+      { id: "d1", name: "Milo Example", birthDate: "2015-03-01", answers: { relationship: "child", monthsWithYou: "12", monthsWithYouInUS: "12", providedHalfOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: true, permanentlyDisabled: false, student: false, releasedToOther: false } },
+    ] as EngineInput["family"]["dependants"];
+    const ids = ["US.separate", "US.considerUnmarried", "US.noStandard", "UT.spouseItemizes", "UTEX.2"];
+    const values = () => Object.fromEntries(ids.map((id) => [id, new Evaluation(rules, input).line("p1", id).value?.toString()]));
+    expect(values()).toEqual({ "US.separate": "1", "US.considerUnmarried": "1", "US.noStandard": "1", "UT.spouseItemizes": "1", "UTEX.2": "0" });
+    input.answers.p1!.spouseItemizes = false;
+    expect(values()).toEqual({ "US.separate": "1", "US.considerUnmarried": "1", "US.noStandard": "0", "UT.spouseItemizes": "0", "UTEX.2": "16100" });
+  });
+
   it("works out a spouse's military retirement credit in column B of a joint return", () => {
     const input = changed("ut-military-retiree", {
       answers: { p2: { hasPension: true, utMilitaryRetirement: "10000" } },

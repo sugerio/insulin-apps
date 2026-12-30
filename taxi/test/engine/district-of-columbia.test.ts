@@ -182,6 +182,19 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     expect(line(breakEven, "DCR.required")).toBe("1");
   });
 
+  it("gives no standard deduction, Calculation G-1's boxes included, when the spouse itemizes on their own return", () => {
+    // 47-1803.04(b): when one spouse's net income "is determined by itemizing deductions on a separate return, neither of
+    // the spouses ... is allowed the standard deduction", a married head of household through a nonresident-alien spouse
+    // on Form 1040-NR included. The deduction stays the federal type (line 17), so no Calculation F; blind here.
+    for (const [name, allowed] of [["dc-separate-spouse-itemizes-zero", "16650"], ["dc-married-hoh-nra-spouse-itemizes-zero", "24550"]] as const) {
+      const blind = changed(name, { answers: { p1: { isBlind: true } } });
+      expect(lines(blind, ["US.noStandard", "US.boxes", "DC.itemizes", "DCSS.G1f", "DCSS.G1g", "D40.18"])).toEqual(["1", "1", "0", "0", "0", "0"]);
+      // The spouse not itemizing: the basic amount and the box.
+      const notItemizing = changed(name, { answers: { p1: { isBlind: true, spouseItemizes: false } } });
+      expect(lines(notItemizing, ["US.noStandard", "DCSS.G1f", "D40.18"])).toEqual(["0", "1", allowed]);
+    }
+  });
+
   it("says when OTR may ask for the federal return's copy, over $500,000 of gross income", () => {
     const high = wages("dc-tax-top-bracket", { p1: 520000 });
     expect(line(high, "DCR.federalCopy")).toBe("1");

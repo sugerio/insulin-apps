@@ -494,7 +494,9 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  yourself in 2025. Married and not filing jointly (filing separately, or as head of household only because your
+  spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on their own return, Form
+  1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
   of them: foreign real estate and personal property taxes aren't deductible. New York and California still deduct
   foreign real estate taxes on their own returns (Form IT-196, line 8, and Schedule CA (540), line 6, column C), and

@@ -611,9 +611,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The ten below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The fourteen below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
-  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1, and Delaware's in
+  // SUG-11026's, §9.1 (letter 12 of SUG-10856).
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
   // draft of the substitute form to the Department each year for approval."
   { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
@@ -624,6 +625,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // 35 Miss. Admin. Code Pt. I, 03-102: "Any form, other than an official Department form, that is printed, or computer
+  // produced/programmed is a substitute form ... Substitute forms must be approved annually"; 03-107: a $25 penalty for
+  // each form not in compliance, "on the taxpayer, tax preparer, and/or provider" (SUG-11017 §9.1, SUG-12281; Chengjun
+  // Yuan's rule of SUG-10770).
+  { name: "Mississippi Department of Revenue", host: "dor.ms.gov", state: "MS", entry: "typed" },
   // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
   // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
   // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
@@ -637,6 +643,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
   // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
   { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its 2026 Income Tax Letter of Intent, p. 5: "All companies that will reproduce State of Montana tax forms must
+  // complete substitute form registration annually", one provider type being "Software provider using Montana's official
+  // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".
+  // Its rule is in SUG-11025's figures, §9.1 (Build SUG-12299).
+  { name: "Montana Department of Revenue", host: "revenue.mt.gov", state: "MT", entry: "typed" },
   // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
   // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
   // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
@@ -666,6 +677,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // and "Substitute Forms must be approved by the end of February"; the D-40 booklet (2025), p. 8: a computer-prepared
   // substitute form only if "approved in advance by the Office of Tax and Revenue (OTR)".
   { name: "Office of Tax and Revenue", host: "otr.cfo.dc.gov", state: "DC", entry: "typed" },
+  // "Approval Process": "To include a Delaware tax return in your software package, each form must receive OCR Approval
+  // by the Delaware Division of Revenue", and its 2026 Letter of Intent may "reject all electronic and/or paper returns
+  // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
+  // forms out.
+  { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

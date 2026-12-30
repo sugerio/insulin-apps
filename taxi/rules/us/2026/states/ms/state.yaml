@@ -1,0 +1,151 @@
+# Mississippi's 2026 full-year resident return, Form 80-105 with Forms 80-107, 80-108 and 80-401 (Figures: Mississippi
+# 2026 resident return (Form 80-105), SUG-11017; Build SUG-12281). Mississippi computes its own income, line by line, in
+# two columns (A the person preparing, B the spouse on a combined return), takes off its standard or itemized deduction
+# and its exemptions, and taxes each column's taxable income at 0% on the first $10,000 and 4% above (lines.yaml).
+#
+# The Department of Revenue's 2026 forms and instructions aren't out (2025 is the newest on its form search, 2026-12-24;
+# expected January 2027): every line follows the 2025 forms' numbering (Rev. 09/25, instructions Rev. 12/25), and Finish
+# names the forms as not out yet (formsNotOut, below) until a later build lists them.
+#
+# Taxi doesn't fill in Mississippi's forms (SUG-11017 §9.1, Chengjun Yuan's decision on SUG-10770, card c2f39cee): 35
+# Miss. Admin. Code Pt. I, 03-102 makes "Any form, other than an official Department form, that is printed, or computer
+# produced/programmed" a substitute form, which "must be approved annually", and 03-107 a penalty of $25 per form "on the
+# taxpayer, tax preparer, and/or provider". Until the Department answers, Taxi lists each entry for the person to type into
+# the Department's own fill-in forms; Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with
+# the sentence that says so (test/support/state-list.ts).
+#
+# The short names in a source are these documents (read 2026-12-28 by Taxi Tax Analyst):
+#   I25: Mississippi Department of Revenue, 2025 Resident, Non-Resident and Part-Year Resident Income Tax Instructions,
+#     Form 80-100 (Rev. 12/25), https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100251%202.pdf
+#   F105, F107, F108, F401, F491, F106: Forms 80-105, 80-107, 80-108, 80-401, 80-491 and 80-106 (Rev. 09/25), on the same
+#     page of the Department's site
+#   WH26: Mississippi Department of Revenue, Publication 89-700, withholding tables revised for 2026 (2026-01-13)
+#   HB1: H.B. 1, 2025 Regular Session ("Build Up Mississippi Act"), approved 2025-03-27, amending Miss. Code 27-7-5
+#   FAQ: Mississippi Department of Revenue, Individual Income Tax FAQs
+#   35 Miss. Admin. Code: Title 35, Part I (Chapter 03, substitute forms) and Part III (income tax regulations)
+states:
+  MS:
+    name: Mississippi
+    files: MS.files
+    form: Form 80-105
+    partYearForm: Form 80-205, the Non-Resident and Part-Year Resident Return
+    credit: Form 80-160
+    agency: Mississippi Department of Revenue
+    site: dor.ms.gov
+    joint: MS.joint
+    required: MS.required
+    # Mississippi income and taxable income by column, the tax, the credits, the tax due, the payments and the balance
+    # (SUG-11017 §7), on the return of a Mississippi resident (the person preparing's on a combined return); Column B only
+    # on a combined return.
+    result: [MS105.13A, MS105.13B, MS105.16A, MS105.16B, MS105.17, MS105.19, MS105.23, MS105.28, MS105.34, MS105.37]
+    resultWhen:
+      MS105.13A: &mississippiReturn "line.MS.return == 1"
+      MS105.13B: &mississippiCombined "line.MS.combined == 1"
+      MS105.16A: *mississippiReturn
+      MS105.16B: *mississippiCombined
+      MS105.17: *mississippiReturn
+      MS105.19: *mississippiReturn
+      MS105.23: *mississippiReturn
+      MS105.28: *mississippiReturn
+      MS105.34: *mississippiReturn
+      MS105.37: *mississippiReturn
+    balance: { refund: MS105.34, owing: MS105.37 }
+    outcome: MS.net
+    worksheet: [MS105.12, MS105.13A, MS105.13B, MS105.14A, MS105.14B, MS105.15A, MS105.15B, MS105.16A, MS105.16B, MS105.23]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Mississippi's Form 80-105, with Form 80-107 and, when you have them, Forms 80-108 and 80-401,
+      filed with the Mississippi Department of Revenue apart from the federal return (the worksheet gives the address).
+      Until the Mississippi Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
+      Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign
+      and mail those forms, not Taxi's list.
+    # [I25] pp. 9 and 22, lines 30, 32, 33 and 36: optional, or billed by the Department (SUG-11017 §7).
+    disclosures: >-
+      Taxi doesn't ask about applying a refund to {nextYear}'s estimated tax (Form 80-105, line 32), the voluntary
+      contributions (line 33, Form 80-108 Part III) or direct deposit: you can add them on the form yourself. The
+      Mississippi Department of Revenue works out and bills interest on underestimated tax (Form 80-320) and penalties on
+      a late return or payment.
+    # What the person types in that Taxi doesn't store (SUG-11017 §9.1.5): the names, numbers and address, the county code
+    # (the booklet's appendix), the dependants' numbers and relationship codes, Form 80-107's payers, and the signatures.
+    # What goes with the return: [I25] pp. 3, 8 and 10.
+    toDo:
+      alone: >-
+        Mississippi: Form 80-105 and its schedules come after the federal forms, as a list of what to type into the
+        Mississippi Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name, Social
+        Security number (or ITIN), address and county code, each dependant's Social Security number and relationship,
+        and on Form 80-107 each employer's or payer's name, address and ID number. Then print the pages one-sided, sign
+        Form 80-105, and mail it with a copy of your federal return and your W-2s and 1099s behind it.
+      joint: >-
+        Mississippi: Form 80-105 and its schedules come after the federal forms, as a list of what to type into the
+        Mississippi Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names, Social
+        Security numbers (or ITINs), address and county code, each dependant's Social Security number and relationship,
+        and on Form 80-107 each employer's or payer's name, address and ID number. Then print the pages one-sided, sign
+        Form 80-105 (both of you), and mail it with a copy of your federal return and your W-2s and 1099s behind it.
+    notes:
+      # [I25] p. 5: "Married persons may file tax returns in any of these three methods: 1) joint, 2) combined or 3)
+      # separate. Choose the method which results in the least amount of tax." Taxi follows the federal choice
+      # (SUG-11017 §2, §12.1 point 4).
+      - line: MS.separateNote
+        text: >-
+          Mississippi also lets a married couple file one combined return (Form 80-105, line 1) even when they file
+          separately federally, dividing the exemption and the deduction as they choose. It can cost less, for example
+          when one spouse's income is under their share of the exemption and deduction. Taxi prepares your separate
+          return, as you file federally.
+      # [F105], the spouse's boxes at the top of page 1: a separate return names the spouse too (SUG-11017 §9.1, what
+      # the person types).
+      - line: MS.separateNote
+        text: At the top of Form 80-105, type your spouse's name and Social Security number in the spouse's boxes.
+      # [I25] p. 6, line 6: "You must enter the SSN and relationship for each dependent claimed". On a separate return
+      # whose spouse's return isn't in this year, Taxi counts the spouse's dependants (msSpouseDependants) without them
+      # (SUG-11017 §2).
+      - line: MS.spouseDependantsNote
+        text: >-
+          Mississippi counts your spouse's dependants on your separate return too (Form 80-105, lines 6 and 7): type each
+          one's name, Social Security number and relationship on line 6 (more than four on Form 80-491), as Taxi has only
+          how many there are.
+    # [F105] p. 3, [F106] and [I25] pp. 3, 4 and 25: the addresses, the due date, the voucher and how the return is put
+    # together (SUG-11017 §9).
+    mail: >-
+      Mail the Mississippi forms by April 15, {nextYear} (with a refund or nothing to pay, by the federal extended date if
+      you have a federal extension): with a refund, to the Department of Revenue, P.O. Box 23058, Jackson, MS 39225-3058;
+      otherwise, with a payment or nothing to pay, to the Department of Revenue, P.O. Box 23050, Jackson, MS 39225-3050.
+      To pay the amount on line 37, send Form 80-106 with a check payable to the Department of Revenue with the return; a
+      payment sent without the return goes to P.O. Box 23192, Jackson, MS 39225-3192. Print each form one-sided ("Duplex
+      and Photocopies NOT Acceptable"), in black ink, with your W-2s and 1099s and any other schedules stapled behind
+      the return, outside its barcode area, and a copy of your federal return behind it. Until the Mississippi
+      Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+      instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those forms,
+      not Taxi's list.
+
+# Mississippi's 2026 forms (SUG-11017 §9), the Department's fill-in versions, named as not out yet by the Mississippi
+# Department of Revenue until a year lists them in `forms`, when daily planning creates the list build. Form 80-107 goes
+# with every return ("THIS FORM MUST BE FILED EVEN IF YOU HAVE NO MISSISSIPPI WITHHOLDING", [I25] p. 10); Form 80-108
+# when the return itemizes (Part I), has interest or dividends (Part II), or a federal Schedule C (Part V); Form 80-401
+# with a credit; Form 80-491 with more than four dependants; Form 80-106 with a balance due.
+formsNotOut:
+  MS105:
+    title: Form 80-105, Mississippi Resident Individual Income Tax Return
+    site: www.dor.ms.gov
+    applies: "line.MS.return == 1"
+  MS107:
+    title: Form 80-107, Income/Withholding Tax Schedule
+    site: www.dor.ms.gov
+    applies: "line.MS.return == 1"
+  MS108:
+    title: Form 80-108, Adjustments and Contributions
+    site: www.dor.ms.gov
+    applies: >-
+      line.MS.return == 1 and (line.MS.itemizes == 1 or line.MS108.B1 > 0 or line.MS108.B4 > 0 or line.MS.scheduleC == 1)
+  MS401:
+    title: Form 80-401, Tax Credit Summary Schedule
+    site: www.dor.ms.gov
+    applies: "line.MS.return == 1 and line.MS105.19 > 0"
+  MS491:
+    title: Form 80-491, Additional Dependents
+    site: www.dor.ms.gov
+    applies: "line.MS.return == 1 and line.MS105.7 > 4"
+  MS106:
+    title: Form 80-106, Individual/Fiduciary Income Tax Voucher
+    site: www.dor.ms.gov
+    applies: "line.MS.return == 1 and line.MS105.37 > 0"

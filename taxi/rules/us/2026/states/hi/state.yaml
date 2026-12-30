@@ -1,0 +1,136 @@
+# Hawaii's 2026 full-year resident return, Form N-11, with Schedule X, Form N-311, Form N-356 and Schedule CR when they
+# apply (Figures: Hawaii 2026 resident return (Form N-11), SUG-11023; Build SUG-12286). Hawaii starts from federal adjusted
+# gross income (Form 1040 line 11a), adds and subtracts its own items, takes its own itemized deductions or its standard
+# deduction ($8,000, $16,000 or $12,000), $1,144 for each exemption and its tips deduction, taxes the rest at 1.4% to 11%
+# (7.25% on a net capital gain), and takes off five refundable credits. It follows the Internal Revenue Code as amended as
+# of December 31, 2025, with its own exceptions (HRS 235-2.3(a), as Act 35, SLH 2026 amends it).
+#
+# DoTAX has posted its 2026 forms (files.hawaii.gov/tax/forms/2026/), but its forms page doesn't list them yet ("Most
+# forms will be posted on the first business day of January"): every line follows the 2026 Form N-11's numbering, and
+# Finish names the forms as not out yet (formsNotOut, below) until a layout build lists them.
+#
+# The short names in a source are these documents (read 2026-12-28 and 2026-12-29 by SUG-11023; [FILES] is
+# https://files.hawaii.gov/tax/forms/2026/):
+#   [N11] Form N-11 (Rev. 2026), Individual Income Tax Return, Resident, [FILES]n11_i.pdf
+#   [INS] 2026 N-11 Hawaii Resident Income Tax Instructions, [FILES]n11ins.pdf, pages as printed (the Tax Table pp.
+#     37-49, the Tax Rate Schedules p. 50)
+#   [SX] Schedule X (Rev. 2026), Tax Credits for Hawaii Residents, [FILES]schx_i.pdf
+#   [311] Form N-311 (Rev. 2026), Refundable Food/Excise Tax Credit, [FILES]n311_i.pdf
+#   [356] Form N-356 (Rev. 2026), Earned Income Tax Credit, [FILES]n356_i.pdf
+#   [CR] Schedule CR (Rev. 2026), Schedule of Tax Credits, [FILES]schcr_i.pdf; [CRI] its instructions, [FILES]schcrins.pdf
+#   [SJ] Schedule J (Rev. 2026), [FILES]schj_i.pdf; [N172] Form N-172 (Rev. 2026), [FILES]n172_i.pdf
+#   [ANN] Department of Taxation Announcement No. 2026-06, Tax Law Changes from the 2026 Regular Legislative Session,
+#     https://files.hawaii.gov/tax/news/announce/ann26-06.pdf
+#   [EF4] Publication EF-4 (Rev. 2026), Hawaii Third Party Print Vendors Handbook for Forms Reproduction,
+#     https://files.hawaii.gov/tax/forms/repro/pubef4-26.pdf
+#   HRS sections (235-2.3, 235-2.4, 235-51 and so on): Hawaii Revised Statutes, chapter 235, as Act 35, SLH 2026 (HB 2329,
+#     CD1) amends it
+states:
+  HI:
+    name: Hawaii
+    files: HI.files
+    form: Form N-11
+    partYearForm: Form N-15
+    credit: Hawaii Schedule CR
+    agency: Hawaii Department of Taxation
+    site: tax.hawaii.gov
+    required: HI.required
+    # Hawaii AGI, taxable income, the tax, the refundable credits, the balance, payments and the refund or amount owed
+    # (Figures §7), on the return of a Hawaii resident (the person preparing's on a joint return).
+    result: [HI11.20, HI11.28, HI11.29, HI11.35, HI11.38, HI11.43, HI11.49a, HI11.50]
+    resultWhen:
+      HI11.20: &hawaiiReturn "line.HI.return == 1"
+      HI11.28: *hawaiiReturn
+      HI11.29: *hawaiiReturn
+      HI11.35: *hawaiiReturn
+      HI11.38: *hawaiiReturn
+      HI11.43: *hawaiiReturn
+      HI11.49a: *hawaiiReturn
+      HI11.50: *hawaiiReturn
+    balance: { refund: HI11.49a, owing: HI11.50 }
+    outcome: HI.net
+    worksheet: [HI11.7, HI11.11, HI11.19, HI11.20, HI11.22, HI11.23, HI11.25, HI11.26, HI11.28, HI11.29, HI11.35, HI11.43]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint or
+    # not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for Hawaii by SUG-11023 §9.1: DoTAX "will
+    # only accept reproduced Hawaii tax forms that have received approval through FRP", every year ([EF4] pp. 3, 8), and
+    # publishes no exception for its own writeable Form N-11 filled in by software, which it hands taxpayers too.
+    finish: >-
+      After them comes Hawaii's Form N-11, with Schedule CR directly behind it, and Schedule X, Form N-311 and Form N-356
+      when your return has them: sign it and mail it to the Hawaii Department of Taxation apart from the federal return
+      (the worksheet gives the address). Line 51 is the amount you owe: add any penalty and interest you pay with it. The
+      Hawaii Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+      needs its approval.
+    # Figures §8's two disclosures (no status question: Taxi asks none beyond what the form asks), and what Taxi doesn't
+    # ask about ([N11] lines 45 to 48).
+    disclosures: >-
+      Hawaii treats partners in a civil union as married: they file Form N-11 jointly or separately, with federal amounts
+      worked out as if married, which Taxi doesn't prepare. A couple filing jointly on the federal return may file
+      separately in Hawaii, with federal amounts worked out as if separate (Form N-11 instructions, line 7); Taxi prepares
+      the Hawaii return with your federal filing status. Taxi doesn't ask about the school repair, libraries and domestic
+      violence funds (Form N-11, lines 45a to 46) or about applying a refund to {nextYear}'s estimated tax (line 48): you
+      can add them on the form yourself.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address or account number. What goes with Form
+    # N-11: [INS] pp. 7, 25 and 27.
+    toDo:
+      alone: >-
+        Hawaii: Form N-11 and its schedules come after the federal forms. Still to do by hand: your Social Security number
+        (or ITIN) at the top of every page, your address and the first four letters of your last name in capitals, each
+        dependant's Social Security number, your spouse's name and Social Security number if you're married filing
+        separately, line 53's business activity, product and General Excise Tax number if you have a business, on
+        Schedule X your rental's address and owner, and your care providers and the qualifying persons' Social Security
+        numbers and grades, direct deposit (lines 49b to 49d) and the Hawaii Election Campaign Fund if you want them, your occupation
+        and phone number; then sign Form N-11. Attach your W-2s and the 1099s that show Hawaii tax withheld to the front,
+        and the invoice for a child car seat when you claim line 33.
+      joint: >-
+        Hawaii: Form N-11 and its schedules come after the federal forms. Still to do by hand: your Social Security numbers
+        (or ITINs) at the top of every page, your address and the first four letters of each last name in capitals, each
+        dependant's Social Security number, line 53's business activity, product and General Excise Tax number if you
+        have a business, on Schedule X your rental's address and owner, and your care providers and the qualifying
+        persons' Social Security numbers and grades, direct deposit (lines 49b to 49d) and the Hawaii Election Campaign Fund if you
+        want them, your occupations and phone number; then sign Form N-11 (both of you). Attach your W-2s and the 1099s
+        that show Hawaii tax withheld to the front, and the invoice for a child car seat when you claim line 33.
+    # What only some returns have left (Figures §7): said on the worksheet, under Hawaii's name, while the forms aren't out
+    # too. The filing requirement is HI.required's (print.ts).
+    notes:
+      - line: HI.scheduleC
+        text: >-
+          Hawaii taxes a business's gross receipts under the General Excise Tax (Forms G-45 and G-49, with a General
+          Excise Tax license), which Taxi doesn't prepare.
+    # [INS] pp. 1, 3, 6, 7, 25 and 27: where to mail, the due date (April 20, not the federal date), the extension and the
+    # payment, attached to the front of the return.
+    mail: >-
+      Mail Form N-11 by April 20, {nextYear}: with a check or money order, to the Hawaii Department of Taxation, Attn:
+      Payment Section, P.O. Box 1530, Honolulu HI 96806-1530, the check payable to "Hawaii State Tax Collector" with your
+      Social Security number and "{year} Form N-11" written on it, attached to the front of the return; otherwise (a refund,
+      nothing to pay, or paid online at hitax.hawaii.gov) to the Hawaii Department of Taxation, P.O. Box 3559, Honolulu HI
+      96811-3559. Hawaii gives you until October 20, {nextYear} to file, with nothing to send for it, but not to pay: pay
+      by April 20 with Form N-200V (a federal Form 4868 doesn't count). The Department may bill a penalty for underpaid
+      estimated tax (Form N-210), which Taxi doesn't work out. The Hawaii Department of Taxation hasn't confirmed whether
+      a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+# Hawaii's 2026 forms (Figures §9), named as not out yet by the Hawaii Department of Taxation until a year lists them in
+# `forms`: Form N-11 always, Schedule X with the renters' or care credit, Form N-311 with the food/excise tax credit, Form
+# N-356 with the earned income tax credit and Schedule CR with a refundable credit on it. Daily planning creates the layout
+# build when DoTAX's forms page lists Rev. 2026 (expected January 4, {nextYear}); it checks §9's hashes again.
+formsNotOut:
+  N11:
+    title: Form N-11, Individual Income Tax Return (Resident)
+    site: tax.hawaii.gov
+    applies: "line.HI.return == 1"
+  HISX:
+    title: Schedule X, Tax Credits for Hawaii Residents
+    site: tax.hawaii.gov
+    applies: "line.HI.return == 1 and line.HI11.31 + line.HI11.32 > 0"
+  N311:
+    title: Form N-311, Refundable Food/Excise Tax Credit
+    site: tax.hawaii.gov
+    applies: "line.HI.return == 1 and line.HI11.30 > 0"
+  N356:
+    title: Form N-356, Earned Income Tax Credit
+    site: tax.hawaii.gov
+    applies: "line.HI.return == 1 and line.HICR.8 > 0"
+  HISCR:
+    title: Schedule CR, Schedule of Tax Credits
+    site: tax.hawaii.gov
+    applies: "line.HI.return == 1 and line.HI11.34 > 0"

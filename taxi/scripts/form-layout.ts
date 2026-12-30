@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
-import { measureForm, measureRqForm, measureWiForm, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
+import { measureCtForm, measureForm, measureRqForm, measureWiForm, type CtPlace, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
 // npm run form-layout -- <country>/<year> <FORM>=<print PDF> <FORM>-fr=<French print PDF> ...
@@ -17,20 +17,58 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // draws); scripts/form-measure.ts says how a place is found from them. The two publishers draw their boxes differently,
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
-// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
-// url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
-// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
+// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its url
+// on tax.ny.gov), an Arizona form (azdor.gov) or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
+// (its url on tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
-// dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names, each
-// amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line numbers
-// and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which start with
-// their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
-// forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
+// dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names,
+// each amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line
+// numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which
+// start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7"). A Connecticut form (portal.ct.gov) has no
+// fields and no cents lines: its lines are placed by their printed numbers and cents, its boxes by their labels
+// (measureCtForm, CT_PLACES).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
+
+/**
+ * The places on a Connecticut Department of Revenue Services form that aren't lines, by the label printed at them (its
+ * nth on the page, from the top): the filing status and the attached schedules' boxes on the CT-1040, Schedule CT-EITC's
+ * Yes and No boxes, and Schedule CT-Dependent's, with its four dependants' names and relationship codes.
+ */
+const CT_PLACES: Record<string, Record<string, CtPlace>> = {
+  CT1040: {
+    single: { kind: "tick", page: 1, label: "Single" },
+    hoh: { kind: "tick", page: 1, label: "Head of household" },
+    separate: { kind: "tick", page: 1, label: "Married filing separately" },
+    joint: { kind: "tick", page: 1, label: "Married filing jointly" },
+    qss: { kind: "tick", page: 1, label: "Qualifying surviving spouse" },
+    dependentSchedule: { kind: "tick", page: 1, label: "Schedule CT-Dependent" },
+  },
+  CTEITC: {
+    claimedYes: { kind: "tick", page: 1, label: "Yes", nth: 1 },
+    investmentNo: { kind: "tick", page: 1, label: "No", nth: 2 },
+    filedNo: { kind: "tick", page: 1, label: "No", nth: 3 },
+    childrenYes: { kind: "tick", page: 1, label: "Yes", nth: 5 },
+    childrenNo: { kind: "tick", page: 1, label: "No", nth: 4 },
+    jointNo: { kind: "tick", page: 2, label: "No", nth: 3 },
+    childYes: { kind: "tick", page: 2, label: "Yes", nth: 4 },
+    childNo: { kind: "tick", page: 2, label: "No", nth: 4 },
+  },
+  CTDEP: {
+    claimedYes: { kind: "tick", page: 1, label: "Yes" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((nth) => [
+        [`firstName@${nth}`, { kind: "text", page: 1, label: "First name", nth }],
+        [`lastName@${nth}`, { kind: "text", page: 1, label: "Last name", nth }],
+        [`code@${nth}`, { kind: "text", page: 1, label: "Last name", nth, lastBox: true }],
+      ]),
+    ),
+  },
+};
 
 /**
  * The places on a form that aren't amount rows, by the label printed at them: the T1's Step 1 (the person's name, birth
@@ -1444,6 +1482,83 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "name", label: "Name(s) shown on Form 1" },
     names2: { field: "name2", label: "Name(s) shown on Form 1" },
   },
+  // Oklahoma's Form 511 (oklahoma.gov): its amount rows by their fields' names (okLineOf), its schedules' as A1 … G4.
+  // The names, the filing status, page 1's exemptions (numbers) and 65-or-older boxes, the dependents and "If more than
+  // four dependents … place an 'X' here", line 11's number of exemptions, line 19's box for no use tax (its field named
+  // for line 20) and Schedule 511-D's line 7. The SSNs, the address, status 3's spouse and the SSN atop each later page
+  // stay for the person.
+  F511: {
+    firstName: { field: "511 Your First Name", label: "Your First Name" },
+    lastName: { field: "511 Your Last Name", label: "Your Last Name" },
+    spouseFirstName: { field: "511 sFirst Name", label: "sFirst Name" },
+    spouseLastName: { field: "511 sLast Name", label: "sLast Name" },
+    single: { field: "Filing Status Single", label: "Single" },
+    joint: { field: "Filing Status Married Filing Joint Return", label: "Joint" },
+    separate: { field: "Filing Status Married Filing Separate", label: "Separate" },
+    hoh: { field: "Filing Status Head of Household with Qualifying Person", label: "Head of Household" },
+    qss: { field: "Filing Status Qualifying Surviving Spouse with Depended Child", label: "Qualifying Surviving Spouse" },
+    ...Object.fromEntries(
+      ["Regular", "Special", "Blind", "Total"].flatMap((kind) => [
+        [`${kind.toLowerCase()}You`, { field: `Exemptions Yourself ${kind}`, label: `Yourself ${kind}`, count: true }],
+        [`${kind.toLowerCase()}Spouse`, { field: `Exemptions Spouse ${kind}`, label: `Spouse ${kind}`, count: true }],
+      ]),
+    ),
+    dependents: { field: "Exemptions Number of Dependents", label: "Number of Dependents", count: true },
+    exemptions: { field: "Exemptions Add the Totals", label: "Add the Totals", count: true },
+    you65: { field: "511 65 Yourself", label: "65 Yourself" },
+    spouse65: { field: "511 65 Spouse", label: "65 Spouse" },
+    more: { field: "Dependents. if more than four dependents place an X here", label: "more than four dependents" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((row) => [
+        [`firstName@${row}`, { field: `511 Dependents First Name ${row}`, label: "Dependents First Name" }],
+        [`lastName@${row}`, { field: `511 Dependents Last Name ${row}`, label: "Dependents Last Name" }],
+        [`relationship@${row}`, { field: `511 Dependents Relationship ${row}`, label: "Dependents Relationship" }],
+      ]),
+    ),
+    exemptions11: { field: "511 Part 2 11 A", label: "Part 2 11 A", count: true },
+    noUseTax: { field: "Part 3 20 ck", label: "Part 3 20 ck" },
+    D7yes: { field: "511D 7 Yes", label: "511D 7 Yes" },
+    D7no: { field: "511D 7 No", label: "511D 7 No" },
+  },
+  // Form 511-EIC: the name atop both pages, and the YES and NO boxes of lines 15, 18 and 19 in each column (the 2025
+  // column's p15yes … p19no), named, as its amounts are, for an earlier edition's years (okLineOf).
+  OK511EIC: {
+    names: { field: "Name Shown on Form 511 or Form 511-NR#1", label: "Name Shown on Form 511" },
+    names2: { field: "Name Shown on Form 511 or Form 511-NR#2", label: "Name Shown on Form 511" },
+    ...Object.fromEntries(
+      [
+        ["15", "No qualifying children or qualifying children?"],
+        ["18", "Are the amounts on lines 15 and 17 the same?"],
+        ["19", "If you have qualifyiing children?"],
+      ].flatMap(([line, words]) =>
+        [
+          ["", "2024"],
+          ["p", "2023"],
+        ].flatMap(([prefix, year]) => [
+          [`${prefix}${line}yes`, { field: `Part II Line ${line} ${words} ${year}#1`, label: `Part II Line ${line}` }],
+          [`${prefix}${line}no`, { field: `Part II Line ${line} ${words} ${year}#2`, label: `Part II Line ${line}` }],
+        ]),
+      ),
+    ),
+  },
+  // Form 538-S: the names, Part 1's boxes (a physical disability, 65 or over, and Yes for a resident all year), Part 2's
+  // qualified exemptions A to D, line 13's "specify" and line 15's number of exemptions. Part 2's dependents, the SSNs
+  // and the addresses stay for the person.
+  OK538S: {
+    firstName: { field: "538-S Taxpayer First Name", label: "Taxpayer First Name" },
+    lastName: { field: "538-S Taxpayer Last Name", label: "Taxpayer Last Name" },
+    spouseFirstName: { field: "538-S Spouse First Name", label: "Spouse First Name" },
+    spouseLastName: { field: "538-S Spouse Last Name", label: "Spouse Last Name" },
+    disabled: { field: "538-S Physical Disability", label: "Physical Disability" },
+    age65: { field: "538-S 65 or Over", label: "65 or Over" },
+    resident: { field: "538-S Oklahoma Resident#1", label: "Oklahoma Resident" },
+    A: { field: "538-S Exemptions A", label: "Exemptions A", count: true },
+    B: { field: "538-S Exemptions B", label: "Exemptions B", count: true },
+    C: { field: "538-S Exemptions C1", label: "Exemptions C1", count: true },
+    D: { field: "538-S Exemptions D1", label: "Exemptions D1", count: true },
+    "13a": { field: "538-S Part 3 13a", label: "Part 3 13a" },
+    exemptions15: { field: "538-S Part 4 15-1", label: "Part 4 15-1", count: true },
+  },
 };
 
 /** IRS_PLACES's New York forms for a year whose PDFs name their fields as 2025's do, with a year's changes added. */
@@ -1667,11 +1782,15 @@ for (const spec of specs) {
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")
                     ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                    : publishedOn(form, "oklahoma.gov")
+                      ? measureIrsForm(await readOkFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: okLineOf, exempt: IRS_EXEMPT[form], ...asked })
                     : publishedOn(form, "revenue.iowa.gov")
                       ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
                     : publishedOn(form, "dor.mo.gov")
                       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
-                      : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+                      : publishedOn(form, "portal.ct.gov")
+                        ? measureCtForm(items, CT_PLACES[form])
+                        : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

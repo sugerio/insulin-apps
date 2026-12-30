@@ -1,0 +1,179 @@
+# What Connecticut's return asks a full-year resident, beyond the federal return's questions (SUG-9749 §13, "Questions").
+# Each is asked only when a line reads it, so only of a Connecticut resident, and most only when they matter: the bond
+# interest with tax-exempt interest, the fund dividends with dividends, the retirement pay with a taxable pension, the
+# property tax credit with Connecticut tax on line 10, and the use tax amounts after a Yes. The amounts and the yes/no
+# questions about a person's own money are asked of each spouse on a joint CT-1040, and added; the property tax and the
+# use tax, of the return's filer only (on a joint return either spouse's bills count, [I] p. 14).
+questions:
+  # Connecticut adds other states' and their towns' bonds (Schedule 1, line 31), not its own and not the U.S.
+  # territories', which federal law exempts from every state's tax (48 U.S.C. 745, 1423a, 1403, 1801; SUG-11276).
+  ctExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest (box 8 of your 1099-INT), the part from bonds of Connecticut or its towns, or of Puerto
+      Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands
+    help: >-
+      Connecticut adds tax-exempt interest from other states' bonds and their towns' (Form CT-1040, Schedule 1, line 31),
+      but not from its own, nor from U.S. territory bonds (Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and
+      the Northern Mariana Islands), which federal law exempts from every state's tax. Your broker's year-end statement
+      shows the interest by state. Enter 0 if none of it is.
+  ctExemptDividends:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your exempt-interest dividends (box 12 of your 1099-DIV), the part from bonds of Connecticut or its towns, or of
+      U.S. territories
+    help: >-
+      Connecticut adds the part of a fund's exempt-interest dividends from other states' bonds (Schedule 1, line 32), not
+      the part from Connecticut's own or from U.S. territory bonds (Puerto Rico, Guam, the U.S. Virgin Islands, American
+      Samoa and the Northern Mariana Islands). The fund's year-end statement gives the Connecticut percentage: for 20%
+      of $1,000, enter $200. Enter 0 if none of it is.
+  ctUsGovDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends, the part a fund paid from U.S. government obligations, as the fund reports it
+    help: >-
+      Connecticut subtracts it (Schedule 1, line 40) only from a fund with at least half its assets in U.S. government
+      obligations every quarter: the fund's year-end statement says so. Not Fannie Mae, Ginnie Mae or Freddie Mac. The
+      interest in box 3 of your 1099-INT is subtracted already. Enter 0 if none.
+  ctMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your pensions, your U.S. military or Public Health Service commissioned corps retirement pay, or survivor
+      benefits from it
+    help: >-
+      Connecticut subtracts all of it (Schedule 1, line 44). Not a former spouse's share paid to them under a divorce
+      decree. Enter the taxable amount (box 2a of the Form 1099-R), or 0 if none.
+  ctTeachersRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your pensions, the part from the Connecticut Teachers' Retirement System
+    help: >-
+      From the Teachers' Retirement Board's Form 1099-R, box 2a. Connecticut subtracts 50% of it (Schedule 1, line 45),
+      or keeps it with your other pensions when their subtraction (line 48b) is larger: Taxi takes whichever subtracts
+      more, as the law allows only one. Enter 0 if none.
+  ctChet:
+    type: money
+    module: deductions
+    default: 0
+    ask: >-
+      Your contributions in {year} to CHET (Connecticut Higher Education Trust) accounts, with any excess carried forward
+      from the five years before
+    help: >-
+      Connecticut subtracts up to ${param.ctPlanMax}, or ${param.ctPlanMaxJoint} filing jointly (Schedule 1, line 48).
+      Contributions over that may be carried forward for five years. Enter 0 if none.
+  ctAble:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to ABLE accounts
+    help: >-
+      Connecticut subtracts up to ${param.ctPlanMax}, or ${param.ctPlanMaxJoint} filing jointly (Schedule 1, line 48d).
+      Enter 0 if none.
+  ctEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Connecticut estimated tax you paid for {year}, those made in January {nextYear} included, and your {lastYear}
+      overpayment applied to {year}
+    help: Form CT-1040, line 19. Enter 0 if none.
+  ctPropertyTaxHome:
+    type: money
+    module: credits
+    default: 0
+    ask: Property tax you paid in {year} to a Connecticut town or district on your main home
+    help: >-
+      Bills due and paid in {year}, installments due in {nextYear} that you paid in {year}, and supplemental bills paid in
+      {year}; not late payments, interest or fees. On a joint return, either spouse's bills count; filing separately, only
+      your own. The credit is up to ${param.ctPtcMax}, less as your Connecticut AGI rises (Schedule 3). You write the
+      town, the property and the dates paid on the form. Enter 0 if none.
+  ctPropertyTaxAuto1:
+    type: money
+    module: credits
+    default: 0
+    ask: Property tax you paid in {year} to a Connecticut town or district on your car
+    help: >-
+      A car you own, or lease for more than a year. Same bills as for your home: not late payments, interest or fees
+      (Schedule 3, line 61). Filing single, separately or as head of household, one car counts. Enter 0 if none.
+  ctPropertyTaxAuto2:
+    type: money
+    module: credits
+    default: 0
+    ask: Property tax you paid in {year} to a Connecticut town or district on a second car
+    help: >-
+      Only filing jointly or as a qualifying surviving spouse (Schedule 3, line 62). A car you own, or lease for more than
+      a year. Enter 0 if none.
+  ctOwesUseTax:
+    type: boolean
+    module: credits
+    ask: You owe Connecticut use tax on {year} purchases you paid no Connecticut sales tax on
+    help: >-
+      Things bought online, by mail or out of state and brought into Connecticut without its sales tax (Schedule 4).
+      Form CT-1040, line 15, must hold an amount: answer No and the list writes "0".
+  ctUseTax1:
+    type: money
+    module: credits
+    default: 0
+    parent: ctOwesUseTax
+    ask: The use tax due at 1% (computer and data processing services), from the Connecticut Use Tax Worksheet
+    help: Schedule 4, line 69a. Enter 0 if none.
+  ctUseTax635:
+    type: money
+    module: credits
+    default: 0
+    parent: ctOwesUseTax
+    ask: The use tax due at 6.35%, from the Connecticut Use Tax Worksheet
+    help: Schedule 4, line 69b, less any sales tax you paid to another state on the same items. Enter 0 if none.
+  ctUseTax775:
+    type: money
+    module: credits
+    default: 0
+    parent: ctOwesUseTax
+    ask: The use tax due at 7.75% (luxury items), from the Connecticut Use Tax Worksheet
+    help: Schedule 4, line 69c. Enter 0 if none.
+  ctUseTax299:
+    type: money
+    module: credits
+    default: 0
+    parent: ctOwesUseTax
+    ask: The use tax due at 2.99% (boats), from the Connecticut Use Tax Worksheet
+    help: Schedule 4, line 69d. Enter 0 if none.
+  ctOtherAdditions:
+    type: boolean
+    module: income
+    ask: You have another Connecticut addition to income, such as a lump-sum distribution or bonus depreciation
+    help: >-
+      Schedule 1, lines 33 to 37, which Taxi doesn't work out: answer Yes and it says so. They are a lump-sum distribution
+      on federal Form 4972; a fiduciary adjustment above zero (Schedule CT-1041 K-1); a loss on Connecticut bonds; bonus
+      depreciation or a section 179 deduction; treaty income; a tribal member's loss; Connecticut income tax or expenses
+      for exempt income deducted above AGI; a U.S. agency's federally exempt interest; MRA distributions; section 457A
+      pay. Other states' bond interest is added already. On a joint return, answer for yourself.
+  ctOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: You have another Connecticut subtraction from income, such as railroad retirement or organ donation costs
+    help: >-
+      Schedule 1, lines 43, 46, 47, 48a, 48c and 49, which Taxi doesn't work out: answer Yes and it says so. They are
+      railroad retirement; a fiduciary adjustment below zero; a gain on Connecticut bonds; 25% of earlier bonus
+      depreciation or section 179 add-backs; a cannabis licensee's expenses; tribal income; individual development account
+      interest; CHET distributions or Connecticut bond interest included in AGI; CHOP accounts; MRA contributions;
+      crumbling foundations assistance; organ donation costs; Schedule CT-BIO; the Fallen Hero Fund; student loan
+      reimbursement; share plan stock; honor guard pay. On a joint return, answer for yourself.
+  ctOtherCredits:
+    type: boolean
+    module: credits
+    ask: You claim another Connecticut credit, such as one on Schedule CT-IT Credit or the pass-through entity tax credit
+    help: >-
+      Taxi doesn't prepare Schedule CT-IT Credit (the research and development, ABLE account, stillborn child, employer
+      CHET, ICHRA, angel investor, conveyance tax, theater, UConn, workforce housing and prior-year AMT credits), the
+      Pass-Through Entity Tax Credit (Schedule CT-PE), the claim of right credit, the historic homes credit, the $500
+      licensed family child care home credit, the farm investment credit or the R&D exchange: answer Yes and it says so.
+      On a joint return, answer for yourself.

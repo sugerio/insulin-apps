@@ -1,0 +1,79 @@
+# Montana's 2026 figures (Figures: Montana 2026 resident return, SUG-11025, "Params (2026)"), each with its source
+# (state.yaml names the documents). The rates and the amounts that split them are HB 337's for 2026 alone, not indexed
+# ([HB337] sec. 1 strikes 15-30-2103(3)); the subtraction at 65 is the statute's own indexed amount. Montana has no
+# exemption, standard deduction, child credit or dependent care credit of its own: it takes the federal deductions through
+# federal taxable income (SUG-11025 §4).
+params:
+  mtRateLow:
+    label: Montana tax rate on ordinary income up to the filing status's amount
+    value: 4.7%
+    source: >-
+      MCA 15-30-2103(1), as [HB337] sec. 1 sets it for 2026 (sec. 6(1): "[Sections 1 and 3] apply to the income tax
+      year beginning January 1, 2026"; sec. 7: "[Section 1] terminates December 31, 2026"); [BK] p. 42 and [PUB1] p. 16,
+      "2026 Tax Tables"; [BK26] p. 15, "2026 Montana Income Tax Rates"
+  mtRateHigh:
+    label: Montana tax rate on ordinary income above the filing status's amount
+    value: 5.65%
+    source: "MCA 15-30-2103(1) ([HB337] sec. 1); [BK] p. 42; [PUB1] p. 16; [BK26] p. 15"
+  # The 2026 rate table's "Less" amounts, at or above the filing status's amount: the statute's 0.95% of that amount
+  # ($451.25, $902.50, $676.875) rounded to the dollar, as the 2025 table rounded its own (tax check SUG-12857, M2).
+  mtLess:
+    label: Montana's amount less 5.65% of ordinary income, single or married filing separately
+    value: 451
+    source: "[BK26] p. 15, \"2026 Montana Income Tax Rates\", Single and Married Filing Separately: \"$47,500 or greater 5.65% $451\""
+  mtLessHead:
+    label: Montana's amount less 5.65% of ordinary income, head of household
+    value: 677
+    source: "[BK26] p. 15, Head of Household: \"$71,250 or greater 5.65% $677\""
+  mtLessJoint:
+    label: Montana's amount less 5.65% of ordinary income, married filing jointly or qualifying surviving spouse
+    value: 903
+    source: "[BK26] p. 15, Married Filing Jointly and Qualifying Surviving Spouse: \"$95,000 or greater 5.65% $903\""
+  mtBracket:
+    label: Montana taxable income taxed at the lower rates, single or married filing separately
+    value: 47500
+    source: "MCA 15-30-2103(1)(c), (d), (2) ([HB337] sec. 1): \"the first $47,500\", for ordinary income and net long-term capital gains; [BK] p. 42"
+  mtBracketHead:
+    label: Montana taxable income taxed at the lower rates, head of household
+    value: 71250
+    source: "MCA 15-30-2103(1)(b), (2) ([HB337] sec. 1): \"the first $71,250\"; [BK] p. 42"
+  mtBracketJoint:
+    label: Montana taxable income taxed at the lower rates, married filing jointly or qualifying surviving spouse
+    value: 95000
+    source: >-
+      MCA 15-30-2103(1)(a), (2) ([HB337] sec. 1): "for every married individual who files a joint return and for every
+      surviving spouse", "the first $95,000"; [BK] p. 42
+  mtGainsRateLow:
+    label: Montana tax rate on net long-term capital gains up to the filing status's amount less ordinary income
+    value: 3%
+    source: "MCA 15-30-2103(2) ([HB337] sec. 1); [BK] p. 42; Form 2, page 2, line 8 ([F2] p. 2)"
+  mtGainsRateHigh:
+    label: Montana tax rate on the rest of net long-term capital gains
+    value: 4.1%
+    source: "MCA 15-30-2103(2) ([HB337] sec. 1); [BK] p. 42; Form 2, page 2, line 10 ([F2] p. 2)"
+  mtSeniorSubtraction:
+    label: Montana subtraction for each taxpayer 65 or older
+    value: 5810
+    source: >-
+      MCA 15-30-2120(3)(g): "for each taxpayer that has attained the age of 65, an additional subtraction of $5,500",
+      multiplied by the inflation factor and rounded to the nearest $10 (15-30-2120(7)); the inflation factor is the CPI
+      for June 2025 over June 2023 (15-30-2101(12)): 322.561 / 305.109 ([CPI]) x $5,500 = $5,814.60, $5,810. The same
+      formula gives the Department's 2025 amount, $5,660 ([BK] p. 7). [PUB1] p. 9 still prints $5,660 on a page that
+      keeps 2025's other amounts too (SUG-11025 §12.1, reading 3)
+  mtSeniorAge:
+    label: Age from which a taxpayer takes Montana's subtraction at 65
+    value: 65
+    source: >-
+      MCA 15-30-2120(3)(g): "has attained the age of 65", reached on the day before the 65th birthday, as for the federal
+      additional standard deduction (SUG-11025 §3.4, reading 4)
+  mtEitcRate:
+    label: Montana earned income credit, as a share of the federal earned income credit
+    value: 20%
+    source: >-
+      MCA 15-30-2318(2), as [HB337] sec. 3 amends it for 2026: "The amount of the credit allowed under subsection (1) is
+      20%"; [BK] p. i and [PUB1] p. 1: "the Montana earned income tax credit to 20% of the federal earned income tax
+      credit beginning in tax year 2026"
+  mtElderlyAge:
+    label: Age from which Montana's Elderly Homeowner/Renter Credit may be claimed
+    value: 62
+    source: "[BK] p. 38, Schedule 2EC: \"you are 62 or older\"; MCA 15-30-2337 to -2341"

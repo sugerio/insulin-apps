@@ -637,6 +637,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
   // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
   { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its 2026 Income Tax Letter of Intent, p. 5: "All companies that will reproduce State of Montana tax forms must
+  // complete substitute form registration annually", one provider type being "Software provider using Montana's official
+  // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".
+  // Its rule is in SUG-11025's figures, §9.1 (Build SUG-12299).
+  { name: "Montana Department of Revenue", host: "revenue.mt.gov", state: "MT", entry: "typed" },
   // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
   // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
   // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the

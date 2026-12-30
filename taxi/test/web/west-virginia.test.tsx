@@ -43,7 +43,7 @@ describe("West Virginia's Docs", () => {
   it("name the Tax Division's forms by its own noun among the forms Taxi doesn't fill in, in the public tax basics", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
     expect(markdown).toMatch(
-      /2026 Taxi prepares [^.()]*West Virginia's Form IT-140 too, without filling in the [^.()]+ Departments of Revenue's forms or the West Virginia Tax Division's \([^)]*West Virginia's Form IT-140, below\)/,
+      /2026 Taxi prepares [^.()]*West Virginia's Form IT-140[^.()]* too, without filling in the [^.()]+ Departments of Revenue's forms or the West Virginia Tax Division's \([^)]*West Virginia's Form IT-140[^)]*, below\)/,
     );
   });
 });

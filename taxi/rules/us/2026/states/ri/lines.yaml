@@ -164,12 +164,14 @@ lines:
     formula: "if(line.RIR.files == 1 and line.US.ownPensionTaxable > 0, min(answer.riMilitaryPension, line.US.ownPensionTaxable), 0)"
     source: "44-30-12(c)(11); [I26] p. I-10, line 1u: the part of Form 1040 line 5b that is a military service pension (20 C.F.R. 212.2)"
   RI.ownPensionBase:
-    label: This person's taxable pensions and annuities, less their military service pension and taxable Roth rollovers
-    formula: 'max(0, line.US.ownPensionTaxable - sumWhere(R.box2A, R.box7A, "G") - line.RI.ownMilitary)'
+    label: This person's taxable pensions and annuities, less their military service pension
+    formula: "max(0, line.US.ownPensionTaxable - line.RI.ownMilitary)"
     source: >-
-      44-30-12(c)(11)(iii): lines 1u and 1r together can't be more than the military pension; [PUB26] p. 7: not IRAs or
-      completed rollovers, so not box 2a with code G, money that went to a Roth IRA or a designated Roth account (as
-      New York's exclusion, US.ownRothRolloverTaxable)
+      44-30-12(c)(9)(i): taxable pension and annuity income included in federal AGI; [I26] p. I-10, line 1r: Form 1040
+      line 5b, not IRAs (line 4b); [PUB26] pp. 6, 7, 10: "All taxable distributions properly included on line 5b ...
+      qualify", a taxable code G amount too (Pub. 575, How to report); its "completed rollovers" (p. 4, note 2) are the
+      untaxed part, which line 5b leaves out (tax check SUG-12840); 44-30-12(c)(11)(iii): lines 1u and 1r together can't
+      be more than the military pension
   RIPEN.3a:
     label: "Line 1r's table, line 3a: your pensions and annuities subtracted"
     formula: >-

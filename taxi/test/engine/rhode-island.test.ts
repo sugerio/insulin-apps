@@ -191,18 +191,20 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(lineOf(golden("ri-military-pension"), "RISM.1u")).toBe("24000");
   });
 
-  // [PUB26] p. 7 (the figures §3, line 1r): the modification isn't for "completed rollovers". A taxable code G amount is
-  // money that went to a Roth IRA or a designated Roth account, which New York's exclusion leaves out too.
-  it("subtracts no taxable rollover into a Roth account (code G) as a pension on line 1r", () => {
+  // [PUB26] pp. 6, 7 and 10: "All taxable distributions properly included on line 5b ... qualify", and a taxable code G
+  // amount (a rollover into a Roth IRA or a designated Roth account) is on line 5b (Pub. 575, How to report). The guide's
+  // "completed rollovers" (p. 4, note 2) are the untaxed part, which line 5b leaves out (tax check SUG-12840).
+  it("subtracts a taxable rollover into a Roth account (code G) as a pension on line 1r, within the $50,000", () => {
     const rollover = withBoxes(golden("ri-retiree-at-limit"), "R", { "7A": "G" });
     expect(lineOf(rollover, "F1040.5b")).toBe("87000");
-    expect(lineOf(rollover, "RISM.1r")).toBe("0");
-    // Beside a pension, only the pension comes off.
-    const both = golden("ri-retiree-at-limit");
-    const pension = both.slips.find((slip) => slip.type === "R")!;
-    both.slips = [...both.slips, { ...pension, id: "rollover", boxes: { "1": "5000", "2A": "5000", "7A": "G" } }];
-    expect(lineOf(both, "F1040.5b")).toBe("92000");
-    expect(lineOf(both, "RI.ownPensionBase")).toBe("87000");
+    expect(lineOf(rollover, "RI.ownPensionBase")).toBe("87000");
+    expect(lineOf(rollover, "RISM.1r")).toBe("50000");
+    // Beside a pension, both count: $30,000 of code 7 and $40,000 of code G are $70,000, capped at $50,000.
+    const both = golden("ri-retiree-roth-rollover");
+    expect(lineOf(both, "F1040.5b")).toBe("70000");
+    expect(lineOf(both, "RI.ownPensionBase")).toBe("70000");
+    expect(lineOf(both, "RISM.1r")).toBe("50000");
+    expect(lineOf(both, "RI1040.3")).toBe("20000");
   });
 
   it("caps CollegeBound Saver contributions at $500, or $1,000 on a joint return", () => {

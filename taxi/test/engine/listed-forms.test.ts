@@ -36,7 +36,7 @@ function listed(compiled: ReturnType<typeof compileListed>, answers: Record<stri
 }
 
 describe("the agencies whose forms Taxi lists", () => {
-  it("are Revenu Québec, the North Carolina, Massachusetts, Minnesota, Mississippi, Kentucky, Missouri and Montana Departments of Revenue, the Vermont Department of Taxes, the West Virginia Tax Division, the Rhode Island Division of Taxation, the Utah State Tax Commission, the Connecticut Department of Revenue Services and the District of Columbia's Office of Tax and Revenue, by their states", () => {
+  it("are Revenu Québec, the North Carolina, Massachusetts, Minnesota, Mississippi, Kentucky, Missouri and Montana Departments of Revenue, the Vermont Department of Taxes, the West Virginia Tax Division, the Rhode Island Division of Taxation, the Utah State Tax Commission, the Connecticut Department of Revenue Services, the District of Columbia's Office of Tax and Revenue and the Delaware Division of Revenue, by their states", () => {
     expect(LISTED_AGENCIES.map(({ name, host, state, entry }) => [name, host, state, entry])).toEqual([
       ["Revenu Québec", "revenuquebec.ca", undefined, "hand"],
       ["North Carolina Department of Revenue", "ncdor.gov", "NC", "typed"],
@@ -54,6 +54,7 @@ describe("the agencies whose forms Taxi lists", () => {
       // Its forms aren't fill-in forms: the person writes each entry by hand on them, printed (SUG-9749 §9.1).
       ["Connecticut Department of Revenue Services", "portal.ct.gov", "CT", "hand"],
       ["Office of Tax and Revenue", "otr.cfo.dc.gov", "DC", "typed"],
+      ["Delaware Division of Revenue", "delaware.gov", "DE", "typed"],
     ]);
   });
 
@@ -69,6 +70,10 @@ describe("the agencies whose forms Taxi lists", () => {
     // portal.ct.gov hosts every Connecticut agency's forms: only states/ct/'s are the Department of Revenue Services'.
     expect(listedAgencyOf({ url: SITES.CT }, "CT")?.name).toBe("Connecticut Department of Revenue Services");
     expect(listedAgencyOf({ url: SITES.CT })).toBeUndefined();
+    // Delaware's forms are on revenuefiles.delaware.gov, under its host; delaware.gov is other agencies' too (SUG-12300).
+    expect(listedAgencyOf({ url: SITES.DE }, "DE")?.name).toBe("Delaware Division of Revenue");
+    expect(listedAgencyOf({ url: SITES.DE })).toBeUndefined();
+    expect(listedAgencyOf({ url: SITES.DE }, "MN")).toBeUndefined();
     expect(listedAgencyOf({ url: "https://www.notncdor.gov/s-1.pdf" }, "NC")).toBeUndefined();
     expect(listedAgencyOf({ url: RQ })?.name).toBe("Revenu Québec");
     expect(listedAgencyOf({ url: RQ }, "NC")?.name).toBe("Revenu Québec");
@@ -87,7 +92,7 @@ describe("the agencies whose forms Taxi lists", () => {
 
 describe("a listed agency's form is never drawn on, and no other form is listed", () => {
   it("refuses a listed US agency's form with a layout and no byHand", () => {
-    for (const code of ["NC", "MA", "MN", "VT", "RI"] as const) {
+    for (const code of ["NC", "MA", "MN", "VT", "RI", "DE"] as const) {
       const agency = LISTED_AGENCIES.find((each) => each.state === code)!;
       expect(refusal(() => compileListed({ folder: code, url: SITES[code], form: { byHand: undefined } }))).toContain(
         `forms.S1: The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand`,
@@ -105,7 +110,7 @@ describe("a listed agency's form is never drawn on, and no other form is listed"
   });
 
   it("refuses byHand on another agency's form, a mass.gov form of another agency included", () => {
-    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN, states\.MS, states\.KY, states\.MO, states\.VT, states\.MT, states\.RI, states\.UT and states\.DC on their agencies' sites are typed in from a list, and those of states\.WV and states\.CT written by hand from one: Taxi draws on the others/;
+    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN, states\.MS, states\.KY, states\.MO, states\.VT, states\.MT, states\.RI, states\.UT, states\.DC and states\.DE on their agencies' sites are typed in from a list, and those of states\.WV and states\.CT written by hand from one: Taxi draws on the others/;
     // In no state's folder, as a form of another Massachusetts agency would be; in a state's that isn't listed; on irs.gov.
     expect(refusal(() => compileListed({ folder: null, url: SITES.MA }))).toMatch(only);
     expect(refusal(() => compileListed({ folder: "ZZ", url: SITES.MA }))).toMatch(only);

@@ -758,15 +758,31 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
 
     it("asks for it from $1,200 of Missouri adjusted gross income, and not a dollar under it", () => {
       // The standard deduction is at least $1,350 (a dependant's), so $1,200 decides only where it would be less: tried on
-      // the rules with no standard deduction, so the test fails without the $1,200 rule.
+      // the rules with no standard deduction for the filing status (US.standardOwn, which the filing test reads), so the test fails
+      // without the $1,200 rule.
       const compiled = compiledRulesFor("us", 2026)!;
-      const noStandard = loadRuleSet({ ...compiled, lines: { ...compiled.lines, "US.standard": { ...compiled.lines["US.standard"]!, formula: "0" } } });
+      const noStandard = loadRuleSet({ ...compiled, lines: { ...compiled.lines, "US.standardOwn": { ...compiled.lines["US.standardOwn"]!, formula: "0" } } });
       const at = (wages: string) => new Evaluation(noStandard, withWages(wages)).line("p1", "MO.required").value?.toString();
       expect(new Evaluation(noStandard, withWages("1079")).line("p1", "MO1040.6").value?.toString()).toBe("1199");
       expect(at("1079")).toBe("0");
       expect(at("1080")).toBe("1");
       // On the real rules, both are under the standard deduction.
       expect(lineOf(withWages("1080"), "MO.required")).toBe("0");
+    });
+
+    it("compares Missouri adjusted gross income with the filing status's standard deduction, also when a spouse who itemizes leaves none", () => {
+      // Married filing separately, the spouse's return not prepared here and itemizing (IRC 63(c)(6)(A), SUG-10891): the
+      // federal standard deduction is zero, but the filing requirement's is still the filing status's $16,100 ([I] p. 3,
+      // "your standard deduction for your filing status"), as before the fix.
+      const separate = (wages: string) => {
+        const input = withWages(wages);
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        input.answers.p1 = { ...input.answers.p1, spouseItemizes: true, partnerNotMarried: false, spouseLivedInCommunityState: false };
+        return input;
+      };
+      expect(["US.noStandard", "US.standard", "US.standardOwn", "MO1040.6", "MO.federalRequired"].map((id) => lineOf(separate("15979"), id))).toEqual(["1", "0", "16100", "16099", "1"]);
+      expect(lineOf(separate("15979"), "MO.required")).toBe("0");
+      expect(lineOf(separate("15980"), "MO.required")).toBe("1");
     });
 
     it("says on Finish that Missouri doesn't require it, but that filing gets the withholding and the property tax credit back", () => {
@@ -843,6 +859,25 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       expect(lineOf(standard, "MO1040.14")).toBe("18150");
       expect(Object.keys(listedForms(standard).MOA ?? {}).filter((where) => where.startsWith("Part 2") || where.startsWith("Worksheet"))).toEqual([]);
       expect(lineOf(standard, "MO.itemizedTaken")).toBe("0");
+    });
+
+    it("lists Part 2 when the federal return must itemize, though Missouri's itemized deductions come to nothing", () => {
+      // A married head of household through a nonresident-alien spouse (route i) who itemizes on Form 1040-NR has no
+      // standard deduction (IRC 63(c)(6)(A), SUG-10891), so the federal return itemizes the $1,500 of Missouri tax
+      // withheld; with no social security or Medicare tax withheld, Part 2 subtracts it all, to $0. "If you were required
+      // to itemize on your federal return, you must itemize" ([I] p. 8, line 14): Part 2 is filed all the same.
+      const required = golden("mo-hoh-married-lived-apart", {
+        p1: { livedApartLastSixMonths: false, spouseNonresidentAlien: true, spouseItemizes: true, hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" },
+      });
+      required.slips = required.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, "4": "0", "6": "0" } }));
+      expect(["US.hoh", "US.noStandard", "US.standard", "US.itemizes", "F1040.12e", "MOA2.12", "MO1040.14"].map((id) => lineOf(required, id))).toEqual(["1", "1", "0", "1", "1500", "0", "0"]);
+      expect(lineOf(required, "MO.itemizedTaken")).toBe("1");
+      expect(listedForms(required).MOA).toEqual({
+        "Part 2, line 1, federal itemized deductions": "1500",
+        "Part 2, line 8, total": "1500",
+        "Part 2, line 9, state and local income taxes": "1500",
+        "Part 2, line 11, net state income taxes": "1500",
+      });
     });
   });
 

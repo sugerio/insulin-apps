@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { fillForms, formAmount, personalFacts, styleOf, type FilledForm } from "
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 import { inkOf, textsOf, type PageText } from "../support/pdf.ts";
 
 // Iowa's 2026 Form IA 1040 as Taxi prints it (rules/us/2026/states/ia/forms.yaml; SUG-11015 §9 and §9.1): measured on
@@ -16,15 +17,14 @@ import { inkOf, textsOf, type PageText } from "../support/pdf.ts";
 // minus sign and its thousands with commas (F1); the county and school district numbers with their zeros; nothing on
 // the pages but forms.yaml's entries (IA-C2), in black ink (IA-C3); and lines 20 and 22 at 0 on a return the low-income
 // exemption leaves without tax, blank on another when 0 (F6). The amounts are the golden cases'
-// (test/golden/us-2026/ia-*.json); the PDF drawn on is a blank stand-in with the form's six pages, as the official PDF
+// (us-2026/ia-*); the PDF drawn on is a blank stand-in with the form's six pages, as the official PDF
 // is never committed.
 
 const rules = rulesFor("us", 2026)!;
 const FOLDER = join(APP_ROOT, "rules/us/2026/states/ia");
-const GOLDEN = join(APP_ROOT, "test/golden/us-2026");
 const SHA256 = "25e5d3137d2e9eab4cbcf6f5c3119323b274288fcd46641db244d22d11d19042";
 
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 const layout = () => (parse(readFileSync(join(FOLDER, "form-layout.yaml"), "utf8")) as { formLayout: Record<string, { sha256: string; pages: number; rows: Record<string, unknown>; plain: string[] }> }).formLayout.IA1040!;
 const entry = () =>
   (parse(readFileSync(join(FOLDER, "forms.yaml"), "utf8")) as { forms: { IA1040: { fields: Record<string, unknown>; dependants: { columns: number; more: string; fields: Record<string, unknown> } } } }).forms.IA1040;
@@ -243,16 +243,16 @@ describe("Iowa's 2026 Form IA 1040, as printed", () => {
     ]);
     // No words of Taxi's own (a vendor id, a barcode's text): every field is a line, a count, a tick or a personal fact.
     expect(rules.forms.get("IA1040")!.fields.filter((field) => field.kind === "write" || field.kind === "names")).toEqual([]);
-    const cases = readdirSync(GOLDEN).filter((file) => file.startsWith("ia-") && file.endsWith(".json"));
+    const cases = goldenNames("us-2026").filter((name) => name.startsWith("ia-"));
     let printed = 0;
-    for (const file of cases) {
-      const input = golden(file.replace(/\.json$/, ""));
+    for (const name of cases) {
+      const input = golden(name);
       for (const person of input.people) {
         const filled = iowa(input, person.id);
         if (!filled) continue;
         printed += 1;
         const keys = [...filled.amounts, ...filled.marks].map((each) => each.key);
-        expect(keys.filter((key) => !allowed.has(key)), `${file} ${person.id}`).toEqual([]);
+        expect(keys.filter((key) => !allowed.has(key)), `${name} ${person.id}`).toEqual([]);
       }
     }
     expect(printed).toBeGreaterThan(20);

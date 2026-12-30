@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Iowa's 2026 IA 1040 through the API (SUG-12280): golden cases entered as a person would, worked out as each case says,
 // and printed on the IA 1040's own six pages with Schedule 1 on page 5 (SUG-11015 §9.1: a minus sign, "00" in each
@@ -46,7 +44,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const goldenOf = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const goldenOf = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
 
 /**
  * A golden case's people, answers and slips, entered through the API, with the slips confirmed. The people named in

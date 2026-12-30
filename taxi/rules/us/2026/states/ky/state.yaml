@@ -1,0 +1,199 @@
+# Kentucky's 2026 full-year resident return, Form 740 with Schedules M, A, ITC and KW-2 where they apply (Figures:
+# Kentucky 2026 resident return (Form 740), SUG-11012, revision 1; Build SUG-12265). It starts from federal adjusted gross
+# income (Form 1040 line 11a), adds and subtracts on Schedule M, takes the $3,360 standard deduction or Kentucky's own
+# Schedule A, and taxes the rest at a flat 3.5%, Illinois's "from federal AGI, flat rate" shape; then come its
+# nonrefundable credits: the personal tax credits, the family size tax credit and 20% of the federal child and dependent
+# care credit. A couple who file a joint federal return get whichever of a joint Kentucky return (Filing Status 3) and a
+# combined one with a column for each spouse (Filing Status 2) has the smaller line 26, the tax after the family size tax
+# and child care credits (lines.yaml).
+#
+# It reads these federal lines: line 11a (AGI), line 6b (taxable social security), Schedule 1 line 21 (student loan
+# interest), Form 2441 line 11 (the care credit), Schedule A lines 8d, 11 and 12 and the Itemized Deduction Worksheet's
+# line 8, Schedule C line 7, the person's own Forms W-2 (box 1, and boxes 15 to 17), 1099-INT (boxes 3, 8, 15 and 17),
+# 1099-DIV (boxes 12, 14 and 16), 1099-NEC (boxes 5 and 6), 1099-R (boxes 14 and 15) and 1098 (boxes 1, 5 and 6), and
+# each spouse's own items in federal AGI (KY.ownItems, as Virginia's VA.ownItems).
+#
+# The Kentucky Department of Revenue hasn't posted its 2026 Form 740 family (expected late December 2026 or early January
+# 2027; 2025's came 2025-11-25): every line follows the 2025 forms' numbering (42A740 (10-25)), and Finish names the forms
+# as not out yet (formsNotOut, below) until a later build lists them.
+#
+# Taxi doesn't fill in Kentucky's forms (SUG-11012 §9.1; Chengjun Yuan's rule of 2026-12-26 on SUG-10770, card
+# c2f39cee). DOR's instructions expect a return printed from software to come from "an approved software package", and
+# its substitute form rules need each vendor's "prior approval from KDOR ... each year": the rule reaches any software, so
+# until DOR answers Taxi's letter (SUG-10856), Taxi lists each entry for the person to type into DOR's own fill-in forms,
+# as for North Carolina; Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence
+# that says so (test/support/state-list.ts). No caution sentence (SUG-11012 §9.1.3).
+#
+# The short names in a source are these documents (read 2026-12-28 by Taxi Tax Analyst, SUG-11012 §Sources):
+#   KRS: Kentucky Revised Statutes, chapter 141, https://apps.legislature.ky.gov/law/statutes/ (KRS 141.010, .016, .019
+#     as effective 2026-07-15, .020, .0205, .066, .067, .069, .081, .160, .180), with 2026 Ky. Acts ch. 161 (HB 757)
+#   KAR: 103 KAR 17:020 (combined returns) and 17:100 (division of income), https://apps.legislature.ky.gov/law/kar/titles/103/017/
+#   [F]: Form 740 (2025), 42A740 (10-25), https://revenue.ky.gov/Forms/740%20(2025).pdf
+#   [I]: 2025 Instructions for Form 740, 42A740(PKT) (10-25), https://revenue.ky.gov/Forms/740%20Packet%20Instructions.pdf
+#     (pages as printed)
+#   [SchM], [SchA], [ITC], [KW2]: Schedules M, A, ITC and KW-2 (2025), https://revenue.ky.gov/Forms/
+#   [P1345]: KY Publication 1345, Handbook for Electronic Filing, TY2026, v1.0 (July 20, 2026), pp. 5-8
+#   [Release]: "Kentucky DOR Announces 2026 Standard Deduction" (2025-09-04)
+#   [FSTC25]: DOR's TY2025 Family Size Tax Table, https://revenue.ky.gov/Documents/FSTC%20Table_TY2025.pdf
+#   [HHS]: Annual Update of the HHS Poverty Guidelines, 91 FR 1797 (2026-01-15)
+states:
+  KY:
+    name: Kentucky
+    files: KY.files
+    form: Form 740
+    partYearForm: Form 740-NP
+    credit: Schedule ITC, Section A, line 6
+    agency: Kentucky Department of Revenue
+    site: revenue.ky.gov
+    # {stateAgreements} comes from other-states.yaml: Illinois, Indiana, Michigan, Ohio, Virginia, West Virginia and
+    # Wisconsin name Kentucky in their reciprocity (Form 740-NP-R; [I] p. 3; SUG-11012 §8). Taxi refuses either way, as
+    # the W-2 names another state.
+    joint: KY.joint
+    required: KY.required
+    # Federal AGI, Kentucky AGI, taxable income, the tax, line 19, the family size tax credit, the tax after the credits,
+    # total tax, payments and the balance (SUG-11012 §7), on the return of a Kentucky resident (the person preparing's on
+    # a joint or combined return).
+    result: [KY740.5, KY740.9, KY740.11, KY740.12, KY740.19, KY740.21, KY740.26, KY740.28, KY740.32, KY740.41, KY740.36]
+    resultWhen:
+      KY740.5: &kentuckyReturn "line.KY.return == 1"
+      KY740.9: *kentuckyReturn
+      KY740.11: *kentuckyReturn
+      KY740.12: *kentuckyReturn
+      KY740.19: *kentuckyReturn
+      KY740.21: *kentuckyReturn
+      KY740.26: *kentuckyReturn
+      KY740.28: *kentuckyReturn
+      KY740.32: *kentuckyReturn
+      KY740.41: *kentuckyReturn
+      KY740.36: *kentuckyReturn
+    balance: { refund: KY740.41, owing: KY740.36 }
+    outcome: KY.net
+    worksheet: [KY740.5, KY740.9, KY740.10, KY740.11, KY740.12, KY740.19, KY740.21, KY740.26, KY740.28, KY740.32]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about or prepare (disclosures) is
+    # said after it, and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Kentucky's Form 740, with Schedules M, A, ITC and KW-2 when you have them, filed with the Kentucky
+      Department of Revenue apart from the federal return (the worksheet gives the address). Until the Kentucky
+      Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+      instead: type them into the Department's own fill-in forms from revenue.ky.gov, then print, sign and mail those
+      forms, not Taxi's list.
+    # SUG-11012 §7 (lines 34 to 40), §9.2 (the local taxes, named only: Taxi asks and works out nothing of them) and the
+    # interim refusal R-KY11 (scope.yaml): Kentucky National Guard membership isn't asked until Chengjun Yuan approves it.
+    disclosures: >-
+      Your Kentucky return leaves out the refund contributions (Form 740, lines 38 and 39), a refund applied to
+      {nextYear}'s estimated tax (line 40) and the penalty for underpaid estimated tax (Form 2210-K), which the Kentucky
+      Department of Revenue figures: you can add them on the form yourself. Taxi doesn't ask about the $20 personal tax
+      credit for a member of the Kentucky National Guard (Schedule ITC, Section B), so it doesn't prepare a Kentucky
+      return with military pay. It doesn't prepare the local occupational license tax returns of Kentucky's cities,
+      counties and school districts either.
+    # What the person types in that Taxi doesn't store (SUG-11012 §9.1.5): names, SSNs and the address, each payer's
+    # federal ID on Schedule KW-2, each qualifying child's SSN on Schedule ITC, the political party fund box, the driver's
+    # license number and the signatures. What goes with Form 740: [I] pp. 14 and 16.
+    toDo:
+      alone: >-
+        Kentucky: Form 740 and its schedules come after the federal forms, as a list of what to type into the Kentucky
+        Department of Revenue's own fill-in forms from revenue.ky.gov. Also type what Taxi doesn't have: your name,
+        address and Social Security number (or ITIN), each employer's or payer's federal ID on Schedule KW-2, your
+        qualifying children's Social Security numbers on Schedule ITC, and, if you want, the political party fund box and
+        your driver's license number. Then print them, sign Form 740, enclose Schedule
+        KW-2 instead of your W-2s and 1099s, and a complete copy of your federal return if you had business income or a
+        business loss. Mail them, with any check payable to the Kentucky State Treasurer.
+      joint: >-
+        Kentucky: Form 740 and its schedules come after the federal forms, as a list of what to type into the Kentucky
+        Department of Revenue's own fill-in forms from revenue.ky.gov. Also type what Taxi doesn't have: your names,
+        address and Social Security numbers (or ITINs), each employer's or payer's federal ID on Schedule KW-2, your
+        qualifying children's Social Security numbers on Schedule ITC, and, if you want, the political party fund boxes
+        and your driver's license numbers. Then print them, sign Form 740 (both of you),
+        enclose Schedule KW-2 instead of your W-2s and 1099s, and a complete copy of your federal return if you had
+        business income or a business loss. Mail them, with any check payable to the Kentucky State Treasurer.
+    # What only some returns have (SUG-11012 §8 and §9.2): said on the worksheet, under Kentucky's name, while the forms
+    # aren't out too. The filing requirement is KY.required's (print.ts).
+    notes:
+      - line: KY.combinedNote
+        text: >-
+          Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
+          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line26 and
+          KY.fs3Line26 give the tax of each after the family size tax credit and the child and dependent care credit
+          (line 26; a line that is 0 isn't listed).
+      - line: KY.jointNote
+        text: >-
+          Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
+          (Filing Status 2), and prepared the joint return, as the combined one doesn't owe less: this worksheet's lines
+          KY.fs2Line26 and KY.fs3Line26 give the tax of each after the family size tax credit and the child and dependent
+          care credit (line 26; a line that is 0 isn't listed). When the two are the same, Taxi prepares the joint return.
+      - line: KY.jointOnlyNote
+        text: A combined return (Filing Status 2) can't owe less here than a joint one, so Taxi prepared the joint return.
+      # Chengjun Yuan's rule for state returns (SUG-12036): follow the worksheet, with a note naming the statute's reading
+      # (tax check SUG-12451, L6).
+      - line: KY.mgiFloorNote
+        text: >-
+          Kentucky's worksheet for modified gross income (Schedule ITC, Section C, lines (a) and (b)) counts a federal
+          adjusted gross income below zero as zero before adding other states' bond interest, and Taxi follows it, for
+          each spouse's column on a combined return too. KRS 141.010(23) adds that interest to the federal adjusted gross
+          income itself, and KRS 141.066(4) treats only each spouse's modified gross income below zero as zero. That can
+          give a smaller modified gross income, so a larger family size tax credit, or make the other filing status owe
+          less. Ask the Kentucky Department of Revenue or a tax professional before claiming more.
+      - line: KY.loanNote
+        text: >-
+          Kentucky's rules don't say how a combined return divides the student loan interest deduction; Taxi divided it
+          by what each of you paid. This is Taxi's rule, not Kentucky's.
+      - line: KY.restNote
+        text: >-
+          Kentucky's rules don't say how a combined return divides the part of your federal adjusted gross income that is
+          neither spouse's own item (such as a capital loss over $3,000); Taxi divided it equally. This is Taxi's rule, not
+          Kentucky's.
+      - line: KY.businessNote
+        text: >-
+          Enclose a complete copy of your federal return with Form 740, because it has business income or a business
+          loss.
+      - line: KY.copyNotNeededNote
+        text: >-
+          On page 3 of Form 740, check the box that says you aren't required to enclose a copy of your federal return.
+      - line: KY.penaltyNote
+        text: >-
+          Your Kentucky tax due is more than ${param.kyPenaltyNotice}, so the Kentucky Department of Revenue may charge a penalty for
+          underpaid estimated tax (Form 2210-K), which Taxi doesn't work out.
+      - line: KY.localTaxNote
+        text: >-
+          Kentucky's cities, counties and school districts charge their own occupational license tax on wages and on
+          business net profits, such as Louisville Metro's and Lexington-Fayette's. Taxi doesn't prepare those local
+          returns. If your employer withheld the full tax you usually have nothing to file; if you were self-employed or
+          under-withheld, you may need to file a net profit or individual return with each city, county or school
+          district where you worked, usually by April 15.
+    # [F] p. 3, [I] pp. 5, 10 and 15, and DOR's individual income tax page: the two addresses, the due date ([P1345] p. 6;
+    # KRS 141.160), the extension and the check.
+    mail: >-
+      Mail Form 740 by April 15, {nextYear}: for a refund or with nothing to pay, to the Kentucky Department of Revenue,
+      Frankfort, KY 40618-0006; with a payment, to the Kentucky Department of Revenue, Frankfort, KY 40619-0008, with a
+      check payable to "Kentucky State Treasurer" with your Social Security number and "KY Income Tax—{year}" on it.
+      Enclose Schedule KW-2 instead of your W-2s and 1099s. A federal extension, or Form 740EXT, gives you six months
+      more to file, but not to pay. Until the Kentucky Department of Revenue says whether its rules for tax software let
+      Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+      revenue.ky.gov, then print, sign and mail those forms, not Taxi's list.
+
+# Kentucky's 2026 forms (SUG-11012 §9), named as not out yet by the Kentucky Department of Revenue until a year lists them
+# in `forms`: Form 740 always; Schedule M with an addition or a subtraction; Schedule A when Kentucky itemizes; Schedule ITC
+# with a personal tax credit, or a family size tax credit with a qualifying child in the family size ("You must file
+# Schedule ITC if you have ... qualifying dependent children and are claiming the Family Size tax credit", [I] p. 19); and
+# Schedule KW-2 with Kentucky tax withheld. Daily planning creates the listing build when DOR posts them.
+formsNotOut:
+  KY740:
+    title: Form 740, Kentucky Individual Income Tax Return, Full-Year Residents Only
+    site: revenue.ky.gov
+    applies: "line.KY.return == 1"
+  KY740M:
+    title: Schedule M, Modifications to Federal Adjusted Gross Income
+    site: revenue.ky.gov
+    applies: "line.KY.return == 1 and (line.KY740.6 + line.KY740.8 > 0 or spouse.line.KY.colA == 1 and spouse.line.KY740.6 + spouse.line.KY740.8 > 0)"
+  KY740A:
+    title: Schedule A, Kentucky Itemized Deductions
+    site: revenue.ky.gov
+    applies: "line.KY.return == 1 and line.KY.itemizes == 1"
+  KY740ITC:
+    title: Schedule ITC, Individual Tax Credit Summary
+    site: revenue.ky.gov
+    applies: "line.KY.return == 1 and (line.KYITC.B > 0 or line.KY740.21 > 0 and line.KY.children > 0)"
+  KY740KW2:
+    title: Schedule KW-2, Kentucky Income Tax Withheld
+    site: revenue.ky.gov
+    applies: "line.KY.return == 1 and line.KY740.31a > 0"

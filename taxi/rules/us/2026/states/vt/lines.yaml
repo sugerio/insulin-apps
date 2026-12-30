@@ -1,0 +1,436 @@
+# Vermont's 2026 Form IN-111 with Schedules IN-112, IN-153 and IN-119 (Part I) (SUG-11029 §3 to §7): Form IN-111 on the
+# 2025 form's line numbers (VT111.<line>), Schedules IN-112 and IN-153 on the 2026 numbers the substitute forms
+# specifications give (SUB26 pp. 3-7): VT112.<line> is Part I, VT112C.<line> Part II.
+#
+# Whose lines: the IN-111 and its schedules are on the return's filer (VT.return): the person preparing's on a joint
+# return, which adds the spouse's amounts (IN-112 lines 1, 2, 8 and 17a, line 21's earnings, the withholding), and each
+# spouse's on separate returns. The spouse of a joint return has them at 0.
+#
+# Whole dollars ("Round entries to the nearest whole dollar", I111 (2025), p. 3): each line that totals slips, answers or
+# federal lines is rounded once, half up; the rest add whole dollars.
+lines:
+  # The hooks the shared machinery reads (states.VT, state.yaml), and which return a line is on.
+  VT.files:
+    label: A Vermont return is filed with this one (1 for yes)
+    formula: 'if(person.province == "VT" or (line.US.joint == 1 and spouse.person.province == "VT"), 1, 0)'
+    source: "I111 (2025), pp. 5-6: Form IN-111 for a full-year resident (ST.scope refuses the rest)"
+  VT.joint:
+    label: Vermont's return is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "32 V.S.A. 5861(c); I111 (2025), p. 6: \"The Vermont filing status must be the same as your federal filing status\""
+  VT.return:
+    label: This person's Vermont return, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.VT.files == 1 and (person.role == "self" or line.VT.joint == 0), 1, 0)'
+  # The filing requirement (Figures §1): 32 V.S.A. 5861(a) asks for the return of someone "required to file a United
+  # States income tax return" with more than $100 of Vermont income, or with "a tax liability under this chapter" (the
+  # clause the booklet leaves out: Figures §12.1, reading 12). The federal test is Colorado's (CO.required's federal
+  # branch, rules/us/2026/states/co/lines.yaml, copied here): gross income at least Chart A's threshold, or a condition
+  # Taxi reads as possibly requiring the return; it errs toward 1.
+  VT.required:
+    label: Vermont requires this Form IN-111 (1 for yes)
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.VT111.10 > 0, 1,
+      if(line.VT.federalRequired == 1 and line.VT111.3 > param.vtVermontIncome, 1, 0)))
+    source: >-
+      32 V.S.A. 5861(a): a return is filed by every individual "required to file a United States income tax return" who
+      "earned or received more than $100.00 of Vermont income", or who "has a tax liability under this chapter for that
+      year"; I111 (2025), p. 4
+  VT.federalRequired:
+    label: The federal return may be required, for Vermont's filing requirement (1 for yes)
+    formula: >-
+      if(line.VT.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.VT.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.VT.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.F1040.9 >= line.VT.filingThreshold, 1, 0)))
+    source: >-
+      Form 1040 instructions, Who Must File, Charts A and C (Colorado's test, CO.required): gross income (Form 1040 line 9,
+      with only the taxable part of social security) at least the threshold, or someone who can be claimed, a separate
+      return, a business, a loss, a Schedule 2 tax or the alternative minimum tax, the foreign earned income exclusion,
+      Schedule D lines 6 or 14, an HSA distribution or a Form 1099-B
+  VT.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.VT.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      Form 1040 instructions, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65
+      or older (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or $26,200;
+      qualifying surviving spouse $32,200 or $33,850)
+  VT.net:
+    label: Vermont refund less the amount owed
+    formula: "line.VT111.29 - line.VT111.32"
+
+  # Schedule IN-112, Part I, additions (Figures §3.2): other states' and their localities' bond interest (lines 1 to 3).
+  # Lines 4 to 6 are refused (vtOtherAdditions, R-VT2).
+  VT112.1:
+    label: "Schedule IN-112, line 1: interest and dividends from state and local obligations exempt from federal tax"
+    formula: "if(line.VT.return == 0, 0, round(line.US.ownExemptInterest + if(line.VT.joint == 1, spouse.line.US.ownExemptInterest, 0), 0))"
+    source: "32 V.S.A. 5811(21)(A)(i), (ii); IN-112 (2025), line 1: Forms 1099-INT box 8 and 1099-DIV box 12"
+  VT112.2:
+    label: "Schedule IN-112, line 2: the part of line 1 from Vermont's state and local obligations"
+    formula: >-
+      if(line.VT.return == 0, 0, min(line.VT112.1, round(if(line.US.ownExemptInterest > 0, answer.vtBondInterest, 0)
+      + if(line.VT.joint == 1, if(spouse.line.US.ownExemptInterest > 0, spouse.answer.vtBondInterest, 0), 0), 0)))
+    source: "IN-112 (2025), line 2: \"Interest and dividend income from Vermont state and local obligations included in Line 1\" (at most line 1)"
+  VT112.3:
+    label: "Schedule IN-112, line 3: interest and dividends from other states' obligations"
+    formula: "line.VT112.1 - line.VT112.2"
+  VT112.7:
+    label: "Schedule IN-112, line 7: total additions"
+    formula: "line.VT112.3"
+    source: "SUB26, p. 4: 2026's line 7 (2025's 6), lines 3 to 6"
+
+  # Part I, subtractions (Figures §3.3, 2026 numbers): U.S. obligations (line 8), the capital gains exclusion (line 9),
+  # medical expenses (line 12), social security (line 13) and student loan interest (17a to 17c). Lines 10, 14 to 16 and
+  # 18 are refused (vtOtherSubtractions, R-VT1); line 11, a taxable state refund, is refused federally.
+  # The interest and fund dividends not in box 3 are part of the person's own Forms 1099-INT box 1 and 1099-DIV box 1a, as
+  # the question's help says: asked only where those are more than 0, and at most them.
+  VT112.8:
+    label: "Schedule IN-112, line 8: interest income from U.S. obligations"
+    formula: >-
+      if(line.VT.return == 0, 0, round(sum(INT.box3) + if(sum(INT.box1) + sum(DIV.box1A) > 0,
+      min(answer.vtUsObligationIncome, sum(INT.box1) + sum(DIV.box1A)), 0)
+      + if(line.VT.joint == 1, sum(spouse.INT.box3) + if(sum(spouse.INT.box1) + sum(spouse.DIV.box1A) > 0,
+      min(spouse.answer.vtUsObligationIncome, sum(spouse.INT.box1) + sum(spouse.DIV.box1A)), 0), 0), 0))
+    source: "32 V.S.A. 5811(21)(B)(i); I112 (2025), p. 1 (TB-24): Form 1099-INT box 3, and other interest and fund dividends from U.S. obligations"
+
+  # Schedule IN-153, Part I, the flat exclusion (2026 numbers, SUB26 pp. 6-7; Figures §3.4). Part II, the 40% exclusion,
+  # is refused (vtGainsExclusion, R-VT4). Lines 2a, 2b (Schedule D lines 18 and 19), 5 to 7 (Form 4952) and 9 (the
+  # small business stock add-back, R-VT2) are 0 in Taxi's scope.
+  VT153.1:
+    label: "Schedule IN-153, line 1: net capital gain, the smaller of Schedule D lines 15 and 16"
+    formula: "if(line.VT.return == 0, 0, round(min(line.SD.15, line.SD.16), 0))"
+    source: "I153 (2025), line 1; Form 1040 line 7 without a Schedule D (Taxi fills both lines)"
+  VT153.4:
+    label: "Schedule IN-153, line 4: line 1 less line 3"
+    formula: "line.VT153.1"
+  VT153.8:
+    label: "Schedule IN-153, line 8: adjusted net capital gain (not below 0)"
+    formula: "max(0, line.VT153.4)"
+    source: "I153 (2025): \"If your ... federal Form 1040 ... shows a capital loss, you are not eligible\""
+  VT153.10:
+    label: "Schedule IN-153, line 10: line 8 plus line 9"
+    formula: "line.VT153.8"
+  VT153.11:
+    label: "Schedule IN-153, line 11: flat exclusion, the smaller of line 10 and $5,000"
+    formula: "min(line.VT153.10, param.vtGainsFlat)"
+  VT153.23:
+    label: "Schedule IN-153, line 23: the larger of lines 11 and 22"
+    formula: "line.VT153.11"
+  VT153.24:
+    label: "Schedule IN-153, line 24: 40% of federal taxable income"
+    formula: "if(line.VT.return == 0, 0, max(0, round(param.vtGainsFtiShare * line.F1040.15, 0)))"
+    source: "32 V.S.A. 5811(21)(B)(ii); I153 (2025): \"cannot exceed 40% of federal taxable income\" (Form 1040 line 15)"
+  VT153.25:
+    label: "Schedule IN-153, line 25: capital gains exclusion, the smaller of lines 23 and 24"
+    formula: "min(line.VT153.23, line.VT153.24)"
+  VT112.9:
+    label: "Schedule IN-112, line 9: capital gains exclusion (Schedule IN-153, line 25)"
+    formula: "line.VT153.25"
+
+  # Form IN-111, lines 4 to 6 (Figures §4): Vermont's own standard deduction and exemptions, whatever the federal return
+  # deducts. The medical expense deduction needs line 6.
+  VT111.4:
+    label: "Form IN-111, line 4: Vermont standard deduction"
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.US.joint == 1 or line.US.qss == 1, param.vtStandardJoint,
+      if(line.US.hoh == 1, param.vtStandardHead, param.vtStandardSingle)) + param.vtAdditional * line.US.boxes)
+    source: >-
+      32 V.S.A. 5811(21)(C)(ii), (iii); I111 (2025), p. 7, line 4: the amount for the filing status, and "an additional
+      deduction ... for each standard deduction box checked on the federal Form 1040" (line 12d); no limit for a
+      dependant (Figures §4)
+  VT111.5a:
+    label: "Form IN-111, line 5a: yourself, if no one can claim you as a dependent"
+    formula: "if(line.VT.return == 0, 0, if(answer.canBeClaimed, 0, 1))"
+    source: "I111 (2025), p. 7: \"Enter '1' on this line if no one can claim you as a dependent\" (can be claimed, not only is: Figures §10.4, item 4)"
+  VT111.5b:
+    label: "Form IN-111, line 5b: your spouse on a joint return, if no one can claim them as a dependent"
+    formula: "if(line.VT.return == 0, 0, if(line.VT.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), 0))"
+    source: "I111 (2025), p. 7: \"Do not enter '1' if your filing status is Qualifying Widow(er) or Married Filing Separately\""
+  VT111.5c:
+    label: "Form IN-111, line 5c: dependents claimed on your federal Form 1040"
+    formula: "if(line.VT.return == 0, 0, sum(dependants.DEP.listed))"
+    source: "I111 (2025), p. 7: \"the number of dependents ... that you are claiming on your ... federal Form 1040\" (Figures §12.1, reading 3)"
+  VT111.5d:
+    label: "Form IN-111, line 5d: total exemptions"
+    formula: "line.VT111.5a + line.VT111.5b + line.VT111.5c"
+  VT111.5e:
+    label: "Form IN-111, line 5e: exemption amount"
+    formula: "param.vtExemption * line.VT111.5d"
+    source: "32 V.S.A. 5811(21)(C)(i); SUB26, p. 4: $5,400 an exemption, with no phase-out"
+  VT111.6:
+    label: Standard deduction and exemptions
+    formula: "line.VT111.4 + line.VT111.5e"
+
+  # The Medical Deduction Worksheet (I112 (2025), p. 3; Figures §3.4), for a return that itemizes federally: Schedule A
+  # line 4, less the retirement community's fees in it (line 1b), less Form IN-111 line 6. The fees are asked only where
+  # line 4 is more than line 6: otherwise there is no deduction, whatever they are.
+  VTMED.1c:
+    label: "Medical Deduction Worksheet, line 1c: medical expenses over the federal floor, less the retirement community's fees"
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.US.itemizes == 0 or line.SA.4 <= 0, 0,
+      max(0, round(line.SA.4, 0) - if(round(line.SA.4, 0) <= line.VT111.6, 0,
+      round(answer.vtRetirementCommunityFees + if(line.VT.joint == 1, spouse.answer.vtRetirementCommunityFees, 0), 0)))))
+    source: >-
+      5811(21)(C)(iv); I112 (2025), p. 3, lines 1a to 1c: Schedule A line 4, less "recurring monthly payments or entrance
+      fees to a retirement community"
+  VTMED.3:
+    label: "Medical Deduction Worksheet, line 3: medical expenses over Vermont's standard deduction and exemptions"
+    formula: "max(0, line.VTMED.1c - line.VT111.6)"
+    source: "I112 (2025), p. 3, lines 2 and 3: less Form IN-111 line 6; \"If amount on Line 3 is negative, STOP\""
+  VT112.12:
+    label: "Schedule IN-112, line 12: medical expense deduction"
+    formula: "line.VTMED.3"
+    source: "SUB26, p. 5: \"Line 3 now references Schedule IN-112, Part 1, Line 12\""
+
+  # The Retirement Income Exemption Worksheet for social security (I112 (2025), p. 2; 32 V.S.A. 5830e(a); Figures §3.4):
+  # all of it under the full amount, a share to the end, rounded to two places, none from there. The other elections (a
+  # pension not covered by Social Security, military retirement) are refused (R-VT1).
+  VTRET.8:
+    label: "Retirement Income Exemption Worksheet, line 8: the share of taxable social security Vermont exempts"
+    formula: >-
+      if(line.VT.return == 0 or line.F1040.6b <= 0, 0,
+      if(line.VT111.1 < if(line.VT.joint == 1, param.vtSsFullJoint, param.vtSsFull), 1,
+      if(line.VT111.1 < if(line.VT.joint == 1, param.vtSsNoneJoint, param.vtSsNone),
+      min(1, round((if(line.VT.joint == 1, param.vtSsNoneJoint, param.vtSsNone) - line.VT111.1) / param.vtSsSpan, 2)), 0)))
+    source: >-
+      32 V.S.A. 5830e(a); I112 (2025), p. 2, lines 7 and 8: ($65,000, or $80,000 joint, less federal AGI) divided by
+      $10,000, "Please round to the second decimal place", at most 1 (Figures §12.1, reading 4)
+  VT112.13:
+    label: "Schedule IN-112, line 13: social security exempt from Vermont tax"
+    formula: "if(line.VT.return == 0, 0, round(round(line.F1040.6b, 0) * line.VTRET.8, 0))"
+    source: "I112 (2025), p. 2, worksheet line 10: Form 1040 line 6b times line 8"
+
+  # Student loan interest not deducted federally (32 V.S.A. 5811(21)(B)(vi), (29); Figures §3.4): none over $120,000 of
+  # federal AGI ($200,000 joint), a cliff.
+  VT112.17a:
+    label: "Schedule IN-112, line 17a: student loan interest paid on qualified student loans"
+    formula: "if(line.VT.return == 0, 0, round(line.US.ownStudentLoan + if(line.VT.joint == 1, spouse.line.US.ownStudentLoan, 0), 0))"
+    source: "IN-112 (2025), line 16a (2026: 17a): \"the total student loan interest you paid\"; Form 1098-E box 1 and the interest asked"
+  VT112.17b:
+    label: "Schedule IN-112, line 17b: student loan interest deducted on federal Schedule 1, line 21"
+    formula: "if(line.VT.return == 0, 0, round(line.S1.21, 0))"
+  VT112.17c:
+    label: "Schedule IN-112, line 17c: student loan interest Vermont subtracts"
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.VT111.1 > if(line.VT.joint == 1, param.vtStudentLoanAgiJoint, param.vtStudentLoanAgi), 0,
+      max(0, line.VT112.17a - line.VT112.17b)))
+    source: "32 V.S.A. 5811(29)(B); IN-112 (2025), line 16c (2026: 17c): \"If filing jointly and AGI is greater than $200,000, enter -0-. All other filers, if AGI is greater than $120,000, enter -0-\""
+  VT112.19:
+    label: "Schedule IN-112, line 19: total subtractions"
+    formula: "line.VT112.8 + line.VT112.9 + line.VT112.12 + line.VT112.13 + line.VT112.17c"
+    source: "SUB26, p. 4: 2026's line 19 (2025's 18), lines 8 to 16, 17c and 18"
+  VT112.20:
+    label: "Schedule IN-112, line 20: net modifications to federal AGI"
+    formula: "line.VT112.7 - line.VT112.19"
+    source: "IN-112 (2025), line 19 (2026: 20): \"This can be a negative number\""
+
+  # Form IN-111, lines 1 to 7: Vermont taxable income.
+  VT111.1:
+    label: Federal adjusted gross income
+    formula: "if(line.VT.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "IN-111 (2025), line 1: \"Federal Adjusted Gross Income (federal Form 1040, Line 11a)\"; I111 (2025), p. 6: \"This can be a negative\""
+  VT111.2:
+    label: Net modifications to federal adjusted gross income (Schedule IN-112)
+    formula: "line.VT112.20"
+  VT111.3:
+    label: "Form IN-111, line 3: federal AGI with modifications"
+    formula: "line.VT111.1 + line.VT111.2"
+  VT111.7:
+    label: Vermont taxable income
+    formula: "max(0, line.VT111.3 - line.VT111.6)"
+    source: "IN-111 (2025), line 7: \"If less than zero, enter -0-\""
+
+  # Line 8, the tax (Figures §5): under $75,000 the tax tables, which are the schedules (params.yaml) at each $100 row's
+  # middle with the printed bases, rounded, and $0 for the first row; from $75,000 the schedules. Over $150,000 of federal
+  # AGI, at least 3% of federal AGI less the interest from U.S. obligations, against the schedule's tax on line 7.
+  VTTAX.schedule:
+    label: Vermont tax on Vermont taxable income by the rate schedule
+    formula: >-
+      if(line.VT.return == 0, 0, round(if(line.US.joint == 1 or line.US.qss == 1, bracket(param.vtScheduleJoint, line.VT111.7),
+      if(line.US.hoh == 1, bracket(param.vtScheduleHead, line.VT111.7), if(line.US.separate == 1, bracket(param.vtScheduleSeparate, line.VT111.7),
+      bracket(param.vtScheduleSingle, line.VT111.7)))), 0))
+    source: "32 V.S.A. 5822(a), (b)(2); IN-114-26, p. 2; I111 (2025), p. 13, the schedules and their example"
+  VTTAX.tableRow:
+    label: Middle of the Vermont tax table's row for Vermont taxable income
+    formula: "if(line.VT.return == 0, 0, floor(line.VT111.7, 100) + 50)"
+    source: "I111 (2025), pp. 14-18: rows $100 wide; all 3,000 amounts of the 2025 tables are the schedules at each row's middle (Figures §5, reading 1)"
+  VTTAX.regular:
+    label: Vermont tax on Vermont taxable income, by the tax table under $75,000 and the rate schedule from it
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.VT111.7 >= param.vtTableLimit, line.VTTAX.schedule,
+      if(line.VT111.7 < 100, 0,
+      round(if(line.US.joint == 1 or line.US.qss == 1, bracket(param.vtScheduleJoint, line.VTTAX.tableRow),
+      if(line.US.hoh == 1, bracket(param.vtScheduleHead, line.VTTAX.tableRow), if(line.US.separate == 1, bracket(param.vtScheduleSeparate, line.VTTAX.tableRow),
+      bracket(param.vtScheduleSingle, line.VTTAX.tableRow)))), 0))))
+    source: "I111 (2025), p. 13: \"TAXABLE INCOME UNDER $75,000 USE THE TAX TABLES\"; the 2026 tables aren't out, so they are worked out by the 2025 tables' method (Figures §5)"
+  VTTAX.minimum:
+    label: "Vermont's minimum tax: 3% of federal AGI less interest from U.S. obligations, over $150,000 of federal AGI"
+    formula: "if(line.VT.return == 0, 0, if(line.VT111.1 > param.vtMinimumTaxAgi, round(param.vtMinimumTaxRate * (line.VT111.1 - line.VT112.8), 0), 0))"
+    source: "32 V.S.A. 5822(a)(6); I111 (2025), p. 7, line 8 (Figures §12.1, reading 10)"
+  # The tax adds the refusals (VTSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here,
+  # and VT.required (which reads line 10) can't skip them.
+  VT111.8:
+    label: Tax
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.VT111.1 > param.vtMinimumTaxAgi, max(line.VTTAX.schedule, line.VTTAX.minimum),
+      line.VTTAX.regular) + line.VTSCOPE.return)
+    source: >-
+      I111 (2025), p. 7, line 8: "If your federal AGI, Line 1, is greater than $150,000, enter the amount that is higher:
+      1) 3% of your federal AGI less interest from U.S. obligations, or 2) tax calculated on Vermont Taxable Income, Line
+      7, using the applicable tax rate schedule"
+
+  # Schedule IN-119, Part I (32 V.S.A. 5822(c)(1); Figures §5): 24% of the federal 10% additional tax on an early
+  # distribution (Schedule 2 line 8), the only one of its taxes in Taxi's scope.
+  VT119.1:
+    label: "Schedule IN-119, line 1: federal additional tax on qualified retirement plans (Schedule 2, line 8)"
+    formula: "if(line.VT.return == 0, 0, round(line.S2.8, 0))"
+  VT119.4:
+    label: "Schedule IN-119, line 4: total federal taxes Vermont adds to"
+    formula: "line.VT119.1"
+  VT119.5:
+    label: "Schedule IN-119, line 5: 24% of line 4"
+    formula: "round(param.vtAddTaxRate * line.VT119.4, 0)"
+  VT119.7:
+    label: "Schedule IN-119, line 7: line 5 plus line 6"
+    formula: "line.VT119.5"
+  VT119.15:
+    label: "Schedule IN-119, line 15: total Vermont tax adjustments"
+    formula: "line.VT119.7"
+  VT111.9:
+    label: "Form IN-111, line 9: additions to Vermont tax (Schedule IN-119, line 15)"
+    formula: "line.VT119.15"
+  VT111.10:
+    label: "Form IN-111, line 10: Vermont tax with additions"
+    formula: "max(0, line.VT111.8 + line.VT111.9)"
+    source: "IN-111 (2025), line 10: \"If less than zero, enter -0-\""
+
+  # Lines 11 to 13, the charitable contribution credit (32 V.S.A. 5822(d)(3); Figures §6, reading 7): 5% of the gifts to
+  # charity, itemizing or not, at most $1,000.
+  VT111.11:
+    label: "Form IN-111, line 11: contributions to qualified charities"
+    formula: >-
+      if(line.VT.return == 0, 0, round(line.US.ownCashGifts + line.US.ownNoncashGifts
+      + if(line.VT.joint == 1, spouse.line.US.ownCashGifts + spouse.line.US.ownNoncashGifts, 0), 0))
+    source: "5822(d)(3): \"irrespective of a taxpayer's election not to itemize\"; I111 (2025), p. 7, line 11: \"the amount contributed to qualified charities\""
+  VT111.12:
+    label: "Form IN-111, line 12: 5% of line 11"
+    formula: "round(param.vtCharityRate * line.VT111.11, 0)"
+  VT111.13:
+    label: Charitable contribution credit
+    formula: "min(line.VT111.12, param.vtCharityMax)"
+  VT111.14:
+    label: "Form IN-111, line 14: Vermont tax after the charitable credit"
+    formula: "max(0, line.VT111.10 - line.VT111.13)"
+  VT111.16:
+    label: "Form IN-111, line 16: Vermont tax at line 15's 100% (a full-year resident)"
+    formula: "line.VT111.14"
+    source: "I111 (2025), p. 7, line 15: \"Enter 100%\" for a full-year resident with no exempt income (Schedule IN-113 is refused)"
+  VT111.20:
+    label: "Form IN-111, line 20: Vermont income tax after credits"
+    formula: "line.VT111.16"
+    source: "IN-111 (2025), lines 17 to 19: the other state's credit and Schedule IN-119's credits are refused (R-VT3)"
+  # Line 21, the child care contribution (Act 76 of 2023; I111 (2025), p. 8; Figures §7): 0.11% of the self-employment
+  # earnings for work done in Vermont.
+  VTCCC.3:
+    label: "Child Care Contribution Worksheet, line 3: self-employment earnings for work in Vermont"
+    formula: >-
+      if(line.VT.return == 0, 0, max(0, round(line.SE.6 + if(line.VT.joint == 1, spouse.line.SE.6, 0), 0)
+      - round(if(line.SE.6 > 0, min(line.SE.6, answer.vtSelfEmploymentOutside), 0)
+      + if(line.VT.joint == 1, if(spouse.line.SE.6 > 0, min(spouse.line.SE.6, spouse.answer.vtSelfEmploymentOutside), 0), 0), 0)))
+    source: "I111 (2025), p. 8, line 21's worksheet: line 1 Schedule SE line 6, line 2 the part for work outside Vermont, line 3 line 1 less line 2"
+  VT111.21:
+    label: "Form IN-111, line 21: Vermont child care contribution"
+    formula: "round(param.vtChildCareRate * line.VTCCC.3, 0)"
+  VT111.22:
+    label: "Form IN-111, line 22: Vermont use tax"
+    formula: "if(line.VT.return == 0, 0, round(answer.vtUseTax, 0))"
+    source: "I111 (2025), pp. 8-9, line 22, its Use Tax Worksheet and Estimated Use Tax Table"
+  VT111.23:
+    label: Total Vermont taxes
+    formula: "line.VT111.20 + line.VT111.21 + line.VT111.22"
+  VT111.25:
+    label: "Form IN-111, line 25: total Vermont taxes and contributions"
+    formula: "line.VT111.23"
+    source: "I111 (2025), p. 8, lines 24a to 24e: the contributions are left to the person (disclosures)"
+
+  # Schedule IN-112, Part II, the refundable credits (Figures §6). The veteran tax credit (lines 8 to 12) waits for its
+  # question's approval (SUG-12240): a Vermont return where it can be more than $0 is refused (R-VT8, scope.yaml).
+  VT112C.1:
+    label: "Schedule IN-112, Part II, line 1: federal child and dependent care credit (Form 2441, line 11)"
+    formula: "if(line.VT.return == 0, 0, round(line.F2441.11, 0))"
+  VT112C.2:
+    label: "Schedule IN-112, Part II, line 2: Vermont child and dependent care credit (72% of line 1)"
+    formula: "round(param.vtCareRate * line.VT112C.1, 0)"
+    source: "IN-112 (2025), Part II, line 2; I112 (2025), p. 4"
+  DEP.vtCtcChild:
+    each: dependant
+    label: A qualifying child for Vermont's child tax credit, 6 or younger, with or without a Social Security number (1 for yes)
+    formula: >-
+      if((line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1) and line.DEP.releasedAway == 0
+      and dependant.age <= param.vtCtcAge and dependant.answer.citizenOrResident, 1, 0)
+    source: >-
+      32 V.S.A. 5830f(a): a qualifying child under 26 U.S.C. 24(c) 6 or younger; NOSSN: "The children do not need an SSN
+      or ITIN for Vermont CTC"; SUB26, p. 4: children "born 2020 through 2026"
+  # None for a filer someone else can claim: 5830f(a) gives the credit to an individual "entitled to a child tax credit
+  # under the laws of the United States" (but for their own or their spouse's TIN), and a filer who can be claimed has no
+  # dependents (26 U.S.C. 152(b)(1)), so no federal credit, as Schedule 8812 reads US.claimsDependants (tax check SUG-12503).
+  VT112C.3:
+    label: "Schedule IN-112, Part II, line 3: qualifying children for the Vermont child tax credit"
+    formula: "if(line.VT.return == 0, 0, if(line.US.claimsDependants == 0, 0, sum(dependants.DEP.vtCtcChild)))"
+    source: "32 V.S.A. 5830f(a); 26 U.S.C. 24(a), 152(b)(1); Schedule 8812 instructions (US.claimsDependants)"
+  VT112C.4:
+    label: "Schedule IN-112, Part II, line 4: Vermont child tax credit"
+    formula: >-
+      line.VT112C.3 * if(line.VT111.1 <= param.vtCtcStart, param.vtCtcPerChild,
+      max(0, param.vtCtcPerChild - param.vtCtcStep * floor(line.VT111.1 - param.vtCtcStart + 999, 1000) / 1000))
+    source: "32 V.S.A. 5830f(b): less $20 \"for each $1,000.00, or fraction thereof, by which the individual's adjusted gross income exceeds $125,000.00\" (federal AGI is in whole dollars, so a fraction of $1,000 is $999 or less); I112 (2025), pp. 4-5"
+  VT112C.6:
+    label: "Schedule IN-112, Part II, line 6: federal earned income credit (Form 1040, line 27a)"
+    formula: "if(line.VT.return == 0, 0, round(line.F1040.27a, 0))"
+  VT112C.5:
+    label: "Schedule IN-112, Part II, line 5: qualifying children on Schedule EIC"
+    formula: "if(line.VT112C.6 > 0, line.US.eicChildren, 0)"
+  VT112C.7:
+    label: "Schedule IN-112, Part II, line 7: Vermont earned income credit"
+    formula: "if(line.VT112C.5 > 0, round(param.vtEitcRateChildren * line.VT112C.6, 0), round(param.vtEitcRateNone * line.VT112C.6, 0))"
+    source: "32 V.S.A. 5828b(a): 38% of the federal credit with a qualifying child, 100% without; I112 (2025), p. 5"
+  VT112C.13:
+    label: "Schedule IN-112, Part II, line 13: total refundable credits"
+    formula: "line.VT112C.2 + line.VT112C.4 + line.VT112C.7"
+
+  # Payments and the balance (Figures §7). Lines 26d and 26e are a nonresident's; 28a and 28b (a refund applied to next
+  # year's estimated tax or the homestead property tax bill) and 31 (underpayment interest) are left to the person and
+  # the Department (disclosures).
+  VT111.26a:
+    label: "Form IN-111, line 26a: Vermont tax withheld (Forms W-2 and 1099)"
+    formula: "if(line.VT.return == 0, 0, round(line.ST.ownWithheld + if(line.VT.joint == 1, spouse.line.ST.ownWithheld, 0), 0))"
+    source: "I111 (2025), p. 8, line 26a: \"Include the state copy of your W-2, Form 1099, or other payment statements\""
+  VT111.26b:
+    label: "Form IN-111, line 26b: Vermont estimated tax payments"
+    formula: "if(line.VT.return == 0, 0, round(answer.vtEstimatedPayments, 0))"
+    source: "I111 (2025), p. 9, line 26b"
+  VT111.26c:
+    label: Refundable credits (Schedule IN-112, Part II)
+    formula: "line.VT112C.13"
+    source: "I111 (2025), p. 9, line 26c: Schedule IN-112, Part II, line 13"
+  VT111.26f:
+    label: "Form IN-111, line 26f: total payments and credits"
+    formula: "line.VT111.26a + line.VT111.26b + line.VT111.26c"
+  VT111.27:
+    label: "Form IN-111, line 27: overpayment"
+    formula: "max(0, line.VT111.26f - line.VT111.25)"
+  VT111.29:
+    label: Refund
+    formula: "line.VT111.27"
+    source: "I111 (2025), p. 10: \"All paper filed returns with refund requests will receive a paper check\""
+  VT111.30:
+    label: "Form IN-111, line 30: tax due"
+    formula: "max(0, line.VT111.25 - line.VT111.26f)"
+  VT111.32:
+    label: Amount you owe
+    formula: "line.VT111.30"
+    source: "I111 (2025), pp. 10-11, lines 30 to 32, with Form IN-116"

@@ -13,7 +13,7 @@ const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../
 
 describe("Rhode Island's Docs", () => {
   it("name the listed agencies by their own nouns in the public tax basics: a Division isn't a Department of Revenue", () => {
-    expect(page("tax-basics")).toContain("without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri Departments of Revenue's forms or the Rhode Island Division of Taxation's");
+    expect(page("tax-basics")).toMatch(/without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri Departments of Revenue's forms or (?:the [^.(),]+'s, )*the Rhode Island Division of Taxation's/);
     expect(page("tax-basics")).not.toMatch(/Rhode Island Departments? of Revenue/);
     // The listed sentence names the Division's fill-in forms, not the Department's.
     for (const name of ["how-it-works", "overview", "tax-basics"]) {

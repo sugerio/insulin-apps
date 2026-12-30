@@ -113,24 +113,34 @@ lines:
     label: This person's military pay subtracted
     formula: "if(line.ND.asks == 1 and count(W2.box1) > 0, min(line.US.ownWages - line.US.ownCanadianWages, max(0, answer.ndMilitaryPay)), 0)"
     source: "[BK] p. 13, line 11; N.D.C.C. 57-38-30.3(2)(g): at most the person's wages on their Forms W-2, never a Canadian employer's"
-  # The worksheet's qualified income (Figures §6.1, line 3): wages, net self-employment income less the deductible part of
-  # the self-employment tax, and the taxable IRAs, pensions and social security, less Form ND-1's lines 8 and 15. Social
-  # security is all on line 15, so it nets to nothing, and line 8 is never used. Rounded once, from its parts.
+  # This person's part of the taxable dependent care benefits (Form 1040, line 1e, in line 1z's wages), as the federal
+  # return shares them by each spouse's W-2 box 10, read from the filer's side alone (US.careTaxableSelf is the filer's,
+  # the rest the spouse's), as New York's IT-201 lines read it (Taxi Lead, 2026-12-30, SUG-12962 L2).
+  ND.ownCareTaxable:
+    label: This person's part of the taxable dependent care benefits (Form 1040, line 1e)
+    formula: 'if(person.role == "self" or line.US.joint == 0, line.US.careTaxableSelf, spouse.line.F2441.26 - spouse.line.US.careTaxableSelf)'
+    source: "Form 1040, line 1e: Form 2441, line 26, in line 1z; filing jointly, shared by each spouse's box 10 (US.careTaxableSelf)"
+  # The worksheet's qualified income (Figures §6.1, line 3): wages (line 1z, the taxable dependent care benefits and wages
+  # excluded on Form 2555 included), net self-employment income less the deductible part of the self-employment tax, and
+  # the taxable IRAs, pensions and social security, less Form ND-1's lines 8 and 15. Social security is all on line 15, so
+  # it nets to nothing, and line 8 is never used. Rounded once, from its parts.
   ND.ownQualified:
     label: This person's qualified income for the marriage penalty credit (worksheet, line 3)
-    formula: "round(line.US.ownEarned + line.US.ownIraTaxable + line.US.ownPensionTaxable, 0)"
+    formula: "round(line.US.ownEarned + line.F2555.42 + line.ND.ownCareTaxable + line.US.ownIraTaxable + line.US.ownPensionTaxable, 0)"
     source: >-
       [BK] p. 15, Marriage Penalty Credit Worksheet, line 3: "Wages, salaries, tips, etc. reported on Form 1040 ... line
-      1z"; "Net self-employment income reported on Schedule SE ... line 3, reduced by the self-employment tax deduction";
+      1z" (line 1e's taxable dependent care benefits included, and wages excluded on Form 2555, which line 1z holds);
+      "Net self-employment income reported on Schedule SE ... line 3, reduced by the self-employment tax deduction";
       "Taxable portion of IRAs, pensions, annuities, and social security benefits"; "Reduce this total by amounts entered
-      on Form ND-1, lines 8 and 15"
+      on Form ND-1, lines 8 and 15" (tax check SUG-12980, L2 and L3)
   # The same income as N.D.C.C. 57-38-01.28(4)(a) counts it, "to the extent included in North Dakota taxable income": less
-  # the person's own lines 9, 11 and 14 (Figures §6.3). A specific alternative, read only by R-ND4 (scope.yaml).
+  # the person's own lines 9, 11 and 14 (Figures §6.3), and without wages excluded on Form 2555 (US.ownEarned leaves them
+  # out). A specific alternative, read only by R-ND4 (scope.yaml).
   ND.ownQualifiedStatute:
     label: This person's qualifying income by the statute, less their own lines 9, 11 and 14 (read only to decide R-ND4)
     formula: >-
-      max(0, round(line.US.ownEarned + line.US.ownIraTaxable + line.US.ownPensionTaxable - line.ND.ownPeaceOfficer - line.ND.ownMilitaryPay
-      - line.ND.ownMilitaryRetirement, 0))
+      max(0, round(line.US.ownEarned + line.ND.ownCareTaxable + line.US.ownIraTaxable + line.US.ownPensionTaxable - line.ND.ownPeaceOfficer
+      - line.ND.ownMilitaryPay - line.ND.ownMilitaryRetirement, 0))
     source: "N.D.C.C. 57-38-01.28(4)(a): qualifying income \"to the extent included in North Dakota taxable income\""
 
   # Form ND-1, lines 1b to 18, and the worksheets, worked out before the refusals (NDW): the lines the return shows

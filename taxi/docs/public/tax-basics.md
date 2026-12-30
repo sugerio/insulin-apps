@@ -1149,8 +1149,8 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's and th
   joint return. It doesn't prepare a part-year or nonresident return (Schedule ND-1NR), the credit for tax paid to another
   state (Schedule ND-1CR), North Dakota's other adjustments (Schedule ND-1SA) or other credits (Schedule ND-1TC), and until
   North Dakota publishes its 2026 instructions it doesn't prepare a joint return whose marriage penalty credit would be
-  over $312, or that has the credit and subtracts military pay or military or peace officer retirement: the return says
-  so, and isn't printed. North Dakota's 2026 Tax Table isn't published yet: Taxi works out the tax below $100,000 from
+  over $312, or that has the credit and subtracts military pay or military or peace officer retirement or excludes wages
+  on Form 2555: the return says so, and isn't printed. North Dakota's 2026 Tax Table isn't published yet: Taxi works out the tax below $100,000 from
   the published 2026 rates as the 2025 table did, and says the figure may change by a few dollars. North Dakota's 2026
   Form ND-1 isn't out yet: Finish names it as not out yet, by the North Dakota Office of State Tax Commissioner, and the
   worksheet holds its lines.

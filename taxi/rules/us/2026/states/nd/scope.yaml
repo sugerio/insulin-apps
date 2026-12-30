@@ -40,12 +40,14 @@ lines:
       if(line.NDW.mp12 > param.ndMarriagePenaltyFloor,
       unsupported("North Dakota hasn't published its {year} maximum marriage penalty credit yet (Form ND-1, line 22, in the Office of State Tax Commissioner's {year} instructions), so Taxi doesn't prepare a joint North Dakota return whose marriage penalty credit before that maximum is over ${param.ndMarriagePenaltyFloor}, {lastYear}'s maximum, until it does"), 0)
     source: "[BK] p. 14, Marriage Penalty Credit Worksheet line 13 ($312 for 2025); N.D.C.C. 57-38-01.28(1); Taxi Lead, 2026-12-29 (SUG-12240, Q2)"
-  # R-ND4 (Figures §6.3): the 2025 worksheet counts what lines 9, 11 and 14 subtract in the qualified income, and
-  # 57-38-01.28(4)(a) leaves it out. A joint return with an amount on any of them is refused where a credit arises by
-  # either reading, the worksheet's line 12 or the statute's (NDW.statute), so neither reading is chosen.
+  # R-ND4 (Figures §6.3): the 2025 worksheet counts what lines 9, 11 and 14 subtract in the qualified income, and wages
+  # excluded on Form 2555 (line 1z holds them), and 57-38-01.28(4)(a) leaves them out. A joint return with an amount on any
+  # of them is refused where a credit arises by either reading, the worksheet's line 12 or the statute's (NDW.statute), so
+  # neither reading is chosen; the credit is read first, so a return without one reads no Form 2555.
   NDSCOPE.creditMilitary:
-    label: The marriage penalty credit with military pay or military or peace officer retirement subtracted (R-ND4)
+    label: The marriage penalty credit with military pay or military or peace officer retirement subtracted, or wages excluded on Form 2555 (R-ND4)
     formula: >-
-      if(line.NDW.9 + line.NDW.11 + line.NDW.14 > 0 and (line.NDW.mp12 > 0 or line.NDW.statute > 0),
-      unsupported("Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14) and a marriage penalty credit (line 22) may arise: the {lastYear} instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the {year} instructions aren't published yet"), 0)
-    source: "[BK] p. 15, the worksheet's line 3; N.D.C.C. 57-38-01.28(4)(a); Taxi Lead, 2026-12-29 (SUG-12240, Q3)"
+      if((line.NDW.mp12 > 0 or line.NDW.statute > 0)
+      and line.NDW.9 + line.NDW.11 + line.NDW.14 + line.F2555.42 + if(line.ND.joint == 1, spouse.line.F2555.42, 0) > 0,
+      unsupported("Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14), or wages are excluded on Form 2555, and a marriage penalty credit (line 22) may arise: the {lastYear} instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the {year} instructions aren't published yet"), 0)
+    source: "[BK] p. 15, the worksheet's line 3; N.D.C.C. 57-38-01.28(4)(a); Taxi Lead, 2026-12-29 (SUG-12240, Q3), and for Form 2555, 2026-12-30 (SUG-12962, L3)"

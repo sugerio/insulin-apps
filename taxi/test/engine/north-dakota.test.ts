@@ -71,7 +71,7 @@ const SHOWN = ["ND1.1a", "ND1.1b", "ND1.5", "NDCG.3", "ND1.9", "ND1.11", "ND1.12
 const R_ND3 =
   "North Dakota hasn't published its 2026 maximum marriage penalty credit yet (Form ND-1, line 22, in the Office of State Tax Commissioner's 2026 instructions), so Taxi doesn't prepare a joint North Dakota return whose marriage penalty credit before that maximum is over $312, 2025's maximum, until it does";
 const R_ND4 =
-  "Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14) and a marriage penalty credit (line 22) may arise: the 2025 instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the 2026 instructions aren't published yet";
+  "Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14), or wages are excluded on Form 2555, and a marriage penalty credit (line 22) may arise: the 2025 instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the 2026 instructions aren't published yet";
 
 describe("North Dakota's 2026 return (Form ND-1)", () => {
   it("is prepared beside the federal return for a North Dakota resident, with its balance, and none for another state's", () => {
@@ -300,6 +300,49 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
       expect(unhandled(partYear), who).toHaveLength(1);
       expect(blockers(partYear).p1!.filter((text) => text.includes("live in North Dakota all of 2026")), who).toHaveLength(1);
     }
+  });
+
+  it("counts each spouse's part of the taxable dependent care benefits (Form 1040, line 1e) in the credit's qualified income, as the filer's return shares them", () => {
+    const care = (box10: Record<string, string>) => {
+      const input = golden("nd-marriage-penalty-credit", { p1: { careStudentMonths: "0", careDisabledMonths: "0" }, p2: { careStudentMonths: "0", careDisabledMonths: "0" } });
+      input.slips = input.slips.map((slip) => (slip.type === "W2" && box10[slip.person] ? { ...slip, boxes: { ...slip.boxes, "10": box10[slip.person]! } } : slip));
+      return input;
+    };
+    // $2,000 of benefits on the spouse's W-2 and no dependant: all taxable (line 1e), all the spouse's: $56,000 + $2,000.
+    const spouse = care({ p2: "2000" });
+    expect(unhandled(spouse)).toEqual([]);
+    expect(lineOf(spouse, "NDW.mp3a")).toBe("60000");
+    expect(lineOf(spouse, "NDW.mp3b")).toBe("58000");
+    // The statute counts them too: with nothing on lines 9, 11 and 14 its credit is the worksheet's.
+    expect(lineOf(spouse, "NDW.statute")).toBe(lineOf(spouse, "NDW.mp12"));
+    // The same benefits on the person's own W-2: theirs.
+    const own = care({ p1: "2000" });
+    expect(lineOf(own, "NDW.mp3a")).toBe("62000");
+    expect(lineOf(own, "NDW.mp3b")).toBe("56000");
+    // Unequal box 10, $500 and $1,500.50: shared by box 10, each part rounded once with the rest of its spouse's income.
+    const both = care({ p1: "500", p2: "1500.50" });
+    expect(lineOf(both, "NDW.mp3a")).toBe("60500");
+    expect(lineOf(both, "NDW.mp3b")).toBe("57501");
+  });
+
+  it("refuses the marriage penalty credit with wages excluded on Form 2555 where only the worksheet, which counts them, gives a credit (R-ND4)", () => {
+    // The spouse's $15,000 W-2 and $41,000 of a Canadian employer's wages excluded on Form 2555, the person's $101,000 W-2:
+    // the worksheet's line 3 counts $56,000 for the spouse and gives a $20 credit; the statute's counts $15,000, under
+    // $16,100, and gives none. Neither reading is chosen: refused.
+    const input = wages("nd-marriage-penalty-credit", "p1", "101000");
+    input.slips = input.slips.map((slip) => (slip.type === "W2" && slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "1": "15000", "5": "15000", "16": "15000" } } : slip));
+    input.answers.p2 = {
+      ...input.answers.p2, livedAbroadPartYear: true, usGovernmentPay: false, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false,
+      hasCanadianFunds: false, hasOtherForeignIncome: false, canadianWages: "41000", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0",
+      canadianQualifiedDividends: "0", canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
+      claimForeignExclusion: true, foreignBonaFide: true,
+    };
+    expect(lineOf(input, "F2555.42", "p2")).toBe("41000");
+    expect(lineOf(input, "NDW.mp3b")).toBe("56000");
+    expect(lineOf(input, "NDW.mp12")).toBe("20");
+    expect(lineOf(input, "NDW.statute")).toBe("0");
+    expect(unhandled(input)).toContain(R_ND4);
+    for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
   });
 
   it("refuses what every state's return refuses, in North Dakota's words", () => {

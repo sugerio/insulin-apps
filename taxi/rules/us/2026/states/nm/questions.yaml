@@ -1,0 +1,208 @@
+# What New Mexico's return asks a full-year resident, beyond the federal return's questions (SUG-11018, "Questions").
+# Each is asked only when a line reads it, so only of a New Mexico resident, and most only when they matter: the bond
+# interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, active duty pay with a W-2, military
+# retirement with a taxable pension, the medical care question when someone on the return is 65 or older, the teachers'
+# supplies of someone who isn't a dependant, and the rebate's income and status tests only where the rebate can be over 0.
+# Each is the person's own: on a joint PIT-1 each spouse answers theirs, summed or, for a refusal, either spouse's Yes
+# refuses; but the 529 contributions, the rebate's household income and its nonresident dependants, which the person
+# preparing answers once for the return, for the couple and their dependants. None is a number that identifies anyone,
+# and none goes in a log or a usage count.
+questions:
+  # New Mexico adds all tax-exempt interest back (PIT-ADJ line 1) and takes its own and the U.S. territories' out again
+  # (line 7), so the territories are named here (SUG-10842, SUG-11276).
+  nmExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your interest, the part from bonds of New Mexico, Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      and of your taxable interest from New Mexico's bonds (in box 1 of your 1099-INT), the part from bonds of New Mexico
+      and its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the
+      Northern Mariana Islands, including that share of a fund's exempt-interest dividends (your broker's or the fund's
+      year-end statement shows it by state). New Mexico taxes other states' bond interest, but not these: it adds all
+      your tax-exempt interest on Schedule PIT-ADJ and takes this part out again. Enter 0 if none of it is.
+  nmUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Dividends from a fund that the fund identifies as income from U.S. government obligations
+    help: >-
+      New Mexico doesn't tax interest on U.S. government obligations, such as Treasury bills, notes and bonds and savings
+      bonds. Taxi subtracts the interest in box 3 of your 1099-INT; enter here the part of a mutual fund's dividends that
+      its year-end statement says came from U.S. government obligations. Not Ginnie Mae, Fannie Mae or Freddie Mac.
+      Enter 0 if none.
+  nmActiveDutyPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your wages, your pay for active duty in the U.S. armed forces
+    help: >-
+      Pay for active duty in the Army, Navy, Air Force, Space Force, Marine Corps or Coast Guard, including full-time
+      training duty and full-time National Guard duty, as it is in your W-2 wages (box 1). New Mexico exempts it on
+      Schedule PIT-ADJ. Enter 0 if none.
+  nmMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is armed forces retirement pay
+    help: >-
+      Retired pay from the U.S. armed forces, yours or as a retiree's surviving spouse. New Mexico exempts up to
+      ${param.nmMilitaryRetirementMax} of it for each retiree or surviving spouse on Schedule PIT-ADJ. Enter the taxable
+      amount (box 2a), or 0 if none.
+  nmTeacherSupplies:
+    type: money
+    module: deductions
+    default: 0
+    ask: School supplies you bought in {year} for your classroom as a licensed public school teacher
+    help: >-
+      New Mexico deducts up to ${param.nmTeacherSuppliesMax} of what a teacher in a New Mexico public school paid for
+      school supplies, not reimbursed: books, paper, pens and the like. Not computers, phones, furniture or other
+      equipment. Enter 0 if none.
+  nmMedical65:
+    type: boolean
+    module: deductions
+    default: false
+    ask: >-
+      You paid ${param.nmMedicalFloor} or more in {year} for medical care for yourself, your spouse or a dependant, not
+      reimbursed by insurance or otherwise
+    help: >-
+      For someone 65 or older, New Mexico gives a ${param.nmMedicalExemption} exemption on Schedule PIT-ADJ, and a
+      ${param.nmMedicalCredit} refundable credit on Schedule PIT-RC to someone who isn't a dependant, when the medical care
+      not reimbursed reaches ${param.nmMedicalFloor}: doctors, hospitals, prescriptions, insurance premiums and the like.
+      On a joint return, count what you and your spouse paid together.
+  nm529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a 529 plan approved by the New Mexico Education Trust Board
+    help: >-
+      New Mexico deducts contributions to its own 529 plans (The Education Plan and Scholar's Edge) on Schedule PIT-ADJ,
+      for each beneficiary up to the cost of attendance the Board sets. Other states' plans don't count. On a joint
+      return, enter both of yours together. Enter 0 if none.
+  # The low income comprehensive tax rebate's modified gross income (PIT-RC lines 6, 7, 9, 10 and 11): "all income of the
+  # taxpayer and, if any, the taxpayer's spouse and dependents" (7-2-2(L)) that the federal return doesn't hold, asked of
+  # the person preparing the return for all of them, only where the rebate can be over 0 (NMR.rebateAsked).
+  nmWorkersComp:
+    type: money
+    module: credits
+    default: 0
+    ask: Workers' compensation benefits received in {year} by you, your spouse or your dependants
+    help: >-
+      Cash benefits only, not payments for medical care. New Mexico counts them in the income its low income
+      comprehensive tax rebate looks at (Schedule PIT-RC). Enter 0 if none.
+  nmPublicAssistance:
+    type: money
+    module: credits
+    default: 0
+    ask: Public assistance received in {year} by you, your spouse or your dependants
+    help: >-
+      TANF, New Mexico Works, general assistance or Supplemental Security Income. New Mexico counts it in the income its
+      low income comprehensive tax rebate looks at (Schedule PIT-RC). Not SNAP or WIC, medical care, rent subsidies or
+      energy assistance. Enter 0 if none.
+  nmExcludedGain:
+    type: money
+    module: credits
+    default: 0
+    ask: A gain on selling your home in {year} that isn't taxed federally or is deferred (yours, your spouse's or your dependants')
+    help: >-
+      New Mexico counts it in the income its low income comprehensive tax rebate looks at (Schedule PIT-RC), with your
+      other gains before any losses. Enter 0 if none.
+  nmGifts:
+    type: money
+    module: credits
+    default: 0
+    ask: Gifts of cash or of things easily sold that you, your spouse or your dependants received in {year}
+    help: >-
+      At a reasonable value. New Mexico counts them in the income its low income comprehensive tax rebate looks at
+      (Schedule PIT-RC). Not free room and board. Enter 0 if none.
+  nmOtherIncome:
+    type: money
+    module: credits
+    default: 0
+    ask: Other income you, your spouse or your dependants received in {year} that isn't on your federal return
+    help: >-
+      Such as child support, alimony, VA benefits, scholarships and grants, insurance or court settlements, and your
+      dependants' own income (what isn't already on your federal return). New Mexico counts it in the income its low income comprehensive tax rebate looks at
+      (Schedule PIT-RC). Not loans, SNAP or WIC, medical care payments, rent subsidies, energy assistance, rebates and
+      credits, or free room and board. Enter 0 if none.
+  # The rebate's status tests (7-2-14(B), (C); [RC25] pp. RC-2, RC-3, Section 1's statements B and D and line 2a),
+  # approved by Chengjun Yuan (card 89fa6a0a on SUG-12240, 2026-12-29): each spouse's presence and time as an inmate, and
+  # the dependants who weren't residents, asked only where the rebate can be over 0 (NMR.rebateAsked). Each stores only
+  # the answer.
+  nmAbsent6Months:
+    type: boolean
+    module: about
+    default: false
+    ask: You were outside New Mexico for more than six months of {year}
+    help: >-
+      New Mexico's low income comprehensive tax rebate (Schedule PIT-RC) needs you to have been in New Mexico for at least
+      six months of the year. On a joint return, a spouse who wasn't doesn't count for it, and if neither of you was,
+      there is no rebate.
+  nmInmate6Months:
+    type: boolean
+    module: about
+    default: false
+    ask: You were an inmate of a public institution for more than six months of {year}
+    help: >-
+      New Mexico's low income comprehensive tax rebate (Schedule PIT-RC) leaves out someone who was. On a joint return, a
+      spouse who was doesn't count for it, and if both of you were, there is no rebate.
+  nmNonresidentDependants:
+    type: count
+    module: about
+    default: 0
+    ask: How many of the dependants on your return weren't New Mexico residents in {year}
+    help: >-
+      They don't count for New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 2a). A dependant who
+      lives in New Mexico but was away, at school for example, is still a resident and counts. Enter 0 if all of them
+      were residents.
+  nmEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: New Mexico estimated tax you paid for {year}, with your {lastYear} overpayment applied to it
+    help: >-
+      Your PIT-ES payments for {year}, including one made in January {nextYear}, and the {lastYear} New Mexico overpayment
+      you asked to apply to {year} (PIT-1, line 30). On a joint return, each of you enters your own; a payment you made
+      together, only one of you. Enter 0 if none.
+  nmExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid to New Mexico with an extension (PIT-EXT) or with Form PIT-PV before filing
+    help: >-
+      What you paid to New Mexico for {year} before filing the return (PIT-1, line 31). Not a federal Form 4868 payment.
+      Enter 0 if none.
+  nmOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another New Mexico addition to your income (Schedule PIT-ADJ)
+    help: >-
+      Such as a federal net operating loss carried over, contributions refunded or rolled out of a New Mexico 529 plan
+      that you deducted before, a gift of land behind the land conservation tax credit, or tax a pass-through entity paid
+      on its distributed income. Taxi doesn't work these out. Tax-exempt interest isn't one: Taxi adds it.
+  nmOtherDeductions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another New Mexico deduction or exemption (Schedule PIT-ADJ)
+    help: >-
+      Such as a New Mexico net operating loss, railroad retirement benefits, income of a member of a New Mexico Indian
+      nation, tribe or pueblo earned and lived on its land, a medical care savings account, 40% of a gain from selling a
+      business, organ donation expenses, the National Guard life insurance reimbursement, a state income tax refund, U.S.
+      Public Health Service pay, or the liquor license lessor or cannabis business deductions. Taxi doesn't work these
+      out. U.S. government interest, the exemptions for 65 or older or blind, taxable social security, up to
+      ${param.nmCapitalGain} of a net capital gain, active duty and armed forces retirement pay, New Mexico 529
+      contributions, the medical care exemption and teachers' school supplies aren't: Taxi subtracts them.
+  nmOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim another New Mexico rebate or credit
+    help: >-
+      Such as the property tax rebate for persons 65 or older, the additional low income property tax rebate, the child
+      day care credit, the special needs adopted child tax credit, or a business-related credit (Schedule PIT-CR). Taxi
+      doesn't work these out. The working families tax credit, the child income tax credit and the medical care credit for
+      persons 65 or older aren't, nor is the low income comprehensive tax rebate: Taxi works them out. For the credit for
+      taxes paid to another state, Taxi checks the state on each of your forms.

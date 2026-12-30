@@ -90,8 +90,12 @@ states:
         text: >-
           Mississippi also lets a married couple file one combined return (Form 80-105, line 1) even when they file
           separately federally, dividing the exemption and the deduction as they choose. It can cost less, for example
-          when one spouse's income is under their share of the exemption and deduction. Taxi prepares separate returns,
-          as you file federally.
+          when one spouse's income is under their share of the exemption and deduction. Taxi prepares your separate
+          return, as you file federally.
+      # [F105], the spouse's boxes at the top of page 1: a separate return names the spouse too (SUG-11017 §9.1, what
+      # the person types).
+      - line: MS.separateNote
+        text: At the top of Form 80-105, type your spouse's name and Social Security number in the spouse's boxes.
       # [I25] p. 6, line 6: "You must enter the SSN and relationship for each dependent claimed". On a separate return
       # whose spouse's return isn't in this year, Taxi counts the spouse's dependants (msSpouseDependants) without them
       # (SUG-11017 §2).

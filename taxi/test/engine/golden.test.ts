@@ -292,6 +292,8 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
       }
       const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
       expect(uncovered).toEqual([]);
-    }, 60_000);
+      // Every line of the year on every case: its time grows with the states squared. A CI runner took 57 seconds for
+      // us-2026 with 23 states, and 66 with Mississippi's.
+    }, 180_000);
   });
 }

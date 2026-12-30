@@ -290,6 +290,20 @@ describe("a combined return's two columns", () => {
     expect(lines(golden("ms-ira-spousal"), ["MS105.16A", "MS105.16B", "MS105.17"])).toEqual(["-10600", "-4000", "0"]);
   });
 
+  it("taxes each column in its own column when Column A's taxable income is $0, as neither is negative", () => {
+    // The spouse earns the $52,000 and the person preparing is the student: Column B takes the whole $18,100 (down to
+    // $33,900), and Column A, with no income, is $0. Only a negative column is combined ([I25] p. 7, line 17), so the
+    // Schedule of Tax Computation is Column B's.
+    const input = golden("ms-care-joint-over-50000");
+    input.slips = input.slips.map((slip) => ({ ...slip, person: slip.person === "p1" ? "p2" : "p1" }));
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, careStudentMonths: "9" };
+    input.answers.p2 = { ...input.answers.p2, hasWages: true, careStudentMonths: "0" };
+    expect(unhandled(input)).toEqual([]);
+    expect(lines(input, ["MS105.16A", "MS105.16B", "MS.bothColumns", "MSTAX.1A", "MSTAX.2A", "MSTAX.1B", "MSTAX.2B", "MS105.17"])).toEqual([
+      "0", "33900", "1", "0", "0", "10000", "23900", "956",
+    ]);
+  });
+
   it("shares a capital loss the federal $3,000 limit cuts between the columns with a loss, and leaves a gain in its column", () => {
     const sales = (self: { proceeds: string; cost: string }, spouse: { proceeds: string; cost: string }) => {
       const input = changed("ms-joint-spouse-interest", {
@@ -496,6 +510,28 @@ describe("what Mississippi's 2026 return refuses", () => {
     expect(spouseAsked(golden("ms-married-hoh-apart-all-year"))).toEqual([]);
     expect(spouseAsked(golden("ms-joint-both-self-employed"))).toEqual([]);
     expect(spouseAsked(golden("ms-single-wages-interest"))).toEqual([]);
+  });
+
+  it("says on every separate return to type the spouse's name and number, and that Mississippi also takes a combined return", () => {
+    // SUG-11017 §9.1 (what the person types: "on a separate return, the spouse's name and SSN") and §2 (the combined
+    // return's note "for a couple filing separately federally"), whether or not the spouse's return is here.
+    const mississippi = rules.states.find((state) => state.code === "MS")!;
+    const notes = (input: EngineInput, personId = "p1") => {
+      const evaluation = new Evaluation(rules, input);
+      return stateNotes(mississippi, (id) => evaluation.line(personId, id).value).join("\n");
+    };
+    const SPOUSE_NUMBER = /At the top of Form 80-105, type your spouse's name and Social Security number in the spouse's boxes/;
+    const COMBINED = /Mississippi also lets a married couple file one combined return/;
+    for (const personId of ["p1", "p2"]) {
+      expect(notes(golden("ms-married-filing-separately"), personId), personId).toMatch(SPOUSE_NUMBER);
+      expect(notes(golden("ms-married-filing-separately"), personId), personId).toMatch(COMBINED);
+    }
+    expect(notes(golden("ms-married-hoh"))).toMatch(SPOUSE_NUMBER);
+    expect(notes(golden("ms-married-hoh"))).toMatch(COMBINED);
+    for (const name of ["ms-joint-both-self-employed", "ms-married-hoh-apart-all-year", "ms-single-wages-interest"]) {
+      expect(notes(golden(name)), name).not.toMatch(SPOUSE_NUMBER);
+      expect(notes(golden(name)), name).not.toMatch(COMBINED);
+    }
   });
 
   it("refuses a separate return beside a spouse who is head of family, and not the head of family's (R-MS10)", () => {

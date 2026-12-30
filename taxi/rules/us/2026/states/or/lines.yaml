@@ -61,7 +61,7 @@ lines:
   OR.federalRequired:
     label: The federal return is required, as far as Taxi reads it (1 for yes)
     formula: >-
-      if(line.OR.return == 0, 0, if(line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      if(line.OR.return == 0, 0, if(line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
       or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
       or line.F8889.14a + if(line.US.joint == 1, spouse.line.F8889.14a, 0) > 0
       or count(B.box1D) + if(line.US.joint == 1, count(spouse.B.box1D), 0) > 0
@@ -72,10 +72,10 @@ lines:
   OR.federalThreshold:
     label: The federal filing requirement's gross income for the filing status and age (Chart A)
     formula: >-
-      if(line.OR.return == 0, 0, line.US.basicStandard
+      if(line.OR.return == 0, 0, if(line.US.separate == 1, param.orChartASeparate, line.US.basicStandard
       + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
-      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
-    source: "The federal instructions, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older"
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried)))
+    source: "The federal instructions, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older; married filing separately, $5"
   OR.net:
     label: Oregon refund, less the amount owed
     formula: "line.OR40.47 - line.OR40.46"
@@ -317,26 +317,50 @@ lines:
     label: The federal deduction for gifts by non-itemizers (Form 1040, line 12f)
     formula: "if(line.OR.return == 1, round(line.F1040.12f, 0), 0)"
   # Oregon's own choice between Schedule OR-A and the standard deduction, whether or not the federal return itemizes
-  # ([I40] p. 16), with code 393 kept by the standard deduction ([OR17] p. 78). Married filing separately, the standard
-  # deduction is $0 if the other spouse itemizes (p. 16): with both returns prepared here, both itemize or neither does,
-  # whichever deducts more together, as Minnesota's MN.itemizes does, each spouse's deduction counted only up to the
-  # income it can take off (a spouse with none gains nothing from a standard deduction); with the spouse's return
-  # elsewhere, itemize if the spouse does (orSpouseItemizes). On a tie, no Schedule OR-A.
+  # ([I40] p. 16), with code 393 kept by a return that doesn't itemize ([OR17] p. 78). Married filing separately, the
+  # standard deduction is $0 if one spouse itemizes (p. 16). With both returns prepared here, the couple takes whichever
+  # of the four ways deducts more together (Taxi Lead's answer 4, with the tax check's mix, SUG-12912): neither itemizes
+  # (each the standard deduction and code 393), one alone itemizes (the other $0 and code 393), or both do, each spouse's
+  # deduction counted only up to the income it can take off (a spouse with none gains nothing from a standard
+  # deduction). On a tie, fewer Schedules OR-A, and between one or the other, the person preparing's. With the spouse's
+  # return elsewhere and itemizing for Oregon (orSpouseItemizes), Schedule OR-A only if it is more than code 393.
   OR.deductible:
     label: Income the deduction can take off (line 9 less the subtractions that don't depend on the deduction)
     formula: >-
       if(line.OR.return == 0, 0, max(0, line.OR40.9 - line.OR40.10 - line.OR40.11 - line.ORASC.B315 - line.ORASC.B390 - line.ORASC.B391))
+  OR.withStandard:
+    label: Not itemizing, with the standard deduction, up to the income it can take off
+    formula: "min(line.OR.standard + line.OR.gifts12f, line.OR.deductible)"
+  OR.withoutStandard:
+    label: Not itemizing, the spouse filing separately itemizing (no standard deduction), up to the income it can take off
+    formula: "min(line.OR.gifts12f, line.OR.deductible)"
+  OR.withItemized:
+    label: Itemizing (Schedule OR-A), up to the income it can take off
+    formula: "min(line.ORA.33, line.OR.deductible)"
+  OR.separateNeither:
+    label: Filing separately, the couple's deductions if neither itemizes
+    formula: "line.OR.withStandard + spouse.line.OR.withStandard"
+  OR.separateSelf:
+    label: Filing separately, the couple's deductions if you alone itemize
+    formula: "line.OR.withItemized + spouse.line.OR.withoutStandard"
+  OR.separateSpouse:
+    label: Filing separately, the couple's deductions if your spouse alone itemizes
+    formula: "line.OR.withoutStandard + spouse.line.OR.withItemized"
+  OR.separateBoth:
+    label: Filing separately, the couple's deductions if both itemize
+    formula: "line.OR.withItemized + spouse.line.OR.withItemized"
   OR.itemizes:
     label: The Oregon return itemizes, with Schedule OR-A (1 for yes)
     formula: >-
       if(line.OR.return == 0, 0, if(line.US.separate == 1, if(family.partnerInYear,
-      if(min(line.ORA.33, line.OR.deductible) + min(spouse.line.ORA.33, spouse.line.OR.deductible)
-      > min(line.OR.standard + line.OR.gifts12f, line.OR.deductible) + min(spouse.line.OR.standard + spouse.line.OR.gifts12f, spouse.line.OR.deductible), 1, 0),
-      if(answer.orSpouseItemizes, 1, if(line.ORA.33 > line.OR.standard + line.OR.gifts12f, 1, 0))),
+      if(line.OR.separateBoth > max(line.OR.separateNeither, max(line.OR.separateSelf, line.OR.separateSpouse)), 1,
+      if(max(line.OR.separateSelf, line.OR.separateSpouse) > line.OR.separateNeither,
+      if(line.OR.separateSelf > line.OR.separateSpouse, 1, if(line.OR.separateSelf < line.OR.separateSpouse, 0, if(person.role == "self", 1, 0))), 0)),
+      if(answer.orSpouseItemizes, if(line.ORA.33 > line.OR.gifts12f, 1, 0), if(line.ORA.33 > line.OR.standard + line.OR.gifts12f, 1, 0))),
       if(line.ORA.33 > line.OR.standard + line.OR.gifts12f, 1, 0)))
     source: >-
       [I40] p. 16: "you can claim Oregon itemized deductions or the standard deduction, whichever is larger", and
-      married filing separately "$0 if your spouse itemizes"; [OR17] p. 78 and [ORA-I] p. 5: the line 12f subtraction
+      married filing separately "$0 if one spouse itemizes"; [OR17] p. 78 and [ORA-I] p. 5: the line 12f subtraction
       only without itemizing (Figures §4)
   OR40.16:
     label: "Form OR-40, line 16: itemized deductions (Schedule OR-A, line 33)"
@@ -344,9 +368,9 @@ lines:
   OR40.17:
     label: Standard deduction
     formula: >-
-      if(line.OR.return == 0, 0, if(line.US.separate == 1 and ((family.partnerInYear and line.OR.itemizes == 1)
+      if(line.OR.return == 0, 0, if(line.US.separate == 1 and ((family.partnerInYear and (line.OR.itemizes == 1 or spouse.line.OR.itemizes == 1))
       or (not family.partnerInYear and answer.orSpouseItemizes)), 0, line.OR.standard))
-    source: "[I40] p. 16, line 17 and Table 5: married filing separately, \"$0 if your spouse itemizes\""
+    source: "[I40] p. 16, line 17 and Table 5: married filing separately, \"$0 if one spouse itemizes\""
   OR40.18:
     label: Deduction, the larger of the itemized and standard deductions
     formula: "max(line.OR40.16, line.OR40.17)"
@@ -511,9 +535,11 @@ lines:
   OR.tax:
     label: Oregon tax on Oregon taxable income
     formula: >-
-      if(line.OR40.19 <= 0, 0, if(line.US.single == 1 or line.US.separate == 1, round(bracket(param.orRatesSingle, line.OR.taxedIncome), 0),
+      if(line.OR40.19 <= 0, 0, if(line.US.single == 1 or line.US.separate == 1, round(if(line.OR40.19 >= param.orTableLimit
+      and line.OR40.19 <= param.orChartSingleTop, param.orChartSingleBase + (line.OR40.19 - param.orTableLimit) * param.orChartSingleRate,
+      bracket(param.orRatesSingle, line.OR.taxedIncome)), 0),
       round(bracket(param.orRatesJoint, line.OR.taxedIncome), 0)))
-    source: "ORS 316.037, 316.042; [I40] pp. 16-17: chart S single or married filing separately, chart J the others"
+    source: "ORS 316.037, 316.042; [I40] pp. 16-17: chart S single or married filing separately, chart J the others; p. 29, chart S from $50,000"
   # The tax adds the refusals (ORSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here.
   OR40.20:
     label: Tax

@@ -24,7 +24,7 @@ formsNotOut:
 # What Taxi's 2026 Form OR-40 refuses (Figures, SUG-11011 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
 # Oregon's own, R-OR1, R-OR2 and R-OR4 to R-OR7 (Taxi Lead withdrew R-OR3: the disabled-child exemption is worked out),
-# and Canada's tax (ORSCOPE.canadaTax, SUG-11455).
+# and foreign income tax (ORSCOPE.canadaTax, SUG-11455, SUG-12912).
 # Each says what Taxi doesn't work out, and stops the printing: Form OR-40's tax (line 20) adds them, so lines 20 to 47
 # aren't worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. Hints and the
 # golden cases leave them at 0 (test/support/states/or.ts, alwaysZero); test/engine/oregon.test.ts checks each says so
@@ -114,23 +114,27 @@ lines:
       if(line.US.joint == 1 or line.US.qss == 1, param.itemizedLimitStartJoint, param.itemizedLimitStart)),
       unsupported("The federal limit on itemized deductions for income in the 37% bracket also applies to Oregon's Schedule OR-A, and Taxi doesn't work it out for Oregon yet"), 0)
     source: "[ORA-I] p. 6, \"Limitation\": \"The federal overall limitation on itemized deductions also applies to your Oregon itemized deductions\""
-  # Canada's tax on income from Canada (SUG-11455, which brought a full-year resident's income from Canada to the state
-  # returns after the figures): Oregon gives no credit for it, its credit for tax paid to another state being for "a
-  # state, district, territory or possession of the United States" (ORS 316.082(7)), but subtracts a foreign country's
-  # income tax when the federal return credits it or doesn't itemize it (code 311), up to $3,000 ($1,500 filing
-  # separately) within what the federal tax subtraction (line 10) leaves of its limit, which Taxi doesn't work out.
-  # Taxi's federal return credits Canada's tax on Form 1116, so Canadian tax on the return is refused, the household's on
-  # a joint return, as North Carolina's NCSCOPE.canadaTax is, unless line 10 is already the limit before Table 4's
-  # phase-out (its first row; Part B, code 309, is refused by R-OR2): then the subtraction is 0 (Part C's "Stop").
+  # Foreign income tax (SUG-11455 brought a full-year resident's income from Canada to the state returns after the
+  # figures): Oregon gives no credit for Canada's tax, its credit for tax paid to another state being for "a state,
+  # district, territory or possession of the United States" (ORS 316.082(7)), but subtracts any foreign country's income
+  # tax, whether the federal return credits it or doesn't itemize it (code 311): by OR-17, up to $3,000 ($1,500 filing
+  # separately) within $8,750 ($4,375) less line 10, whatever the income; ORS 316.690(2) caps the two together at $3,000.
+  # Taxi doesn't work it out while the two differ (Taxi Lead, card 21acbc0e on SUG-12912, 2026-12-30), so any foreign
+  # income tax on the return is refused, the household's on a joint return: Canada's on Form 1116, and a fund's on Forms
+  # 1099-DIV and 1099-INT (US.foreignTax), credited or not. Not when line 10 is already the flat $8,750 ($4,375), the first
+  # row of Table 4: the subtraction is then 0 by either reading (Part C's "Stop"; Part B, code 309, is refused by R-OR2).
+  # The line keeps the name every state's refusal of Canada's tax has (taxi/AGENTS.md).
   ORSCOPE.canadaTax:
-    label: Canada's tax on income from Canada, which Oregon may subtract
+    label: Foreign income tax, which Oregon may subtract (code 311)
     formula: >-
-      if(line.US.generalTax + line.US.passiveTax > 0 and line.ORFTW.12 < if(line.US.separate == 1,
+      if(line.US.generalTax + line.US.passiveTax + line.US.foreignTax > 0 and line.ORFTW.12 < if(line.US.separate == 1,
       step(param.orFederalTaxLimitSeparate, 0), if(line.US.single == 1, step(param.orFederalTaxLimit, 0),
       step(param.orFederalTaxLimitJoint, 0))),
-      unsupported("Canada's tax on income from Canada may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out"), 0)
+      unsupported("Income tax paid to a foreign country, such as Canada's or the foreign tax on a Form 1099-DIV or 1099-INT, may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out"), 0)
     source: >-
       ORS 316.690(1): "there shall be subtracted from federal taxable income ... the amount of foreign income taxes
-      imposed for the taxable year by a foreign country"; Publication OR-17 (2025), 150-101-431 (Rev. 01-29-26), p. 72,
-      "Part C: Foreign income tax subtraction": "If your total federal tax subtraction ... is $8,500 ..., Stop", and p. 76,
-      "Foreign income tax (ORS 316.690)" [Subtraction code 311]; ORS 316.082(7)
+      imposed for the taxable year by a foreign country", and (2); [OR17] pp. 79-80, "Part C: Foreign income tax (ORS
+      316.690) [Subtraction code 311]": "You can subtract taxes paid to a foreign country if on your federal return: You
+      claimed a credit for taxes you paid to a foreign country; or You didn't claim a credit for tax you paid to a foreign
+      country and you didn't claim foreign taxes as an itemized deduction", and its worksheet's "$8,750 ($4,375 if your
+      filing status is married filing separately), Stop"; ORS 316.082(7)

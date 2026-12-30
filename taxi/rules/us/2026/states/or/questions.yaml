@@ -84,7 +84,8 @@ questions:
     ask: Your spouse itemizes deductions on their {year} Oregon return
     help: >-
       Married filing separately, your Oregon standard deduction is $0 if your spouse itemizes on their Oregon return
-      (Schedule OR-A): you itemize too.
+      (Schedule OR-A). Taxi then itemizes yours too, unless the federal deduction for gifts by people who don't itemize
+      gives you more.
   # R-OR2: asked of someone with a Form 1099-R, as South Carolina's retirement question is.
   orFederalPension:
     type: boolean

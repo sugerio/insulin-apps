@@ -14,7 +14,7 @@ describe("Oregon's Docs", () => {
     const said = [
       /Taxi prepares Form OR-40, with Schedule OR-ASC and Schedule OR-A when they apply, starting from your federal return\. It takes the federal tax subtraction and the social security subtraction, the special Oregon medical subtraction for people 66 or older, the federal tips and overtime deductions/,
       /and the exemption credit \(with the severe disability and disabled-child exemptions\), the earned income credit and the Oregon Kids Credit/,
-      /It doesn't prepare a part-year or nonresident return \(Form OR-40-P or OR-40-N\), the credit for taxes paid to another state, the subtraction of Canada's tax on income from Canada \(code 311\), the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's other Schedule OR-ASC additions, subtractions and credits, and says so/,
+      /It doesn't prepare a part-year or nonresident return \(Form OR-40-P or OR-40-N\), the credit for taxes paid to another state, the subtraction of foreign income tax, Canada's or a fund's \(code 311\), the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's other Schedule OR-ASC additions, subtractions and credits, and says so/,
       /If you have an ITIN instead of a Social Security number, write it wherever Form OR-40 asks for your Social Security number/,
     ];
     await renderApp("/docs/us-tax-basics");
@@ -26,6 +26,8 @@ describe("Oregon's Docs", () => {
     }
     expect(section).toMatch(/the political contribution credit \(up to \$50, or \$100 on a joint return/);
     expect(section).toMatch(/keep the letter from a licensed physician that describes the disability/);
+    // The records to keep are notes on the worksheet: a state's notes aren't on Finish.
+    expect(section).toMatch(/Taxi asks only yes or no, and the worksheet reminds you\./);
     expect(section).toMatch(/Until the Department publishes the public 2026 Form OR-40 and its schedules \(expected in January 2027\), Finish names them as not out yet/);
     expect(section).toMatch(/It asks, on Personal info, Income, Deductions and Credits, what your Oregon return needs/);
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");

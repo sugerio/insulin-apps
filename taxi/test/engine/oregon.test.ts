@@ -119,12 +119,20 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
   });
 
   it("takes the tax from the table's row middle below $50,000, and from the chart from $50,000", () => {
-    // $49,999 is in the row $49,900 to $50,000: $678 + 8.75% of $38,550 = $4,051.125, so $4,051; $50,000 takes the chart,
-    // $678 + 8.75% of $38,600 = $4,055.50, so $4,056 (Figures §5).
+    // $49,999 is in the row $49,900 to $50,000: $678 + 8.75% of $38,550 = $4,051.125, so $4,051. From $50,000, chart S:
+    // "$4,056 plus 8.75% of excess over $50,000" up to and including $125,000, then "$10,618 plus 9.9% of excess over
+    // $125,000" (Figures §5, SUG-12912). Its $4,056 is 50 cents over the brackets' $678 + 8.75% of $38,600, $4,055.50.
     expect(lineOf(golden("or-tax-table-49999"), "OR40.19")).toBe("49999");
     expect(lineOf(golden("or-tax-table-49999"), "OR40.20")).toBe("4051");
     expect(lineOf(golden("or-tax-chart-50000"), "OR40.19")).toBe("50000");
     expect(lineOf(golden("or-tax-chart-50000"), "OR40.20")).toBe("4056");
+    // $50,006: the chart's $4,056.525 is $4,057, where the brackets' $4,056.025 would be $4,056.
+    const over = wages(golden("or-tax-chart-50000"), { p1: ["57657", "0"] });
+    expect(lineOf(over, "OR40.19")).toBe("50006");
+    expect(lineOf(over, "OR40.20")).toBe("4057");
+    // Exactly $125,000 is "not over $125,000": $4,056 + 8.75% of $75,000 = $10,618.50, so $10,619.
+    expect(lineOf(golden("or-tax-chart-125000"), "OR40.19")).toBe("125000");
+    expect(lineOf(golden("or-tax-chart-125000"), "OR40.20")).toBe("10619");
     // $90 is in the row $50 to $100: 4.75% of $75, $3.5625, so $4.
     expect(lineOf(golden("or-dependent-student"), "OR40.19")).toBe("90");
     expect(lineOf(golden("or-dependent-student"), "OR40.20")).toBe("4");
@@ -163,6 +171,10 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     expect(lineOf(separate, "OR.filingThreshold", "p2")).toBe("8155");
     expect(lineOf(separate, "OR.federalRequired", "p2")).toBe("1");
     expect(lineOf(separate, "OR.required", "p2")).toBe("1");
+    // With $4 of gross income (Chart A's $5 not reached), neither is required.
+    const under = wages(alone("or-separate", "p2"), { p2: ["4", "0"] });
+    expect(lineOf(under, "OR.federalRequired", "p2")).toBe("0");
+    expect(lineOf(under, "OR.required", "p2")).toBe("0");
     // Under Table 1 with only Oregon tax withheld: prepared all the same, and Finish says to file it to get it back.
     const withheld = single("5000", "100");
     const evaluation = new Evaluation(rules, withheld);
@@ -195,7 +207,7 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     for (const who of ["p1", "p2"]) for (const id of ["orSpouseNoIncome", "orSpouseItemizes"]) expect(asked(both, who), `${who} ${id}`).not.toContain(id);
     expect(lineOf(both, "OR40.6b", "p2")).toBe("0");
     // Sam itemizes $10,500 for Oregon ($8,000 of mortgage interest and $2,500 of property tax), more than both standard
-    // deductions together: both itemize, and Ana's standard deduction is $0.
+    // deductions together: Sam itemizes, and Ana's standard deduction is $0. Ana, with nothing to itemize, doesn't.
     const itemizer = golden("or-itemized-oregon-only");
     const samItemizes: EngineInput = {
       ...both,
@@ -208,7 +220,7 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     expect(lineOf(samItemizes, "ORA.33")).toBe("10500");
     expect(lineOf(samItemizes, "OR.itemizes")).toBe("1");
     expect(lineOf(samItemizes, "OR40.16")).toBe("10500");
-    expect(lineOf(samItemizes, "OR.itemizes", "p2")).toBe("1");
+    expect(lineOf(samItemizes, "OR.itemizes", "p2")).toBe("0");
     expect(lineOf(samItemizes, "OR40.17", "p2")).toBe("0");
     expect(lineOf(samItemizes, "OR40.18", "p2")).toBe("0");
     // Ana claims no itemized deduction on line 16, so her return names no Schedule OR-A.
@@ -217,6 +229,34 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     ]);
     // Without Sam's itemizing, Ana keeps her $2,910.
     expect(lineOf(both, "OR40.17", "p2")).toBe("2910");
+    // One spouse itemizes and the other doesn't (SUG-12912): Ana's only item is $1,000 of cash gifts. Itemized, Schedule
+    // OR-A gives her $740 ($1,000 less 0.5% of $52,000); not itemized, her standard deduction is $0, as Sam itemizes, but
+    // she subtracts the federal $1,000 for gifts by people who don't itemize (code 393). Sam alone itemizing deducts the
+    // most together: Ana's tax is $3,797, not the $3,824 of both itemizing.
+    const anaGifts: EngineInput = {
+      ...samItemizes,
+      answers: {
+        ...samItemizes.answers,
+        p2: {
+          ...samItemizes.answers.p2, hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0",
+          itemMortgageOther: "0", itemCashGifts: "1000", itemNoncashGifts: "0", cashGiftsNot12f: "no", itemizedNotTaken: "no",
+        },
+      },
+    };
+    expect(lineOf(anaGifts, "ORA.33", "p2")).toBe("740");
+    expect(lineOf(anaGifts, "OR.separateSpouse")).toBe("740");
+    expect(lineOf(anaGifts, "OR.separateSelf")).toBe("11500");
+    expect(lineOf(anaGifts, "OR.itemizes")).toBe("1");
+    expect(lineOf(anaGifts, "OR.itemizes", "p2")).toBe("0");
+    expect(lineOf(anaGifts, "OR40.17", "p2")).toBe("0");
+    expect(lineOf(anaGifts, "ORASC.B393", "p2")).toBe("1000");
+    expect(lineOf(anaGifts, "OR40.19", "p2")).toBe("47057");
+    expect(lineOf(anaGifts, "OR40.20", "p2")).toBe("3797");
+    // Her spouse's return elsewhere, itemizing for Oregon: she itemizes only if Schedule OR-A is more than the $1,000.
+    const anaGiftsAlone = alone("or-separate", "p2", { ...anaGifts.answers.p2, orSpouseItemizes: true });
+    expect(lineOf(anaGiftsAlone, "OR.itemizes", "p2")).toBe("0");
+    expect(lineOf(anaGiftsAlone, "OR40.17", "p2")).toBe("0");
+    expect(lineOf(anaGiftsAlone, "ORASC.B393", "p2")).toBe("1000");
     // Sam itemizes only $4,000 of property tax, under both standard deductions together ($5,820), but Ana has no income
     // for a standard deduction to take off: Sam itemizes, and Ana loses nothing (Codex's review).
     const anaNoIncome: EngineInput = {
@@ -402,14 +442,14 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     expect(unhandled(golden("or-itemized-joint"))).toEqual([]);
   });
 
-  it("takes income from Canada from federal AGI, and refuses Canada's tax on it, which Oregon may subtract (code 311) under line 10's limit", () => {
+  it("takes income from Canada from federal AGI, and refuses any foreign income tax, which Oregon may subtract (code 311) under line 10's limit", () => {
     // The federal gate's Yes and the Canadian income card (SUG-11455), with nothing in it but the amounts.
     const card = (amounts: Answers): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
       canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
       canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
     });
-    const reason = "Canada's tax on income from Canada may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out";
+    const reason = "Income tax paid to a foreign country, such as Canada's or the foreign tax on a Form 1099-DIV or 1099-INT, may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out";
     // Interest, dividends and a Canadian employer's wages with no Canadian tax: in federal AGI, so on line 7, and nothing
     // refused.
     const single = golden("or-single");
@@ -432,6 +472,20 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     const atLimit = golden("or-ira-early", { p1: card({ canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" }) });
     expect(lineOf(atLimit, "OR40.10")).toBe("8750");
     expect(unhandled(atLimit)).toEqual([]);
+    // Any country's tax, credited without Form 1116: a fund's foreign tax on a Form 1099-DIV (box 7) is refused too
+    // (Taxi Lead, SUG-12912), and with line 10 at $8,750 it isn't.
+    const fund = (input: EngineInput): EngineInput => ({
+      ...input,
+      answers: { ...input.answers, p1: { ...input.answers.p1, hasDividends: true, nomineeAmounts: false } },
+      slips: [...input.slips, { id: "p1-div-fund", person: "p1", type: "DIV", issuer: "Example World Index Fund", boxes: { "1A": "2000", "1B": "1500", "7": "120" } }],
+    });
+    expect(lineOf(fund(single), "S3.1")).toBe("120");
+    refuses(fund(single), reason);
+    expect(unhandled(fund(golden("or-ira-early")))).toEqual([]);
+    // Under the flat $8,750, whatever the income: line 10 phased out to 0 at $275,000 of AGI is refused.
+    const high = fund(golden("or-single-high-earner"));
+    expect(lineOf(high, "OR40.10")).toBe("0");
+    refuses(high, reason);
   });
 
   it("refuses what every state's return refuses, in Oregon's words", () => {

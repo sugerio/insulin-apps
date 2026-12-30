@@ -13,7 +13,7 @@ import { renderApp } from "./support.tsx";
 // printed it (SUG-9200): only Form IT-201 is named there now. The real rules and the real year gate: nothing here is
 // mocked. The person, the employer and the amounts are fictional.
 
-/** Answers to every question a single New York server's return asks, as test/golden/us-2026/ny-tips-server.json gives them. */
+/** Answers to every question a single New York server's return asks, as us-2026/ny-tips-server gives them. */
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: true, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
   ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },

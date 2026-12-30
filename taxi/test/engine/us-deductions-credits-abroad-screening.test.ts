@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, mailOf, notesOf } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The deduction, credit and abroad facts the US return never asked that change a total (SUG-9846, from the audit's gaps,
 // SUG-8913): a qualified charitable distribution (sch1-G10), a mortgage's other borrower and loans over the home's value
@@ -18,7 +17,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules2026 = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>, personId = "p1"): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

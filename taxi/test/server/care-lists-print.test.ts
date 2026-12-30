@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
@@ -8,6 +6,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Form IT-216's line 3 and Form 2441's line 2 as printed (incident SUG-6903, fix SUG-8395), at the places measured on
 // the agencies' own PDFs (form-layout.yaml's SHA-256s). On tax.ny.gov's it216_2025_fill_in.pdf, line 3's rows 4 and 5
@@ -34,7 +33,7 @@ async function blank(pages: number): Promise<Uint8Array> {
 const CHILD = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: false, releasedToOther: false };
 /** ny-nyc-hoh-care with $80,000 of wages (Form 2441 prints) and these children, in this order. */
 function withChildren(children: { name: string; birthDate: string; care: string; disabled?: boolean }[]): EngineInput {
-  const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2025/ny-nyc-hoh-care") as { input: EngineInput };
   const w2 = input.slips.find((slip) => slip.type === "W2")!;
   for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = "80000";
   input.family.dependants = children.map(({ name, birthDate, care, disabled }, index) => ({

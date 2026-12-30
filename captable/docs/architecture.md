@@ -222,7 +222,10 @@ hash they were reviewed against (see [Commands](#commands)).
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or
   removed, and no document uploaded, linked, edited, shown or hidden when it is, or would be, linked to it. Nobody adds a
   stakeholder, or an address on one, that carries their own e-mail address, and nobody removes their own admin link.
-  Each refusal (403 `self_dealing`) is audited as `access.denied`.
+  Each refusal (403 `self_dealing`) is audited as `access.denied`. An admin link takes the address exactly as the
+  platform sends it, trimmed and lowercased, internationalized ones included (`api.platformEmailSchema`), and the guard
+  matches it as stored, never converted to punycode or normalized: `ida@bücher.test` and `ida@xn--bcher-kva.test` are
+  two different addresses.
 - **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
   an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
 - **Audit details.** An edit of the company or of a stakeholder records each field that moved with its before and after

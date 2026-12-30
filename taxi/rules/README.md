@@ -182,8 +182,8 @@ task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia'
 forms, North Carolina's for one Taxi lists), with each fragment that applies, at least one of them a `canada…` fragment
 saying what the return does with a resident's income from Canada and whether it refuses a credit for Canada's tax (the
 slots `usTaxBasics.tsx` lists), then `npm run docs`; `npm run form-layout`
-for its forms once they are out; golden cases in `test/golden/us-<year>/`; and its test fixture,
-`test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
+for its forms once they are out; golden cases in `test/golden/us-<year>/` (loose files, which `npm run golden` packs
+into the state's pack); and its test fixture, `test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
 lists) and written by hand, never from the rules or the Docs it checks: its name, its task, its years, the caution on its
 return or its listed agency, its item in each list of the states the Docs give that the shared tests check, and its
 lines no golden case makes non-zero (`test/support/state-fixtures.ts` says what each is for). The shared tests build

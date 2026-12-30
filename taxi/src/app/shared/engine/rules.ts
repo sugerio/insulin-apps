@@ -624,6 +624,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // 35 Miss. Admin. Code Pt. I, 03-102: "Any form, other than an official Department form, that is printed, or computer
+  // produced/programmed is a substitute form ... Substitute forms must be approved annually"; 03-107: a $25 penalty for
+  // each form not in compliance, "on the taxpayer, tax preparer, and/or provider" (SUG-11017 §9.1, SUG-12281; Chengjun
+  // Yuan's rule of SUG-10770).
+  { name: "Mississippi Department of Revenue", host: "dor.ms.gov", state: "MS", entry: "typed" },
   // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
   // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
   // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).

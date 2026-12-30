@@ -25,6 +25,17 @@ function golden(name: string, answers: Record<string, Answers> = {}): EngineInpu
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
+/** A federal golden case, its people in North Dakota all year: their slips' states North Dakota's too. */
+function moved(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const input = golden(name);
+  return {
+    ...input,
+    people: input.people.map((person) => ({ ...person, province: "ND" })),
+    slips: input.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).map(([box, value]) => [box, /^[A-Z]{2}$/.test(value) && ["15", "14", "6"].includes(box) ? "ND" : value])) })),
+    answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, livedInStateAllYear: true, ...answers[id] }])),
+  };
+}
+
 /** A golden case with each Form W-2's box 1 (and its state wages) of one person set to an amount. */
 function wages(name: string, personId: string, amount: string): EngineInput {
   const input = golden(name);
@@ -273,6 +284,15 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(unhandled(own)).toEqual([wagesOnly]);
     for (const line of SHOWN) expect(lineOf(own, line), line).toBeNull();
     expect(unhandled(golden("nd-marriage-penalty-credit", { p2: card({ canadianWages: "6000" }) }))).toEqual([wagesOnly.replace("Your wages", "Your spouse's wages")]);
+    // Wages from a Canadian employer as the only wages: no W-2 at all.
+    const only = golden("nd-single-tax-table", { p1: { ...card({ canadianWages: "85000" }), hasWages: false } });
+    only.slips = only.slips.filter((slip) => slip.type !== "W2");
+    expect(unhandled(only)).toEqual([wagesOnly]);
+    expect(lineOf(only, "ND1.18")).toBeNull();
+    // Back in North Dakota by December 31, a Canadian employer's wages from before the move beside a W-2 from after it.
+    const back = moved("moved-to-us-canadian-wages-before-move");
+    expect(unhandled(back)).toEqual([wagesOnly]);
+    expect(lineOf(back, "ND1.18")).toBeNull();
   });
 
   it("asks the filing requirement of the federal return, Chart A's gross income, and says when North Dakota doesn't require the return", () => {

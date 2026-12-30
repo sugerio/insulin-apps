@@ -71,7 +71,8 @@ hints:
       You can move up to half of your eligible pension income to your spouse's or partner's return (Form T1032). With
       the lower income taxed there, the couple usually pays less, and a spouse with no pension of their own can
       claim the pension income amount. The split brings your two net incomes as close as the limit allows. Both of you
-      sign Form T1032 and attach it to both returns if you file on paper.
+      sign Form T1032 and attach it to both returns if you file on paper. If you married or became common-law partners
+      in {year}, the split is limited to the months you were.
     when: >-
       line.SPOUSES.together == 1 and line.PEN.splitMax > 0 and answer.pensionSplit == 0 and spouse.answer.pensionSplit == 0
       and line.T1.23600 > spouse.line.T1.23600

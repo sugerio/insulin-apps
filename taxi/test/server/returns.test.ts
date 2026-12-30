@@ -101,6 +101,18 @@ describe("an adult's answers", () => {
     await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision, personId: alex.id, answers: { homeSupportRentMonths: "12" } } }));
   });
 
+  it("take a count from its question's min, such as Form T1032's months married, 1 to 12", async () => {
+    const { alex, revision } = await year();
+    for (const months of ["0", "13"]) {
+      const refused = await json<{ error: { code: string; issues: { path: string; message: string }[] } }>(
+        server.call("PUT", "/api/years/2025/answers", { body: { revision, personId: alex.id, answers: { pensionSplitMonths: months } } }),
+        400,
+      );
+      expect(refused.error.issues).toEqual([{ path: "answers.pensionSplitMonths", message: "Enter a whole number from 1 to 12" }]);
+    }
+    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision, personId: alex.id, answers: { pensionSplitMonths: "6" } } }));
+  });
+
   it("refuse a stale revision, someone outside the year, and a viewer", async () => {
     const { alex, sam, revision } = await year();
     const body = (overrides: object) => ({ body: { revision, personId: alex.id, answers: { donations: "100" }, ...overrides } });

@@ -25,18 +25,44 @@ lines:
   MN.outcome:
     label: Minnesota refund less the amount owed
     formula: "line.MN1.24 - line.MN1.26"
+  # Minnesota asks for Form M1 wherever the federal return is required (289A.08 subd. 1(a): IRC 6012), and wherever
+  # Minnesota gross income reaches the table's amount; Finish says it doesn't ask only where neither does. The federal
+  # test is Colorado's (CO.required, SUG-11232 M2), which counts as required wherever line 9 can't tell: someone who can
+  # be claimed (Chart B, in place of p. 6's dependant test, which would say required less often), a separate return
+  # ($5), business income (Chart C), a loss on line 7 or 8, any Form 1099-B or capital loss carryover (gross income
+  # counts each gain, which a loss nets on line 7), the foreign earned income exclusion, a tax on Schedule 2 or the
+  # alternative minimum tax, an HSA distribution.
+  # Subd. 1(a)(2)'s relief for a resident under the single amount isn't built (SUG-11891 F1, SUG-11928): where it might
+  # apply, Taxi says nothing, as DOR's p. 6 would.
   MN.required:
     label: Minnesota requires this return (1 for yes)
-    # Taxi has no line for the federal filing requirement: self-employment (a federal return is required from $400 of
-    # it, of someone who can be claimed too) stands in for it, as North Carolina's NC.required does, beside the income
-    # tests.
-    formula: >-
-      if(line.MN.return == 0, 0, if(answer.hasSelfEmployment or (line.MN.joint == 1 and spouse.answer.hasSelfEmployment), 1,
-      if(line.US.claimable == 1, if(line.MN.grossIncome > line.MN.standardDependent, 1, 0), if(line.MN.grossIncome >= line.MN.filingThreshold, 1, 0))))
+    formula: "if(line.MN.return == 0, 0, if(line.MN.federalRequired == 1 or line.MN.grossIncome >= line.MN.filingThreshold, 1, 0))"
     source: >-
-      [M1-I] p. 6, Who Must File: a full-year resident who must file a federal return, or whose income is at least the
-      table's amount for the filing status and age; someone another person can claim, if gross income is more than their
-      dependent standard deduction
+      Minn. Stat. 289A.08 subd. 1(a) and (d); [M1-I] p. 6, Who Must File: a full-year resident who must file a federal
+      return, or whose income is at least the table's amount for the filing status and age
+  MN.federalRequired:
+    label: The federal return is required, as Colorado's note tests it (1 for yes)
+    formula: >-
+      if(line.MN.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.MN.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.MN.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.F1040.9 >= line.MN.federalThreshold, 1, 0)))
+    source: >-
+      Instructions for Form 1040 ({year}), Charts A to C, as CO.required reads them (SUG-11232, M2): Form 1040 line 9
+      stands for Chart A's gross income (it holds only the taxable part of social security) where none of the flags shows
+      income it nets or leaves out
+  MN.federalThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.MN.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.MN.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      Instructions for Form 1040 ({year}), Chart A: the basic standard deduction, with the additional amount for each
+      spouse 65 or older (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or
+      $26,200; qualifying surviving spouse $32,200 or $33,850)
   MN.grossIncome:
     label: Minnesota gross income for the filing requirement
     formula: "if(line.MN.return == 0, 0, line.F1040.9 + line.MNM.1 + line.MNM.2 - line.MNM.16)"

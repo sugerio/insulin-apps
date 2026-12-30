@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { findHints } from "../../src/app/shared/engine/hints.ts";
+import { findHints, type FoundHint } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // Pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year, when
-// either stopped being a resident of Canada, and with a late spouse's final return (SUG-11552; figures, SUG-11525). The
-// golden cases of ca-2026 hold the amounts; this file checks who is asked what, the refusals, and that 2025, which 2026
-// extends, takes the same rule. Fictional people.
+// either wasn't a resident of Canada on December 31, and with a late spouse's final return (SUG-11552; figures,
+// SUG-11525). The golden cases of ca-2026 hold the amounts; this file checks who is asked what, the refusals, and that
+// 2025, which 2026 extends, takes the same rule. Fictional people.
 
 const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput }).input;
 
@@ -76,7 +76,12 @@ describe("pension income splitting: who is asked", () => {
       expect([six.value("p1", "PEN.splitMax"), six.value("p1", "T1.21000"), six.value("p2", "T1.11600")]).toEqual(["20000", "20000", "20000"]);
     });
 
-    it(`asks the spouse who splits whether either of them stopped being a resident only when one wasn't one all year (${year})`, () => {
+    it(`asks the spouse who splits whether either of them wasn't a resident on December 31 only when one wasn't one all year (${year})`, () => {
+      // The law's test is residence on December 31 (Form T1032): a spouse who lived outside Canada all year never
+      // stopped being a resident, and must still answer Yes (SUG-12824, M1).
+      expect(rulesFor("ca", year)!.questions.get("pensionSplitLeftCanada")!.ask).toBe(
+        `You or your spouse or partner weren't resident in Canada for income tax purposes on December 31, ${year}`,
+      );
       const allYear = evaluate(married, withoutSplitAnswers, year);
       for (const personId of ["p1", "p2"]) expect(allYear.asked(personId)).not.toContain("pensionSplitLeftCanada");
       const partYear = evaluate(arrived, withoutSplitAnswers, year);
@@ -86,7 +91,7 @@ describe("pension income splitting: who is asked", () => {
       expect(evaluate(arrived, () => {}, year).value("p1", "T1.21000")).toBe("30000");
     });
 
-    it(`refuses the split when either spouse stopped being a resident, whichever of them it was (${year})`, () => {
+    it(`refuses the split when either spouse wasn't a resident on December 31, whichever of them it was (${year})`, () => {
       const reason = `Pension income can be split only when both of you were residents of Canada on December 31, ${year} (Form T1032). Undo the split to prepare these returns without it`;
       for (const who of ["p1", "p2"]) {
         const left = evaluate(
@@ -145,5 +150,62 @@ describe("pension income splitting: the hint", () => {
     // Net incomes $88,800 and $10,000: half the difference, $39,400, under the $40,000 half.
     expect(hint).toMatchObject({ amount: { value: "39400" } });
     expect(hint!.text).toContain("If you married or became common-law partners in 2026, the split is limited to the months you were.");
+  });
+
+  // An undo of the split sets its answer back as it was (server/lib/hints.ts, undo): unset, or 0.
+  const undone = (months: string | undefined, before: string | undefined) => (input: EngineInput) => {
+    if (months === undefined) delete input.answers.p1!.pensionSplitMonths;
+    else input.answers.p1!.pensionSplitMonths = months;
+    if (before === undefined) delete input.answers.p1!.pensionSplit;
+    else input.answers.p1!.pensionSplit = before;
+  };
+  const offered = (input: EngineInput) => findHints(rulesFor("ca", 2026)!, input).find((each) => each.id === "pensionSplit" && each.personId === "p1");
+  const accepted = (input: EngineInput, hint: FoundHint) => {
+    for (const change of hint.change) input.answers[change.personId]![change.question] = change.value;
+  };
+
+  it("is offered again after an undo when the months weren't given, its saving the least any of the months gives (SUG-12850)", () => {
+    for (const before of [undefined, "0"]) {
+      const { input } = evaluate(married, undone(undefined, before));
+      // A Yes to pensionSplitPartYear, no months: the whole half, its saving the least that any of 1 to 12 months gives
+      // (here one month's).
+      const hint = offered(input);
+      expect(hint, String(before)).toMatchObject({ amount: { value: "39400" }, effect: "862.56", change: [{ personId: "p1", question: "pensionSplit", value: "39400" }] });
+      // Accepted: the gate and the months are asked again, and nothing is worked out with the split until they are
+      // given.
+      accepted(input, hint!);
+      const evaluation = new Evaluation(rulesFor("ca", 2026)!, input);
+      const p1 = evaluation.result().people.find((each) => each.personId === "p1")!;
+      expect(p1.questions).toEqual(expect.arrayContaining(["pensionSplitPartYear", "pensionSplitMonths"]));
+      expect(p1.missing.map((each) => each.question)).toContain("pensionSplitMonths");
+      expect(evaluation.line("p1", "T1.21000").status).toBe("missing");
+    }
+  });
+
+  it("offers no saving with the months blank that some of the months would turn into a cost", () => {
+    // Alex and Sam (on-senior-care-couple), Alex's pension $30,000: split for 1 to 5 months, the $15,000 election saves
+    // $100; from 7 months, the larger split costs the couple an income-tested credit, more than it saves.
+    const care = (months: string | undefined) => (input: EngineInput) => {
+      input.slips.find((slip) => slip.id === "s3")!.boxes["016"] = "30000";
+      for (const id of ["pensionSplit", ...SPLIT_QUESTIONS]) delete input.answers.p1![id];
+      input.answers.p1!.pensionSplitPartYear = true;
+      if (months !== undefined) input.answers.p1!.pensionSplitMonths = months;
+    };
+    const careHint = (months: string | undefined) =>
+      findHints(rulesFor("ca", 2026)!, evaluate("ca-2026/on-senior-care-couple", care(months)).input).find((each) => each.id === "pensionSplit" && each.personId === "p1");
+    expect(careHint(undefined)).toBeUndefined();
+    expect(careHint("4")).toMatchObject({ amount: { value: "15000" }, effect: "100" });
+    expect(careHint("8")).toBeUndefined();
+  });
+
+  it("works the saving out with the months given after an undo, and deducts only their share once accepted", () => {
+    const { input } = evaluate(married, undone("6", undefined));
+    const hint = offered(input);
+    // The whole half is offered; the saving is the split's at 6 months, $80,000 x 6/12 x 50%.
+    expect(hint).toMatchObject({ amount: { value: "39400" }, effect: "2955.47" });
+    accepted(input, hint!);
+    const evaluation = new Evaluation(rulesFor("ca", 2026)!, input);
+    expect(evaluation.line("p1", "T1.21000").value?.toString()).toBe("20000");
+    expect(evaluation.line("p1", "T1.21000").status).toBe("complete");
   });
 });

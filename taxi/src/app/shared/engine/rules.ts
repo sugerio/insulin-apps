@@ -184,11 +184,15 @@ export interface Question {
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
   /**
-   * For a yes/no or a choice with no default that a what-if may read before anyone was asked it (Schedule 3-A's lines 7
-   * and 8 on a return filed the other way): what a what-if counts it as while it has no answer (`counts`, the answer no
-   * outcome can be better for), and the answer that can only do better (`atBest`). A hint's change and the app's best
-   * decisions are worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint
-   * that saves only with `atBest` shows its `unanswered` words, with no amount. Neither is ever kept as an answer.
+   * For a yes/no, a choice or a count with no default that a what-if may read before anyone was asked it (Schedule
+   * 3-A's lines 7 and 8 on a return filed the other way; Form T1032's months married once a split is made). For a
+   * yes/no or a choice: what a what-if counts it as while it has no answer (`counts`, the answer no outcome can be
+   * better for), and the answer that can only do better (`atBest`). A hint's change and the app's best decisions are
+   * worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint that saves
+   * only with `atBest` shows its `unanswered` words, with no amount. For a count, whose outcome needn't rise or fall
+   * with it, the two are the ends of the answers it can be: a hint's what-if that reads it is worked out at each whole
+   * number from one to the other, and keeps the least (hints.ts); the best decisions count `counts`. Neither is ever
+   * kept as an answer.
    */
   whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
@@ -1953,11 +1957,18 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
     }
     if (question.whatIf !== undefined) {
-      if (question.type !== "boolean" && question.type !== "choice") fail(entry, "whatIf is for a yes/no or a choice");
+      if (question.type !== "boolean" && question.type !== "choice" && question.type !== "count") fail(entry, "whatIf is for a yes/no, a choice or a count");
       if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
-      const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
       const { counts, atBest } = question.whatIf;
-      if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      if (question.type === "count") {
+        // A count's answers aren't listed: each is a whole number from its min (0 without one) to its max, if it has one.
+        const fits = (answer: string | boolean) =>
+          typeof answer === "string" && /^(0|[1-9]\d*)$/.test(answer) && Number(answer) >= (question.min ?? 0) && (question.max === undefined || Number(answer) <= question.max);
+        if (!fits(counts) || !fits(atBest) || counts === atBest) fail(entry, "A count's whatIf answers are two different whole numbers from its min to its max: what a what-if counts, and the better one");
+      } else {
+        const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
+        if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      }
     }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");

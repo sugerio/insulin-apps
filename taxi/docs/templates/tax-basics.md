@@ -49,13 +49,13 @@ expenses, can be claimed by either one. You are separated once you have lived ap
 relationship broke down, and from the day you started living apart; apart for less, you are still married or living
 common-law.
 
-Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return.
-In a year you weren't married or common-law partners all year, the most is that half times the months you were, even
-for a day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split
-is made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months
-you were; until it is answered, the return counts all year, as an estimate. When either of you wasn't a resident of
-Canada all year, it also asks whether either of you stopped being one: both must be residents on December 31, so Taxi
-doesn't handle a split then, and says so.
+Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
+a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
+day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
+made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months you
+were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out
+until you give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of
+you wasn't a resident on December 31: no split is allowed then, and Taxi says so.
 
 ## The amount for an eligible dependant
 
@@ -181,8 +181,9 @@ Personal info asks whether each adult has died, in the year or after it, before 
 prepare either return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether
 they split pension income with the final return of their spouse or partner who died in the year (Form T1032), or, in
 Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
-survivor's return either. A survivor who married again in the year of the death is married on December 31 and isn't
-asked about one.
+survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
+asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
+made one.
 
 ## Crypto-assets
 

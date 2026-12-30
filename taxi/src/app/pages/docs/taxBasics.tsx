@@ -100,9 +100,9 @@ export const taxBasics: DocTopic = {
           </p>
           <InApp>
             Once a split is made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months
-            you were. Until you answer, the return counts all year, as an estimate. When either of you wasn't a resident of Canada all year, it
-            also asks whether either of you stopped being one: both must be residents on December 31, so a split is then not handled, and the
-            return says so.
+            you were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out until you
+            give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of you wasn't a resident on
+            December 31: no split is allowed then, and the return says so.
           </InApp>
         </>
       ),
@@ -305,8 +305,9 @@ export const taxBasics: DocTopic = {
             Personal info asks whether each adult has died, in the year or after it, before this return was filed. The app doesn't prepare either
             return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether they split pension income
             with the final return of their spouse or partner who died in the year (Form T1032), or, in Quebec, transferred retirement income
-            (Schedule Q): the split goes on both returns, so the survivor's return isn't prepared either. A survivor who married again in the year
-            of the death is married on December 31 and isn't asked about one.
+            (Schedule Q): the split goes on both returns, so the survivor's return isn't prepared either. A survivor who married again, or became a
+            common-law partner, in the year of the death isn't asked: a split with the late spouse's final return isn't handled for them, so don't
+            prepare their return here if they made one.
           </InApp>
         </>
       ),

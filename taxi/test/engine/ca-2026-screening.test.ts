@@ -8,7 +8,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // What the 2025 Canadian return can't do (SUG-4242: a death, a disposition of crypto-assets; SUG-8380: Quebec's measures
 // for forest producers; SUG-11375 and SUG-11756: a provincial or territorial tuition transfer to a spouse Taxi doesn't
 // take, and tuition from a student who resided in another province or territory, on line 58600; SUG-11552: a pension
-// split when either spouse stopped being a resident of Canada, or with a late spouse's final return), on a 2026
+// split when either spouse wasn't a resident of Canada on December 31, or with a late spouse's final return), on a 2026
 // return: its golden cases (test/golden/ca-2026/, those with `refused`) give each refusal's message, and none of them
 // prints.
 

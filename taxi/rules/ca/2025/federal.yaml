@@ -1076,8 +1076,9 @@ lines:
   # (b)(i) and "pension transferee" (a)(i)), and Form T1032 goes with both returns, so the survivor's line 11600 or 21000
   # must carry it. The final return isn't prepared (SCOPE.died) and the survivor has no spouse in the year, so such a
   # split is refused. Asked of someone widowed on December 31 only: Taxi stores no date of death. A resident of Quebec
-  # is told of Schedule Q too, which goes with both TP-1s the same way. Sources: CRA, "Prepare tax returns for someone
-  # who died: Pension income" (2026-01-20); Schedule Q (TP-1.D.Q-V (2025-12)); TP-1.G-V (2025-12), line 12.
+  # is told of Schedule Q too: the transfer goes on both TP-1s (lines 245 and 123), Schedule Q with the transferor's.
+  # Sources: CRA, "Prepare tax returns for someone who died: Pension income" (2026-01-20); Schedule Q (TP-1.D.Q-V
+  # (2025-12)); TP-1.G-V (2025-12), line 12.
   SCOPE.lateSpouseSplit:
     label: A pension split with the final return of a spouse or partner who died
     formula: >-
@@ -1137,8 +1138,8 @@ lines:
     formula: "answer.fhsaDeduction"
   # Form T1032 – pension income splitting. The transferring spouse elects an amount (a decision, set by accepting the
   # pensionSplit hint); both returns are prepared here. Both spouses must be residents of Canada on December 31 (ITA
-  # 60.03(1), "pensioner" (b) and "pension transferee" (a); T1032 page 1): a split where either stopped being one in the
-  # year is refused. Asked of the spouse who splits, only when either was a resident for part of the year:
+  # 60.03(1), "pensioner" (b) and "pension transferee" (a); T1032 page 1): a split where either wasn't one on
+  # December 31 is refused. Asked of the spouse who splits, only when either was a resident for part of the year:
   # person.residentAllYear can't tell an arrival from a departure (figures, SUG-11525 §2.6 and §5 (e)).
   T1.21000:
     label: Deduction for elected split-pension amount
@@ -1157,12 +1158,14 @@ lines:
   # 60.03(1), split-pension amount, B; C is 12, as a final return isn't prepared), all of them when they were all year
   # (figures, SUG-11525 §1 and §6). Asked of the spouse who splits, once a split is made (questions.yaml
   # pensionSplitPartYear), so the hint offers the full half until then; read only of a couple whose returns are both
-  # prepared here, as T1.21000 is.
+  # prepared here, as T1.21000 is. The gate and the months are read only once a split is made: with none, the hint's
+  # `when` reads the full half, so a Yes left without the months after an undo still gets the hint, its saving the
+  # least of any months (pensionSplitMonths' whatIf). T1.21000 and PEN.received read it only with a split made.
   PEN.splitMonths:
     label: Months married or living common-law, for the split
     formula: >-
-      if(line.HH.partner == 1 and family.partnerInYear and answer.pensionSplitPartYear, answer.pensionSplitMonths,
-      param.pensionSplitMonthsInYear)
+      if(answer.pensionSplit > 0 and line.HH.partner == 1 and family.partnerInYear and answer.pensionSplitPartYear,
+      answer.pensionSplitMonths, param.pensionSplitMonthsInYear)
     source: "Form T1032, line 18: the months married or living common-law when the marital status changed in {year}; otherwise all of them (line 19 takes line 17)"
   PEN.splitMax:
     label: Maximum split-pension amount

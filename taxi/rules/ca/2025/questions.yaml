@@ -1397,14 +1397,15 @@ questions:
     help: >-
       Yes if you married in {year} without having lived common-law with each other since before {year}, or became
       common-law partners in {year}: that is once you had lived together in a conjugal relationship for 12 months in a
-      row, or when you had a child together, not the day you moved in. Yes too if, as common-law partners, you lived
-      apart for 90 days or more in {year} because the relationship broke down. Answer No if you were married or partners
-      at some time in every month of {year}, such as a wedding in January. No too if you married in {year} after living
-      common-law with each other all year before, or lived apart for less than 90 days, or apart for work, school or
-      health reasons. A couple living apart at the end of {year} because the relationship broke down can't split if the
-      separation lasts 90 days or more: their status on December 31 is then separated. If you file before the 90 days
-      have passed, your status is still married or common-law. If the separation then lasts 90 days, your status
-      changes from its first day, and the split must be undone: tell the CRA (and Revenu Québec).
+      row or, if sooner, once you lived together in one as the parents of the same child (from the day you moved in, if
+      you already were). Yes too if, as common-law partners, you lived apart for 90 days or more in {year} because the
+      relationship broke down. Answer No if you were married or partners at some time in every month of {year}, such as
+      a wedding in January. No too if you married in {year} after being common-law partners of each other since before
+      {year}, or lived apart for less than 90 days, or apart for work, school or health reasons. A couple living apart
+      at the end of {year} because the relationship broke down can't split if the separation lasts 90 days or more:
+      their status on December 31 is then separated. If you file before the 90 days have passed, your status is still
+      married or common-law. If the separation then lasts 90 days, your status changes from its first day, and the split
+      must be undone: tell the CRA (and Revenu Québec).
     default: false
   pensionSplitMonths:
     type: count
@@ -1412,16 +1413,20 @@ questions:
     parent: pensionSplitPartYear
     min: 1
     max: 12
+    # Unanswered, a what-if that reads it (the pensionSplit hint after an undo) is worked out at each of 1 to 12 months
+    # and keeps the least saving: a larger split can cost an income-tested credit. Never kept as an answer.
+    whatIf: { counts: "1", atBest: "12" }
     ask: Months of {year} in which you were married to, or common-law partners of, each other
     help: "Count every month in which you were, even for a day: married on July 11, count July to December, 6. Form T1032, line 18."
   pensionSplitLeftCanada:
     type: boolean
     module: about
-    ask: You or your spouse or partner stopped being a resident of Canada for income tax purposes in {year}
+    ask: You or your spouse or partner weren't resident in Canada for income tax purposes on December 31, {year}
     help: >-
-      Pension income can be split only when both of you were residents of Canada on December 31, {year}. Answer No if
-      the one of you who wasn't a resident all of {year} was one on December 31: having become a resident in {year}, or
-      having become one again before the end of it.
+      Pension income can be split only when both of you were residents of Canada on December 31, {year} (Form T1032).
+      Answer Yes if either of you wasn't, such as having left Canada in {year} or having lived outside Canada all year.
+      Answer No if both of you were, also when one of you became a resident in {year}, or left and became one again
+      before the end of it.
     default: false
   pensionSplitLateSpouse:
     type: boolean

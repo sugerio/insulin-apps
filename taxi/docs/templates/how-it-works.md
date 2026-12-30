@@ -368,14 +368,14 @@ document.
     Canada, unless they had income for the rest of the year and at least 90% of it came from Canada;
   - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
     Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
-    held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q, which has no
-    months, takes the same amount.
-- Not handled, and said so when it applies: a pension split when either spouse stopped being a resident of Canada in
-  the year (both must be residents on December 31), a split with the final return of a spouse or common-law partner
-  who died (Personal info asks someone widowed on December 31), property treated as sold when you leave Canada (Forms
-  T1243 and T1161), a T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming
-  loss, an amount in a slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for
-  services, box 048), and on
+    held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
+    amount (Québec allows up to half, without months).
+- Not handled, and said so when it applies: a pension split when either spouse wasn't a resident of Canada on December
+  31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
+  December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
+  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
+  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
+  slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
   or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
   which issues no RL-8), scholarships, RDSP income and other income on a T4A, RRSP amounts other than withdrawals and

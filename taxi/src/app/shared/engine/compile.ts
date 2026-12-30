@@ -72,13 +72,15 @@ const sourceQuestion = z.strictObject({
   default: z.union([sourceNumber, z.boolean()]).optional(),
   decision: z.boolean().optional(),
   /** A decision the app makes by working the year out with each option: see Question.best in rules.ts. */
-  best: z.boolean().optional(),
+  best: z.union([z.boolean(), z.literal("each")]).optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
   /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
   required: z.boolean().optional(),
+  /** An amount that may be negative: see Question.signed in rules.ts. */
+  signed: z.boolean().optional(),
   /** Questions whose answers saving this one removes: see Question.replaces in rules.ts. */
   replaces: z.array(z.string().min(1)).min(1).optional(),
   parent: z.string().min(1).optional(),
@@ -90,6 +92,7 @@ const sourceQuestion = z.strictObject({
   /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
   optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
+  min: z.number().int().min(1).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
   whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
@@ -439,7 +442,8 @@ type SourceState = z.infer<typeof sourceState>;
  * nonresident earns there (`wages`: `none`, `taxed`, or `dc`, which taxes no nonresident's), the residents of
  * other states it doesn't tax on wages under an agreement (`reciprocity`), the form that gets its tax withheld back
  * (`refund`) and the certificate that stops it (`certificate`), and a sentence its agreement adds, for every state's
- * residents (`also`) or one's (`alsoFor`). As a resident's state: the form its own return claims a credit for tax
+ * residents (`also`) or one's (`alsoFor`), and one its nonresident return adds where Finish names it (`alsoTaxed`: New
+ * York's resident without a home there). As a resident's state: the form its own return claims a credit for tax
  * paid to another state on (`credit`), and the states whose own nonresident return takes that credit instead
  * (`creditOnTheirs`). Finish and the worksheet say what that means (shared/print.ts otherStateWages).
  */
@@ -450,6 +454,7 @@ const sourceOtherState = z.strictObject({
   certificate: z.string().min(1).optional(),
   also: z.string().min(1).optional(),
   alsoFor: z.record(z.string().regex(/^[A-Z]{2}$/), z.string().min(1)).optional(),
+  alsoTaxed: z.string().min(1).optional(),
   credit: z.string().min(1).optional(),
   creditOnTheirs: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
   source: z.string().min(1, "Every state names its source"),
@@ -496,7 +501,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */
@@ -853,13 +858,17 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
   if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
-    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency?.entry === "typed") fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency) fail(`The ${agency.name}' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
   if (!agency) {
-    const typed = LISTED_AGENCIES.flatMap((each) => (each.state === undefined ? [] : [`states.${each.state}`]));
-    const states = [typed.slice(0, -1).join(", "), typed.at(-1)].filter(Boolean).join(" and ");
-    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${states} on their agencies' sites are typed in from a list: Taxi draws on the others`);
+    const statesOf = (entry: "hand" | "typed") => {
+      const codes = LISTED_AGENCIES.flatMap((each) => (each.state === undefined || each.entry !== entry ? [] : [`states.${each.state}`]));
+      return [codes.slice(0, -1).join(", "), codes.at(-1)].filter(Boolean).join(" and ");
+    };
+    const hand = statesOf("hand");
+    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${statesOf("typed")} on their agencies' sites are typed in from a list${hand ? `, and those of ${hand} written by hand from one` : ""}: Taxi draws on the others`);
   }
   if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
   // Words in French on a form with a French version (Revenu Québec's), and in English only on another.
@@ -869,7 +878,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
       if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
     }
   }
-  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
+  // A US agency's list, typed in or written by hand, may say more of a form; Revenu Québec's says nothing of its own.
+  if (form.byHand.notes && agency!.state === undefined) fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),

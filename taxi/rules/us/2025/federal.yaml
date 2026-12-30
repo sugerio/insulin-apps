@@ -696,6 +696,7 @@ lines:
       if(answer.hasOtherIncome, unsupported("Other income (unemployment, rent, alimony, gambling and the like) isn't worked out by this app yet, so this return can't be printed until it is"), 0)
       + if(line.US.joint == 1, if(spouse.answer.hasOtherIncome,
       unsupported("Your spouse has other income (unemployment, rent, alimony, gambling and the like), which isn't worked out by this app yet, so this return can't be printed until it is"), 0), 0)
+      + line.SCOPE.scholarship
   # Medicaid waiver payments in W-2 box 1, or in a business's income (medicaidWaiverPayments, SUG-10050 §7 O2): asked of a
   # person with wages in box 1 of a W-2 (the slips hasWages adds) or self-employment income, and only then read, so a Yes
   # left from before changes nothing. Each person's own, and on a joint return the spouse's, read from this side.
@@ -715,4 +716,4 @@ lines:
     formula: "line.US.ownBrokerUnsupported + if(line.US.joint == 1, spouse.line.US.ownBrokerUnsupported, 0) + line.US.salesScope"
   SCOPE.retirement:
     label: Retirement income this app doesn't take yet
-    formula: "line.US.ownRetirementScope + if(line.US.joint == 1, spouse.line.US.ownRetirementScope, 0)"
+    formula: "line.US.ownRetirementScope + if(line.US.joint == 1, spouse.line.US.ownRetirementScope, 0) + line.SCOPE.rmd"

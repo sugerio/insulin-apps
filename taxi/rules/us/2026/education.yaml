@@ -24,8 +24,9 @@ params:
     value: 175000
 
 questions:
-  # 2025's, naming Virginia's credits too, which 2026 prepares and which bar only someone who is claimed (SUG-10619),
-  # and not saying that someone no one claims always gets the education credits.
+  # 2025's, naming Arizona's exemption for age 65 and credit for increased excise taxes (Taxi Lead, SUG-6859) and
+  # Virginia's credits too, which 2026 prepares and which bar only someone who is claimed (SUG-10619), and not saying
+  # that someone no one claims always gets the education credits.
   claimedAsDependent:
     type: boolean
     module: about
@@ -33,9 +34,10 @@ questions:
     help: >-
       They list you as a dependent on their return; that they could isn't enough. Then you can't take the education
       credits or deduct student loan interest (Form 8863; Schedule 1, line 21), though the person who claims you may take
-      the education credits for your expenses. On a Virginia return, you can't claim the credit for low-income
-      individuals or the earned income credit either (Schedule ADJ, lines 13 and 16b). If no one claims you, being
-      someone who could be claimed doesn't stop any of these by itself: their other rules still apply.
+      the education credits for your expenses. On an Arizona return, you can't take the exemption for age 65 or the
+      credit for increased excise taxes either (Form 140, box 8 and line 56). On a Virginia return, you can't claim the
+      credit for low-income individuals or the earned income credit either (Schedule ADJ, lines 13 and 16b). If no one
+      claims you, being someone who could be claimed doesn't stop any of these by itself: their other rules still apply.
 
 lines:
   # 2025's, with 2026's birth dates, which no placeholder writes.
@@ -46,11 +48,13 @@ lines:
       if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0),
       if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))
     source: >-
-      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less
-      than half of your support; at least one of your parents was alive at the end of {year}; and you aren't filing
-      jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
-      reached on the day before the birthday: born on January 1, 2009, you are 18; on January 1, 2003, 24 (Form 8615
-      instructions, "Certain January 1 birthdays")
+      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, whose "earned income ... was
+      less than one-half of your support" (conditions 1b and 1c, and question 5); at least one of your parents was alive
+      at the end of {year}; and you aren't filing jointly. The support test is the instructions' own, followed where
+      they state it (SUG-4246): IRC §25A(i) names a child to whom the kiddie tax (§1(g)) applies, whose "does not
+      exceed one-half" differs at exactly half (SUG-12341). The ages are Form 8615's, reached on the day before the
+      birthday: born on January 1, 2009, you are 18; on January 1, 2003, 24 (Form 8615 instructions, "Certain January
+      1 birthdays")
   # The education credits need a social security number from 2026 (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606,
   # for taxable years beginning after 2025): the filer's, valid for employment and issued by the due date, one spouse's
   # being enough on a joint return (US.filerSSN, dependants.yaml); and a dependent student's own (hasSSN). The student's

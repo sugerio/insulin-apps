@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // Quebec's measures for forest producers on the 2025 and 2026 TP-1 (qc.yaml QC.scope, questions.yaml qcForestProducer):
 // income averaging (Taxation Act ss. 726.42 to 726.43.2, form TP-726.30-V: line 297, point 21, and line 276, point 8)
@@ -26,12 +25,12 @@ const HELP = (year: Year) =>
     `- A property tax refund for forest producers that you are claiming for ${year} (line 462, point 05; Schedule E, Part C). It is open to you if, in ${year}, you held a valid forest producer's certificate in your name and were actively developing your woodlots, paid municipal or school taxes on assessment units whose forest area is registered on it, and have a forest engineer's report of your eligible development expenses for ${year}, or unused expenses from earlier years. It is 85% of the lesser of those expenses and the taxes on the land's share of those units. If you aren't claiming it, this point doesn't apply.`,
     `Answer No if none applies. On their own, these don't make it Yes: a woodlot with no forest producer's certificate; a certificate with no such income in ${year} and no refund claimed for ${year}; firewood sold only to individuals; a sawmill that saws logs it buys or its customers' logs; a woodlot outside Quebec. None of these overrides a Yes above.`,
   ].join("\n");
-const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const FARMING = "For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills";
 const CRYPTO = "Selling, trading, spending or giving away crypto-assets may result in a disposition";
 const RL1_MISSING = "More employers gave you a T4 with employment income (box 14) than gave you an RL-1 with box A.";
 
 const golden = (year: Year, name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`ca-${year}/${name}`);
 
 /** Sets answers (null removes one). */
 function answer(input: EngineInput, personId: string, answers: Record<string, string | boolean | null>): EngineInput {
@@ -156,7 +155,7 @@ describe("a no isn't refused by this rule (SUG-8352 F2 to F7, SUG-8384 P3 to P5)
     });
 
     it(`${year}: a no gives the return its golden case expects, to the cent (self-employed-qc)`, () => {
-      const file = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/self-employed-qc.json`), "utf8")) as { input: EngineInput; expected: { p1: Record<string, string> } };
+      const file = goldenCase<{ input: EngineInput; expected: { p1: Record<string, string> } }>(`ca-${year}/self-employed-qc`);
       expect(file.input.answers.p1![QUESTION]).toBe(false);
       const evaluation = new Evaluation(rulesFor("ca", year)!, file.input);
       const ids = Object.keys(file.expected.p1);

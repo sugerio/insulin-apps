@@ -4,11 +4,12 @@ import type { Question, RuleSet } from "./rules.ts";
 
 // The choices the app makes for the year by working it out each way (`best` decisions): for a married couple on a US
 // return filing separately, both itemizing or both taking the standard deduction, federally and on California's and New
-// York's returns. Each option of each decision the year's outcome reads is tried, and the year keeps the one whose
-// returns come out best together. When no option does better, or the outcome can't be worked out yet, the decision keeps its
-// default. A best decision is never answered: an answer given to one is set aside. The options are compared with each
-// question that has a `whatIf` and no answer counted as its `counts` answer (whatIfInput), so a choice never rests on an
-// answer nobody gave; the year returned holds only the answers given and the decisions made.
+// York's returns; Minnesota's 529 credit or subtraction, each person's own (best: each). Each option of each decision
+// the year's outcome reads is tried, and the year keeps the one whose returns come out best together. When no option
+// does better, or the outcome can't be worked out yet, the decision keeps its default. A best decision is never
+// answered: an answer given to one is set aside. The options are compared with each question that has a `whatIf` and no
+// answer counted as its `counts` answer (whatIfInput), so a choice never rests on an answer nobody gave; the year
+// returned holds only the answers given and the decisions made.
 
 /** The year evaluated with the app's best decisions made: its `input` holds them as answers. */
 export function decide(rules: RuleSet, input: EngineInput): Evaluation {
@@ -30,13 +31,17 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
     }
   }
   if (reached.size === 0) return base;
-  const withChoices = (from: EngineInput, combination: { id: string; value: string | boolean }[]): EngineInput => {
+  // A couple's decision is made once for both; one each person makes on their own return (best: each) once for each.
+  const made = [...reached].flatMap(([id, people]) => (rules.questions.get(id)!.best === "each" ? [...people].map((personId) => ({ id, people: [personId] })) : [{ id, people: [...people] }]));
+  type Choice = { id: string; value: string | boolean; people: string[] };
+  const withChoices = (from: EngineInput, combination: Choice[]): EngineInput => {
     const answers = Object.fromEntries(Object.entries(from.answers).map(([personId, answered]) => [personId, { ...answered }]));
-    for (const { id, value } of combination) for (const personId of reached.get(id)!) (answers[personId] ??= {})[id] = value;
+    for (const { id, value, people } of combination) for (const personId of people) (answers[personId] ??= {})[id] = value;
     return { ...from, answers };
   };
-  let best: { combination: { id: string; value: string | boolean }[]; evaluation: Evaluation; outcome: Dec } | null = null;
-  for (const combination of combinations([...reached.keys()].map((id) => otherOptions(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
+  let best: { combination: Choice[]; evaluation: Evaluation; outcome: Dec } | null = null;
+  for (const options of decisionCombinations(made.map(({ id }) => rules.questions.get(id)!))) {
+    const combination = options.map((option, at) => ({ ...option, people: made[at]!.people }));
     const candidate = new Evaluation(rules, withChoices(counted, combination));
     const outcome = combinedOutcome(rules, candidate);
     if (outcome !== null && outcome.gt(best?.outcome ?? before)) best = { combination, evaluation: candidate, outcome };
@@ -90,7 +95,7 @@ export function combinedOutcome(rules: RuleSet, evaluation: Evaluation): Dec | n
  * return shows (its refund's `resultWhen`), as the year's line counts California's and New York's: on a joint return
  * the person preparing's only, and none outside the state. Null when whether it shows can't be worked out yet.
  */
-function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string): string[] | null {
+export function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string): string[] | null {
   const lines = rules.outcome === undefined ? [] : [rules.outcome];
   for (const state of rules.states) {
     if (state.outcome === undefined) continue;
@@ -102,10 +107,18 @@ function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string):
   return lines;
 }
 
-/** A decision's options other than its default: yes and no, or a choice's options. */
-function otherOptions(question: Question): (string | boolean)[] {
-  const options: (string | boolean)[] = question.type === "boolean" ? [true, false] : (question.options ?? []);
-  return options.filter((option) => option !== question.default);
+/**
+ * Every way to make the decisions (one entry a decision, in their order; a decision made for each person apart is given
+ * once for each), each one's default among its options, but the one that keeps every default: the year
+ * as it is, which the others are compared with. With two decisions, one of them may do best at its default while the
+ * other changes (SUG-9741 §12.1 Q1.2: Wisconsin's and Minnesota's 529 and retirement choices beside the federal
+ * itemizeTogether).
+ */
+export function decisionCombinations(questions: Question[]): { id: string; value: string | boolean }[][] {
+  const options = (question: Question): (string | boolean)[] => (question.type === "boolean" ? [true, false] : (question.options ?? []));
+  return combinations(questions.map((question) => options(question).map((value) => ({ id: question.id, value })))).filter((combination) =>
+    combination.some(({ id, value }) => value !== questions.find((question) => question.id === id)!.default),
+  );
 }
 
 /** Every way to pick one item from each list. */

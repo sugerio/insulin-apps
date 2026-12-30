@@ -1,19 +1,17 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsNotOut, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Virginia's 2026 resident return (rules/us/2026/states/va/, SUG-7134): what it refuses, each in its own words, and
-// that a refusal stops the printing. The amounts are in its golden cases (test/golden/us-2026/va-*.json, from SUG-7126);
+// that a refusal stops the printing. The amounts are in its golden cases (us-2026/va-*, from SUG-7126);
 // these cases are those, or SUG-4230's federal cases moved to Virginia, changed only as each test says (Figures §8).
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const caseInput = (file: string): EngineInput => structuredClone(JSON.parse(readFileSync(resolve(GOLDEN, file), "utf8")).input);
+const caseInput = (file: string): EngineInput => goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
 
 /** A federal case moved to Virginia, with the Virginia answers every return there carries. */
 function movedToVirginia(file: string, answers: Record<string, string | boolean> = {}): EngineInput {

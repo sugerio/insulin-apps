@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, mailOf, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2026 US credit conditions Taxi didn't check (SUG-8979; rules/us/2025/form8862.yaml and care.yaml, which 2026
 // extends and whose SCOPE.care 2026 copies): Form 8862 and the 2- and 10-year bans, for each credit group the return
@@ -18,7 +17,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules2026 = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>, personId = "p1"): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

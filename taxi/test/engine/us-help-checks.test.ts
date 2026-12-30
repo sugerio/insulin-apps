@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The US question help and checks that led to wrong amounts (incident SUG-8967, Fix A, SUG-8968; the items of
 // SUG-8913's audit): foreign property taxes, pre-tax and long-term care premiums, tips not reported to an employer,
@@ -14,7 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const YEAR = 2026;
 const rules = rulesFor("us", YEAR)!;
 const golden = (name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-${YEAR}`, `${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`us-${YEAR}/${name}`);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },
@@ -48,10 +47,14 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
       expect(help("itemPersonalPropertyTax", year)).toContain(`charged by ${where}. Foreign personal property taxes aren't deductible (Schedule A, line 5c).`);
     }
     expect(help("itemRealEstateTax")).toMatch(/Not property tax paid to another country: foreign real estate taxes aren't deductible \(Schedule A, line 5b\)/);
-    // California (Schedule CA (540), line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate
-    // taxes, which Taxi's state returns don't take yet; the personal property help says nothing of them.
+    // California (Schedule CA (540), line 6, column C) and New York (IT-196, line 8) deduct foreign real estate taxes,
+    // which their returns take from foreignRealEstateTax (SUG-9144): the help no longer says Taxi doesn't, and tells a New
+    // Yorker not to take a STAR credit off here, as IT-196 line 6 takes it off (nyPropertyTaxCredits). The personal
+    // property help says nothing of them.
     for (const year of [2025, YEAR]) {
-      expect(help("itemRealEstateTax", year)).toMatch(/\(Schedule A, line 5b\)\. California and New York may allow them on their own returns, but Taxi doesn't take them there yet, so your state tax may come out too high\.$/);
+      expect(help("itemRealEstateTax", year)).toMatch(/\(Schedule A, line 5b\)\. Enter the full tax you paid: in New York, don't subtract a STAR credit here\.$/);
+      expect(help("itemRealEstateTax", year)).not.toMatch(/doesn't take them there yet/);
+      expect(help("foreignRealEstateTax", year)).toMatch(/The federal return doesn't deduct it \(Schedule A, line 5b\), but New York does \(Form IT-196, line 8\) and so does California \(Schedule CA \(540\), Part II, line 6, column C\)\. Enter 0 if none\.$/);
       expect(help("itemPersonalPropertyTax", year)).not.toMatch(/California|New York/);
     }
   });

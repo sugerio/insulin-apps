@@ -13,11 +13,11 @@ import { renderApp } from "./support.tsx";
 // printed it (SUG-9200): only Form IT-201 is named there now. The real rules and the real year gate: nothing here is
 // mocked. The person, the employer and the amounts are fictional.
 
-/** Answers to every question a single New York server's return asks, as test/golden/us-2026/ny-tips-server.json gives them. */
+/** Answers to every question a single New York server's return asks, as us-2026/ny-tips-server gives them. */
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: true, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
   ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-  ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, livedAbroadPartYear: false, paidForCare: false },
+  ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0" },
   ...{ nySalesTax: "0", nyGovernmentPension: "0", nyRealPropertyCredit: false, registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false },
   ...{ qualifiedOpportunityFund: false, hasOtherSales: false, hasRothContribution: false, medicaidWaiverPayments: false, unreportedTips: "no" },

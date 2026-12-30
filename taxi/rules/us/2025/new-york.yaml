@@ -478,6 +478,13 @@ params:
     label: Federal AGI up to which the New York City child and dependent care credit is allowed
     source: "IT-216, line 23: federal adjusted gross income of $30,000 or less"
     value: 30000
+  # SUG-9143 (figures SUG-9138 §C4 and §C6).
+  nyResidentDays:
+    label: Days in New York City or Yonkers that, with a permanent place of abode there, make someone domiciled elsewhere a resident
+    source: >-
+      Instructions, item E, Note: "184 days or more (any part of a day is a day ...)"; Resident (p. 30): "spend 184 days
+      or more in New York State", with New York City or Yonkers substituted for New York State (p. 31)
+    value: 184
   nycCareAge:
     label: Age under which a child's care counts for the New York City credit
     source: "IT-216, line 23: a child under 4 years old as of December 31"
@@ -806,28 +813,116 @@ questions:
       yonkers: Yonkers, all year
       partYear: New York City or Yonkers for only part of the year
     help: >-
-      New York City and Yonkers have their own income tax on the New York return. Someone who moved in or out of
-      either during {year} files Form IT-360.1, which this app doesn't prepare.
+      Where your home (your domicile) was. New York City and Yonkers have their own income tax on the New York return.
+      Someone who moved in or out of either during {year} files Form IT-360.1, which this app doesn't prepare. If your
+      home was elsewhere but you kept a place to live in New York City or Yonkers, the next questions find out whether
+      you were a resident there for {year} anyway.
+  # A New York City or Yonkers resident without a home there (SUG-9143; figures SUG-9138 §C4): someone domiciled
+  # elsewhere who keeps a permanent place of abode in the city for substantially all of the year and spends 184 days or
+  # more there is a resident for the whole year (Instructions, item E, Note, and Resident, p. 30, "substitute New York
+  # City or Yonkers", p. 31). Each person's own, asked of a New York City domiciliary about Yonkers and of a Yonkers
+  # domiciliary about New York City too, for the refusal of both cities (NYSCOPE.locality). Each stores only the answer
+  # (Chengjun Yuan's approval of SUG-9138's Q4, 2026-12-25).
+  nycLivingQuarters:
+    type: boolean
+    module: about
+    ask: You or your spouse kept or had use of an apartment or other living quarters in New York City at any time in {year}
+    help: >-
+      A house, apartment, co-op or other place suitable for year-round use that you or your spouse keep or pay for, or
+      that another person, family member or employer keeps mainly for you, whether or not you used it (Form IT-201, item
+      E(1)).
+  nycDays:
+    type: count
+    module: about
+    max: 366
+    ask: Days you were in New York City in {year}
+    help: >-
+      Any part of a day counts, personal days too. Leave out days you only passed through the city to take a plane,
+      train or bus (Form IT-201, item E(2)).
+  nycAbode:
+    type: boolean
+    module: about
+    ask: You kept a permanent place of abode in New York City for substantially all of {year}
+    help: >-
+      A residence suitable for year-round use that you keep up, whether you own it or not, including one your spouse
+      owns or leases; a full-time undergraduate's room at school isn't one. With {param.nyResidentDays} days or more in
+      the city, that makes you a New York City resident for {year}, and its tax is on your return (Form IT-201, lines 47
+      to 54). If you were in active service in the U.S. armed forces, these days and this home don't make you a New York
+      City resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.
+  yonkersLivingQuarters:
+    type: boolean
+    module: about
+    ask: You or your spouse kept or had use of an apartment or other living quarters in Yonkers at any time in {year}
+    help: >-
+      A house, apartment, co-op or other place suitable for year-round use that you or your spouse keep or pay for, or
+      that another person, family member or employer keeps mainly for you, whether or not you used it (Form IT-201, item
+      D2(1)).
+  yonkersDays:
+    type: count
+    module: about
+    max: 366
+    ask: Days you were in Yonkers in {year}
+    help: >-
+      Any part of a day counts, personal days too. Leave out days you only passed through Yonkers to take a plane, train
+      or bus. Form IT-201 doesn't ask for them, but they decide whether you were a Yonkers resident.
+  yonkersAbode:
+    type: boolean
+    module: about
+    ask: You kept a permanent place of abode in Yonkers for substantially all of {year}
+    help: >-
+      A residence suitable for year-round use that you keep up, whether you own it or not, including one your spouse
+      owns or leases; a full-time undergraduate's room at school isn't one. With {param.nyResidentDays} days or more in
+      Yonkers, that makes you a Yonkers resident for {year}, and its resident income tax surcharge is on your return
+      (Form IT-201, line 55). If you were in active service in the U.S. armed forces, these days and this home don't make
+      you a Yonkers resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.
+  # A signed amount, for this answer only (Chengjun Yuan's condition on SUG-9138's Q4): the household credits read both
+  # returns' federal AGI, which "could be 0 or a negative amount" (Instructions, line 40, table 3, Note 2).
   spouseNyFederalAgi:
     type: money
     module: about
+    signed: true
     ask: Your spouse's federal adjusted gross income for {year}
     help: >-
       Filing separately, with your spouse's return not prepared here: line 11 of their Form 1040. New York's household
-      credit for married people filing separately is worked out on both spouses' federal AGI (Form IT-201, line 40).
+      credits for married people filing separately are worked out on both spouses' federal AGI (Form IT-201, lines 40
+      and 48). It may be 0 or negative (a loss): enter a negative amount with a minus sign, like -5000. Less any Build
+      America Bond interest in it.
   spouseNyDependents:
     type: count
     module: about
     ask: Dependents your spouse claims on their own {year} return
     help: The household credit counts the people on both returns (Form IT-201, line 40). Enter 0 if they claim none.
+  # The federally tax-exempt interest New York doesn't add back on line 20 (incident SUG-10842 NY1, figures SUG-10843
+  # §1; the key is the one stored, whose earlier meaning, New York's bonds, is part of this one): New York's own (Tax Law
+  # 612(b)(1)), the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands, which no State
+  # may tax (48 USC 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), American Samoa's
+  # issued after October 16, 2004 (48 USC 1670(b), Pub. L. 108-326, section 2) and its industrial development bonds
+  # (48 USC 1670, since 1984), and a fund's share from them, with no 50% test (TSB-A-91(11)I). American Samoa's other
+  # bonds issued on or before October 16, 2004 stay in what line 20 adds, and so do other states' and the District of
+  # Columbia's (Chengjun Yuan, 2026-12-27, card b69f9002 on SUG-10842). The worksheet asks to check an answer given before
+  # (NYS.territoryNote).
   nyBondInterest:
     type: money
     module: income
-    ask: Tax-exempt interest from New York bonds
+    ask: Tax-exempt interest New York doesn't tax
     help: >-
       Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of New York
-      State or its local governments, or from a fund's New York bonds (the fund's year-end statement says how much).
-      New York taxes the rest (Form IT-201, line 20).
+      State or its local governments, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or
+      American Samoa (bonds issued after October 16, 2004, and its industrial development bonds), including a fund's
+      share from such bonds (its year-end statement gives its income by state or territory). New York taxes the rest,
+      including interest from other states' bonds and the District of Columbia's (Form IT-201, line 20).
+  # SUG-9143 (figures SUG-9138 §C6): the household credits (Instructions, tables 1 to 6, Notes 1 and 4) and New York
+  # City's child care credit (IT-216-I, New York City credit, Note) read federal AGI less Build America Bond interest.
+  # Asked only where that can pay a credit (NYS.babAsked); stores only the answer (SUG-9138's Q4).
+  nyBuildAmericaBondInterest:
+    type: money
+    module: income
+    ask: Interest on Build America Bonds included in your taxable interest
+    help: >-
+      Build America Bonds are taxable bonds issued by states and cities in 2009 and 2010; the issuer's statement says
+      so. New York's household credits and New York City's child care credit are worked out on federal AGI less this
+      interest (Form IT-201, item G code A6). Enter 0 if none.
+    default: "0"
   nyPublicRetirement:
     type: money
     module: income
@@ -1061,56 +1156,117 @@ questions:
     ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
       Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
-  # Who paid (SUG-10883, found in passing): filing jointly the two of you are one taxpayer, so what either spouse paid
-  # for your courses counts (Tax Law 606(t)(2)(A)); filing separately, only what you paid (IT-272-I, Spouses filing
-  # separately), and what you paid for your spouse's courses is nySpouseTuition.
+  # The college tuition credit (Form IT-272) on New York's own test, not the federal one (SUG-12031, incident SUG-12028
+  # F2 and F10; Figures SUG-12029). Who paid: the eligible students are you, your spouse and each dependent you claim
+  # (Tax Law 606(t)(2)(B)). Filing jointly the two of you are one taxpayer, so what either spouse paid for your courses
+  # counts (606(t)(2)(A); IT-272 question 2, SUG-10883). Tuition someone else paid for a student, such as a relative, is
+  # treated as paid by the student, and by whoever claims the student as a dependent instead, and so is a 529 account's
+  # (IT-272-I (2026), Line H); a dependant's own payments count as paid by whoever claims them (606(t)(2)(D)). Filing
+  # separately, only what you paid, or what is treated as paid by you (IT-272-I, Spouses filing separately): what your
+  # spouse paid for your courses is on their return (payer only, today's reading; the question to Taxi Lead, Figures
+  # SUG-12029 §1.5), and what you paid for theirs is nySpouseTuition. The school is any the Regents approve or a nationally
+  # recognized accrediting agency or association they accept accredits (606(t)(3)), with no federal student aid test, so
+  # an adult whose federal education amount is 0, or who answered No to paidForEducation, is asked nyTuitionPaid, and the
+  # amount only on Yes (NYS.ownTuition). Only the yes/no is stored, it has no default (a return saved before it was
+  # asked waits for it), and only IT-272 reads it.
+  nyTuitionPaid:
+    type: boolean
+    module: credits
+    ask: Tuition was paid in {year} for your own undergraduate courses at a school New York's college tuition credit counts
+    help: >-
+      A college or university, or a business, trade, technical or other occupational school, in or outside New York, that
+      New York's Board of Regents approves or a nationally recognized accrediting agency or association the Regents
+      accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma. It
+      counts even if the school doesn't take part in federal student aid or sent you no Form 1098-T, and even if you
+      weren't in a degree program or full time. Count tuition paid by you, by your spouse on a joint return, by someone
+      else for you (such as a relative) or from a 529 account. Filing separately, leave out what your spouse paid for your
+      courses: it goes on their return. Not graduate courses. With Yes, the amount is asked next, for the New York college
+      tuition credit (Form IT-272).
+  # Asked as a figure, on the federal route or after nyTuitionPaid Yes: required, so a blank is never 0 (Chengjun Yuan,
+  # 2026-12-25) and the return waits for it.
   nyTuition:
     type: money
     module: credits
-    ask: Undergraduate tuition paid for your own courses in {year}, by you or, on a joint return, by your spouse
+    required: true
+    ask: >-
+      Undergraduate tuition paid in {year} for your own courses, by you, by your spouse on a joint return, by someone else
+      for you (such as a relative), or from a 529 account
     help: >-
-      Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, or a business,
-      trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or
-      an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate
-      or diploma. On a joint return, count what either of you paid for your courses; filing separately, only what you
-      paid. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of
-      tuition, with any of these you know you'll get after you file. Student and other loans, and grants that must be
-      repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit (Form
-      IT-272). Enter 0 for graduate courses.
+      Tuition only (not fees, books, room or board) for your undergraduate courses at a college or university, or a
+      business, trade, technical or other occupational school, in or outside New York, that New York's Board of Regents
+      approves or a nationally recognized accrediting agency or association the Regents accept accredits, and that offers
+      a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal
+      student aid. You needn't be in a degree program or attend full time. Count tuition paid in {year}, by cash, check,
+      card or with a loan, even for a term that starts in a later year. Count what you paid; on a joint return, what
+      either of you paid; and what someone else paid for your courses, such as a parent or grandparent, or a 529 account.
+      New York treats it as paid by you, unless someone claims you as a dependent on their New York return, who takes it
+      instead. Filing separately, leave out what your spouse paid for your courses: it goes on their return. Take the
+      amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and other financial
+      aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you file whose amount
+      you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
+      counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
+      that doesn't meet this test.
+  # Each dependant you claim, whatever their age (Tax Law 606(t)(2)(B) sets none): asked when their federal education
+  # amount is 0 (under 14, where it isn't asked, or an amount of 0), and the amount only on Yes (DEP.nyTuition). Only the
+  # yes/no is stored, with no default. Both dependant questions are on Personal info (about), under the dependant's name:
+  # a dependant's question on any other step isn't shown yet (SUG-10176). They can move to Credits once it is.
+  nyStudentTuitionPaid:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Tuition was paid in {year} for their undergraduate courses at a school New York's college tuition credit counts
+    help: >-
+      A college or university, or a business, trade, technical or other occupational school, in or outside New York, that
+      New York's Board of Regents approves or a nationally recognized accrediting agency or association the Regents
+      accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma. It
+      counts whatever their age, even if the school doesn't take part in federal student aid or sent no Form 1098-T, and
+      even if they weren't in a degree program or full time. Count tuition paid by you, by them, by anyone else for them
+      (such as a grandparent) or from a 529 account: you claim them, so New York treats it as paid by you. Not graduate
+      courses. With Yes, the amount is asked next, for the New York college tuition credit (Form IT-272).
   nyStudentTuition:
     type: money
-    module: credits
+    module: about
     dependant: true
-    ask: Undergraduate tuition you paid for them in {year}
+    ask: Undergraduate tuition paid in {year} for their courses, by you, by them, by anyone else for them, or from a 529 account
     help: >-
       Tuition only (not fees, books, room or board) for their undergraduate courses at a college or university, or a
-      business, trade, technical or other occupational school, in or outside New York, approved by New York's Board of
-      Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary degree,
-      certificate or diploma. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and
-      refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants that
-      must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit
-      (Form IT-272). Enter 0 for graduate courses.
+      business, trade, technical or other occupational school, in or outside New York, that New York's Board of Regents
+      approves or a nationally recognized accrediting agency or association the Regents accept accredits, and that offers
+      a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal
+      student aid. They needn't be in a degree program or attend full time. Count tuition paid in {year}, by cash, check,
+      card or with a loan, even for a term that starts in a later year. You claim them, so New York treats all of it as
+      paid by you: what you paid, what they paid (even from their own earnings, gifts, inheritances or savings), what
+      anyone else paid for them, such as a grandparent or their other parent, and payments from a 529 account. Take the
+      amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and other financial
+      aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you file whose amount
+      you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
+      counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
+      that doesn't meet this test.
   # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
   # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
   # dependent" (2026's, updated November 10, 2026, says the same). Asked on every New York return of a married filer not
-  # filing jointly (IT272.3), whatever paidForEducation says: that question is about yourself and your dependants. Only
-  # the amount is stored, and only IT-272 reads it. Its default keeps a return saved before it was asked as it was, an
-  # estimate, until it is answered.
+  # filing jointly (IT272.3), whatever paidForEducation says: that question is about yourself and your dependants. What
+  # someone else paid for your spouse's courses, a 529 account's included, is treated as paid by your spouse (IT-272-I
+  # (2026), Line H), whom you don't claim, so it is on their return. Only the amount is stored, and only IT-272 reads it.
+  # Its default keeps a return saved before it was asked as it was, an estimate, until it is answered.
   nySpouseTuition:
     type: money
     module: credits
     ask: Undergraduate tuition you paid in {year} for your spouse's courses
     help: >-
       Tuition only (not fees, books, room or board) for your spouse's undergraduate courses at a college or university,
-      or a business, trade, technical or other occupational school, in or outside New York, approved by New York's
-      Board of Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary
-      degree, certificate or diploma. Count only what you paid: filing separate New York returns, each of you claims the
-      tuition they paid themselves, for their own courses, the other's or a dependant's they claim, and each return
-      counts at most ${param.tuitionStudentLimit} for each student (Form IT-272, line I), so what your spouse paid goes
-      on their return, not yours. Subtract scholarships, grants and other financial aid, what an employer reimbursed,
-      and refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants
-      that must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition
-      credit (Form IT-272). Enter 0 if you paid none, or for graduate courses.
+      or a business, trade, technical or other occupational school, in or outside New York, that New York's Board of
+      Regents approves or a nationally recognized accrediting agency or association the Regents accept accredits, and
+      that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes
+      part in federal student aid. Count tuition paid in {year}, by cash, check, card or with a loan, even for a term that
+      starts in a later year. Count only what you paid. Filing separate New York returns, what your spouse paid, and what
+      anyone else paid for their courses (such as a relative, or a 529 account), go on your spouse's return as tuition
+      for their own courses. Each return counts at most ${param.tuitionStudentLimit} for each student (Form IT-272, line
+      I). Take the amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and
+      other financial aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you
+      file whose amount you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition
+      paid with them counts. It gives the New York college tuition credit (Form IT-272). Enter 0 if you paid none, or for
+      graduate courses, or for a school that doesn't meet this test.
     default: 0
   nyRealPropertyCredit:
     type: boolean
@@ -1143,14 +1299,34 @@ lines:
   NYS.files:
     label: A New York return is filed with this one (1 for yes)
     formula: 'if(person.province == "NY", 1, if(line.US.joint == 1, if(spouse.person.province == "NY", 1, 0), 0))'
+  # A resident of the city without a home there (SUG-9143; figures SUG-9138 §C4): living quarters there in any part of
+  # the year, 184 days or more there and a permanent place of abode there for substantially all of it. Asked of someone
+  # whose home was elsewhere in New York, and of a domiciliary of the other city (NYSCOPE.locality refuses both cities).
+  NYS.nycStatutory:
+    label: A New York City resident whose home was elsewhere (1 for yes)
+    formula: >-
+      if(answer.nyLocality == "elsewhere" or answer.nyLocality == "yonkers", if(answer.nycLivingQuarters,
+      if(answer.nycDays >= param.nyResidentDays, if(answer.nycAbode, 1, 0), 0), 0), 0)
+    source: >-
+      Instructions, item E and its Note: living quarters in New York City and 184 days or more there "may" make you a
+      resident; Resident (p. 30): a permanent place of abode for substantially all of the year and 184 days or more,
+      "whether or not you were domiciled" there, with New York City substituted (p. 31)
+  NYS.yonkersStatutory:
+    label: A Yonkers resident whose home was elsewhere (1 for yes)
+    formula: >-
+      if(answer.nyLocality == "elsewhere" or answer.nyLocality == "nyc", if(answer.yonkersLivingQuarters,
+      if(answer.yonkersDays >= param.nyResidentDays, if(answer.yonkersAbode, 1, 0), 0), 0), 0)
+    source: "Instructions, item D2 and Resident (p. 30), with Yonkers substituted (p. 31)"
   NYS.nyc:
     label: A New York City resident all year (1 for yes)
-    formula: 'if(answer.nyLocality == "nyc", 1, 0)'
-    source: "Instructions, item D and line 47: New York City full-year residents"
+    formula: 'if(answer.nyLocality == "nyc", 1, if(answer.nyLocality == "elsewhere", line.NYS.nycStatutory, 0))'
+    source: >-
+      Instructions, item D and line 47: New York City full-year residents, domiciled there or, from item E's Note, a
+      resident without a home there (lines 47 to 53, 64, and 69 to 70a)
   NYS.yonkers:
     label: A Yonkers resident all year (1 for yes)
-    formula: 'if(answer.nyLocality == "yonkers", 1, 0)'
-    source: "Instructions, item D and line 55: Yonkers residents"
+    formula: 'if(answer.nyLocality == "yonkers", 1, if(answer.nyLocality == "elsewhere", line.NYS.yonkersStatutory, 0))'
+    source: "Instructions, item D and line 55: Yonkers residents, domiciled there or residents without a home there (Resident, p. 31)"
   NYS.dependents:
     label: Dependents listed on item H
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
@@ -1205,10 +1381,27 @@ lines:
     source: "Instructions, line 18: federal Form 1040, line 10 (here line 17 less line 19, so the lines add up in whole dollars)"
 
   # New York additions (lines 20 to 24)
+  # An answer over the person's own tax-exempt interest is an error, which max(0, …) hid: refused, as California's is
+  # (SUG-10843 §1.2). The question is asked, and read, only with tax-exempt interest.
   NYS.ownOtherStateBondInterest:
-    label: This person's tax-exempt interest not from New York bonds
-    formula: "if(line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.nyBondInterest))"
-    source: "Instructions, line 20: interest on bonds of other states and their local governments, and from funds that hold them"
+    label: This person's tax-exempt interest New York taxes
+    formula: >-
+      if(line.US.ownExemptInterest == 0, 0, if(answer.nyBondInterest > line.US.ownExemptInterest,
+      unsupported("The tax-exempt interest New York doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income"),
+      line.US.ownExemptInterest - answer.nyBondInterest))
+    source: >-
+      Instructions, line 20; Tax Law 612(b)(1): other states' and the District of Columbia's bonds, and a fund's share from
+      them; not New York's, nor Puerto Rico's, Guam's, the U.S. Virgin Islands', the Northern Mariana Islands' or American
+      Samoa's (48 USC 745, 1423a, 1403, 1670(b) for American Samoa's issued after October 16, 2004, by Pub. L. 108-326,
+      and 1670 for its industrial development bonds since 1984; Covenant 607(a); TSB-A-91(11)I)
+  # nyBondInterest asks for the territories' bonds too since SUG-11275, so an answer given before may leave them out:
+  # the worksheet says so on a New York return with tax-exempt interest, either spouse's on a joint one, which prints
+  # from the person preparing's (incident SUG-10842 NY1). Nothing is stored.
+  NYS.territoryNote:
+    label: The New York return has tax-exempt interest, so the worksheet asks to check the answer on the bonds New York doesn't tax (1 for yes)
+    formula: >-
+      if(line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and (line.US.ownExemptInterest > 0
+      or (line.US.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)
   IT201.20:
     label: Interest income on state and local bonds and obligations
     formula: "round(line.NYS.ownOtherStateBondInterest + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateBondInterest, 0), 0)"
@@ -1451,16 +1644,65 @@ lines:
   IT196.5:
     label: State and local income taxes
     formula: "round(line.SA.5a, 0)"
+  # Subtraction F and the property tax credits (SUG-9144, Fix D of incident SUG-9136; figures SUG-9138 §D8, §D9) only
+  # lower line 49, so each is asked only where New York may itemize with it taken as 0 (Chengjun Yuan's condition on
+  # SUG-9138's Q4). NYS.itemizedAtMost is line 49 with neither: lines 4, 6 to 8, 15 and 19, which is line 42 with no
+  # limitation (line 9 less subtraction A, line 5), and line 46 only lowers it. So it is line 49 itself up to $100,000
+  # of New York AGI, and above it at least line 49. Over line 40's federal AGI, where Worksheet 2's ratio, rounded to four
+  # places, can leave line 42 a few dollars over it, both are asked whatever it is, as they are of a married couple not
+  # filing jointly, both returns here and both in New York, neither living apart: both itemize or neither does, which can
+  # follow the spouse's IT-196 or the couple's choice (NYS.itemizes, Tax Law 615(b)(1)). Either can ask where the answers
+  # turn out not to change line 34, never the other way round.
+  NYS.itemizedAtMost:
+    label: IT-196's deduction before subtraction F, the property tax credits and the limits of lines 40 and 46
+    formula: "line.IT196.4 + round(line.SA.5b, 0) + line.IT196.7 + line.IT196.8 + line.IT196.15 + line.IT196.19"
+    source: "IT-196, lines 4, 6 to 9, 15, 19, 40 to 42, 46 and 47; IT-196-I, lines 5 through 7 and line 41, F"
+  NYS.lowersCanChange:
+    label: Subtraction F and the property tax credits can change the New York return worked out here (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and spouse.person.province == "NY"
+      and line.US.livingApart == 0 and spouse.line.US.livingApart == 0, 1, 0)))
+    source: "Instructions, line 34: the larger of the standard deduction and Form IT-196 (NYS.itemizes)"
+  # A joint return is one return, worked out on the side of the person preparing, whose answers alone are asked there
+  # (IT-196 line 15's mortgage questions among them): the spouse's side reads it from there.
+  NYS.lowersAsked:
+    label: Subtraction F and the property tax credits can change the New York return (1 for yes)
+    formula: 'if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.lowersCanChange, line.NYS.lowersCanChange)'
+  # The case nyPropertyTaxCredits is read in, and asked in the itemized card (its askedWhen): real estate taxes on
+  # federal Schedule A, on a return that may itemize with the credits taken as 0.
+  NYS.propertyTaxCreditsAsked:
+    label: The property tax credits can change this person's New York return (1 for yes)
+    formula: "if(line.SA.5b > 0 and line.NYS.lowersAsked == 1, 1, 0)"
+  NYS.ownPropertyTaxCredits:
+    label: STAR credits and other New York property tax credits and rebates this person received
+    formula: "if(answer.hasItemized and line.NYS.propertyTaxCreditsAsked == 1, answer.nyPropertyTaxCredits, 0)"
+    source: >-
+      IT-196-I, lines 5 through 7: "you must reduce the amount of real estate taxes reported on line 6 by the total amount
+      of credit claimed and rebate received"; tax.ny.gov, How to report your property tax credit on your income tax
+      return: "reduce your itemized deduction for real estate taxes paid by the total amount of any STAR credit received
+      during the tax year"
   IT196.6:
     label: State and local real estate taxes
-    formula: "round(line.SA.5b, 0)"
+    formula: "max(0, round(line.SA.5b, 0) - round(line.NYS.ownPropertyTaxCredits + if(line.US.joint == 1, spouse.line.NYS.ownPropertyTaxCredits, 0), 0))"
+    source: >-
+      IT-196, line 6: federal Schedule A's real estate taxes, less the STAR credit and the other property tax credits and
+      rebates received in the year (IT-196-I, lines 5 through 7), and never below 0
   IT196.7:
     label: State and local personal property taxes
     formula: "round(line.SA.5c, 0)"
+  IT196.8:
+    label: Foreign real estate taxes
+    formula: "round(line.US.foreignRealEstateTax, 0)"
+    source: >-
+      IT-196-I, line 8: "foreign real estate taxes you paid on real estate you own that was not used for business, but
+      only if the taxes are assessed uniformly at a comparable rate on all real property throughout the community and the
+      proceeds are used for general community or governmental purposes" (the question's help); no other taxes from federal
+      Schedule A line 6, which Taxi doesn't take
   IT196.9:
     label: Taxes you paid
-    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7"
-    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit (no other taxes, line 8)"
+    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7 + line.IT196.8"
+    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit"
   IT196.10:
     label: Home mortgage interest and points on Form 1098
     formula: "round(line.SA.8a, 0)"
@@ -1471,6 +1713,30 @@ lines:
   IT196.16:
     label: Gifts by cash or check
     formula: "round(line.SA.11, 0)"
+  # A gift to the New York Charitable Gifts Trust Fund (SUG-9143; figures SUG-9138 §C7, Taxi Lead's decision on
+  # SUG-11300): asked of each person with cash gifts of their own on an itemizing New York return (IT-196 line 16, 16a
+  # from 2026), whose line 16b holds the part of line 16 that went to the Fund. A New York City resident is refused
+  # (NYSCOPE.itemized): the Line 47 worksheet adds the gift back, which needs its amount. Anyone else is told to fill in
+  # line 16b by hand (the state's notes). A joint return is worked out on the side of the person preparing, as
+  # NYS.lowersAsked says, so the spouse's side reads whether it itemizes from there.
+  NYS.giftsTrustFundAsked:
+    label: A gift to the New York Charitable Gifts Trust Fund can change this person's New York return (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0 or line.US.ownCashGifts <= 0 or line.IT196.16 <= 0, 0,
+      if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.itemizes, line.NYS.itemizes))
+  NYS.ownGiftsTrustFund:
+    label: This person gave to the New York Charitable Gifts Trust Fund (1 for yes)
+    formula: 'if(line.NYS.giftsTrustFundAsked == 1, if(answer.nyGiftsTrustFund == "yes", 1, 0), 0)'
+    source: "IT-196, line 16b: contributions to the New York Charitable Gifts Trust Fund included in line 16 (16a from 2026)"
+  NYS.giftsTrustFund:
+    label: Gifts to the New York Charitable Gifts Trust Fund on this return (1 for yes)
+    formula: "max(line.NYS.ownGiftsTrustFund, if(line.US.joint == 1, spouse.line.NYS.ownGiftsTrustFund, 0))"
+  NYS.giftsTrustFundNote:
+    label: Form IT-196's line 16b is to be filled in by hand (1 for yes)
+    formula: "if(line.NYS.nyc == 0 and line.NYS.giftsTrustFund > 0, 1, 0)"
+    source: >-
+      IT-196-I (2026), Line 16b: "Enter on line 16b any contributions to the New York Charitable Gifts Trust Fund that
+      are included on line 16a"; no New York line outside the city changes with it (figures SUG-9138 §C7)
   IT196.17:
     label: Gifts other than by cash or check
     formula: "round(line.SA.12, 0)"
@@ -1503,12 +1769,43 @@ lines:
     label: Share of IT-196's deductions the line 40 limitation took away
     formula: "if(line.NYS.peaseReduction == 0, 0, round(line.NYS.peaseReduction / (line.NYS.peaseTotal - line.IT196.4), 4))"
     source: "IT-196-I, line 41, Worksheet 2, lines 1 to 3: line 9 of the Line 40 worksheet divided by its line 3, rounded to the fourth decimal place"
-  IT196.41:
-    label: State and local income taxes, subtracted
-    formula: "if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))"
+  # Subtraction F's Worksheet 1 (IT-196-I, line 41): the premiums (line 1) over Schedule A line 1 (line 2), rounded to
+  # the fourth decimal place (line 3), times Schedule A line 4 (line 5). Schedule A's lines are the as-if ones for
+  # someone who takes the federal standard deduction (Taxi Lead's answer to SUG-9138's Q1), which Taxi works out from the
+  # itemized answers either way. The premiums are read, and asked in the itemized card (itemLongTermCare's askedWhen),
+  # only with medical expenses of this person's own over Schedule A's floor, on a return that may itemize with them taken
+  # as 0.
+  NYS.longTermCareAsked:
+    label: Subtraction F can change this person's New York return (1 for yes)
+    formula: "if(line.US.ownMedical > 0 and line.SA.4 > 0 and line.NYS.lowersAsked == 1, 1, 0)"
+  NYS.ownLongTermCare:
+    label: Long-term care insurance premiums this person included in their medical expenses
+    formula: "if(answer.hasItemized and line.NYS.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
     source: >-
-      IT-196-I, line 41, A: state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
-      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8, with no subtractions B to F)
+      IT-196-I, line 41, Worksheet 1, line 1: the long-term care insurance premiums included on federal Schedule A, line 1
+      (no more than the medical expenses they are part of: NYSCOPE.itemized)
+  NYS.ltcPremiums:
+    label: Long-term care insurance premiums included on federal Schedule A, line 1
+    formula: "line.NYS.ownLongTermCare + if(line.US.joint == 1, spouse.line.NYS.ownLongTermCare, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, line 1: yours, and your spouse's on a joint return"
+  NYS.ltcRatio:
+    label: Long-term care premiums as a share of federal Schedule A line 1
+    formula: "if(line.SA.1 == 0, 0, round(line.NYS.ltcPremiums / line.SA.1, 4))"
+    source: "IT-196-I, line 41, Worksheet 1, lines 1 to 3: line 1 divided by line 2 (federal Schedule A, line 1), rounded to the fourth decimal place"
+  NYS.ltcAdjustment:
+    label: Long-term care premiums deducted federally, subtraction F
+    formula: "round(line.SA.4 * line.NYS.ltcRatio, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, lines 4 and 5: federal Schedule A, line 4, multiplied by line 3"
+  IT196.41:
+    label: Subtraction adjustments
+    formula: >-
+      if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))
+      + line.NYS.ltcAdjustment
+    source: >-
+      IT-196-I, line 41: A, state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
+      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8), to which line 10 adds Worksheet 1's line
+      5 unchanged; and F, long-term care insurance premiums to the extent deducted in determining federal taxable income
+      (Worksheet 1, line 5). No subtractions B to E
   IT196.42:
     label: Total itemized deductions less the subtraction adjustments
     formula: "line.IT196.40 - line.IT196.41"
@@ -1609,22 +1906,102 @@ lines:
     label: People counted for the household credits filing separately
     formula: "line.NYS.dependents + if(family.partnerInYear, spouse.line.NYS.dependents, answer.spouseNyDependents) + 2"
     source: "Instructions, line 40, table 3: the dependents on both returns plus one for you and one for your spouse"
+  # Build America Bond interest (SUG-9143; figures SUG-9138 §C6). The household credits and New York City's child care
+  # credit read federal AGI less it, so it is asked only where that can change one, of someone with interest in box 1 of
+  # a Form 1099-INT: where taking all of that interest off the AGI a credit reads changes the credit's table or the care
+  # credit's test or decimal. Every table pays less as AGI rises, so no smaller amount changes a credit that all of it
+  # leaves the same. Not of someone another can claim, who gets neither credit; filing separately, the two returns' total
+  # less both spouses' box 1 interest (a spouse another can claim, or who files no New York return, too, while the other
+  # spouse's New York return here, which someone can't claim, reads it), or a New York City resident's own AGI for the
+  # care credit. A table of New York City's counts only for a resident no one can claim. The spouse's answer on a
+  # joint return is theirs, asked the same. In whole dollars, as line 19 is.
+  NYS.ownInterestBox1:
+    label: This person's taxable interest in box 1 of their Forms 1099-INT
+    formula: "sum(INT.box1)"
+  NYS.interestBox1:
+    label: The taxable interest in box 1 of the Forms 1099-INT on this return, and filing separately on the spouse's here, in whole dollars
+    formula: "round(line.NYS.ownInterestBox1, 0) + if(line.US.joint == 1 or (line.US.separate == 1 and family.partnerInYear), round(spouse.line.NYS.ownInterestBox1, 0), 0)"
+  NYS.separateAgiBefore:
+    label: Federal AGI of both spouses filing separately, before Build America Bond interest is taken off
+    formula: "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, round(answer.spouseNyFederalAgi, 0))"
+  NYS.babAgi:
+    label: Federal AGI the household credits read before Build America Bond interest is taken off
+    formula: "if(line.US.separate == 1, line.NYS.separateAgiBefore, line.IT201.19)"
+  NYS.babAgiLeast:
+    label: Federal AGI the household credits read less all the taxable interest in box 1
+    formula: "line.NYS.babAgi - line.NYS.interestBox1"
+  NYS.babTablesChange:
+    label: Taking all the taxable interest in box 1 off changes a household credit table's amount (1 for yes)
+    formula: >-
+      if(line.US.single == 1,
+      if(step(param.nysHouseholdSingle, line.NYS.babAgiLeast) != step(param.nysHouseholdSingle, line.NYS.babAgi)
+      or (line.NYS.nyc == 1 and step(param.nycHouseholdSingle, line.NYS.babAgiLeast) != step(param.nycHouseholdSingle, line.NYS.babAgi)), 1, 0),
+      if(step(param.nysHouseholdFirst, line.NYS.babAgiLeast) != step(param.nysHouseholdFirst, line.NYS.babAgi)
+      or ((line.US.separate == 1 or line.NYS.householdSize > 1) and step(param.nysHouseholdMore, line.NYS.babAgiLeast) != step(param.nysHouseholdMore, line.NYS.babAgi))
+      or (((line.NYS.files == 1 and line.NYS.nyc == 1 and line.US.claimable == 0)
+      or (line.US.separate == 1 and family.partnerInYear and spouse.line.NYS.files == 1 and spouse.line.NYS.nyc == 1 and spouse.line.US.claimable == 0))
+      and step(param.nycHouseholdEach, line.NYS.babAgiLeast) != step(param.nycHouseholdEach, line.NYS.babAgi)), 1, 0))
+    source: "Instructions, line 40 (tables 1 to 3) and line 48 (tables 4 to 6), each paying less as federal AGI rises"
+  # Only with a New York State credit (IT-216, line 14) and a child under 4 the city's credit counts, care paid; a joint
+  # return's credit is worked out on the side of the person preparing, from their answers.
+  NYS.babCareChanges:
+    label: Taking all the taxable interest in box 1 off changes New York City's child care credit (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0 or line.NYS.nyc == 0
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.nycCareChildren, line.NYS.nycCareChildren) == 0
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.IT216.14, line.IT216.14) == 0, 0,
+      if(line.IT201.19 - if(line.US.separate == 1, round(line.NYS.ownInterestBox1, 0), line.NYS.interestBox1) > param.nycCareAgiLimit, 0,
+      if(line.IT201.19 > param.nycCareAgiLimit or step(param.nycCareLimitation, line.IT201.19 - if(line.US.separate == 1, round(line.NYS.ownInterestBox1, 0), line.NYS.interestBox1))
+      != step(param.nycCareLimitation, line.IT201.19), 1, 0)))
+    source: "IT-216, line 23: no New York City credit over $30,000; IT-216-I, the limitation decimal paying less as FAGI rises"
+  NYS.babAsked:
+    label: Build America Bond interest can change this person's New York credits (1 for yes)
+    formula: >-
+      if(round(line.NYS.ownInterestBox1, 0) <= 0, 0,
+      if(line.US.separate == 1,
+      if((line.NYS.files == 0 or line.US.claimable == 1) and (not family.partnerInYear or spouse.line.NYS.files == 0 or spouse.line.US.claimable == 1), 0,
+      max(line.NYS.babTablesChange, if(line.US.claimable == 0, line.NYS.babCareChanges, 0))),
+      if(line.US.claimable == 1, 0, max(line.NYS.babTablesChange, line.NYS.babCareChanges))))
+  # The answer as given, which NYSCOPE.bondInterest compares with the box 1 interest it is part of.
+  NYS.ownBabGiven:
+    label: This person's Build America Bond interest, as given
+    formula: "if(line.NYS.babAsked == 1, answer.nyBuildAmericaBondInterest, 0)"
+  NYS.ownBab:
+    label: This person's Build America Bond interest, in whole dollars
+    formula: "round(line.NYS.ownBabGiven, 0)"
+    source: "Instructions, item G, code A6: Build America Bond interest included in federal AGI (TSB-M-10(4)I)"
+  NYS.babInterest:
+    label: Build America Bond interest on this return
+    formula: "line.NYS.ownBab + if(line.US.joint == 1, spouse.line.NYS.ownBab, 0)"
+  NYS.householdAgi:
+    label: Federal AGI less Build America Bond interest
+    formula: "line.IT201.19 - line.NYS.babInterest"
+    source: >-
+      Instructions, line 40 (tables 1 to 3) and line 48 (tables 4 to 6), Note 1: with code A6, "your federal adjusted
+      gross income is the line 19 amount minus any Build America Bond interest that was included in the line 19
+      amount"; IT-216-I, New York City credit, Note: FAGI is line 19 less the Build America Bond interest on line 2
   NYS.separateAgi:
     label: Federal AGI of both spouses filing separately
-    formula: "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, answer.spouseNyFederalAgi)"
-    source: "Instructions, line 40, Note 4: the federal AGI total from both returns"
+    formula: >-
+      line.IT201.19 - line.NYS.ownBab
+      + if(family.partnerInYear, spouse.line.IT201.19 - spouse.line.NYS.ownBab, round(answer.spouseNyFederalAgi, 0))
+    source: >-
+      Instructions, line 40, Note 4: the federal AGI total from both returns, each less its Build America Bond interest
+      (for a spouse whose return isn't prepared here, the answer, which asks for it less that interest); Note 2: "This
+      amount could be 0 or a negative amount"
   IT201.40:
     label: New York State household credit
     formula: >-
-      if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.IT201.19),
-      if(line.US.separate == 1, if(not family.partnerInYear and step(param.nysHouseholdFirst, line.IT201.19) == 0, 0,
+      if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.NYS.householdAgi),
+      if(line.US.separate == 1, if(step(param.nysHouseholdFirst, line.NYS.separateAgi) == 0, 0,
       round((step(param.nysHouseholdFirst, line.NYS.separateAgi) + step(param.nysHouseholdMore, line.NYS.separateAgi) * (min(line.NYS.separateSize, 7) - 1)) / 2, 0)
       + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
-      step(param.nysHouseholdFirst, line.IT201.19) + step(param.nysHouseholdMore, line.IT201.19) * (line.NYS.householdSize - 1))))
+      step(param.nysHouseholdFirst, line.NYS.householdAgi) + step(param.nysHouseholdMore, line.NYS.householdAgi) * (line.NYS.householdSize - 1))))
     source: >-
       Instructions, line 40: none if someone can claim you (item C); table 1 for Single, table 2 for the others by the
-      people in the household, and table 3 filing separately, on both spouses' federal AGI and both returns' people
-      (test/engine checks every cell of tables 2 and 3)
+      people in the household, on federal AGI less Build America Bond interest (Note 1), and table 3 filing separately,
+      on both spouses' federal AGI, whatever its sign (Notes 2 and 4), and both returns' people (test/engine checks
+      every cell of tables 2 and 3)
   IT201.43:
     label: New York State nonrefundable credits
     formula: "line.IT201.40"
@@ -1659,14 +2036,15 @@ lines:
   IT201.48:
     label: New York City household credit
     formula: >-
-      if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.IT201.19),
-      if(line.US.separate == 1, if(not family.partnerInYear and step(param.nycHouseholdEach, line.IT201.19) == 0, 0,
+      if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.NYS.householdAgi),
+      if(line.US.separate == 1, if(step(param.nycHouseholdEach, line.NYS.separateAgi) == 0, 0,
       round(step(param.nycHouseholdEach, line.NYS.separateAgi) * min(line.NYS.separateSize, 7) / 2, 0)
       + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
-      step(param.nycHouseholdEach, line.IT201.19) * line.NYS.householdSize))))
+      step(param.nycHouseholdEach, line.NYS.householdAgi) * line.NYS.householdSize))))
     source: >-
       Instructions, line 48: none if someone can claim you; table 4 for Single, table 5 by the people in the household,
-      table 6 filing separately (test/engine checks every cell of tables 5 and 6)
+      on federal AGI less Build America Bond interest (Note 1), table 6 filing separately, on both returns' total whatever
+      its sign (Notes 2 and 4) (test/engine checks every cell of tables 5 and 6)
   IT201.49:
     label: New York City tax after the household credit
     formula: "max(0, line.IT201.47a - line.IT201.48)"
@@ -1924,23 +2302,24 @@ lines:
   IT216.23:
     label: Expenses paid for children under 4
     formula: >-
-      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
+      if(line.NYS.nyc == 0, 0, if(line.NYS.householdAgi > param.nycCareAgiLimit, 0, if(line.US.paidForCare == 0, 0,
       sum(dependants.DEP.nycCareExpenses))))
     source: >-
       IT-216-I, Line 23 (page 5): the total qualified expenses paid for the qualifying persons under 4 on December 31 listed
-      on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23)
+      on line 3, for a New York City resident with federal AGI of $30,000 or less (IT-216, page 2, above line 23), FAGI
+      being line 19 less Build America Bond interest (IT-216-I, New York City credit, Note)
   NYS.nycCareShare:
     label: Share of the expenses for children under 4 (rounded to four decimals)
     formula: "if(line.IT216.3a == 0, 0, min(1, round(line.IT216.23 / line.IT216.3a, 4)))"
     source: "IT-216-I, Worksheet 2, line 4"
   NYS.nycCareDecimal:
     label: New York City limitation decimal for federal AGI
-    formula: "step(param.nycCareLimitation, line.IT201.19)"
-    source: "IT-216-I, Worksheet 2, line 6: the New York City child and dependent care credit limitation table"
+    formula: "step(param.nycCareLimitation, line.NYS.householdAgi)"
+    source: "IT-216-I, Worksheet 2, line 6: the New York City child and dependent care credit limitation table, on FAGI (line 19 less Build America Bond interest, its Note)"
   IT216.24:
     label: Refundable New York City child and dependent care credit
     formula: >-
-      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
+      if(line.NYS.nyc == 0, 0, if(line.NYS.householdAgi > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
       round(round(line.IT216.14 * line.NYS.nycCareShare, 0) * line.NYS.nycCareDecimal, 0))))
     source: "IT-216-I, Worksheet 2, lines 1 to 7: the New York State credit's share for children under 4, times the New York City limitation decimal, for federal AGI of $30,000 or less"
   IT216.25:
@@ -1989,15 +2368,30 @@ lines:
 
   # Form IT-272: the college tuition credit, for each student with undergraduate tuition: you, your spouse (filing
   # jointly, their own tuition; married and not filing jointly, what you paid for their courses: nySpouseTuition) and
-  # each dependent you claim.
+  # each dependent you claim. Its test is New York's own (SUG-12031): with a federal education amount above 0 the amount is
+  # asked as before; otherwise the New York yes/no is, and the amount only on Yes. Each gate is a nested if(), so a
+  # question is reached only where it changes the line.
   NYS.ownTuition:
     label: This person's undergraduate tuition, up to $10,000
-    formula: "if(answer.paidForEducation, if(answer.educationExpenses > 0, min(answer.nyTuition, param.tuitionStudentLimit), 0), 0)"
-    source: "IT-272, Part 1, lines H and I: qualified college tuition, at most $10,000 for each student"
+    formula: >-
+      if(answer.paidForEducation, if(answer.educationExpenses > 0, min(answer.nyTuition, param.tuitionStudentLimit),
+      if(answer.nyTuitionPaid, min(answer.nyTuition, param.tuitionStudentLimit), 0)),
+      if(answer.nyTuitionPaid, min(answer.nyTuition, param.tuitionStudentLimit), 0))
+    source: >-
+      IT-272, Part 1, lines H and I: tuition paid for undergraduate courses at a school the Regents approve or a nationally
+      recognized accrediting agency or association they accept accredits, which offers a course of study leading to a
+      post-secondary degree, certificate or diploma (Tax Law 606(t)(3)), with no federal student aid test, at most
+      ${param.tuitionStudentLimit} for each student
   DEP.nyTuition:
     each: dependant
     label: This dependant's undergraduate tuition, up to $10,000
-    formula: "if(line.DEP.studentExpenses > 0, min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit), 0)"
+    formula: >-
+      if(return.line.US.claimsDependants == 0, 0, if(line.DEP.dependent == 1, if(line.DEP.studentExpenses > 0,
+      min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit),
+      if(dependant.answer.nyStudentTuitionPaid, min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit), 0)), 0))
+    source: >-
+      IT-272, Part 1, lines H and I, for a dependent you claim (Tax Law 606(t)(2)(B), with no age), whatever their federal
+      education amount; at most ${param.tuitionStudentLimit} for each student
   IT272.3:
     label: Total qualified college tuition expenses
     formula: >-
@@ -2006,8 +2400,8 @@ lines:
       + if(line.US.claimsDependants == 1, sum(dependants.DEP.nyTuition), 0), 0)
     source: >-
       IT-272, line 3: line I for each eligible student, at most ${param.tuitionStudentLimit} each: you, your spouse and
-      each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, for yourself, your
-      spouse or a dependent you claim (IT-272-I, Spouses filing separately)
+      each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, or what is treated as
+      paid by you, for yourself, your spouse or a dependent you claim (IT-272-I, Spouses filing separately)
   IT272.credit:
     label: College tuition credit
     formula: >-
@@ -2170,7 +2564,8 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension + line.NYSCOPE.itemized
+      + line.NYSCOPE.bondInterest
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -2179,11 +2574,21 @@ lines:
       + if(answer.livedInNewYorkAllYear, 0, unsupported("You didn't live in New York all year: you file Form IT-203, which this app doesn't prepare"))
       + if(line.US.joint == 1, if(spouse.answer.livedInNewYorkAllYear, 0, unsupported("Your spouse didn't live in New York all year: you file Form IT-203, which this app doesn't prepare")), 0)
     source: "Instructions, Who must file: Form IT-201 is for full-year residents"
+  # Spouses filing jointly are refused when they were residents of different places: their answers if either moved, and
+  # otherwise whether each was a New York City and a Yonkers resident, which a resident without a home there is too
+  # (SUG-9143; figures SUG-9138 §C4). Instructions, line 51 ("Joint returns") and line 69: a separate sheet, or the
+  # election to be taxed as if both were residents.
   NYSCOPE.locality:
-    label: A part-year New York City or Yonkers resident, or spouses living in different places
+    label: A part-year New York City or Yonkers resident, a resident of both cities, or spouses living in different places
     formula: >-
       if(answer.nyLocality == "partYear", unsupported("You lived in New York City or Yonkers for part of {year}: that tax is worked out on Form IT-360.1, which this app doesn't prepare"), 0)
-      + if(line.US.joint == 1, if(spouse.answer.nyLocality == answer.nyLocality, 0,
+      + if(line.NYS.nycStatutory + line.NYS.yonkersStatutory + if(answer.nyLocality == "nyc" or answer.nyLocality == "yonkers", 1, 0) >= 2,
+      unsupported("You may be a resident of both New York City and Yonkers for {year}: this app doesn't work out both cities' taxes on one return"), 0)
+      + if(line.US.joint == 1, if(spouse.line.NYS.nycStatutory + spouse.line.NYS.yonkersStatutory
+      + if(spouse.answer.nyLocality == "nyc" or spouse.answer.nyLocality == "yonkers", 1, 0) >= 2,
+      unsupported("Your spouse may be a resident of both New York City and Yonkers for {year}: this app doesn't work out both cities' taxes on one return"), 0), 0)
+      + if(line.US.joint == 1, if(if(answer.nyLocality == "partYear" or spouse.answer.nyLocality == "partYear", spouse.answer.nyLocality == answer.nyLocality,
+      spouse.line.NYS.nyc == line.NYS.nyc and spouse.line.NYS.yonkers == line.NYS.yonkers), 0,
       unsupported("You and your spouse lived in different places in New York: the New York City or Yonkers tax of one spouse is then worked out on a separate sheet, which this app doesn't do")), 0)
       + if(line.NYS.yonkers == 0 and line.NYS.ownYonkersWages + if(line.US.joint == 1, spouse.line.NYS.ownYonkersWages, 0) > 0,
       unsupported("A W-2 names Yonkers, where you didn't live: Yonkers nonresident earnings tax (Form Y-203) may apply, which this app doesn't work out"), 0)
@@ -2270,12 +2675,55 @@ lines:
       + if(spouse.line.NYS.inheritedShareAsked == 1, if(spouse.answer.nyDecedentExclusion > param.nysPensionExclusion,
       unsupported("The pension exclusion the person your spouse received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0), 0)
     source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
+  # SUG-9144 (Chengjun Yuan's input checks on SUG-9138's Q4): no long-term care premiums larger than the medical
+  # expenses they are part of, for each spouse.
+  NYSCOPE.itemized:
+    label: IT-196 amounts that don't fit together
+    formula: >-
+      if(line.NYS.ownLongTermCare > line.US.ownMedical,
+      unsupported("Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0)
+      + if(line.US.joint == 1, if(spouse.line.NYS.ownLongTermCare > spouse.line.US.ownMedical,
+      unsupported("Your spouse's premiums for long-term care insurance are more than your spouse's medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0), 0)
+      + if(line.NYS.nyc == 1 and line.NYS.giftsTrustFund > 0,
+      unsupported("A gift to the New York Charitable Gifts Trust Fund that you deduct on Form IT-196 is added back for the New York City tax (Form IT-201, line 47 worksheet), which this app doesn't work out"), 0)
+    source: >-
+      IT-196-I, line 41, Worksheet 1, line 1: premiums included on federal Schedule A, line 1, a part of the medical
+      expenses. Instructions, line 47: a New York City resident who deducted a gift to the New York Charitable Gifts
+      Trust Fund on Form IT-196 completes the Line 47 worksheet, which adds the gift back and needs its amount (SUG-9143;
+      Taxi Lead's decision on SUG-11300)
+  # A Build America Bond answer more than the interest it is part of (SUG-9143; figures SUG-9138 §Q4's check), in each
+  # spouse's words on a joint return.
+  NYSCOPE.bondInterest:
+    label: Build America Bond interest more than the taxable interest it is part of
+    formula: >-
+      if(line.NYS.ownBabGiven > line.NYS.ownInterestBox1,
+      unsupported("Your Build America Bond interest is more than your taxable interest in box 1 of your Forms 1099-INT: it is a part of it. Check the amount on Income"), 0)
+      + if(line.US.joint == 1, if(spouse.line.NYS.ownBabGiven > spouse.line.NYS.ownInterestBox1,
+      unsupported("Your spouse's Build America Bond interest is more than their taxable interest in box 1 of their Forms 1099-INT: it is a part of it. Check the amount on Income"), 0), 0)
+      + if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.NYS.ownBabGiven > spouse.line.NYS.ownInterestBox1,
+      unsupported("Your spouse's Build America Bond interest is more than their taxable interest in box 1 of their Forms 1099-INT: it is a part of it. Check the amount on Income"), 0), 0)
+    source: "Instructions, item G, code A6: Build America Bond interest included in federal AGI, which is in box 1 of Form 1099-INT"
   NYSCOPE.realProperty:
     label: The real property tax credit
     formula: >-
       if(line.IT201.19 > 18000, 0, if(answer.nyRealPropertyCredit,
       unsupported("With federal AGI of $18,000 or less and a New York home, you may get the real property tax credit (Form IT-214), which this app doesn't work out"), 0))
     source: "IT-214-I: household gross income of $18,000 or less"
+
+formsToAdd:
+  # Form IT-249, the long-term care insurance credit (SUG-9144; figures SUG-9138 §D8): named, not prepared. It is 20% of
+  # the premiums for a qualified policy, up to $1,500, with New York AGI under $250,000, nonrefundable and carried forward
+  # (IT-249-I), and "you may claim" it, so the return is right without it. Working it out needs questions of its own: all
+  # the premiums paid, the policy's approval and last year's carryover.
+  IT249:
+    form: Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-201-ATT
+    why: >-
+      because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a
+      qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line
+      42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach
+      it with Form IT-201-ATT, add the credit on line 42 of Form IT-201, and work out the lines after it again, down to
+      your refund or the amount you owe, before you sign
+    applies: 'line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and line.NYS.ltcPremiums > 0'
 
 notes:
   # New York's care credit lost for a number (IT-216-I, Line 3 column E; NYS.careNumbers): said where the credit would
@@ -2295,6 +2743,15 @@ notes:
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
       or sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.careQualifies))
     worksheet: false
+  # A gift to the New York Charitable Gifts Trust Fund outside New York City (SUG-9143; Taxi Lead's decision on SUG-11300,
+  # figures SUG-9138 §C7): no line changes, but IT-196's line 16b is left for the person. A note of the year, not of the
+  # state's entry, so that the answer it reads is asked (Evaluation.result walks the year's notes); said once on a joint
+  # return, from the person preparing's side, where NYS.giftsTrustFund counts both spouses'.
+  NYGIFTSTRUSTFUND:
+    text: >-
+      Still to do by hand: on Form IT-196, line 16b, your gifts to the New York Charitable Gifts Trust Fund (its Health
+      Charitable Account or Elementary and Secondary Education Account) that are included on line 16a
+    applies: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.giftsTrustFundNote == 1'
   NYCARENONE:
     text: >-
       New York's credit for child and dependent care needs your social security number or ITIN, and your spouse's on a

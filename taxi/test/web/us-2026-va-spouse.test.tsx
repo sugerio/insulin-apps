@@ -51,7 +51,7 @@ async function seedAna(server: TestServer, who: Who): Promise<Person> {
   const answers = {
     ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false },
+    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false },
     ...{ registeredPartnerInCommunityState: false, livedInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifyingChildOfOther: "no" },
     ...{ qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" },
     ...{ livedInStateAllYear: true, vaSubtractions: false, vaCredits: false, vaOtherStateInterest: "0", va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0" },

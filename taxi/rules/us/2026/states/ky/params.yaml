@@ -1,0 +1,133 @@
+# Kentucky's 2026 figures (SUG-11012 §4 to §7 and §13), each from at least two official sources (state.yaml names the
+# documents). Every figure that sets the tax is published: the rate is the statute's, the standard deduction DOR's
+# release of 2025-09-04, and the family size thresholds HHS's 2026 poverty guidelines, which KRS 141.066(1)(a) adopts and
+# DOR prints. DOR's TY2026 family size table isn't posted yet: its rows below are the thresholds times the statute's
+# percentages, rounded half up, as every row of DOR's TY2025 table is (SUG-11012 §6.1). The tax check of SUG-12265's PR
+# compares them with DOR's 2026 forms and table once they are out.
+params:
+  kyRate:
+    label: Kentucky income tax rate
+    value: 0.035
+    source: "KRS 141.020(2)(f): 3.5% of net income for taxable years beginning on or after January 1, 2026; [P1345] p. 6; 2026 Form 740-ES worksheet, line 8"
+  kyStandard:
+    label: Kentucky standard deduction
+    value: 3360
+    source: "KRS 141.081(2), indexed; [Release]: \"the standard deduction for 2026 is $3,360\"; [P1345] p. 6; 2026 Form 740-ES instructions"
+  kyPensionMax:
+    label: Kentucky pension income exclusion, for each taxpayer
+    value: 31110
+    source: "KRS 141.019(1)(g)1.b; [I] p. 26, Schedule M line 9: \"100 percent of taxable retirement benefits or $31,110, whichever is less\""
+  kyCredit65:
+    label: Kentucky personal tax credit for 65 or older
+    value: 40
+    source: "KRS 141.020(3)(a)4; [ITC] Section B; [I] p. 12, line 17"
+  kyCreditBlind:
+    label: Kentucky personal tax credit for being blind
+    value: 40
+    source: "KRS 141.020(3)(a)6; [ITC] Section B"
+  kyCareRate:
+    label: Kentucky child and dependent care credit, as a share of the federal credit
+    value: 0.20
+    source: "KRS 141.067; [F] line 24: \"Child and Dependent Care Credit from federal Form 2441, line 11 x 20% (.20)\""
+  kyGiftFloor:
+    label: Floor on gifts to charity on Kentucky Schedule A, as a share of Kentucky AGI
+    value: 0.005
+    source: "IRC 170(b)(1)(I) as of December 31, 2025 (KRS 141.010(21) as HB 757 amends it), which KRS 141.019(2) doesn't except, with Kentucky AGI as the contribution base ([I] p. 30)"
+  kyCashGiftLimit:
+    label: Most cash gifts to charity Kentucky Schedule A takes, as a share of Kentucky AGI
+    value: 0.60
+    source: "[I] p. 30: \"your total contributions exceed 60 percent of Kentucky Adjusted Gross Income\"; IRC 170(b)(1)(G)"
+  kyNoncashGiftLimit:
+    label: Most gifts to charity other than cash Kentucky Schedule A takes, as a share of Kentucky AGI
+    value: 0.20
+    source: "[I] p. 30; IRC 170(b)(1)(D), as Taxi's federal limit (itemized.yaml) applies it"
+  kyPenaltyNotice:
+    label: Kentucky tax due above which DOR may charge a penalty for underpaid estimated tax
+    value: 500
+    source: "[I] p. 14, line 34: \"If the amount owed is more than $500, you may be subject to a penalty for underpayment of estimated tax\""
+  # The family size tax credit (KRS 141.066; [ITC] Section C): the threshold amount for each family size, and the decimal
+  # of line 19 it takes by modified gross income. Each row is "more than the row above, but not more than upTo" (step).
+  kyFstcThreshold1:
+    label: Kentucky family size tax credit threshold amount, family size 1
+    value: 15960
+    source: "KRS 141.066(1)(a), (e): HHS's poverty guideline ([HHS]); [P1345] p. 6"
+  kyFstcThreshold2:
+    label: Kentucky family size tax credit threshold amount, family size 2
+    value: 21640
+    source: "KRS 141.066(1)(a), (e): HHS's poverty guideline ([HHS]); [P1345] p. 6"
+  kyFstcThreshold3:
+    label: Kentucky family size tax credit threshold amount, family size 3
+    value: 27320
+    source: "KRS 141.066(1)(a), (e): HHS's poverty guideline ([HHS]); [P1345] p. 6"
+  kyFstcThreshold4:
+    label: Kentucky family size tax credit threshold amount, family size 4 or more
+    value: 33000
+    source: "KRS 141.066(1)(a), (e): HHS's poverty guideline ([HHS]); [P1345] p. 6"
+  kyFstcSize1:
+    label: Kentucky family size tax credit decimal, family size 1, by modified gross income
+    source: >-
+      KRS 141.066(3): 100% of the tax at or under the threshold ($15,960), then 90% to 10% at 104%, 108%, 112%, 116%, 120%,
+      124%, 127%, 130% and 133% of it, rounded half up as [FSTC25]'s rows are; over 133%, nothing (SUG-11012 §6.1)
+    value:
+      - { upTo: 15960, rate: 100% }
+      - { upTo: 16598, rate: 90% }
+      - { upTo: 17237, rate: 80% }
+      - { upTo: 17875, rate: 70% }
+      - { upTo: 18514, rate: 60% }
+      - { upTo: 19152, rate: 50% }
+      - { upTo: 19790, rate: 40% }
+      - { upTo: 20269, rate: 30% }
+      - { upTo: 20748, rate: 20% }
+      - { upTo: 21227, rate: 10% }
+      - { rate: 0% }
+  kyFstcSize2:
+    label: Kentucky family size tax credit decimal, family size 2, by modified gross income
+    source: >-
+      KRS 141.066(3): 100% of the tax at or under the threshold ($21,640), then 90% to 10% at 104% to 133% of it, rounded
+      half up as [FSTC25]'s rows are; over 133%, nothing (SUG-11012 §6.1)
+    value:
+      - { upTo: 21640, rate: 100% }
+      - { upTo: 22506, rate: 90% }
+      - { upTo: 23371, rate: 80% }
+      - { upTo: 24237, rate: 70% }
+      - { upTo: 25102, rate: 60% }
+      - { upTo: 25968, rate: 50% }
+      - { upTo: 26834, rate: 40% }
+      - { upTo: 27483, rate: 30% }
+      - { upTo: 28132, rate: 20% }
+      - { upTo: 28781, rate: 10% }
+      - { rate: 0% }
+  kyFstcSize3:
+    label: Kentucky family size tax credit decimal, family size 3, by modified gross income
+    source: >-
+      KRS 141.066(3): 100% of the tax at or under the threshold ($27,320), then 90% to 10% at 104% to 133% of it, rounded
+      half up as [FSTC25]'s rows are; over 133%, nothing (SUG-11012 §6.1)
+    value:
+      - { upTo: 27320, rate: 100% }
+      - { upTo: 28413, rate: 90% }
+      - { upTo: 29506, rate: 80% }
+      - { upTo: 30598, rate: 70% }
+      - { upTo: 31691, rate: 60% }
+      - { upTo: 32784, rate: 50% }
+      - { upTo: 33877, rate: 40% }
+      - { upTo: 34696, rate: 30% }
+      - { upTo: 35516, rate: 20% }
+      - { upTo: 36336, rate: 10% }
+      - { rate: 0% }
+  kyFstcSize4:
+    label: Kentucky family size tax credit decimal, family size 4 or more, by modified gross income
+    source: >-
+      KRS 141.066(3): 100% of the tax at or under the threshold ($33,000), then 90% to 10% at 104% to 133% of it, rounded
+      half up as [FSTC25]'s rows are; over 133%, nothing (SUG-11012 §6.1)
+    value:
+      - { upTo: 33000, rate: 100% }
+      - { upTo: 34320, rate: 90% }
+      - { upTo: 35640, rate: 80% }
+      - { upTo: 36960, rate: 70% }
+      - { upTo: 38280, rate: 60% }
+      - { upTo: 39600, rate: 50% }
+      - { upTo: 40920, rate: 40% }
+      - { upTo: 41910, rate: 30% }
+      - { upTo: 42900, rate: 20% }
+      - { upTo: 43890, rate: 10% }
+      - { rate: 0% }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Dec } from "./decimal.ts";
+import { Dec, pow10 } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
 import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
@@ -43,6 +43,8 @@ export const engineInputSchema = z.strictObject({
         answers: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
         /** The adult whose return claims the dependant; left out, the person preparing's. */
         claimedBy: z.string().nullable().optional(),
+        /** Their relationship in the Profile: the person preparing's child, or another dependant. Left out, a child. */
+        relationship: z.enum(["child", "other_dependant"]).optional(),
       }),
     ),
   }),
@@ -456,12 +458,19 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.youngerThanYou, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.monthsUnder6, dependant.youngerThanYou,
+    // dependant.relationship, dependant.answer.<question>
+    if (rest[0] === "relationship") {
+      return { value: dependant.relationship ?? "child", status: "complete", label: `${dependant.name}: relationship in the Profile`, reads: [] };
+    }
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "monthsUnder6") {
+      return { value: Dec.of(monthsUnder6(dependant.birthDate, this.input.year)), status: "complete", label: `${dependant.name}: months under 6`, reads: [] };
     }
     if (rest[0] === "bornJanuary1") {
       const january1 = dependant.birthDate.slice(5, 10) === "01-01" ? 1 : 0;
@@ -673,13 +682,7 @@ export class Evaluation {
         // the child claimed as an eligible dependant.
         const items = born
           .filter((dependant) => year - Number(dependant.birthDate.slice(0, 4)) < 18)
-          .map((dependant) => {
-            const sixth = `${Number(dependant.birthDate.slice(0, 4)) + 6}${dependant.birthDate.slice(4)}`;
-            const months = Array.from({ length: 12 }, (_, month) => `${year}-${String(month + 1).padStart(2, "0")}-01`).filter(
-              (first) => first >= dependant.birthDate && first < sixth,
-            ).length;
-            return { label: `Months ${dependant.name} was under 6`, value: Dec.of(months) };
-          });
+          .map((dependant) => ({ label: `Months ${dependant.name} was under 6`, value: Dec.of(monthsUnder6(dependant.birthDate, year)) }));
         return { value: items.map((item) => item.value), status: "complete", label: "Months each dependant under 18 was under 6", reads: [], items };
       }
       default:
@@ -834,6 +837,12 @@ export function moneyText(value: Dec | null): string {
   return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
 }
 
+/** The months of the year on whose first day someone born on `birthDate` was born and not yet 6. */
+function monthsUnder6(birthDate: string, year: number): number {
+  const sixth = `${Number(birthDate.slice(0, 4)) + 6}${birthDate.slice(4)}`;
+  return Array.from({ length: 12 }, (_, month) => `${year}-${String(month + 1).padStart(2, "0")}-01`).filter((first) => first >= birthDate && first < sixth).length;
+}
+
 /** `T1.10100` → ["T1", "10100"]. */
 function splitLine(id: string): string[] {
   return id.split(".");
@@ -908,6 +917,14 @@ function call(name: string, args: Value[]): Value {
       return (args[0] as Dec).floorToUnit(args[1] as Dec);
     case "bracket":
       return bracket(args[0] as BracketRow[], args[1] as Dec);
+    case "tableTax": {
+      const [rows, amount, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec];
+      return tableTax(rows, amount, { limit, width, below, from, above });
+    }
+    case "lowestSplit": {
+      const [rows, total, first, second, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec, Dec, Dec];
+      return lowestSplit(rows, total, first, second, { limit, width, below, from, above });
+    }
     case "step": {
       // Each row is "more than the row above, but not more than upTo", as the CRA's charts print it.
       const amount = args[1] as Dec;
@@ -917,6 +934,256 @@ function call(name: string, args: Value[]): Value {
       throw new EngineError("ENGINE_FUNCTION", `No function ${name}`);
   }
 }
+
+/**
+ * A printed tax table built on a rate schedule (formulas tableTax and lowestSplit): under `limit`, rows `width` wide, each
+ * taxed at its start plus `below` of income (rows from `from`: plus `above`), the first row 0, and `limit` itself a row
+ * of its own, taxed the same way (the District of Columbia's table ends "100,000 - $ 6,901"); over `limit`, the schedule
+ * on the amount itself. Every tax is rounded to the dollar, half up.
+ */
+interface TaxTable {
+  limit: Dec;
+  width: Dec;
+  below: Dec;
+  from: Dec;
+  above: Dec;
+}
+
+/** The whole dollars around an amount that a table taxes the same: from `start` (null: every amount below) to `end`. */
+interface TaxRun {
+  start: Dec | null;
+  end: Dec | null;
+  tax: Dec;
+}
+
+const HALF = Dec.from("0.5");
+
+/** An amount outside a function's domain is an error, never a guess. A Dec is always finite: it must be whole dollars. */
+function wholeDollars(name: string, what: string, amount: Dec): void {
+  if (!amount.isInteger()) throw new EngineError("ENGINE_FUNCTION", `${name} takes whole dollars: ${what} is ${amount.toString()}`);
+}
+
+/**
+ * The table's shape, so that its tax never falls as the amount rises but once, from the limit's row to the schedule a
+ * dollar over it (the row is taxed past its start, as the printed table is): whole-dollar rows from 0 to a limit that is
+ * a whole number of rows (so every row is taxed below the limit), each taxed inside the row, on a schedule of
+ * whole-dollar steps going up and rates of 0 or more, only its last row open (as the rules' own check of a schedule
+ * says), whose tax never falls from one row to the next.
+ */
+function checkTable(name: string, rows: BracketRow[], table: TaxTable): void {
+  wholeDollars(name, "the table's limit", table.limit);
+  wholeDollars(name, "the table's rows' width", table.width);
+  wholeDollars(name, "the table's change", table.from);
+  const shape =
+    table.width.isPositive() && table.limit.gte(table.width) && table.limit.isMultipleOf(table.width) && !table.from.isNegative() &&
+    !table.below.isNegative() && table.below.lt(table.width) && !table.above.isNegative() && table.above.lt(table.width) &&
+    rows.length > 0 &&
+    rows.every((row, at) => (row.upTo === null) === (at === rows.length - 1) && !row.rate.isNegative() && !row.base?.isNegative() &&
+      (row.upTo === null || (row.upTo.isInteger() && row.upTo.gt(at === 0 ? Dec.ZERO : rows[at - 1]!.upTo!))));
+  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit of whole rows, taxed inside each row, on a schedule of whole-dollar steps going up and rates of 0 or more, only its last row open`);
+  // A form's base for each row (bracket's first way): none may start below where the row before it ends.
+  if (rows.every((row) => row.base !== undefined)) {
+    let floor = Dec.ZERO;
+    for (let at = 1; at < rows.length; at++) {
+      const before = rows[at - 1]!;
+      if (rows[at]!.base!.lt(before.base!.add(before.upTo!.sub(floor).mul(before.rate)))) throw new EngineError("ENGINE_FUNCTION", `${name} takes a schedule whose tax never falls: the row from ${before.upTo!.toString()} starts below the one before it`);
+      floor = before.upTo!;
+    }
+  }
+}
+
+/** The run of a whole-dollar amount: its row to the limit (the limit's alone); over it, the amounts the schedule rounds to its tax. */
+function taxRun(rows: BracketRow[], amount: Dec, table: TaxTable): TaxRun {
+  if (amount.lt(table.width)) return { start: null, end: table.width.sub(1), tax: Dec.ZERO };
+  if (amount.lte(table.limit)) {
+    const start = amount.floorToUnit(table.width);
+    const taxed = start.add(start.gte(table.from) ? table.above : table.below);
+    return { start, end: start.lt(table.limit) ? start.add(table.width).sub(1) : start, tax: bracket(rows, taxed).roundTo(0, "HALF_UP") };
+  }
+  // The schedule's row the amount is in (more than `lower`, at most `upTo`), where each dollar adds `rate`.
+  let lower = Dec.ZERO;
+  let row = rows[rows.length - 1]!;
+  for (const each of rows) {
+    if (each.upTo === null || amount.lte(each.upTo)) {
+      row = each;
+      break;
+    }
+    lower = each.upTo;
+  }
+  const exact = bracket(rows, amount);
+  const tax = exact.roundTo(0, "HALF_UP");
+  const floor = Dec.max(table.limit.add(1), lower.add(1));
+  if (row.rate.isZero()) return { start: floor, end: row.upTo, tax };
+  // Half up, `tax` is every exact amount from tax - 0.5 up to, not including, tax + 0.5.
+  const end = amount.add(tax.add(HALF).sub(exact).divideTo(row.rate, 0, "CEIL")).sub(1);
+  const start = amount.sub(exact.sub(tax).add(HALF).divideTo(row.rate, 0, "FLOOR"));
+  return { start: Dec.max(floor, start), end: row.upTo === null ? end : Dec.min(end, row.upTo), tax };
+}
+
+/**
+ * A printed tax table's tax on a whole-dollar taxable income (cents are an error): under 0 it is taxed as 0; to the
+ * limit, the tax on its row's start plus `below` (rows from `from`: plus `above`), the first row 0, the limit a row of
+ * its own; over the limit, the rate schedule on the amount itself; rounded to the dollar, half up.
+ */
+export function tableTax(rows: BracketRow[], amount: Dec, table: TaxTable): Dec {
+  wholeDollars("tableTax", "the amount", amount);
+  checkTable("tableTax", rows, table);
+  return taxRun(rows, amount, table).tax;
+}
+
+/**
+ * The first column's share of a total split between two columns for the lowest total tableTax, exactly as if every
+ * whole-dollar share were tried (the District of Columbia's Calculation J, line f: Taxi Lead's answers Q2 on SUG-11028 and
+ * on SUG-12327's card 8bf58be8).
+ *
+ * Its domain, each thing outside it an error: the total is whole dollars, 0 or more; each column's amount is whole
+ * dollars (under 0 for a loss). The first column takes a share from 0 to the total and the second the rest, so the two
+ * shares add up to it; each column's taxable income is its amount less its share, floored at 0. Among shares of equal
+ * total tax: the one whose taxable incomes are nearest equal, then the first column's smaller share. Every tax and every
+ * distance is a Dec.
+ *
+ * It needn't try each share, and gives what trying each would:
+ * - A total that covers both columns leaves both at 0 from the share `one` on: a tie, with nothing to search.
+ * - Past lo or hi a column is already at 0, so going further raises only the other's taxable income and their distance,
+ *   and its tax but where it falls, once: from the limit's row to a dollar over it. So the only share there that can win
+ *   is the one that takes the other column a dollar over the limit.
+ * - From lo to hi, a stretch over which each column keeps one rate and one place in the table repeats: one period on (a
+ *   whole number of rows over which both rates give whole dollars), the total tax changes by the same whole number of
+ *   dollars. If it rises, no share past the stretch's first period can be lowest; if it falls, none before its last; if
+ *   it stays, the nearest share of the lowest tax to equal taxable incomes is within a period of the nearest share.
+ * - What is left is tried in segments over which neither column's tax changes (a row of the table; over the limit, the
+ *   dollars the schedule rounds to one tax), each at its share nearest equal taxable incomes.
+ */
+export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: Dec, table: TaxTable): Dec {
+  wholeDollars("lowestSplit", "the total", total);
+  if (total.isNegative()) throw new EngineError("ENGINE_FUNCTION", `lowestSplit splits a total of 0 or more: it is ${total.toString()}`);
+  wholeDollars("lowestSplit", "the first column's amount", first);
+  wholeDollars("lowestSplit", "the second column's amount", second);
+  checkTable("lowestSplit", rows, table);
+  const one = first.clampZero();
+  const two = second.clampZero();
+  if (total.gte(one.add(two))) return one;
+  const lo = Dec.max(Dec.ZERO, total.sub(two));
+  const hi = Dec.min(total, one);
+  // A share s leaves the first column first - s and the second offset + s; their difference is twice the distance of s
+  // from the share of equal taxable incomes, (first - offset) / 2.
+  const offset = second.sub(total);
+  const twiceEqual = first.sub(offset);
+  const nearest = twiceEqual.divideTo(2, 0, "FLOOR");
+  // The shares where a column enters a new stretch: the first's amount falls below a start, the second's reaches one.
+  const cuts = [lo, hi.add(1)];
+  for (const start of stretchStarts(rows, table)) cuts.push(first.sub(start).add(1), start.sub(offset));
+  const ends = cuts.filter((cut) => cut.gte(lo) && cut.lte(hi.add(1))).sort((x, y) => (x.lt(y) ? -1 : x.gt(y) ? 1 : 0));
+  const tried: [Dec, Dec][] = [];
+  for (let at = 0; at + 1 < ends.length; at++) {
+    const from = ends[at]!;
+    const to = ends[at + 1]!.sub(1);
+    if (to.lt(from)) continue;
+    const columnOne = stretch(rows, first.sub(from), table);
+    const columnTwo = stretch(rows, offset.add(from), table);
+    const period = lcm(columnOne.period, columnTwo.period);
+    let [low, high] = [from, to];
+    if (to.sub(from).gt(Dec.of(2n * period))) {
+      const change = columnTwo.rate.sub(columnOne.rate).mul(Dec.of(period));
+      if (change.isPositive()) high = from.add(Dec.of(period - 1n));
+      else if (change.isNegative()) low = to.sub(Dec.of(period - 1n));
+      else {
+        const centre = Dec.min(Dec.max(nearest, from), to);
+        low = Dec.max(from, centre.sub(Dec.of(period)));
+        high = Dec.min(to, centre.add(Dec.of(period)));
+      }
+    }
+    tried.push([low, high]);
+  }
+  // A table whose rates repeat too slowly to leave few shares to try is an error, never a guess.
+  const shares = Dec.sum(tried.map(([low, high]) => high.sub(low).add(1)));
+  if (shares.gt(MAX_SHARES)) throw new EngineError("ENGINE_FUNCTION", `lowestSplit would try ${shares.toString()} shares, more than ${MAX_SHARES}: its table's rates repeat too slowly`);
+  let best: Best | undefined;
+  for (const [low, high] of tried) best = sweep(rows, table, first, offset, twiceEqual, nearest, low, high, best);
+  // Past hi (or lo), the share that takes the second (or first) column a dollar over the limit, where the tax falls.
+  const over = table.limit.add(1);
+  for (const share of [first.sub(over), over.sub(offset)]) {
+    if (share.isNegative() || share.gt(total) || (share.gte(lo) && share.lte(hi))) continue;
+    const taxable = [first.sub(share).clampZero(), offset.add(share).clampZero()] as const;
+    const tax = taxRun(rows, taxable[0], table).tax.add(taxRun(rows, taxable[1], table).tax);
+    const distance = taxable[0].sub(taxable[1]).abs();
+    // The sweep's distance is the columns' before flooring (the same in lo to hi, but where a column is under 0).
+    const ahead = first.sub(best!.share).clampZero().sub(offset.add(best!.share).clampZero()).abs();
+    if (tax.lt(best!.tax) || (tax.eq(best!.tax) && (distance.lt(ahead) || (distance.eq(ahead) && share.lt(best!.share))))) best = { tax, share, distance };
+  }
+  return best!.share;
+}
+
+/** lowestSplit's best share so far: its total tax and its taxable incomes' difference. */
+interface Best {
+  tax: Dec;
+  share: Dec;
+  distance: Dec;
+}
+
+/** Tries the shares from low to high in segments over which neither column's tax changes; an equal later share loses. */
+function sweep(rows: BracketRow[], table: TaxTable, first: Dec, offset: Dec, twiceEqual: Dec, nearest: Dec, low: Dec, high: Dec, best: Best | undefined): Best {
+  let runOne = taxRun(rows, first.sub(low), table);
+  let runTwo = taxRun(rows, offset.add(low), table);
+  for (let share = low; ; ) {
+    let end = high;
+    if (runOne.start !== null) end = Dec.min(end, first.sub(runOne.start));
+    if (runTwo.end !== null) end = Dec.min(end, runTwo.end.sub(offset));
+    const tax = runOne.tax.add(runTwo.tax);
+    const pick = Dec.min(Dec.max(nearest, share), end);
+    const distance = twiceEqual.sub(pick.mul(2)).abs();
+    if (!best || tax.lt(best.tax) || (tax.eq(best.tax) && distance.lt(best.distance))) best = { tax, share: pick, distance };
+    share = end.add(1);
+    if (share.gt(high)) return best;
+    if (runOne.start !== null && first.sub(share).lt(runOne.start)) runOne = taxRun(rows, first.sub(share), table);
+    if (runTwo.end !== null && offset.add(share).gt(runTwo.end)) runTwo = taxRun(rows, offset.add(share), table);
+  }
+}
+
+/**
+ * The amounts from which a column's tax may change rate or period: the first row, the table's change, the limit's row
+ * and the dollar over it, and each step of the schedule (in the table, the rows around it, as a row is taxed past its
+ * start). More is safe.
+ */
+function stretchStarts(rows: BracketRow[], table: TaxTable): Dec[] {
+  const change = table.from.isMultipleOf(table.width) ? table.from : table.from.floorToUnit(table.width).add(table.width);
+  const starts = [table.width, change, table.limit, table.limit.add(1)];
+  for (const row of rows) {
+    if (row.upTo === null) continue;
+    if (row.upTo.lt(table.limit)) {
+      const around = row.upTo.floorToUnit(table.width);
+      starts.push(around, around.add(table.width));
+    } else starts.push(row.upTo.add(1));
+  }
+  return starts;
+}
+
+/**
+ * The rate and period of the stretch an amount is in: one period on, its tax is rate × period dollars more. In the
+ * table's first row (and below it) 0 every dollar; in the table, a whole number of rows; over the limit, the dollars over
+ * which the rate gives whole dollars.
+ */
+function stretch(rows: BracketRow[], amount: Dec, table: TaxTable): { rate: Dec; period: bigint } {
+  if (amount.lt(table.width)) return { rate: Dec.ZERO, period: 1n };
+  const inTable = amount.lte(table.limit);
+  const start = amount.floorToUnit(table.width);
+  const taxed = inTable ? start.add(start.gte(table.from) ? table.above : table.below) : amount;
+  const row = rows.find((each) => each.upTo === null || taxed.lte(each.upTo))!;
+  const denominator = pow10(row.rate.scale) / gcd(row.rate.mantissa < 0n ? -row.rate.mantissa : row.rate.mantissa, pow10(row.rate.scale));
+  return { rate: row.rate, period: inTable ? lcm(denominator, table.width.mantissa) : denominator };
+}
+
+function gcd(x: bigint, y: bigint): bigint {
+  while (y !== 0n) [x, y] = [y, x % y];
+  return x === 0n ? 1n : x;
+}
+
+function lcm(x: bigint, y: bigint): bigint {
+  return (x / gcd(x, y)) * y;
+}
+
+/** The most shares lowestSplit tries: for DC's table at most about 25,000 (32 stretches of at most 801), whatever the total. */
+const MAX_SHARES = 1_000_000;
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */
 export function bracket(rows: BracketRow[], amount: Dec): Dec {

@@ -1,0 +1,81 @@
+# Mississippi's 2026 figures (SUG-11017), each with its source (state.yaml names the documents). The rate is 2026's in
+# Miss. Code 27-7-5 as H.B. 1 (2025) amended it; the exemptions and standard deductions are fixed in the statute, not
+# indexed, and the Department's 2026 withholding tables give the same ([WH26]).
+params:
+  msRate:
+    label: Mississippi income tax rate on taxable income over the first $10,000
+    value: 4%
+    source: >-
+      Miss. Code 27-7-5(1)(b)(ii)3, as amended by H.B. 1 (2025 Regular Session) §1: "For calendar year 2026, on such
+      taxable income, the rate shall be four percent (4%)" ([HB1] p. 6); [WH26] p. 2: "Remaining balance (excess of
+      $10,000) 4.0%"
+  msZeroBand:
+    label: Mississippi taxable income taxed at 0%, in each column
+    value: 10000
+    source: >-
+      Miss. Code 27-7-5(1)(a)(i)6 and (b)(i) ([HB1] pp. 5-6); [WH26] p. 2: "First $10,000 0%"; [FAQ]: "If married filing
+      joint, the first $10,000 of each taxpayer's taxable income is exempt"
+  msExemptionSingle:
+    label: Mississippi exemption, single
+    value: 6000
+    source: "[I25] p. 6, line 11; [WH26] p. 2: single $6,000"
+  msExemptionHof:
+    label: Mississippi exemption, head of family
+    value: 8000
+    source: "[I25] p. 6, line 11: \"you are allowed $8,000 on line 11\"; [WH26] p. 2"
+  msExemptionMarried:
+    label: Mississippi exemption, married (joint, combined or separate returns)
+    value: 12000
+    source: "[I25] pp. 5-6, line 11: $12,000 for lines 1 to 3, divided by 2 on separate returns (line 15); [WH26] p. 2"
+  msAdditionalExemption:
+    label: Mississippi exemption for each dependant and each age 65 or blind box
+    value: 1500
+    source: "[I25] p. 6, lines 7 to 10: $1,500 each; [WH26] p. 2"
+  msAgeBox:
+    label: Age for line 8's box, reached on the day before the birthday
+    value: 65
+    source: "[I25] p. 6, line 8: \"a person is 65 years of age on the day before his 65th birthday\" (born on or before January 1, {year-64})"
+  msStandardSingle:
+    label: Mississippi standard deduction, single
+    value: 2300
+    source: "[I25] p. 5, line 14; [WH26] p. 2"
+  msStandardHof:
+    label: Mississippi standard deduction, head of family
+    value: 3400
+    source: "[I25] p. 5, line 14; [WH26] p. 2"
+  msStandardMarried:
+    label: Mississippi standard deduction, married combined or joint return
+    value: 4600
+    source: "[I25] p. 5, line 14; [WH26] p. 2"
+  msStandardSeparate:
+    label: Mississippi standard deduction, married filing separately, each spouse
+    value: 2300
+    source: "[I25] p. 5, line 14: $2,300 each; \"Any unused portion ... by one spouse ... may not be used by the other\""
+  msMedicalFloor:
+    label: Share of federal adjusted gross income medical expenses must pass (Form 80-108, line 2b)
+    value: 7.5%
+    source: "[F108] Part I, line 2b: 7.5% of line 1"
+  msGuardCap:
+    label: National Guard or reserve pay excluded, each person
+    value: 15000
+    source: >-
+      [I25] p. 12, line 55: "the lesser of the National Guard or Reserve pay or the $15,000 statutory exclusion per
+      taxpayer"; [FAQ]: "The first $15,000"
+  msMacsCap:
+    label: MACS contributions deducted, single, head of family or separate return
+    value: 10000
+    source: "[I25] p. 13, line 57: \"$10,000 for single and other filers\""
+  msMacsCapJoint:
+    label: MACS contributions deducted, combined or joint return
+    value: 20000
+    source: "[I25] p. 13, line 57: \"maximum annual contribution deductions are $20,000 for joint filers\""
+  msCareCreditRate:
+    label: Mississippi dependent care credit, share of the federal credit
+    value: 25%
+    source: >-
+      [I25] p. 19, code 44: "The credit is equal to twenty five percent (25%) of the amount of the federal income tax
+      credit claimed on the taxpayer's federal income tax return"; [FAQ]
+  msCareAgiMax:
+    label: Federal adjusted gross income at or under which the dependent care credit is allowed
+    value: 50000
+    source: "[I25] p. 19, code 44: \"a federal adjusted gross income of not more than fifty thousand dollars ($50,000)\"; [FAQ]: \"$50,000 or less\""

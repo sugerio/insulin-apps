@@ -1,11 +1,9 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { goldenInput } from "../support/golden.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
@@ -29,7 +27,7 @@ const noForms: FormSource = {
 
 /** Rae Lopez for 2026, as the golden case eic-no-child, with wages of `wages` and every answer it gives but those in `unanswered`. */
 async function seed(server: TestServer, wages: string, unanswered: string[]) {
-  const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/eic-no-child.json"), "utf8")) as { input: EngineInput }).input;
+  const golden = goldenInput("us-2026/eic-no-child");
   const call = async <T,>(method: string, path: string, body?: unknown) => {
     const response = await server.call(method, path, { as: OWNER, ...(body === undefined ? {} : { body }) });
     expect(response.status, `${method} ${path}`).toBeLessThan(300);

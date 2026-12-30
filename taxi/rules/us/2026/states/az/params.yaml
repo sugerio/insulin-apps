@@ -1,0 +1,160 @@
+# Arizona's 2026 figures (SUG-9738 §§1 to 6, "The build: what it needs"), each with its source (state.yaml names the
+# documents). Laws 2026, ch. 140 sets the standard deduction, the charitable increase, the limit on state and local taxes
+# and the dependent tax credit's $125; the rest are the statute's, as the 2026 Form 140 instructions print them.
+params:
+  azRate:
+    label: Arizona income tax rate
+    source: "Form 140 (2026), line 46: \"Multiply line 45 by 2.5% (.025)\"; I140, p. 21; A.R.S. 43-1011"
+    value: 2.5%
+  azStandard:
+    label: Arizona standard deduction, single or married filing separately
+    source: "I140, p. 21, line 43: $16,100; A.R.S. 43-1041(A) ($15,750), indexed as the federal basic standard deduction (subsection H)"
+    value: 16100
+  azStandardJoint:
+    label: Arizona standard deduction, married filing jointly
+    source: "I140, p. 21, line 43: $32,200; A.R.S. 43-1041(A) ($31,500), indexed (subsection H)"
+    value: 32200
+  azStandardHead:
+    label: Arizona standard deduction, head of household
+    source: "I140, p. 21, line 43: $24,150; A.R.S. 43-1041(A) ($23,625), indexed (subsection H)"
+    value: 24150
+  azCharityMax:
+    label: Most of the standard deduction's increase for charitable contributions, single, head of household or separate
+    source: "Form 140 (2026), page 3, line 7C: \"Enter $1,000 if filing status single, head of household or married filing separately\"; A.R.S. 43-1041(I)(2)"
+    value: 1000
+  azCharityMaxJoint:
+    label: Most of the standard deduction's increase for charitable contributions, married filing jointly
+    source: "Form 140 (2026), page 3, line 7C: \"Married filing jointly enter $2,000\"; A.R.S. 43-1041(I)(2)"
+    value: 2000
+  azSaltLimit:
+    label: Arizona's limit on itemized state and local taxes
+    source: "Arizona Schedule A (2026), line 2: $10,000 ($5,000 married filing separately); A.R.S. 43-1042(D)"
+    value: 10000
+  azAgeExemption:
+    label: Arizona exemption for each person 65 or older (box 8)
+    source: "Form 140 (2026), line 38: box 8 times $2,100; A.R.S. 43-1023(E)"
+    value: 2100
+  azBlindExemption:
+    label: Arizona exemption for each person who is blind (box 9)
+    source: "Form 140 (2026), line 39: box 9 times $1,500; A.R.S. 43-1023(A)"
+    value: 1500
+  azGovernmentPensionMax:
+    label: Most of a U.S. government or Arizona state or local government pension Arizona subtracts, for each person
+    source: "I140, pp. 14-15, line 29a: up to $2,500 per taxpayer; A.R.S. 43-1022(2)"
+    value: 2500
+  azLtcgRate:
+    label: Share of the net long-term capital gain on assets acquired after 2011 Arizona subtracts
+    source: "Form 140 (2026), line 24: 25% of line 23; A.R.S. 43-1022(22)(c)"
+    value: 25%
+  azDependentCredit:
+    label: Arizona dependent tax credit for each dependent under 17
+    source: "I140, p. 22, line 49: $125 for each dependent under 17 (box 10a); A.R.S. 43-1073.01(B), as Laws 2026, ch. 140, §18 amends it"
+    value: 125
+  azDependentCreditOlder:
+    label: Arizona dependent tax credit for each dependent 17 or older
+    source: "I140, p. 22, line 49: $25 for each dependent 17 or older (box 10b); A.R.S. 43-1073.01(B)"
+    value: 25
+  azDependentCreditStart:
+    label: Federal adjusted gross income over which the dependent tax credit is reduced, single, separate or head of household
+    source: "I140, p. 22, Table II: more than $200,000; A.R.S. 43-1073.01(C)"
+    value: 200000
+  azDependentCreditStartJoint:
+    label: Federal adjusted gross income over which the dependent tax credit is reduced, married filing jointly
+    source: "I140, p. 22, Table II: more than $400,000; A.R.S. 43-1073.01(C)"
+    value: 400000
+  # Table V, by the amount line 12 is over the threshold (Table III or IV, line 3), in whole dollars: each row is "not
+  # more than upTo".
+  azDependentCreditTable:
+    label: Share of the dependent tax credit left, by federal adjusted gross income over the threshold
+    source: "I140, p. 22, Table V: 5% less for each $1,000, or part of it, over the threshold ($1 to $1,000, .95; … $18,001 to $19,000, .05; over $19,000, 0); A.R.S. 43-1073.01(C)"
+    value:
+      - { upTo: 0, rate: 1 }
+      - { upTo: 1000, rate: 0.95 }
+      - { upTo: 2000, rate: 0.9 }
+      - { upTo: 3000, rate: 0.85 }
+      - { upTo: 4000, rate: 0.8 }
+      - { upTo: 5000, rate: 0.75 }
+      - { upTo: 6000, rate: 0.7 }
+      - { upTo: 7000, rate: 0.65 }
+      - { upTo: 8000, rate: 0.6 }
+      - { upTo: 9000, rate: 0.55 }
+      - { upTo: 10000, rate: 0.5 }
+      - { upTo: 11000, rate: 0.45 }
+      - { upTo: 12000, rate: 0.4 }
+      - { upTo: 13000, rate: 0.35 }
+      - { upTo: 14000, rate: 0.3 }
+      - { upTo: 15000, rate: 0.25 }
+      - { upTo: 16000, rate: 0.2 }
+      - { upTo: 17000, rate: 0.15 }
+      - { upTo: 18000, rate: 0.1 }
+      - { upTo: 19000, rate: 0.05 }
+      - { rate: 0 }
+  azFamilyCredit:
+    label: Arizona family income tax credit for each person
+    source: "I140, p. 23, Worksheet II: $40 for you, your spouse and each dependent; A.R.S. 43-1073(B)"
+    value: 40
+  azFamilyCreditMax:
+    label: Most Arizona family income tax credit, married filing jointly or head of household
+    source: "I140, p. 23, Worksheet II: at most $240; A.R.S. 43-1073(B)"
+    value: 240
+  azFamilyCreditMaxSingle:
+    label: Most Arizona family income tax credit, single or married filing separately
+    source: "I140, p. 23, Worksheet II: at most $120; A.R.S. 43-1073(B)"
+    value: 120
+  # Tables I to III of the family income tax credit, by the number of dependents (boxes 10a and 10b): each row is "not
+  # more than upTo" dependents, its rate the most income (Worksheet I, line 8) that gets the credit.
+  azFamilyCreditIncomeJoint:
+    label: Most income for the family income tax credit, married filing jointly, by the number of dependents
+    source: "I140, p. 23, Table I: 0 or 1 dependent $20,000; 2 $23,600; 3 $27,300; 4 or more $31,000; A.R.S. 43-1073(A)"
+    value:
+      - { upTo: 1, rate: 20000 }
+      - { upTo: 2, rate: 23600 }
+      - { upTo: 3, rate: 27300 }
+      - { rate: 31000 }
+  azFamilyCreditIncomeHead:
+    label: Most income for the family income tax credit, head of household, by the number of dependents
+    source: "I140, p. 23, Table II: 0 or 1 dependent $20,000; 2 $20,135; 3 $23,800; 4 $25,200; 5 or more $26,575; A.R.S. 43-1073(A)"
+    value:
+      - { upTo: 1, rate: 20000 }
+      - { upTo: 2, rate: 20135 }
+      - { upTo: 3, rate: 23800 }
+      - { upTo: 4, rate: 25200 }
+      - { rate: 26575 }
+  azFamilyCreditIncomeSingle:
+    label: Most income for the family income tax credit, single or married filing separately
+    source: "I140, p. 23, Table III: $10,000, whatever the number of dependents; A.R.S. 43-1073(A)"
+    value: 10000
+  azExciseCredit:
+    label: Arizona credit for increased excise taxes for each person
+    source: "I140, p. 26, the worksheet, line 4: $25 for each person; A.R.S. 43-1072.01(C)"
+    value: 25
+  azExciseCreditMax:
+    label: Most Arizona credit for increased excise taxes
+    source: "I140, p. 26, the worksheet, line 6: at most $100, for a household too; A.R.S. 43-1072.01(C)"
+    value: 100
+  azExciseIncome:
+    label: Most federal adjusted gross income for the credit for increased excise taxes, married filing jointly or head of household
+    source: "I140, p. 25, line 56: $25,000 or less; A.R.S. 43-1072.01(A)"
+    value: 25000
+  azExciseIncomeSingle:
+    label: Most federal adjusted gross income for the credit for increased excise taxes, single or married filing separately
+    source: "I140, p. 25, line 56: $12,500 or less; A.R.S. 43-1072.01(A)"
+    value: 12500
+  azFilingThreshold:
+    label: Arizona gross income over which a resident must file, single or married filing separately
+    source: "I140, p. 1, Arizona Filing Requirements: more than $16,100"
+    value: 16100
+  azFilingThresholdJoint:
+    label: Arizona gross income over which a resident must file, married filing jointly
+    source: "I140, p. 1, Arizona Filing Requirements: more than $32,200"
+    value: 32200
+  azFilingThresholdHead:
+    label: Arizona gross income over which a resident must file, head of household
+    source: "I140, p. 1, Arizona Filing Requirements: more than $24,150"
+    value: 24150
+  # R-AZ6 asks about Form 140PTC only of someone who could have it: 65 or older, or with income under its limit (a
+  # recipient of Supplemental Security Income of any age).
+  azPropertyTaxIncome:
+    label: Household income under which Arizona's property tax credit can apply, living with others
+    source: "Form 140PTC instructions (2026): household income under $3,751 living alone, or $5,501 living with others"
+    value: 5501

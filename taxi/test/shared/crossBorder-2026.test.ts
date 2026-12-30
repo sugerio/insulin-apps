@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fromCanadianReturn, fromUsReturn } from "../../src/app/shared/crossBorder.ts";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Each return's 2026 income from the other country's 2026 return. Neither rate a year's rules convert at is out before
 // the year ends: Canada's 2026 rules don't hold the Bank of Canada's 2026 average, nor the United States' the IRS's
 // 2026 yearly average. Until each is published nothing is brought, and the card says why.
 
-const golden = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`${name}`) as { input: EngineInput };
 
 describe("the Canadian return's 2026 income from the United States", () => {
   it("brings nothing until the Bank of Canada's 2026 average rate is out, and says so", () => {

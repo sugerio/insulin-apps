@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
@@ -11,6 +11,8 @@ import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
+import { STATES } from "../support/state-fixtures.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
@@ -19,8 +21,7 @@ import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (folder: string, name: string) =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden", folder, `${name}.json`), "utf8")) as { input: EngineInput; refused?: Record<string, string[]> };
+const golden = (folder: string, name: string) => goldenCase(`${folder}/${name}`);
 
 /** The unsupported() reasons of a formula. */
 function reasons(formula: Formula): string[] {
@@ -40,10 +41,8 @@ function reasons(formula: Formula): string[] {
 
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
-/** Colorado's questions with no default, for a Colorado resident from 2026 (rules/us/2026/states/co/, SUG-6862): each No. */
-const COLORADO = { livedInStateAllYear: true, coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -538,7 +537,7 @@ describe("community property in 2026", () => {
   // moved on: a move earlier in the year, a spouse's state among the nine (California, in Taxi, and Texas, not),
   // divorced in the year, legally separated, and a registered domestic partner, single or entered as a spouse.
   const yearOn = (text: string) => text.replace(/\b20(2[0-9])\b/g, (year) => String(Number(year) + 1));
-  const cases = readdirSync(resolve(import.meta.dirname, "../golden/us-2025")).filter((file) => file.startsWith("cp-"));
+  const cases = goldenNames("us-2025").filter((name) => name.startsWith("cp-")).map((name) => `${name}.json`);
 
   it("has every branch's case", () => {
     expect(cases.length).toBeGreaterThanOrEqual(18);
@@ -559,8 +558,13 @@ describe("community property in 2026", () => {
       later.year = 2026;
       // A California return asks Schedule CA's items too from 2026 (schedule-ca.yaml, SUG-9214): each answered No.
       for (const answers of Object.values(later.answers)) Object.assign(answers, SCHEDULE_CA);
-      // A Colorado resident gets Colorado's return from 2026 (cp-divorced-2025-account-from-arizona), and its questions.
-      for (const person of later.people) if (person.province === "CO") Object.assign((later.answers[person.id] ??= {}), COLORADO);
+      // A resident of a state whose return 2026 prepares gets it, and its questions: each answered as the state's fixture
+      // says (`rerun`; Colorado's for cp-divorced-2025-account-from-arizona).
+      const rerunOf = (personId: string) => STATES.find((state) => state.code === later.people.find((each) => each.id === personId)?.province)?.rerun;
+      for (const person of later.people) {
+        const answers = rerunOf(person.id)?.answers;
+        if (answers) Object.assign((later.answers[person.id] ??= {}), answers);
+      }
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
       for (const person of after.people) {
@@ -573,8 +577,8 @@ describe("community property in 2026", () => {
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
-        const colorado = later.people.find((each) => each.id === person.personId)?.province === "CO";
-        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA) && !(colorado && (id in COLORADO || /^co[A-Z]/.test(id))));
+        const rerun = rerunOf(person.personId);
+        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA) && !(rerun && (id in rerun.answers || rerun.questions.test(id))));
         const credits = own2026.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
         expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
       }
@@ -1558,7 +1562,7 @@ describe("the law's changes for 2026", () => {
 });
 
 describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 and D5)", () => {
-  // The golden cases (test/golden/us-2026/ira-*.json, student-loan-*.json, SUG-8919 D1, D2 and D5) match the lines to the
+  // The golden cases (us-2026/ira-*, student-loan-*.json, SUG-8919 D1, D2 and D5) match the lines to the
   // cent; these check what a case can't: who is asked what, each refusal's words, and the form named on Finish.
   const evaluate = (input: EngineInput) => new Evaluation(rules, input);
   const person = (input: EngineInput, personId = "p1") => evaluate(input).result().people.find((each) => each.personId === personId)!;
@@ -1572,7 +1576,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   const roth = (input: EngineInput, personId: string, amount: string) => answering(input, personId, { hasRothContribution: true, rothContribution: amount });
   /** The Roth phase-out refusal, with what its modified AGI left out of Worksheet 2-1, line 2, or still holds (`line2`). */
   const PHASE_OUT = (whose: string, magi: string, start: string, form = "", line2 = "") =>
-    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}`;
+    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}. If ${whose} Roth IRA contributions include a qualified rollover from a 529 plan to a Roth IRA (box 10 of the Roth IRA's Form 5498), this income limit doesn't reduce that part, but this app doesn't take it apart from them`;
   // Pub. 590-A Worksheet 2-1, line 2 (tax checks SUG-9911, T2 and item 5, and SUG-9941 §2): the modified AGI the refusal
   // quotes leaves out the code G rollover to a Roth IRA the answers give, and still holds an IRA's conversion.
   const CONVERSION =
@@ -1632,9 +1636,9 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   });
 
   it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
-    // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. Taxi
-    // can't tell a conversion to a Roth IRA from any other distribution, so the refusal says the figure is before
-    // Worksheet 2-1, line 2, takes it, and that a conversion is Form 8606's, Part II.
+    // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. The
+    // phase-out doesn't use the conversion answer (rothConversion, which only names Form 8606, Part II), so the refusal
+    // says the figure is before Worksheet 2-1, line 2, takes a conversion, and that a conversion is Form 8606's, Part II.
     const ira = { id: "r", person: "p1", type: "RIRA", issuer: "Brokerage", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const wages = oneW2({ wages: "150000" });
     const distribution = roth(answering({ ...wages, slips: [...wages.slips, ira] }, "p1", { hasIraDistribution: true }), "p1", "1000");
@@ -2329,6 +2333,15 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.mortgageDebtSeparate": "mortgage debt",
       "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
+      "lines MN.k12Credit": "Minnesota Form M1",
+      "lines MNSCOPE.marriedHoh": "Minnesota Form M1",
+      // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
+      // 2026 only (rules/us/2026/states/ks/): K.S.A. 79-32,115(g)'s one method for separate returns, which a head of household
+      // considered unmarried under IRC 7703(b) isn't bound by (SUG-12482).
+      "lines KSR.itemizes": "and whether you may itemize without your spouse.",
+      "lines KSR.spouseSsn": "in Kansas, whether your spouse's social security number counts for its credits",
+      // 2026 only (rules/us/2026/states/al/): Alabama's property tax cap, §164's for the person (tax check SUG-12663, C).
+      "lines AL.saltCap": "state and local taxes",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2345,13 +2358,14 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines US.mortgageInsuranceLeft" && key !== "notes OVERTIMECAP").sort());
+    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.itemizes", "lines KSR.spouseSsn", "lines AL.saltCap"];
+    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, whether Taxi prepares your Minnesota Form M1 and, in Kansas, whether your spouse's social security number counts for its credits and whether you may itemize without your spouse.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

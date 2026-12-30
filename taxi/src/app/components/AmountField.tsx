@@ -9,8 +9,8 @@ export const cleanAmount = normalizeAmount;
 
 /**
  * An amount to enter, in dollars, as a percent, or a count (no unit). `labelHidden` keeps the label for screen readers only, where the card
- * around it names it. A count over its `max` says so as it is typed, in the words the server refuses it with. `id` is the input's, for a page
- * that goes to it.
+ * around it names it. A count under its `min` or over its `max` says so as it is typed, in the words the server refuses it with. `id` is the input's, for a page
+ * that goes to it. `signed` is an amount that may be negative (Question.signed), typed with a minus sign.
  */
 export function AmountField({
   id: given,
@@ -22,7 +22,9 @@ export function AmountField({
   disabled,
   issue: refused,
   unit = "$",
+  min,
   max,
+  signed = false,
 }: {
   id?: string;
   label: string;
@@ -33,12 +35,15 @@ export function AmountField({
   disabled: boolean;
   issue?: string;
   unit?: "$" | "%" | "";
+  min?: number;
   max?: number;
+  signed?: boolean;
 }) {
   const generated = useId();
   const id = given ?? generated;
   const typed = cleanAmount(value);
-  const issue = refused ?? (max !== undefined && /^\d+$/.test(typed) && Number(typed) > max ? `Enter a whole number from 0 to ${max}` : undefined);
+  const outside = /^\d+$/.test(typed) && ((max !== undefined && Number(typed) > max) || (min !== undefined && Number(typed) < min));
+  const issue = refused ?? (outside ? `Enter a whole number from ${min ?? 0} to ${max ?? 999}` : undefined);
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} className={labelHidden ? "sr-only" : undefined}>
@@ -51,7 +56,7 @@ export function AmountField({
         ) : null}
         <Input
           id={id}
-          inputMode={unit ? "decimal" : "numeric"}
+          inputMode={signed ? "text" : unit ? "decimal" : "numeric"}
           className={cn("text-right tabular-nums", unit === "$" ? "pl-6" : unit === "%" ? "pr-7" : undefined)}
           value={value}
           disabled={disabled}

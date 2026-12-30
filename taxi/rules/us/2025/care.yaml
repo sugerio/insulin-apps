@@ -129,6 +129,32 @@ questions:
       They can't dress, clean or feed themselves because of a physical or mental condition, or need constant attention
       to stay safe, while you paid for their care.
     default: false
+  # The custodial parent's rule (IRC 21(e)(5); Reg. §1.21-1(b)(5); figures, SUG-9738 §3, fix 2): asked, with care paid
+  # for, of your child under 13 at some time in {year} or who can't care for themselves, who meets the citizen test,
+  # when they lived with you less than all of {year} and weren't released by you or to you (DEP.releasedAway,
+  # DEP.releasedToYou), or you can be claimed as a dependent (DEP.careSpecialRule). No default: the return waits for it.
+  careSpecialRule:
+    type: choice
+    module: about
+    dependant: true
+    ask: The special rule for a child whose parents live apart
+    help: >-
+      For the credit for child care, a child under 13, or who can't care for themselves, counts only for their
+      custodial parent when all of this is true: their parents (by birth or adoption; filing jointly, one of you may be
+      their stepparent) were divorced or legally separated, separated under a written agreement, or lived apart all of
+      the last 6 months of {year}; their parents together paid over half of their support; and one or both of them had
+      the right to their physical custody for more than half of {year}. Their custodial parent is the one they lived
+      with more nights of {year} (with equal nights, the one with the higher AGI; if their parents divorced or separated
+      during {year} and they had lived with both of them before, count only the nights after it; a parent who works at
+      night is the custodial parent if, because of that work, the child lives more days, but not nights, with them). The custodial parent counts them even if they can't
+      claim them as a dependent; the other parent never does, even if the child lived with them more than half the year.
+      A stepparent who doesn't file jointly with the child's parent isn't their parent for this rule: answer no, and the usual
+      tests decide.
+    options: [no, you, other]
+    optionLabels:
+      no: "Doesn't apply to you: not all of its conditions are met, or you're their stepparent, not filing jointly with their parent"
+      you: Applies, and you (or your spouse filing jointly) are their custodial parent
+      other: Applies, and their other parent is their custodial parent
   # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (pp. 6
   # and 7): an amount entered as this says is one the credit takes (incident SUG-8967, cared-G9).
   careExpenses:
@@ -242,8 +268,8 @@ questions:
 lines:
   # Who is a qualifying person, for each dependant: a qualifying child you can claim who was under 13 when cared for,
   # or someone who can't care for themselves, lived with you more than half the year, and is your dependent or would
-  # be except for a gross income of $5,200 or more or a joint return. Not checked: the custodial parent's special
-  # rule for a child of divorced or separated parents.
+  # be except for a gross income of $5,200 or more or a joint return. For a child whose parents live apart, the
+  # custodial parent's special rule decides instead (DEP.careSpecialRule).
   DEP.livedWithYou:
     each: dependant
     label: Lived with you more than half of {year} (1 for yes)
@@ -254,12 +280,45 @@ lines:
   DEP.careChild:
     each: dependant
     label: A qualifying child under 13 for the care credit, who can care for themselves (1 for yes)
-    formula: "if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0), if(line.DEP.careDisabled == 1, 0, line.DEP.qualifyingChild), 0)"
+    formula: >-
+      if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0), if(line.DEP.careDisabled == 1, 0,
+      if(line.DEP.careSpecialRule == 1, 1, if(line.DEP.careSpecialRule == -1, 0, line.DEP.qualifyingChild))), 0)
     source: >-
       2441 instructions, Qualifying Person(s), 1: a qualifying child under 13 you can claim; a child who turned 13
       during {year} qualifies for the part of the year before (the expenses asked are for that part), and one born on
       January 1 of {year-13} turned 13 on January 1, {year} (Rev. Rul. 2003-72; Treas. Reg. 1.21-1(b)(3)). One who can't
-      care for themselves is a qualifying person under 3 instead (DEP.careDisabled), so each person counts once
+      care for themselves is a qualifying person under 3 instead (DEP.careDisabled), so each person counts once. For a
+      child whose parents live apart, the special rule (DEP.careSpecialRule) decides instead of the qualifying child's tests
+  # The custodial parent's special rule (IRC 21(e)(5); Reg. §1.21-1(b)(5); figures, SUG-9738 §3): a child under 13, or who
+  # can't care for themselves, whose parents live apart is the qualifying person of their custodial parent only, even
+  # one who can't claim them as a dependent or with whom they lived half the year or less, and never of the other
+  # parent. 1 when it makes them yours: you released them to their other parent (DEP.releasedAway; the help of
+  # releasedToOther asks every condition of the rule, fix 1), or you answered that you are their custodial parent
+  # (fix 2). -1 when it takes them away: their other parent released them to you (DEP.releasedToYou, whose conditions
+  # are the rule's: their other parent is their custodial parent; Taxi Lead, SUG-6859), or you answered that their other
+  # parent is. 0 otherwise: the qualifying person's tests decide. Asked only where its answer can change them: a child
+  # with you all of {year} (a child born in it every month since), on a return that can claim dependants, already
+  # counts, as does one who can't care for themselves on any return (Qualifying Person 3c; the tax check of #177, L1,
+  # SUG-11233), and their other parent can't be their custodial parent by nights, so nothing here waits on their answers. Not
+  # DEP.monthsWithYou, which counts a child born in {year} as with you all year once they were more than half their life. A return that can't claim dependants reads no
+  # release (it claims no one, so releases nothing): it is asked instead, as releasedToOther's yes means "you".
+  DEP.careSpecialRule:
+    each: dependant
+    label: The custodial parent's special rule for the care credit (1 makes them your qualifying person, -1 not)
+    formula: >-
+      if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "child",
+      if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0) or dependant.answer.cantCareForSelf,
+      if((return.line.US.claimsDependants == 1 or dependant.answer.cantCareForSelf) and (dependant.answer.monthsWithYou >= 12 or (dependant.age == 0
+      and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth)), 0,
+      if(return.line.US.claimsDependants == 1 and line.DEP.releasedAway == 1, 1,
+      if(return.line.US.claimsDependants == 1 and line.DEP.releasedToYou == 1, -1, if(line.DEP.citizenTest == 0, 0,
+      if(dependant.answer.careSpecialRule == "you", 1, if(dependant.answer.careSpecialRule == "other", -1, 0)))))), 0), 0))
+    source: >-
+      26 USC §21(e)(5); Reg. §1.21-1(b)(5); 2441 instructions, Qualifying Person(s), Special rule for children of
+      divorced or separated parents or parents who live apart: "Even if you can't claim your child as a dependent, they
+      are treated as your qualifying person if" the conditions hold and you were the child's custodial parent, and "the
+      noncustodial parent can't treat the child as a qualifying person even if that parent is entitled to claim the
+      child as a dependent"; Pub. 501 (2025), Custodial parent and noncustodial parent
   DEP.careDependant:
     each: dependant
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
@@ -274,18 +333,25 @@ lines:
   DEP.careDisabled:
     each: dependant
     label: A dependant of any age who can't care for themselves, for the care credit (1 for yes)
-    formula: "if(line.DEP.livedWithYou == 0, 0, if(dependant.answer.cantCareForSelf, line.DEP.careDependant, 0))"
+    formula: >-
+      if(line.DEP.careSpecialRule == -1, 0, if(line.DEP.careSpecialRule == 1, if(dependant.answer.cantCareForSelf, 1, 0),
+      if(line.DEP.livedWithYou == 0, 0, if(dependant.answer.cantCareForSelf, line.DEP.careDependant, 0))))
     source: >-
       2441 instructions, Qualifying Person(s), 3: not physically or mentally able to care for themselves, and lived
       with you more than half the year, at any age, even when you (or your spouse filing jointly) could be claimed as a
-      dependent (3c); 26 USC §21(b)(1)(B) sets no age; Pub. 503 (2025), Who Is a Qualifying Person
+      dependent (3c); 26 USC §21(b)(1)(B) sets no age; Pub. 503 (2025), Who Is a Qualifying Person. For a child whose
+      parents live apart, the special rule (DEP.careSpecialRule) decides instead (26 USC §21(e)(5))
   DEP.careEligible:
     each: dependant
     label: A qualifying person for the care credit, whatever their number (1 for yes)
-    formula: "if(line.DEP.careDisabled == 1, 1, if(return.line.US.claimsDependants == 1, line.DEP.careChild, 0))"
+    formula: >-
+      if(line.DEP.careDisabled == 1, 1, if(return.line.US.claimsDependants == 1 or line.DEP.careSpecialRule == 1,
+      line.DEP.careChild, 0))
     source: >-
       2441 instructions, Qualifying Person(s): a qualifying child under 13 needs you to be able to claim dependants;
-      someone who can't care for themselves counts even when you could be claimed yourself (3c)
+      someone who can't care for themselves counts even when you could be claimed yourself (3c); the custodial parent
+      counts their child "even if you can't claim your child as a dependent" (Special rule for children of divorced or
+      separated parents or parents who live apart)
   # The number of a qualifying person (incident SUG-8918, C1; figures, SUG-8920 items 6 and 7): an SSN, an ITIN or an
   # ATIN counts for anyone, whatever the due date, as IRC 21(e)(10) asks only that it be on the return. An ITIN applied
   # for or renewed with Form W-7 counts only for a dependent the return lists, as the IRS issues one for this credit only

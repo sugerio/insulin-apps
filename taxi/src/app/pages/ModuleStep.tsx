@@ -878,6 +878,7 @@ function ModuleForm({
                           label={part.ask}
                           help={part.help}
                           unit={part.type === "percent" ? "%" : part.type === "count" ? "" : "$"}
+                          min={part.min}
                           max={part.max}
                           value={amounts[part.id] ?? ""}
                           disabled={!editable || busy}

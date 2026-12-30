@@ -45,7 +45,63 @@ year, such as the RRSP deduction limit and unused amounts that can be carried fo
 You are married if you are legally married. You generally live common-law if you live with your partner in a conjugal
 relationship and either have lived together for at least 12 months in a row, or have a child together. The CRA's
 definition has more detail. For tax, the two are the same: the same credits, transfers and benefits. Each spouse files their own return, and some amounts, such as donations and medical
-expenses, can be claimed by either one.
+expenses, can be claimed by either one. You are separated once you have lived apart for at least 90 days because your
+relationship broke down, and from the day you started living apart; apart for less, you are still married or living
+common-law.
+
+Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
+a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
+day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
+made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months you
+were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out
+until you give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of
+you wasn't a resident on December 31: no split is allowed then, and Taxi says so.
+
+## The amount for an eligible dependant
+
+The amount for an eligible dependant (line 30400 of the return, and line 58160 of your province's or territory's form)
+is for someone who, at any time in the year, had no spouse or common-law partner, or lived apart from them with neither
+supporting the other, and at that time supported a dependant in a home they kept and lived in with them. The dependant
+must have been their child, grandchild, brother or sister under 18 at that time, or older and dependent on them because
+of an impairment, or their parent or grandparent. It needn't still be true on December 31: a parent whose child turned
+18 during the year, who married during the year, or who lived apart from their spouse for part of it can claim it. It is
+claimed for one dependant, and once for a home; with shared custody, only the parent you agree on claims it, and if you
+don't agree, neither of you can. Someone required to pay support for the child can't claim it, with two exceptions.
+
+The amount is the basic personal amount, plus an amount for a dependant with an infirmity ($2,740 for 2026), less the
+dependant's net income for the whole year. For a dependant 18 or older with an infirmity, the Canada caregiver amount
+(line 30425) can add more. Someone who could claim both the spouse or partner amount (line 30300) and this one claims
+only one of them.
+
+In Taxi, Personal info asks it when you have a dependant in the year:
+
+- with no spouse or partner on December 31, whether at any time in the year a dependant lived with you in a home you kept
+  while you had no spouse or partner you lived with, supported, or were supported by;
+- with one, first whether you married or started living common-law in the year, or lived apart with neither of you
+  supporting the other;
+- with more than one dependant, which one you claim it for; for a dependant who isn't your child, how they are related;
+  and for one 18 or older at the end of the year, or who isn't your child, whether they depend on you because of an
+  impairment.
+
+Credits asks the dependant's net income for the whole year and, if you made support payments, whether you are required
+to pay support for them. Until you answer whether the conditions held, the return takes yes as an estimate and isn't
+printed, and an impairment you haven't answered counts as no. The amount isn't worked out until you say which dependant
+you claim it for, how a dependant who isn't your child is related, the dependant's net income and, if asked, whether you
+are required to pay support. With a spouse or
+partner on December 31 too, Taxi claims the larger of the spouse or partner amount and this one, each with its line
+30425, and a hint on Finish offers the other one when your province's or territory's amounts make it better. Your
+province's or territory's line 58160 follows the claim, even when line 30400 is $0 because of the dependant's income.
+
+Not worked out yet, and the return says so and stops: a dependant you are required to pay support for (the two
+exceptions); both of you claiming it for the same dependant; an eligible dependant 18 or older with an impairment,
+except in Yukon, Manitoba and Quebec, and a parent or grandparent 65 or older at the end of the year in Newfoundland and
+Labrador, Prince Edward Island, Nova Scotia, New Brunswick, Manitoba, Saskatchewan, Alberta, the Northwest Territories
+and Nunavut (your province's or territory's caregiver amount or amount for infirm dependants can be claimed for them
+too, less line 58160); and, in Yukon, Manitoba and Quebec, the Canada caregiver amount for other infirm dependants (line
+30450) beside an eligible dependant 18 or older with an impairment (line 30450 can't be claimed for the same person, and
+Taxi can't tell who you named there). In Manitoba, Taxi doesn't add the caregiver amount (line 58400) for an eligible
+dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a
+divorce or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
 
 ## Province of residence
 
@@ -91,10 +147,14 @@ list of what to copy onto them by hand; don't file before. Taxi counts every RL-
 leave out the RL-24 of a child who was 14 or older all of 2026 (Taxi doesn't handle the childcare of an older child with
 an infirmity, which still counts). What a 2025 return can't do, a 2026 one can't either (a return for someone who has
 died, crypto-assets sold, traded, spent or given away), and someone without a SIN is told what to send the same way. Two
-measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a
-farming or fishing business, which Quebec leaves out of the income on which the health services fund contribution is
-paid for 2026 and 2027, and the new refundable credit for the transfer duties on a first home (with Quebec's first-time
-home buyers' credit), when you or your spouse claim the federal home buyers' amount. Where the return needs a 2026
+measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net business income
+from farming, fishing, forestry and logging, a sawmill (other than a shingle or shake mill) or a pulp mill, which Quebec
+announced it will leave out of the income on which the health services fund contribution is paid for 2026 and 2027, and
+the new refundable credit for the transfer duties on a first home (with Quebec's first-time home buyers' credit), when
+you or your spouse claim the federal home buyers' amount. A farming or fishing business is refused by its form (T2042
+or T2121); for a business, a profession or commission sales (Form T2125), the self-employment card on Income asks
+whether any of its income is from those activities, each spouse for their own business. Count a share of a
+partnership's business too. No answer is assumed, and a yes is refused. Where the return needs a 2026
 amount the CRA hasn't published yet, such as the Canada workers benefit's for a resident of Quebec, Alberta or Nunavut
 with a lower income, it says so and can't be finished until it is.
 
@@ -118,7 +178,12 @@ is due six months after the death. On Revenu Québec's TP-1, "Succession" follow
 death goes on line 20.
 
 Personal info asks whether each adult has died, in the year or after it, before the return was filed. Taxi doesn't
-prepare either return yet: Finish says so, and the forms aren't printed.
+prepare either return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether
+they split pension income with the final return of their spouse or partner who died in the year (Form T1032), or, in
+Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
+survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
+asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
+made one.
 
 ## Crypto-assets
 
@@ -175,17 +240,16 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey or Colorado too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Hawaii, Kansas, Indiana, Alabama or Iowa too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of
-Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Oklahoma Tax Commission, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Hawaii Department of Taxation, the Kansas Department of Revenue, the Indiana Department of Revenue and the Alabama Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eight agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 17 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
-Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi
+Departments of Revenue's forms or the Delaware Division of Revenue's, the District of Columbia's Office of Tax and Revenue's, the Rhode Island Division of Taxation's, the West Virginia Tax Division's or the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Utah's Form TC-40 and Mississippi's Form 80-105, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -228,12 +292,21 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   child as a dependent and for the child tax credit or the credit for other dependents, attaching the release to their
   return every year. The release doesn't move head of household, the earned income credit or the credit for child care:
   the custodial parent may still claim them, each under its own tests, and a child who makes them head of household
-  without being their dependent is named on page 1 of Form 1040. In
+  without being their dependent is named on page 1 of Form 1040. For the credit for child care, a child under 13, or
+  who can't care for themselves, whose parents live apart this way, together paid over half of their support and had
+  custody of them more than half the year, counts only for their custodial parent, released or not: even if they lived
+  with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's dependent.
+  They never count for the other parent, even one they lived with more than half the year (in the year their parents
+  divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after
+  it). In
   Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
   mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
   less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
   than half the year with someone else who could count them as a qualifying child; and about your child, whether you
-  released them to their other parent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  released them to their other parent. When you paid for the care of your child under 13, or who can't care for
+  themselves, it also asks whether the special rule for a child whose parents live apart applies, and which parent is
+  their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
+  be claimed as a dependent and they can care for themselves. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
   made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
   of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
   A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child
@@ -356,13 +429,22 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
   so. A qualified charitable distribution, paid by an IRA's trustee straight to a charity once you are 70½ or older,
   isn't taxable, and the 1099-R doesn't show it: Taxi asks someone 70½ or older by December 31 with a taxed IRA
-  distribution, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
+  distribution, and a Yes isn't worked out yet. A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either
+  (code 2 or 7, as any distribution): Taxi asks, and Finish names Form 8606, Part II, to attach. Money an IRA paid
+  straight into an employer's plan (code G on the IRA's 1099-R) is a rollover, and the instructions for Form 1040 ask for
+  a statement explaining it, which Finish names. From the year after the one in which you reach 73, a required minimum
+  distribution from an IRA or a plan taken short owes a tax on Form 5329, Part IX: Taxi asks someone that age with a
+  1099-R or traditional IRA contributions, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
   carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for
   mortgage interest: itemizing, Taxi asks whether someone else (not a spouse you file jointly with) was also liable for
   the loan and paid interest on it, as each of you then deducts only your share, and whether the mortgages on a home add
-  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college,
-  and a Form 1098-E from a lender that received $600 or more of student loan interest.
+  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college:
+  a scholarship or grant is tax free only for a degree candidate, and only for what paid tuition and course-related
+  expenses, so where box 5 of your Forms 1098-T is more than box 1, Taxi asks whether some of it is taxable (it paid for
+  room, board or other costs, or you weren't working toward a degree), and a Yes isn't worked out yet (Schedule 1, line
+  8r). A Form 1098-E from a lender that received $600 or
+  more of student loan interest.
 - **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
   those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
   tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
@@ -388,7 +470,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
   yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
-  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  of them: foreign real estate and personal property taxes aren't deductible. New York and California still deduct
+  foreign real estate taxes on their own returns (Form IT-196, line 8, and Schedule CA (540), line 6, column C), and
+  Taxi asks for them there. Medical expenses leave
   out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age. Taxi
   doesn't take Schedule A's other items: general sales taxes instead of state and local income taxes, points not on a
   Form 1098, investment interest (Form 4952), gifts to charity carried over from an earlier year, a casualty or theft
@@ -414,7 +498,10 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't
   deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing
   jointly), a modified AGI that leaves out income from converting an IRA, or rolling a plan over, to a Roth IRA (a
-  conversion goes on Form 8606, Part II). Filing jointly, the spouse with less compensation has the spousal limit: the
+  conversion goes on Form 8606, Part II). A qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a
+  529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years'
+  contributions and their earnings, up to $35,000 in a lifetime) counts toward the same yearly limit, with the Roth
+  contributions in box 10 of Form 5498, but the income limit doesn't reduce it. Filing jointly, the spouse with less compensation has the spousal limit: the
   dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
   an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings
   taken out are income for the year the contribution was made in (Form 1040, line 4b), and under 59½ they also go on
@@ -427,13 +514,14 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   limit. With a Form 1099-R with code G, when it can change the Roth limit, Deductions asks how much of box 2a went into a
   Roth IRA and leaves that out of the Roth modified AGI (an in-plan Roth rollover and employer contributions made Roth
   stay in; the traditional IRA's phase-out keeps it all), and an amount left empty is never taken as 0. Taxi doesn't add
-  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave a conversion of an IRA
-  to a Roth IRA out of the Roth modified AGI it quotes: the return says so.
+  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), leave a conversion of an IRA
+  to a Roth IRA out of the Roth modified AGI it quotes, or take a qualified rollover from a 529 plan apart from the other
+  Roth contributions: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
   whether the American opportunity credit can be refunded), and California's senior exemption, its earned income tax
-  credit's age of 18 and its AMT limit for a dependent under 24. A child's age, and the earned income credit's upper age
+  credit's age of 18 and its AMT limit for certain children under 24. A child's age, and the earned income credit's upper age
   (under 65), count from the birthday itself. 65 or older also gives the deduction for seniors (Schedule 1-A), up to
   $6,000 for each person with a social security number valid for work, but a married person gets it only on a joint
   return (below).
@@ -564,7 +652,11 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   files its part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes may
   give a credit for tax paid to that state on the resident return, unless an agreement between the two states
   (reciprocity) leaves the wages to the state you live in. Each state has its own filing requirement, and its own rules
-  for spouses: many follow the federal return, joint or separate. In Taxi, a state's return is a full-year resident's:
+  for spouses: many follow the federal return, joint or separate. A state can tax as a resident someone whose home is
+  elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
+  days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
+  military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
   it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
@@ -599,16 +691,27 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   lines.
 - **Washington's capital gains excise tax.**
   Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the
-  capital gains excise tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a
-  standard deduction ($290,000 for 2026), and 9.9% on the part over $1 million. There is one deduction per person, or
-  one for a married couple or state registered domestic partners together. Gains from real estate, retirement accounts
-  and a few other assets don't count. For stocks, bonds and funds, only sales made while Washington was home count, and
-  losses from sales made before moving there aren't subtracted. The return is due with the federal return and is filed
-  online with the Washington Department of Revenue. Anyone who asks for an extension or makes a payment files one too.
-  Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule
-  D, line 15 with the deduction and says when the return is, or may be, due. Taxi doesn't know a state registered
-  domestic partner's gains, or which sales were made before a move. If either applies, work out Washington's figure
-  yourself.
+  capital gains excise tax return. The tax is 7% of the first $1 million of a year's taxable Washington capital gains
+  (what is left over a standard deduction, $290,000 for 2026, and a charitable donation deduction), and 9.9% of the
+  part over $1 million.
+  There is one deduction per person, or one for a married couple or state registered domestic partners together. The
+  charitable donation deduction is the year's gifts over $290,000 to organizations principally directed or managed in
+  Washington, up to $116,000, for 2026. Gains from real estate, retirement accounts and a few other assets don't count.
+  For stocks, bonds and funds, only sales made while Washington was home count, and a loss carried over from sales made
+  before 2022, while Washington wasn't home, or of exempt assets isn't subtracted. The return and the tax are due with
+  the federal return (April 15, 2027, for 2026; an extension gives more time to file, not to pay), and the return is
+  filed online in the Washington Department of Revenue's My DOR. Anyone who asks for an extension or makes a payment
+  files one too.
+  In Taxi, from 2026, for a Washington resident whose long-term capital gains are more than the deduction, Taxi works
+  out the tax from the federal Schedule D, line 15, asking where a loss carried over comes from and whether your gifts
+  to charity went to Washington organizations, and Finish and the worksheet list each entry in My DOR's own words, page
+  by page, with the tax to pay. The federal return prints as before. Where Taxi can't work it out, they say why, with
+  how to file, and the federal return still prints: a part-year resident, spouses in two states on December 31, a
+  carryover or gifts only partly Washington's, Washington's other exemptions and deductions (a timber REIT's
+  distributions, an interest in a company that owns real estate, a family-owned small business), and its credits for
+  tax paid elsewhere or B&O tax. Registered domestic partners and married people filing separately are refused, as for
+  the federal return. Taxi can't see a Washington-exempt loss netted inside a Form 1099-B summary, and a payment made
+  ahead or an extension is yours to tell My DOR.
 - **Pennsylvania's PA-40.**
   Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among
   them compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond
@@ -719,6 +822,87 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   in the Department's forms.
   Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
   as not out yet.
+- **Minnesota's Form M1 (2026).**
+  A full-year Minnesota resident files Form M1 with the Minnesota Department of Revenue by April 15 when they must file a
+  federal return, or when their income is at least Minnesota's standard deduction for their filing status ($15,300
+  single, $30,600 joint, $23,000 head of household, more at 65 or older; $5 married filing separately), or to get back
+  Minnesota tax withheld or claim its refundable credits. The filing status is the federal return's. Minnesota starts
+  from federal adjusted gross income, adds other states' bond interest and subtracts what it exempts (social security,
+  U.S. bond interest, K-12 education expenses, 529 contributions, military pay and pensions, qualified public
+  pensions), takes its own standard deduction ($15,300 single, $30,600 joint, $23,000 head of household) or its own
+  itemized deductions (Schedule M1SA), and $5,300 for each dependent, and taxes the rest at 5.35% to 9.85%. Minnesota
+  taxes tips and overtime: the federal Schedule 1-A deductions come after AGI. It has no capital gain rate.
+  Taxi prepares Minnesota's Form M1 for a full-year Minnesota resident, with the schedules that apply: Schedule M1M's
+  additions and subtractions (other states' bond interest, social security, U.S. bond interest, the K-12 education and
+  529 subtractions, the age 65 subtraction, military pay and pensions, public pensions), Minnesota's standard deduction
+  or Schedule M1SA, the dependent exemptions, the alternative minimum tax, and the marriage, long-term care, past
+  military service, 529 and student loan credits. It also works out the refundable credits: child and dependent care,
+  the child tax credit and working family credit, K-12 education, the renter's credit from your Certificate of Rent
+  Paid, and the credit for parents of stillborn children. It doesn't prepare Schedule M1NR (part-year residents and
+  nonresidents), the credit for tax paid to another state or a Canadian province (Schedule M1CR or M1RCR), business
+  additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property
+  tax refund on Form M1PR, which Taxi doesn't prepare. Taxi says so, and doesn't prepare Form M1, where the renter's credit needs income other than the return's own or a part of Schedule M1RENT it doesn't work out: filing jointly, spouses who didn't live in one rental unit all year; married and not filing jointly, having lived with your spouse during the year; a divorce or separation in the year from a spouse you lived with; a home owned and lived in on January 2, 2027; or, where household income can be under the credit's limit, rent paid by Medical Assistance or a care facility. The app chooses for you whether to itemize and whether to claim
+  the 529 credit or subtraction, whichever leaves you better off; the worksheet says which. Schedule M1W asks each
+  employer's Minnesota tax ID (box 15 of the W-2): copy it from the W-2. The Nongame Wildlife Fund donation and an
+  amount applied to 2027 estimated tax can be added on the form; Taxi doesn't make the 2027 advance child tax credit
+  election. Taxi doesn't fill in the Department's forms, as the Department asks software for its individual income tax
+  to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out: the download lists their entries in whole
+  dollars, with a minus sign and no commas.
+- **Delaware's Form PIT-RES (2026).**
+  A full-year Delaware resident files Form PIT-RES with the Delaware Division of Revenue by April 30 of the next year
+  (Form PIT-EXT gives until October 15 to file, but not to pay) when they must file a federal return, or when their
+  Delaware adjusted gross income is more than $9,378 for a single person (the Division's instructions give a table by age
+  and blindness instead, from $9,400 under 60) or, for a married couple, more than $15,449 together; and to get back
+  Delaware tax withheld or a refundable credit. Delaware starts from federal adjusted gross income, so the federal
+  deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. It adds other states'
+  bond interest (not Delaware's), and subtracts interest on U.S. bonds, a pension exclusion (under 60, up to $2,000 of
+  pensions, or up to $12,500 of a U.S. military pension; from 60, up to $12,500 of pensions and other retirement income:
+  interest, dividends, capital gains and IRA distributions), all of your taxable social security, contributions to a
+  DE529 education savings plan (up to $1,000, $2,000 filing jointly, when federal AGI is under $100,000, $200,000
+  jointly) and to a Delaware ABLE account (up to $5,000, $10,000 jointly), and $2,000 for someone 60 or older, or totally
+  and permanently disabled, with earned income under $2,500 and income of $10,000 or less. Then comes its standard
+  deduction, $3,250 ($6,500 filing jointly) with $2,500 more for each box checked for 65 or older or blind, or its own
+  itemized deductions (Schedule PIT-RSA: federal Schedule A's, without Delaware income tax), which you may take whatever
+  your federal return does. The tax is nothing on the first $2,000 of taxable income, then rises from 2.2% to 6.6% on the
+  amount over $60,000; under $60,000 it comes from the Division's 2026 tax table. Instead of exemptions, Delaware gives
+  credits: $110 for each personal exemption (you, your spouse and each dependent) and $110 more for each of you 60 or
+  older; the child care credit, half the federal one; $1,000 for an active volunteer firefighter or member of a volunteer
+  ambulance or rescue company; and the earned income tax credit, 4.5% of the federal one and refundable, or 20% of it and
+  not refundable, whichever leaves you better off. A couple who file a joint federal return may file a joint Delaware
+  return (filing status 2) or a combined separate one (filing status 4: two separate returns on one form, each spouse's
+  column with its own brackets, standard deduction and credits, and half of the income from accounts held jointly in
+  each), which often costs less when both have income. The City of Wilmington taxes the wages and earnings of people who
+  live or work there (its earned income tax, the City Wage Tax), paid to the City, with a return of its own when the
+  employer doesn't withhold it: it isn't Delaware tax.
+  In Taxi, for 2026, a full-year Delaware resident gets Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule
+  PIT-RSS for the earned income tax credit and the W-2s and 1099-Rs with Delaware tax withheld. It works out Delaware's
+  additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion, taxable social
+  security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older or totally and permanently disabled), the
+  larger of the standard deduction and Delaware itemized deductions, the tax, the $110 personal credits, the child care
+  credit, the volunteer firefighter credit and the earned income tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined
+  separate one, both columns on the standard deduction, leaves them better off, and the joint return when the two are the
+  same; Taxi asks how much of your interest, dividends and capital gains came from accounts you hold jointly, half of
+  which Delaware counts as your spouse's. Where Delaware's rules leave it to the couple how to divide an amount between
+  the two columns (a student loan interest deduction limited for the two of you, taxable social security, a capital loss
+  limited to $3,000, or the child care credit when your taxable incomes are equal), Taxi divides it by its own rules, not
+  Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
+  losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
+  return yet; and it doesn't work out a combined separate
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
+  or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
+  prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the
+  3 years on 2026 returns. It doesn't prepare a part-year or nonresident return (Form PIT-NON), the
+  credit for tax paid to another state, the credits of Form PIT-CRS and the other Delaware credits and payments it
+  doesn't work out, other Delaware additions or subtractions, itemized deductions reduced in the 37% federal bracket, or
+  an earned income tax credit when your federal return gives back refundable credits on Schedule 3-A: the return says
+  so, and isn't printed. Nor does it prepare the City of Wilmington's earned income tax, a separate return to the City:
+  every Delaware return says so, and leaves the city tax on your W-2s out of your Delaware withholding. Taxi doesn't fill
+  in the Division's forms, as its rules ask each form of a Delaware return in tax software to get its approval. Until the
+  Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet: Finish names Form PIT-RES and Schedules PIT-RSA and PIT-RSS, the
+  fill-in versions you type into, as not out yet, by the Delaware Division of Revenue.
 - **Colorado's Form DR 0104 (2026).**
   A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal
   return or owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a
@@ -743,6 +927,517 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
   one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
   when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.
+- **Wisconsin's Form 1 (2026).**
+  A full-year Wisconsin resident files Form 1 with the Wisconsin Department of Revenue, by the same April 15 deadline,
+  when their gross income for 2026 is at least $14,660 ($18,730 as head of household, $27,240 for a married couple
+  filing jointly, a little more at 65 or older), or to get back Wisconsin tax withheld or the Wisconsin earned income
+  credit. Wisconsin starts from federal adjusted gross income, so the federal deductions for tips, overtime, car loan
+  interest and seniors (Schedule 1-A) don't lower its tax, and it follows federal tax law as it was at the end of 2022
+  (Schedule I): for 2026 it excludes at most $5,000 of dependent care benefits, and taxes an employer's contributions
+  to a Trump account. Schedule AD adds tax-exempt interest from other states' bonds and most of Wisconsin's own, but
+  not from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa, which
+  federal law bars any state from taxing. Schedule SB subtracts social security, interest on U.S. bonds, military
+  retirement pay and active-duty military pay, medical care and long-term care insurance premiums, tuition at a
+  Wisconsin college (up to $8,030 a student, less as income rises), private school tuition (Schedule PS), Edvest and
+  Tomorrow's Scholar contributions (Schedule CS), ABLE contributions, up to $5,000 of retirement income at 65 or older
+  with a federal AGI under $15,000 ($30,000 filing jointly), and from 67 up to $24,000 of income from a retirement plan
+  or an IRA ($48,000 for a couple filing jointly who are both 67 or older): whoever takes that last subtraction can't
+  claim any Wisconsin credit for the year. Schedule WD leaves 30% of a net long-term capital gain untaxed. The standard
+  deduction shrinks as income rises (from $13,960 single, $18,030 head of household and $25,840 filing jointly, to none
+  from $136,500, or $159,690 filing jointly), each filer and dependent has a $700 exemption ($250 more for a filer 65 or
+  older), and the tax is 3.5% to 7.65%. Wisconsin has no itemized deductions, but a credit of 5% of what its own
+  itemized deductions (medical expenses, mortgage interest and gifts to charity) come to over the standard deduction.
+  Its other credits include the school property tax credit for rent or property tax on your home (up to $300), the
+  married couple credit (up to $480 on a joint return), the additional child and dependent care credit (Schedule
+  WI-2441), the stillborn child credit and the blind worker transportation services credit. The earned income credit
+  (4%, 11% or 34% of the federal credit, with one, two or three or more qualifying children), the homestead credit
+  (Schedule H, for a household income under $24,680) and the veterans and surviving spouses property tax credit are
+  paid out beyond the tax. Wisconsin's credit for tax paid elsewhere is for another state's tax: it gives none for tax
+  paid to Canada. Wisconsin is a marital property state, so a married couple filing separately may have to divide their
+  income between them.
+  In Taxi, for 2026, a full-year Wisconsin resident gets Form 1 with Schedules I, AD, SB, WD and WI-2441 where they
+  apply. It works out the standard deduction, exemptions and tax from the Department of Revenue's tables, the age-67
+  retirement income subtraction (only when it beats the credits it gives up: the app works the return both ways), and
+  the school property tax, itemized deduction, married couple, child and dependent care, earned income, stillborn child,
+  blind worker transportation services and veterans and surviving spouses property tax credits. It doesn't prepare Form
+  1NPR (part-year residents and nonresidents), the credit for tax paid to another state, Schedule CR's business credits,
+  farmland preservation or the repayment credit, other Wisconsin additions or subtractions, medical care or long-term
+  care insurance subtracted on Schedule SB with medical expenses on federal Schedule A, gifts to charity over half your
+  income, or a Wisconsin earned income credit that needs the federal credit worked out again with Wisconsin's
+  adjustments (Schedule I, Part III), and says so. Nor does it prepare the homestead credit, which you work out on your
+  own Schedule H or H-EZ and enter. It can't be claimed with the retirement income subtraction, so the app compares the
+  two, nor with the veterans and surviving spouses property tax credit, so a return that enters both isn't prepared.
+  Schedule H's line 19 says to carry the credit to Form 1 line 33, but on the 2026 Form 1 it is line 34. A homestead
+  credit claim you (or your spouse) filed, or will file, by itself (WisTax files Schedule H apart from Form 1) has its
+  own question: the return then claims neither the retirement income subtraction nor the credit again. Your Schedule PS
+  (private school tuition) and Schedule CS (Edvest and Tomorrow's Scholar) are yours to fill in and attach too: you
+  enter their last lines. Donations (Schedule 3) and an amount applied to 2027 aren't asked: add them on paper. Married
+  couples who file separately aren't prepared, because Wisconsin's marital property law may divide their income between
+  them. Taxi prints the Wisconsin Department of Revenue's own 2026 forms: all five pages of Form 1, and each schedule
+  your return has, in whole dollars. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't
+  yet say how to file it, and the worksheet holds every amount; once they are, Finish and the worksheet also say that
+  the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval.
+- **Louisiana's Form IT-540 (2026).**
+  A full-year Louisiana resident files Form IT-540 with the Louisiana Department of Revenue when they must file a
+  federal return, by May 15 (May 17, 2027 for 2026, as May 15 is a Saturday), with an automatic extension to November
+  15 to file, not to pay. Louisiana starts from federal adjusted gross income, adds interest from other states' bonds,
+  exempts interest on U.S. obligations, social security, federal and Louisiana public pensions and, from 65, up to
+  $12,324 of other retirement income for each of you (Schedule E), takes off its standard deduction ($12,838, or
+  $25,676 for a couple, a head of household or a qualifying surviving spouse) and, for someone who itemizes federally,
+  medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who doesn't have to file a
+  federal return owes no Louisiana income tax, and files to get back the tax withheld and the refundable credits, or to
+  pay consumer use tax (line 23A), which is owed all the same.
+  Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at
+  federal AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit
+  (30% of the federal credit at federal AGI up to $35,000, then 10% up to $60,000, and above that 10% but no more than
+  $25) comes off the tax only (Schedule J), and what's left carries forward five years.
+  In Taxi, for 2026, a full-year Louisiana resident gets Form IT-540, with Schedule E and Schedule J when they need
+  them, Louisiana's earned income and child care credits, and whether they must file a federal return, worked out from
+  their income, age and whether someone can claim them, with a question where it needs one. It doesn't prepare a
+  part-year or nonresident return (IT-540B), the credit for taxes paid to another state, Louisiana's other additions,
+  exemptions and credits (START and ABLE accounts, school expenses, the school readiness credit and the like), the road
+  usage fee of an electric or hybrid vehicle, a separate return of a married couple, which Louisiana's community
+  property rules divide, a return whose federal earned income credit comes with refundable credits given back on
+  Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries whose gains
+  could reach it, a main home sold at a gain you exclude, or a joint return with someone who can be claimed, under the
+  federal threshold), and says so. Until the 2026 IT-540 is out (from January 2027), Finish names it and its schedules
+  and worksheets as not out yet.
+- **South Carolina's Form SC1040 (2026).**
+  A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the same April
+  15 deadline. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to
+  $30,000 and 5.21% (less $966) from there, from its tax table below $100,000, after its own deduction (the South
+  Carolina Income Adjusted Deduction, or SCIAD: $15,000, $22,500 for a head of household and $30,000 filing jointly,
+  which shrinks as federal AGI rises past $40,000, $60,000 and $80,000) and $5,040 for each dependant, on a new Schedule
+  ADJ. It adds back other states' bond interest, dependent care benefits over $5,000 and an employer's Trump account
+  contributions, as it follows federal law as of 2024, and subtracts interest on U.S. obligations, taxable social
+  security, 44% of a net capital gain, contributions to its Future Scholar 529 plan, $16 a regular workday for a law
+  enforcement officer, full-time firefighter or full-time EMS worker, $5,040 more for each dependant under 6, and its
+  retirement deduction ($3,000, or
+  $10,000 from 65), military retirement and age 65 deduction ($15,000 less those two). Its credits are the child and
+  dependent care credit (7% of the federal care expenses), the two wage earner credit (0.7% of the lower earner's
+  income, up to $350, filing jointly) and the
+  earned income tax credit (125% of the federal credit, at most $200), none paid out beyond the tax.
+  In Taxi, for a full-year South Carolina resident, Taxi prepares Form SC1040 with Schedule ADJ, and Form SC1040TC for
+  the earned income tax credit. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at
+  1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income
+  rises) and $5,040 for each dependant. Taxi works out South Carolina's retirement, military retirement and age 65
+  deductions, the 44% capital gain deduction, and the child and dependent care, two wage earner and earned income
+  credits. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for taxes paid to another
+  state, the tuition tax credit or other South Carolina credits, other South Carolina additions or subtractions,
+  retirement income South Carolina treats apart (an annuity bought from an insurer, a non-qualified deferred compensation
+  plan, a surviving spouse's, or total and permanent disability retirement), the care credit of a spouse filing
+  separately while living apart, an HSA that qualifies only under the federal rules of 2026, or a return that owes
+  $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
+  election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
+  January 2027), Finish names them as not out yet.
+- **The District of Columbia's Form D-40.**
+  A full-year DC resident files Form D-40 with the Office of Tax and Revenue by April 15 when their gross income is at
+  least DC's basic standard deduction for their filing status ($15,000 single, married filing separately or claimed as a
+  dependent, $22,500 head of household, $30,000 married filing jointly, separately on the same return or qualifying
+  widow(er), for 2026), even without a federal return, or to get back DC tax withheld and the earned income tax credit.
+  DC starts from federal adjusted gross income, adds other states' bond interest (not DC's or U.S. territories'), and
+  subtracts taxable social security, DC and federal government survivor benefits at 62 or older, interest on U.S. bonds
+  and a fund's dividends from them, and up to $4,000 of DC College Savings Plan contributions for each account owner.
+  The deduction is the same type as on the federal return: DC's own standard deduction, with $1,650 or $2,050 more for
+  each box for 65 or older and blind, or your federal itemized deductions without state and local income taxes and with
+  your real estate taxes in full, reduced over $200,000 of DC adjusted gross income ($100,000 married filing
+  separately); for 2026, DC adds the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A). One rate schedule, from 4% to 10.75%,
+  taxes every filing status, from the tax table up to $100,000. A married couple filing jointly federally may file a
+  joint D-40, or married filing separately on the same return, each spouse taxed on their own income at the rates, with
+  the deduction divided between them as they wish. DC's credit for child and dependent care is 32% of the federal credit
+  before its tax limit, and its earned income tax credit 85% of the federal credit with a qualifying child, ITIN filers
+  and children with an ITIN included, or DC's own, up to $664, without one. DC has no child tax credit for 2026.
+  In Taxi, for 2026, a full-year resident gets Form D-40, with Schedules S and I when they apply: the additions and
+  subtractions above, the standard or itemized deduction as federally, the tax, and both credits. For a couple filing
+  jointly federally, Taxi compares the joint D-40 with married filing separately on the same return (Calculation J),
+  dividing the deduction so your total tax is the lowest, and files whichever costs less (the joint return on a tie); it
+  files the joint return without comparing where something the comparison needs isn't settled, which the worksheet
+  says. Someone claimed as a dependent files as "Dependent claimed by someone else", with no DC earned income tax credit.
+  The Office of Tax and Revenue hasn't published its 2026 tax table or its 2026 phase-out amount for the credit without a
+  qualifying child yet: line 20 is Taxi's estimate from the published rates up to $100,000 of taxable income, which the
+  worksheet says, and a return claiming that credit with income between $22,021 and $39,999 isn't worked out until the
+  amount is published. It doesn't prepare a part-year or nonresident return, DC Schedule U's credits (including the
+  credit for tax paid to another state), the homeowner and renter property tax credit (Schedule H), the Keep Child Care
+  Affordable Tax Credit (Schedule ELC), the health care shared responsibility payment (Schedule HSR), other Schedule I
+  additions or subtractions, or the unincorporated business franchise tax return (Form D-30); it doesn't work out
+  underpayment interest (Form D-2210), and it doesn't ask about the contributions on line 41. Taxi doesn't fill in the
+  Office's forms, as its rules require every tax software provider to register and its substitute forms to be approved.
+  Until the Office of Tax and Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: type them into the Office's own fill-in forms from otr.cfo.dc.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet (the Office posted 2025's in February 2026): Finish names Form
+  D-40 and its schedules by the Office of Tax and Revenue.
+- **Montana's Form 2.**
+  A full-year Montana resident files Form 2 with the Montana Department of Revenue by April 15 when they must file a
+  federal return, when they have Montana taxable income after Montana's additions and subtractions, or when they have
+  any Montana addition or subtraction (Schedule I), even without either; filing is also how to get back Montana tax
+  withheld and Montana's earned income credit. The filing status is the federal return's.
+  Montana starts from federal taxable income without the qualified business income deduction, so the federal standard
+  or itemized deduction and the deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) lower its
+  tax; Montana has no exemptions or standard deduction of its own. Schedule I adds other states' bond interest (not
+  Montana's or U.S. territories') and the state income tax in itemized deductions, and subtracts interest on U.S.
+  obligations. Then $5,810 is subtracted for each of you 65 or older. For 2026, net long-term capital gains are taxed at
+  3% and 4.1% and the rest at 4.7% and 5.65%, split at $47,500 (single or married filing separately), $71,250 (head of
+  household) or $95,000 (married filing jointly or qualifying surviving spouse). Pensions, IRA distributions and social
+  security are taxed as on the federal return. The refundable earned income credit is 20% of the federal credit.
+  Montana has no child tax credit or dependent care credit.
+  In Taxi, for 2026, a full-year resident gets Form 2 with Schedule I when it has an addition or a subtraction: the tax
+  on federal taxable income without the qualified business income deduction, after other states' bond interest, the
+  state income tax in itemized deductions, U.S. obligation interest and the subtraction at 65, and the earned income
+  credit. It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid
+  to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC),
+  Schedule I's other additions and subtractions (such as exempt tribal income, military pay, the volunteer firefighter
+  subtraction or 529 contributions), gains Montana taxes at 0% under the Entrepreneur Magnet Act, or a return whose
+  federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit, as Montana's
+  instructions don't say whether the credits given back change its credit; and it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
+  register them each year. Until the Montana Department of Revenue says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+  revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet, only their
+  instructions: Finish names Form 2 and Schedule I by the Montana Department of Revenue.
+- **Rhode Island's Form RI-1040.**
+  A full-year Rhode Island resident who must file a federal return files Form RI-1040 with the Rhode Island Division of
+  Taxation by April 15, and so does one whose Rhode Island income is more than their Rhode Island standard deduction and
+  exemptions; anyone files it to get back Rhode Island tax withheld or the earned income credit. A joint federal return
+  makes a joint RI-1040, and separate ones separate RI-1040s. Rhode Island starts from federal adjusted gross income, so
+  the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. RI
+  Schedule M adds other states' bond interest (not Rhode Island's or U.S. territories') and subtracts interest on U.S.
+  bonds, CollegeBound Saver contributions (up to $500, or $1,000 filing jointly), a military service pension, and, for someone at full retirement age (born on or before January 1, 1960, for 2026), taxable social security when federal AGI is under $110,500 ($138,100 filing jointly or as a qualifying widow(er)) and up to $50,000 of their pensions and annuities (not IRAs) when it is $110,500 ($138,100) or less. Then come the
+  standard deduction ($11,200 single or married filing separately, $16,800 head of household, $22,400 married filing
+  jointly or qualifying widow(er), for 2026, none more for age or blindness) and $5,250 for each exemption (none if
+  someone can claim you), both 20% less for each $7,450 (or part of it) of income over $261,000 and gone over $290,800. The tax is 3.75%
+  up to $82,050, 4.75% to $186,450 and 5.99% above, from the tax table under $100,000, the same for every filing status.
+  Rhode Island's credits include 25% of the federal credit for child and dependent care and its earned income credit,
+  16% of the federal one, paid out beyond the tax.
+  In Taxi, for 2026, a full-year resident gets Form RI-1040 with RI Schedules W, E, I and EIC, and RI Schedule M when
+  the income has a modification: the tax on your federal adjusted gross income after Rhode Island's modifications, the
+  standard deduction and the exemptions with their phase-out, the credit for child and dependent care and the Rhode
+  Island earned income credit. It asks, on Personal info, Income, Deductions and Credits, what your Rhode Island return
+  needs: other states' bond interest with tax-exempt interest, a fund's U.S. government dividends, CollegeBound Saver
+  contributions, a military pension with a pension, whether everyone had health coverage all year, use tax and
+  payments, and on a separate return whose spouse had no income and has an SSN or ITIN, whether to claim their
+  exemption. A dependant whose ITIN you apply for with Form W-7 isn't counted until it is issued, and the worksheet says
+  how to claim them then. It doesn't prepare a part-year or nonresident return (Form RI-1040NR), the credit for tax paid
+  to another state, the property tax relief credit (Form RI-1040H), the individual mandate penalty (Form IND-HEALTH),
+  RI Schedule CR's credits, the lead paint credit, or Rhode Island's other modifications, and says so; and it doesn't
+  ask about the check-off contributions or work out underestimating interest. Taxi doesn't fill in the Division's forms,
+  as its rules for software developers say forms that don't follow its specifications may be rejected. Until the Rhode
+  Island Division of Taxation says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Division's own fill-in forms from tax.ri.gov, then print, sign and mail those forms, not
+  Taxi's list. Its 2026 forms aren't out yet (the Division expects them in early January 2027): Finish names Form
+  RI-1040 and its schedules by the Rhode Island Division of Taxation.
+- **Hawaii's Form N-11 (2026).**
+  A full-year Hawaii resident files Form N-11 with the Hawaii Department of Taxation by April 20, 2027, not April 15,
+  with an automatic extension to October 20 to file but not to pay. Hawaii starts from your federal adjusted gross
+  income, adds other states' bond interest (not Hawaii's or the U.S. territories') and the state wages a W-2 shows over
+  its federal wages, and subtracts social security, the pensions it doesn't tax (government pensions and private ones
+  you didn't pay into), up to $9,030 of reserve or Hawaii National Guard pay, and interest on U.S. obligations. It takes
+  its own standard deduction ($8,000, $16,000 filing jointly and $12,000 as head of household, with up to $1,000, or
+  $2,000 filing jointly, of cash gifts to charity) or its own itemized deductions (state and local taxes without a limit,
+  but state income taxes only under a federal AGI of $100,000, $150,000 as head of household or $200,000 filing
+  jointly), $1,144 for each exemption (one more at 65), and a tips deduction of up to $25,000, and taxes the rest at 1.4%
+  to 11%, with 7.25% on a net capital gain. Its credits are paid out beyond the tax: the food/excise tax credit, the
+  credit for low-income household renters, the child and dependent care credit (25% down to 15% of up to $10,000, or
+  $20,000 for two or more), $25 for a new child car seat, and the earned income tax credit (40% of the federal one).
+  In Taxi, for a full-year Hawaii resident, Taxi prepares Form N-11, with Schedule X, Form N-311, Form N-356 and
+  Schedule CR when you need them. It starts from your federal AGI, takes out your social security, the pensions Hawaii
+  doesn't tax and U.S. bond interest, takes Hawaii's standard deduction or your own Hawaii itemized deductions, its
+  $1,144 exemptions and its tips deduction, and works out the tax at Hawaii's 2026 rates (1.4% to 11%, with 7.25% on
+  long-term capital gains) and the refundable food/excise tax, renters', child care, car seat and earned income tax
+  credits. It doesn't prepare a part-year or nonresident return (Form N-15), the credit for tax paid to another state
+  (Schedule CR), a pension Hawaii taxes in part (Schedule J), the renewable energy and other Schedule CR credits, other
+  Hawaii additions or subtractions, the $7,000 exemption for someone certified blind, deaf or totally disabled (Form
+  N-172), the food/excise tax and renters' credits of a household with someone in Hawaii nine months or less, or the
+  General Excise Tax returns a business files, and says so. Until the Department of Taxation says whether the tips
+  deduction is allowed with itemized deductions, it doesn't prepare a return that would take the tips deduction and
+  whose Hawaii itemized deductions are more than its standard deduction. Hawaii treats partners in a civil union as
+  married, with federal amounts worked out as if married, which Taxi doesn't prepare; and a couple filing jointly on the
+  federal return may file separately in Hawaii, but Taxi prepares the Hawaii return with your federal filing status:
+  Finish says so. Until the Department lists its 2026 Form N-11 and schedules on its forms page (from
+  January 2027) and Taxi prints them, Finish names them as not out yet.
+- **Kentucky's Form 740.**
+  A full-year Kentucky resident files Form 740 with the Kentucky Department of Revenue by April 15 when their modified
+  gross income (federal adjusted gross income with other states' bond interest) is more than the amount for their family
+  size ($15,960 for one, $21,640 for two, $27,320 for three and $33,000 for four or more, for 2026; a married couple
+  living together count their incomes together), or their gross income from self-employment is, or to get back Kentucky
+  tax withheld. Filing Status 1 (single) is also for a head of household or a qualifying surviving spouse; a couple who
+  file a joint federal return may file a joint Kentucky return (Filing Status 3) or a combined one with a column for each
+  spouse (Filing Status 2), and separate federal returns file Filing Status 4. Kentucky starts from federal adjusted
+  gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower
+  its tax. Schedule M adds other states' bond interest (not Kentucky's or U.S. territories'), and subtracts taxable
+  social security, each person's pension and IRA income up to $31,110, interest on U.S. bonds and active duty military
+  pay. Then comes the $3,360 standard deduction (one on a joint return, one in each column of a combined return), or
+  Kentucky's own itemized deductions: no taxes or medical expenses, mortgage interest on your main home only from 2026,
+  and gifts to charity over 0.5% of Kentucky adjusted gross income. The tax is 3.5% of what is left, for 2026, capital
+  gains included. Its credits: $40 at 65 or older, $40 for being blind and $20 for a member of the Kentucky National
+  Guard; the family size tax credit, all of the tax at or under your family size's amount, then less, down to 10% at
+  133% of it; and 20% of the federal child and dependent care credit. Kentucky has no earned income credit or child tax
+  credit.
+  In Taxi, for 2026, a full-year resident gets Form 740 with Schedules M, A, ITC and KW-2 where they apply: the 3.5% tax
+  on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
+  itemized deductions, and the personal, family size and child care credits. For a joint federal return where both of you
+  have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out both Filing Status 3 and Filing
+  Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
+  return; a combined return puts each spouse's own income in their column. Filing separately while living with your
+  spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes and counts the qualifying children on both returns; a return whose
+  spouse files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident
+  return (Form 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form
+  8863-K), business credits, or the local occupational license tax returns of Kentucky's cities, counties and school
+  districts; it doesn't ask yet about the Kentucky National Guard credit, so it doesn't prepare a Kentucky return with
+  military pay; and it leaves the refund contributions, a refund applied to next year's estimated tax and the penalty for
+  underpaid estimated tax (Form 2210-K) to you. Taxi doesn't fill in the Department's forms, as it expects software to be
+  approved before it prints them. Until the Kentucky Department of Revenue says whether its rules for tax software let
+  Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+  revenue.ky.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet (the Department
+  is expected to post them in late December 2026 or early January 2027): Finish names Form 740 and its schedules by the
+  Kentucky Department of Revenue.
+- **Missouri's Form MO-1040 (2026).**
+  A full-year Missouri resident files Form MO-1040 with the Missouri Department of Revenue, by the same April 15
+  deadline. Missouri starts from your federal adjusted gross income, adds other states' bond interest on Form MO-A and
+  subtracts interest on U.S. obligations, military retirement, 529 and ABLE contributions (up to $8,000, $16,000 on a
+  combined return), health insurance premiums paid with taxed money (Form 5695), 20% of business income and all of a
+  capital gain. It then deducts pensions and social security (social security from 62, social security disability
+  benefits received all year at any age, a public pension up to $48,967 and a private one up to $6,000 each as income
+  allows), part of the federal income tax (35% down to 0% as income rises, at most $5,000, or $10,000 combined), the
+  federal standard deduction or its own itemized deductions, and $1,400 for a head of household, and taxes each
+  spouse's share on its own, from 0% on the first $1,348 to 4.7% over $9,436. The property tax credit gives back part of the rent or real
+  estate tax (up to $1,055 or $1,550) to someone with a low income who is, or whose spouse is, 65 or older, 100%
+  disabled or a 100% disabled veteran, or who is 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit is
+  20% of the federal earned income credit, up to the tax.
+  In Taxi, for 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695,
+  the property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply.
+  On a married couple's combined return it divides your income between you and taxes each share on its own, as Missouri
+  does. It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state
+  (Form MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Missouri doesn't
+  tax capital gains, and doesn't credit tax paid to Canada. Its standard deduction is the federal one, without Schedule
+  1-A's deductions (tips, overtime, car loan interest and seniors). Donations to Missouri's trust funds, a refund
+  applied to 2027 or deposited in a MOST 529 account, and the underpayment penalty (Form MO-2210) are for you to add on
+  the form. If you live or work in Kansas City or St. Louis, you owe that city's 1% earnings tax: when your employer
+  withheld all of it (W-2 box 19), there is nothing to file; otherwise you file the city's own return (Kansas City Form
+  RD-109, St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether its
+  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
+  fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
+- **West Virginia's Form IT-140.**
+  A full-year West Virginia resident files Form IT-140 with the West Virginia Tax Division by April 15 when they must
+  file a federal return, or when their West Virginia adjusted gross income is more than their exemptions, or to get back
+  West Virginia tax withheld. The filing status is the federal return's, and a married person who files as head of household federally files as head of household; a couple filing jointly federally may also file separate West Virginia returns. West Virginia starts from federal adjusted gross income, so the
+  federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no
+  standard deduction and no itemized deductions. Schedule M subtracts social security benefits (all of them, for 2026),
+  interest on U.S. bonds, military retirement, up to $2,000 a person of a West Virginia teachers' or public employees'
+  or federal pension, and up to $8,000 of the income of each person 65 or older (less those subtractions), and adds
+  other states' bond interest (not West Virginia's or U.S. territories'). With federal AGI of $10,000 or less ($5,000
+  married filing separately) the earned income is excluded up to that amount, and each exemption takes off $2,000 ($500
+  for someone with none, who can be claimed as a dependant). The tax is 2.11% to 4.58% for 2026 (cut 5% by SB 392), from the Tax Table under $100,000 and Rate Schedule I from $100,000; a married person filing separately always uses Rate Schedule II, with brackets half as wide. The Family Tax Credit takes off all or part of the tax of a family whose
+  income is near or below the federal poverty guideline, the child and dependent care credit is half the federal one,
+  and the motor vehicle property tax credit is the amount on your MV-1 letter, refunded if it is more than the tax. West
+  Virginia has no earned income credit or child tax credit.
+  In Taxi, for 2026, a full-year resident gets Form IT-140 with Schedule M, the Tax Credit Recap Schedule and Schedule
+  FTC-1 where they apply: a joint IT-140 when you file jointly federally (Taxi doesn't prepare separate West Virginia returns for you then), with each spouse's subtractions in a column of their own, and separate ones when you file separately. It doesn't prepare a part-year or nonresident return (Schedule
+  A), the credit for tax paid to another state (Schedule E), the property tax credits (the Senior Citizen Tax Credit,
+  the Homestead Excess Property Tax Credit and the others), West Virginia's other credits, subtractions and additions,
+  or the penalty for underpaid estimated tax (Form IT-210), and says so. Until Taxi asks whether someone under 65 was
+  certified permanently and totally disabled, it doesn't prepare a return where someone under 65 has social security
+  benefits or a disability pension; and until it asks the year a spouse died, it doesn't prepare the return of a
+  surviving spouse whose deduction for the year after the death could be more than $0. Taxi doesn't fill in the
+  Division's forms, as its rules require its approval before tax software makes them. Until the West Virginia Tax
+  Division says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
+  on the Tax Division's own forms from tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not
+  Taxi's list. Its 2026 forms and Tax Table aren't out yet (the Division expects them in January 2027): Finish names
+  Form IT-140 and its schedules by the West Virginia Tax Division, and the tax under $100,000 is the 2025 table's rule at
+  2026's rates until the Division publishes its table.
+- **Indiana's Form IT-40 (2026).**
+  A full-year Indiana resident files Form IT-40 with the Indiana Department of Revenue, by the same April 15 deadline.
+  Indiana starts from federal adjusted gross income, adds back what it doesn't allow, subtracts what it exempts and
+  takes its exemptions. It has no standard deduction and no itemized deductions: whether you itemize on your federal
+  return doesn't change your Indiana return. The state tax is 2.95% for 2026, and a county tax is added at the rate of
+  the county you lived in on January 1, even if you moved later in the year. Indiana's deductions include ones for
+  renters and for property tax on your home, and its credits an earned income credit, a unified tax credit for the
+  elderly and, in Lake County, a residential income tax credit.
+  In Taxi, for 2026, a full-year Indiana resident gets Form IT-40 with the federal return, with Schedules 1 to 7,
+  Schedule CT-40 and the other schedules that apply: the 2.95% state tax and the county tax at the rate of the county
+  you lived in on January 1, the exemptions, the renter's and property tax deductions, the 2026 tips, overtime and car
+  loan interest deductions, the military and civil service annuity deductions, Indiana's earned income credit, the
+  unified tax credit for the elderly, the Lake County residential income tax credit, and the 529, ABLE, college and
+  educator credits. Taxi asks, on Personal info, Income, Deductions and Credits, what your Indiana return needs and
+  what it can't work out, the county each of you lived in on January 1 among them. It works out the Lake County credit
+  and the property tax deduction both ways and claims whichever leaves you better off (a tie keeps the deduction). It
+  claims the credit for the elderly on the IT-40: claim it there or on Form SC-40, not both, so don't also file Form
+  SC-40 for it. It doesn't prepare Form IT-40PNR (part-year residents and nonresidents), the credit for tax paid to
+  another state or country, a joint return of spouses who lived in two Indiana counties on January 1, or a return that
+  isn't joint when your spouse had no income (Indiana's $1,000 exemption for that spouse has no line on Form IT-40), and
+  says so. Nor does it prepare a return with Indiana's other add-backs, deductions or credits (on Schedules 1, 2, 5 and
+  6, or Schedule IN-OCC), a 529 or ABLE credit taken back (Schedule IN-CR), or a city or county income tax paid outside
+  Indiana, whose credit it doesn't work out: the return says so, and isn't printed. Donations (Schedule IN-DONATE) and
+  an amount applied to 2027's estimated tax can be added on paper, and the Department works out and bills any
+  underpayment penalty (Schedule IT-2210). Taxi prints the Department's own 2026 forms as it asks: in whole dollars,
+  with a minus sign for a negative amount and no commas. Mail the return by April 15, 2027 to the Indiana Department of
+  Revenue: with a payment, to P.O. Box 7224, Indianapolis, IN 46207-7224; otherwise to P.O. Box 40, Indianapolis, IN
+  46206-0040. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it,
+  and the worksheet holds every amount and these notes. Once they are, Finish and the worksheet also say that the
+  Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+  needs its approval.
+- **Utah's Form TC-40.**
+  A full-year Utah resident who must file a federal return files Form TC-40 with the Utah State Tax Commission by April
+  15, and anyone files it to get back Utah tax withheld. The filing status is the federal return's. Utah starts from
+  federal adjusted gross income, adds interest from other states' bonds (not Utah's or U.S. territories') and takes off
+  interest on U.S. bonds, then taxes the rest at a flat 4.45%, for 2026. Utah has no standard deduction or personal
+  exemption of its own: its taxpayer tax credit, 6% of your federal standard or itemized deduction (less the state
+  income tax in it) and of $2,167 for each dependant with a federal child tax credit or credit for other dependents
+  (twice for one born in the year), less 1.3% of your income over $18,696 ($28,045 for a head of household, $37,392 filing jointly), does their work, so
+  many people with low or middle incomes owe no Utah tax. Someone whose Utah taxable income is no more than their
+  federal standard deduction (with the senior deduction) owes none. The federal deductions for tips, overtime and car
+  loan interest don't lower Utah's tax, and the senior deduction counts only in that test. Utah's credits include the
+  earned income tax credit (20% of the federal credit, at most your Utah wages), $1,000 for each child under 6, phased
+  out from $49,000 of income ($61,000 filing jointly, $30,500 separately), the social security benefits, retirement and
+  military retirement credits, the health benefit plan credit for insurance bought without an employer's plan, the my529
+  credit and the at-home parent credit, none paid out beyond the tax.
+  In Taxi, for 2026, a full-year resident gets Form TC-40 with Schedules TC-40_A and TC-40_W and the worksheets of Form
+  TC-150: the 4.45% tax on your federal adjusted gross income after Utah's addition and subtraction, less the taxpayer
+  tax credit, and the earned income tax, child tax, social security benefits, retirement (when it is larger than the
+  social security and military retirement credits together) and military retirement, health benefit plan, my529 and
+  at-home parent credits. It asks on Personal info, Income and Credits for what they need: other states' bond interest
+  with tax-exempt interest, military retirement pay with a pension, the my529 credit from Form TC-675H, health insurance
+  you bought, use tax and prepayments, and whether you're the legal guardian or foster parent of a grandchild or other
+  child born in the year. It doesn't prepare a part-year or nonresident return (Schedule TC-40_B), the credit for income
+  tax paid to another state (Form TC-40_S), other Utah additions, subtractions or credits, a health benefit plan credit
+  changed by last year's premium tax credit, or separate Utah returns for a couple who files jointly federally, and says
+  so; and it doesn't ask about voluntary contributions, a my529 deposit of your refund or a refund applied to next year,
+  which you can add on the form. Taxi doesn't fill in the Commission's forms, as its rules require its approval before
+  substitute forms are distributed. Until the Utah State Tax Commission says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov,
+  then print, sign and mail those forms, not Taxi's list. Its 2026 fill-in forms aren't out yet: Finish names Form
+  TC-40 and its schedules by the Utah State Tax Commission.
+  Don't send your W-2s, 1099s or federal return with the TC-40: Utah asks you to keep them.
+- **Alabama's Form 40 (2026).**
+  A full-year Alabama resident files Form 40 with the Alabama Department of Revenue, by the same April 15 deadline
+  (Alabama extends the time to file to October 15 by itself, but not to pay). Alabama doesn't start from federal
+  adjusted gross income: it adds up its own, wages from box 16 of your W-2s, interest and dividends (not interest on U.S.
+  or Alabama bonds), business income, all of a capital gain or loss in the year it happens, and retirement income
+  (social security and defined benefit pensions are exempt, and $6,000 more for each of you 65 or older), less its own
+  adjustments (IRA, HSA and Alabama 529 plan contributions). It then takes off the larger of its itemized deductions,
+  which include the social security and Medicare tax withheld from your pay and so usually beat its standard deduction
+  ($3,000 single, $5,200 head of family, $8,500 filing jointly and $4,250 filing separately, lower as income rises),
+  your federal income tax, a personal exemption ($1,500, or $3,000 filing jointly or as head of family) and $1,000,
+  $500 or $300 for each dependant, and taxes the rest at 2%, 4% and 5%. Alabama lets you itemize even if you take the
+  standard deduction on your federal return. Married and filing separately, you and your spouse must both itemize or
+  both take the standard deduction, unless you lived apart all year; a married person who files as head of household
+  federally files as married filing separately in Alabama, and a qualifying surviving spouse as single. City and county
+  occupational license taxes (Birmingham's, Bessemer's and others'), withheld from your pay, are the city's or county's
+  own, filed with them where they ask for a return.
+  In Taxi, for a full-year Alabama resident, Taxi prepares Form 40 with Schedules W-2, A, B, D, RS and DS. It works out
+  Alabama's own income, the larger of Alabama's itemized deductions and its standard deduction (both spouses alike on
+  separate returns, the way the two of you pay less, unless you lived apart all year), the deduction for your federal
+  income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65, and the tax. It deducts
+  long-term care insurance premiums in full (Schedule A, line 26), not with your other medical expenses, those above
+  the federal limit for your age too, and asks for them on Deductions when you itemize medical expenses. It doesn't prepare a part-year or nonresident return, the credit
+  for tax paid to another state or country, or any Schedule OC credit. It doesn't prepare a joint return where you or
+  your spouse has no social security number (Alabama's instructions ask for one), nor, until the Alabama Department of
+  Revenue publishes its 2026 Form 40, a return with qualified overtime pay (Alabama's new overtime deduction), nor a
+  return Alabama files as single but may treat as head of family through an unmarried child or grandchild who lived with
+  you but isn't your dependent, and says so. Your city or county occupational tax, withheld from your pay, isn't part of Form 40, but Taxi deducts it on
+  Schedule A when you itemize. Donations (Schedule DC), Alabama Election Campaign Fund contributions and an amount
+  applied to 2027 can be added by hand. Until the Department publishes the 2026 Form 40 and its schedules (expected in
+  January 2027), Finish names them as not out yet.
+- **Connecticut's Form CT-1040.**
+  A full-year Connecticut resident files Form CT-1040 with the Connecticut Department of Revenue Services by April 15
+  when they had Connecticut tax withheld, made estimated payments, claim the Connecticut earned income tax credit, owe
+  the federal alternative minimum tax, or have gross income over $15,000 single, $12,000 married filing separately,
+  $19,000 head of household or $24,000 married filing jointly or qualifying surviving spouse, for 2026. The filing
+  status is the federal return's. Connecticut starts from federal adjusted gross income, so the federal deductions for
+  tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no standard or itemized
+  deduction. Schedule 1 adds other states' bond interest (not Connecticut's or U.S. territories'), and subtracts interest
+  on U.S. bonds, taxable social security (all of it under $75,000 of federal AGI, $100,000 filing jointly or as head of
+  household, and most of it above), pensions and IRA distributions (all of them under $75,000, $100,000 filing jointly,
+  phased out to none at $100,000 and $150,000), military retirement pay, half of Connecticut teachers' retirement pay,
+  and CHET and ABLE contributions up to $5,000 each ($10,000 filing jointly). Then a personal exemption that phases out
+  ($15,000 single, $24,000 jointly, $12,000 separately, $19,000 as head of household), rates of 2% to 6.99%, an
+  add-back and a recapture of the lower rates and a personal tax credit, all by Connecticut AGI: up to $102,000 the Tax
+  Tables, above it the Tax Calculation Schedule. Then a property tax credit of up to $300 on your home and car, use tax
+  on untaxed purchases, and the Connecticut earned income tax credit: 40% of the federal earned income credit, plus $250
+  with a qualifying child, refundable. Connecticut taxes capital gains as other income and doesn't credit tax paid to
+  Canada.
+  In Taxi, for 2026, a full-year resident gets Form CT-1040 with Schedules 1, 3 and 4, and Schedule CT-EITC and
+  Schedule CT-Dependent when they apply: Connecticut's modifications, the tax, the property tax credit (one car, two
+  filing jointly), use tax (answer No and line 15 is "0") and the Connecticut earned income tax credit. A couple filing
+  separately gets two returns, each on its own. It doesn't prepare a part-year or nonresident return (Form
+  CT-1040NR/PY), the credit for tax paid to another state (Schedule 2), the Connecticut alternative minimum tax (Form
+  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a married head of household
+  whose spouse is a nonresident alien, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
+  isn't settled. An extension payment (line 20), a refund applied to 2027 or given to CHET or charities (lines 23 to
+  24a), and interest on underpaid estimated tax (Form CT-2210) are for you to add on paper. Taxi doesn't fill in the
+  Department's forms, as its agreement asks tax software developers for its approval first. Until the Connecticut
+  Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign
+  and mail those forms, not Taxi's list.
+- **Mississippi's Form 80-105.**
+  A full-year Mississippi resident files Form 80-105 with the Mississippi Department of Revenue by April 15 when their
+  income is more than their exemptions and standard deduction ($8,300 single, $16,600 for a married couple, plus $1,500
+  for each dependant, for 2026), or to get back Mississippi tax withheld. Mississippi doesn't start from federal
+  adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box 16 of the W-2, plus any
+  dependent care benefits your federal return taxes (Form 1040, line 1e); business
+  income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
+  pensions and IRAs (not early distributions; a deferred compensation pension on a W-2 once you met the plan's
+  retirement age, years of service or other requirements), and interest on U.S. government, U.S. territory and Mississippi bonds aren't
+  taxed, and
+  interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000
+  of National Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the
+  federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax. Then
+  come the standard deduction ($2,300 single or each spouse filing separately, $3,400 head of family, $4,600 married) or
+  Mississippi's itemized deductions, the federal ones less state income taxes, whichever you choose (it's small, so many
+  people who take the federal standard deduction itemize in Mississippi), and the exemptions ($6,000 single, $8,000 head
+  of family, $12,000 married, plus $1,500 for each dependant and for being 65 or older or blind). Each spouse's taxable
+  income is taxed at 0% on its first $10,000 and 4% on the rest, for 2026. The only credit for most people is the
+  dependent care credit, 25% of the federal one with federal AGI of $50,000 or less. Mississippi has no earned income
+  credit or child tax credit. A married couple files one combined return or separate ones, and a married person is
+  head of family only after living apart from their spouse all year.
+  In Taxi, for 2026, a full-year resident gets Form 80-105 with Form 80-107 and, when they apply, Forms 80-108 and
+  80-401. Taxi compares Mississippi's standard and itemized deductions for you. On a joint federal return it prepares one
+  combined Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction
+  between you to give the least tax; filing separately with both returns in Taxi, it gives each return half of your
+  exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's
+  return not in Taxi, it asks whether your spouse lived in Mississippi all year and whether you lived apart all year,
+  then whether your spouse is 65 or older or blind, how many
+  dependants they claim and whether they itemize on their Mississippi return. It doesn't prepare a part-year or
+  nonresident return (Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits,
+  a combined Mississippi return for a couple who files separately federally, or a separate return beside a spouse who
+  didn't live in Mississippi all year or files as head of family, or, with your spouse's return not in Taxi, one where
+  you lived apart all of 2026; and it doesn't ask about the voluntary contributions,
+  applying a refund to 2027 or direct deposit, which you can add yourself. Taxi doesn't fill in the Department's forms,
+  as its rules make a form produced by software a substitute form it approves each year. Until the Mississippi
+  Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those forms, not
+  Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
+  aren't out yet (expected in January 2027): Finish names Form 80-105 and its schedules by the
+  Mississippi Department of Revenue.
+- **Vermont's Form IN-111.**
+  A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a
+  federal return and have more than $100 of Vermont income, or when they owe Vermont tax, or to get back Vermont tax
+  withheld or Vermont's refundable credits. The filing status is the federal return's. Vermont starts from federal
+  adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
+  don't lower its tax. Schedule IN-112 adds other states' bond interest (not Vermont's or U.S. territories'), and
+  subtracts interest on U.S. obligations, taxable social security (all of it under $55,000 of federal AGI, or $70,000
+  filing jointly, part of it to $65,000 or $80,000), up to $5,000 of capital gains (Schedule IN-153), medical expenses
+  over Vermont's standard deduction and exemptions, and student loan interest not deducted federally (to $120,000 of
+  federal AGI, or $200,000 filing jointly). Then come Vermont's own standard deduction ($7,850 single or married filing
+  separately, $11,800 head of household, $15,700 married filing jointly or qualifying widow(er), and $1,300 for each box
+  checked on line 12d of Form 1040, for 2026) and $5,400 for each exemption. The tax is 3.35% to 8.75%, from tax tables
+  under $75,000 of taxable income; over $150,000 of federal AGI it is at least 3% of it, less interest on U.S.
+  obligations. Vermont adds 24% of the federal tax on an early distribution (Schedule IN-119), gives a credit of 5% of
+  gifts to charity (at most $1,000), and pays refundable credits: 72% of the federal child and dependent care credit,
+  $1,000 for each qualifying child 6 or younger (with or without a Social Security number), its earned income credit
+  (38% of the federal one, or 100% without a qualifying child) and $250 for a veteran.
+  In Taxi, for 2026, a full-year resident gets Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
+  with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont
+  return with federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year
+  or nonresident return (Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule
+  IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension exclusions, a
+  civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
+  Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed
+  apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't fill in the Department's forms,
+  as the Department certifies the software that prints them. Until the Vermont Department of Taxes says whether its
+  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
+  fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
+  yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
+  Department of Taxes.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -812,8 +1507,9 @@ changes:
 California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing jointly or as head of
 household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the federal law as
 it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
-credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care
-benefits ($2,500 married filing separately), so what the federal return leaves out over it is added to California
+credit, a share of the federal credit, has its own 2026 charts on form FTB 3506, line 7, which follow the federal 2026
+rates up to its $100,000 limit, read on the federal AGI in whole dollars. It keeps the $5,000 limit on tax-free dependent
+care benefits ($2,500 married filing separately), so what the federal return leaves out over it is added to California
 income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
 before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
 income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
@@ -893,10 +1589,11 @@ On a 2026 California return, Taxi doesn't work out three credits of Form 540, li
 Single return, the Credit for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less
 (on a joint return, of each of you who is 65), and the credit for prior year alternative minimum tax (form FTB 3510)
 with no California alternative minimum tax for 2026. A Yes to any of them stops the California return; the federal
-return is still worked out. Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing
-jointly, whose unearned income taxable by California, with California's changes such as interest from other states'
-bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops that one, as Form 8615 isn't
-prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day before the birthday, as
+return is still worked out. Nor does Taxi prepare form FTB 3800: the California return of someone not filing jointly,
+with a parent alive at the end of the year, who was under 18, or 18 without earned income of more than half of their
+support, or a full-time student of 19 to 23, whose unearned income taxable by California, with California's changes such as interest from other states'
+bonds, is over $2,700 isn't worked out, and the California return says so also when Form 8615, which Taxi doesn't
+prepare either, stops the federal return. The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day before the birthday, as
 the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 (a 2025
 return still counts them by the birthday). **Finish** says, where it could change your California earned income tax
 credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16), which
@@ -906,15 +1603,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1022,6 +1717,82 @@ claims a credit, the table of your family above its line 10; enclose your W-2s a
 form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the worksheet holds
 every amount and these notes.
 
+## Oklahoma's Form 511 (2026)
+
+A full-year Oklahoma resident files Form 511 with the Oklahoma Tax Commission, by the same April 15 deadline. Someone
+whose gross income isn't over $7,350 ($14,700 for a couple filing jointly, $10,350 as head of household, $13,700 as a
+qualifying surviving spouse, or $6,350 for someone another taxpayer can claim as a dependent) doesn't have to file, but
+files to get back Oklahoma tax withheld or a refundable credit. Oklahoma's filing status is the federal one: a joint
+federal return gets a joint Form 511, and spouses who file separately federally file a Form 511 each. Oklahoma starts
+from federal adjusted gross income, so the federal deductions below it (the standard or itemized deduction, the
+deductions for tips, overtime, car loan interest and seniors, and the qualified business income deduction) don't lower
+its tax. It adds back interest on other states' bonds (not on Oklahoma's own, or on bonds of Puerto Rico, Guam, the
+U.S. Virgin Islands, American Samoa or the Northern Mariana Islands). It subtracts interest on U.S. government
+obligations, social security benefits, military retirement pay, federal civil service (CSRS) retirement paid instead
+of social security, up to $10,000 a person of other retirement income (an Oklahoma public or federal civil service
+pension, an IRA or an employer's plan), active-duty, Reserve and National Guard pay, and up to $10,000 of Oklahoma 529
+contributions ($20,000 on a joint return). It then takes its own standard deduction ($6,350, or $12,700 filing jointly
+or as a qualifying surviving spouse, $9,350 as head of household) or, for someone who itemizes federally, its own
+itemized deductions (the federal ones without state and local income or sales taxes, capped at $17,000 besides medical
+expenses and gifts to charity), and $1,000 for each exemption: yourself, unless someone can claim you as a dependent,
+your spouse, each dependent, each of you who is blind, and each of you who is 65 or older with a federal AGI of at most
+$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household), not counting the income of a
+conversion to a Roth IRA. The tax is 0% on the first
+$3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above that ($7,500, $9,800 and $14,400 filing
+jointly, as head of household or as a qualifying surviving spouse), read from the Commission's 2026 tax table below
+$95,000. Its credits are the child care/child tax credit, at a federal AGI of $100,000 or less, the larger of 20% of the
+federal credit for child and dependent care and 5% of the federal child tax credit (with the additional child tax
+credit); the earned income credit, 5% of the federal credit worked out under the 2020 federal rules (so none on a
+separate return or with investment income over $3,650), from your 2025 or your 2026 earned income, whichever gives
+more; and the sales tax relief credit (Form 538-S), $40 for each exemption (a dependent's, or a spouse's claimed on a
+return not filed jointly, only if they lived in Oklahoma all year), for a household whose gross income, counting
+everyone in it and income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older
+or a physical disability constituting a substantial handicap to employment). The last two are paid out beyond the tax.
+
+In Taxi, for 2026, a full-year Oklahoma resident gets Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where
+they apply, Form 511-EIC and Form 538-S, from their federal return, printed on the Oklahoma Tax Commission's own 2026
+forms. Taxi works out the additions, subtractions and adjustments above, the standard or itemized deduction, the
+exemptions, the tax, and the child care/child tax credit, the earned income credit and the sales tax relief credit. It
+asks what your federal return doesn't hold: dividends from U.S. government obligations, interest on other states'
+bonds, CSRS, military and Oklahoma or federal government retirement, military pay, Oklahoma 529 contributions,
+estimated and extension payments, use tax, your spouse's exemption on a separate or head of household return, your
+household's other income for the sales tax relief credit, and your 2025 earned income and AGI for Form 511-EIC's 2025
+column. Where they can change the sales tax relief credit, it asks whether you have a physical disability constituting a
+substantial handicap to employment (which raises its limit), whether something bars it (TANF, aid from the
+Department of Human Services all year, custody of the Department of Corrections, or living in Oklahoma under a visa: a
+temporary one, a visitor's, student's, exchange visitor's or work visa, not a green card) and, where the credit counts
+a dependent or a spouse claimed on a return not filed jointly, whether one of them lived outside Oklahoma at any time
+in 2026; it works out neither the credit nor the balance until those last two are answered. It asks with a yes or no
+about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a part-year or
+nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income from property or a
+business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form 511-CR, the property
+tax credit of Form 538-H and the like), the return of someone whose limited federal deduction for state and local taxes
+includes property taxes as well as income or sales taxes, or, when 5% of the federal child tax credit would be the
+larger Oklahoma credit, of someone whose federal return gives back refundable credits on Schedule 3-A or whose federal
+child tax credit includes the credit for other dependents, and says so: Oklahoma hasn't said how to work out those last
+three. Nor yet the child care/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than
+their federal AGI (a subtraction on Schedule 511-A), which Oklahoma prorates, or whose federal AGI, which the proration
+divides by, is $0 or less; nor the special exemption of someone 65 or older whose federal AGI is over its limit and who
+converted an IRA to a Roth IRA, when leaving out the conversion could bring it under (Taxi doesn't know how much was
+converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit and hasn't said whether
+they can claim it; nor a married head of household's exemption for their spouse, as Taxi doesn't yet ask about the
+spouse's special (65 or older) and blind exemptions; nor the sales tax relief credit of someone married who doesn't file
+jointly, under 65, with no dependent and no disability and household income over $20,000 and at most $50,000, whose
+spouse is 65 or older or has no return that Taxi prepares with theirs (so also some whose spouse is under 65): Form 538-S raises the limit to $50,000
+when the spouse is 65 or older, and Oklahoma's law tests only the filer's own age. Nor the sales tax relief credit where a dependent, or a spouse claimed on a return not filed jointly, lived outside
+Oklahoma for part of the year: Form 538-S doesn't count their exemption, and Taxi doesn't yet work out the credit without
+it. Taxi doesn't ask whether a dependent was an inmate in the custody of the Department of Corrections or lived in
+Oklahoma under a visa, whose exemption Form 538-S doesn't count either: Taxi counts it.
+Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
+amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
+it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
+worksheet holds every amount. Once they are, Finish and the worksheet say to mail it to the Oklahoma Tax Commission, PO
+Box 26800, Oklahoma City, OK 73126-0800, by April 15, 2027 (Taxi doesn't e-file it), with any payment in the same
+envelope (a check or money order to "Oklahoma Tax Commission") and a paper clip, not a staple. They also say that the
+Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
+approval.
+
 ## Georgia's Form 500 (2026)
 
 A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when
@@ -1052,6 +1823,41 @@ benefits Taxi can't give to one spouse when either takes a retirement exclusion,
 Railway Labor Act, and says so; it doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the
 Department may bill. Until Taxi prints Georgia's 2026 forms, Finish names Form 500 by the Georgia Department of Revenue,
 and the worksheet holds its lines.
+
+## Arizona's Form 140 (2026)
+
+A full-year Arizona resident files Form 140 with the Arizona Department of Revenue, by the same April 15 deadline, when
+their gross income is more than $16,100 ($32,200 filing jointly, $24,150 as head of household), or to get back Arizona
+tax withheld. Arizona starts from the federal AGI. It adds interest on other states' bonds, and subtracts 25% of the net
+long-term capital gain on assets acquired after 2011, interest on U.S. obligations, up to $2,500 of a U.S. or Arizona
+government pension for each person, military retired pay, social security, pay for active duty or the reserves or
+National Guard, contributions to 529 plans and ABLE accounts, the federal deductions for tips, overtime and seniors, and,
+new for 2026, child and dependent care expenses over the federal care credit. It then takes $2,100 for each person 65 or
+older and $1,500 for each who is blind, its standard deduction ($16,100, $32,200 filing jointly, $24,150 as head of
+household), raised by charitable gifts up to $1,000 ($2,000 filing jointly), or its own itemized deductions (the federal
+ones, with all your medical expenses and at most $10,000 of state and local taxes), and taxes the rest at 2.5%. Its
+credits include the dependent tax credit ($125 for each dependent under 17, $25 for each other one, less above $200,000
+of federal AGI, or $400,000 filing jointly), the family income tax credit for a low income, and the credit for increased
+excise taxes ($25 a person, at most $100, at a federal AGI up to $12,500, or $25,000 filing jointly or as head of
+household), the only one paid out beyond the tax. Arizona is a community property state, and has no earned income
+credit.
+
+In Taxi, for 2026, a full-year Arizona resident gets Form 140, with Arizona's Schedule A when it changes their itemized deductions, from their
+federal return, printed on the Arizona Department of Revenue's own forms. Taxi asks, on Income, Deductions and Credits,
+what your Arizona return needs. Its subtraction for child and dependent care (page 6, line X) is all the care you paid
+for the people the federal credit counts, given and paid in the year, less what your employer's dependent care benefits
+paid and less the federal credit, with no $3,000 or $6,000 limit and no earned income limit: that is Taxi's reading of
+the new Arizona law, as the Department of Revenue hasn't published a worksheet for the line, and Taxi will follow it if
+it does. Someone claimed as a dependent on another person's return doesn't get the exemption for age 65 or the credit for
+increased excise taxes; being someone who could be claimed, without being claimed, doesn't rule out either by itself. It doesn't prepare a part-year or nonresident return
+(Form 140PY or 140NR), separate returns for a married couple, or the return of a married person filing as head of
+household (Arizona is a community property state), the credits for taxes paid to another state (Form 309), for donations
+and school fees (Form 301) or for property tax (Form 140PTC), Arizona's other additions, subtractions and exemptions,
+care paid in one year for care in another, a household's excise credit shared with someone else, or a joint return's
+excise credit when someone claims one of you as a dependent, and says so. A joint federal return gets a joint Form 140:
+Taxi doesn't prepare the separate Arizona returns you may choose instead, the injured spouse's Form 203, or Form
+140-SBI. It leaves out the estimated payment penalty (Form 221), which the Department bills, and the voluntary gifts.
+The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Illinois's Form IL-1040 (2026)
 
@@ -1092,6 +1898,100 @@ returns an injured spouse may choose aren't offered. Illinois's final 2026 forms
 2027): Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its
 lines.
 
+## Kansas's Form K-40 (2026)
+
+A full-year Kansas resident files Form K-40 with the Kansas Department of Revenue, by the same April 15 deadline, when
+they must file a federal return or their gross income is more than their Kansas standard deduction and exemption
+allowance ($12,765 single, $26,560 filing jointly, $17,660 as head of household, $13,280 filing separately, more at 65 or
+blind), or to get back Kansas tax withheld. Kansas starts from the federal AGI. Its Schedule S adds interest on other
+states' bonds and contributions to KPERS and the other Kansas public retirement systems, and subtracts social security,
+interest on U.S. obligations, the retirement pay Kansas exempts (federal civil service and military retirement, the
+Thrift Savings Plan, Railroad Retirement, KPERS and the other Kansas public pensions) and up to $3,000 of 529
+contributions for each beneficiary ($6,000 filing jointly). Kansas then takes its own standard deduction ($3,605,
+$8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or Kansas Schedule A,
+which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
+personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the
+rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
+child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
+beyond the tax; both need a social security number for you, your spouse and each dependant, yours had all year (filing
+jointly, one of you having had theirs all year is enough).
+
+In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
+Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
+returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
+your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
+they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
+Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
+and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
+return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
+service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+(Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
+Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
+file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
+tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+## Iowa's Form IA 1040 (2026)
+
+A full-year Iowa resident files Form IA 1040 with the Iowa Department of Revenue when their net income is more than
+$9,000 ($13,500 filing jointly, as head of household or as a qualifying surviving spouse; $24,000 and $32,000 when they
+or their spouse are 65 or older), when someone claims them as a dependant and their Iowa taxable income is $5,000 or
+more, or to get back Iowa tax withheld. Iowa has no standard or itemized deduction of its own: it starts from federal
+taxable income, and its Schedule 1 adds and subtracts what Iowa treats differently. It adds tax-exempt interest from
+other states' and most Iowa cities' bonds (a fund's exempt-interest dividends from them too), and subtracts interest on
+U.S. obligations, taxable social security benefits (Iowa doesn't tax them), pensions and IRA distributions from age 55,
+contributions to College Savings Iowa or Iowa Advisor 529 accounts (up to $6,100 for each beneficiary) and, at 65 or
+older with a net income under $100,000, health insurance premiums paid with after-tax money. The tax is 3.8% of Iowa
+taxable income. Someone whose net income is at or
+under those amounts owes no Iowa tax (the low-income exemption). Above them, a single filer no one claims as a dependant
+pays at most their net income over the amount (the tax reduction), and any other filer pays the alternate tax when it is
+less: 4.3% of net income over $13,500 ($32,000 at 65), a couple's together when they file separately. The exemption
+credits ($40 personal, $20 more for each person 65 or older and each who is blind, and $40 for each dependant) and the
+tuition and textbook credit (25% of the first $2,000 paid for each dependant in kindergarten to grade 12) lower the tax.
+Then the school district surtax, a percentage of what is left set by the school district you lived in on December 31,
+is added, and in Appanoose, Cass, Pocahontas, Sac, Shelby and Winnebago counties a 1% emergency medical services (EMS)
+surtax. Iowa's earned income tax credit (15% of the federal earned income credit) and its child and dependent care
+credit (75% to 30% of the federal credit, less as income rises, and none at an Iowa taxable income of $90,000 or more)
+are paid out beyond the tax. Iowa's 2026 return is due April 30, 2027. There is no extension to ask for: with 90% of
+the tax paid by April 30, the return is on time until November 1, 2027.
+
+In Taxi, for 2026, a full-year Iowa resident gets Form IA 1040 with its Schedule 1, from their federal return, printed
+on the Iowa Department of Revenue's own 2026 fill-in IA 1040: Iowa lets an exact copy of a Department form be used
+without its approval (Iowa Administrative Code 701—8.3(2)(a)). Taxi starts from your federal taxable income, adds and
+subtracts what Iowa treats differently (it doesn't tax social security, or retirement income once you're 55, and it
+subtracts College Savings Iowa contributions and, at 65, health insurance premiums), works out the 3.8% tax or Iowa's
+low-income exemption, alternate tax or tax reduction, the exemption and K-12 tuition credits, your school district's
+surtax and your county's EMS surtax, and Iowa's refundable earned income and child care credits. Personal info asks the
+Iowa county and school district you lived in on December 31 (not where your children go to school): it sets the school
+district surtax and the EMS surtax, and Taxi prints the county and school district numbers on the IA 1040. Taxi doesn't
+prepare a part-year or nonresident return (IA 126), the out-of-state tax credit (IA 130), the capital gain deduction (IA
+100), or the credits on the IA 148 schedule. Nor does it work out Iowa's other additions, subtractions and credits (such
+as active duty military pay, the disability income exclusion, the early childhood development credit or the volunteer
+firefighter, EMS and reserve peace officer credit), the retirement income Iowa excludes on other grounds (a disabled
+person's or a survivor's before 55, military retirement pay or railroad retirement), health insurance premiums partly in
+your federal medical deduction, a separate return or a married head of household's whose low-income exemption or
+alternate tax needs a spouse's income or age that Taxi doesn't have, a separate return whose tax a spouse's net income
+below zero could lower when Taxi doesn't have the spouse's return, the alternate tax of spouses filing separately when one
+has a net income below zero and theirs together is over $13,500 ($32,000 at 65), a separate return's alternate tax when
+the spouse files as head of household, or spouses filing jointly with tax left
+after credits who lived in different Iowa counties or school districts on December 31: the return says so, and isn't
+printed.
+It leaves out the penalty for underpaying estimated tax
+(Form IA 2210), which the Department works out and bills, the Fish and Wildlife and Child Abuse Prevention fund
+contributions and an overpayment applied to 2027, which you can add on the form; a joint federal return gets a joint IA
+1040. You write in the Social Security numbers (or ITINs), your address and dates of birth, your phone and driver's
+license numbers and, if you want it, direct deposit, and sign it; enclose a copy of your federal return and the W-2s and
+1099s that show Iowa tax withheld, and mail it to Iowa Income Tax Document Processing, PO Box 9187, Des Moines IA
+50306-9187, with the IA 1040V and a check payable to "Iowa Department of Revenue" for what you owe. Until every form of
+the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the worksheet holds every amount
+and these notes.
+
 ## Living in Canada: both returns
 
 The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as
@@ -1119,7 +2019,9 @@ Income offers each return's amounts from the other
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
 qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
 not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
-funds, self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from
+funds, self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States,
+funds organized outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return
+says so. Wages are from
 where the work is done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which
 Form 1116 and Form 2555 count apart from your foreign wages: where your Canadian wages go on either form, Income asks
 whether part of yours were, and a Yes isn't worked out yet. A sale's gain is foreign income on Form 1116 if you sold
@@ -1153,12 +2055,12 @@ exclusion's qualifying period ends, or starts, with the move: a qualifying perio
 is prorated by its days.
 
 In Taxi, someone in a state on December 31 chooses that state, and Personal info asks whether they lived outside the
-United States for part of the year. With Yes, Income asks about their income from Canada for the whole year, and the
-earned income credit asks where their main home was and a child's months with them in the United States, as for someone
-living abroad; Canada's funds, pensions and other countries' income are refused as for someone living abroad, and so is
-self-employment while they lived abroad (Income asks), and 1099-B sales made while they lived abroad (Income asks).
-Taxi's Massachusetts, New Jersey and Pennsylvania returns take wages from Forms W-2 alone, so they refuse a Canadian
-employer's wages. The foreign earned income exclusion is refused: its qualifying period ends at the move, so it is a
+United States for part of the year. With Yes, the earned income credit asks where their main home was and a child's
+months with them in the United States, as for someone living abroad; self-employment while they lived abroad is refused
+(Income asks), and so are 1099-B sales made while they lived abroad (Income asks). Their income from Canada for the
+whole year is asked on Income, as of everyone in a state (see
+[Living in the United States with income from Canada](#living-in-the-united-states-with-income-from-canada-or-another-country)).
+The foreign earned income exclusion is refused: its qualifying period ends at the move, so it is a
 qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United States on
 December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a Yes refuses the
 exclusion the same way, and Income then asks whether any 1099-B sale was made while they lived abroad.
@@ -1172,6 +2074,46 @@ your main home wasn't in the United States for more than half of it. If you prin
 lived in the United States for only part of the year, or had such a child while living abroad, answer the new questions
 and print it again: the income, the exclusion, the foreign tax credit, the earned income credit and the refund or amount
 owed can change. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+### Living in the United States with income from Canada or another country
+
+A U.S. citizen or resident alien who lives in the United States all year also reports income from outside it, unless a
+law or a tax treaty exempts it: interest and dividends from a Canadian bank or company, a Canadian employer's wages, pay
+for days worked abroad. Canada's tax on it is credited on Form 1116, up to the US tax on that income, but only the tax
+the treaty allows: Canada doesn't tax ordinary interest paid to a U.S. resident, and takes at most 15% of portfolio
+dividends (Articles X and XI). What it withheld above that (25% when the payer didn't have your Form NR301) isn't
+credited, whether or not you claim it back from the CRA. Pay is income of where the work is done: a Canadian or other
+foreign employer's pay for work you did from home in the United States is U.S. income, and can be subject to U.S. social
+security and Medicare tax. CPP and OAS paid to a U.S. resident are taxed as U.S. social security benefits (Article
+XVIII(5)). A mutual fund or ETF organized outside the United States is usually a passive foreign investment company
+(Form 8621 each year you hold it, even with no income), and 10% or more of a foreign company may need Form 5471.
+Someone whose home is in the United States has no tax home abroad, so no foreign earned income exclusion (Form 2555).
+
+In Taxi, Income asks each adult in a state on December 31, after a move too, and whatever they answered about living
+outside the United States, whether they had income from Canada or another country in the year (pay from a foreign
+employer or for work done there, a pension, CPP or OAS included), foreign mutual funds or ETFs outside an RRSP or RRIF,
+or 10% or more of a foreign company. With Yes, it asks what someone living abroad is asked: the Canadian income (wages,
+interest and dividends, with the non-resident tax on your NR4 slips, and the part of a W-2's wages for days worked in
+Canada), Canadian pensions, Canadian funds, and other income from outside the United States or from a foreign employer.
+The income goes on lines 1a, 2b, 3a and 3b, Canada's tax is credited on Form 1116 (its country of residence the United
+States), and the credit without Form 1116 for foreign tax on Forms 1099 isn't taken. Whenever you have Canadian wages,
+Income asks whether part of them was for work done in the United States. Taxi refuses, and says so: Canadian pensions,
+RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside the United States, funds organized in
+another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
+someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
+dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Delaware, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, Ohio, Oklahoma, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
+asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
+and New York's worksheet says to add the wages to Form IT-2. Hawaii, Kansas and Massachusetts may credit the Canadian tax the
+federal credit doesn't use, Minnesota, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what
+the federal credit doesn't use), and Alabama, Arizona, Iowa, Indiana and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
+returns are refused.
+
+Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income
+from Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new
+question on Income and print it again: the income, the foreign tax credit and the refund or amount owed can change. A
+return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion
 

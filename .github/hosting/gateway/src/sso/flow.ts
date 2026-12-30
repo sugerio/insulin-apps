@@ -1,14 +1,15 @@
-// Signing in with an organization's identity provider (DESIGN.md §7): "Sign in with SSO" finds the connection by the
-// work address's verified domain, sends the browser there (SAML or OIDC), and turns the answer into a session in that
-// organization, creating the account and the membership when needed.
+// Signing in with an organization's identity provider (DESIGN.md §7): "Sign in with SSO" lists the enabled identity
+// providers of the work address's verified domain, each with its organization's name; the one chosen is checked again
+// against the address's domain, and the browser goes there (SAML or OIDC). The answer becomes a session in that
+// organization, creating or confirming the account and the membership when needed, each step under the provider's
+// authority: on, at the version the sign-in started under, its organization active and its domain verified by it.
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
-import { base64url, newId, randomToken, sha256, sha256Hex, unseal } from '../crypto.ts'
+import { base64url, isId, newId, randomToken, sha256, sha256Hex, unseal } from '../crypto.ts'
 import {
-  confirmByIdentityProvider, connectionForDomain, consumePendingSignIn, domainOf, findConnectionById, insertPendingSignIn,
-  isVerifiedDomain, joinOrg, markSsoLinked, type SsoConnectionRow,
+  accountBySso, consumePendingSignIn, domainOf, findConnectionById, insertPendingSignIn, joinOrgBySso, markSsoLinked,
+  providerForAddress, providersForDomain, touchProviderUse, type PendingSignIn, type SignInAuthority, type SsoConnectionRow,
 } from '../db/sso.ts'
-import { findUserByEmail, findUserById, insertUser, type UserRow } from '../db/users.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse } from '../http/response.ts'
@@ -17,15 +18,18 @@ import { log } from '../log.ts'
 import { ssoLinkedMail } from '../mail/templates.ts'
 import { sendMail } from '../mail/transport.ts'
 import { MEMBER_LIMIT } from '../orgs/invitations.ts'
-import { ssoContinuePage, ssoFailedPage, ssoStartPage } from '../pages/sso.tsx'
+import { SSO_TURNED_OFF, ssoContinuePage, ssoFailedPage, ssoListPage, ssoStartPage } from '../pages/sso.tsx'
 import { home, notFoundPage, orgUnavailablePage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { finishSignIn } from '../auth/sign-in.ts'
+import { unavailable } from '../auth/standing.ts'
 import { NAME_MAX, cleanText, normalizeEmail, truncate } from '../validate.ts'
 import { checkIdToken, discover, exchangeCode } from './oidc.ts'
 import { SamlError, authnRequest, newRequestId, redirectUrl, spMetadata, validateResponse, type ServiceProvider } from './saml.ts'
 
 const FLOW_TTL_SECONDS = 600
+const NO_SSO = 'There\'s no single sign-on for that address. Sign in with your password or Google instead.'
+const GONE = 'That sign-in option isn\'t available for this address any more. Start again.'
 
 /** `__Host-` in production. SameSite=None there, because the identity provider posts the SAML response cross-site. */
 function flowCookieName(ctx: Context): string {
@@ -77,7 +81,10 @@ export async function ssoForm(ctx: Context): Promise<Response> {
   }))
 }
 
-/** POST /sso: the work address picks the connection, and the browser goes on to the identity provider. */
+/**
+ * POST /sso: the work address's domain lists its enabled identity providers, each with its organization's name, by the
+ * domain alone (never by account). No verified domain and no enabled provider get the same answer.
+ */
 export async function ssoStart(ctx: Context): Promise<Response> {
   const input = field(ctx.form, 'email')
   const email = normalizeEmail(input)
@@ -85,20 +92,59 @@ export async function ssoStart(ctx: Context): Promise<Response> {
   const again = (error: string, status: number) => htmlResponse(ssoStartPage(ctx, { email: input.slice(0, 254), returnTo, error }), { status })
   if (!(await allowAuth(ctx, 'sso', email ?? undefined))) return again('Too many attempts. Please wait a minute, then try again.', 429)
   if (!email) return again('Enter your work email address.', 400)
-  const connection = await connectionForDomain(ctx.config.db, domainOf(email))
-  if (!connection || !connectionReady(connection)) {
-    return again('There\'s no single sign-on for that address. Sign in with your password or Google instead.', 404)
+  const providers = (await providersForDomain(ctx.config.db, domainOf(email))).filter(connectionReady)
+  log('sso_listed', { count: providers.length })
+  if (!providers.length) return again(NO_SSO, 404)
+  return htmlResponse(ssoListPage(ctx, {
+    email,
+    returnTo,
+    providers: providers.map((provider) => ({ id: provider.id, name: provider.name, protocol: provider.protocol, orgName: provider.org_name })),
+  }))
+}
+
+/**
+ * POST /sso/start: the provider chosen from the list, checked again in one query by its id and the address's domain
+ * (on, of that domain, verified by its organization now), then the organization's standing. The browser goes on to
+ * the identity provider.
+ */
+export async function ssoChoose(ctx: Context): Promise<Response> {
+  const input = field(ctx.form, 'email')
+  const email = normalizeEmail(input)
+  const providerId = field(ctx.form, 'provider')
+  const returnTo = safeReturnTo(ctx, field(ctx.form, 'return_to'))
+  const again = (error: string, status: number) => htmlResponse(ssoStartPage(ctx, { email: input.slice(0, 254), returnTo, error }), { status })
+  if (!(await allowAuth(ctx, 'sso_start', email ?? undefined))) return again('Too many attempts. Please wait a minute, then try again.', 429)
+  if (!email) return again('Enter your work email address.', 400)
+  const domain = domainOf(email)
+  const connection = isId(providerId) ? await providerForAddress(ctx.config.db, providerId, domain) : null
+  if (!connection || !connectionReady(connection)) return again(GONE, 404)
+  // A suspended or disabled organization's providers are listed; choosing one says so (DESIGN.md §11.3).
+  const standing = await orgStanding(ctx, connection.org_id)
+  if (standing !== 'active') {
+    log('sso_org_unavailable', { connection: connection.id })
+    return orgUnavailablePage(ctx, standing)
   }
-  const target = await beginSignIn(ctx, connection, returnTo)
+  const target = await beginSignIn(ctx, connection, domain, returnTo)
   if (!target) return failed(ctx, 502, 'We couldn\'t reach your organization\'s identity provider. Please try again later.')
   return htmlResponse(ssoContinuePage(ctx, target))
 }
 
-/** Records the pending sign-in, sets the flow cookie, and returns the identity provider's address for the browser. */
-async function beginSignIn(ctx: Context, connection: SsoConnectionRow, returnTo: string | null): Promise<string | null> {
+async function orgStanding(ctx: Context, orgId: string): Promise<'active' | 'suspended' | 'disabled'> {
+  const row = await ctx.config.db.prepare('SELECT status FROM orgs WHERE id = ?1').bind(orgId).first<{ status: string }>()
+  return row?.status === 'suspended' || row?.status === 'disabled' ? row.status : 'active'
+}
+
+/**
+ * Records the pending sign-in (bound to the provider, its version, the address's domain and this browser), sets the
+ * flow cookie, and returns the identity provider's address for the browser.
+ */
+async function beginSignIn(ctx: Context, connection: SsoConnectionRow, domain: string, returnTo: string | null): Promise<string | null> {
   const db = ctx.config.db
   const binding = randomToken()
-  const pending = { connectionId: connection.id, bindingHash: await sha256Hex(binding), returnTo, now: ctx.now, expiresAt: ctx.now + FLOW_TTL_SECONDS * 1000 }
+  const pending = {
+    connectionId: connection.id, domain, providerVersion: connection.version, bindingHash: await sha256Hex(binding), returnTo, now: ctx.now,
+    expiresAt: ctx.now + FLOW_TTL_SECONDS * 1000,
+  }
   let target: string
   if (connection.protocol === 'saml') {
     const id = newRequestId()
@@ -146,6 +192,13 @@ export async function samlAcs(ctx: Context, [connectionId]: string[]): Promise<R
   const connection = await findConnectionById(db, connectionId!)
   if (!connection || connection.protocol !== 'saml' || !connection.enabled || !connectionReady(connection)) return notFoundPage(ctx)
   if (!(await allowAuth(ctx, 'sso'))) return failed(ctx, 429, 'Too many attempts. Please wait a minute, then try again.')
+  // An organization the operators suspended or disabled shows that, rather than "expired" (DESIGN.md §11.3); the
+  // consume's own condition is the guard.
+  const standing = await orgStanding(ctx, connection.org_id)
+  if (standing !== 'active') {
+    log('sso_org_unavailable', { connection: connection.id })
+    return orgUnavailablePage(ctx, standing)
+  }
   const binding = flowBinding(ctx)
   ctx.setCookies.push(flowCookie(ctx, '', 0))
   let identity
@@ -166,7 +219,7 @@ export async function samlAcs(ctx: Context, [connectionId]: string[]): Promise<R
     log('sso_saml_unmatched', { connection: connection.id })
     return failed(ctx, 400, 'This sign-in expired, was already used, or was started in another browser. Please start again.')
   }
-  return completeSignIn(ctx, connection, identity, pending.return_to)
+  return completeSignIn(ctx, connection, identity, pending)
 }
 
 /** GET /sso/oidc/<connection>/callback: the code (or an error) for the pending sign-in its state names. */
@@ -175,6 +228,11 @@ export async function oidcCallback(ctx: Context, [connectionId]: string[]): Prom
   const connection = await findConnectionById(db, connectionId!)
   if (!connection || connection.protocol !== 'oidc' || !connection.enabled || !connectionReady(connection)) return notFoundPage(ctx)
   if (!(await allowAuth(ctx, 'sso'))) return failed(ctx, 429, 'Too many attempts. Please wait a minute, then try again.')
+  const standing = await orgStanding(ctx, connection.org_id)
+  if (standing !== 'active') {
+    log('sso_org_unavailable', { connection: connection.id })
+    return orgUnavailablePage(ctx, standing)
+  }
   const params = ctx.url.searchParams
   const binding = flowBinding(ctx)
   const state = params.get('state') ?? ''
@@ -203,70 +261,71 @@ export async function oidcCallback(ctx: Context, [connectionId]: string[]): Prom
       ? 'Your identity provider didn\'t confirm your e-mail address.'
       : 'Your organization\'s identity provider sent a sign-in we can\'t accept. Please try again.')
   }
-  return completeSignIn(ctx, connection, identity, pending.return_to)
+  return completeSignIn(ctx, connection, identity, pending)
 }
 
 /**
- * The account for an address the identity provider vouched for: the existing one (confirmed now, losing a password
- * someone else may have set if it wasn't), or a new confirmed one without a password.
+ * The identity provider vouched for an address: the account work, the membership, the one-time link mail and the
+ * session (or the code step), each under the provider's authority at the version the sign-in started under, so a
+ * provider turned off, deleted, losing its domain or its organization suspended at any moment of it grants nothing
+ * from then on. What was done before stays, as it would had the person finished a moment earlier.
  */
-async function accountFor(ctx: Context, email: string, name: string | null): Promise<UserRow | null> {
+async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identity: { email: string; name: string | null }, pending: PendingSignIn): Promise<Response> {
   const db = ctx.config.db
-  const existing = await findUserByEmail(db, email)
-  if (existing) {
-    if (existing.email_verified_at === null) {
-      await confirmByIdentityProvider(db, existing.id, ctx.now)
-      log('sso_confirmed_account', { user: existing.id })
-    }
-    return findUserById(db, existing.id)
-  }
-  const id = newId()
-  const display = truncate(cleanText(name), NAME_MAX) || email
-  if (await insertUser(db, { id, email, name: display, passwordHash: null, verifiedAt: ctx.now, googleSub: null, now: ctx.now })) {
-    log('sso_signup', { user: id })
-    return findUserById(db, id)
-  }
-  return findUserByEmail(db, email)
-}
-
-async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identity: { email: string; name: string | null }, returnTo: string | null): Promise<Response> {
-  const db = ctx.config.db
-  // An organization the operators suspended or disabled signs nobody in (DESIGN.md §11.3); joinOrg checks it again.
-  const standing = await db.prepare('SELECT status FROM orgs WHERE id = ?1').bind(connection.org_id).first<{ status: string }>()
-  if (standing?.status === 'suspended' || standing?.status === 'disabled') {
+  const authority: SignInAuthority = { provider: connection.id, version: pending.provider_version }
+  const turnedOff = () => failed(ctx, 409, SSO_TURNED_OFF)
+  // An organization the operators suspended or disabled signs nobody in (DESIGN.md §11.3); every statement below checks
+  // it again.
+  const org = await db.prepare('SELECT status, name, sso_default_role FROM orgs WHERE id = ?1').bind(connection.org_id)
+    .first<{ status: string; name: string; sso_default_role: 'EDITOR' | 'VIEWER' }>()
+  if (org?.status === 'suspended' || org?.status === 'disabled') {
     log('sso_org_unavailable', { connection: connection.id })
-    return orgUnavailablePage(ctx, standing.status)
+    return orgUnavailablePage(ctx, org.status)
   }
+  // A provider signs in addresses of its own domain only.
   const email = normalizeEmail(identity.email)
-  if (!email || !(await isVerifiedDomain(db, connection.org_id, domainOf(email)))) {
+  if (!org || !email || domainOf(email) !== connection.domain) {
     log('sso_domain_refused', { connection: connection.id })
-    return failed(ctx, 403, 'Your address isn\'t in one of this organization\'s verified domains, so its single sign-on can\'t sign you in.')
+    return failed(ctx, 403, 'Your address isn\'t in this identity provider\'s domain, so it can\'t sign you in.')
   }
-  const user = await accountFor(ctx, email, identity.name)
-  if (!user) return failed(ctx, 409, 'We couldn\'t set up your account. Please try again.')
-  if (!(await joinOrg(db, connection.org_id, user.id, connection.default_role, ctx.now, MEMBER_LIMIT))) {
-    return failed(ctx, 409, `This organization has reached its limit of ${MEMBER_LIMIT} members. Ask its owners to make room.`)
+  // A new address gets a confirmed account without a password; an unconfirmed one is confirmed, losing a password
+  // someone else may have chosen. None, or one still unconfirmed, afterwards: the authority was gone.
+  const account = await accountBySso(db, { ...authority, email, name: truncate(cleanText(identity.name), NAME_MAX) || email, id: newId(), now: ctx.now })
+  const user = account.user
+  if (!user || user.email_verified_at === null) {
+    log('sso_account_refused', { connection: connection.id })
+    return turnedOff()
   }
+  if (account.created) log('sso_signup', { user: user.id, connection: connection.id })
+  if (account.confirmed) log('sso_confirmed_account', { user: user.id, connection: connection.id })
+  // A suspended or disabled account (DESIGN.md §11.3) goes no further: no membership, no mail.
+  const refused = unavailable(ctx, user)
+  if (refused) return refused
+  const joined = await joinOrgBySso(db, { orgId: connection.org_id, userId: user.id, email: user.email, role: org.sso_default_role, authority, now: ctx.now, limit: MEMBER_LIMIT })
+  if (joined === 'refused') return turnedOff()
+  if (joined === 'full') return failed(ctx, 409, `This organization has reached its limit of ${MEMBER_LIMIT} members. Ask its owners to make room.`)
   // An account that had its own way in (a password or Google) learns, once, that the organization can now sign it in.
-  if (await markSsoLinked(db, user.id, ctx.now)) {
-    const org = await db.prepare('SELECT name FROM orgs WHERE id = ?1').bind(connection.org_id).first<{ name: string }>()
-    await sendMail(ctx, 'sso_linked', user.email, ssoLinkedMail(user.name, org?.name ?? 'your organization', apexUrl(ctx, '/account')))
+  if (await markSsoLinked(db, { userId: user.id, email: user.email, authority, now: ctx.now })) {
+    await sendMail(ctx, 'sso_linked', user.email, ssoLinkedMail(user.name, org.name, apexUrl(ctx, '/account')))
     log('sso_linked', { user: user.id, connection: connection.id })
   }
+  await touchProviderUse(db, { authority, email: user.email, now: ctx.now })
   log('login', { user: user.id, method: 'sso', connection: connection.id })
-  return finishSignIn(ctx, user, 'sso', safeReturnTo(ctx, returnTo) ?? home(ctx),
-    () => failed(ctx, 409, 'The sign-in details of this account changed while you were signing in. Please try again.'), connection.org_id)
+  return finishSignIn(ctx, user, 'sso', safeReturnTo(ctx, pending.return_to) ?? home(ctx),
+    () => failed(ctx, 409, 'The sign-in details of this account changed while you were signing in. Please try again.'), connection.org_id,
+    { authority, refused: turnedOff })
 }
 
-/** For the settings page: what an identity provider needs to know about us. */
-export function providerDetails(ctx: Context, connection: SsoConnectionRow | null) {
-  if (!connection) return null
-  const sp = serviceProvider(ctx, connection.id)
+/** What an identity provider needs to know about us for provider `id` (it exists before the provider, on the Add page). */
+export function providerDetails(ctx: Context, id: string) {
+  const sp = serviceProvider(ctx, id)
   return {
     entityId: sp.entityId,
     acsUrl: sp.acsUrl,
-    metadataUrl: apexUrl(ctx, `/sso/saml/${connection.id}/metadata`),
-    redirectUri: oidcRedirectUri(ctx, connection.id),
-    scimUrl: apexUrl(ctx, '/scim/v2'),
+    metadataUrl: apexUrl(ctx, `/sso/saml/${id}/metadata`),
+    metadata: spMetadata(sp),
+    redirectUri: oidcRedirectUri(ctx, id),
   }
 }
+
+export type ProviderDetails = ReturnType<typeof providerDetails>

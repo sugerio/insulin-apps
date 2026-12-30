@@ -6,6 +6,7 @@ import { APPS, NAVIGATE, SECRET_KEY, startGateway, uniqueEmail } from './helpers
 import { authorizeUrl, pkce, registerClient } from './helpers/oauth.mjs'
 import { appToken } from '../../../scripts/deploy-apps.mjs'
 import { readConfig } from '../src/config.ts'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 const DIARY = { name: 'diary', title: 'Diary', summary: 'A personal app for these tests.', binding: 'APP_DIARY', personal: true }
 
@@ -52,6 +53,16 @@ test('anyone signed in uses a personal app as its admin, on their own, with or w
   assert.equal(page.status, 302)
   assert.match(page.location, /\/login\?return_to=/)
   assert.equal((await stranger.get(h.url('diary', '/api/echo'))).status, 401)
+})
+
+test("a personal app's settings page leads on with Open <app>, a primary button: the message's link colour and underline don't reach it", async () => {
+  const person = await h.user()
+  const css = await stylesheet(h)
+  for (const page of ['users', 'connect-ai']) {
+    const response = await person.client.get(h.url('apex', `/apps/diary/settings/${page}`))
+    assert.equal(response.status, 404, page)
+    assertButtonLink(response, css, 'Open Diary')
+  }
 })
 
 test("a personal app's settings pages are nobody's, and no organization gives access to it", async () => {

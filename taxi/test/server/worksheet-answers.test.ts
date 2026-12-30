@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, Slip, TaxYear } from "#shared";
@@ -11,6 +9,7 @@ import { printBlockers } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCases as everyCase, goldenFolders, goldenInput } from "../support/golden.ts";
 
 // The worksheet's answers are the answers the return read, and no other: an answer kept on the year from an earlier run
 // (another state's, another province's, or one behind a condition that is no) changes nothing on it, so isn't printed.
@@ -117,7 +116,7 @@ describe("the worksheet's answers on a US return", () => {
     registeredPartnerInCommunityState: false,
     partnerNotMarried: false,
     earlierMarriageInCommunityState: false,
-    hasValidSSN: true, livedAbroadPartYear: false,
+    hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
     hasHsa: false,
     hasIraContribution: false, hasRothContribution: false,
     hasItemized: false,
@@ -277,16 +276,10 @@ describe("the worksheet's answers on a Canadian return", () => {
 describe("the worksheet's answers across the rules", () => {
   /** Every golden case's input, by its folder. */
   function goldenCases(): { name: string; country: "ca" | "us"; year: number; input: EngineInput }[] {
-    const root = resolve(import.meta.dirname, "../golden");
-    return readdirSync(root)
-      .sort()
-      .flatMap((folder) => {
-        const [country, year] = folder.split("-") as ["ca" | "us", string];
-        return readdirSync(join(root, folder))
-          .filter((file) => file.endsWith(".json"))
-          .sort()
-          .map((file) => ({ name: `${folder}/${file}`, country, year: Number(year), input: (JSON.parse(readFileSync(join(root, folder, file), "utf8")) as { input: EngineInput }).input }));
-      });
+    return goldenFolders().flatMap((folder) => {
+      const [country, year] = folder.split("-") as ["ca" | "us", string];
+      return everyCase(folder).map(({ name, golden }) => ({ name: `${folder}/${name}.json`, country, year: Number(year), input: golden.input }));
+    });
   }
 
   /** What printing a golden case's return takes: the input printedReturn needs, and whether the app would print it. */
@@ -387,7 +380,7 @@ describe("the worksheet's answers across the rules", () => {
   it("leaves off a spouse's worksheet their answer that only the other return reads", () => {
     // 2026's forms aren't out, so nothing on Jordan's return reads the tuition Jordan transfers: only Casey's return
     // does (spouse.line.S11.24, on its Schedule 2). It is Jordan's answer, and not one Jordan's return uses.
-    const input = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/bc-student-couple.json"), "utf8")) as { input: EngineInput }).input;
+    const input = goldenInput("ca-2026/bc-student-couple");
     const rules = rulesFor("ca", 2026)!;
     const decided = decide(rules, input);
     const p1 = input.people.find((each) => each.id === "p1")!;

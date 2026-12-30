@@ -206,12 +206,12 @@ lines:
   BC428.20:
     label: British Columbia spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
 
   BC428.23:
     label: British Columbia amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
+      round(if(line.ED.claimed == 1, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
     source: "BC428 lines 21 to 23: the base minus their net income, up to the maximum"
   # The caregiver amount is for a dependant 18 or older: British Columbia has no amount for an infirm child under 18
   # (federal line 30500). The adult dependant's column is worked out once: more than one is refused on line 30450. For
@@ -219,7 +219,7 @@ lines:
   BC428.24:
     label: British Columbia caregiver amount
     formula: >-
-      round(if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
       + if(answer.hasInfirmDependant, if(answer.infirmDependants > 0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 2)
     source: "Worksheet BC428, line 58175: for each dependant, ${param.bcCaregiverBase} less their net income (up to ${param.bcCaregiverMax}), less what line 58120 claims for them"
   BC428.25:
@@ -276,8 +276,8 @@ lines:
     source: "BC428 line 42 (58560): Schedule BC(S11) line 10"
   BC428.43:
     label: British Columbia tuition transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "BC428 line 43 (58600): the provincial amount each student designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2)"
+    source: "BC428 line 43 (58600): the provincial amount each student designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400), from a student who resided in your province or territory on December 31 (asked, as special rules may apply otherwise). Prorated for a part-year resident (RC4018, Appendix K)"
   BC428.44:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, if(line.BCS2.5 == 0, 0, round(line.BCS2.12 * line.RES.factor, 2)), 0)"
@@ -423,8 +423,26 @@ lines:
     source: "BC(S11) lines 14 to 16: this year's tuition up to $5,000, less what you used"
   BCS11.17:
     label: British Columbia tuition transferred to your spouse or common-law partner
-    formula: "if(line.S11.24 > 0, line.BCS11.16, 0)"
-    source: "BC(S11) line 17 (59200): when you transfer tuition to your spouse federally, the app designates all you can transfer of the British Columbia amount too"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.BCS11.2 > 0 and line.BCS11.16 > 0
+      and (person.province == "BC" or spouse.person.province == "BC"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(spouse.line.S2.13 == 0, unsupported("Transferring British Columbia tuition to a spouse or partner who gets no federal amounts from you on Schedule 2 isn't handled by this app: British Columbia's Income Tax Act allows it to a spouse entitled to the federal transfer (section 4.65). Choose none, or prepare both returns yourself"), if(answer.provincialTuitionTransfer == "most", line.BCS11.16, min(line.S11.24, line.BCS11.16))))))), 0)
+    source: >-
+      BC(S11) line 17 (59200): the provincial amount you designate on your T2202 (line (2) of the designation), up to
+      line 16: the most line 16 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up
+      to it, or none, as you answer. Asked where you or your spouse or partner lived in British Columbia on December 31.
+      British Columbia's Income Tax Act (RSBC 1996, c. 215) takes the amount you designate for its purposes (s.
+      4.66(b)), for a spouse "entitled to a deduction under section 118.8 of the federal Act" (s. 4.65): whether a
+      spouse who gets no federal amount from you (federal Schedule 2 line 13 is $0) is entitled isn't settled, so an
+      amount for them is refused (https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96215_01). With a
+      spouse or partner who lived in another province or territory on December 31, the T2202 says special rules may
+      apply (note 3), and each province's or territory's Act has its own, so only none is taken
 
   # Who claims a credit only one of a couple may claim (the sales tax and renter's credits, BC479). A spouse living in
   # another province can't claim them, so a return claims when its spouse isn't in British Columbia; when both are, the

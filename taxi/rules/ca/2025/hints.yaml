@@ -71,7 +71,8 @@ hints:
       You can move up to half of your eligible pension income to your spouse's or partner's return (Form T1032). With
       the lower income taxed there, the couple usually pays less, and a spouse with no pension of their own can
       claim the pension income amount. The split brings your two net incomes as close as the limit allows. Both of you
-      sign Form T1032 and attach it to both returns if you file on paper.
+      sign Form T1032 and attach it to both returns if you file on paper. If you married or became common-law partners
+      in {year}, the split is limited to the months you were.
     when: >-
       line.SPOUSES.together == 1 and line.PEN.splitMax > 0 and answer.pensionSplit == 0 and spouse.answer.pensionSplit == 0
       and line.T1.23600 > spouse.line.T1.23600
@@ -79,6 +80,22 @@ hints:
       answer.pensionSplit: "min(line.PEN.splitMax, round((line.T1.23600 - spouse.line.T1.23600) / 2, 2))"
     amount: "min(line.PEN.splitMax, round((line.T1.23600 - spouse.line.T1.23600) / 2, 2))"
     amountLabel: Pension income to split
+
+  # Line 30300 or line 30400 (questions.yaml spouseOrDependant): the app takes the larger with its line 30425; this
+  # works the year out with the other, as a province's amounts and reductions can rank them the other way.
+  spouseOrDependantAmount:
+    kind: saving
+    title: Claim the other of the spouse or partner amount and the amount for an eligible dependant
+    text: >-
+      You can claim the spouse or partner amount (line 30300) or the amount for an eligible dependant (line 30400) for
+      the time before you lived together or while you lived apart, not both. The app claims the larger one with its
+      Canada caregiver amount (line 30425); the other one gives the two of you more back this year, through your
+      province's or territory's amounts and credits. Your province's or territory's return follows the same choice.
+    when: 'line.HH.partner == 1 and line.ED.eligible == 1 and answer.spouseOrDependant == "larger"'
+    change:
+      answer.spouseOrDependant: 'if(line.ED.pursued == 1, "spouse", "dependant")'
+    amount: "if(line.ED.pursued == 1, line.SP.amount + line.SP.care, line.ED.amount + line.ED.care)"
+    amountLabel: The other amount, with its line 30425
 
   rrspNowOrLater:
     kind: info

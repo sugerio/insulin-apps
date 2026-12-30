@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // A business with a permanent establishment outside the province or territory of residence, or outside Canada, on the
 // 2025 and 2026 Canadian returns (federal.yaml SCOPE.establishment, qc.yaml QC.scope, questions.yaml
@@ -30,13 +29,13 @@ const MESSAGE = (year: Year) =>
 const CRYPTO = "Selling, trading, spending or giving away crypto-assets may result in a disposition";
 const DIED = "isn't prepared by this app yet";
 const RENTAL = "Rental income on the Quebec return (form TP-128-V) isn't handled by this app yet";
-const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const FARMING = "For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills";
 const PROVINCES = ["NL", "PE", "NS", "NB", "QC", "ON", "MB", "SK", "AB", "BC", "YT", "NT", "NU"] as const;
 /** The T1's total income and what is worked out from it: none of it is worked out on a refused return. */
 const T1_RESULTS = ["T1.15000", "T1.23600", "T1.26000", "T1.43500", "T1.48400", "T1.48500"];
 
 const golden = (year: Year, name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`ca-${year}/${name}`);
 
 /** Sets answers (null removes one). */
 function answer(input: EngineInput, personId: string, answers: Record<string, string | boolean | null>): EngineInput {
@@ -190,7 +189,7 @@ describe("a no isn't refused by this rule (SUG-8384 X8, X9, X9b)", () => {
 
     it(`${year}: a no gives each self-employed golden case what it expects, to the cent`, () => {
       for (const name of ["shop-owner-bc", "consultant-ab", "self-employed-qc"]) {
-        const file = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput; expected: { p1: Record<string, string> } };
+        const file = goldenCase<{ input: EngineInput; expected: { p1: Record<string, string> } }>(`ca-${year}/${name}`);
         expect(file.input.answers.p1![QUESTION], name).toBe(false);
         const evaluation = notRefused(year, file.input);
         const ids = Object.keys(file.expected.p1);

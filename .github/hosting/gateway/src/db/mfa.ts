@@ -1,5 +1,6 @@
 // Two-step sign-in: the user's TOTP state, recovery codes and pending sign-in challenges. Every rule that races (a code
 // used twice, a challenge answered twice, turning it on or off while the credentials change) is one statement or batch.
+import { signInCondition, type SignInCheck } from './sessions.ts'
 
 export interface MfaRow {
   email: string
@@ -21,6 +22,9 @@ export interface ChallengeRow {
   next: string
   /** The organization a single sign-on signs in to, made the session's active one. */
   active_org_id: string | null
+  /** For single sign-on: the provider, and its version, the code step waits on (null for one without a provider). */
+  sso_connection_id: string | null
+  sso_connection_version: number
   attempts: number
   expires_at: number
 }
@@ -59,7 +63,10 @@ export async function countRecoveryCodes(db: D1Database, userId: string): Promis
   return row?.count ?? 0
 }
 
-/** Keeps a sealed secret for setting up, while two-step sign-in is off and the credentials are the verified ones. */
+/**
+ * Keeps a sealed secret for setting up (sealed for the session that started it, auth/security.ts), replacing any other,
+ * while two-step sign-in is off and the credentials are the verified ones.
+ */
 export async function setPendingSecret(db: D1Database, userId: string, sealed: string, verifiedVersion: number, now: number): Promise<boolean> {
   const result = await db.prepare(
     'UPDATE users SET totp_pending = ?2, updated_at = ?4 WHERE id = ?1 AND totp_secret IS NULL AND credential_version = ?3',
@@ -83,26 +90,29 @@ function newVersion(result: D1Result | undefined): number | null {
 }
 
 /**
- * Turns two-step sign-in on with the pending secret the request confirmed a code for: the secret moves in, the code's
- * step counts as used, the recovery codes are replaced, and the credential version rises (every session ends; the
- * caller starts a fresh one for this browser). Only while the pending secret and the credential version are still the
- * ones the request read. Returns the new version, or null.
+ * Turns two-step sign-in on with the pending secret the request confirmed a code for: `secret`, the same secret sealed
+ * again for signing in, moves in, the code's step counts as used, the recovery codes are replaced, and the credential
+ * version rises (every session ends; the caller starts a fresh one for this browser). Only while the pending secret and
+ * the credential version are still the ones the request read. Returns the new version, or null.
  */
-export async function enableMfa(db: D1Database, change: { userId: string; pending: string; verifiedVersion: number; step: number; codeHashes: string[]; now: number }): Promise<number | null> {
-  // The sealed secret is unique (a random IV), so "the user's secret is this one" tells later statements the first won.
+export async function enableMfa(db: D1Database, change: {
+  userId: string; pending: string; secret: string; verifiedVersion: number; step: number; codeHashes: string[]; now: number
+}): Promise<number | null> {
+  // The sealed secret is unique (a random IV, sealed anew by each request), so "the user's secret is this one" tells
+  // later statements the first won.
   const [enabled] = await db.batch([
     db.prepare(
-      `UPDATE users SET totp_secret = totp_pending, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
+      `UPDATE users SET totp_secret = ?6, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
          credential_version = credential_version + 1, updated_at = ?4
        WHERE id = ?1 AND totp_secret IS NULL AND totp_pending = ?2 AND credential_version = ?3
        RETURNING credential_version`,
-    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step),
+    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step, change.secret),
     db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id = ?1 AND (SELECT totp_secret FROM users WHERE id = ?1) = ?2')
-      .bind(change.userId, change.pending),
+      .bind(change.userId, change.secret),
     db.prepare(
       `INSERT INTO mfa_recovery_codes (user_id, code_hash, created_at)
        SELECT ?1, value, ?3 FROM json_each(?4) WHERE (SELECT totp_secret FROM users WHERE id = ?1) = ?2`,
-    ).bind(change.userId, change.pending, change.now, JSON.stringify(change.codeHashes)),
+    ).bind(change.userId, change.secret, change.now, JSON.stringify(change.codeHashes)),
     staleSessions(db, change.userId),
   ])
   return newVersion(enabled)
@@ -160,19 +170,30 @@ export async function replaceRecoveryCodes(db: D1Database, userId: string, secre
   return (inserted?.meta.changes ?? 0) > 0
 }
 
+/**
+ * Stores a challenge for a sign-in whose first factor passed, only while the sign-in's condition holds (sessions.ts
+ * `signInCondition`: for single sign-on, the provider's authority on the account's stored address, recorded with the
+ * provider and its version; for every other method, requirement 4 not covering it). False when it stored nothing.
+ */
 export async function insertChallenge(db: D1Database, challenge: {
-  idHash: string; userId: string; credentialVersion: number; method: string; next: string; activeOrgId: string | null; now: number; expiresAt: number
-}): Promise<void> {
-  await db.prepare(
-    `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+  idHash: string; userId: string; credentialVersion: number; method: SignInCheck['method']; next: string; activeOrgId: string | null; now: number
+  expiresAt: number; email: string; authority?: SignInCheck['authority']
+}): Promise<boolean> {
+  const sso = challenge.method === 'sso' ? challenge.authority ?? null : null
+  const condition = signInCondition({ method: challenge.method, email: challenge.email, authority: challenge.authority }, 11)
+  const result = await db.prepare(
+    `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at, sso_connection_id,
+       sso_connection_version)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM users WHERE id = ?2 AND ${condition.sql}`,
   ).bind(challenge.idHash, challenge.userId, challenge.credentialVersion, challenge.method, challenge.next, challenge.activeOrgId,
-    challenge.now, challenge.expiresAt).run()
+    challenge.now, challenge.expiresAt, sso?.provider ?? null, sso?.version ?? 0, ...condition.params).run()
+  return result.meta.changes > 0
 }
 
 export function findChallenge(db: D1Database, idHash: string, now: number): Promise<ChallengeRow | null> {
   return db.prepare(
-    `SELECT id_hash, user_id, credential_version, method, next, active_org_id, attempts, expires_at FROM mfa_challenges
+    `SELECT id_hash, user_id, credential_version, method, next, active_org_id, sso_connection_id, sso_connection_version, attempts, expires_at
+     FROM mfa_challenges
      WHERE id_hash = ?1 AND expires_at > ?2`,
   ).bind(idHash, now).first<ChallengeRow>()
 }

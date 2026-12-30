@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Form 8862 on a 2026 US return (SUG-8979; rules/us/2025/form8862.yaml and forms.yaml F8862), for each of Taxi Tax
 // Analyst's cases (SUG-9518 `figures`, C1 to C10), built from the us-2026 golden bases they name. One form for the return,
@@ -15,7 +14,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // "Forms to fill in yourself", with the same words, and changes no line. People and amounts are the golden cases'.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>, personId = "p1"): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

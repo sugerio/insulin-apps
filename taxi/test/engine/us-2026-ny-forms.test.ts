@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { nySlipsReturn2026 } from "../support/ny-slips.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 
 // New York's 2026 forms (rules/us/2026/states/ny/forms.yaml, SUG-9200, part A): the nine the Tax Department has posted
 // for 2026, each placed by npm run form-layout on its own 2026 fill-in PDF and pinned by its SHA-256 (fetched on
@@ -16,8 +15,7 @@ import { nySlipsReturn2026 } from "../support/ny-slips.ts";
 // golden cases' (test/golden/us-2026/), or the figures named beside a case built here; people and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const golden = (file: string): EngineInput => structuredClone((JSON.parse(readFileSync(resolve(GOLDEN, `${file}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (file: string): EngineInput => goldenInput(`us-2026/${file}`);
 const NINE = ["IT196", "IT225", "IT213", "IT215", "IT216", "IT270", "IT272", "IT2", "IT1099R"];
 const NEW_YORK = "New York State Department of Taxation and Finance";
 const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
@@ -75,7 +73,7 @@ describe("New York's 2026 forms", () => {
   });
 
   it("leave only Form IT-201 named among New York's forms not out yet, once, on every 2026 New York golden case", () => {
-    const cases = readdirSync(GOLDEN).filter((file) => file.startsWith("ny-") && file.endsWith(".json"));
+    const cases = goldenNames("us-2026").filter((name) => name.startsWith("ny-")).map((name) => `${name}.json`);
     expect(cases.length).toBeGreaterThan(50);
     const printed = new Set<string>();
     for (const file of cases) {
@@ -120,6 +118,21 @@ describe("Form IT-196 (2026)", () => {
     expect(Number(rules.params.get("nysPeaseSingle")!.value.toString())).toBeGreaterThan(250000);
     expect(evaluation.line("p1", "NYS.peaseReduction").value?.toString()).toBe("0");
     expect(marks(form(between, "IT196")!)).toMatchObject({ overLimitYes: "X" });
+  });
+
+  it("prints line 6 less the STAR credit, line 8's foreign real estate tax with its type, and line 41 with subtraction F (SUG-9144)", () => {
+    // ny-itemized-star-credit: $9,000 of real estate tax less a $700 STAR credit, and no other taxes on line 8.
+    const star = form(golden("ny-itemized-star-credit"), "IT196")!;
+    expect([amounts(star)["6"], amounts(star)["8"], amounts(star)["9"]]).toEqual(["8300", undefined, "12800"]);
+    expect(marks(star).otherTaxesType).toBeUndefined();
+    // ny-itemized-foreign-real-estate-tax: $2,500 of tax on a cottage in Canada, "list type and amount".
+    const foreign = form(golden("ny-itemized-foreign-real-estate-tax"), "IT196")!;
+    expect([amounts(foreign)["6"], amounts(foreign)["8"], amounts(foreign)["9"]]).toEqual(["6000", "2500", "13000"]);
+    expect(marks(foreign)).toMatchObject({ otherTaxesType: "Foreign real estate tax" });
+    expect(foreign.marks.find((each) => each.key === "otherTaxesType")).toMatchObject({ page: 1, width: 87 });
+    // ny-itemized-long-term-care: subtraction A, $4,000, and F, .2500 of Schedule A line 4's $6,000.
+    const longTermCare = amounts(form(golden("ny-itemized-long-term-care"), "IT196")!);
+    expect([longTermCare["40"], longTermCare["41"], longTermCare["42"], longTermCare["49"]]).toEqual(["16500", "5500", "11000", "11000"]);
   });
 });
 
@@ -274,6 +287,12 @@ describe("Form IT-216 (2026)", () => {
     expect([cityLines(olderForm), amounts(olderForm)["16"] !== undefined]).toEqual([[], true]);
   });
 
+  it("prints the city's lines when federal AGI less Build America Bond interest is $30,000 or less (SUG-9143)", () => {
+    // nyc-care-build-america-bond: line 19 $30,320, less $1,000 of the interest $29,320 (IT216.24 $150).
+    const it216 = form(golden("nyc-care-build-america-bond"), "IT216")!;
+    expect(amounts(it216)["21"]).toBe("150");
+  });
+
   it("marks line A only for a separate return that meets the special conditions (O20): not a married head of household's", () => {
     // Line A is for a New York filing status of Married filing separate return that meets IRC 21(e)(4) (living apart
     // the last six months, paying over half the cost of the home): the field marks it then. Taxi files such a filer
@@ -304,6 +323,19 @@ describe("Form IT-270 (2026)", () => {
 });
 
 describe("Form IT-272 (2026)", () => {
+  it("prints the tuition New York counts by its own test: a student the federal answers leave out, a 529 account's, a dependent under 14 (SUG-12031)", () => {
+    // ny-tuition-own-federal-zero: her own $3,000 outside federal aid (New York's yes/no) and Sky's $5,000.
+    const own = form(golden("ny-tuition-own-federal-zero"), "IT272")!;
+    expect(amounts(own)).toEqual({ "3": "8000", "6": "8000", "7": "320", youH: "3000", youI: "3000", "expenses@2": "5000", "lesser@2": "5000" });
+    expect(marks(own)).toMatchObject({ youFirstName: "Joy", youTaxpayer: "X", "firstName@2": "Sky", "dependent@2": "X" });
+    // ny-tuition-529-dependant: Owen's $11,000, $7,000 of it from her 529 account: line H 11,000, line I 10,000.
+    expect(amounts(form(golden("ny-tuition-529-dependant"), "IT272")!)).toEqual({ "3": "10000", "6": "10000", "7": "400", "expenses@1": "11000", "lesser@1": "10000" });
+    // ny-tuition-dependant-under-14: Ada, 13, in row 1; line 3 under $5,000, so line 5 (line 4, $200, is printed on the form).
+    const young = form(golden("ny-tuition-dependant-under-14"), "IT272")!;
+    expect(amounts(young)).toEqual({ "3": "1500", "5": "200", "expenses@1": "1500", "lesser@1": "1500" });
+    expect(marks(young)).toMatchObject({ "firstName@1": "Ada", "dependent@1": "X", "undergraduate@1": "X" });
+  });
+
   it("lists each eligible student in Part 1, you first, with line D, G, H and I (O22)", () => {
     // ny-student-tuition: Dana's own $2,000 and $8,000 for Sam; line 3 $10,000, the credit $400.
     const it272 = form(golden("ny-student-tuition"), "IT272")!;

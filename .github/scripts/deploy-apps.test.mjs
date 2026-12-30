@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { cp, link, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -6,6 +7,8 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
+  GATEWAY_PRIVATE_SECRETS,
+  PRIVATE_SETTINGS,
   appSecretValues,
   appToken,
   assertNoSiteEnvSecret,
@@ -13,11 +16,15 @@ import {
   buildGatewayConfig,
   deployApps,
   emailAddress,
+  gatewayPrivateSecrets,
   gatewayUrls,
   parseArguments,
   ensureBucket,
+  privateSettingSources,
+  privateSettingWarnings,
   productionVariable,
   readSettings,
+  redactedValues,
   registryCredential,
   registryDigest,
   removeAppPublicAccess,
@@ -78,6 +85,60 @@ function settings(overrides = {}) {
     TURNSTILE_SECRET_KEY: 'dummy-turnstile-secret-value',
     EMAIL_FROM: 'Example Sender <sender@example.com>',
     ...overrides,
+  }
+}
+
+// The private settings (SUG-11892), synthetic: example.com addresses, a made-up PEM and an all-zero account.
+const ACCOUNT = '0'.repeat(32)
+const CERTIFICATE = [
+  '-----BEGIN CERTIFICATE-----',
+  'MIIBmadeUpCertificateLineOneForTheDeployTestsOnlyAAAAAAAAAAAAAAA',
+  'QWNtZSBSb2JvdGljcyBtYWRlLXVwIGNlcnRpZmljYXRlIGxpbmUgdHdvKy8vPT0=',
+  'ZmFrZSBlbmQ=',
+  '-----END CERTIFICATE-----',
+].join('\n')
+const PRIVATE = {
+  CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+  ORG_REQUEST_EMAIL: 'requests@example.com',
+  SUPER_SAML_IDP_ENTITY_ID: 'https://idp.example.com/acme-console-entity',
+  SUPER_SAML_IDP_SSO_URL: 'https://idp.example.com/acme-console-sso',
+  SUPER_SAML_IDP_CERT: CERTIFICATE,
+  SUPER_GOOGLE_GROUP: 'Acme Robotics Operators',
+  SUPER_ADMIN_EMAILS: 'first.admin@example.com, second.admin@example.com',
+}
+
+/** Every part of these values that no log or file may show: each value, each line of the PEM, each admin's address. */
+function privateParts(values = PRIVATE) {
+  return [...new Set(Object.entries(values).flatMap(([name, value]) => [
+    value,
+    ...value.split(/\r?\n|\r/).map((line) => line.trim()),
+    ...(name === 'SUPER_ADMIN_EMAILS' ? value.split(/[\s,]+/) : []),
+  ]).filter(Boolean))]
+}
+
+function assertNoPrivatePart(text, where, values = PRIVATE) {
+  privateParts(values).forEach((part, index) => assert.ok(!text.includes(part), `${where} shows private part ${index}`))
+}
+
+/** Every file a deploy wrote under a directory, with its text. */
+function writtenFiles(directory) {
+  return readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name)).map((path) => ({ path, text: readFileSync(path, 'utf8') }))
+}
+
+/** What a function writes to stdout and stderr while it runs, and its result or error. */
+async function printedBy(run) {
+  const printed = []
+  const [stdout, stderr] = [process.stdout.write, process.stderr.write]
+  process.stdout.write = (chunk) => { printed.push(String(chunk)); return true }
+  process.stderr.write = (chunk) => { printed.push(String(chunk)); return true }
+  try {
+    return { result: await run(), printed: printed.join('') }
+  } catch (error) {
+    return { error, printed: printed.join('') }
+  } finally {
+    process.stdout.write = stdout
+    process.stderr.write = stderr
   }
 }
 
@@ -159,18 +220,19 @@ test('preflight skips without a token and lists every missing setting otherwise'
   )
 })
 
-test('the optional contact and organization-request addresses go to the gateway as vars, trimmed', () => {
+test('the optional contact goes to the gateway as a var and the organization-request address as a secret, both trimmed', () => {
   const read = readSettings(settings({ SUPPORT_EMAIL: ' help@example.com ', ORG_REQUEST_EMAIL: ' requests@example.com ' }))
   assert.equal(read.supportEmail, 'help@example.com')
   assert.equal(read.orgRequestEmail, 'requests@example.com')
   const config = buildGatewayConfig({ root: '/repository', apps: [], settings: read, databaseId: null })
   assert.equal(config.vars.SUPPORT_EMAIL, 'help@example.com')
-  assert.equal(config.vars.ORG_REQUEST_EMAIL, 'requests@example.com')
+  assert.equal('ORG_REQUEST_EMAIL' in config.vars, false, 'a private setting (SUG-11892)')
+  assert.deepEqual(gatewayPrivateSecrets(read), { ORG_REQUEST_EMAIL: 'requests@example.com' })
   assert.equal(readSettings(settings()).orgRequestEmail, '', 'unset: the page at the limit points to the contact instead')
   assert.equal('orgRequestEmail' in readSettings(settings(), { gateway: false }), false, 'app deploys never get it')
 })
 
-test("the operator console's settings go to the gateway: its SAML app, group and admins as vars, the Cloudflare token as a secret", async () => {
+test("the operator console's settings go to the gateway as Worker secrets: its SAML app, group, admins, Cloudflare token and account", async () => {
   const console = {
     SUPER_SAML_IDP_ENTITY_ID: ' https://idp.example.com/workspace ',
     SUPER_SAML_IDP_SSO_URL: 'https://idp.example.com/sso',
@@ -180,24 +242,450 @@ test("the operator console's settings go to the gateway: its SAML app, group and
   }
   const read = readSettings(settings(console))
   const config = buildGatewayConfig({ root: '/repository', apps: [], settings: read, databaseId: null })
-  assert.equal(config.vars.SUPER_SAML_IDP_ENTITY_ID, 'https://idp.example.com/workspace')
-  assert.equal(config.vars.SUPER_GOOGLE_GROUP, 'operators@example.com')
-  assert.equal(config.vars.SUPER_ADMIN_EMAILS, 'admin@example.com')
-  assert.equal('SUPER_CLOUDFLARE_ACCOUNT_ID' in config.vars, false, 'no token, no account to read')
-  assert.equal(buildGatewayConfig({ root: '/repository', apps: [], settings: readSettings(settings()), databaseId: null }).vars.SUPER_GOOGLE_GROUP, '', 'unset: the console is off')
+  for (const name of [...Object.keys(console), 'SUPER_CLOUDFLARE_ACCOUNT_ID']) assert.equal(name in config.vars, false, `${name} is no var`)
+  assert.deepEqual(gatewayPrivateSecrets(read), {
+    SUPER_SAML_IDP_ENTITY_ID: 'https://idp.example.com/workspace',
+    SUPER_SAML_IDP_SSO_URL: 'https://idp.example.com/sso',
+    SUPER_SAML_IDP_CERT: '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----',
+    SUPER_GOOGLE_GROUP: 'operators@example.com',
+    SUPER_ADMIN_EMAILS: 'admin@example.com',
+  }, 'no token, no account to read')
+  assert.deepEqual(gatewayPrivateSecrets(readSettings(settings())), {}, 'unset: the console is off')
   assert.equal('superGoogleGroup' in readSettings(settings(console), { gateway: false }), false, 'app deploys never get them')
 
   const token = 'dummy-super-cloudflare-token'
-  const withToken = buildGatewayConfig({ root: '/repository', apps: [], settings: readSettings(settings({ ...console, SUPER_CLOUDFLARE_API_TOKEN: token })), databaseId: null })
-  assert.equal(withToken.vars.SUPER_CLOUDFLARE_ACCOUNT_ID, 'dummy-account', 'the account the platform deploys to')
-  assert.ok(!JSON.stringify(withToken).includes(token), 'the token is never a var')
+  const withToken = readSettings(settings({ ...console, SUPER_CLOUDFLARE_API_TOKEN: token }))
+  assert.equal(gatewayPrivateSecrets(withToken).SUPER_CLOUDFLARE_ACCOUNT_ID, 'dummy-account', 'the account the platform deploys to')
+  assert.ok(!JSON.stringify(buildGatewayConfig({ root: '/repository', apps: [], settings: withToken, databaseId: null })).includes(token), 'the token is never a var')
   const root = await fixtureRepository()
   const out = await tempDirectory('deploy-gateway-super-')
   await deployApps({ root, out, environment: settings({ ...console, SUPER_CLOUDFLARE_API_TOKEN: token }), dryRun: true, gatewayOnly: true })
   const planText = await readFile(join(out, 'plan.json'), 'utf8')
   assert.ok(!planText.includes(token), 'the plan never holds it')
   const deploy = JSON.parse(planText).commands.find(({ args }) => args[0] === 'deploy')
-  assert.ok(deploy.secretNames.includes('SUPER_CLOUDFLARE_API_TOKEN'), 'it travels with the deploy as a secret')
+  assert.deepEqual(deploy.secretNames, [
+    'GOOGLE_CLIENT_SECRET', 'SUPER_ADMIN_EMAILS', 'SUPER_CLOUDFLARE_ACCOUNT_ID', 'SUPER_CLOUDFLARE_API_TOKEN', 'SUPER_GOOGLE_GROUP',
+    'SUPER_SAML_IDP_CERT', 'SUPER_SAML_IDP_ENTITY_ID', 'SUPER_SAML_IDP_SSO_URL', 'TURNSTILE_SECRET_KEY',
+  ], 'they travel with the deploy as secrets')
+})
+
+test('SUG-11892: the private settings reach the gateway only as Worker secrets, and no plan or file of a dry run holds any part of them', async () => {
+  assert.deepEqual(PRIVATE_SETTINGS, Object.keys(PRIVATE))
+  assert.deepEqual(GATEWAY_PRIVATE_SECRETS, [...Object.keys(PRIVATE).filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID'), 'SUPER_CLOUDFLARE_ACCOUNT_ID'])
+  const environment = settings({ ...PRIVATE, SUPPORT_EMAIL: 'help@example.com', SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-cloudflare-token' })
+  const read = readSettings(environment)
+  const { SUPER_SAML_IDP_CERT, ...single } = PRIVATE
+  assert.deepEqual(gatewayPrivateSecrets(read), {
+    ...Object.fromEntries(Object.entries(single).filter(([name]) => name !== 'CLOUDFLARE_ACCOUNT_ID')),
+    SUPER_SAML_IDP_CERT: CERTIFICATE,
+    SUPER_CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+  })
+  const config = buildGatewayConfig({ root: '/repository', apps: [], settings: read, databaseId: null })
+  assert.deepEqual(Object.keys(config.vars), ['SITE_DOMAIN', 'GOOGLE_CLIENT_ID', 'TURNSTILE_SITE_KEY', 'EMAIL_FROM', 'SUPPORT_EMAIL'], 'the public ones stay vars')
+  assertNoPrivatePart(JSON.stringify(config), 'the gateway config')
+
+  const root = await fixtureRepository()
+  const out = await tempDirectory('deploy-apps-private-')
+  const { error, printed } = await printedBy(() => deployApps({ root, out, environment, dryRun: true, skipBuild: true, spawn: () => assert.fail('spawned') }))
+  assert.equal(error, undefined, error?.stack)
+  const files = writtenFiles(out)
+  assert.deepEqual(files.map(({ path }) => basename(path)).sort(), ['alpha-app.wrangler.json', 'beta.wrangler.json', 'gateway.wrangler.json', 'plan.json'])
+  for (const { path, text } of files) assertNoPrivatePart(text, basename(path))
+  assertNoPrivatePart(printed, 'the output')
+  const plan = JSON.parse(readFileSync(join(out, 'plan.json'), 'utf8'))
+  const gatewayDeploy = plan.commands.find(({ args }) => args[0] === 'deploy' && args[2].endsWith('gateway.wrangler.json'))
+  assert.deepEqual(gatewayDeploy.secretNames, [...GATEWAY_PRIVATE_SECRETS, 'GOOGLE_CLIENT_SECRET', 'SUPER_CLOUDFLARE_API_TOKEN', 'TURNSTILE_SECRET_KEY'].sort())
+  assert.ok(!plan.commands.some(({ args }) => args[0] === 'secret' && args[1] === 'delete'), 'every one is set: nothing to delete')
+})
+
+test('SUG-11892: the gateway deploy deletes the Worker secrets of the private settings it no longer has, then uploads those it has, so unset still means off', async () => {
+  const root = await fixtureRepository()
+  await gatewayFiles(root)
+  const deploy = async (environment, { existing = [], failDelete = [], refuseBeforeDeploy = false, failList = false, calls = [], fetchImpl = () => assert.fail('called Cloudflare') } = {}) => {
+    let secrets
+    const spawn = (command, args, options) => {
+      calls.push(args.join(' '))
+      if (args[1] === 'build:docs') return { status: 0, stdout: '', stderr: '' }
+      for (const name of [...PRIVATE_SETTINGS.filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID'), 'SUPER_CLOUDFLARE_ACCOUNT_ID']) {
+        assert.ok(!(name in options.env), `${name} reached wrangler ${args[0]}`)
+      }
+      if (args[0] === 'd1' && args[1] === 'list') return { status: 0, stdout: JSON.stringify([{ name: 'insulin-apps-gateway', uuid: 'fixture-gateway-db' }]), stderr: '' }
+      if (args[0] === 'deploy') secrets = JSON.parse(readFileSync(args[args.indexOf('--secrets-file') + 1], 'utf8'))
+      // The list before the deploy fails as asked; the one after it, for SITE_ENV, answers.
+      const before = !calls.some((call) => call.startsWith('deploy '))
+      if (args[0] === 'secret' && args[1] === 'list' && before && failList === 'garbled') return { status: 0, stdout: 'not a list\n', stderr: '' }
+      if (args[0] === 'secret' && args[1] === 'list' && (before ? failList && failList !== 'after' : failList === 'after')) return { status: 1, stdout: '', stderr: 'fixture failure\n' }
+      if (args[0] === 'secret' && args[1] === 'list') return { status: 0, stdout: JSON.stringify(existing.map((name) => ({ name, type: 'secret_text' }))), stderr: '' }
+      if (args[0] === 'secret' && args[1] === 'delete' && (failDelete.includes(args[2]) || (before && refuseBeforeDeploy))) return { status: 1, stdout: '', stderr: 'fixture failure\n' }
+      return { status: 0, stdout: '', stderr: '' }
+    }
+    const result = await deployApps({ root, environment, gatewayOnly: true, spawn, fetchImpl })
+    temporary.push(result.outputDirectory)
+    const config = JSON.parse(readFileSync(join(result.outputDirectory, 'gateway.wrangler.json'), 'utf8'))
+    return { calls, secrets, config, deletes: calls.filter((call) => call.startsWith('secret delete ')).map((call) => call.split(' ')[2]) }
+  }
+
+  // Every one set: each goes in the deploy's secrets file, the PEM whole, none is a var, and nothing is deleted.
+  const all = await deploy(settings({ ...PRIVATE, SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-cloudflare-token' }), { existing: ['TURNSTILE_SECRET_KEY', 'SUPER_ADMIN_EMAILS'] })
+  assert.deepEqual(Object.keys(all.secrets).sort(), [...GATEWAY_PRIVATE_SECRETS, 'GOOGLE_CLIENT_SECRET', 'SUPER_CLOUDFLARE_API_TOKEN', 'TURNSTILE_SECRET_KEY'].sort())
+  assert.equal(all.secrets.SUPER_SAML_IDP_CERT, CERTIFICATE)
+  assert.equal(all.secrets.SUPER_ADMIN_EMAILS, PRIVATE.SUPER_ADMIN_EMAILS)
+  assert.equal(all.secrets.SUPER_CLOUDFLARE_ACCOUNT_ID, ACCOUNT)
+  for (const name of GATEWAY_PRIVATE_SECRETS) assert.equal(name in all.config.vars, false, `${name} is no var`)
+  assert.deepEqual(all.deletes, [])
+
+  // The console turned off, the request address and the console's token removed: what the Worker still holds of them
+  // is deleted before the new version goes out, which would inherit it (wrangler never deletes a secret a deploy leaves
+  // out), and nothing else.
+  const off = await deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), {
+    existing: ['GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'SUPER_SAML_IDP_CERT', 'SUPER_ADMIN_EMAILS', 'ORG_REQUEST_EMAIL', 'SUPER_CLOUDFLARE_ACCOUNT_ID', 'SUPER_CLOUDFLARE_API_TOKEN'],
+  })
+  assert.deepEqual(Object.keys(off.secrets).sort(), ['GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY'])
+  assert.deepEqual(off.deletes, ['ORG_REQUEST_EMAIL', 'SUPER_SAML_IDP_CERT', 'SUPER_ADMIN_EMAILS', 'SUPER_CLOUDFLARE_ACCOUNT_ID'])
+  const at = (prefix) => off.calls.findIndex((call) => call.startsWith(prefix))
+  const lastDelete = off.calls.findLastIndex((call) => call.startsWith('secret delete '))
+  assert.ok(at('secret list ') < at('secret delete ') && lastDelete < at('deploy '), 'listed and deleted before the deploy')
+  assert.ok(off.calls.findLastIndex((call) => call.startsWith('secret list ')) > at('deploy '), 'and listed again after it, for SITE_ENV')
+  assert.ok(off.calls.filter((call) => call.startsWith('secret delete ')).every((call) => /^secret delete \w+ --config \S+\/gateway\.wrangler\.json$/.test(call)))
+
+  // A delete refused before the deploy is tried again after it (Cloudflare refuses every secret edit while the latest
+  // version isn't the deployed one, after a `wrangler rollback`); one that fails then too fails the job once every other
+  // delete was tried, naming what the gateway still holds and how to delete it. A list that fails stops the deploy,
+  // naming what it may still hold, unless Cloudflare says the Worker doesn't exist yet (a first deploy). SITE_ENV is still
+  // refused, after the deploy as before.
+  const afterRollback = []
+  await deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], refuseBeforeDeploy: true, calls: afterRollback })
+  assert.deepEqual(afterRollback.filter((call) => /^(deploy|secret delete) /.test(call)).map((call) => call.split(' ')[call.startsWith('deploy') ? 0 : 2]), ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS', 'deploy', 'ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'])
+  // Tried again straight after the deploy, before the list for SITE_ENV, whose failure then names what stays on too.
+  const listFailsAfter = []
+  await assert.rejects(
+    () => deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], refuseBeforeDeploy: true, failDelete: ['SUPER_ADMIN_EMAILS'], failList: 'after', calls: listFailsAfter }),
+    /^Error: wrangler secret list failed with exit code 1; Could not delete from the gateway what is no longer set: SUPER_ADMIN_EMAILS\. Each stays in force/,
+  )
+  const order = listFailsAfter.filter((call) => /^(deploy|secret (delete|list)) /.test(call)).map((call) => call.split(' ').slice(0, call.startsWith('deploy') ? 1 : 3).join(' '))
+  assert.deepEqual(order.slice(order.indexOf('deploy')), ['deploy', 'secret delete ORG_REQUEST_EMAIL', 'secret delete SUPER_ADMIN_EMAILS', 'secret list --config'])
+  const tried = []
+  await assert.rejects(
+    () => deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS'], failDelete: ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP'], calls: tried }),
+    /^Error: Could not delete from the gateway what is no longer set: ORG_REQUEST_EMAIL, SUPER_GOOGLE_GROUP\. Each stays in force \(.+\) until it is deleted: run Deploy by hand again with the same release, or delete it with `wrangler secret delete <name> --name insulin-apps-gateway` \(\.github\/hosting\/README\.md, "Private settings"\)\.$/,
+  )
+  assert.deepEqual(tried.filter((call) => /^(deploy|secret delete) /.test(call)).map((call) => call.split(' ')[call.startsWith('deploy') ? 0 : 2]), ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS', 'deploy', 'ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP'], 'a failed delete stops no other (the admins go before the deploy) and is tried again after it')
+  // Cloudflare asked whether the gateway exists, at its deployments, only when the list fails.
+  const asked = []
+  const exists = async (url) => { asked.push(url); return response({ success: true, errors: [], result: { deployments: [] } }) }
+  const absent = async (url) => { asked.push(url); return response({ success: false, errors: [{ code: 10007, message: 'This Worker does not exist on your account.' }], result: null }, 404) }
+  const deployments = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/scripts/insulin-apps-gateway/deployments`
+  const listedFirst = []
+  await deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), { failList: true, fetchImpl: absent, calls: listedFirst })
+  assert.deepEqual(asked.splice(0), [deployments])
+  assert.ok(listedFirst.some((call) => call.startsWith('deploy ')) && !listedFirst.some((call) => call.startsWith('secret delete ')), 'a first deploy: nothing to inherit, nothing to delete')
+  const listedFailed = []
+  await assert.rejects(
+    () => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ORG_REQUEST_EMAIL: 'requests@example.com' }), { failList: true, fetchImpl: exists, calls: listedFailed }),
+    /^Error: wrangler secret list failed with exit code 1; so the gateway may still hold what is no longer set: SUPER_SAML_IDP_ENTITY_ID, .+, SUPER_CLOUDFLARE_ACCOUNT_ID, and the gateway isn't deployed\. Each stays in force/,
+  )
+  assert.ok(!listedFailed.some((call) => call.startsWith('deploy ')), 'a list that fails on a Worker that exists stops the deploy')
+  assert.deepEqual(asked.splice(0), [deployments])
+  // Cloudflare's answer, other than a 404, is no proof the Worker is absent: the deploy stops.
+  const forbidden = async (url) => { asked.push(url); return response({ success: false, errors: [{ code: 10000, message: 'Authentication error' }], result: null }, 403) }
+  const listedForbidden = []
+  await assert.rejects(() => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), { failList: true, fetchImpl: forbidden, calls: listedForbidden }), /^Error: wrangler secret list failed with exit code 1; so the gateway may still hold/)
+  assert.ok(!listedForbidden.some((call) => call.startsWith('deploy ')))
+  assert.deepEqual(asked.splice(0), [deployments])
+  await assert.rejects(
+    () => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ORG_REQUEST_EMAIL: 'requests@example.com' }), { failList: 'garbled', fetchImpl: exists }),
+    /^Error: Wrangler returned invalid JSON from secret list; so the gateway may still hold what is no longer set: SUPER_SAML_IDP_ENTITY_ID, .+, and the gateway isn't deployed\. Each stays in force/,
+  )
+  assert.deepEqual(asked.splice(0), [deployments])
+  await assert.rejects(() => deploy(settings(), { existing: ['SITE_ENV', 'SUPER_GOOGLE_GROUP'] }), /Remote gateway secret SITE_ENV is forbidden/)
+
+  // A dry run plans each delete, on the condition that the Worker holds it.
+  const out = await tempDirectory('deploy-gateway-unset-')
+  await deployApps({ root, out, environment: settings({ ORG_REQUEST_EMAIL: 'requests@example.com' }), dryRun: true, gatewayOnly: true })
+  const planned = JSON.parse(readFileSync(join(out, 'plan.json'), 'utf8')).commands.filter(({ args }) => args[0] === 'secret' && args[1] === 'delete')
+  assert.deepEqual(planned.map(({ args, condition }) => [args[2], condition]), GATEWAY_PRIVATE_SECRETS.filter((name) => name !== 'ORG_REQUEST_EMAIL').map((name) => [name, `the gateway holds the secret ${name}`]))
+})
+
+test('SUG-11892: the deploy warns about each private setting still a variable, by name only', () => {
+  const warnings = (environment) => privateSettingWarnings(privateSettingSources(environment))
+  const moved = /^SUPER_ADMIN_EMAILS is set as a secret and as a variable of the production environment; the deploy uses the secret\. Delete the variable/
+  // deploy-release.yml no longer falls back to a variable: it refuses to deploy while one is (SUG-12274).
+  const alone = /^SUPER_GOOGLE_GROUP is a variable of the production environment, which a job's log shows, and deploy-release\.yml refuses to deploy while it is\. Create a secret of the same name with its value, then delete the variable/
+  const differs = /^SUPER_SAML_IDP_SSO_URL has a variable of the production environment with another value than its secret, so this job's log showed the variable's value: GitHub masks only a secret's\. The deploy uses the secret\. Delete the variable now/
+
+  // Only the environment's JSON says how each is set. The gateway's step no longer lists them by name (SUG-12274): it
+  // gets each from its secret alone, after its job's guard.
+  assert.deepEqual(warnings({ ...PRIVATE, PRIVATE_SECRETS: 'CLOUDFLARE_ACCOUNT_ID', PRIVATE_VARIABLES: 'SUPER_GOOGLE_GROUP SUPER_ADMIN_EMAILS' }), [], 'lists of names are not read')
+  assert.deepEqual(warnings({ ...PRIVATE }), [], 'no JSON (the gateway\'s step, or a deploy outside deploy-release.yml): nothing to say')
+
+  // An app's step: the environment's JSON, which also tells a variable whose value isn't its secret's.
+  const app = warnings({
+    APP_SECRETS_JSON: JSON.stringify({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT, SUPER_ADMIN_EMAILS: PRIVATE.SUPER_ADMIN_EMAILS, SUPER_SAML_IDP_SSO_URL: PRIVATE.SUPER_SAML_IDP_SSO_URL, ESIGN_OTP_KEY: 'k' }),
+    APP_VARS_JSON: JSON.stringify({ SUPER_ADMIN_EMAILS: PRIVATE.SUPER_ADMIN_EMAILS, SUPER_GOOGLE_GROUP: PRIVATE.SUPER_GOOGLE_GROUP, SUPER_SAML_IDP_SSO_URL: 'https://idp.example.com/an-older-sso', CLOUDFLARE_ACCOUNT_ID: '', SITE_DOMAIN: 'apps.example.com' }),
+  })
+  assert.equal(app.length, 3)
+  assert.match(app[0], differs)
+  assert.match(app[1], alone)
+  assert.match(app[2], moved)
+  for (const warning of app) {
+    assertNoPrivatePart(warning, 'a warning')
+    assert.ok(!warning.includes('an-older-sso'), "a warning shows no variable's value")
+    assert.match(warning, /\(\.github\/hosting\/README\.md, "Private settings"\)\.$/)
+  }
+  assert.throws(() => privateSettingSources({ APP_SECRETS_JSON: '{"SUPER_ADMIN_EMAILS":', APP_VARS_JSON: '{}' }), /^Error: APP_SECRETS_JSON is not valid JSON$/)
+})
+
+test('SUG-12274: deploy-release.yml takes each private setting from its secret alone, and reads a variable of its name only in the guards, by name', () => {
+  const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8')
+  const steps = workflow.split(/\n(?=\s+- (?:name|uses):)/)
+  const step = (name) => steps.find((text) => new RegExp(`^\\s+- name: ${name}\\n`).test(text)) ?? assert.fail(`no step ${name}`)
+  const env = (text, name) => text.match(new RegExp(`^\\s+${name}: (.+)$`, 'm'))?.[1]
+
+  const gateway = step('Deploy gateway')
+  for (const name of PRIVATE_SETTINGS) assert.equal(env(gateway, name), `\${{ secrets.${name} }}`, `the gateway's ${name}`)
+  for (const list of ['PRIVATE_SECRETS', 'PRIVATE_VARIABLES']) assert.equal(env(gateway, list), undefined, `the gateway's step needs no ${list}: no private setting reaches it as a variable`)
+  const app = step('Deploy app')
+  assert.equal(env(app, 'CLOUDFLARE_ACCOUNT_ID'), '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', "an app's account")
+  for (const name of PRIVATE_SETTINGS.filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID')) assert.equal(env(app, name), undefined, `an app's step gets no ${name}`)
+  // A variable of a private name is read only by the two guards, as `vars.X && 'X'`, which is its name or nothing, and
+  // never as `secrets.X || vars.X`: GitHub prints a variable in the log, and masks only a secret. (Each app's step
+  // still gets the whole environment, toJSON(vars) and toJSON(secrets), after its job's guard.)
+  assert.ok(!/\b(?:vars|secrets)\[/.test(workflow), 'no setting read by an index')
+  for (const name of PRIVATE_SETTINGS) {
+    const uses = [...workflow.matchAll(new RegExp(`\\b(?:vars|secrets)\\.${name}\\b[^}]*\\}\\}`, 'g'))].map(([text]) => text)
+    assert.deepEqual(uses.filter((text) => text.startsWith('vars.')), Array(2).fill(`vars.${name} && '${name}' }}`), `${name}: the two guards only`)
+    assert.deepEqual(uses.filter((text) => text.startsWith('secrets.')), Array(name === 'CLOUDFLARE_ACCOUNT_ID' ? 2 : 1).fill(`secrets.${name} }}`), `${name}: the gateway's step (and an app's for the account), from its secret alone`)
+  }
+})
+
+test('SUG-11892: the gateway job refuses a release whose deploy predates the private settings, before that release\'s script gets any of them', async () => {
+  const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8')
+  const gatewayJob = workflow.slice(workflow.indexOf('\n  gateway:\n'))
+  const steps = gatewayJob.split(/\n(?=\s+- (?:name|uses):)/)
+  const index = (name) => steps.findIndex((text) => new RegExp(`^\\s+- name: ${name}\\n`).test(text))
+  const guard = steps[index('Refuse a gateway release from before its private settings')] ?? assert.fail('no guard step')
+  assert.ok(index('Refuse a gateway release from before its private settings') < index('Deploy gateway'), 'before the deploy')
+  for (const name of [...PRIVATE_SETTINGS, 'APP_SECRETS_JSON', 'APP_VARS_JSON']) assert.ok(!guard.includes(name), `the guard gets no ${name}`)
+  const [, indent, body] = guard.match(/\n(\s+)run: \|\n((?:\1\s+.*\n?)+)/) ?? assert.fail('no run block')
+  const script = body.split('\n').map((line) => line.slice(indent.length + 2)).join('\n')
+  // Run as the job runs it, in a checkout of the release: refused when its deploy script binds them as vars, as one from
+  // before this change does, and let through with this one.
+  const run = async (deployScript) => {
+    const checkout = await tempDirectory('deploy-gateway-guard-')
+    await mkdir(join(checkout, '.github', 'scripts'), { recursive: true })
+    await writeFile(join(checkout, '.github', 'scripts', 'deploy-apps.mjs'), deployScript)
+    return spawnSync('bash', ['-e', '-c', script], { cwd: checkout, env: { PATH: process.env.PATH, VERSION: 'v0.1.2' }, encoding: 'utf8' })
+  }
+  const before = await run("const SECRET_SETTINGS = ['CLOUDFLARE_API_TOKEN']\nvars: { SUPER_ADMIN_EMAILS: settings.superAdminEmails }\n")
+  assert.equal(before.status, 1)
+  assert.match(before.stdout, /^::error::v0\.1\.2 .+Roll the gateway forward, or deploy the apps alone \(untick the gateway\)/m)
+  const now = await run(readFileSync(join(here, 'deploy-apps.mjs'), 'utf8'))
+  assert.equal(now.status, 0, now.stdout + now.stderr)
+})
+
+// SUG-12274: the step that stops each production job while any private setting is a variable, before any step that
+// could read one.
+const PRIVATE_VARIABLES_GUARD = 'Refuse private settings kept as variables'
+
+/** deploy-release.yml's own settings, and each job's settings and steps, without the comments. */
+function deployReleaseJobs() {
+  const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+  const start = workflow.indexOf('\njobs:\n')
+  const jobs = workflow.slice(start + '\njobs:\n'.length).split(/\n(?=  [\w-]+:\n)/).map((text) => {
+    const [head, ...steps] = text.split(/\n(?=\s+- (?:name|uses):)/)
+    return [head.match(/^  ([\w-]+):\n/)?.[1] ?? assert.fail(`no job in ${head.slice(0, 20)}`), { head, steps }]
+  })
+  return { settings: workflow.slice(0, start), jobs: Object.fromEntries(jobs) }
+}
+
+/** The script of a step's `run: |` block, as the runner gets it. */
+function runScript(step) {
+  const [, indent, body] = step.match(/\n(\s+)run: \|\n((?:\1\s+.*\n?)+)/) ?? assert.fail('no run block')
+  return body.split('\n').map((line) => line.slice(indent.length + 2)).join('\n')
+}
+
+test('SUG-12274: each production job refuses a private setting kept as a variable first, before any setting, step or release code can read one', () => {
+  const { settings, jobs } = deployReleaseJobs()
+  // What could hold a private setting's value: its name, the environment's JSON, or the whole vars context
+  // (toJSON(vars), vars[...]); a public variable read by its name can't.
+  const reads = (text) => PRIVATE_SETTINGS.some((name) => new RegExp(`\\b${name}\\b`).test(text)) || text.includes('APP_VARS_JSON') ||
+    [...text.matchAll(/\bvars\b(\.\w+)?/g)].some(([, name]) => !name)
+  // A step's whole condition, a folded one too.
+  const condition = (step) => step.match(/^(\s+)if: (.*(?:\n\1\s+.*)*)/m)?.[2] ?? ''
+  assert.ok(!reads(settings), "the workflow's own settings read none")
+  // A job without the environment would still see a variable of the repository or the organization.
+  for (const [name, { head, steps }] of Object.entries(jobs).filter(([name]) => !['deploy', 'gateway'].includes(name))) {
+    assert.ok(!reads(head) && !steps.some(reads), `${name} reads none`)
+  }
+
+  const expected = PRIVATE_SETTINGS.map((name) => `\${{ vars.${name} && '${name}' }}`)
+  for (const name of ['deploy', 'gateway']) {
+    const { head, steps } = jobs[name]
+    const index = (step) => steps.findIndex((text) => new RegExp(`^\\s+- (?:name: ${step}|uses: ${step}@)`).test(text))
+    assert.match(head, /\n    environment: production\n/, `${name} runs in the environment`)
+    assert.ok(!reads(head), `${name}'s own settings read none`)
+    assert.equal(index('Refuse a re-run that reuses an earlier check'), 0, name)
+    assert.ok(!reads(steps[0]), `${name}'s refusal of a re-run reads none`)
+    assert.equal(index(PRIVATE_VARIABLES_GUARD), 1, `${name}'s guard comes next, before the release is checked out`)
+    assert.ok(index('actions/checkout') > 1, name)
+    assert.ok(steps.slice(2).some(reads), `${name} has steps after the guard that read the environment`)
+
+    // The guard: names only, in its env, and a script that holds no expression; nothing makes it optional.
+    const guard = steps[1]
+    assert.deepEqual(guard.split('\n').filter((line) => /^\s+(?:- )?[\w-]+:/.test(line)).map((line) => line.match(/^\s+(?:- )?([\w-]+):/)[1]),
+      ['name', 'env', 'PRIVATE_VARIABLES', 'run'], `${name}'s guard has no if, shell, continue-on-error or other env`)
+    const [, indent, body] = guard.match(/\n(\s+)PRIVATE_VARIABLES: >-\n((?:\1\s+.+\n?)+)/) ?? assert.fail(`${name}: no PRIVATE_VARIABLES list`)
+    assert.deepEqual(body.trim().split(/\n\s*/), expected, `${name}'s list, deeper than ${indent.length}`)
+    assert.ok(!guard.includes('secrets'), `${name}'s guard gets no secret`)
+    assert.ok(!runScript(guard).includes('${{'), `${name}'s guard script holds no expression`)
+
+    // Once the guard fails, no later step runs: no condition names a status (`always()`, `!success()`), which is how a
+    // step asks to run after a failure.
+    for (const step of steps.slice(2)) assert.ok(!/\b(?:always|failure|cancelled|success)\s*\(/.test(condition(step)), `${name}: ${step.trim().split('\n')[0]}`)
+  }
+})
+
+test('SUG-12274: the guard, run as each job runs it, passes when no private setting is a variable and refuses each one listed, by name only', () => {
+  const { jobs } = deployReleaseJobs()
+  const [deploy, gateway] = ['deploy', 'gateway'].map((name) => runScript(jobs[name].steps[1]))
+  assert.equal(deploy, gateway, 'both jobs run the same guard')
+  // With the private values in its env too, as though the job had them: the guard prints none of them.
+  const run = (list) => spawnSync('bash', ['-e', '-c', deploy], { env: { PATH: process.env.PATH, ...PRIVATE, PRIVATE_VARIABLES: list }, encoding: 'utf8' })
+  const error = (name) => `::error::${name} is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable ${name} in the environment, the repository and the organization (.github/hosting/README.md, "Private settings"). Until then, never re-run a deploy with debug logging, which would log its value.`
+
+  // No private setting a variable: each line of the folded list is empty, so the list is spaces, or nothing.
+  for (const list of ['', ' '.repeat(PRIVATE_SETTINGS.length - 1)]) {
+    const passed = run(list)
+    assert.deepEqual([passed.status, passed.stdout, passed.stderr], [0, '', ''], JSON.stringify(list))
+  }
+  for (const names of [['SUPER_GOOGLE_GROUP'], ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], PRIVATE_SETTINGS]) {
+    const refused = run(` ${names.join('   ')} `)
+    assert.equal(refused.status, 1, names.join())
+    assert.equal(refused.stderr, '')
+    assert.equal(refused.stdout, names.map((name) => `${error(name)}\n`).join(''))
+    assertNoPrivatePart(refused.stdout, `the guard's output for ${names.join()}`)
+  }
+})
+
+test('SUG-11892: no output of a deploy shows a private setting, a line of its PEM or an admin, and what the deploy reads back is parsed before it is hidden', async () => {
+  const root = await fixtureRepository()
+  await gatewayFiles(root)
+  // An operator group named like the platform's Workers: hiding it in the output may not change what the deploy reads.
+  const values = { ...PRIVATE, SUPER_GOOGLE_GROUP: 'insulin-apps' }
+  const lines = CERTIFICATE.split('\n')
+  const said = `account ${ACCOUNT}\n${lines[1]}\nadmins ${values.SUPER_ADMIN_EMAILS}\nsecond.admin@example.com\n`
+  const spawn = (fail) => (command, args) => {
+    if (args[0] === 'd1' && args[1] === 'list') return { status: 0, stdout: JSON.stringify([{ name: 'insulin-apps-gateway', uuid: 'gateway-db' }]), stderr: '' }
+    if (args[0] === 'd1' && args[1] === 'create') assert.fail(`created ${args[2]}, which exists`)
+    if (args[0] === 'secret' && args[1] === 'list') return { status: 0, stdout: '[]', stderr: '' }
+    // Wrangler repeating what it was given: the runner hides every part, when it succeeds and when it fails.
+    if (args[0] === 'deploy' || (fail && args[1] === 'migrations')) {
+      return { status: fail && args[1] === 'migrations' ? 1 : 0, stdout: said, stderr: `${lines[2]}\r\n${values.SUPER_SAML_IDP_ENTITY_ID}\n${values.SUPER_GOOGLE_GROUP}-gateway\n` }
+    }
+    return { status: 0, stdout: '', stderr: '' }
+  }
+  const environment = settings({ ...values, SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-cloudflare-token' })
+  const run = (fail) => printedBy(() => deployApps({ root, environment, gatewayOnly: true, spawn: spawn(fail), fetchImpl: () => assert.fail('called Cloudflare') }))
+
+  const deployed = await run(false)
+  assert.equal(deployed.error, undefined, deployed.error?.stack)
+  temporary.push(deployed.result.outputDirectory)
+  assertNoPrivatePart(deployed.printed, 'the output', values)
+  assert.match(deployed.printed, /^account <redacted>$/m)
+  assert.match(deployed.printed, /^<redacted>-gateway$/m, 'hidden in what is printed')
+  assert.equal(JSON.parse(readFileSync(join(deployed.result.outputDirectory, 'gateway.wrangler.json'), 'utf8')).d1_databases[0].database_id, 'gateway-db', 'found in what was parsed')
+
+  const failed = await run(true)
+  assert.match(failed.error?.message ?? '', /wrangler d1 migrations failed with exit code 1/)
+  assertNoPrivatePart(`${failed.printed}${failed.error.message}`, 'a failure', values)
+
+  // What the runner hides, whole and in parts: the CRLF of a PEM pasted on Windows too.
+  const pasted = { ...values, SUPER_SAML_IDP_CERT: CERTIFICATE.replaceAll('\n', '\r\n') }
+  const hidden = redactedValues({ ...pasted, TURNSTILE_SECRET_KEY: 'dummy-turnstile-secret-value', SUPPORT_EMAIL: 'help@example.com' })
+  for (const part of privateParts(pasted)) assert.ok(hidden.includes(part), 'a private part the runner hides')
+  assert.ok(lines.every((line) => hidden.includes(line)), 'each line of the PEM, without its CR')
+  assert.ok(hidden.includes('dummy-turnstile-secret-value'))
+  assert.ok(!hidden.includes('help@example.com'), 'a public setting stays readable')
+  assert.deepEqual(hidden, [...hidden].sort((left, right) => right.length - left.length), 'longest first, so a value goes whole before its parts')
+  // An app's step: a private setting's copies in the environment's JSON too, its variable's other value included.
+  const app = redactedValues({ APP_SECRETS_JSON: JSON.stringify({ SUPER_GOOGLE_GROUP: 'Acme Robotics Operators' }), APP_VARS_JSON: JSON.stringify({ SUPER_GOOGLE_GROUP: 'Acme Robotics Operators (old)', SITE_DOMAIN: 'apps.example.com' }) })
+  assert.ok(app.includes('Acme Robotics Operators') && app.includes('Acme Robotics Operators (old)') && !app.includes('apps.example.com'))
+})
+
+test("SUG-11892: a Cloudflare API error names no account, in the path or in what Cloudflare said", async () => {
+  const said = `Could not route to /client/v4/accounts/${ACCOUNT}/r2/buckets/insulin-apps-alpha-engine-files, perhaps your object identifier is invalid?`
+  const refused = async () => response({ success: false, errors: [{ code: 7003, message: said }], result: null }, 400)
+  await assert.rejects(() => ensureBucket({ fetchImpl: refused, apiToken: 'dummy-api-token-value', accountId: ACCOUNT, name: 'insulin-apps-alpha-engine-files' }), (error) => {
+    assert.equal(error.message, 'Cloudflare API rejected GET /accounts/<account>/r2/buckets/insulin-apps-alpha-engine-files: Could not route to /client/v4/accounts/<account>/r2/buckets/insulin-apps-alpha-engine-files, perhaps your object identifier is invalid?')
+    return true
+  })
+  const unreachable = async (url) => { throw new Error(`connect failed: ${url}`) }
+  await assert.rejects(() => productionVariable({ fetchImpl: unreachable, apiToken: 'dummy-api-token-value', accountId: ACCOUNT, worker: 'insulin-apps-alpha', name: 'SUGER_ENGINE_API' }), (error) => {
+    assert.match(error.message, /^Cloudflare API request failed for GET \/accounts\/<account>\/workers\/scripts\/insulin-apps-alpha\/deployments: connect failed: https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/<account>\//)
+    assert.ok(!error.message.includes(ACCOUNT))
+    return true
+  })
+  const malformed = async (url) => new URL(url).pathname === '/client/v4/zones'
+    ? response({ success: true, errors: [], result: [{ id: 'zone-id', name: 'apps.example.com' }], result_info: { total_pages: 1 } })
+    : response({ success: true, errors: [], result: {} })
+  await assert.rejects(
+    () => removeAppPublicAccess({ fetchImpl: malformed, apiToken: 'dummy-api-token-value', accountId: ACCOUNT, siteDomain: 'apps.example.com', worker: 'insulin-apps-alpha' }),
+    /^Error: Cloudflare API returned a non-list result for \/accounts\/<account>\/workers\/domains$/,
+  )
+})
+
+test("SUG-11892: an app's deploy takes the account the workflow gives it, which reaches Wrangler, and no other private setting reaches any command", async () => {
+  const root = await fixtureRepository()
+  await gatewayFiles(root)
+  const seen = []
+  const spawn = (command, args, options) => {
+    seen.push(options.env.CLOUDFLARE_ACCOUNT_ID)
+    for (const name of PRIVATE_SETTINGS.filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID')) assert.ok(!(name in options.env), `${name} reached ${args[0]}`)
+    if (args[0] === 'd1' && args[1] === 'list') return { status: 0, stdout: JSON.stringify([{ name: 'insulin-apps-alpha-app', uuid: 'alpha-db' }]), stderr: '' }
+    return { status: 0, stdout: '', stderr: '' }
+  }
+  // As deploy-release.yml gives it: the secret's value (here the test's account), with the environment's JSON beside it.
+  const environment = {
+    ...PRIVATE, CLOUDFLARE_API_TOKEN: 'dummy-api-token-value', CLOUDFLARE_ACCOUNT_ID: 'dummy-account', SITE_DOMAIN: 'apps.example.com',
+    APP_SECRETS_JSON: JSON.stringify({ CLOUDFLARE_ACCOUNT_ID: 'dummy-account' }), APP_VARS_JSON: '{}',
+  }
+  const { result, error, printed } = await printedBy(() => deployApps({ root, environment, skipBuild: true, only: 'alpha-app', spawn, fetchImpl: cloudflareMock().fetch }))
+  assert.equal(error, undefined, error?.stack)
+  temporary.push(result.outputDirectory)
+  assert.ok(seen.length > 0 && seen.every((account) => account === 'dummy-account'))
+  assert.doesNotMatch(printed, /::warning::/, 'a secret alone: nothing to warn about')
+  assert.ok(!printed.includes('dummy-account'))
+})
+
+test('SUG-11892: a dry run of this repository through the command line shows no part of a private setting in its output, plan, files or errors', async () => {
+  const script = join(here, 'deploy-apps.mjs')
+  const out = await tempDirectory('deploy-apps-cli-')
+  const credentialKeys = Object.fromEntries((await listApps()).filter(({ credentialKey }) => credentialKey).map(({ credentialKey }) => [credentialKey, `v1:${Buffer.alloc(32, 3).toString('base64')}`]))
+  const environment = {
+    PATH: process.env.PATH,
+    ...settings({ ...PRIVATE, SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-cloudflare-token' }),
+    // Every private setting set both ways, as during the move: the deploy uses the secret and warns, naming each.
+    APP_SECRETS_JSON: JSON.stringify({ ...credentialKeys, ...PRIVATE }),
+    APP_VARS_JSON: JSON.stringify(PRIVATE),
+  }
+  const run = (args) => spawnSync(process.execPath, [script, ...args], { env: environment, encoding: 'utf8' })
+  const dry = run(['--dry-run', '--out', out])
+  assert.equal(dry.status, 0, dry.stderr)
+  assertNoPrivatePart(`${dry.stdout}${dry.stderr}`, 'the output')
+  const files = writtenFiles(out)
+  assert.ok(files.some(({ path }) => path.endsWith('plan.json')) && files.some(({ path }) => path.endsWith('gateway.wrangler.json')))
+  for (const { path, text } of files) assertNoPrivatePart(text, basename(path))
+  for (const name of PRIVATE_SETTINGS) assert.match(dry.stdout, new RegExp(`^::warning::${name} is set as a secret and as a variable of the production environment; the deploy uses the secret\\.`, 'm'))
+  // An engine's image is planned without the account it goes to.
+  const engine = files.find(({ path }) => path.endsWith('-engine.wrangler.json'))
+  if (engine) assert.match(JSON.stringify(JSON.parse(engine.text).containers), /"registry\.cloudflare\.com\/<account>\/insulin-apps-[a-z-]+-engine:inputs-[0-9a-f]+"/)
+
+  // An error that names a value shows it hidden, whatever the value.
+  for (const value of [ACCOUNT, PRIVATE.SUPER_GOOGLE_GROUP, 'second.admin@example.com']) {
+    const failed = run(['--dry-run', '--out', join(out, 'failed'), '--only', value])
+    assert.equal(failed.status, 1)
+    assert.equal(failed.stderr, 'deploy-apps: Unknown app for --only: <redacted>\n')
+  }
 })
 
 test("every gateway variable for this repository's apps fits Cloudflare's 5 KB a variable", async () => {
@@ -467,7 +955,7 @@ test('dry-run writes private app configs, the complete gateway config, and a red
   assert.equal('SITE_APPS' in gateway.vars, false, 'one variable per app, never one list of all of them (5 KB a variable)')
   assert.ok(!('SITE_ENV' in gateway.vars))
   assert.equal(gateway.vars.SUPPORT_EMAIL, '', 'optional settings left unset stay empty')
-  assert.equal(gateway.vars.ORG_REQUEST_EMAIL, '')
+  assert.equal('ORG_REQUEST_EMAIL' in gateway.vars, false, 'a private setting is never a var, set or not')
   assert.deepEqual(gateway.assets, {
     directory: resolve(root, '.github', 'hosting', 'docs', 'assets'),
     binding: 'DOCS_ASSETS',
@@ -552,7 +1040,7 @@ test("the gateway's deploy builds its docs module first, without any deploy sett
 
   // Run for real: the build sees none of the deploy's settings, and its failure stops the deploy there.
   await gatewayFiles(root)
-  const environment = settings({ GATEWAY_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'), APP_SECRETS_JSON: '{}', APP_VARS_JSON: '{}', SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-token' })
+  const environment = settings({ ...PRIVATE, GATEWAY_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'), APP_SECRETS_JSON: '{}', APP_VARS_JSON: '{}', SUPER_CLOUDFLARE_API_TOKEN: 'dummy-super-token' })
   const calls = []
   await assert.rejects(
     () => deployApps({
@@ -560,7 +1048,7 @@ test("the gateway's deploy builds its docs module first, without any deploy sett
       spawn: (command, args, options) => {
         calls.push([command, ...args])
         assert.equal(options.cwd, gatewayDirectory)
-        for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'GATEWAY_SECRET_KEY', 'SUPER_CLOUDFLARE_API_TOKEN', 'APP_SECRETS_JSON', 'APP_VARS_JSON']) {
+        for (const name of ['CLOUDFLARE_API_TOKEN', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'GATEWAY_SECRET_KEY', 'SUPER_CLOUDFLARE_API_TOKEN', ...PRIVATE_SETTINGS, 'APP_SECRETS_JSON', 'APP_VARS_JSON']) {
           assert.ok(!(name in options.env), `${name} reached the docs build`)
         }
         assert.notEqual(options.env.NODE_ENV, 'production', 'the docs build as the tests build them')
@@ -925,14 +1413,14 @@ test('--build-only builds every app without any deploy setting reaching the buil
   const commands = []
   const spawn = (command, args, options) => {
     commands.push([command, ...args])
-    for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'APP_SECRETS_JSON', 'APP_VARS_JSON']) {
+    for (const name of ['CLOUDFLARE_API_TOKEN', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', ...PRIVATE_SETTINGS, 'APP_SECRETS_JSON', 'APP_VARS_JSON']) {
       assert.ok(!(name in options.env), `${name} reached the build`)
     }
     assert.equal(options.env.NITRO_PRESET, 'cloudflare_module')
     return { status: 0, stdout: '', stderr: '' }
   }
 
-  const result = await deployApps({ root, environment: settings({ APP_SECRETS_JSON: '{"ALPHA_APP_X":"secret"}', APP_VARS_JSON: '{}' }), buildOnly: true, spawn })
+  const result = await deployApps({ root, environment: settings({ ...PRIVATE, APP_SECRETS_JSON: '{"ALPHA_APP_X":"secret"}', APP_VARS_JSON: '{}' }), buildOnly: true, spawn })
   assert.deepEqual(result.built, ['alpha-app', 'beta'])
   assert.deepEqual(commands, [
     ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'],
@@ -1184,7 +1672,8 @@ test('PLT-04: a dry run deploys the engine before its app, with its buckets, its
     { binding: 'FILES', bucket_name: 'insulin-apps-alpha-engine-files' },
     { binding: 'BACKUPS', bucket_name: 'insulin-apps-alpha-engine-backups' },
   ])
-  assert.equal(engine.containers[0].image, `registry.cloudflare.com/dummy-account/insulin-apps-alpha-engine:${engineImageTag(join(root, 'alpha', 'engine'))}`)
+  // A dry run names the account by a placeholder: the account id is a private setting (SUG-11892). A deploy writes it.
+  assert.equal(engine.containers[0].image, `registry.cloudflare.com/<account>/insulin-apps-alpha-engine:${engineImageTag(join(root, 'alpha', 'engine'))}`)
   assert.equal(engine.vars.SUGER_ENGINE_SERVES, '1-2')
   for (const key of ['routes', 'route', 'account_id', 'services']) assert.equal(key in engine, false, key)
   const app = JSON.parse(await readFile(join(out, 'apps', 'alpha.wrangler.json'), 'utf8'))

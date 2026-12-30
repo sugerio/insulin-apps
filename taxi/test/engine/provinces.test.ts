@@ -130,7 +130,8 @@ describe("someone who lived in Canada for part of the year", () => {
 
   it("prorate the provincial spouse amount's base and maximum, then subtract the spouse's net income", () => {
     // 100 days: Ontario's base $11,905 → 3,261.64 and maximum $10,823 → 2,965.21; less the spouse's $800 on those days.
-    const onTheseDays = (income: string) => ({ ...partYear("100"), spouseNetIncome: "20800", spouseIncomeWhileResident: income });
+    // Their $1,000 for the year leaves a full-year resident more in each province.
+    const onTheseDays = (income: string) => ({ ...partYear("100"), spouseNetIncome: "1000", spouseIncomeWhileResident: income });
     expect(amount(alone("ON", onTheseDays("800")), "p1", "ON428.13")).toBe("2461.64");
     // British Columbia's base $12,181 → 3,337.26 and maximum $11,073 → 3,033.70; less $800.
     expect(amount(alone("BC", onTheseDays("800")), "p1", "BC428.20")).toBe("2537.26");
@@ -151,6 +152,46 @@ describe("someone who lived in Canada for part of the year", () => {
       slips: [],
     });
     expect(amount(fullYear, "p1", "ON428.13")).toBe("10823");
+  });
+
+  it("limit the provincial spouse amount to what a full-year resident could claim, on the spouse's net world income for the year", () => {
+    // Each province limits it as ITA 118.91 does (Ontario's Taxation Act, 2007, s. 8, para. 10; BC's Income Tax Act,
+    // s. 4.76(2); Nova Scotia's, s. 23(2)). The spouse earned $20,000 abroad before Alex arrived, $20,800 for the year:
+    // more than each base, so nothing, where the prorated amounts were 2,461.64, 2,537.26 and 2,956.99.
+    const earnedAbroad = (province: string, year: string) => alone(province, { ...partYear("100"), spouseNetIncome: year, spouseIncomeWhileResident: "800" });
+    expect(["ON428.13", "BC428.20", "NS428.13"].map((id) => amount(earnedAbroad(id.slice(0, 2), "20800"), "p1", id))).toEqual(["0", "0", "0"]);
+    expect(amount(earnedAbroad("ON", "20800"), "p1", "ON.spouseProrated")).toBe("2461.64");
+    // $10,000 for the year: Ontario's full-year amount, $11,905 less $10,000, is 1,905, under the prorated 2,461.64. Its
+    // line 12 prints the $10,000, so the printed base less it is line 13.
+    const ontario = earnedAbroad("ON", "10000");
+    expect(amount(ontario, "p1", "ON428.13")).toBe("1905");
+    const row = (evaluation: Evaluation, form: string, key: string) =>
+      fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")).find((each) => each.form.id === form)!.amounts.find((each) => each.key === key)?.value.toString();
+    expect(row(ontario, "ON428", "12")).toBe("10000");
+    // Nova Scotia's row 12 is whichever is more, the $874 whole or their $20,800.
+    expect(row(earnedAbroad("NS", "20800"), "NS428", "12")).toBe("20800");
+    // The other provinces and territories, each with a full-year amount under its prorated one: its base less their
+    // income for the year (up to its maximum, where it has one), against 100/365 of the base, less $800.
+    const limited: [string, string, string, string, string][] = [
+      // province, its line, their income for the year, prorated, full-year
+      ["MB", "MB428.13", "8000", "1702.47", "1134"], // $9,134 → 2,502.47
+      ["SK", "SK428.13", "18000", "5073.97", "3440"], // $21,440 → 5,873.97, maximum $19,491 → 5,340
+      ["NL", "NL428.20", "9000", "1925.48", "948"], // $9,948 → 2,725.48, maximum $9,043 → 2,477.53
+      ["PE", "PE428.13", "12000", "2949.86", "1687"], // $13,687 → 3,749.86, maximum $12,443 → 3,409.04
+      ["NB", "NB428.13", "10000", "2364.38", "1550"], // $11,550 → 3,164.38, maximum $10,499 → 2,876.44
+      ["NT", "NT428.13", "15000", "4088.22", "2842"], // $17,842 → 4,888.22
+      ["NU", "NU428.13", "16000", "4480.55", "3274"], // $19,274 → 5,280.55
+    ];
+    for (const [province, id, year, prorated, full] of limited) {
+      const evaluation = earnedAbroad(province, year);
+      expect([amount(evaluation, "p1", `${province}.spouseProrated`), amount(evaluation, "p1", id)], province).toEqual([prorated, full]);
+    }
+    // British Columbia's caregiver amount for an infirm spouse has its own limit: 219 days, $9,000 of their $9,500 on
+    // those days. The spouse amount, $12,181 → 7,308.60 less $9,000, is nothing; a full-year resident's, $12,181 less
+    // $9,500, is 2,681. The caregiver amount, $5,659 → 3,395.40 less nothing, is more than a full-year resident's, $5,659
+    // less 2,681: 2,978.
+    const infirm = alone("BC", { ...partYear("219"), spouseNetIncome: "9500", spouseIncomeWhileResident: "9000", spouseInfirm: true });
+    expect([amount(infirm, "p1", "BC428.20"), amount(infirm, "p1", "BC.careProrated"), amount(infirm, "p1", "BC428.24")]).toEqual(["0", "3395.4", "2978"]);
   });
 
   it("prorate the provincial age amount's maximum and income threshold, then reduce it by 15% of the income over it", () => {

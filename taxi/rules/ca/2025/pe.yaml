@@ -163,10 +163,14 @@ lines:
     source: "Worksheet PE428, line 58080: for people born in {year-65} or earlier, ${param.peAgeAmountMax} less {param.peAgeAmountRate%} of net income over ${param.peAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  PE428.13:
-    label: Prince Edward Island spouse or common-law partner amount
+  PE.spouseProrated:
+    label: Prince Edward Island spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.peSpouseMax * line.RES.factor, 2), max(0, round(param.peSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+  PE428.13:
+    label: Prince Edward Island spouse or common-law partner amount
+    formula: "min(line.PE.spouseProrated, min(param.peSpouseMax, max(0, param.peSpouseBase - line.HH.spouseWorldIncome)))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year}, up to the maximum (Income Tax Act (Prince Edward Island), s. 22)"
 
   PE428.16:
     label: Prince Edward Island amount for an eligible dependant

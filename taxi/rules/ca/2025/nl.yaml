@@ -189,10 +189,14 @@ lines:
     source: "Worksheet NL428, line 58080: for people born in {year-65} or earlier, ${param.nlAgeAmountMax} less {param.nlAgeAmountRate%} of net income over ${param.nlAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  NL428.20:
-    label: Newfoundland and Labrador spouse or common-law partner amount
+  NL.spouseProrated:
+    label: Newfoundland and Labrador spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.nlSpouseMax * line.RES.factor, 2), max(0, round(param.nlSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+  NL428.20:
+    label: Newfoundland and Labrador spouse or common-law partner amount
+    formula: "min(line.NL.spouseProrated, min(param.nlSpouseMax, max(0, param.nlSpouseBase - line.HH.spouseWorldIncome)))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year}, up to the maximum (Income Tax Act, 2000 (Newfoundland and Labrador), s. 22, which applies ITA 118.91)"
 
   NL428.23:
     label: Newfoundland and Labrador amount for an eligible dependant

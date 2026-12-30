@@ -1,0 +1,152 @@
+# New Mexico's 2026 full-year resident return, Form PIT-1 with Schedules PIT-ADJ and PIT-RC, and Schedule PIT-S for more
+# than five dependants (Figures: New Mexico 2026 resident return (Form PIT-1), SUG-11018; Build SUG-12328). New Mexico
+# starts from federal adjusted gross income (Form 1040 line 11a), adds the state and local income taxes of a federal
+# itemized deduction and all tax-exempt interest, takes off the federal standard or itemized deduction (Form 1040 line
+# 12e), $4,000 for each dependant after the first, its low- and middle-income exemption and Schedule PIT-ADJ's
+# deductions and exemptions, and taxes the rest at 1.5% to 5.9% (params.yaml), with the refundable working families tax
+# credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older.
+# New Mexico follows the Internal Revenue Code as amended (7-2-2(A), (J)): no conformity act for {year}.
+#
+# TRD's 2026 forms and tax rate table aren't out (2025's were posted on 2025-12-17; the 2026 addresses answered 404 on
+# 2026-12-28): every line follows the 2025 PIT-1's numbering, the tax follows the 2025 table's method on the unchanged
+# rates (provisional, W1: NMR.provisional's note says so), and Finish names the forms as not out yet (formsNotOut, below)
+# until a layout build lists them.
+#
+# The short names in a source are these documents (read 2026-12-27 by SUG-11018; [RF] is
+# https://realfile.tax.newmexico.gov/):
+#   [ITA] Income Tax Act, NMSA 1978 7-2-1 to 7-2-41, with regulations 3.3 NMAC, as TRD compiled them, "Revised May 20,
+#     2026" (TRD Public / Statutes with Regulations); sections cited by number, pages as printed
+#   [I25] Instructions for 2025 PIT-1, [RF]2025pit-1-ins.pdf; [F25] 2025 PIT-1, [RF]2025pit-1.pdf; [TRT25] 2025 Tax Rate
+#     Table (PIT-TRT), [RF]2025trt.pdf
+#   [ADJ25] Instructions for 2025 PIT-ADJ, [RF]2025pit-adj-ins.pdf, and the form, [RF]2025pit-adj.pdf; [RC25] Instructions
+#     for 2025 PIT-RC, [RF]2025pit-rc-ins.pdf, and the form, [RF]2025pit-rc.pdf
+#   [CTC] TRD, New Mexico Child Tax Credit, https://www.tax.newmexico.gov/new-mexico-child-tax-credit/ ("2026 Personal
+#     Income Tax – Child Tax Credit")
+#   [BLS] U.S. Bureau of Labor Statistics, CPI-U, U.S. city average, all items, not seasonally adjusted (CUUR0000SA0):
+#     September 2021 274.310, September 2025 324.800
+#   [DEV] TRD, Software Developers, https://www.tax.newmexico.gov/tax-professionals/software-developers/
+#   [I1040] Draft 2026 Instructions for Form 1040, Charts A, B and C, https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
+states:
+  NM:
+    name: New Mexico
+    files: NMR.files
+    form: Form PIT-1
+    partYearForm: Form PIT-1 with Schedule PIT-B
+    # The form and line of the credit for taxes paid to another state, as ST.scope's sentence names it ("the credit for
+    # tax paid to another state ({stateCredit})"); SUG-11018's "the credit for taxes paid to another state (Form PIT-1,
+    # line 20)" would say the credit twice there.
+    credit: Form PIT-1, line 20
+    agency: New Mexico Taxation and Revenue Department
+    site: tax.newmexico.gov
+    joint: NMR.joint
+    required: NMR.required
+    # Federal AGI, New Mexico taxable income, the tax, the tax after credits, payments with the rebates and credits, and
+    # the balance (Figures, "The build: what it needs"), on the return of a New Mexico resident (the person preparing's
+    # on a joint return).
+    result: [PIT1.9, PIT1.17, PIT1.18, PIT1.23, PIT1.32, PIT1.42, PIT1.38]
+    resultWhen:
+      PIT1.9: &newMexicoReturn "line.NMR.return == 1"
+      PIT1.17: *newMexicoReturn
+      PIT1.18: *newMexicoReturn
+      PIT1.23: *newMexicoReturn
+      PIT1.32: *newMexicoReturn
+      PIT1.42: *newMexicoReturn
+      PIT1.38: *newMexicoReturn
+    balance: { refund: PIT1.42, owing: PIT1.38 }
+    outcome: NMR.net
+    worksheet: [PIT1.9, PIT1.11, PIT1.12, PIT1.14, PIT1.15, PIT1.17, PIT1.18, PIT1.24, PIT1.25, PIT1.27, PIT1.32]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't work out (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint or
+    # not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for New Mexico by SUG-11018 §9.1 (Taxi
+    # Lead's Q3 answer, card 831e8b96): TRD's instructions say "If you use a software product to generate your forms, the
+    # Department must first have approved the software company's forms" ([I25] p. PIT-1-7) and 3.3.12.10(C)(1) NMAC
+    # that computer-generated formats "must receive prior approval", while 3.3.12.9(C)(4) NMAC lets an exact
+    # reproduction be used without it; nothing says which covers TRD's own PDF filled in by software. Its rules reach
+    # forms software generates, not any tax software, so New Mexico isn't on the list (card c2f39cee on SUG-10770).
+    finish: >-
+      After them comes New Mexico's Form PIT-1, with Schedules PIT-ADJ and PIT-RC, and PIT-S, when they apply: sign it
+      and mail it to the New Mexico Taxation and Revenue Department apart from the federal return (the worksheet gives
+      the address). The New Mexico Taxation and Revenue Department hasn't confirmed whether a return printed this way
+      (its own forms, filled in by Taxi) needs its approval.
+    # Figures §8's disclosures, and the provisional tax (W1), which Finish says while the forms aren't out too.
+    disclosures: >-
+      Form PIT-1, line 18: the New Mexico Taxation and Revenue Department hasn't published its {year} tax rate table yet,
+      so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the New Mexico
+      Taxation and Revenue Department publishes it. Taxi subtracts the interest on U.S. government obligations in box 3
+      of your Forms 1099-INT and the fund dividends you enter, and doesn't claim New Mexico's property tax rebates, its
+      child day care credit, or the rebate's extra exemption for a minor child supported by public assistance: any of
+      them can only lower your New Mexico tax or raise your refund. Penalties and interest, contributions on Schedule
+      PIT-D, applying a refund to {nextYear} and Refund Express's direct deposit are yours to add on the form.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address, license or account number.
+    toDo:
+      alone: >-
+        New Mexico: Form PIT-1 and its schedules come after the federal forms. Still to do by hand: your name as it
+        appears on your driver's license or state ID, your Social Security number (or ITIN), date of birth and address,
+        the residency letter R in box 1e, each dependant's name, Social Security number and date of birth (line 8), the
+        extension box and its date (lines 6a and 6b) if you have a federal extension, your driver's license or state ID
+        number, its state and expiration date (or NONE or DECLINED), your phone number and email, and Refund Express's
+        bank details if you want a direct deposit; then sign the PIT-1. Attach a copy of each W-2 and 1099 that shows
+        New Mexico tax withheld.
+      joint: >-
+        New Mexico: Form PIT-1 and its schedules come after the federal forms. Still to do by hand: your names as they
+        appear on your driver's licenses or state IDs, your Social Security numbers (or ITINs), dates of birth and
+        address, the residency letter R in boxes 1e and 2e, each dependant's name, Social Security number and date of
+        birth (line 8), the extension box and its date (lines 6a and 6b) if you have a federal extension, your driver's
+        license or state ID numbers, their states and expiration dates (or NONE or DECLINED), your phone number and
+        email, and Refund Express's bank details if you want a direct deposit; then sign the PIT-1 (both of you, even if
+        only one had income). Attach a copy of each W-2 and 1099 that shows New Mexico tax withheld.
+    # What only some returns have left (Figures §7, §8): each said on the worksheet, under New Mexico's name, while the
+    # forms aren't out too. The filing requirement is NMR.required's (print.ts).
+    notes:
+      - line: NMR.provisional
+        text: >-
+          Form PIT-1, line 18: the New Mexico Taxation and Revenue Department hasn't published its {year} tax rate table
+          yet, so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the New
+          Mexico Taxation and Revenue Department publishes it.
+      - line: NMR.itin
+        text: >-
+          If you have an ITIN instead of a Social Security number, write it everywhere Form PIT-1 and its schedules ask
+          for your Social Security number: New Mexico accepts it in its place.
+      - line: NMR.smallRefund
+        text: >-
+          The New Mexico Taxation and Revenue Department doesn't pay a refund of $1 or less unless you attach a signed
+          statement asking for it.
+      - line: NMR.dependantsOver5
+        text: >-
+          You have more than five dependants: list the others on Schedule PIT-S, with each one's name, Social Security
+          number and date of birth.
+    # [I25] pp. PIT-1-13, 15 and 36; [F25] p. 2: where to mail, the due date, the extension, the payment and what goes
+    # with the return.
+    mail: >-
+      Mail Form PIT-1 by April 15, {nextYear}: with a payment, to NM Taxation and Revenue Dept., P.O. Box 8390, Santa Fe,
+      NM 87504-8390, with Form PIT-PV and a check or money order payable to "New Mexico Taxation and Revenue Department"
+      (your Social Security number, PIT-PV and {year} PIT-1 written on it); otherwise (a refund, or nothing to pay) to NM
+      Taxation and Revenue Dept., P.O. Box 25122, Santa Fe, NM 87504-5122. Put Schedule PIT-S, PIT-ADJ and PIT-RC, when
+      you have them, after the PIT-1, with a copy of each W-2 and 1099 that shows New Mexico tax withheld; don't use
+      staples or tape. Mail the pages you printed, an original on white paper, not a photocopy. New Mexico accepts the
+      IRS's automatic six-month extension (mark line 6a and give its date on 6b), which gives more time to file but not
+      to pay; TRD works out any penalty for underpaid estimated tax, and paper returns are generally processed within 12
+      weeks. The New Mexico Taxation and Revenue Department hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
+
+# New Mexico's 2026 forms (Figures §9), named as not out yet by the New Mexico Taxation and Revenue Department until a
+# year lists them in `forms`: the PIT-1 always, Schedule PIT-ADJ when line 11 or 15 isn't 0, Schedule PIT-RC when line
+# 24 isn't 0, and Schedule PIT-S with more than five dependants. Daily planning creates the layout build when TRD posts
+# them (expected late December {year} to January {nextYear}, with the tax rate table).
+formsNotOut:
+  PIT1:
+    title: Form PIT-1, New Mexico Personal Income Tax Return
+    site: tax.newmexico.gov
+    applies: "line.NMR.return == 1"
+  PITADJ:
+    title: Schedule PIT-ADJ, Schedule of Additions, Deductions, and Exemptions
+    site: tax.newmexico.gov
+    applies: "line.NMR.return == 1 and (line.PIT1.11 != 0 or line.PIT1.15 != 0)"
+  PITRC:
+    title: Schedule PIT-RC, Rebate and Credit Schedule
+    site: tax.newmexico.gov
+    applies: "line.NMR.return == 1 and line.NMR.rcCredits > 0"
+  PITS:
+    title: Schedule PIT-S, Supplemental Schedule for Dependents
+    site: tax.newmexico.gov
+    applies: "line.NMR.return == 1 and line.NMR.dependantsOver5 == 1"

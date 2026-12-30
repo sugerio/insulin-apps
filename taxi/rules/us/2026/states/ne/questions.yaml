@@ -55,7 +55,8 @@ questions:
     help: >-
       The total, for each parcel you own, from the Nebraska Department of Revenue's Nebraska Property Tax Look-up Tool
       (Form PTC, line 2a). Taxi prints Form PTC; you write each parcel's county number, parcel ID and tax year on it. Enter
-      0 if you paid none.
+      0 if you paid none. On a joint return, each of you enters your own parcels: a parcel you own together, only one of
+      you.
   # Form 1040N line 48, asked only with a federal dependant five or under on December 31 and federal AGI at most $150,000
   # (Taxi Lead's condition, SUG-11019 §12).
   neChildCareTaxCredit:
@@ -66,7 +67,7 @@ questions:
     help: >-
       The reserved credit on the Form 7203 the Department approved for {year}, for your dependents five or under on
       December 31, {year}. You write its certificate number on Form 1040N, line 48. Enter 0 if you didn't apply or weren't
-      approved.
+      approved. On a joint return, only the spouse whose Form 7203 it is enters it.
   # Form 1040N line 40.
   neEstimatedPayments:
     type: money

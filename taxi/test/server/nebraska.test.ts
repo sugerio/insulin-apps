@@ -205,6 +205,15 @@ describe("Nebraska's forms as drawn", () => {
     const { pages } = await drawn(low);
     expect(row(pages, "NE1040N", "11")).toEqual(["-2,950"]);
     expect(row(pages, "NE1040N", "14")).toEqual([]);
+    // $2,500 of wages and a $3,000 capital loss: federal AGI is -$500, on Form 1040N line 5 and Form 2441N line 7 alike.
+    const loss = {
+      ...input,
+      slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "2500", "5": "2500", "16": "2500" } } : slip)),
+      answers: { ...input.answers, p1: { ...input.answers.p1, hasLossCarryover: true, shortLossCarryover: "5000", longLossCarryover: "0" } },
+    };
+    const care = await drawn(loss);
+    expect(care.forms).toContain("NE2441N");
+    expect([row(care.pages, "NE1040N", "5"), row(care.pages, "NE2441N", "7")]).toEqual([["-500"], ["-500"]]);
   });
 
   it("answers both questions atop page 1: digital assets as the federal return does, and No to the foreign adversarial company (F4)", async () => {

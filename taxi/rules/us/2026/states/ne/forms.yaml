@@ -1,10 +1,11 @@
 # What goes where on Nebraska's 2026 forms (SUG-11019 §9 and §9.1, printing): form-layout.yaml says where, measured by
 # npm run form-layout from DOR's fill-in PDFs (never committed), each field placed by its name, the line it is for. Every
 # form is in whole dollars, its "00" printed beside each box ([BOOK] p. 4: "Do not change the pre-printed zeros in the
-# cents column", F1: wholeDollars, every amount rounded on its line); a negative amount (lines 5, 9 and 11) is written
-# with a minus sign, as a person typing into DOR's fill-in form would (F3); line 5 and line 59 are written even when 0
-# ("line 5 cannot be left blank", "If no use tax is due, enter -0- on line 59", F2); and both questions at the top of
-# page 1 are answered (F4: "Do not leave the question blank"). The text is Helvetica, as DOR's forms (F5, 7-203 p. 2).
+# cents column", F1: wholeDollars, every amount rounded on its line); a negative amount (Form 1040N lines 5, 9 and 11, and
+# Form 2441N line 7, the same federal AGI as line 5) is written with a minus sign, as a person typing into DOR's fill-in
+# form would (F3); line 5 and line 59 are written even when 0 ("line 5 cannot be left blank", "If no use tax is due,
+# enter -0- on line 59", F2); and both questions at the top of page 1 are answered (F4: "Do not leave the question
+# blank"). The text is Helvetica, as DOR's forms (F5, 7-203 p. 2).
 # The Social Security numbers, the address, the high school district code, line 48's certificate number, Form PTC's
 # parcels and direct deposit stay for the person, as Finish says.
 forms:
@@ -132,6 +133,7 @@ forms:
     url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_2441n.pdf
     applies: "line.NE.return == 1 and line.NE1040.42 > 0"
     wholeDollars: true
+    sign: minus
     printPages: { never: [3, 4, 5], ifCompleted: [2] }
     fields:
       names: { text: returnNames }

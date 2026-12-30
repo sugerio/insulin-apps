@@ -256,6 +256,14 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
     expect(lines(golden("ne-senior-bond-interest", { p1: { neExemptBondInterest: "900" } }), ["NESI.1", "NESI.2", "NESI.3"])).toEqual(["300", "300", "0"]);
   });
 
+  it("tells a couple filing jointly to enter a parcel's tax and a Form 7203 credit once, as lines 45 and 48 add both spouses' answers", () => {
+    const [both] = lines(golden("ne-joint-children"), ["NE1040.45"]);
+    expect(lines(golden("ne-joint-children", { p2: { nePropertyTaxCredit: "300" } }), ["NE1040.45"])).toEqual([String(Number(both) + 300)]);
+    expect(rules.questions.get("nePropertyTaxCredit")!.help).toMatch(/On a joint return, each of you enters your own parcels: a parcel you own together, only one of you\./);
+    expect(lines(golden("ne-joint-children", { p2: { neChildCareTaxCredit: "500" } }), ["NE1040.48"])).toEqual(["1500"]);
+    expect(rules.questions.get("neChildCareTaxCredit")!.help).toMatch(/On a joint return, only the spouse whose Form 7203 it is enters it\./);
+  });
+
   it("caps NEST contributions at $5,000 on a separate return", () => {
     expect(lines(golden("ne-married-filing-separately", { p2: { neCollegeSavings: "7000" } }), ["NESI.22"], "p2")).toEqual(["5000"]);
     expect(lines(golden("ne-joint-children"), ["NESI.22"])).toEqual(["10000"]);

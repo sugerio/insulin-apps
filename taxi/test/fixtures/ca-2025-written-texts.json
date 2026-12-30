@@ -61,7 +61,7 @@
   "lines.ED.amount.source": "Schedule 5, line 30400, lines 1 to 5: your basic personal amount (line 30000), plus $2,687 (line 51100) for a dependant with an infirmity (prorated as line 30000 is), less their net income for the whole year (ITA 118(1)(b), D and D.1)",
   "lines.ED.care.source": "Schedule 5 line 30425, for an eligible dependant 18 or older: $28,798 less their net income (up to $8,601), less the amount on line 30400",
   "lines.T1.30450.source": "Schedule 5 line 30450: $28,798 less the dependant's net income, up to $8,601",
-  "lines.T1.30500.source": "T1 lines 30499 and 30500: $2,687 for each child",
+  "lines.T1.30500.source": "T1 lines 30499 and 30500: $2,687 for each child claimed on this return (Schedule 5, line 30500)",
   "lines.EI.required.source": "Form T2204, lines 10 and 12: 1.64% of line 1, up to $1,077.48; line 1 is 0 when insurable earnings are less than $2,000 (note 1). In Quebec, 5005-S10 Part C, lines 18 to 20: 1.31%, up to $860.67; line 18 is 0 when insurable earnings are $2,000 or less",
   "lines.T1.31205.source": "5005-R line 31205 and canada.ca/line-31205: box 55 of all T4 slips, up to $484.12; nothing when PPIP insurable earnings are less than $2,000 (the TP-1 refunds them)",
   "lines.PPIP.seEarnings.source": "5005-S10, Part A, lines 1 to 5: net business income (TP-1 Schedule L line 27, the self-employment lines here, not less than 0), up to $98,000 less the PPIP insurable employment earnings; none when the two total less than $2,000 (TP-1 Schedule R)",

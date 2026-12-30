@@ -81,6 +81,13 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ED.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
   "EDX.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
   "EDD.both": "both spouses claiming the amount for an eligible dependant for this dependant: zero, or ED.scope says so",
+  // Line 30500 for a child its claimant is required to pay support for (SUG-12194): zero, or IC.scope says so
+  // (test/engine/ca-infirm-children.test.ts).
+  "IC.scope": "line 30500 for a child its claimant is required to pay support for: zero, or says so",
+  "ICD.support": "whoever claims line 30500 for this child is required to pay support for them: zero, or IC.scope says so",
+  "ICD.supportSelf": "the person preparing would claim line 30500 for this child and is required to pay support for them: zero, or IC.scope says so",
+  "ICD.supportSpouse": "their spouse or partner would claim line 30500 for this child and is required to pay support for them: zero, or IC.scope says so",
+  "ICX.support": "children the spouse or partner would claim line 30500 for and is required to pay support for: zero, or IC.scope says so",
   // A state's return Taxi prepares (2026, state-returns.yaml): each ST.scope line is zero, or says what that return doesn't
   // handle (test/engine/state-machinery.test.ts).
   "ST.scope": "situations the return of a state Taxi prepares doesn't handle: zero, or says so",
@@ -225,6 +232,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "EDX.kind",
       "ED.addition",
       "ED.care",
+      // Line 30500 claimed for each child (SUG-12194): a child the spouse claims is in ca-2026's ab-infirm-*.json.
+      "ED.spouseClaimed",
+      "ICD.bySpouse",
+      "ICX.count",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

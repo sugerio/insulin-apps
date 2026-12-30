@@ -61,7 +61,13 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   (`toDo`, filing `alone` and `joint`), and what only some returns have left (`notes`: each a `line` and a `text`,
   which the worksheet says after `toDo` on a return where that line is 1, as California's on FTB 3514's Part IX with
   the Foster Youth Tax Credit); and where to mail it (`mail`). While a form of the return isn't out yet, Finish says
-  the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`;
+  the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`.
+  A state's filing can hold more than one return (`returns`, after its own: New Jersey's NJ-1040NR beside its NJ-1040
+  for a part-year resident): each a `name`, which its balance has, and its own `files`, `form`, hooks, `result`,
+  `resultWhen`, `balance`, `outcome`, `worksheet`, `finish`, `disclosures`, `toDo`, `notes` and `mail`. Finish,
+  the worksheet, the summary, the hints and the PDF list and count each return Taxi prepares, its own state's and
+  another's, once; the compiler refuses two returns of one name, or a result line in two (Wren and Yarrow,
+  `test/fixtures/state-machinery/`, SUG-12311);
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`;
@@ -159,8 +165,9 @@ works out a person's resident return and a nonresident one side by side, each fr
 and Explain and the worksheet name each instance by its state (`Zephyr: State income tax withheld…`; in code,
 `evaluation.line("p1", "ST.ownWithheld@NJ")`). The compiler marks the lines of a state's folder that read them
 (`Line.state`), and refuses a shared line (`ST.*`) in a state's folder and `state.*` anywhere but a state's lines and
-the shared ones; read anywhere else (a form, a form to add, a hint), a shared line is for the person's state on
-December 31, as is a state's line worked out for someone who files no return of that state (Pennsylvania's tax
+the shared ones; a form to add of a state's folder that reads them is that state's too (`FormToAdd.state`), its
+words' amounts included; read anywhere else (a form, the year's forms to add, a hint), a shared line is for the person's
+state on December 31, as is a state's line worked out for someone who files no return of that state (Pennsylvania's tax
 forgiveness reads a spouse's PA-40 lines), so while every state prepares a resident's return alone each person reads
 their own state's, as before. A person's kinds of return come from today's facts (`Evaluation.stateReturns`): a
 resident's in the state they lived in on December 31 (`person.province`); a nonresident's in a state whose wages a W-2

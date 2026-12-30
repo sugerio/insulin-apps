@@ -211,10 +211,14 @@ export class Evaluation {
     return { value: node.value as Dec | null, status: node.status };
   }
 
-  /** A formula (a hint's) worked out from a person's side; it reads the same values the return's lines do. */
-  evaluate(personId: string, formula: Formula): { value: Dec | string | boolean | null; status: Status } {
+  /**
+   * A formula (a hint's) worked out from a person's side; it reads the same values the return's lines do. One of a
+   * state's folder (a form to add's, FormToAdd.state) reads the shared state lines and the state of its return for
+   * `state`'s return, as a line of the folder does (`refKey`).
+   */
+  evaluate(personId: string, formula: Formula, state?: string): { value: Dec | string | boolean | null; status: Status } {
     const reads: string[] = [];
-    const computed = this.formula(formula, personId, reads, []);
+    const computed = this.formula(formula, personId, reads, [], state === undefined ? undefined : { code: state, fixed: false });
     for (const recorder of this.recorders) for (const key of reads) recorder.add(key);
     const value = computed.value;
     return { value: Array.isArray(value) ? null : (value as Dec | string | boolean | null), status: computed.status };
@@ -232,16 +236,17 @@ export class Evaluation {
       for (const next of this.node(key).reads) walk(next);
     };
     for (const id of this.resultOf(personId)) walk(this.key(personId, ["line", ...splitLine(id)]));
+    // The person's lines reached, by id, each shared state line with the states it is read for.
     const prefix = `${personId}:line.`;
+    const ids = new Set<string>();
     const states = new Map<string, string[]>();
     for (const key of reached) {
-      if (!key.startsWith(prefix) || !key.includes("@")) continue;
+      if (!key.startsWith(prefix)) continue;
       const [id, state] = atState(key.slice(prefix.length));
-      states.set(id, [...(states.get(id) ?? []), state!]);
+      if (state === undefined) ids.add(id);
+      else states.set(id, [...(states.get(id) ?? []), state]);
     }
-    return [...this.rules.lines.keys()].flatMap((id) =>
-      states.has(id) ? states.get(id)!.sort().map((state) => `${id}@${state}`) : reached.has(this.key(personId, ["line", ...splitLine(id)])) ? [id] : [],
-    );
+    return [...this.rules.lines.keys()].flatMap((id) => (states.has(id) ? states.get(id)!.sort().map((state) => `${id}@${state}`) : ids.has(id) ? [id] : []));
   }
 
   /**
@@ -249,9 +254,10 @@ export class Evaluation {
    * codes. Whether the state's filing requirement asks for it is the state's own `required` line.
    */
   stateReturns(personId: string): { code: string; kind: StateKind }[] {
-    return this.rules.states.flatMap((state) => {
-      const kind = this.node(this.key(personId, ["state", "kind"], state.code)).value as StateKind | "none" | null;
-      return kind === null || kind === "none" ? [] : [{ code: state.code, kind }];
+    // A state whose entry holds more than one return (StateReturn.title) is in the rules' states once for each.
+    return [...new Set(this.rules.states.map((state) => state.code))].flatMap((code) => {
+      const kind = this.node(this.key(personId, ["state", "kind"], code)).value as StateKind | "none" | null;
+      return kind === null || kind === "none" ? [] : [{ code, kind }];
     });
   }
 
@@ -368,15 +374,18 @@ export class Evaluation {
       // A form to add or a note changes the return too: the questions they read are asked, as a result line's are.
       for (const each of [...this.rules.formsToAdd, ...this.rules.notes]) {
         const reads: string[] = [];
+        // One of a state's folder is worked out for its state's return (FormToAdd.state), as `evaluate` works it out; one
+        // for each dependant, from the dependant's side, has no return of its own.
+        const at: ForState | undefined = "state" in each && each.state !== undefined ? { code: each.state, fixed: false } : undefined;
         // One for each dependant is worked out from the dependant's side, once its `when` holds on the return's; its
         // added sentences, from the return's, only where it applies.
         const applies =
           each.each === "dependant"
-            ? each.when === undefined || this.formula(each.when, person.id, reads, []).value === true
+            ? each.when === undefined || this.formula(each.when, person.id, reads, [], at).value === true
               ? this.dependantsOf(person.id).map((dependant) => this.formula(each.applies, dependant.id, reads, []).value === true)
               : []
-            : [this.formula(each.applies, person.id, reads, []).value === true];
-        if (applies.includes(true)) for (const part of "more" in each ? each.more : []) this.formula(part.when, person.id, reads, []);
+            : [this.formula(each.applies, person.id, reads, [], at).value === true];
+        if (applies.includes(true)) for (const part of "more" in each ? each.more : []) this.formula(part.when, person.id, reads, [], at);
         for (const key of reads) walk(key);
       }
       return { person, lines };
@@ -986,7 +995,8 @@ type ForState = { code: string; fixed: boolean };
 
 /** Whether a name, read from a person's own side, is worked out for one state's return: a shared state line, or a state fact. */
 function isStateBound(path: string[]): boolean {
-  return path[0] === "state" || (path[0] === "line" && isSharedStateLine(path.slice(1).join(".")));
+  // Most names read aren't: their first parts say so before the name is joined.
+  return path[0] === "state" || (path[0] === "line" && path[1] === "ST" && isSharedStateLine(path.slice(1).join(".")));
 }
 
 /** A name and the state of the return it is for, when it names one: `ST.ownWages@NJ` → ["ST.ownWages", "NJ"]. */

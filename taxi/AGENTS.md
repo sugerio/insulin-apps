@@ -108,7 +108,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
   for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
-  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to;
+  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to. Its
+  filing can hold more than one return (`returns`: New Jersey's NJ-1040NR beside its NJ-1040), each with a name its
+  balance has and its own form, result lines, balance, outcome line and mailing (rules.ts StateReturn.title): Finish,
+  the worksheet, the PDF, the estimate and the hints list and count each return a person files once (SUG-12311);
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
   writes a state's form's layout in that state's folder;
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms

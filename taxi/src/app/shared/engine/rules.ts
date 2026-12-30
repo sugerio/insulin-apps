@@ -618,6 +618,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
+  // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
+  // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
+  { name: "Kentucky Department of Revenue", host: "revenue.ky.gov", state: "KY", entry: "typed" },
   // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
   // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
   // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP
@@ -632,6 +636,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".
   // Its rule is in SUG-11025's figures, §9.1 (Build SUG-12299).
   { name: "Montana Department of Revenue", host: "revenue.mt.gov", state: "MT", entry: "typed" },
+  // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
+  // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
+  // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
+  // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
+  // its entries are written by hand on them.
+  { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

@@ -1,0 +1,416 @@
+# New Mexico's 2026 figures (Figures: New Mexico 2026 resident return (Form PIT-1), SUG-11018, "Params (2026)"), each with
+# its source (state.yaml names the documents). TRD's 2026 forms and tax rate table aren't out yet: the rates, every
+# deduction, exemption and threshold are the Income Tax Act's as revised May 20, 2026 [ITA], none indexed but the child
+# income tax credit (TRD's 2026 amounts, [CTC]) and the low income comprehensive tax rebate (7-2-14(F)'s formula with
+# BLS's CPI-U, [BLS]). The tax table and its schedule over $100,000 follow 2025's PIT-TRT (W1): provisional until TRD
+# publishes 2026's.
+params:
+  nmRatesJoint:
+    label: New Mexico tax rates, married filing jointly, head of household or surviving spouse
+    source: >-
+      7-2-7(A) [ITA] p. 28, "for any taxable year beginning on or after January 1, 2025": 1.5% to $8,000; $120 plus 3.2% to
+      $25,000; $664 plus 4.3% to $50,000; $1,739 plus 4.7% to $100,000; $4,089 plus 4.9% to $315,000; $14,624 plus 5.9% over
+    value:
+      - { upTo: 8000, rate: 1.5%, base: 0 }
+      - { upTo: 25000, rate: 3.2%, base: 120 }
+      - { upTo: 50000, rate: 4.3%, base: 664 }
+      - { upTo: 100000, rate: 4.7%, base: 1739 }
+      - { upTo: 315000, rate: 4.9%, base: 4089 }
+      - { rate: 5.9%, base: 14624 }
+  nmRatesSingle:
+    label: New Mexico tax rates, single
+    source: >-
+      7-2-7(B) [ITA] p. 28: 1.5% to $5,500; $82.50 plus 3.2% to $16,500; $434.50 plus 4.3% to $33,500; $1,165.50 plus 4.7%
+      to $66,500; $2,716.50 plus 4.9% to $210,000; $9,748 plus 5.9% over
+    value:
+      - { upTo: 5500, rate: 1.5%, base: 0 }
+      - { upTo: 16500, rate: 3.2%, base: 82.50 }
+      - { upTo: 33500, rate: 4.3%, base: 434.50 }
+      - { upTo: 66500, rate: 4.7%, base: 1165.50 }
+      - { upTo: 210000, rate: 4.9%, base: 2716.50 }
+      - { rate: 5.9%, base: 9748 }
+  nmRatesSeparate:
+    label: New Mexico tax rates, married filing separately
+    source: >-
+      7-2-7(C) [ITA] p. 28: 1.5% to $4,000; $60 plus 3.2% to $12,500; $332 plus 4.3% to $25,000; $869.50 plus 4.7% to
+      $50,000; $2,044.50 plus 4.9% to $157,500; $7,312 plus 5.9% over
+    value:
+      - { upTo: 4000, rate: 1.5%, base: 0 }
+      - { upTo: 12500, rate: 3.2%, base: 60 }
+      - { upTo: 25000, rate: 4.3%, base: 332 }
+      - { upTo: 50000, rate: 4.7%, base: 869.50 }
+      - { upTo: 157500, rate: 4.9%, base: 2044.50 }
+      - { rate: 5.9%, base: 7312 }
+  nmTableLimit:
+    label: Taxable income up to which the tax comes from New Mexico's tax table
+    source: >-
+      3.3.7.9(A) NMAC [ITA] p. 29: the tax tables in the instructions for the year; 7-2-7.1: tables "computed substantially
+      on the basis of the rates prescribed in Section 7-2-7"; [TRT25]: the table to $100,000, a schedule over it. W1: the
+      2026 table isn't out
+    value: 100000
+  # PROVISIONAL (W1): 2025's schedule over $100,000 [TRT25] p. T-7, which starts from the table's last row, $2 ($2.50
+  # separate) under 7-2-7's. Its first row only carries that start to $100,000 (the tax there is the table's), so each
+  # bracket's base is the schedule's own.
+  nmOver100kSingle:
+    label: New Mexico tax over $100,000 of taxable income, single (provisional)
+    source: >-
+      [TRT25] p. T-7 (W1, open point 1): $4,356 plus 4.9% of the amount over $100,000 to $210,000, then $9,746 plus 5.9%
+      of the amount over $210,000
+    value:
+      - { upTo: 100000, rate: 4.356%, base: 0 }
+      - { upTo: 210000, rate: 4.9%, base: 4356 }
+      - { rate: 5.9%, base: 9746 }
+  nmOver100kJoint:
+    label: New Mexico tax over $100,000 of taxable income, married filing jointly, head of household or surviving spouse (provisional)
+    source: >-
+      [TRT25] p. T-7 (W1, open point 1): $4,087 plus 4.9% of the amount over $100,000 to $315,000, then $14,622 plus 5.9%
+      of the amount over $315,000
+    value:
+      - { upTo: 100000, rate: 4.087%, base: 0 }
+      - { upTo: 315000, rate: 4.9%, base: 4087 }
+      - { rate: 5.9%, base: 14622 }
+  nmOver100kSeparate:
+    label: New Mexico tax over $100,000 of taxable income, married filing separately (provisional)
+    source: >-
+      [TRT25] p. T-7 (W1, open point 1): $4,492 plus 4.9% of the amount over $100,000 to $157,500, then $7,310 plus 5.9%
+      of the amount over $157,500
+    value:
+      - { upTo: 100000, rate: 4.492%, base: 0 }
+      - { upTo: 157500, rate: 4.9%, base: 4492 }
+      - { rate: 5.9%, base: 7310 }
+  nmDependantDeduction:
+    label: Deduction for each dependant after the first (PIT-1 line 13)
+    source: "7-2-39(A); [I25] p. PIT-1-25: $4,000 multiplied by the number of dependants claimed less one"
+    value: 4000
+  nmLmiAmount:
+    label: Low- and middle-income exemption for each exemption, before its reduction
+    source: "7-2-5.8; [I25] p. PIT-1-26, the worksheet's line 6: $2,500"
+    value: 2500
+  nmLmiLimitSingle:
+    label: Federal adjusted gross income up to which the low- and middle-income exemption applies, single
+    source: "7-2-5.8; [I25] p. PIT-1-26: $36,667"
+    value: 36667
+  nmLmiLimitJoint:
+    label: Federal adjusted gross income up to which the low- and middle-income exemption applies, married filing jointly, head of household or surviving spouse
+    source: "7-2-5.8; [I25] p. PIT-1-26: $55,000"
+    value: 55000
+  nmLmiLimitSeparate:
+    label: Federal adjusted gross income up to which the low- and middle-income exemption applies, married filing separately
+    source: "7-2-5.8; [I25] p. PIT-1-26: $27,500"
+    value: 27500
+  nmLmiBaseSingle:
+    label: Federal adjusted gross income over which the low- and middle-income exemption is reduced, single
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 2: $20,000"
+    value: 20000
+  nmLmiBaseJoint:
+    label: Federal adjusted gross income over which the low- and middle-income exemption is reduced, married filing jointly, head of household or surviving spouse
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 2: $30,000"
+    value: 30000
+  nmLmiBaseSeparate:
+    label: Federal adjusted gross income over which the low- and middle-income exemption is reduced, married filing separately
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 2: $15,000"
+    value: 15000
+  nmLmiRateSingle:
+    label: Reduction of the low- and middle-income exemption, single
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 4: 0.15"
+    value: 15%
+  nmLmiRateJoint:
+    label: Reduction of the low- and middle-income exemption, married filing jointly, head of household or surviving spouse
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 4: 0.10"
+    value: 10%
+  nmLmiRateSeparate:
+    label: Reduction of the low- and middle-income exemption, married filing separately
+    source: "7-2-5.8; [I25] p. PIT-1-26, line 4: 0.20"
+    value: 20%
+  nmAge65Single:
+    label: Exemption for each person 65 or older or blind, by federal adjusted gross income, single
+    source: >-
+      7-2-5.2; [ADJ25] p. ADJ-4, Table 1: $8,000 to $18,000 of AGI, $1,000 less each $1,500 more, none over $28,500
+    value:
+      - { upTo: 18000, rate: 8000 }
+      - { upTo: 19500, rate: 7000 }
+      - { upTo: 21000, rate: 6000 }
+      - { upTo: 22500, rate: 5000 }
+      - { upTo: 24000, rate: 4000 }
+      - { upTo: 25500, rate: 3000 }
+      - { upTo: 27000, rate: 2000 }
+      - { upTo: 28500, rate: 1000 }
+      - { rate: 0 }
+  nmAge65Joint:
+    label: Exemption for each person 65 or older or blind, by federal adjusted gross income, married filing jointly, head of household or surviving spouse
+    source: >-
+      7-2-5.2; [ADJ25] p. ADJ-4, Table 1: $8,000 to $30,000 of AGI, $1,000 less each $3,000 more, none over $51,000; it
+      "applies to each taxpayer on a joint return"
+    value:
+      - { upTo: 30000, rate: 8000 }
+      - { upTo: 33000, rate: 7000 }
+      - { upTo: 36000, rate: 6000 }
+      - { upTo: 39000, rate: 5000 }
+      - { upTo: 42000, rate: 4000 }
+      - { upTo: 45000, rate: 3000 }
+      - { upTo: 48000, rate: 2000 }
+      - { upTo: 51000, rate: 1000 }
+      - { rate: 0 }
+  nmAge65Separate:
+    label: Exemption for each person 65 or older or blind, by federal adjusted gross income, married filing separately
+    source: >-
+      7-2-5.2; [ADJ25] p. ADJ-4, Table 1: $8,000 to $15,000 of AGI, $1,000 less each $1,500 more, none over $25,500
+    value:
+      - { upTo: 15000, rate: 8000 }
+      - { upTo: 16500, rate: 7000 }
+      - { upTo: 18000, rate: 6000 }
+      - { upTo: 19500, rate: 5000 }
+      - { upTo: 21000, rate: 4000 }
+      - { upTo: 22500, rate: 3000 }
+      - { upTo: 24000, rate: 2000 }
+      - { upTo: 25500, rate: 1000 }
+      - { rate: 0 }
+  nmAge:
+    label: Age at the end of the year from which a person counts as 65 or older for New Mexico
+    source: >-
+      [I25] p. PIT-1-21: "age 65 years or older on the last day of the tax year" (boxes 1d and 2d), with the federal
+      convention: born on or before January 1, {year-65} (Figures open point 9)
+    value: 65
+  nmCentenarianAge:
+    label: Age at the end of the year from which a person's income is exempt (Schedule PIT-ADJ, line 12)
+    source: "7-2-5.7; [ADJ25] line 12: 100 or older, with the federal convention: born on or before January 1, {year-100}"
+    value: 100
+  nmYoungWorkerAge:
+    label: Youngest age at which a person without a qualifying child gets the working families tax credit without the federal credit's age test
+    source: "7-2-18.15(B): \"at least eighteen years of age but has not reached the age of twenty-five\""
+    value: 18
+  nmYoungWorkerUnder:
+    label: Age below which a person without a qualifying child gets the working families tax credit without the federal credit's age test
+    source: "7-2-18.15(B): \"has not reached the age of twenty-five\""
+    value: 25
+  nmSsLimitSingle:
+    label: Federal adjusted gross income up to which New Mexico exempts taxable social security, single
+    source: "7-2-5.14; [ADJ25] Table 2: $100,000"
+    value: 100000
+  nmSsLimitJoint:
+    label: Federal adjusted gross income up to which New Mexico exempts taxable social security, married filing jointly, head of household or surviving spouse
+    source: "7-2-5.14; [ADJ25] Table 2: $150,000"
+    value: 150000
+  nmSsLimitSeparate:
+    label: Federal adjusted gross income up to which New Mexico exempts taxable social security, married filing separately
+    source: "7-2-5.14; [ADJ25] Table 2: $75,000"
+    value: 75000
+  nmCapitalGain:
+    label: Net capital gain New Mexico deducts, at most (Schedule PIT-ADJ, line 16)
+    source: "7-2-34(A)(1): the larger of the net capital gain up to $2,500, or 40% of a business sale's (refused, R-NM2)"
+    value: 2500
+  nmMilitaryRetirementMax:
+    label: Armed forces retirement pay New Mexico exempts for each retiree or surviving spouse, at most
+    source: "7-2-5.13(A); [ADJ25] line 24: $30,000"
+    value: 30000
+  nmTeacherSuppliesMax:
+    label: School supplies a public school teacher deducts, at most
+    source: "7-2-41(A)(2), for taxable years 2025 to 2028: $1,000"
+    value: 1000
+  nmMedicalExemption:
+    label: Medical care exemption for a person 65 or older (Schedule PIT-ADJ, line 18)
+    source: "7-2-5.9(A); [ADJ25] line 18: $3,000"
+    value: 3000
+  nmMedicalCredit:
+    label: Medical care credit for persons 65 or older (Schedule PIT-RC, line 23)
+    source: "7-2-18.13(A); [RC25] line 23: $2,800, refundable"
+    value: 2800
+  nmMedicalFloor:
+    label: Unreimbursed medical care expenses from which the exemption and credit for persons 65 or older apply
+    source: >-
+      7-2-18.13(A): "if those expenses equal twenty-eight thousand dollars ($28,000) or more"; [ADJ25] line 18 and [RC25]
+      line 23: "$28,000 or more" (7-2-5.9 says "exceed": Figures open point 6, the instructions followed)
+    value: 28000
+  nmWftcRate:
+    label: Working families tax credit, as a share of the federal earned income credit
+    source: "7-2-18.15(A); [I25] p. PIT-1-29, line 25: 25%, \"round the result to the nearest dollar\""
+    value: 25%
+  nmCitc:
+    label: Child income tax credit for each qualifying child, by federal adjusted gross income
+    source: >-
+      7-2-18.34(B), (D); [CTC], "2026 Personal Income Tax – Child Tax Credit": $656 to $25,000 of AGI, $437 to $50,000,
+      $218 to $75,000, $109 to $100,000, $82 to $200,000, $54 to $350,000, $27 over; [RC25] p. RC-10: AGI under 0 uses the
+      first row
+    value:
+      - { upTo: 25000, rate: 656 }
+      - { upTo: 50000, rate: 437 }
+      - { upTo: 75000, rate: 218 }
+      - { upTo: 100000, rate: 109 }
+      - { upTo: 200000, rate: 82 }
+      - { upTo: 350000, rate: 54 }
+      - { rate: 27 }
+  nmRebateLimit:
+    label: Modified gross income up to which the low income comprehensive tax rebate applies
+    source: "7-2-14(D); [RC25] p. RC-5, Table 1: $36,000"
+    value: 36000
+  # The 2026 rebate table (Figures §6): each amount of 7-2-14(D) times CPI-U September 2025 (324.800) over September
+  # 2021 (274.310), rounded down to the dollar, never under 2025's (7-2-14(F)). Its rows are "not over" each amount of
+  # modified gross income; one table for each number of exemptions (PIT-RC line 13a), six or more in the last.
+  nmRebate1:
+    label: Low income comprehensive tax rebate by modified gross income, 1 exemption
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 1"
+    value:
+      - { upTo: 1000, rate: 230 }
+      - { upTo: 1500, rate: 260 }
+      - { upTo: 2500, rate: 260 }
+      - { upTo: 7500, rate: 260 }
+      - { upTo: 8000, rate: 242 }
+      - { upTo: 9000, rate: 219 }
+      - { upTo: 10000, rate: 201 }
+      - { upTo: 11500, rate: 171 }
+      - { upTo: 13000, rate: 153 }
+      - { upTo: 14500, rate: 136 }
+      - { upTo: 16500, rate: 124 }
+      - { upTo: 18000, rate: 118 }
+      - { upTo: 19500, rate: 106 }
+      - { upTo: 21000, rate: 94 }
+      - { upTo: 23000, rate: 94 }
+      - { upTo: 24500, rate: 88 }
+      - { upTo: 26000, rate: 76 }
+      - { upTo: 27500, rate: 65 }
+      - { upTo: 29500, rate: 59 }
+      - { upTo: 31000, rate: 47 }
+      - { upTo: 32500, rate: 41 }
+      - { upTo: 34000, rate: 29 }
+      - { upTo: 36000, rate: 17 }
+      - { rate: 0 }
+  nmRebate2:
+    label: Low income comprehensive tax rebate by modified gross income, 2 exemptions
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 2"
+    value:
+      - { upTo: 1000, rate: 307 }
+      - { upTo: 1500, rate: 372 }
+      - { upTo: 2500, rate: 372 }
+      - { upTo: 7500, rate: 372 }
+      - { upTo: 8000, rate: 367 }
+      - { upTo: 9000, rate: 337 }
+      - { upTo: 10000, rate: 296 }
+      - { upTo: 11500, rate: 248 }
+      - { upTo: 13000, rate: 219 }
+      - { upTo: 14500, rate: 201 }
+      - { upTo: 16500, rate: 183 }
+      - { upTo: 18000, rate: 153 }
+      - { upTo: 19500, rate: 136 }
+      - { upTo: 21000, rate: 124 }
+      - { upTo: 23000, rate: 124 }
+      - { upTo: 24500, rate: 118 }
+      - { upTo: 26000, rate: 106 }
+      - { upTo: 27500, rate: 94 }
+      - { upTo: 29500, rate: 88 }
+      - { upTo: 31000, rate: 65 }
+      - { upTo: 32500, rate: 59 }
+      - { upTo: 34000, rate: 47 }
+      - { upTo: 36000, rate: 41 }
+      - { rate: 0 }
+  nmRebate3:
+    label: Low income comprehensive tax rebate by modified gross income, 3 exemptions
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 3"
+    value:
+      - { upTo: 1000, rate: 384 }
+      - { upTo: 1500, rate: 479 }
+      - { upTo: 2500, rate: 479 }
+      - { upTo: 7500, rate: 479 }
+      - { upTo: 8000, rate: 461 }
+      - { upTo: 9000, rate: 444 }
+      - { upTo: 10000, rate: 402 }
+      - { upTo: 11500, rate: 325 }
+      - { upTo: 13000, rate: 278 }
+      - { upTo: 14500, rate: 260 }
+      - { upTo: 16500, rate: 219 }
+      - { upTo: 18000, rate: 195 }
+      - { upTo: 19500, rate: 171 }
+      - { upTo: 21000, rate: 165 }
+      - { upTo: 23000, rate: 165 }
+      - { upTo: 24500, rate: 142 }
+      - { upTo: 26000, rate: 136 }
+      - { upTo: 27500, rate: 124 }
+      - { upTo: 29500, rate: 118 }
+      - { upTo: 31000, rate: 94 }
+      - { upTo: 32500, rate: 76 }
+      - { upTo: 34000, rate: 59 }
+      - { upTo: 36000, rate: 47 }
+      - { rate: 0 }
+  nmRebate4:
+    label: Low income comprehensive tax rebate by modified gross income, 4 exemptions
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 4"
+    value:
+      - { upTo: 1000, rate: 461 }
+      - { upTo: 1500, rate: 597 }
+      - { upTo: 2500, rate: 597 }
+      - { upTo: 7500, rate: 597 }
+      - { upTo: 8000, rate: 586 }
+      - { upTo: 9000, rate: 568 }
+      - { upTo: 10000, rate: 503 }
+      - { upTo: 11500, rate: 426 }
+      - { upTo: 13000, rate: 349 }
+      - { upTo: 14500, rate: 325 }
+      - { upTo: 16500, rate: 278 }
+      - { upTo: 18000, rate: 248 }
+      - { upTo: 19500, rate: 213 }
+      - { upTo: 21000, rate: 195 }
+      - { upTo: 23000, rate: 195 }
+      - { upTo: 24500, rate: 171 }
+      - { upTo: 26000, rate: 165 }
+      - { upTo: 27500, rate: 153 }
+      - { upTo: 29500, rate: 136 }
+      - { upTo: 31000, rate: 118 }
+      - { upTo: 32500, rate: 94 }
+      - { upTo: 34000, rate: 76 }
+      - { upTo: 36000, rate: 65 }
+      - { rate: 0 }
+  nmRebate5:
+    label: Low income comprehensive tax rebate by modified gross income, 5 exemptions
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 5"
+    value:
+      - { upTo: 1000, rate: 538 }
+      - { upTo: 1500, rate: 674 }
+      - { upTo: 2500, rate: 674 }
+      - { upTo: 7500, rate: 674 }
+      - { upTo: 8000, rate: 680 }
+      - { upTo: 9000, rate: 680 }
+      - { upTo: 10000, rate: 603 }
+      - { upTo: 11500, rate: 526 }
+      - { upTo: 13000, rate: 432 }
+      - { upTo: 14500, rate: 372 }
+      - { upTo: 16500, rate: 337 }
+      - { upTo: 18000, rate: 296 }
+      - { upTo: 19500, rate: 260 }
+      - { upTo: 21000, rate: 219 }
+      - { upTo: 23000, rate: 219 }
+      - { upTo: 24500, rate: 201 }
+      - { upTo: 26000, rate: 183 }
+      - { upTo: 27500, rate: 165 }
+      - { upTo: 29500, rate: 153 }
+      - { upTo: 31000, rate: 136 }
+      - { upTo: 32500, rate: 118 }
+      - { upTo: 34000, rate: 94 }
+      - { upTo: 36000, rate: 76 }
+      - { rate: 0 }
+  nmRebate6:
+    label: Low income comprehensive tax rebate by modified gross income, 6 or more exemptions
+    source: "7-2-14(D), (F); [BLS]: SUG-11018 §6's 2026 table, column 6 or more"
+    value:
+      - { upTo: 1000, rate: 615 }
+      - { upTo: 1500, rate: 799 }
+      - { upTo: 2500, rate: 834 }
+      - { upTo: 7500, rate: 864 }
+      - { upTo: 8000, rate: 864 }
+      - { upTo: 9000, rate: 828 }
+      - { upTo: 10000, rate: 787 }
+      - { upTo: 11500, rate: 710 }
+      - { upTo: 13000, rate: 568 }
+      - { upTo: 14500, rate: 461 }
+      - { upTo: 16500, rate: 396 }
+      - { upTo: 18000, rate: 355 }
+      - { upTo: 19500, rate: 307 }
+      - { upTo: 21000, rate: 272 }
+      - { upTo: 23000, rate: 272 }
+      - { upTo: 24500, rate: 230 }
+      - { upTo: 26000, rate: 213 }
+      - { upTo: 27500, rate: 201 }
+      - { upTo: 29500, rate: 183 }
+      - { upTo: 31000, rate: 153 }
+      - { upTo: 32500, rate: 124 }
+      - { upTo: 34000, rate: 106 }
+      - { upTo: 36000, rate: 88 }
+      - { rate: 0 }

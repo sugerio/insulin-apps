@@ -133,6 +133,11 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(of("ms-not-retirement-income-refused")).toContain("msNotRetirementIncome");
     expect(of("ms-roth-rollover-under-59-refused")).toContain("msNotRetirementIncome");
     expect(of("ms-direct-rollover-under-59")).not.toContain("msNotRetirementIncome");
+    // A taxable code G past 59½, as a code 7 there, isn't asked about: a saved Yes refuses nothing.
+    const older = golden("ms-roth-rollover-under-59-refused");
+    older.people[0] = { ...older.people[0]!, birthDate: "1963-09-09" };
+    expect(asked(older)).not.toContain("msNotRetirementIncome");
+    expect(unhandled(older)).toEqual([]);
     expect(of("ms-early-distribution")).not.toContain("msNotRetirementIncome");
     expect(of("ms-roth-conversion-63")).not.toContain("msNotRetirementIncome");
     expect(of("ms-retirees-joint")).not.toContain("msNotRetirementIncome");
@@ -221,6 +226,19 @@ describe("Mississippi's 2026 Form 80-105", () => {
     const leftOut = withBoxes("ms-nqdc-pension-retired", "p1-w2-1", { "16": "0" });
     expect(unhandled(leftOut)).toEqual([]);
     expect(lines(leftOut, ["MS.ownNqdcExempt", "MS105.38A", "MS105.17"])).toEqual(["0", "40000", "868"]);
+    // One answer covers every payment, but not a code 1 early distribution: line 46 already taxes it, so the pension's
+    // No is the whole return, and a Yes would refuse it.
+    const help = rules.questions.get("msNotRetirementIncome")!.help ?? "";
+    expect(help).toContain("answer Yes if any one of them was paid before then, leaving out a distribution with code 1 in box 7a");
+    expect(help).toContain("once you had met all the plan's requirements");
+    // At 57, with the code 7 IRA distribution taken out: the W-2 pension asks, and the code 1 is the only distribution.
+    const pensionOnly = golden("ms-nqdc-pension-retired").slips.filter((slip) => slip.id !== "p1-r-0");
+    const early = changed("ms-nqdc-pension-retired", { slips: pensionOnly, add: [{ id: "p1-r-9", person: "p1", type: "RIRA", issuer: "Example IRA", boxes: { "1": "5000", "2A": "5000", "7A": "1" } }] });
+    early.people[0] = { ...early.people[0]!, birthDate: "1969-05-05" };
+    expect(lines(early, ["MS.ownRetirementAsked", "MSSCOPE.retirement"])).toEqual(["1", "0"]);
+    expect(asked(early)).toContain("msNotRetirementIncome");
+    expect(unhandled(early)).toEqual([]);
+    expect(lines(early, ["MS.ownEarly", "MS.ownNqdcExempt"])).toEqual(["5000", "30000"]);
   });
 
   it("doesn't ask about a W-2 pension where R-MS12 refuses the return whatever the answer, a spouse's on a combined return too", () => {
@@ -243,6 +261,19 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(asked(both)).not.toContain("msNotRetirementIncome");
     expect(asked(both, "p2")).not.toContain("msNotRetirementIncome");
     expect(unhandled(both).filter((each) => each.startsWith("A Form W-2 has a pension"))).toHaveLength(1);
+    // The other way round: the spouse's pension-only W-2 isn't asked about once the person preparing's W-2 is refused.
+    const swapped = changed("ms-retirees-joint", { add: [{ ...pension, id: "p2-w2-9", person: "p2" }, { ...spouseShort, id: "p1-w2-9", person: "p1" }] });
+    expect(lines(swapped, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"])).toEqual(["1", "0"]);
+    expect(lines(swapped, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"], "p2")).toEqual(["0", "0"]);
+    expect(asked(swapped, "p2")).not.toContain("msNotRetirementIncome");
+    expect(unhandled(swapped).filter((each) => each.startsWith("A Form W-2 has a pension"))).toHaveLength(1);
+    // Separate returns, both here: each is asked about their own W-2 pension, whatever the other's R-MS12.
+    const apart = changed("ms-married-filing-separately", { add: [pension, spouseShort] });
+    expect(lines(apart, ["MS.joint", "MS.ownRetirementAsked"])).toEqual(["0", "1"]);
+    expect(lines(apart, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"], "p2")).toEqual(["1", "0"]);
+    expect(asked(apart)).toContain("msNotRetirementIncome");
+    expect(unhandled(apart)).toEqual([]);
+    expect(unhandled(changed("ms-married-filing-separately", { answers: { p1: { msNotRetirementIncome: true } }, add: [pension, spouseShort] }))).toEqual([R_MS6]);
   });
 
   it("asks a born-in-1966 filer with a code 7 Form 1099-R about the distribution only from a July birthday", () => {
@@ -272,6 +303,12 @@ describe("Mississippi's filing status", () => {
     expect(lines(friend, ["US.hoh", "MS105.status", "MS105.11", "MS105.12", "MS.standard"])).toEqual(["0", "4", "8000", "11000", "3400"]);
     const notMaintained = changed("ms-hof-unrelated-dependants", { answers: { p1: { paidHalfOfHome: false } } });
     expect(lines(notMaintained, ["MS105.status", "MS105.11", "MS105.12", "MS.standard"])).toEqual(["5", "6000", "9000", "2300"]);
+    // Unanswered, the return waits for it: no default chooses the status.
+    const unanswered = golden("ms-hof-unrelated-dependants");
+    delete unanswered.answers.p1!.paidHalfOfHome;
+    expect(asked(unanswered)).toContain("paidHalfOfHome");
+    expect(lines(unanswered, ["MS105.status", "MS105.17"])).toEqual([null, null]);
+    expect(unhandled(unanswered)).toEqual([]);
     // No dependant, no question.
     expect(asked(golden("ms-single-wages-interest"))).not.toContain("paidHalfOfHome");
   });

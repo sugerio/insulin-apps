@@ -7,7 +7,7 @@
 # It reads these federal lines: F1040.11a (Form 80-108 line 1, and the dependent care credit's test), F1040.7a (line 40),
 # F1040.1e, F2441.13 and each person's US.ownCareBenefits (taxable dependent care benefits, line 38),
 # S3.2 (the dependent care credit), SA.1, SA.5a to SA.5e, SA.7, SA.10 and SA.15 (Form 80-108 Part I), ITEMW.8 (R-MS5),
-# US.joint, US.hoh and US.qss (the status), DEP.listed and DEP.withYouAllYear (lines 6 and 7, head of family), and each
+# US.joint (the status), DEP.listed and DEP.withYouAllYear (lines 6 and 7, head of family), and each
 # person's SC.31, SE.13, US.ownTaxableInterest, US.ownExemptInterest, US.ownOrdinaryDividends, US.ownEarlyDistribution,
 # US.ownIraDeduction, US.ownShortProceeds, US.ownShortCost, US.ownLongProceeds, US.ownLongCost,
 # US.ownCapitalGainDistributions, US.ownCarryoverShort and US.ownCarryoverLong (a combined return's capital gain by
@@ -176,8 +176,8 @@ lines:
       35 Miss. Admin. Code Pt. III, 3.03.105 (IRC 129's benefits excluded "to the extent allowed by the IRC"); Miss. Code
       27-7-15(1); Form 2441 (2026), line 26 (tax check SUG-12820, point 1)
   # A pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (W-2 box 11, Taxi's box NQ, in
-  # box 1) is retirement income Mississippi exempts once the plan's retirement age or service was met (35 Miss. Admin.
-  # Code Pt. III, 2.07.102), which msNotRetirementIncome asks (a Yes is R-MS6). Box 16 holds it whole when it's at least
+  # box 1) is retirement income Mississippi exempts once the plan's retirement age, years of service or other requirements
+  # were met (35 Miss. Admin. Code Pt. III, 2.07.102), which msNotRetirementIncome asks (a Yes is R-MS6). Box 16 holds it whole when it's at least
   # box 1, or holds only pension when box 1 is the pension: each W-2's smaller of box NQ and box 16. A W-2 with other
   # wages whose box 16 is less than box 1 may already leave it out, and is refused (MS.ownNqdcUnclear, R-MS12).
   MS.ownNqdcExempt:

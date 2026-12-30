@@ -149,15 +149,15 @@ questions:
       the plan's retirement age, years of service or other requirements, or is separation pay
     help: >-
       Mississippi doesn't tax retirement income from federal, state and private plans and IRAs, but a distribution paid
-      before you met the plan's requirements (its retirement age, years of service or other requirements), a deferred
-      compensation payout before then, or separation pay isn't retirement income (Form 80-105, line 46). This one answer
-      covers all your Forms 1099-R and W-2 pensions: answer Yes if any one of them was paid before then. A distribution
-      after you left a job at the plan's retirement age, or a pension after the plan's years of service, is a No, and so
-      is a direct rollover into another plan or an IRA with nothing taxable in box 2a, which isn't in your income. A
-      deferred compensation pension on a W-2 (box 11), from a nonqualified plan or a nongovernmental 457 plan, is a No
-      once you had met the plan's requirements when it was paid, and a Yes when it was paid before then: because you
-      left the job, or on a set date, even if you didn't leave the job. Taxi doesn't work out what Mississippi taxes of a
-      Yes.
+      before you met the plan's retirement age, years of service or other requirements, a deferred compensation payout
+      before then, or separation pay isn't retirement income (Form 80-105, line 46). This one answer covers all your
+      Forms 1099-R and W-2 pensions: answer Yes if any one of them was paid before then, leaving out a distribution with
+      code 1 in box 7a, which Taxi already taxes as an early distribution. A distribution or pension paid once you had
+      met all the plan's requirements (for example, after you left a job at its retirement age) is a No, and so is a
+      direct rollover into another plan or an IRA with nothing taxable in box 2a, which isn't in your income. A deferred
+      compensation pension on a W-2 (box 11), from a nonqualified plan or a nongovernmental 457 plan, is a No once you
+      had met the plan's requirements when it was paid, and a Yes when it was paid before then: because you left the
+      job, or on a set date, even if you didn't leave the job. Taxi doesn't work out what Mississippi taxes of a Yes.
   msOtherIncome:
     type: boolean
     module: income

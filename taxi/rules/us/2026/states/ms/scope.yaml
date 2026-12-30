@@ -50,7 +50,8 @@ lines:
   # taxable in box 2a isn't income federally (IRC 402(c), 402(e)(6)), nor in Mississippi (35 Miss. Admin. Code Pt. III,
   # 4.02.103.01): it asks nothing; one to a Roth IRA has its taxable amount in box 2a (US.ownRothRolloverTaxable), and
   # is asked (tax check SUG-12849, point 1). The W-2 pension isn't asked where R-MS12 refuses the return whatever the
-  # answer: this person's, or on a combined return the spouse's (Taxi Lead on SUG-12848, condition 1).
+  # answer: this person's, or on a combined return the other spouse's, from either side (MS.joint: MS.combined is only
+  # the person preparing's) (Taxi Lead on SUG-12848, condition 1).
   MS.ownRetirementAsked:
     label: This person has a Form 1099-R or a W-2 pension that Mississippi may not count as retirement income (1 for yes)
     formula: >-
@@ -59,7 +60,7 @@ lines:
       or line.US.ownRothRolloverTaxable > 0)
       and (person.age < 60 or (person.age == 60 and person.birthMonth >= 7)), 1,
       if(sumWhere(W2.boxNQ, W2.box15, "MS") > 0 and line.MS.ownNqdcUnclear == 0
-      and (line.MS.combined == 0 or spouse.line.MS.ownNqdcUnclear == 0), 1, 0))))
+      and (line.MS.joint == 0 or spouse.line.MS.ownNqdcUnclear == 0), 1, 0))))
   MSSCOPE.retirement:
     label: A distribution that isn't retirement income Mississippi exempts (R-MS6)
     formula: >-

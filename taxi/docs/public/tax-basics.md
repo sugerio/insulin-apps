@@ -644,7 +644,12 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
   state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
   it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
-  another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
+  another state, or a couple filing jointly who lived in two states. From 2026, someone who didn't live all year in the state
+  they lived in on December 31 is asked on Personal info where they lived during the year: the state they lived in on
+  January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they
+  started living in each, never an address. A move from or to another country is asked apart. Each state counts its own
+  days or months from those dates; until Taxi prepares a state's part-year return, the return names the state they lived in
+  on January 1, and isn't printed. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
 - **Ohio's Form IT 1040.**
   A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15

@@ -51,3 +51,10 @@ lines:
   YY.refund: { label: Yarrow refund, formula: "max(0, line.YY.payments - line.YY.tax)" }
   YY.owing: { label: Yarrow amount owed, formula: "max(0, line.YY.tax - line.YY.payments)" }
   YY.net: { label: Yarrow refund less the amount owed, formula: "line.YY.refund - line.YY.owing" }
+  # What test/engine/state-machinery.test.ts reads of where someone lived (SUG-12314), as a state's own lines would: the
+  # withholding its return counts for the person, and the days and months they lived in Yarrow, by three rules of months.
+  YY.ownWithheld: { label: Yarrow tax withheld on this person's own forms, formula: "line.ST.ownWithheld" }
+  YY.daysLived: { label: Days lived in Yarrow, formula: "state.days" }
+  YY.anyDayMonths: { label: Months with a day lived in Yarrow, formula: "stateMonths(1)" }
+  YY.halfMonths: { label: Months with 15 days or more lived in Yarrow, formula: "stateMonths(15)" }
+  YY.wholeMonths: { label: Whole months lived in Yarrow, formula: "stateMonths(31)" }

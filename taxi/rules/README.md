@@ -177,6 +177,21 @@ income from Canada reaches every state's return, through federal AGI or those wa
 paid to Canada or a Canadian province refuses it with a line of its own, `<ST>SCOPE.canadaTax` (Massachusetts's, North
 Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task decides.
 
+**Where each adult lived in the year** (SUG-12314). Someone who answers No to `livedInStateAllYear` is asked where they
+lived: `residence1State` (the state on January 1), `residence2State` and `residence2From`, and, when that isn't the
+December 31 state, `residence3State` and `residence3From`: a choice of state and a `date` answer (`YYYY-MM-DD`, a day
+of the rule set's year, kept as written and read in a formula as its day of the year, January 1 being 1; only an adult's,
+on Personal info). `ST.residence` checks them (a move on January 1, a state twice in a row, moves out of order, and more
+than three states are refused by name) and gives the number of periods. A state's own lines read what follows from them
+for the state of their return: `state.days`, the days the person lived there in the year, and `stateMonths(n)`, the
+months in which they lived there `n` days or more (all of a shorter month counts), so each state counts months by its
+own rule (`stateMonths(1)` any day, `stateMonths(15)` 15 days or more, `stateMonths(31)` whole months). A state whose
+`kinds` has `partYear` gets a part-year resident's return of a person who lived there for part of the year
+(`state.kind` `partYear`, December 31's state too), and `ST.scopeResidency` doesn't refuse it; a state without one keeps
+the refusal, which names the state lived in on January 1 once it is given (a reason names a choice's answer in its
+option's words as `{answer.<id>}`, once `given(answer.<id>)` says it is answered). The engine reads the questions by
+their names in `RESIDENCE` (rules.ts), through `ST.residence`, which reads no kind of return.
+
 `npm run rules` compiles each state's folder to a file of its own, `node_modules/.taxi-rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
 info's state picker, the balances, and the notes on Finish and the worksheet come from the year's `states`; a state

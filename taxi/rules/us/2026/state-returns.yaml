@@ -21,6 +21,60 @@ questions:
       That state was your home (your domicile) for the whole year. If you moved there or away during {year}, or lived in
       another state for part of it, that state taxes only part of your income or gains, which Taxi doesn't work out: it
       says what to file instead.
+  # Where someone lived in the year (SUG-12314, plan us-states-2026-part-year M3), asked once they didn't live all of it in
+  # their state on December 31 (a No above), for the part-year returns of the states they lived in: each state in order,
+  # from the one they lived in on January 1 to the one they lived in on December 31, at most three (three periods), and
+  # the day each period after the first starts. Never an address. Approved by Chengjun Yuan on SUG-12266 (card f911a17a,
+  # question 1: the states and the dates), the choice of state by Taxi Lead (taxi-routine §4). Stored only as these
+  # answers, with the year: never logged, and not in the usage report. A move from or to another country isn't one of
+  # these: it is livedAbroadPartYear's (foreign.yaml, US.partYearAbroad). ST.residence checks them; the days and months
+  # each state counts, and the part-year return each period gives (state.days, stateMonths and state.kind partYear), are
+  # worked out from them (evaluate.ts, rules.ts RESIDENCE).
+  residence1State:
+    type: choice
+    module: about
+    ask: The state you lived in on January 1, {year}
+    help: >-
+      Your home (your domicile) when {year} began. Next come each state you moved to, in order, ending with the one you
+      lived in on December 31: at most three states in the year. Taxi asks only the states and the day of each move,
+      never an address. A move from or to another country isn't one of these: answer "You lived outside the United
+      States for part of {year}" instead.
+    options: &stateCodes [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI,
+      MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+    optionLabels: &stateNames {AL: Alabama, AK: Alaska, AZ: Arizona, AR: Arkansas, CA: California, CO: Colorado,
+      CT: Connecticut, DE: Delaware, DC: District of Columbia, FL: Florida, GA: Georgia, HI: Hawaii, ID: Idaho,
+      IL: Illinois, IN: Indiana, IA: Iowa, KS: Kansas, KY: Kentucky, LA: Louisiana, ME: Maine, MD: Maryland,
+      MA: Massachusetts, MI: Michigan, MN: Minnesota, MS: Mississippi, MO: Missouri, MT: Montana, NE: Nebraska,
+      NV: Nevada, NH: New Hampshire, NJ: New Jersey, NM: New Mexico, NY: New York, NC: North Carolina, ND: North Dakota,
+      OH: Ohio, OK: Oklahoma, OR: Oregon, PA: Pennsylvania, RI: Rhode Island, SC: South Carolina, SD: South Dakota,
+      TN: Tennessee, TX: Texas, UT: Utah, VT: Vermont, VA: Virginia, WA: Washington, WV: West Virginia, WI: Wisconsin,
+      WY: Wyoming}
+  residence2State:
+    type: choice
+    module: about
+    ask: The state you moved to from there
+    help: Where your home was next. If it is the state you lived in on December 31, that was your only move.
+    options: *stateCodes
+    optionLabels: *stateNames
+  residence2From:
+    type: date
+    module: about
+    ask: The day you started living in the state you moved to
+    help: The first day your home was there, after January 1, {year}.
+  residence3State:
+    type: choice
+    module: about
+    ask: The state you moved to after that
+    help: >-
+      Your next move: the state you lived in on December 31, unless you moved again. Taxi takes at most three states in
+      a year.
+    options: *stateCodes
+    optionLabels: *stateNames
+  residence3From:
+    type: date
+    module: about
+    ask: The day you started living in the state you moved to after that
+    help: The first day your home was there, after the day of your first move.
 
 lines:
   # A state's withholding goes to the state of the return (state.code): each line is the person's own, worked out for the
@@ -59,6 +113,26 @@ lines:
       if(state.kind == "nonresident" or (line.US.joint == 1 and spouse.person.province == person.province
       and spouse.state.kind == "nonresident"), 1, 0)
 
+  # Where this person lived in the year, from their answers (SUG-12314): how many periods, each in one state, from
+  # January 1 to December 31: 1 for someone who lived all of it in their state on December 31, or 2 or 3 from where they
+  # say they lived, the last in that state. A date answer is read as its day of the year (January 1 is 1). It refuses an
+  # answer that doesn't hold: a move to the state they left, a move on January 1, a move again on or before the first
+  # one, and more than three states. evaluate.ts reads it before it counts a state's days and months or gives a
+  # part-year return (rules.ts RESIDENCE), so they come only from answers that hold.
+  ST.residence:
+    label: The periods this person lived in a state in {year}, each in one state (1 for all of it in their state on December 31)
+    formula: >-
+      if(answer.livedInStateAllYear, 1,
+      if(answer.residence1State == answer.residence2State, unsupported("Where you lived in {year} names the same state twice in a row: on Personal info, give each state you moved to, in order, ending with the one you lived in on December 31"), 0)
+      + if(answer.residence2From > 1, 0, unsupported("You moved on January 1, {year}: the state you lived in on January 1 is then the one you moved to. Check where you lived in {year} on Personal info"))
+      + if(answer.residence2State == person.province, 2,
+      if(answer.residence3State == person.province, 3, unsupported("You lived in more than three states in {year}, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your {state} return"))
+      + if(answer.residence3From > answer.residence2From, 0, unsupported("The day you moved again comes before, or on, the day of your first move: check where you lived in {year} on Personal info"))
+      + if(answer.residence3State == answer.residence2State, unsupported("Where you lived in {year} names the same state twice in a row: on Personal info, give each state you moved to, in order, ending with the one you lived in on December 31"), 0)))
+    source: >-
+      Each state's instructions for its part-year resident: the dates of its residency (California's Form 540NR, New
+      York's Form IT-203, New Jersey's Form NJ-1040), from the move into the state to the move out of it
+
   # What a state's return Taxi prepares refuses: each says which return or credit Taxi doesn't prepare, and stops the
   # printing. Hints and the golden cases leave these at 0 (test/engine/golden.test.ts, ALWAYS_ZERO). A resident's return
   # (state.kind resident, or none: read for the person's state on December 31) refuses what it always has. A
@@ -81,14 +155,24 @@ lines:
   ST.scopeResidency:
     label: A part-year resident or nonresident of the state
     # Asked only once the couple lived in one state (ST.scopeSpouse refuses the rest). A nonresident who didn't live all
-    # year in their state on December 31 may have lived in the return's state for part of it.
+    # year in their state on December 31 may have lived in the return's state for part of it. Someone who didn't live
+    # all year in their state on December 31 is asked where they lived (ST.residence), on either kind of return. On a
+    # resident's return they are refused unless the state prepares a part-year resident's return (state.kind partYear,
+    # its entry's kinds), which its own build works out; once they give the state they lived in on January 1, the
+    # refusal names it, when it isn't this one.
     formula: >-
       if(line.US.joint == 1 and spouse.person.province != person.province, 0,
       if(line.ST.nonresident == 1,
-      if(answer.livedInStateAllYear, 0, unsupported("You didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state"))
-      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state")), 0),
-      if(answer.livedInStateAllYear, 0, unsupported("You didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare"))
-      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare")), 0)))
+      if(answer.livedInStateAllYear, 0, line.ST.residence * 0 + unsupported("You didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state"))
+      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, spouse.line.ST.residence * 0 + unsupported("Your spouse didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state")), 0),
+      if(answer.livedInStateAllYear or state.kind == "partYear", 0, line.ST.residence * 0
+      + if(given(answer.residence1State) and answer.residence1State != state.code,
+      unsupported("You didn't live in {state} all of {year}, and lived in {answer.residence1State} on January 1: you file {partYearForm}, which Taxi doesn't prepare"),
+      unsupported("You didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare")))
+      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear or spouse.state.kind == "partYear", 0, spouse.line.ST.residence * 0
+      + if(given(spouse.answer.residence1State) and spouse.answer.residence1State != state.code,
+      unsupported("Your spouse didn't live in {state} all of {year}, and lived in {spouse.answer.residence1State} on January 1: you file {partYearForm}, which Taxi doesn't prepare"),
+      unsupported("Your spouse didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare"))), 0)))
     source: "Each state's instructions: its resident return is for a full-year resident; a part-year resident or nonresident files another"
   ST.scopeOtherState:
     label: Wages, or state tax withheld, on a form for another state or for no state named

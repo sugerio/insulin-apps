@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
-import { parseFormula, percentToDecimal, references } from "./formula.ts";
+import { functionsCalled, parseFormula, percentToDecimal, references } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
 import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
@@ -62,7 +62,7 @@ const sourceLine = z.strictObject({
   each: z.literal("dependant").optional(),
 });
 const sourceQuestion = z.strictObject({
-  type: z.enum(["money", "percent", "count", "boolean", "choice"]),
+  type: z.enum(["money", "percent", "count", "boolean", "choice", "date"]),
   ask: z.string().min(1),
   module: z.enum(MODULES).optional(),
   help: z.string().min(1).optional(),
@@ -529,12 +529,15 @@ function stateFolder(dir: string, path: string): string | undefined {
 
 /**
  * Whether a line reads a shared state line (ST.*), directly or as an amount its unsupported() reason names, or the state
- * of its return (state.code, state.kind). One whose formula doesn't parse reads nothing here: loading says what is wrong.
+ * of its return (state.code, state.kind, state.days, and its months, stateMonths). One whose formula doesn't parse reads
+ * nothing here: loading says what is wrong.
  */
 function readsStateReturn(line: z.infer<typeof sourceLine>): boolean {
   if (/\{(?:spouse\.)?line\.ST\.[^}]+\}/.test(line.formula)) return true;
   try {
-    return references(parseFormula(line.formula)).some(({ path }) => {
+    const formula = parseFormula(line.formula);
+    if (functionsCalled(formula).includes("stateMonths")) return true;
+    return references(formula).some(({ path }) => {
       const own = path[0] === "spouse" ? path.slice(1) : path;
       return own[0] === "state" || (own[0] === "line" && isSharedStateLine(own.slice(1).join(".")));
     });

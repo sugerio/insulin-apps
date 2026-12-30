@@ -331,7 +331,7 @@ function detailText(form: FormSpec, detail: LeftOut["details"][number]): string 
   return `${dollars}.${cents}`;
 }
 
-/** An answer as the worksheet lists it: its question, and the answer in words (an option's label, an amount). */
+/** An answer as the worksheet lists it: its question, and the answer in words (an option's label, an amount, a date). */
 export function answerRow(rules: RuleSet, question: Question, value: string | boolean): WorksheetRow {
   const shown =
     typeof value === "boolean"
@@ -342,7 +342,9 @@ export function answerRow(rules: RuleSet, question: Question, value: string | bo
         ? money(Dec.from(value))
         : question.type === "percent"
           ? `${value}%`
-          : (question.optionLabels?.[value] ?? value);
+          : question.type === "date"
+            ? formatDate(value)
+            : (question.optionLabels?.[value] ?? value);
   // A group's part is named with its group: "Self-employment or business income: Gross income".
   const parent = question.parent ? rules.questions.get(question.parent) : undefined;
   return { text: parent ? `${parent.ask}: ${question.ask}` : question.ask, amount: shown };

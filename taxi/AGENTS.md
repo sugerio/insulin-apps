@@ -128,7 +128,11 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   South Carolina do), as its `Figures:` task decides; its `docs.md` says which with a `canada…` fragment, which
   `test/shared/state-docs.test.ts` asks of every state. `test/engine/state-machinery.test.ts` checks every state folder reads
   `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example, and Yarrow beside it, a test
-  state that prepares a nonresident's return too.
+  state that prepares a nonresident's return too (and, in some of its tests, a part-year resident's). Someone who didn't
+  live all year in their state on December 31 is asked where they lived (SUG-12314): each state in order, at most three,
+  and the day each move's period starts (a `date` question), checked by `ST.residence`; a state's lines read the days and
+  months they lived there as `state.days` and `stateMonths(n)`, and a state whose `kinds` has `partYear` gets a part-year
+  resident's return (`rules/README.md`, "Where each adult lived in the year").
 
 **A state's Docs** are in its folder too, `docs.md` (Chengjun Yuan's decision of 2026-12-28, SUG-11535): front matter
 with its code and its `order` among the states, then a fragment for each place the Docs speak of it, `@@ <slot>` and its

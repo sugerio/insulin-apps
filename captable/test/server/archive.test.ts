@@ -253,6 +253,27 @@ describe('the company archive', () => {
   })
 })
 
+describe('an admin link in the archive', () => {
+  it('keeps one at an internationalized address as stored, and the guard still knows its administrator', async () => {
+    const l = await ledgerHarness()
+    const send = sendTo(l.db)
+    const link = await ok<api.AdminStakeholderLink>(await send('POST', l.path('/admin-links'), l.sa, {
+      email: 'Ida@Bücher.test', stakeholderId: l.id('S04'), source: 'admin',
+    }), 201)
+    expect(link.email).toBe('ida@bücher.test')
+    const { zip } = await exportCompany(send, l.orgId, l.sa)
+
+    ledgerCache().clear()
+    const target = await freshDatabase(l.sa)
+    const done = await archive.runImport(importClient(target.send, l.sa), archive.prepareImport(await archive.readArchive(zip), 'keep', ACME_NOW), null)
+    expect(done, JSON.stringify(done.finish)).toMatchObject({ status: 'arrived', orgId: l.orgId })
+    expect(await target.db.prepare('SELECT email FROM admin_stakeholder_links WHERE id = ?').bind(link.id).first('email')).toBe('ida@bücher.test')
+    expect(await ok<{ items: api.AdminStakeholderLink[] }>(await target.send('GET', l.path('/admin-links'), l.sa))).toEqual({ items: [link] })
+    const ida = consoleHeaders({ userId: 'user-ida', role: 'ADMIN', email: encodeURIComponent('ida@bücher.test'), name: 'Ida Example' })
+    expect((await ok<api.MeResponse>(await target.send('GET', '/api/me', ida))).ownStakeholderIds).toEqual([l.id('S04')])
+  })
+})
+
 describe('an export lease', () => {
   it('freezes the company for its holder alone, and ends at its expiry or when any app admin ends it', async () => {
     const l = await ledgerHarness()

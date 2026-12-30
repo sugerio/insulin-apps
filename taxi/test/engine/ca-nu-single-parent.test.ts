@@ -1,18 +1,17 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Nunavut's supplement for single parents (Form NU479 lines 9 to 13) goes to a single parent at any time in the year
 // (Nunavut Income Tax Act s.4.1(1.4) and (1.5)), which the person answers (nuSingleParent, SUG-11376), not to whoever
 // had no spouse on December 31 and a child under 18. It is asked only of a Nunavut resident whose NU479 line 5 is over
 // $60,000, the only place it changes the return; unanswered, the return takes no as an estimate and isn't printed.
-// The parent of test/golden/ca-2026/nu-single-parent-answer-no.json: no spouse, a child of 10, $88,873 on line 5.
+// The parent of ca-2026/nu-single-parent-answer-no: no spouse, a child of 10, $88,873 on line 5.
 // Fictional people.
 
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`${name}`);
 const parent = golden("ca-2026/nu-single-parent-answer-no");
 
 function evaluate(year: number, change: (input: EngineInput) => void = () => {}) {

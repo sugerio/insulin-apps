@@ -29,7 +29,9 @@ questions:
       deduction for seniors one for each person 65 or older. California's earned income tax credit and its Young Child
       and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514).
   # 2025's, with 2026's years: an ITIN not used for three years in a row has expired, and a qualifying surviving spouse's
-  # spouse died in one of the two years before. These texts name years no placeholder writes.
+  # spouse died in one of the two years before. These texts name years no placeholder writes. Rhode Island's
+  # Schedule E counts a baby born and died without a number, "enter the social security number as all zeros" (the 2026
+  # Instructions for filing RI-1040, draft of 11/09/2026, p. I-8: [I26] in rules/us/2026/states/ri/state.yaml).
   dependantTin:
     type: choice
     module: about
@@ -41,8 +43,9 @@ questions:
       2023, 2024 or 2025 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
       W-7 sent with the return. An ATIN never counts for California's earned income tax credit or Young Child Tax Credit
       (FTB 3514). A baby born and died in {year} who never got a number still counts for them (write "Died" on FTB 3514
-      line 7, with the birth certificate, death certificate or hospital records), and for the dependent exemption credit
-      on Form 540 line 10: this app can't count them yet.
+      line 7, with the birth certificate, death certificate or hospital records), for the dependent exemption credit on
+      Form 540 line 10, and for an exemption on Rhode Island's Schedule E (enter all zeros in column B): this app can't
+      count them yet.
     options: [ssn, itin, renewing, applying, atin, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment

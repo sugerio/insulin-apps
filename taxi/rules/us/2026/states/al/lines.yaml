@@ -1,0 +1,808 @@
+# Alabama's 2026 Form 40 and its schedules (Figures, SUG-11009 §1 to §7), on the 2025 forms' line numbers: ALDOR's 2026
+# forms aren't out yet, and revision 2 maps them (W3). Alabama doesn't start from federal AGI: it adds its own income line
+# by line, as Pennsylvania's PA-40 does (#122): wages from box 16 of the Forms W-2 (Schedule W-2), interest and dividends
+# (line 6), Schedules C and D and retirement income (Schedule RS) on page 2's Part I, less Part II's adjustments, for
+# Alabama adjusted gross income (line 10). It then takes off the larger of Schedule A (worked out for everyone, the FICA
+# tax withheld from wages included) and the stepped standard deduction, the federal income tax, and the personal and
+# dependent exemptions, and taxes the rest by the Tax Table's rule (params.yaml), as South Carolina's return does its own
+# (#201).
+#
+# It reads these federal lines (SUG-11009 §10.1): F1040.1e (Part I line 7), F1040.2a, F1040.2b and F1040.3b with Form
+# 1099-INT box 3 (line 6), SC.31 (Part I line 2), SD.16, SD.6 and SD.14 (Part I line 3), US.ownIraTaxable and
+# US.ownPensionTaxable (Schedule RS line 9), the federal IRA worksheet's US.iraPhasedOut, US.iraPhaseOutStart,
+# US.iraPhaseOutRange, US.iraLimit and US.ownIraLimit (Part II line 1, with Alabama AGI), F8889.13 (Part II line 12),
+# SA.1, SA.5b, SA.5c, SA.8a, SA.8d, S1A.23, S3.11, US.ownCashGifts and US.ownNoncashGifts with Form W-2 boxes 4, 6 and
+# 19 (Schedule A), F1040.22, F8960.17, F1040.27a, F1040.28 and F1040.29 (the federal income tax deduction worksheet,
+# line 12), DEP.listed, DEP.qualifyingChild, DEP.hohQualifying, DEP.hohParent and DEP.releasedAway (Schedule DS and head
+# of family), the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh, US.qss and US.itemizes, and
+# US.marriedNotJoint (the property tax cap).
+#
+# Whose lines: Form 40 and its schedules are on the return's filer (AL.return): the person preparing on a joint return,
+# which adds the spouse's amounts, and each spouse on separate ones. A line named AL.own… is each person's own. Every
+# line is in whole dollars ([BK] p. 7, "Round off cents to the nearest whole dollar"): each one that takes a federal
+# amount or sums slips or answers is rounded once, 50 cents up, and each statement on Schedule W-2 on its own (§5.2).
+lines:
+  # The hooks the shared machinery reads (states.AL, state.yaml), and which return a line is on.
+  AL.files:
+    label: An Alabama return is filed with this one (1 for yes)
+    formula: 'if(person.province == "AL" or (line.US.joint == 1 and spouse.person.province == "AL"), 1, 0)'
+    source: "[BK] p. 5, \"Which Form To File\": Form 40 is a full-year resident's (ST.scope refuses the rest)"
+  AL.joint:
+    label: The Form 40 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      [BK] p. 6: a joint federal return gives a joint Form 40 for spouses living together on December 31 (R-AL10 refuses
+      the rest); separate federal returns give separate Forms 40
+  AL.return:
+    label: This person's Form 40, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.AL.files == 1 and (person.role == "self" or line.AL.joint == 0), 1, 0)'
+  # Alabama's filing status (SUG-11009 §2): 2 married filing jointly; 3 married filing separately, a married head of
+  # household included ([BK] p. 6: head of family needs someone "unmarried or legally separated" on December 31); 4 head
+  # of family, through a qualifying person Alabama counts (AL.hofPerson), with Schedule HOF; 1 single, a qualifying
+  # surviving spouse included (head of family requires that the filer "is not a surviving spouse").
+  AL.status:
+    label: Alabama filing status (1 single, 2 married filing jointly, 3 married filing separately, 4 head of family)
+    formula: >-
+      if(line.AL.files == 0, 0, if(line.US.joint == 1, 2, if(line.US.separate == 1 or line.US.marriedHoh == 1, 3,
+      if(line.US.hoh == 1 and line.AL.hofPerson == 1, 4, 1))))
+    source: "[BK] p. 6, Filing Status and Head of Family; 40-18-19(a)(8) ([HB341]): \"a married person not living with husband or wife, a personal exemption of $1,500\""
+  # The filing requirement (SUG-11009 §1): Alabama gross income at least the amount for the filing status. Gross income
+  # is income Alabama taxes before deductions: the wages, line 6's interest and dividends, Schedule C's gross receipts,
+  # Schedule D's net gain and Schedule RS's line 9. A sale on a Form 1099-B can be a gain netted against a loss, so a
+  # return with one is taken as required, as North Carolina's NC.required does, and Finish never says Alabama doesn't ask
+  # for a return it does.
+  AL.grossIncome:
+    label: Alabama gross income
+    formula: >-
+      if(line.AL.return == 0, 0, line.AL40.5b + line.AL40P1.7 + line.AL40.6 + round(line.AL.ownReceipts + if(line.AL.joint == 1, spouse.line.AL.ownReceipts, 0), 0)
+      + max(0, line.AL40P1.3) + line.ALRS.P9 + line.ALRS.S9)
+    source: >-
+      [BK] p. 4: gross income is income Alabama taxes, not nontaxable benefits; p. 7, "Do not include these amounts when
+      deciding if you must file a return": social security, exempt pensions, U.S. and Alabama bond interest
+  AL.ownReceipts:
+    label: This person's business gross receipts (Schedule C, line 1)
+    formula: "if(line.AL.files == 1 and answer.hasSelfEmployment, line.SC.1, 0)"
+  AL.filingThreshold:
+    label: Alabama gross income from which a return is required, for the filing status
+    formula: >-
+      if(line.AL.status == 2, param.alFilingJoint, if(line.AL.status == 3, param.alFilingSeparate,
+      if(line.AL.status == 4, param.alFilingHof, param.alFilingSingle)))
+    source: "[BK] p. 5, \"You Must File A Return If…\"; [GEN]"
+  AL.required:
+    label: Alabama requires this Form 40 (1 for yes)
+    formula: >-
+      if(line.AL.return == 0, 0, if(line.AL.grossIncome >= line.AL.filingThreshold or count(B.box1D) > 0
+      or (line.AL.joint == 1 and count(spouse.B.box1D) > 0), 1, 0))
+    source: "[BK] p. 5; under it, a return is filed to get back Alabama tax withheld ([BK] p. 4)"
+  AL.net:
+    label: Alabama refund, less the amount owed
+    formula: "line.AL40.35 - line.AL40.30"
+
+  # Schedule W-2 (SUG-11009 §3.1, §7.1), each statement's amounts rounded on their own. Column I is box 16 of each Form
+  # W-2 whose box 15 is AL; column J the wages of a W-2 for no state, or for a state without an income tax, from box 1,
+  # as Alabama taxes a resident's wages from everywhere ([BK] p. 8: "include the total 'State Wages' from all states").
+  # An Alabama W-2 with box 16 blank gives box 1 ([W2S], SUG-11009 §3.1): when none of the person's Alabama W-2s has box
+  # 16 (a blank box is entered as 0), each one's box 1; some with it and some without is refused (ALSCOPE.w2), as no sum
+  # picks out a blank box. A W-2 with box 16 for another state is refused (ST.scopeOtherState), so these are all of the
+  # person's W-2 wages. Column J's W-2s are rounded together, for the same reason: a W-2 can name no state, which no code
+  # box sum picks out.
+  AL.ownWages:
+    label: This person's wages on Schedule W-2 (columns I and J)
+    formula: >-
+      if(line.AL.files == 0, 0, if(sumWhere(W2.box16, W2.box15, "AL") == 0, sumRoundedWhere(W2.box1, W2.box15, "AL"),
+      sumRoundedWhere(W2.box16, W2.box15, "AL")) + round(sum(W2.box1) - sumWhere(W2.box1, W2.box15, "AL"), 0))
+    source: "[W2S] columns I (\"Alabama State Wages\", box 16) and J (\"Additional Taxable Wages – Other States\"); [BK] p. 8"
+  # Schedule W-2 line 16 (column G, box 17 of the Alabama W-2s) and line 17 (Alabama tax withheld on Forms 1099, Schedule
+  # RS Part V's included), as ST.ownWithheld reads them, each form's amount rounded.
+  AL.ownWithheld:
+    label: Alabama tax withheld on this person's Forms W-2 and 1099
+    formula: >-
+      if(line.AL.files == 0, 0, sumRoundedWhere(W2.box17, W2.box15, "AL") + sumRoundedWhere(R.box14, R.box15, "AL")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "AL") + sumRoundedWhere(NEC.box5, NEC.box6, "AL")
+      + sumRoundedWhere(INT.box17, INT.box15, "AL") + sumRoundedWhere(DIV.box16, DIV.box14, "AL"))
+    source: >-
+      [W2S] lines 16 and 17; [RS] Part V; [BK] p. 8: "Do not include the following as Alabama income tax: ... Local, city,
+      or occupational tax" (W-2 box 19, Schedule A line 8)
+
+  # Form 40, lines 5 to 10: Alabama adjusted gross income. A result or worksheet line (states.AL's result and worksheet)
+  # has a plain label: the worksheet adds the form and the line (server/lib/forms.ts).
+  AL40.5a:
+    label: "Form 40, line 5a: Alabama income tax withheld (Schedule W-2, line 18, column G)"
+    formula: "if(line.AL.return == 1, line.AL.ownWithheld + if(line.AL.joint == 1, spouse.line.AL.ownWithheld, 0), 0)"
+  # Line 5b is Schedule W-2's line 18 alone ([BK] p. 8): the taxable dependent care benefits, which no W-2 box holds, go on
+  # Part I, line 7 (tax check SUG-12663, B).
+  AL40.5b:
+    label: "Form 40, line 5b: wages, salaries, tips (Schedule W-2, line 18, columns I and J)"
+    formula: "if(line.AL.return == 1, line.AL.ownWages + if(line.AL.joint == 1, spouse.line.AL.ownWages, 0), 0)"
+  # Line 6: interest on U.S. obligations (Form 1099-INT box 3) left out, other states' bond interest added, Alabama's own
+  # and the U.S. territories' left out (alAlabamaBondInterest), dividends in full ([BK] pp. 7-8, 22; 40-18-14(a)(3)d, f).
+  AL.ownExemptAdded:
+    label: This person's tax-exempt interest from bonds of states other than Alabama
+    formula: >-
+      if(line.AL.files == 1 and line.US.ownExemptInterest > 0, max(0, line.US.ownExemptInterest - answer.alAlabamaBondInterest), 0)
+    source: >-
+      [BK] p. 8, line 6: interest on other states' obligations is taxed, Alabama's isn't; 48 USC 745, 1423a, 1403,
+      1670(b) and the Covenant with the Northern Mariana Islands, 607(a): no state may tax the U.S. territories' (SUG-11276)
+  AL40.6:
+    label: "Form 40, line 6: interest and dividends (Schedule B)"
+    formula: >-
+      if(line.AL.return == 1, round(line.F1040.2b + line.F1040.3b - sum(INT.box3) + line.AL.ownExemptAdded
+      + if(line.AL.joint == 1, spouse.line.AL.ownExemptAdded - sum(spouse.INT.box3), 0), 0), 0)
+    source: "[BK] pp. 7-8 and 22, Schedule B; 40-18-14(a)(3)d, f ([HB250])"
+  # Page 2, Part I: other income (SUG-11009 §3.2).
+  AL40P1.1:
+    label: "Form 40, Part I, line 1: alimony received"
+    formula: "0"
+    source: "[BK] p. 12: alimony isn't in Taxi's federal scope (hasOtherIncome refuses it)"
+  AL40P1.2:
+    label: "Form 40, Part I, line 2: business income (federal Schedule C)"
+    formula: "if(line.AL.return == 1, round(line.SC.31 + if(line.AL.joint == 1, spouse.line.SC.31, 0), 0), 0)"
+    source: >-
+      [BK] p. 13: the federal Schedule C's net profit; Alabama's depreciation, depletion, passive loss and home office
+      rules don't change it in Taxi's scope, which refuses Forms 4562 and 8829
+  AL40P1.3:
+    label: "Form 40, Part I, line 3: gains and losses (Schedule D)"
+    formula: "if(line.AL.return == 1, round(line.SD.16 + line.SD.6 + line.SD.14, 0), 0)"
+    source: >-
+      [BK] pp. 13 and 23: "the entire gain is taxable, and the entire loss is deductible in the year in which it occurs":
+      the federal net gain or loss before the $3,000 limit, the year's own (the carryovers, Schedule D lines 6 and 14,
+      added back), capital gain distributions included
+  # Schedule RS (SUG-11009 §3.2.1): each person's taxable retirement income (Form 1040 lines 4b and 5b, theirs), less the
+  # plans Alabama exempts, and the first $6,000 of the rest for each taxpayer 65 or older.
+  AL.ownRetirement:
+    label: This person's retirement income taxable to Alabama (Schedule RS, line 9)
+    formula: >-
+      if(line.AL.files == 0, 0, if(line.US.ownIraTaxable + line.US.ownPensionTaxable == 0, 0,
+      max(0, round(line.US.ownIraTaxable + line.US.ownPensionTaxable - answer.alExemptRetirement, 0))))
+    source: >-
+      40-18-19(a)(1) to (6) ([HB341]): Alabama's TRS, ERS and judicial plans, federal civil service, military, Foreign
+      Service and TVA pensions, Alabama police and fire pensions and "all payments ... under a 'defined benefit plan,' as
+      defined under 26 U.S.C. § 414(j)" are exempt; [BK] pp. 13-14: IRA and defined contribution distributions taxed as
+      federally, rollovers not
+  AL.ownRetirementExcluded:
+    label: This person's retirement income exclusion at 65 or older (Schedule RS, line 10)
+    formula: "if(person.ageDayBefore >= param.alRetirementAge, min(param.alRetirementExclusion, line.AL.ownRetirement), 0)"
+    source: "40-18-19(a)(13) ([HB341]); [RS] p. 1: \"each taxpayer is eligible up to $6,000 not to exceed the Retirement Income Taxable to Alabama on line 9\""
+  ALRS.P9:
+    label: "Schedule RS, Part II, line 9: your retirement income taxable to Alabama"
+    formula: "if(line.AL.return == 1, line.AL.ownRetirement, 0)"
+  ALRS.P10:
+    label: "Schedule RS, Part II, line 10: your exclusion at 65 or older"
+    formula: "if(line.AL.return == 1, line.AL.ownRetirementExcluded, 0)"
+  ALRS.S9:
+    label: "Schedule RS, Part III, line 9: your spouse's retirement income taxable to Alabama"
+    formula: "if(line.AL.return == 1 and line.AL.joint == 1, spouse.line.AL.ownRetirement, 0)"
+  ALRS.S10:
+    label: "Schedule RS, Part III, line 10: your spouse's exclusion at 65 or older"
+    formula: "if(line.AL.return == 1 and line.AL.joint == 1, spouse.line.AL.ownRetirementExcluded, 0)"
+  AL40P1.4:
+    label: "Form 40, Part I, line 4: retirement income (Schedule RS, Part IV, line 3)"
+    formula: "line.ALRS.P9 - line.ALRS.P10 + line.ALRS.S9 - line.ALRS.S10"
+  AL40P1.5:
+    label: "Form 40, Part I, line 5: rents, royalties, partnerships (Schedule E)"
+    formula: "0"
+    source: "Schedule E is refused federally in Taxi's scope"
+  AL40P1.6:
+    label: "Form 40, Part I, line 6: farm income"
+    formula: "0"
+    source: "Schedule F is refused federally in Taxi's scope"
+  # Part I, line 7: the taxable dependent care benefits (Form 1040, line 1e, the couple's on a joint return), "items not
+  # included in 'State wages' box on W-2 forms" ([BK] p. 8, line 7): Alabama excludes the benefits as the federal return
+  # does (SUG-11009 §3.5; 40-18-14(a)(3)l, IRC 129). Any other income for this line is asked as alOtherAdditions (R-AL1).
+  AL40P1.7:
+    label: "Form 40, Part I, line 7: other income (taxable dependent care benefits, federal Form 2441, line 26)"
+    formula: "if(line.AL.return == 1, round(line.F1040.1e, 0), 0)"
+    source: >-
+      [BK] p. 8, line 7, and p. 15, Part I, line 7 (tax check SUG-12663, B); other income asked as alOtherAdditions
+      (R-AL1); a foreign earned income exclusion's negative amount is refused (R-AL9)
+  AL40P1.8:
+    label: "Form 40, Part I, line 8: total other income"
+    formula: "line.AL40P1.1 + line.AL40P1.2 + line.AL40P1.3 + line.AL40P1.4 + line.AL40P1.5 + line.AL40P1.6 + line.AL40P1.7"
+  AL40.7:
+    label: "Form 40, line 7: other income (Part I, line 8)"
+    formula: "line.AL40P1.8"
+  AL40.8:
+    label: Total income
+    formula: "line.AL40.5b + line.AL40.6 + line.AL40.7"
+
+  # Page 2, Part II: adjustments to income (SUG-11009 §3.3). Line 1 is the IRA deduction "subject to the same limitations
+  # as allowable on your Federal return. However, when figuring the limitation ... use the adjusted gross income shown on
+  # line 10 of your Alabama return without benefit of the IRA deduction" ([BK] pp. 15-16): the federal worksheet's own
+  # phase-out, with Alabama AGI before it in place of the federal modified AGI. The same as the federal deduction when no
+  # phase-out applies.
+  AL.iraMagi:
+    label: Alabama adjusted gross income without the IRA deduction
+    formula: "if(line.AL.return == 0, 0, line.AL40.8 - line.AL40P2.8 - line.AL40P2.12)"
+    source: "[BK] p. 16, line 1; 40-18-15(a)(11) ([HB527])"
+  AL.ownIraMagi:
+    label: Alabama adjusted gross income without the IRA deduction, of this person's Form 40
+    formula: "if(line.AL.return == 1, line.AL.iraMagi, if(line.AL.files == 1 and line.AL.joint == 1, spouse.line.AL.iraMagi, 0))"
+  AL.ownIraLimit:
+    label: This person's IRA limit after the phase-out, with Alabama adjusted gross income
+    formula: >-
+      if(line.US.iraPhasedOut == 0, line.US.iraLimit, if(line.AL.ownIraMagi <= line.US.iraPhaseOutStart, line.US.iraLimit,
+      if(line.AL.ownIraMagi >= line.US.iraPhaseOutStart + line.US.iraPhaseOutRange, 0,
+      max(param.iraMinimum, 0 - floor(0 - line.US.iraLimit * (line.US.iraPhaseOutStart + line.US.iraPhaseOutRange - line.AL.ownIraMagi)
+      / line.US.iraPhaseOutRange, 10)))))
+    source: >-
+      [BK] p. 16, line 1, with the federal IRA Deduction Worksheet, lines 1 to 6 (Pub. 590-A, Appendix B, Worksheet 2):
+      the federal start and range for the person's filing status and plan coverage, and Alabama AGI without the IRA
+      deduction in place of the federal modified AGI
+  AL.ownIraDeduction:
+    label: This person's Alabama IRA deduction
+    formula: >-
+      if(line.AL.files == 1 and answer.hasIraContribution, min(answer.iraContribution, line.US.ownIraLimit, line.AL.ownIraLimit), 0)
+  AL40P2.1:
+    label: "Form 40, Part II, lines 1a and 1b: IRA deduction"
+    formula: "if(line.AL.return == 1, round(line.AL.ownIraDeduction + if(line.AL.joint == 1, spouse.line.AL.ownIraDeduction, 0), 0), 0)"
+  AL40P2.2:
+    label: "Form 40, Part II, line 2: Keogh and SEP contributions"
+    formula: "0"
+    source: "[BK] p. 16: not in Taxi's federal scope"
+  AL40P2.3:
+    label: "Form 40, Part II, line 3: penalty on early withdrawal of savings"
+    formula: "0"
+    source: "[BK] p. 16: Taxi's federal return doesn't take Form 1099-INT box 2"
+  AL40P2.4:
+    label: "Form 40, Part II, line 4: alimony paid"
+    formula: "0"
+    source: "[BK] p. 16: refused (alOtherAdjustments, R-AL3)"
+  AL40P2.5:
+    label: "Form 40, Part II, line 5: adoption expenses"
+    formula: "0"
+    source: "[BK] p. 16: refused (R-AL3)"
+  AL40P2.6:
+    label: "Form 40, Part II, line 6: moving expenses"
+    formula: "0"
+    source: "[BK] p. 16: refused (R-AL3)"
+  AL40P2.7:
+    label: "Form 40, Part II, line 7: self-employed health insurance deduction"
+    formula: "0"
+    source: "[BK] p. 16: not in Taxi's federal scope"
+  AL40P2.8:
+    label: "Form 40, Part II, line 8: Alabama 529 plan contributions (CollegeCounts or PACT)"
+    formula: >-
+      if(line.AL.return == 1, min(round(answer.al529 + if(line.AL.joint == 1, spouse.answer.al529, 0), 0),
+      if(line.AL.joint == 1, param.al529LimitJoint, param.al529Limit)), 0)
+    source: "40-18-15(a)(28) ([HB527]); [BK] p. 16"
+  AL40P2.9:
+    label: "Form 40, Part II, line 9: small employer health insurance premiums"
+    formula: "0"
+    source: "[BK] p. 16: refused (R-AL3)"
+  AL40P2.10:
+    label: "Form 40, Part II, line 10: retrofitting a home against wind or flood"
+    formula: "0"
+    source: "[BK] p. 16: refused (R-AL3)"
+  AL40P2.11:
+    label: "Form 40, Part II, line 11: catastrophe savings account contributions"
+    formula: "0"
+    source: "[BK] p. 16: refused (R-AL3)"
+  AL40P2.12:
+    label: "Form 40, Part II, line 12: health savings account contributions"
+    formula: "if(line.AL.return == 1, round(line.F8889.13 + if(line.AL.joint == 1, spouse.line.F8889.13, 0), 0), 0)"
+    source: >-
+      [BK] p. 16: "contributions made by a taxpayer to his or her HSA up to the maximum amount allowed pursuant to 26 USC
+      §223. Any contributions made ... using pre-tax dollars are not deductible": the federal HSA deduction (Form 8889,
+      line 13), which leaves out employer and cafeteria plan contributions
+  AL40P2.13:
+    label: "Form 40, Part II, line 13: first-time home buyer savings account contributions"
+    formula: "0"
+    source: "[BK] p. 17: refused (R-AL3)"
+  AL40P2.14:
+    label: "Form 40, Part II, line 14: firefighter cancer insurance premiums"
+    formula: "0"
+    source: "[BK] p. 17: refused (R-AL3)"
+  AL40P2.15:
+    label: "Form 40, Part II, line 15: ABLE account contributions"
+    formula: "0"
+    source: "[BK] p. 17: refused (R-AL3), with the portable benefit account contributions new for {year} ([PBA])"
+  AL40P2.16:
+    label: "Form 40, Part II, line 16: total adjustments"
+    formula: >-
+      line.AL40P2.1 + line.AL40P2.2 + line.AL40P2.3 + line.AL40P2.4 + line.AL40P2.5 + line.AL40P2.6 + line.AL40P2.7
+      + line.AL40P2.8 + line.AL40P2.9 + line.AL40P2.10 + line.AL40P2.11 + line.AL40P2.12 + line.AL40P2.13
+      + line.AL40P2.14 + line.AL40P2.15
+  AL40.9:
+    label: Adjustments to income
+    formula: "line.AL40P2.16"
+  AL40.10:
+    label: Alabama adjusted gross income
+    formula: "line.AL40.8 - line.AL40.9"
+    source: "[F40] line 10: line 8 less line 9, negative if it is"
+
+  # Schedule A (SUG-11009 §4.1), worked out for every Alabama return whatever the federal return does: "You should compute
+  # your deduction both ways" ([BK] p. 8). The federal itemized answers (hasItemized's) are read; each limit is worked out
+  # with Alabama AGI ([BK] pp. 19-20).
+  AL.itemizedAnswers:
+    label: The return has the federal itemized deductions' answers (1 for yes)
+    formula: "if(answer.hasItemized, 1, if(line.AL.joint == 1 and spouse.answer.hasItemized, 1, 0))"
+  # Long-term care premiums (line 26): the federal itemLongTermCare, the part of the medical expenses that is premiums (no
+  # more than the federal limit for the person's age), asked of a person whose Alabama return may itemize with medical
+  # expenses (US.longTermCareAsked, rules/us/2026/itemized.yaml; Taxi Lead on SUG-12288, card f9d1b800, Q3). Line 1
+  # leaves them out, so they aren't counted twice. Line 26 adds what the person paid above that limit
+  # (alLongTermCareOverLimit, tax check SUG-12402 M1), which isn't in the medical expenses.
+  AL.longTermCareAsked:
+    label: Alabama's Schedule A line 26 can take this person's long-term care premiums (1 for yes)
+    formula: "if(line.AL.files == 1 and line.US.ownMedical > 0, 1, 0)"
+  AL.ownLongTermCare:
+    label: Long-term care insurance premiums this person included in their medical expenses
+    formula: "if(answer.hasItemized and line.AL.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
+    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): no more than the medical expenses they are part of (ALSCOPE.longTermCare)"
+  AL.longTermCare:
+    label: Long-term care insurance premiums in the medical expenses of this Form 40
+    formula: "line.AL.ownLongTermCare + if(line.AL.joint == 1, spouse.line.AL.ownLongTermCare, 0)"
+  AL.ownLongTermCareOverLimit:
+    label: Long-term care insurance premiums this person paid above the federal limit for their age
+    formula: "if(line.AL.ownLongTermCare > 0, answer.alLongTermCareOverLimit, 0)"
+    source: >-
+      [BK] p. 19: "deductible in full on line 26"; 40-18-15(a)(26) ([HB527]): "The amount of premiums paid", with no
+      reference to 26 U.S.C. 213's age limit; r. 810-3-15-.26(1) (tax check SUG-12402, point 2)
+  AL.longTermCareOverLimit:
+    label: Long-term care insurance premiums above the federal limit on this Form 40
+    formula: "line.AL.ownLongTermCareOverLimit + if(line.AL.joint == 1, spouse.line.AL.ownLongTermCareOverLimit, 0)"
+  ALSA.1:
+    label: "Alabama Schedule A, line 1: medical and dental expenses"
+    formula: "if(line.AL.return == 1, round(line.SA.1 - line.AL.longTermCare, 0), 0)"
+    source: >-
+      [BK] p. 19: as federally, but not premiums paid through an employer's (cafeteria) plan, and not long-term care
+      premiums, which line 26 takes (SUG-11009 §4.1)
+  ALSA.3:
+    label: "Alabama Schedule A, line 3: 4% of Alabama adjusted gross income"
+    formula: "if(line.AL.return == 1, round(param.alMedicalFloor * max(0, line.AL40.10), 0), 0)"
+  ALSA.4:
+    label: "Alabama Schedule A, line 4: medical and dental expenses over 4% of Alabama AGI"
+    formula: "max(0, line.ALSA.1 - line.ALSA.3)"
+  # Lines 5 and 8: property taxes, "only to the extent that the taxes are deductible for federal income tax purposes
+  # under U.S.C. § 164" (40-18-15(a)(3)f): §164(b)(6)'s cap on real and personal property taxes together, with Alabama
+  # AGI. State income taxes aren't deductible (40-18-15(a)(3)c). The separate return's cap is the federal one's
+  # (SA.saltLimit): the full cap reduced from the separate start, then halved. A married head of household takes it only
+  # when not unmarried under IRC 7703(b) (US.marriedNotJoint), so one who lived apart has the full cap, though Alabama
+  # makes them married filing separately (tax check SUG-12663, C).
+  AL.saltCap:
+    label: Cap on property taxes, with Alabama adjusted gross income
+    formula: >-
+      if(line.AL.status == 3 and line.US.marriedNotJoint == 1, param.alSaltHalfSeparate * max(param.alSaltFloor, param.alSaltCap - param.alSaltRate * max(0, line.AL40.10 - param.alSaltStartSeparate)),
+      max(param.alSaltFloor, param.alSaltCap - param.alSaltRate * max(0, line.AL40.10 - param.alSaltStart)))
+    source: "40-18-15(a)(3)f ([HB527]); 26 USC §164(b)(6) and (7); Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10; [OBBBA] p. 11; [BK] p. 19"
+  ALSA.5:
+    label: "Alabama Schedule A, line 5: real estate taxes"
+    formula: "if(line.AL.return == 1, round(min(line.SA.5b, line.AL.saltCap), 0), 0)"
+  AL.ownFica:
+    label: This person's social security and Medicare tax withheld, and the self-employment tax they paid in {year} for earlier years
+    formula: >-
+      if(line.AL.files == 0, 0, sum(W2.box4) + sum(W2.box6) + answer.alSeTaxPaid)
+    source: >-
+      [BK] p. 19, line 6: "the FICA tax (Social Security and Medicare) withheld on your income by your employer" and "the
+      Federal self-employment tax you paid during the year ... for the [prior] tax year ... and/or prior years", with or
+      without self-employment in the year itself (tax check SUG-12402, M3); 40-18-15(a)(3)a
+  ALSA.6:
+    label: "Alabama Schedule A, line 6: FICA and self-employment tax"
+    formula: "if(line.AL.return == 1, round(line.AL.ownFica + if(line.AL.joint == 1, spouse.line.AL.ownFica, 0) - line.S3.11, 0), 0)"
+    source: "[BK] p. 19, line 6: less any excess social security tax claimed as federal withholding (Schedule 3, line 11)"
+  ALSA.7:
+    label: "Alabama Schedule A, line 7: railroad retirement (tier 1)"
+    formula: "0"
+    source: "[BK] p. 19: RRTA is refused federally (screening.yaml SCOPE.w2Form)"
+  # Line 8: what the cap leaves of the personal property taxes, and "City, County, and Occupational Tax as reported on
+  # your W-2" (box 19 of the Alabama W-2s): the local occupational license taxes (SUG-11009 §7.3), named, never filed.
+  AL.ownOccupational:
+    label: City, county and occupational tax on this person's Alabama Forms W-2 (box 19)
+    formula: 'if(line.AL.files == 0, 0, sumWhere(W2.box19, W2.box15, "AL"))'
+    source: "[BK] p. 19, line 8(a); 40-18-15(a)(3)b ([HB527]): \"State and local, and foreign, occupational license taxes\""
+  ALSA.8:
+    label: "Alabama Schedule A, line 8: other taxes (personal property, city, county and occupational tax, W-2 box 19)"
+    formula: >-
+      if(line.AL.return == 1, round(min(line.SA.5c, line.AL.saltCap - min(line.SA.5b, line.AL.saltCap)) + line.AL.ownOccupational
+      + if(line.AL.joint == 1, spouse.line.AL.ownOccupational, 0), 0), 0)
+    source: "[BK] p. 19, line 8"
+  ALSA.9:
+    label: "Alabama Schedule A, line 9: total taxes"
+    formula: "line.ALSA.5 + line.ALSA.6 + line.ALSA.7 + line.ALSA.8"
+  ALSA.10a:
+    label: "Alabama Schedule A, line 10a: home mortgage interest and points on Form 1098"
+    formula: "if(line.AL.return == 1 and line.AL.itemizedAnswers == 1, round(line.SA.8a + line.SA.8d, 0), 0)"
+    source: "[BK] p. 20: as federally (the debt limits; from {year}, mortgage insurance premiums as interest: [OBBBA] p. 8)"
+  ALSA.10b:
+    label: "Alabama Schedule A, line 10b: home mortgage interest not on Form 1098"
+    formula: "0"
+    source: "Not in Taxi's federal scope (the federal Schedule A line 8b is refused)"
+  # Line 11c: car loan interest, an Alabama itemized deduction tied to the federal one (P.L. 119-21), worked out by its
+  # worksheet with Alabama AGI ([BK] p. 31; [OBBBA-FAQ]). Each new car's VIN and date (lines 11a and 11b) are by hand.
+  ALSA.11c:
+    label: "Alabama Schedule A, line 11c: car loan interest"
+    formula: >-
+      if(line.AL.return == 1, max(0, min(round(line.S1A.23, 0), param.alCarLoanLimit) - param.alCarLoanCut
+      * (0 - floor(0 - max(0, line.AL40.10 - if(line.AL.joint == 1, param.alCarLoanStartJoint, param.alCarLoanStart)) / param.alCarLoanStep, 1))), 0)
+    source: >-
+      [BK] p. 31, car loan interest worksheet: the interest up to $10,000, less $200 for each $1,000 (or part of it) of
+      Alabama AGI over $100,000 ($200,000 filing jointly), not below 0
+  ALSA.12:
+    label: "Alabama Schedule A, line 12: points not on Form 1098"
+    formula: "0"
+    source: "Not in Taxi's federal scope (SCOPE.itemized)"
+  ALSA.13:
+    label: "Alabama Schedule A, line 13: investment interest"
+    formula: "0"
+    source: "Not in Taxi's federal scope (SCOPE.itemized)"
+  ALSA.14:
+    label: "Alabama Schedule A, line 14: total interest"
+    formula: "line.ALSA.10a + line.ALSA.10b + line.ALSA.11c + line.ALSA.12 + line.ALSA.13"
+  ALSA.15:
+    label: "Alabama Schedule A, line 15: gifts by cash or check"
+    formula: "if(line.AL.return == 1, round(line.US.ownCashGifts + if(line.AL.joint == 1, spouse.line.US.ownCashGifts, 0), 0), 0)"
+    source: "[BK] p. 20: as federally, its limits with Alabama AGI (ALSCOPE.gifts)"
+  ALSA.16:
+    label: "Alabama Schedule A, line 16: gifts other than by cash or check"
+    formula: "if(line.AL.return == 1, round(line.US.ownNoncashGifts + if(line.AL.joint == 1, spouse.line.US.ownNoncashGifts, 0), 0), 0)"
+  ALSA.17:
+    label: "Alabama Schedule A, line 17: carryover from a prior year"
+    formula: "0"
+    source: "Not asked: Taxi has no federal carryover of gifts"
+  ALSA.18:
+    label: "Alabama Schedule A, line 18: gifts to charity, less 0.5% of Alabama AGI"
+    formula: >-
+      if(line.ALSA.15 + line.ALSA.16 + line.ALSA.17 == 0, 0,
+      max(0, line.ALSA.15 + line.ALSA.16 + line.ALSA.17 - round(param.alGiftsFloor * max(0, line.AL40.10), 0)))
+    source: "IRC 170(b)(1)(I), tied from {year} ([OBBBA] p. 19), with Alabama AGI ([BK] p. 20)"
+  ALSA.19a:
+    label: "Alabama Schedule A, line 19a: casualty and theft losses"
+    formula: "0"
+    source: "[BK] pp. 20-21: refused (alOtherItemized, R-AL4)"
+  ALSA.19b:
+    label: "Alabama Schedule A, line 19b: casualty and theft losses, the limits"
+    formula: "0"
+    source: "[BK] pp. 20-21: refused (R-AL4)"
+  ALSA.19c:
+    label: "Alabama Schedule A, line 19c: casualty and theft losses allowed"
+    formula: "0"
+    source: "[BK] pp. 20-21: refused (R-AL4)"
+  ALSA.20:
+    label: "Alabama Schedule A, line 20: unreimbursed employee expenses"
+    formula: "0"
+    source: "[BK] p. 21: refused (R-AL4)"
+  ALSA.21:
+    label: "Alabama Schedule A, line 21: other expenses subject to the 2% limit"
+    formula: "0"
+    source: "[BK] p. 21: refused (R-AL4)"
+  ALSA.22:
+    label: "Alabama Schedule A, line 22: total of lines 20 and 21"
+    formula: "0"
+    source: "[BK] p. 21: refused (R-AL4)"
+  ALSA.23:
+    label: "Alabama Schedule A, line 23: 2% of Alabama adjusted gross income"
+    formula: "0"
+    source: "[BK] p. 21: refused (R-AL4), so nothing is limited"
+  ALSA.24:
+    label: "Alabama Schedule A, line 24: miscellaneous deductions over 2% of Alabama AGI"
+    formula: "0"
+    source: "[BK] p. 21; [OBBBA] p. 8: Alabama keeps them; refused (R-AL4)"
+  ALSA.25:
+    label: "Alabama Schedule A, line 25: other miscellaneous deductions"
+    formula: "0"
+    source: "[BK] p. 21: gambling losses and the rest of ALDOR's list, refused (R-AL4)"
+  # Line 26: long-term care premiums, "deductible in full" ([BK] p. 19; 40-18-15(a)(26)), both spouses' on a joint return:
+  # those in the medical expenses (itemLongTermCare, up to the federal limit for the person's age) and those above the
+  # limit (alLongTermCareOverLimit). "In full" lifts IRC 213(d)(10)'s age limit (tax check SUG-12402, M1).
+  ALSA.26:
+    label: "Alabama Schedule A, line 26: long-term care insurance premiums"
+    formula: "if(line.AL.return == 1, round(line.AL.longTermCare + line.AL.longTermCareOverLimit, 0), 0)"
+    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): deductible in full; r. 810-3-15-.26(1)"
+  ALSA.27:
+    label: "Alabama Schedule A, line 27: total itemized deductions"
+    formula: >-
+      line.ALSA.4 + line.ALSA.9 + line.ALSA.14 + line.ALSA.18 + line.ALSA.19c + line.ALSA.24 + line.ALSA.25 + line.ALSA.26
+
+  # Line 11: the larger of Schedule A and the standard deduction (SUG-11009 §4.2, §4.3), but for 40-18-15(d): married and
+  # filing separately, both spouses take the same deduction unless they lived apart all year (§2).
+  AL.standard:
+    label: Alabama standard deduction
+    formula: >-
+      if(line.AL.status == 2, max(param.alStandardFloorJoint, param.alStandardJoint
+      - param.alStandardCutJoint * floor(max(0, line.AL40.10 - param.alStandardStart) / param.alStandardStep, 1)),
+      if(line.AL.status == 3, max(param.alStandardFloor, param.alStandardSeparate
+      - param.alStandardCutSeparate * floor(max(0, line.AL40.10 - param.alStandardStartSeparate) / param.alStandardStepSeparate, 1)),
+      if(line.AL.status == 4, max(param.alStandardFloor, param.alStandardHof
+      - param.alStandardCutHof * floor(max(0, line.AL40.10 - param.alStandardStart) / param.alStandardStep, 1)),
+      max(param.alStandardFloor, param.alStandardSingle
+      - param.alStandardCutSingle * floor(max(0, line.AL40.10 - param.alStandardStart) / param.alStandardStep, 1)))))
+    source: >-
+      40-18-15(b)(4) ([HB527]); [BK] p. 9's chart: each full $500 ($250 filing separately) of Alabama AGI over the start
+      lowers it by the cut, to the floor; "A dependent or student may take the standard deduction even if claimed as a
+      dependent by someone else" ([BK] p. 8)
+  AL.apart:
+    label: Married and filing separately, the spouses lived apart all year (1 for yes)
+    formula: >-
+      if(line.AL.status != 3, 0, if(answer.livedApartAllYear, if(family.partnerInYear, if(spouse.answer.livedApartAllYear, 1, 0), 1), 0))
+    source: >-
+      40-18-15(d) ([HB527]); [BK] p. 8: "both spouses must claim the same deduction unless the spouses have lived apart
+      for the entire year". With both returns here, both spouses say so, so a return never takes a deduction its spouse's
+      return can't
+  AL.spouseFilesHere:
+    label: The spouse's separate Alabama return is prepared here too (1 for yes)
+    formula: 'if(family.partnerInYear, if(spouse.person.province == "AL", 1, 0), 0)'
+  # The couple's one choice, the person preparing's (decide.ts makes it once for both), so the two returns never differ.
+  AL.together:
+    label: The app's choice for both separate Alabama returns (1 whichever costs less, 2 both itemize, 3 both standard)
+    formula: >-
+      if(line.AL.spouseFilesHere == 0, 0, if(person.role == "self",
+      if(answer.alItemizeTogether == "itemize", 2, if(answer.alItemizeTogether == "standard", 3, 1)),
+      if(spouse.answer.alItemizeTogether == "itemize", 2, if(spouse.answer.alItemizeTogether == "standard", 3, 1))))
+  # The tax on line 17 with each deduction (the Tax Table's single column: only a separate return compares them).
+  AL.incomeIfItemized:
+    label: Taxable income if this separate return itemizes
+    formula: "if(line.AL.status != 3, 0, max(0, line.AL40.10 - line.ALSA.27 - line.AL40.12 - line.AL40.13 - line.AL40.14))"
+  AL.incomeIfStandard:
+    label: Taxable income if this separate return takes the standard deduction
+    formula: "if(line.AL.status != 3, 0, max(0, line.AL40.10 - line.AL.standard - line.AL40.12 - line.AL40.13 - line.AL40.14))"
+  AL.taxIfItemized:
+    label: Tax if this separate return itemizes
+    formula: >-
+      if(line.AL.incomeIfItemized < 50, 0, if(line.AL.incomeIfItemized < 100, 1, if(line.AL.incomeIfItemized < param.alTableLimit,
+      round(bracket(param.alRates, floor(line.AL.incomeIfItemized, 100) + 50), 0),
+      round(param.alTableBase + param.alTableTopRate * (line.AL.incomeIfItemized - param.alTableLimit), 0))))
+  AL.taxIfStandard:
+    label: Tax if this separate return takes the standard deduction
+    formula: >-
+      if(line.AL.incomeIfStandard < 50, 0, if(line.AL.incomeIfStandard < 100, 1, if(line.AL.incomeIfStandard < param.alTableLimit,
+      round(bracket(param.alRates, floor(line.AL.incomeIfStandard, 100) + 50), 0),
+      round(param.alTableBase + param.alTableTopRate * (line.AL.incomeIfStandard - param.alTableLimit), 0))))
+  AL.itemizes:
+    label: The Alabama return itemizes (1 for yes)
+    formula: >-
+      if(line.AL.return == 0, 0, if(line.AL.status != 3 or line.AL.apart == 1, if(line.ALSA.27 > line.AL.standard, 1, 0),
+      if(line.AL.spouseFilesHere == 1, if(line.AL.together == 2, 1, if(line.AL.together == 3, 0,
+      if(line.AL.taxIfItemized + spouse.line.AL.taxIfItemized <= line.AL.taxIfStandard + spouse.line.AL.taxIfStandard, 1, 0))),
+      if(answer.alSpouseDeduction == "itemized", 1, if(answer.alSpouseDeduction == "standard", 0, if(line.ALSA.27 > line.AL.standard, 1, 0))))))
+    source: >-
+      [F40] line 11: the larger of Schedule A and the standard deduction, box a or b ticked. Married filing separately and
+      not apart all year (40-18-15(d)): with both returns here, both itemize or neither does, whichever leaves the two of
+      them less tax together (line 21; a tie itemizes: alItemizeTogether, the app's choice); with the spouse's Alabama
+      return prepared elsewhere (their return not here, or here as another state's resident, who may file Form 40NR), as
+      that return does (alSpouseDeduction); a spouse with no Alabama return doesn't bind
+  AL40.11:
+    label: Itemized deductions or standard deduction
+    formula: "if(line.AL.return == 0, 0, if(line.AL.itemizes == 1, line.ALSA.27, line.AL.standard))"
+
+  # Line 12: the federal income tax deduction (SUG-11009 §3.4), by ALDOR's worksheet ([BK] p. 31; [FIT]) on the 2026
+  # Form 1040's lines, which keep 2025's numbers (W2: a Schedule 3-A take-back, line 32b, is refused by R-AL8).
+  ALFIT.1:
+    label: "Federal income tax deduction worksheet, line 1: tax after nonrefundable credits (Form 1040, line 22)"
+    formula: "if(line.AL.return == 1, round(line.F1040.22, 0), 0)"
+  ALFIT.2:
+    label: "Federal income tax deduction worksheet, line 2: net investment income tax (Form 8960, line 17)"
+    formula: "if(line.AL.return == 1, round(line.F8960.17, 0), 0)"
+  ALFIT.3:
+    label: "Federal income tax deduction worksheet, line 3: lines 1 and 2"
+    formula: "line.ALFIT.1 + line.ALFIT.2"
+  ALFIT.4a:
+    label: "Federal income tax deduction worksheet, line 4a: earned income credit (Form 1040, line 27a)"
+    formula: "if(line.AL.return == 1, round(line.F1040.27a, 0), 0)"
+  ALFIT.4b:
+    label: "Federal income tax deduction worksheet, line 4b: additional child tax credit (Form 1040, line 28)"
+    formula: "if(line.AL.return == 1, round(line.F1040.28, 0), 0)"
+  ALFIT.4c:
+    label: "Federal income tax deduction worksheet, line 4c: American opportunity credit (Form 1040, line 29)"
+    formula: "if(line.AL.return == 1, round(line.F1040.29, 0), 0)"
+  ALFIT.4d:
+    label: "Federal income tax deduction worksheet, line 4d: refundable adoption credit (Form 1040, line 30)"
+    formula: "0"
+    source: "The adoption credit isn't in Taxi's federal scope"
+  ALFIT.4e:
+    label: "Federal income tax deduction worksheet, line 4e: credits from Form 2439 (Schedule 3, line 13a)"
+    formula: "0"
+    source: "Form 2439 isn't in Taxi's federal scope"
+  ALFIT.5:
+    label: "Federal income tax deduction worksheet, line 5: refundable credits"
+    formula: "line.ALFIT.4a + line.ALFIT.4b + line.ALFIT.4c + line.ALFIT.4d + line.ALFIT.4e"
+  ALFIT.6:
+    label: "Federal income tax deduction worksheet, line 6: federal income tax deduction"
+    formula: "max(0, line.ALFIT.3 - line.ALFIT.5)"
+    source: "[BK] p. 31: line 3 less line 5, \"If amount is negative enter zero\"; 40-18-15(c) ([HB527]), not prorated for a full-year resident"
+  AL40.12:
+    label: Federal income tax deduction
+    formula: "line.ALFIT.6"
+  AL40.13:
+    label: Personal exemption
+    formula: >-
+      if(line.AL.return == 0, 0, if(line.AL.status == 2 or line.AL.status == 4, param.alPersonalExemptionJoint, param.alPersonalExemption))
+    source: "40-18-19(a)(8) ([HB341]); [BK] p. 8: \"A dependent or student may take the personal exemption even if claimed as a dependent by someone else\""
+
+  # Schedule DS and line 14 (SUG-11009 §4.4): Alabama's dependants are the federal dependants claimed on this return who
+  # are related as 40-18-19(a)(9) lists (not a foster child or someone unrelated), and for whom the filer furnished over
+  # half the support: a federal qualifying relative has passed that test already; a federal qualifying child is asked
+  # (supportedByYou). A child released on Form 8332 counts on the return of the parent who claims them federally ([BK] p.
+  # 17). Alabama dependants who aren't federal ones are refused (alOtherDependants, R-AL6).
+  DEP.alDependant:
+    each: dependant
+    label: Your Alabama dependent (Schedule DS) (1 for yes)
+    formula: >-
+      if(return.line.AL.return == 0, 0, if(line.DEP.listed == 0, 0,
+      if(dependant.answer.relationship == "foster" or dependant.answer.relationship == "none", 0,
+      if(line.DEP.qualifyingChild == 1, if(dependant.answer.supportedByYou, 1, 0), 1))))
+    source: >-
+      40-18-19(a)(9) ([HB341]); [DS]: "you may claim only the dependent(s) for whom you separately furnished over 50% of the
+      total support"; [BK] p. 10: "You cannot claim a foster child, friend, cousin, yourself, or your spouse as a dependent
+      under Alabama law"
+  # Head of family (SUG-11009 §2; [BK] p. 6, tests 1 and 2): unmarried, with a qualifying person who lived with the filer
+  # (the federal head of household's, DEP.hohQualifying) and isn't a foster child: the filer's unmarried child,
+  # stepchild or adopted child, whether or not their dependent; a married child who is their dependent, or would be but
+  # for a release to the other parent (Form 8332, DEP.releasedAway: test 2(b), tax check SUG-12402 M4); or any relative
+  # who is their Alabama dependent. And a dependent parent whose main home the filer kept up, who needn't live with them
+  # (DEP.alHofParent).
+  DEP.alHofPerson:
+    each: dependant
+    label: Lets you file as head of family in Alabama, living with you (1 for yes)
+    formula: >-
+      if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
+      if(dependant.answer.relationship == "foster" or dependant.answer.relationship == "none", 0,
+      if(line.DEP.hohQualifying == 1, if(line.DEP.alDependant == 1, 1,
+      if(dependant.answer.relationship == "child", if(dependant.answer.childMarried, if(line.DEP.releasedAway == 1, 1, 0), 1), 0)), 0)))
+    source: >-
+      [BK] p. 6, Head of Family, test 2: (a) an unmarried child, adopted child, grandchild or stepchild; (b) a married
+      child ("if your married child's other parent claims him or her as a dependent under the Federal rules for Children
+      of Divorced or Separated Parents, this child does not have to be your dependent"); (c) any relative whom you can
+      claim as a dependent; r. 810-3-19-.02(1)(a)2.(ii)(II)(A)
+  # Test 1's parent (tax check SUG-12402, M2): the federal DEP.hohParent, a father or mother who is the filer's dependent,
+  # whose main home for the year the filer paid over half the cost of keeping up (paidHalfOfParentHome), and who is so
+  # an Alabama dependent too (DEP.alDependant).
+  DEP.alHofParent:
+    each: dependant
+    label: Your parent whose main home you kept up lets you file as head of family in Alabama, not living with you (1 for yes)
+    formula: >-
+      if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
+      if(line.DEP.hohParent == 1, 1, 0))
+    source: >-
+      [BK] p. 6, Head of Family, test 1: "the home was the main home of your parent whom you can claim as a dependent.
+      Your parent did not have to live with you in your home"; r. 810-3-19-.02(1)(a)2.(ii)(III)
+  # Test 1 too: the home a person who lives with the filer lived in is one the filer paid over half the cost of keeping
+  # up (paidHalfOfHome, asked federally whenever someone lives with them who could make them head of household); a
+  # parent elsewhere has their own home's test (DEP.alHofParent), so paidHalfOfHome isn't read for them.
+  AL.hofPerson:
+    label: Someone Alabama counts makes this person head of family, in a home they kept up (1 for yes)
+    formula: >-
+      if(sum(dependants.DEP.alHofParent) > 0, 1, if(sum(dependants.DEP.alHofPerson) > 0, if(answer.paidHalfOfHome, 1, 0), 0))
+    source: "[BK] p. 6, Head of Family, test 1: you paid more than half the cost of keeping up a home for the year"
+  # Who makes the filer head of household federally but whom Alabama may not count, where Taxi doesn't guess
+  # (ALSCOPE.headOfFamily): a grandchild counts as a child does (test 2(a)), a niece or nephew only as a dependant (test
+  # 2(c)), and Taxi asks the two together ("Grandchild, niece or nephew").
+  DEP.alHofOpen:
+    each: dependant
+    label: Makes you head of household federally, but Alabama may not count them for head of family (1 for yes)
+    formula: >-
+      if(return.line.AL.return == 0 or return.line.US.hoh == 0 or return.line.US.marriedHoh == 1, 0,
+      if(dependant.answer.relationship == "descendant" and line.DEP.hohQualifying == 1 and line.DEP.alDependant == 0,
+      if(dependant.answer.childMarried, 0, 1), 0))
+  AL40P3.1:
+    label: "Schedule DS: number of Alabama dependents"
+    formula: "if(line.AL.return == 1, sum(dependants.DEP.alDependant), 0)"
+  AL40P3.2:
+    label: "Schedule DS: dependent exemption"
+    formula: >-
+      line.AL40P3.1 * if(line.AL40.10 <= param.alDependentLow, param.alDependentExemption,
+      if(line.AL40.10 <= param.alDependentHigh, param.alDependentExemptionMiddle, param.alDependentExemptionHigh))
+    source: "40-18-19(a)(9) ([HB341]); [BK] p. 10's chart, by line 10: $1,000 up to $50,000, $500 up to $100,000, $300 over"
+  AL40.14:
+    label: Dependent exemption
+    formula: "line.AL40P3.2"
+  AL40.15:
+    label: "Form 40, line 15: total deductions"
+    formula: "line.AL40.11 + line.AL40.12 + line.AL40.13 + line.AL40.14"
+  AL40.16:
+    label: Taxable income
+    formula: "max(0, line.AL40.10 - line.AL40.15)"
+    source: "[F40] line 16: line 10 less line 15; the Tax Table starts at 0, so a negative amount is 0 (SUG-11009 §5.1, a reading revision 2 checks)"
+
+  # Line 17: the tax from the Tax Table ([BK] pp. 25-30), as ALDOR builds it (SUG-11009 §5.1): 0 below $50 and $1 below
+  # $100, then rows of $100, each the rates at its middle rounded to the dollar, to $100,000; over it the table's continued
+  # rule, 5% of the excess plus $4,958 ($4,918 filing jointly), rounded. The rule reproduces all 1,001 rows of the 2025
+  # table; ALDOR's 2026 table isn't out (W3). The tax adds the refusals (ALSCOPE.return, scope.yaml), so a return Taxi
+  # doesn't prepare isn't worked out from here.
+  AL.tax:
+    label: Alabama tax on taxable income (the Tax Table)
+    formula: >-
+      if(line.AL40.16 < 50, 0, if(line.AL40.16 < 100, 1, if(line.AL40.16 < param.alTableLimit,
+      if(line.AL.status == 2, round(bracket(param.alRatesJoint, floor(line.AL40.16, 100) + 50), 0), round(bracket(param.alRates, floor(line.AL40.16, 100) + 50), 0)),
+      round(if(line.AL.status == 2, param.alTableBaseJoint, param.alTableBase) + param.alTableTopRate * (line.AL40.16 - param.alTableLimit), 0))))
+    source: >-
+      [BK] p. 10: "You must figure your tax from the Tax Tables unless you are claiming a carryover or carryback Net
+      Operating Loss"; pp. 25-30, the Tax Table and its continued rule; 40-18-5
+  AL40.17:
+    label: Alabama income tax
+    formula: "if(line.AL.return == 1, line.AL.tax + line.ALSCOPE.return, 0)"
+  AL40.18:
+    label: "Form 40, line 18: net tax due (no Schedule OC credit)"
+    formula: "line.AL40.17"
+    source: "[BK] p. 10: Taxi claims no Schedule OC credit (R-AL5, R-AL7)"
+  AL40.19:
+    label: "Form 40, line 19: additional taxes (Schedule ATP, use tax)"
+    formula: "if(line.AL.return == 1, round(answer.alUseTax, 0), 0)"
+    source: "[ATP] Part I, line 1: consumer use tax; line 2, the catastrophe savings tax, is refused with the other additions (R-AL1)"
+  AL40.20a:
+    label: "Form 40, line 20a: Alabama Election Campaign Fund, you"
+    formula: "0"
+    source: "[BK] p. 11: not asked (state.yaml, disclosures)"
+  AL40.20b:
+    label: "Form 40, line 20b: Alabama Election Campaign Fund, your spouse"
+    formula: "0"
+    source: "[BK] p. 11: not asked (state.yaml, disclosures)"
+  AL40.21:
+    label: Total tax liability
+    formula: "line.AL40.18 + line.AL40.19 + line.AL40.20a + line.AL40.20b"
+
+  # Lines 22 to 35: payments and the balance (SUG-11009 §7.1).
+  AL40.22:
+    label: "Form 40, line 22: Alabama income tax withheld"
+    formula: "line.AL40.5a"
+  AL40.23:
+    label: "Form 40, line 23: estimated tax and extension payments"
+    formula: "if(line.AL.return == 1, round(answer.alEstimatedPayments + if(line.AL.joint == 1, spouse.answer.alEstimatedPayments, 0), 0), 0)"
+    source: "[BK] p. 11, line 23: Form 40ES payments, the {lastYear} overpayment applied and Form 40V extension payments"
+  AL40.24:
+    label: "Form 40, line 24: amount paid with the original return (amended returns only)"
+    formula: "0"
+    source: "[BK] p. 11: an amended return's"
+  AL40.25:
+    label: "Form 40, line 25: refundable credits (Schedule OC, Section F)"
+    formula: "0"
+    source: "[BK] p. 11: refused (R-AL5)"
+  AL40.26:
+    label: "Form 40, line 26: pass-through entity payments (Schedule CP)"
+    formula: "0"
+    source: "[BK] p. 11: K-1s aren't in Taxi's federal scope"
+  AL40.27:
+    label: Total payments
+    formula: "line.AL40.22 + line.AL40.23 + line.AL40.24 + line.AL40.25 + line.AL40.26"
+  AL40.28:
+    label: "Form 40, line 28: overpayment on the original return (amended returns only)"
+    formula: "0"
+    source: "[BK] p. 11: an amended return's"
+  AL40.29:
+    label: "Form 40, line 29: line 27 less line 28"
+    formula: "line.AL40.27 - line.AL40.28"
+  AL40.31:
+    label: "Form 40, line 31: estimated tax penalty and other penalties (Schedule ATP, Part II)"
+    formula: "0"
+    source: "[BK] pp. 12, 17: not worked out; Finish names Form 2210AL at $500 or more owed (state.yaml, notes)"
+  AL40.30:
+    label: Amount you owe
+    formula: "max(0, line.AL40.21 - line.AL40.29) + if(line.AL40.21 > line.AL40.29, line.AL40.31, 0)"
+    source: "[F40] line 30: line 21 less line 29, plus line 31"
+  AL40.32:
+    label: "Form 40, line 32: overpaid"
+    formula: "max(0, line.AL40.29 - line.AL40.21)"
+  AL40.33:
+    label: "Form 40, line 33: amount applied to {nextYear} estimated tax"
+    formula: "0"
+    source: "[BK] p. 12: not asked (state.yaml, disclosures)"
+  AL40.34:
+    label: "Form 40, line 34: donations (Schedule DC)"
+    formula: "0"
+    source: "[BK] pp. 12, 22: not asked (state.yaml, disclosures)"
+  AL40.35:
+    label: Refund
+    formula: "max(0, line.AL40.32 - line.AL40.31 - line.AL40.33 - line.AL40.34)"
+    source: "[F40] line 35: line 32 less lines 31, 33 and 34"
+
+  # What the worksheet says only of some returns (state.yaml, notes).
+  AL.itemizesAlone:
+    label: The Alabama return itemizes though the federal return doesn't (1 for yes)
+    formula: "if(line.AL.return == 1 and line.AL.itemizes == 1 and line.US.itemizes == 0, 1, 0)"
+  AL.sameItemized:
+    label: The spouse's separate Alabama return must itemize too (1 for yes)
+    formula: >-
+      if(line.AL.return == 1 and line.AL.status == 3 and line.AL.apart == 0 and line.AL.itemizes == 1
+      and (line.AL.spouseFilesHere == 1 or answer.alSpouseDeduction != "noReturn"), 1, 0)
+  AL.sameStandard:
+    label: The spouse's separate Alabama return must take the standard deduction too (1 for yes)
+    formula: >-
+      if(line.AL.return == 1 and line.AL.status == 3 and line.AL.apart == 0 and line.AL.itemizes == 0
+      and (line.AL.spouseFilesHere == 1 or answer.alSpouseDeduction != "noReturn"), 1, 0)
+  AL.penalty:
+    label: Alabama tax owed of $500 or more, for Form 2210AL's penalty (1 for yes)
+    formula: "if(line.AL.return == 1 and line.AL40.30 >= param.alPenaltyNote, 1, 0)"
+  AL.occupational:
+    label: An Alabama W-2 shows a city, county or occupational tax (box 19) (1 for yes)
+    formula: "if(line.AL.return == 1 and line.AL.ownOccupational + if(line.AL.joint == 1, spouse.line.AL.ownOccupational, 0) > 0, 1, 0)"
+  AL.selfEmployed:
+    label: An Alabama return with self-employment income (1 for yes)
+    formula: "if(line.AL.return == 0, 0, if(answer.hasSelfEmployment or (line.AL.joint == 1 and spouse.answer.hasSelfEmployment), 1, 0))"

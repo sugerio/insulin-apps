@@ -67,7 +67,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "hsaArcherMsa":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

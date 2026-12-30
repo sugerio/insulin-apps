@@ -80,7 +80,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "vaDependantClaims":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -117,7 +118,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

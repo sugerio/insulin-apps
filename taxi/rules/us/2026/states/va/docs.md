@@ -198,3 +198,6 @@ in capitals beside the Social Security number. You write in your Social Security
 and, when Schedule ADJ claims a credit, the table of your family above its line 10; enclose your W-2s and 1099s without staples.
 Until every form of the return is out, the IRS's 2026 forms too, **Finish** doesn't yet say how to file it, and the worksheet
 holds every amount and these notes.
+
+@@ canadaFromFederal order=0
+Virginia

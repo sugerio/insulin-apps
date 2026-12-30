@@ -177,7 +177,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childTuitionStudentResided":"yes"
 }
 },
 "slips":[

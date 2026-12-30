@@ -62,6 +62,7 @@
 "hasOtherForeignIncome":false,
 "hasForeignAssets8938":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":true,
 "foreignLossAccount":false,
 "exclusionEarlierYear":false
 }

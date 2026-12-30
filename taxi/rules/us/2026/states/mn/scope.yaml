@@ -65,11 +65,12 @@ lines:
     source: "[M1CWFC] pp. 1-2 and 4-6; [M1] line 14b"
   MNSCOPE.canada:
     label: Income a Canadian province or territory taxed (R-MN6)
-    # Asked of someone with Canadian income.
+    # Asked of someone with income from Canada: a Canadian employer's wages, a W-2's wages for work done in Canada
+    # (US.ownGeneralForeign), and interest and dividends paid in Canada (US.ownPassiveForeign).
     formula: >-
-      if(line.US.ownCanadianWages + line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, if(answer.mnCanadaProvinceTax,
+      if(line.US.ownGeneralForeign + line.US.ownPassiveForeign > 0, if(answer.mnCanadaProvinceTax,
       unsupported("A Canadian province or territory taxed some of your income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare"), 0), 0)
-      + if(line.MN.joint == 1, if(spouse.line.US.ownCanadianWages + spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0,
+      + if(line.MN.joint == 1, if(spouse.line.US.ownGeneralForeign + spouse.line.US.ownPassiveForeign > 0,
       if(spouse.answer.mnCanadaProvinceTax,
       unsupported("A Canadian province or territory taxed some of your spouse's income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare"), 0), 0), 0)
     source: "[M1C] p. 2, line 3: \"A Canadian province or territory and the District of Columbia are considered states\""

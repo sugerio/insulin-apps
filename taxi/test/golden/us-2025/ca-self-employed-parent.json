@@ -82,7 +82,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"1":"24000","5":"200","6":"CA"}}]
@@ -151,7 +152,8 @@
 "F540.91":"0",
 "F540.115":"575",
 "F540.111":"0",
-"SP.21":"20446",
+"SP.17":"20446",
+"SP.21":"0",
 "SP.24":"0",
 "F3514.19":"20446"
 }

@@ -17,13 +17,25 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //   app.us-tax-basics.listedSentences  its sentences, for a state whose entries Taxi lists instead of filling in its forms
 //                                  (Form 1040)
 //   listedPossessive               "North Carolina's", for such a state (State returns)
-//   w2Alone                        "Pennsylvania", for a state whose return takes wages from Forms W-2 alone (Living in Canada)
+//   canadaFromFederal              "Virginia", for a state whose return takes a resident's income from Canada from the
+//                                  federal return, order=0 so the list runs by state code (Living in the United States
+//                                  with income from Canada; each state gives at least one canada… fragment)
+//   canadaOwnRule                  its sentence, ending in ";", for a state that counts the income its own way:
+//                                  "Georgia counts … in its retirement income exclusion;" (the same)
+//   canadaWages                    "Pennsylvania (line 1a)", order=0, for a state that adds a Canadian employer's wages
+//                                  to its own line (the same)
+//   canadaCreditUnused             "Massachusetts", order=0, for a state whose credit for the Canadian tax the federal
+//                                  credit doesn't use Taxi refuses (<ST>SCOPE.canadaTax; the same)
+//   canadaCreditProvince           "New York", order=0, the same for a credit for a province's tax on wages
+//   canadaCreditAny                "North Carolina", order=0, the same for a credit for any Canadian tax
 //   printed                        "Virginia's", for a state whose 2026 forms Taxi prints (2026 US returns)
 //   printedDownload                "Virginia's forms for a Virginia return", the same (2026 US returns)
 //   app.us-tax-basics.notOutAgencies  its agency and a comma, "the Ohio Department of Taxation,", while Finish names a 2026
 //                                  form of the state's as not out, for an agency that isn't a Department of Revenue
 //                                  (2026 US returns)
 //   notOutDepartmentOfRevenue      "Colorado", the same, for a Department of Revenue (2026 US returns)
+//   localTaxes                     "Indiana's county tax (Schedule CT-40), …", for a state whose local tax Taxi works out,
+//                                  after New York City's and Yonkers's (State returns; the public overview too)
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
@@ -1003,7 +1015,8 @@ export const usTaxBasics: DocTopic = {
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
             lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
             $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
-            self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from where the work is
+            self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized
+            outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so. Wages are from where the work is
             done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which Form 1116 and Form 2555 count
             apart from your foreign wages: where your Canadian wages go on either form, Income asks whether part of yours were, each spouse
             about their own, and Taxi doesn't split them yet, so a Yes is said on the return. Living outside the United States, a sale's gain
@@ -1034,11 +1047,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             someone in a state on December 31 chooses that state, and Personal info asks whether they lived outside the United States for part of
-            the year. With Yes, Income asks about their income from Canada for the whole year, and the earned income credit asks where their main
-            home was and a child's months with them in the United States, as for someone living abroad; Canada's funds, pensions and other
-            countries' income are refused as for someone living abroad, and so is self-employment while they lived abroad (Income asks), and
-            1099-B sales made while they lived abroad (Income asks). Taxi's {stateList("w2Alone")} returns take wages from
-            Forms W-2 alone, so they refuse a Canadian employer's wages. The foreign earned income exclusion is refused: its qualifying period
+            the year. With Yes, the earned income credit asks where their main home was and a child's months with them in the United States, as
+            for someone living abroad; self-employment while they lived abroad is refused (Income asks), and so are 1099-B sales made while they
+            lived abroad (Income asks). Their income from Canada for the whole year is asked on Income, as of everyone in a state (below). The
+            foreign earned income exclusion is refused: its qualifying period
             ends at the move, so it is a qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United
             States on December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a
             Yes refuses the exclusion the same way, and Income then asks whether any 1099-B sale was made while they lived abroad.
@@ -1052,6 +1064,45 @@ export const usTaxBasics: DocTopic = {
             you printed a US return before this changed and lived in the United States for only part of the year, or had such a child while
             living abroad, answer the new questions and print it again: the income, the exclusion, the foreign tax credit, the earned income
             credit and the refund or amount owed can change. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
+          <p>
+            A U.S. citizen or resident alien who lives in the United States all year also reports income from outside it, unless a law or a
+            tax treaty exempts it: interest and dividends from a Canadian bank or company, a Canadian employer's wages, pay for days worked
+            abroad. Canada's tax on it is credited on Form 1116, up to the US tax on that income, but only the tax the treaty allows: Canada
+            doesn't tax ordinary interest paid to a U.S. resident, and takes at most 15% of portfolio dividends (Articles X and XI). What it
+            withheld above that (25% when the payer didn't have your Form NR301) isn't credited, whether or not you claim it back from the
+            CRA. Pay is income of where the work is done: a Canadian or other foreign employer's pay for work you did from home in the
+            United States is U.S. income, and can be subject to U.S. social security and Medicare tax. CPP and OAS paid to a U.S. resident
+            are taxed as U.S. social security benefits (Article XVIII(5)). A mutual fund or ETF organized outside the United States is
+            usually a passive foreign investment company (Form 8621 each year you hold it, even with no income), and 10% or more of a
+            foreign company may need Form 5471. Someone whose home is in the United States has no tax home abroad, so no foreign earned
+            income exclusion (Form 2555).
+          </p>
+          <InApp>
+            Income asks each adult in a state on December 31, after a move too, and whatever they answered about living outside the United
+            States, whether they had income from Canada or another country in the year (pay from a foreign employer or for work done there, a
+            pension, CPP or OAS included), foreign mutual funds or ETFs outside an RRSP or RRIF, or 10% or more of a foreign company. With Yes,
+            it asks what someone living abroad is asked: the Canadian income (wages, interest and dividends, with the non-resident tax on your
+            NR4 slips, and the part of a W-2's wages for days worked in Canada), Canadian pensions, Canadian funds, and other income from
+            outside the United States or from a foreign employer. The income goes on lines 1a, 2b, 3a and 3b, Canada's tax is credited on Form
+            1116 (its country of residence the United States), and the credit without Form 1116 for foreign tax on Forms 1099 isn't taken.
+            Whenever you have Canadian wages, Income asks whether part of them was for work done in the United States. Taxi refuses, and says
+            so: Canadian pensions, RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside the United States, funds
+            organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
+            someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none
+            on the interest. Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above. On
+            the 2026 state returns, {stateList("canadaFromFederal")} take the income from the federal return; {stateRun("canadaOwnRule")}{" "}
+            {stateList("canadaWages")} add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs,
+            which your T4 slips may go with, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add
+            the wages to Form IT-2. {stateList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use,{" "}
+            {stateList("canadaCreditProvince")} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and{" "}
+            {stateList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.
+          </InApp>
+          <InApp>
+            Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income from
+            Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new question on Income
+            and print it again: the income, the foreign tax credit and the refund or amount owed can change. A return already filed is
+            corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
@@ -1218,31 +1269,8 @@ export const usTaxBasics: DocTopic = {
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
             notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a
-            Pennsylvania municipality or school district, say); Taxi works out New York City's and Yonkers' tax only.
-          </InApp>
-        </>
-      ),
-    },
-    45, // Washington's capital gains excise tax: after Ohio's section (40), before Pennsylvania's (50)
-    {
-      id: "washington-capital-gains",
-      title: "Washington's capital gains excise tax",
-      body: (
-        <>
-          <p>
-            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
-            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
-            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
-            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
-            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
-            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
-            payment files one too.
-          </p>
-          <InApp>
-            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
-            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
-            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
-            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+            Pennsylvania municipality or school district, say); Taxi works out only New York City's and Yonkers's taxes and{" "}
+            {stateList("localTaxes")}.
           </InApp>
         </>
       ),
@@ -1339,7 +1367,8 @@ export const usTaxBasics: DocTopic = {
             <b>California and New York in 2026.</b> California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing
             jointly or as head of household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the
             federal law as it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
-            credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care benefits
+            credit, a share of the federal credit, has its own 2026 charts on form FTB 3506, line 7, which follow the federal 2026 rates up to
+            its $100,000 limit, read on the federal AGI in whole dollars. It keeps the $5,000 limit on tax-free dependent care benefits
             ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
             and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
             and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
@@ -1389,10 +1418,11 @@ export const usTaxBasics: DocTopic = {
             for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less (on a joint return, of each of you
             who is 65), and the credit for prior year alternative minimum tax (form FTB 3510) with no California alternative minimum tax for
             2026. A Yes to any of them stops the California return; the federal return is still worked out. Nor does Taxi prepare form FTB
-            3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's
-            changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
-            that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
-            before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
+            3800: the California return of someone not filing jointly, with a parent alive at the end of the year, who was under 18, or 18
+            without earned income of more than half of their support, or a full-time student of 19 to 23, whose unearned income taxable by
+            California, with California's changes such as interest from other states' bonds, is over $2,700 isn't worked out, and the
+            California return says so also when Form 8615, which Taxi doesn't prepare either, stops the federal return. The Foster Youth Tax Credit's ages, 18 to 25 at the end
+            of the year, count by the day before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
             2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
             income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
             which the California EITC doesn't count, and when a W-2's

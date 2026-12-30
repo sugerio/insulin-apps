@@ -210,7 +210,7 @@ lines:
     formula: "line.PAO.2c + line.PAO.4c + line.PAO.6c + line.PAO.7c"
   PAO.9c:
     label: "PA Schedule O, line 9: this person's own part of PA-40 line 9"
-    formula: "round(line.ST.ownWages, 0) + line.PAA.16 + line.PAB.12 + max(0, line.PAC.39) + max(0, line.PAD.12)"
+    formula: "round(line.ST.ownWages + line.US.ownCanadianWages, 0) + line.PAA.16 + line.PAB.12 + max(0, line.PAC.39) + max(0, line.PAD.12)"
     source: "Instructions (2025), p. 21: the total PA taxable income for the taxpayer or spouse had they filed separately"
   PAO.10c:
     label: "PA Schedule O, line 10: the smaller of lines 8 and 9"
@@ -234,9 +234,13 @@ lines:
   # The PA-40 (2025's lines). A class's loss (lines 4 and 5) is reported only when no one on the return has income in
   # it, and never reduces line 9; lines 6 to 8 are outside Taxi's federal scope.
   PA40.1a:
-    label: "Gross compensation (Forms W-2, box 16, where box 15 is PA)"
-    formula: "round(line.ST.ownWages + if(line.PA.joint == 1, spouse.line.ST.ownWages, 0), 0)"
-    source: "Instructions (2025), p. 10, line 1a: box 16 \"usually shows your PA-taxable compensation\""
+    label: "Gross compensation (Forms W-2, box 16, where box 15 is PA, and a Canadian employer's wages)"
+    formula: >-
+      round(line.ST.ownWages + line.US.ownCanadianWages + if(line.PA.joint == 1, spouse.line.ST.ownWages + spouse.line.US.ownCanadianWages, 0), 0)
+    source: >-
+      Instructions (2025), p. 10, line 1a: box 16 "usually shows your PA-taxable compensation", and without a W-2 "your
+      PA-taxable compensation is the gross amount that you received for performing services"; p. 6: a resident reports
+      all income regardless of the source (SUG-11455; SUG-11454 §4)
   PA40.1c:
     label: "Net compensation"
     formula: "line.PA40.1a"

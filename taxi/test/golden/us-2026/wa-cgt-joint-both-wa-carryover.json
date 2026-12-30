@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly, both lived in Washington on December 31: Iris has a $200,000 long-term gain and Owen a $120,000 one, with a $40,000 long-term loss carried over, so line 15 is $280,000, under the $290,000 deduction. Before the carryover the couple has $320,000, over it, and Washington adds back a loss carried over from before 2022 or from a sale that was exempt or not Washington's: with one deduction for the two of them, a joint return may be due (WA.cgtNote 2, the carryover band, WA.carryBand 1)",
+"about":"Married filing jointly, both lived in Washington all year: Iris has a $200,000 long-term gain and Owen a $120,000 one, with Iris's $40,000 long-term loss carried over, so line 15 is $280,000. Before the carryover the couple has $320,000, over the $290,000 deduction, so Iris is asked where the carryover comes from: all from Washington sales made in 2022 or later (waCarryover washington), which Washington subtracts too. $280,000 counts, under the one deduction of the two of them: no tax, and no return is due (WACGTNOTDUE)",
 "input":{
 "country":"us",
 "year":2026,
@@ -50,7 +50,10 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"livedInStateAllYear":true,
+"waCarryover":"washington",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -84,7 +87,9 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"livedInStateAllYear":true,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -145,9 +150,18 @@
 "WA.ownLongTermGain":"200000",
 "WA.longTermGain":"280000",
 "WA.gainBeforeCarryover":"320000",
-"WA.cgtNote":"2",
-"WA.carryBand":"1",
-"WA.mayAmount":"2"
+"WA.mayOwe":"1",
+"WA.notWorkedOut":"0",
+"WA.carryNotAllocated":"0",
+"WA.adjustedGain":"280000",
+"WA.giftsWashington":"0",
+"WA.giftsOverMinimum":"0",
+"WA.charity":"0",
+"WA.taxable":"0",
+"WA.tax7":"0",
+"WA.tax29":"0",
+"WA.tax":"0",
+"WA.required":"0"
 }
 }
 }

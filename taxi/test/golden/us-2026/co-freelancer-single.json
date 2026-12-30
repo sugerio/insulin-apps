@@ -68,7 +68,8 @@
 "otherSchedule2Tax":false,
 "notaryFees":false,
 "qbiLossCarryforward":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

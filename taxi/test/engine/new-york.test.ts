@@ -646,7 +646,7 @@ describe("the 2025 New York return", () => {
     // Figures, SUG-8992 §3.4 and O9: married to a nonresident alien who lives with them, head of household through their
     // child of 5, with care expenses, box 10 benefits or a carryover. Living apart (21(e)(4)) keeps the New York credit.
     const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
-    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0" };
+    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0", careBenefitsOverPlan: false };
     const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean; wages?: string }) => {
       const input = newYorker({
         wages: options.wages ?? "40000",

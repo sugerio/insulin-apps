@@ -691,7 +691,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"careBenefitsOverPlan":false
 }
 }
 },

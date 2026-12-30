@@ -1099,7 +1099,8 @@
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1291,7 +1292,8 @@
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1397,7 +1399,8 @@
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2934,7 +2937,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -3054,7 +3058,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"careBenefitsOverPlan":false
 }
 }
 },

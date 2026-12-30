@@ -543,7 +543,8 @@
 "careBenefitsForfeited":"0",
 "azCareOtherYear":false,
 "careDisabledMonths":"0",
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"careBenefitsOverPlan":false
 }
 },
 "p2":{

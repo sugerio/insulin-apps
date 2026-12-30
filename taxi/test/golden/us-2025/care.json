@@ -100,7 +100,8 @@
 "spouseNeedsCare":false,
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -216,7 +217,8 @@
 "careBenefitsCarriedOver":"200",
 "careBenefitsForfeited":"500",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"careBenefitsOverPlan":false
 },
 "absent":["partnerNotMarried"]
 }
@@ -556,7 +558,8 @@
 "careSpouseEarned":"0",
 "careBenefitsForfeited":"0",
 "careSpouseStudentOrDisabled":false,
-"spouseItemizes":false
+"spouseItemizes":false,
+"careBenefitsOverPlan":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -646,7 +649,8 @@
 "careSpouseEarned":"20000",
 "careBenefitsForfeited":"0",
 "legalSeparationApart":false,
-"spouseItemizes":false
+"spouseItemizes":false,
+"careBenefitsOverPlan":false
 }
 }
 },

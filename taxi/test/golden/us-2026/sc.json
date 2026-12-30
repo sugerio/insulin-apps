@@ -455,7 +455,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -2044,7 +2045,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -2197,7 +2199,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"careBenefitsOverPlan":false
 }
 }
 },

@@ -210,6 +210,24 @@ questions:
       stay safe. Form 2441, line 19 then counts at least ${param.careDeemedOne} a month of earned income for your spouse
       (${param.careDeemedTwo} with two or more people in care) for those months.
     default: false
+  # Box 10 over the plan's exclusion (incident SUG-13333; SUG-13371): the employer puts that part in box 1 too (General
+  # Instructions for Forms W-2 and W-3, box 10), and Form 2441, line 12 leaves it out, which Taxi doesn't work out: Yes
+  # is refused (US.ownCareBenefits). Asked of each person whose W-2s have box 10, up to the law's limit (over it is
+  # refused already), filing jointly each about their own W-2s. No default, so a year with box 10 waits for it. Only a
+  # yes or no, not the amount, which would be a new number to store. Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, and never in the usage report.
+  careBenefitsOverPlan:
+    type: boolean
+    module: credits
+    ask: >-
+      Part of the dependent care benefits in box 10 of your {year} W-2s is over what your employer's plan lets you
+      exclude, so your employer also included that part in your wages in box 1
+    help: >-
+      A plan's yearly maximum can be lower than the law's limit of ${param.careBenefitsMax}. Care your employer provides,
+      such as an on-site day care, can be worth more than the plan's maximum, and benefits can also become taxable when a
+      plan fails the tests for highly paid employees. Your employer or the plan's documents say the plan's maximum. With
+      W-2s from more than one employer, compare each W-2's box 10 with that employer's own plan. Form 2441, line 12 leaves
+      out the part already in box 1.
   careBenefitsCarriedOver:
     type: money
     module: credits
@@ -405,13 +423,25 @@ lines:
     source: "Form 2441, line 2, column (d); with Part III, without the person's share of line 28"
 
   # Whether the form applies, and who counts
+  # Box 10 is taken whole only when none of it is over the plan's exclusion (careBenefitsOverPlan; incident SUG-13333,
+  # SUG-13371): Yes is refused, as is box 10 over the law's limit. Each person's own, and on a joint return the
+  # spouse's, read from the person preparing's side so the joint return says why it is refused (screening.yaml
+  # SCOPE.w2); the spouse's own line then doesn't ask it again. 2026's copy (rules/us/2026/care.yaml) is the same.
   US.ownCareBenefits:
     label: Dependent care benefits on this person's Forms W-2, box 10
     formula: >-
       if(sum(W2.box10) > param.careBenefitsMax,
       unsupported("Dependent care benefits over $5,000 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
-      sum(W2.box10))
-    source: "2441 instructions, line 12: box 10 of Form W-2, less amounts over the plan's exclusion that are reported as wages in box 1"
+      if(sum(W2.box10) > 0 and (line.US.joint == 0 or person.role == "self") and answer.careBenefitsOverPlan,
+      unsupported("Part of your dependent care benefits in box 10 is over your plan's exclusion and is already in your wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet"),
+      sum(W2.box10)))
+      + if(line.US.joint == 1 and person.role == "self" and sum(spouse.W2.box10) > 0 and sum(spouse.W2.box10) <= param.careBenefitsMax and spouse.answer.careBenefitsOverPlan,
+      unsupported("Part of your spouse's dependent care benefits in box 10 is over their plan's exclusion and is already in their wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet"), 0)
+    source: >-
+      2441 instructions, line 12: box 10 of Form W-2, but "don't include amounts reported in box 10 that exceed your
+      plan's exclusion and are therefore reported as wages in box 1"; General Instructions for Forms W-2 and W-3, box 10:
+      "Include any amounts over your plan's exclusion in boxes 1, 3, and 5". Box 10 over the law's limit, and part of box
+      10 over the plan's exclusion (careBenefitsOverPlan), are refused
   # A dependant who didn't live with you can't be a qualifying person, but care you paid for them with 2024 benefits in
   # 2025's grace period still goes on Part III, taxed: so a return with any dependant is asked, and Part III is reached
   # by the carryover alone (line 13). A return with no dependant and no box 10 isn't asked.
@@ -520,7 +550,9 @@ lines:
   F2441.12:
     label: Dependent care benefits received
     formula: "line.US.ownCareBenefits + if(line.US.joint == 1, spouse.line.US.ownCareBenefits, 0)"
-    source: "Form 2441, line 12: box 10 of each Form W-2 (both spouses' filing jointly)"
+    source: >-
+      Form 2441, line 12: box 10 of each Form W-2 (both spouses' filing jointly), less amounts over the plan's exclusion
+      that are in box 1 (2441 instructions, line 12), which are refused (US.ownCareBenefits, careBenefitsOverPlan)
   F2441.13:
     label: Benefits carried over from {lastYear} and used in the grace period
     formula: "if(line.F2441.12 > 0 or line.US.paidForCare == 1, answer.careBenefitsCarriedOver, 0)"

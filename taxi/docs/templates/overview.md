@@ -320,7 +320,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
   each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  up to the benefits. Credits asks each person whose W-2s have box 10 whether part of it is over their plan's exclusion
+  and so already in their wages in box 1: Form 2441, line 12 leaves that part out, which Taxi doesn't work out, so it
+  doesn't prepare such a return and says so; nor one with box 10 over the law's limit.
+  Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is

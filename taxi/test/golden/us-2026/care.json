@@ -71,7 +71,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"careBenefitsForfeited":"0"}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"careBenefitsForfeited":"0","careBenefitsOverPlan":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -180,7 +180,8 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -319,7 +320,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "careStudentMonths":"0",
-"careDisabledMonths":"0"
+"careDisabledMonths":"0",
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -393,7 +395,8 @@
 "careBenefitsCarriedOver":"200",
 "careBenefitsForfeited":"500",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -1845,7 +1848,8 @@
 "careBenefitsForfeited":"0",
 "careAccountPaid":"2000",
 "careSpouseStudentOrDisabled":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"careBenefitsOverPlan":false
 }
 },
 "p2":{
@@ -1946,7 +1950,8 @@
 "heldCommunityProperty":false,
 "careBenefitsForfeited":"0",
 "careAccountPaid":"2000",
-"careSpouseStudentOrDisabled":true
+"careSpouseStudentOrDisabled":true,
+"careBenefitsOverPlan":false
 }
 },
 "p2":{

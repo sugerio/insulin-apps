@@ -51,6 +51,7 @@ describe("the 2025 care credit with a dependent care account (SUG-8394)", () => 
     // second child), even with benefits.
     const claimable = golden("ny-claimable-disabled-child");
     claimable.slips[0]!.boxes["10"] = "1000";
+    claimable.answers.p1!.careBenefitsOverPlan = false;
     claimable.family.dependants[0]!.answers!.careAccountPaid = "1000";
     expect(asked(claimable)).toEqual([true, false]);
     // Unanswered, it is missing (it has no usual answer): the return waits for it.

@@ -851,12 +851,13 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0"},
+"differ":{"careStudentMonths":"0","careDisabledMonths":"0","careBenefitsOverPlan":false},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }
 },
@@ -932,7 +933,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1064,7 +1066,8 @@
 "qualifyingChildOfOther":"no",
 "livedApartAllYear":false,
 "careBenefitsForfeited":"0",
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"careBenefitsOverPlan":false
 }
 },
 "p2":{
@@ -1198,7 +1201,7 @@
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0"},
+"differ":{"careStudentMonths":"0","careDisabledMonths":"0","careBenefitsOverPlan":false},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }
 },

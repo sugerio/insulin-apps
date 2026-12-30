@@ -301,6 +301,7 @@ describe("what the 2026 US return says it doesn't handle", () => {
         careBenefitsCarriedOver: "0",
         careBenefitsForfeited: "0",
         careSpouseEarned,
+        careBenefitsOverPlan: false,
       };
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, releasedToOther: false, careExpenses: "5000", careAccountPaid: "5000", cantCareForSelf: false };
       const evaluation = new Evaluation(rules, input);
@@ -840,6 +841,111 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
 // so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
 // 2441 p. 2 and Pub. 503 (2025) pp. 6 and 7; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
 // 8889, line 2).
+describe("Form 2441, line 12: dependent care benefits over the plan's exclusion, already in box 1 (incident SUG-13333, SUG-13371)", () => {
+  const OVER = "Part of your dependent care benefits in box 10 is over your plan's exclusion and is already in your wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet";
+  const SPOUSE_OVER =
+    "Part of your spouse's dependent care benefits in box 10 is over their plan's exclusion and is already in their wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet";
+
+  /**
+   * The tax check's probe (SUG-13226): head of household, one child, box 1 $5,500, which holds $1,000 of care an employer
+   * provided over its plan's $5,000, box 10 $6,000 and care of $6,000, all paid by the account.
+   */
+  function probe(answers: Record<string, string | boolean>): EngineInput {
+    const input = golden("us-2026", "care-benefits-taxable").input;
+    input.slips = [{ id: "w", person: "p1", type: "W2", issuer: "Globex", boxes: { 1: "5500", 2: "0", 3: "5500", 4: "341", 5: "5500", 6: "79.75", 10: "6000" } }];
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, careExpenses: "6000", careAccountPaid: "6000" };
+    // The case answers No; the tests give their own answer, or none.
+    const { careBenefitsOverPlan: _, ...given } = input.answers.p1!;
+    input.answers.p1 = { ...given, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", wantsPublicBenefit: "no", ...answers };
+    return input;
+  }
+  const lines = (input: EngineInput, ...ids: string[]) => {
+    const evaluation = new Evaluation(rules, input);
+    return ids.map((id) => evaluation.line("p1", id).value?.toString() ?? null);
+  };
+
+  it("asks the person with box 10, with no usual answer, so the return waits for it", () => {
+    const result = new Evaluation(rules, probe({})).result().people[0]!;
+    expect(result.questions).toContain("careBenefitsOverPlan");
+    expect(result.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlan"]);
+    expect(result.lines.find((line) => line.id === "F1040.24")?.status).toBe("missing");
+    const question = rules.questions.get("careBenefitsOverPlan")!;
+    expect(question.module).toBe("credits");
+    expect(question.default).toBeUndefined();
+    expect(question.ask).toBe(
+      "Part of the dependent care benefits in box 10 of your 2026 W-2s is over what your employer's plan lets you exclude, so your employer also included that part in your wages in box 1",
+    );
+    // The help quotes each year's limit: 2026's, and 2025's from the same question.
+    expect(question.help).toContain("lower than the law's limit of $7,500");
+    expect(rules2025.questions.get("careBenefitsOverPlan")!.help).toContain("lower than the law's limit of $5,000");
+    for (const point of ["on-site day care", "highly paid employees", "the plan's documents", "that employer's own plan", "Form 2441, line 12 leaves out the part already in box 1"]) {
+      expect(question.help).toContain(point);
+    }
+  });
+
+  it("refuses a Yes, naming line 12 and box 1, instead of taking box 10 whole", () => {
+    const evaluation = new Evaluation(rules, probe({ careBenefitsOverPlan: true }));
+    const result = evaluation.result().people[0]!;
+    expect(result.unhandled).toEqual([OVER]);
+    expect(result.missing).toEqual([]);
+    expect(evaluation.line("p1", "F2441.12").value).toBeNull();
+    expect(result.lines.find((line) => line.id === "F1040.24")?.value).toBeNull();
+    // Today's amounts would tax $500 of box 1 again on line 1e and raise the EIC and the ACTC (SUG-13226): none is given.
+    expect(lines(probe({ careBenefitsOverPlan: true }), "F1040.1e", "F1040.27a", "F1040.28")).toEqual([null, null, null]);
+  });
+
+  it("keeps line 12 at box 10 on a No: box 10 is within the plan", () => {
+    const input = probe({ careBenefitsOverPlan: false });
+    const result = new Evaluation(rules, input).result().people[0]!;
+    expect(result.missing).toEqual([]);
+    expect(result.unhandled).toEqual([]);
+    expect(lines(input, "F2441.12", "F2441.25", "F2441.26", "F1040.1e", "F1040.27a", "F1040.28")).toEqual(["6000", "5500", "500", "500", "2049", "525"]);
+  });
+
+  it("asks each spouse filing jointly only for their own W-2s, and refuses the spouse's Yes in words about the spouse", () => {
+    const joint = (answers: Record<string, string | boolean>) => {
+      const input = golden("us-2026", "care-benefits-and-credit").input;
+      // Box 10 is on the spouse's W-2 only, and the person preparing has no answer.
+      input.slips = input.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: slip.person === "p2" ? "5000" : "0" } }));
+      const { careBenefitsOverPlan: _, ...own } = input.answers.p1!;
+      input.answers.p1 = own;
+      input.answers.p2 = { ...input.answers.p2, ...answers };
+      return input;
+    };
+    const asked = new Evaluation(rules, joint({})).result();
+    expect(asked.people[0]!.questions).not.toContain("careBenefitsOverPlan");
+    expect(asked.people[1]!.questions).toContain("careBenefitsOverPlan");
+    expect(asked.people[1]!.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlan"]);
+    // A Yes: the joint return, the person preparing's, says why it is refused, about the spouse.
+    const refused = new Evaluation(rules, joint({ careBenefitsOverPlan: true })).result();
+    expect(refused.people[0]!.unhandled).toEqual([SPOUSE_OVER]);
+    expect(refused.people[1]!.unhandled).toEqual([]);
+    expect(refused.people[0]!.lines.find((line) => line.id === "F1040.24")?.value).toBeNull();
+    // A No: line 12 is the spouse's box 10, as before.
+    const no = new Evaluation(rules, joint({ careBenefitsOverPlan: false }));
+    expect(no.result().people.flatMap((person) => [...person.missing, ...person.unhandled])).toEqual([]);
+    expect(no.line("p1", "F2441.12").value?.toString()).toBe("5000");
+    // Their own Yes too, when the person preparing has box 10 as well, each in their own words.
+    const both = joint({ careBenefitsOverPlan: true });
+    both.slips = both.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "2500" } }));
+    both.answers.p1 = { ...both.answers.p1, careBenefitsOverPlan: true };
+    expect(new Evaluation(rules, both).result().people[0]!.unhandled).toEqual([OVER, SPOUSE_OVER]);
+  });
+
+  it("asks no one without box 10, as with a grace-period carryover only, or with box 10 over the law's limit, which stays refused", () => {
+    const carryover = new Evaluation(rules, golden("us-2026", "ny-hoh-carryover-no-box10").input).result().people[0]!;
+    expect(carryover.questions).toContain("careBenefitsCarriedOver");
+    expect(carryover.questions).not.toContain("careBenefitsOverPlan");
+    const over = new Evaluation(rules, probe({})).result().people[0]!;
+    expect(over.questions).toContain("careBenefitsOverPlan");
+    const law = probe({});
+    law.slips = law.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "7500.01" } }));
+    const refused = new Evaluation(rules, law).result().people[0]!;
+    expect(refused.questions).not.toContain("careBenefitsOverPlan");
+    expect(refused.unhandled).toEqual(["Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"]);
+  });
+});
+
 describe("the 2026 care, education and HSA questions", () => {
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
   const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));

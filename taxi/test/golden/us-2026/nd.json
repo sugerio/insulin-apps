@@ -2590,7 +2590,7 @@
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0"},
+"differ":{"careStudentMonths":"0","careDisabledMonths":"0","careBenefitsOverPlan":false},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
 },

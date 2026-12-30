@@ -1711,7 +1711,8 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1957,7 +1958,8 @@
 "careBenefitsForfeited":"500",
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"no",
-"hiCreditsPresence":false
+"hiCreditsPresence":false,
+"careBenefitsOverPlan":false
 }
 }
 },

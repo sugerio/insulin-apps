@@ -56,12 +56,18 @@ lines:
     source: "1106(b)(3)f.1.B. [DC]; [IRES] p. 6: \"capital gains net of capital losses\""
   # R-DE5: SB 219's domicile test (1106(b)(3)f.4), asked of each person 60 or over with a pension or eligible retirement
   # income (deDomicile3Years, persons.yaml). A No refuses until the Division's 2026 instructions say how the 3 years are
-  # counted on 2026 returns (Figures open point 1).
+  # counted on 2026 returns (Figures open point 1). Its words are f.4.B's: legally domiciled means a resident individual
+  # under 1103 (the tax check, SUG-12950 F1). On a joint return it names whose answer refuses it: the person preparing's,
+  # the spouse's or both.
   DESCOPE.domicile:
-    label: Someone 60 or over with a pension or retirement income, domiciled in Delaware less than 3 years (line 6; R-DE5)
+    label: Someone 60 or over with a pension or retirement income, not legally domiciled in Delaware for 3 years (line 6; R-DE5)
     formula: >-
-      if(line.DER.return == 1 and (line.DE.domicileNo == 1 or (line.DER.joint == 1 and spouse.line.DE.domicileNo == 1)),
-      unsupported("You're 60 or older and haven't been domiciled in Delaware for 3 years: since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"), 0)
+      if(line.DER.return == 1 and line.DE.domicileNo == 1 and line.DER.joint == 1 and spouse.line.DE.domicileNo == 1,
+      unsupported("You and your spouse are 60 or older and haven't been Delaware residents for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which you were legally domiciled in Delaware, which counts the years you were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"),
+      if(line.DER.return == 1 and line.DE.domicileNo == 1,
+      unsupported("You're 60 or older and haven't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which you were legally domiciled in Delaware, which counts the years you were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"),
+      if(line.DER.return == 1 and line.DER.joint == 1 and spouse.line.DE.domicileNo == 1,
+      unsupported("Your spouse is 60 or older and hasn't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which they were legally domiciled in Delaware, which counts the years they were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on {year} returns, so Taxi doesn't prepare this Delaware return yet"), 0)))
     source: "1106(b)(3)f.4 [DC]; [SB219]"
   # Chengjun Yuan's answer D bounds the amount (SUG-11026 §3): at most the interest, dividends and gains on the person's
   # forms, at least minus their sales' losses.

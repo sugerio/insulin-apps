@@ -47,14 +47,23 @@ questions:
       of it instead of ${param.dePensionUnder60} of your pensions (Form PIT-RES, line 6). Enter the taxable amount (box
       2a), or 0 if none.
   # SB 219's domicile test (1106(b)(3)f.4): asked of each person 60 or over with a pension or eligible retirement income
-  # (DE.seniorPension), with no default; a No refuses the return (R-DE5, scope.yaml). Chengjun Yuan's card 89fa6a0a.
+  # (DE.seniorPension), with no default; a No refuses the return (R-DE5, scope.yaml). Chengjun Yuan's card 89fa6a0a. In
+  # f.4.B's terms (the tax check, SUG-12950 F1): legally domiciled is a resident individual under 1103, either Delaware
+  # as the permanent home (less 1103(1)'s time abroad) or a place to live in Delaware and more than 183 days of the year
+  # there. How the 3 years are counted is open point 1, R-DE5's reason, so the help doesn't say.
   deDomicile3Years:
     type: boolean
     module: about
-    ask: You have been domiciled in Delaware (it has been your permanent home) for at least 3 years
+    ask: You have been a Delaware resident for at least 3 years, as Delaware's pension exclusion counts it
     help: >-
-      Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of Delaware domicile (30 Del. C.
-      1106(b)(3)f.4, Senate Bill 219). Your domicile is your permanent home, where you return after being away.
+      Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years in which you were legally domiciled in
+      Delaware (30 Del. C. 1106(b)(3)f.4, Senate Bill 219). For this rule the law counts you as domiciled in Delaware
+      while you were a Delaware resident individual (30 Del. C. 1106(b)(3)f.4.B and 1103): Delaware was your permanent
+      home, or you kept a place to live in Delaware and spent more than 183 days in total of the year here. A time when
+      Delaware was your permanent home doesn't count if, during 18 months in a row, you were in foreign countries for at
+      least 495 full days, in Delaware no more than 45 days, and kept no permanent home here where your spouse, children
+      or parents stayed more than 45 days. That exception doesn't apply to employees of the United States, members of
+      the Armed Forces included.
   # Chengjun Yuan's answer D (card 9905ec0f, SUG-11026, 2026-12-27): the half rule of the instructions' p. 5 and 1106(b)(3)f.1.B.
   # Asked of each spouse on a joint federal return with interest, dividends or sales (DE.jointAsked); a Yes asks the amount.
   deJointAccount:
@@ -85,8 +94,9 @@ questions:
     ask: The joint accounts' sales lost more than their interest, dividends and gains, so the amount you entered is a net loss
     help: Answer yes only when the part from joint accounts is a loss overall; Taxi then takes it below 0.
   # The Line 11 worksheet's exclusion for a disability under 60 (1106(b)(2)): asked where it could apply, with the earned
-  # income and line 10 under its limits, and line 10 over 0 (at or under 0, the exclusion changes no tax and no filing
-  # requirement; Taxi Lead, SUG-12300). Chengjun Yuan's card 89fa6a0a.
+  # income and line 10 under its limits, and line 10 over 0 (Taxi Lead, SUG-12300). At or under 0 the exclusion changes
+  # no tax; on separate returns with both spouses in Taxi it can lower the couple's line 12s for 1161(1)c., so Taxi may
+  # call a return required that isn't (the tax check, SUG-12950 F2, Taxi Lead's call). Chengjun Yuan's card 89fa6a0a.
   deDisabled:
     type: boolean
     module: about

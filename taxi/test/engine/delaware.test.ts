@@ -176,8 +176,20 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
   });
 
   it("asks the 3 years of domicile of someone 60 or over with a pension or retirement income, refuses a No (R-DE5), and works out the exclusion with a Yes", () => {
+    // The person's, the spouse's or both (R-DE5 on the joint return, said once, of whoever it is).
     const reason =
-      "You're 60 or older and haven't been domiciled in Delaware for 3 years: since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet";
+      "You're 60 or older and haven't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which you were legally domiciled in Delaware, which counts the years you were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet";
+    const spouseReason =
+      "Your spouse is 60 or older and hasn't been a Delaware resident for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which they were legally domiciled in Delaware, which counts the years they were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet";
+    const bothReason =
+      "You and your spouse are 60 or older and haven't been Delaware residents for 3 years, as Delaware's pension exclusion counts it: since August 2026, the exclusion at 60 or older needs 3 years in which you were legally domiciled in Delaware, which counts the years you were a Delaware resident (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet";
+    // As SB 219 counts domicile (1106(b)(3)f.4.B): the years of a Delaware resident individual under 1103 (the tax check,
+    // SUG-12950 F1), not only a permanent home.
+    const question = rules.questions.get("deDomicile3Years")!;
+    expect(question.ask).toBe("You have been a Delaware resident for at least 3 years, as Delaware's pension exclusion counts it");
+    expect(question.help).toContain("you kept a place to live in Delaware and spent more than 183 days in total of the year here");
+    expect(question.help).toContain("in foreign countries for at least 495 full days");
+    expect(question.help).not.toContain("Your domicile is your permanent home");
     const sixty = golden("de-born-january-1-1967");
     expect(asked(sixty)).toContain("deDomicile3Years");
     expect(unhandled(sixty)).toEqual([]);
@@ -211,10 +223,12 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(asked(couple, "p1")).toContain("deDomicile3Years");
     expect(asked(couple, "p2")).toContain("deDomicile3Years");
     const spouseNo = golden("de-retirees-joint", { p2: { deDomicile3Years: false } });
-    expect(unhandled(spouseNo)).toEqual([reason]);
+    expect(unhandled(spouseNo)).toEqual([spouseReason]);
     expect(unhandled(spouseNo, "p2")).toEqual([]);
-    expect(blockers(spouseNo).p1).toContain(reason);
+    expect(blockers(spouseNo).p1).toContain(spouseReason);
     expect(lineOf(spouseNo, "DER.compared")).toBe("0");
+    expect(unhandled(golden("de-retirees-joint", { p1: { deDomicile3Years: false } }))).toEqual([reason]);
+    expect(unhandled(golden("de-retirees-joint", { p1: { deDomicile3Years: false }, p2: { deDomicile3Years: false } }))).toEqual([bothReason]);
     // R-DE5 alone says why where R-DE7's test is met too: a person refused by R-DE5 counts no eligible retirement income.
     const both = golden("de-joint-account-loss-refused", { p1: { deDomicile3Years: false } });
     expect(unhandled(both)).toEqual([reason]);
@@ -224,6 +238,14 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(unhandled(jointPension, "p2")).toEqual([]);
     expect(blockers(jointPension).p1).toContain(unhandled(jointPension)[0]);
     expect(lineOf(jointPension, "DER.compared")).toBe("0");
+  });
+
+  it("leaves the form and line of each line its worksheet names to the worksheet, and lists no filing status as an amount", () => {
+    // forms.ts names each as "Delaware: <label> (Form PIT-RES, line <n>)", with its amount in dollars (the e2e's B1, B2).
+    for (const id of [delaware.balance.refund, delaware.balance.owing, ...delaware.worksheet]) {
+      expect(rules.lines.get(id)!.label, id).not.toMatch(/\(Form PIT-RES, line/);
+    }
+    expect(delaware.worksheet).not.toContain("DER.status");
   });
 
   it("asks about a disability under 60 only where the line 11 exclusion could apply, with line 10 over 0, and takes $2,000 with a Yes", () => {

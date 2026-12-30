@@ -103,6 +103,11 @@ describe("a 2026 Delaware Form PIT-RES through the API", () => {
     expect(text).toContain("Delaware Division of Revenue: Schedule PIT-RSS, Delaware Resident Schedules");
     expect(text).not.toContain("Schedule PIT-RSA");
     expect(text).toContain("and prepared the combined separate return, which leaves you with a larger refund or a smaller balance due than the joint return would");
+    // The Result section names each Delaware line once, and lists amounts only (the e2e's B1, B2).
+    expect(text).toContain("Delaware: Net refund (Form PIT-RES, line 47)");
+    expect(text).toContain("Delaware: Delaware adjusted gross income (Form PIT-RES, line 12)");
+    expect(text).not.toMatch(/\(Form PIT-RES, line \w+\) \(Form PIT-RES, line/);
+    expect(text).not.toContain("filing status (1 to 5)");
   });
 
   it("isn't printed when it is refused: another Delaware credit", async () => {

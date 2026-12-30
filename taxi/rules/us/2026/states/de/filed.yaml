@@ -3,7 +3,8 @@
 # its two columns (columns.yaml), Column A on the spouse's return and Column B on the person preparing's (SUG-11026 §2,
 # Taxi Lead's Q2 and Q6: the better net balance, a tie the joint return). Lines 14, 15, 18, 25, 28, 37 to 39 and 43 to
 # 45 aren't Taxi's: R-DE3, SUG-7132's credit refusal and R-DE2 refuse what fills them, and lines 43 to 45 are the
-# person's to add (state.yaml's disclosures).
+# person's to add (state.yaml's disclosures). A PITRES line's label is its name alone: the worksheet names the form and
+# the line after it ("Delaware: Net refund (Form PIT-RES, line 47)", forms.ts).
 lines:
   DEF.combined:
     label: Filing Status 4 leaves the couple better off than the joint return (1 for yes; on the person preparing's return)
@@ -32,100 +33,100 @@ lines:
     label: The Delaware return itemizes deductions (1 for yes)
     formula: "if(line.DER.combined == 1, 0, line.DEJ.itemizes)"
   PITRES.1:
-    label: "Federal adjusted gross income (Form PIT-RES, line 1)"
+    label: "Federal adjusted gross income"
     formula: "if(line.DER.combined == 1, line.DEC.1, line.DEJ.1)"
   PITRES.2:
-    label: "Interest on other states' bonds (Form PIT-RES, line 2)"
+    label: "Interest on other states' bonds"
     formula: "if(line.DER.combined == 1, line.DEC.2, line.DEJ.2)"
   PITRES.4:
-    label: "Total (Form PIT-RES, line 4)"
+    label: "Total of lines 1 to 3"
     formula: "if(line.DER.combined == 1, line.DEC.4, line.DEJ.4)"
   PITRES.5:
-    label: "U.S. obligation interest (Form PIT-RES, line 5)"
+    label: "U.S. obligation interest"
     formula: "if(line.DER.combined == 1, line.DEC.5, line.DEJ.5)"
   PITRES.6:
-    label: "Pension exclusion (Form PIT-RES, line 6)"
+    label: "Pension exclusion"
     formula: "if(line.DER.combined == 1, line.DEC.6, line.DEJ.6)"
   PITRES.8a:
-    label: "Taxable social security and Tier 1 railroad retirement (Form PIT-RES, line 8a)"
+    label: "Taxable social security and Tier 1 railroad retirement"
     formula: "if(line.DER.combined == 1, line.DEC.8a, line.DEJ.8a)"
   PITRES.9:
-    label: "Total subtractions (Form PIT-RES, line 9)"
+    label: "Total subtractions"
     formula: "if(line.DER.combined == 1, line.DEC.9, line.DEJ.9)"
   PITRES.10:
-    label: "Line 4 less line 9 (Form PIT-RES, line 10)"
+    label: "Line 4 less line 9"
     formula: "if(line.DER.combined == 1, line.DEC.10, line.DEJ.10)"
   PITRES.11:
-    label: "Exclusion at 60 or over or disabled (Form PIT-RES, line 11)"
+    label: "Exclusion at 60 or over or disabled"
     formula: "if(line.DER.combined == 1, line.DEC.11, line.DEJ.11)"
   PITRES.12:
-    label: "Delaware adjusted gross income (Form PIT-RES, line 12)"
+    label: "Delaware adjusted gross income"
     formula: "if(line.DER.combined == 1, line.DEC.12, line.DEJ.12)"
   PITRES.20:
-    label: "Standard or itemized deduction (Form PIT-RES, line 20)"
+    label: "Standard or itemized deduction"
     formula: "if(line.DER.combined == 1, line.DEC.20, line.DEJ.20)"
   PITRES.21:
-    label: "Additional standard deductions (Form PIT-RES, line 21)"
+    label: "Additional standard deductions"
     formula: "if(line.DER.combined == 1, line.DEC.21, line.DEJ.21)"
   PITRES.22:
-    label: "Total deductions (Form PIT-RES, line 22)"
+    label: "Total deductions"
     formula: "if(line.DER.combined == 1, line.DEC.22, line.DEJ.22)"
   PITRES.23:
-    label: "Taxable income (Form PIT-RES, line 23)"
+    label: "Taxable income"
     formula: "if(line.DER.combined == 1, line.DEC.23, line.DEJ.23)"
   PITRES.24:
-    label: "Tax (Form PIT-RES, line 24)"
+    label: "Tax"
     formula: "if(line.DER.combined == 1, line.DEC.24, line.DEJ.24)"
   PITRES.26:
-    label: "Total tax (Form PIT-RES, line 26)"
+    label: "Total tax"
     formula: "if(line.DER.combined == 1, line.DEC.24, line.DEJ.26)"
   PITRES.27a:
-    label: "Personal credits (Form PIT-RES, line 27a)"
+    label: "Personal credits"
     formula: "if(line.DER.combined == 1, line.DEC.27a, line.DEJ.27a)"
   PITRES.27b:
-    label: "Credits for those 60 or over (Form PIT-RES, line 27b)"
+    label: "Credits for those 60 or over"
     formula: "if(line.DER.combined == 1, line.DEC.27b, line.DEJ.27b)"
   PITRES.31:
-    label: "Child care credit (Form PIT-RES, line 31)"
+    label: "Child care credit"
     formula: "if(line.DER.combined == 1, line.DEC.31, line.DEJ.31)"
   PITRES.32:
-    label: "Total non-refundable credits (Form PIT-RES, line 32)"
+    label: "Total non-refundable credits"
     formula: "if(line.DER.combined == 1, line.DEC.32, line.DEJ.32)"
   PITRES.33:
-    label: "Balance (Form PIT-RES, line 33)"
+    label: "Balance (line 26 less line 32)"
     formula: "if(line.DER.combined == 1, line.DEC.33, line.DEJ.33)"
   PITRES.34:
-    label: "Earned income tax credit (Form PIT-RES, line 34)"
+    label: "Earned income tax credit"
     formula: "if(line.DER.combined == 1, line.DEC.34, line.DEJ.34)"
   PITRES.35:
-    label: "Delaware tax withheld (Form PIT-RES, line 35)"
+    label: "Delaware tax withheld"
     formula: "if(line.DER.combined == 1, line.DEC.35, line.DEJ.35)"
   PITRES.36:
-    label: "Estimated tax and extension payments (Form PIT-RES, line 36)"
+    label: "Estimated tax and extension payments"
     formula: "if(line.DER.combined == 1, line.DEC.36, line.DEJ.36)"
   PITRES.40:
-    label: "Total payments (Form PIT-RES, line 40)"
+    label: "Total payments"
     formula: "if(line.DER.combined == 1, line.DEC.40, line.DEJ.40)"
   PITRES.41:
-    label: "Balance due (Form PIT-RES, line 41)"
+    label: "Balance due"
     formula: "if(line.DER.combined == 1, line.DEC.41, line.DEJ.41)"
   PITRES.42:
-    label: "Overpayment (Form PIT-RES, line 42)"
+    label: "Overpayment"
     formula: "if(line.DER.combined == 1, line.DEC.42, line.DEJ.42)"
   PITRES.46:
-    label: "Net balance due (Form PIT-RES, line 46)"
+    label: "Net balance due"
     formula: "if(line.DER.combined == 1, line.DEC.46, line.DEJ.41)"
   PITRES.47:
-    label: "Net refund (Form PIT-RES, line 47)"
+    label: "Net refund"
     formula: "if(line.DER.combined == 1, line.DEC.47, line.DEJ.42)"
   PITRES.3:
-    label: Other additions (Form PIT-RES, line 3)
+    label: Other additions
     formula: "if(line.DER.combined == 1, 0, line.DEJ.3)"
   PITRES.7:
-    label: Other subtractions (Form PIT-RES, line 7)
+    label: Other subtractions
     formula: "if(line.DER.combined == 1, 0, line.DEJ.7)"
   PITRES.8b:
-    label: DE529 and ABLE contributions (Form PIT-RES, line 8b)
+    label: DE529 and ABLE contributions
     formula: "line.DE.529 + line.DE.able"
   DE.529:
     label: DE529 contributions subtracted (line 8b, the box "529")
@@ -134,22 +135,22 @@ lines:
     label: ABLE contributions subtracted (line 8b, the box "ABLE")
     formula: "if(line.DER.combined == 1, line.DEC.able, line.DEJ.able)"
   PITRES.13:
-    label: Itemized deductions from Schedule PIT-RSA (Form PIT-RES, line 13)
+    label: Itemized deductions from Schedule PIT-RSA
     formula: "if(line.DER.combined == 1, 0, line.DEJ.13)"
   PITRES.16:
-    label: Union dues (Form PIT-RES, line 16)
+    label: Union dues
     formula: "if(line.DER.combined == 1, 0, line.DEJ.16)"
   PITRES.17:
-    label: Total of lines 13 to 16 (Form PIT-RES, line 17)
+    label: Total of lines 13 to 16
     formula: "if(line.DER.combined == 1, 0, line.DEJ.19)"
   PITRES.19:
-    label: Total itemized deductions (Form PIT-RES, line 19)
+    label: Total itemized deductions
     formula: "if(line.DER.combined == 1, 0, line.DEJ.19)"
   PITRES.29:
-    label: Volunteer firefighter credit (Form PIT-RES, line 29)
+    label: Volunteer firefighter credit
     formula: "if(line.DER.combined == 1, line.DEC.29, line.DEJ.29)"
   PITRES.30:
-    label: Credits from Form PIT-CRS (Form PIT-RES, line 30)
+    label: Credits from Form PIT-CRS
     formula: "if(line.DER.combined == 1, 0, line.DEJ.30)"
   DE.exemptions:
     label: Personal credits (line 27a's count)

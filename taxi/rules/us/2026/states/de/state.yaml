@@ -57,7 +57,9 @@ states:
       PITRES.46: *delawareReturn
     balance: { refund: PITRES.47, owing: PITRES.46 }
     outcome: DER.net
-    worksheet: [PITRES.1, PITRES.9, PITRES.12, PITRES.22, PITRES.23, PITRES.24, PITRES.32, PITRES.34, DER.status]
+    # Amounts only: the worksheet prints each in dollars, so the filing status (DER.status) isn't one of them; the notes
+    # name Filing Status 2 or 4 where Taxi chose between them.
+    worksheet: [PITRES.1, PITRES.9, PITRES.12, PITRES.22, PITRES.23, PITRES.24, PITRES.32, PITRES.34]
     # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
     # and alone while a form isn't out (SUG-10200).
     finish: >-

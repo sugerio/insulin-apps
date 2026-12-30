@@ -83,6 +83,24 @@ params:
     label: Nebraska nonrefundable child and dependent care credit, as a share of the federal credit
     value: 25%
     source: "[BOOK] p. 13, line 23: \"Multiply the amount on line 2 of Schedule 3, Federal Form 1040 by 25%\"; Neb. Rev. Stat. 77-2715.07(2)(a)"
+  # Line 8, the federal decimal from the table Form 2441N prints, by its line 7 (Form 1040N line 5, whole dollars): not
+  # the federal Form 2441's line 8, which is worked out from federal AGI with its cents (tax check SUG-12818, M1).
+  neCareFederalDecimal:
+    label: Form 2441N line 8, the federal decimal, by federal AGI
+    value:
+      - { upTo: 15000, rate: 0.5 }
+      - { upTo: 17000, rate: 0.49 }
+      - { upTo: 19000, rate: 0.48 }
+      - { upTo: 21000, rate: 0.47 }
+      - { upTo: 23000, rate: 0.46 }
+      - { upTo: 25000, rate: 0.45 }
+      - { upTo: 27000, rate: 0.44 }
+      - { upTo: 29000, rate: 0.43 }
+      - { rate: 0 }
+    source: >-
+      [2441N] line 8: "Enter the federal decimal amount shown below that applies to the dollar amount on line 7": .50 for
+      $15,000 or less, .49 over $15,000 to $17,000, down to .43 over $27,000 to $29,000. Over $29,000 the credit is line 23
+      instead
   neCareDecimal:
     label: Form 2441N line 9, the state decimal, by federal AGI
     value:

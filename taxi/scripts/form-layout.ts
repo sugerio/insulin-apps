@@ -24,7 +24,8 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // dor.mo.gov), whose tooltips name no line; a Wisconsin form published without fields (Schedule WI-2441) is placed by
 // the line numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names,
 // which start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its
-// url on forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
+// url on forms.in.gov) is placed from its fields' names, as New York's ("Line 7"), and a Nebraska form
+// (revenue.nebraska.gov) from its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).

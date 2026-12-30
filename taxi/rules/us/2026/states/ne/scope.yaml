@@ -1,13 +1,27 @@
 # What Taxi's 2026 Form 1040N refuses (SUG-11019 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Nebraska's own, R-NE1 to R-NE3. Each says which form or credit Taxi doesn't prepare, and stops the printing: NE.prepared
-# adds them (lines.yaml), which every line of the return reads, the filing requirement's note too. A question is each
-# person's own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# Nebraska's own, R-NE1 to R-NE3, and the check of the bond interest parts Schedule I lines 1 and 2 read (NESCOPE.bonds).
+# Each says which form or credit Taxi doesn't prepare, or what to correct, and stops the printing: NE.prepared adds them
+# (lines.yaml), which every line of the return reads, the filing requirement's note too. A question is each person's own,
+# and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0, but the refused ones
 # (test/support/states/ne.ts, alwaysZero).
 lines:
   NESCOPE.return:
     label: Situations Taxi's Nebraska return doesn't handle
-    formula: "if(line.NE.return == 1, line.ST.scope + line.NESCOPE.additions + line.NESCOPE.subtractions + line.NESCOPE.credits, 0)"
+    formula: >-
+      if(line.NE.return == 1, line.ST.scope + line.NESCOPE.bonds + line.NESCOPE.additions + line.NESCOPE.subtractions
+      + line.NESCOPE.credits, 0)
+  # Schedule I lines 1 and 2: the parts of a person's tax-exempt interest from Nebraska's and the territories' bonds, more
+  # than all of it, are an entry error, checked in cents for each person, as Pennsylvania's PA.ownTerritoryInterest
+  # checks its own (tax check SUG-12818, addendum).
+  NESCOPE.bonds:
+    label: Bond interest parts over the tax-exempt interest
+    formula: >-
+      if(line.NE.bondPartsOver == 1,
+      unsupported("The parts of your tax-exempt interest you entered as from Nebraska's bonds and from U.S. territories' bonds add up to more than your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12): correct them on Income"),
+      if(line.NE.joint == 1 and spouse.line.NE.bondPartsOver == 1,
+      unsupported("The parts of your spouse's tax-exempt interest entered as from Nebraska's bonds and from U.S. territories' bonds add up to more than your spouse's tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12): correct them on Income, on your spouse's return"), 0))
+    source: "[SCH] Schedule I lines 1 and 2; tax check SUG-12818, addendum"
   NESCOPE.additions:
     label: Other Nebraska additions (R-NE1)
     formula: >-
@@ -18,8 +32,8 @@ lines:
     label: Other Nebraska subtractions (R-NE2)
     formula: >-
       if(answer.neOtherSubtractions or (line.NE.joint == 1 and spouse.answer.neOtherSubtractions),
-      unsupported("Other Nebraska subtractions (Nebraska Schedule I, lines 18 to 48 but 19, 22, 34, 35 and 41), such as U.S. government interest received through a fund, railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable or Give to Enable Support contributions, Nebraska National Guard pay or a gain on gold or silver bullion, aren't worked out by Taxi"), 0)
-    source: "[SCH] Schedule I lines 18, 20, 21, 23 to 33, 36 to 40 and 42 to 48; [BOOK] pp. 22-27"
+      unsupported("Other Nebraska subtractions (Nebraska Schedule I, lines 18 to 48 but 19, 22, 34, 35 and 41), such as U.S. government interest received through a fund, taxable interest on bonds of a U.S. territory (line 17), railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable or Give to Enable Support contributions, Nebraska National Guard pay or a gain on gold or silver bullion, aren't worked out by Taxi"), 0)
+    source: "[SCH] Schedule I lines 18, 20, 21, 23 to 33, 36 to 40 and 42 to 48, and on line 17 a territory's taxable bond interest (Neb. Rev. Stat. 77-2716(1)(a)(i); tax check SUG-12818, N4); [BOOK] pp. 22-27"
   NESCOPE.credits:
     label: Other Nebraska credits (R-NE3)
     formula: >-

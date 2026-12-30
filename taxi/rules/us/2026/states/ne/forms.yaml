@@ -174,9 +174,11 @@ forms:
       "31": { value: "round(line.F2441.29, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
       "32": { value: "round(line.F2441.30, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
       "33": { value: "round(line.F2441.31, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-    # Part II, the qualifying persons, as the federal Form 2441's line 2: three on the form, the others on the
-    # federal Form 2441's statement. Each one's Social Security number and expenses (column C) stay for the person, from
-    # the federal Form 2441's line 2 (NE.careRefundable's note).
+    # Part II, the qualifying persons, as the federal Form 2441's line 2: three on the form, in its order, and with more,
+    # "attach a statement to your return with the required information. Be sure to put your name and SSN on the
+    # statement" ([2441N] p. 3, line 2; tax check SUG-12818, N1): the worksheet lists the others for it. Each one's Social
+    # Security number and expenses (columns B and C) stay for the person, from the federal Form 2441's line 2
+    # (NE.careRefundable's note).
     dependants:
       when: "line.US.paidForCare == 1"
       which: "line.DEP.careQualifies == 1"
@@ -185,6 +187,18 @@ forms:
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
+      statement:
+        title: A statement with your other qualifying persons, attached to Form 2441N
+        note: >-
+          Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying
+          expenses, as on your federal Form 2441. On a statement attached to your return, give the same information for
+          each of the others, below, and put your name and Social Security number on it. The credit Taxi worked out
+          already counts them.
+        columns:
+          - { heading: "(A) first name", field: firstName }
+          - { heading: "(A) last name", field: lastName }
+          - { heading: "(B) Social Security number" }
+          - { heading: "(C) qualified expenses, in whole dollars, as on your federal Form 2441's line 2, column (d)" }
   # Form PTC, the community college property tax credit, when line 45 has it: page 1, lines 1 and 2a (the total the
   # person entered); Part B's parcels stay for the person. Its instructions (pages 2 and 3) never print.
   NEPTC:

@@ -32,9 +32,9 @@ interest, military retirement pay, Civil Service Retirement System annuities and
 Nebraska's 2026 rates (2.46% to 4.55%), its personal exemption and child care credits, and the refundable earned income,
 community college property tax and Child Care Tax credits. It doesn't prepare a part-year or nonresident return (Schedule
 III), the credit for tax paid to another state (Schedule II), the special capital gains deduction (Form 4797N), or the
-other credits that need a certificate from the Department of Revenue, such as Form 3800N's. Interest from bonds of Puerto Rico,
-Guam, the U.S. Virgin Islands, the Northern Mariana Islands and American Samoa isn't taxed by Nebraska, as federal law
-bars any state from taxing it. See [Tax basics](/docs/taxi/tax-basics#nebraskas-form-1040n-2026).
+other credits that need a certificate from the Department of Revenue, such as Form 3800N's. Nebraska adds interest from
+other states' bonds, not from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American
+Samoa, which federal law also exempts from state tax: Taxi leaves it off Schedule I and gives the statement that says why. See [Tax basics](/docs/taxi/tax-basics#nebraskas-form-1040n-2026).
 
 @@ overview.approvalItems
 - the Nebraska Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -84,8 +84,8 @@ Department reserved on Form 7203.
 
 In Taxi, for 2026, a full-year Nebraska resident gets Form 1040N, with Schedule I, Form 2441N and Form PTC when the
 return has them, from their federal return, printed on the Nebraska Department of Revenue's own forms. Taxi asks, on
-Income, Deductions and Credits, what your Nebraska return needs: the part of your tax-exempt interest from bonds of
-Nebraska or of a U.S. territory, NEST contributions, military retirement pay and CSRS annuities among your pensions,
+Income, Deductions and Credits, what your Nebraska return needs: the parts of your tax-exempt interest from bonds of
+Nebraska and of a U.S. territory, NEST contributions, military retirement pay and CSRS annuities among your pensions,
 community college property taxes paid, the Child Care Tax Credit reserved for you (only with a dependent five or under
 and a federal AGI of $150,000 or less), and estimated payments. It doesn't prepare a part-year or nonresident return
 (Schedule III), the credit for tax paid to another state (Schedule II), Nebraska's other additions and subtractions (such
@@ -129,7 +129,7 @@ Department reserved on Form 7203.
 
 In Taxi: For 2026, for a full-year Nebraska resident, Taxi prepares Form 1040N, with Schedule I, Form 2441N and Form PTC when the
 return has them, from your federal return, and prints them on the Nebraska Department of Revenue's own forms. It asks, on Income,
-Deductions and Credits, what your Nebraska return needs: the part of your tax-exempt interest from bonds of Nebraska or of a U.S.
+Deductions and Credits, what your Nebraska return needs: the parts of your tax-exempt interest from bonds of Nebraska and of a U.S.
 territory, NEST contributions, military retirement pay and CSRS annuities among your pensions, community college property taxes
 paid, the Child Care Tax Credit reserved for you (only with a dependent five or under and a federal AGI of $150,000 or less), and
 estimated payments. It doesn't prepare a part-year or nonresident return (Schedule III), the credit for tax paid to another state

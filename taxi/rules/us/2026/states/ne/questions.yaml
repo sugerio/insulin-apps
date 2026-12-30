@@ -3,22 +3,37 @@
 # it, so only of a Nebraska resident, and most only when it matters. Each is the person's own: on a joint Form 1040N each
 # spouse answers theirs, and either spouse's Yes to a refusal refuses the return. None is logged or counted in usage.
 questions:
-  # Schedule I line 2, asked with tax-exempt interest (Form 1099-INT box 8 or Form 1099-DIV box 12). Nebraska adds all
-  # interest exempt from federal tax less its own obligations'; federal law keeps it from taxing the territories' bonds
-  # (48 U.S.C. 745, 1423a, 1403, 1670(b); SUG-10842), so the question asks both parts, as Georgia's gaGeorgiaMuniInterest
-  # (SUG-11276), and Schedule I takes them on line 2 (SUG-12282 Scope 5).
+  # Schedule I lines 1 and 2, asked with tax-exempt interest (Form 1099-INT box 8 or Form 1099-DIV box 12). Nebraska adds
+  # the interest on the District of Columbia's and other states' bonds (Neb. Rev. Stat. 77-2716(1)(c), (d)): not its own
+  # bonds' (line 2), nor a U.S. territory's, which Schedule I leaves off line 1 (Taxi Lead's option A, 2026-12-30, tax
+  # check SUG-12818's addendum). So two parts are asked, Nebraska's then the territories', as Pennsylvania's
+  # paExemptInterestPa and paExemptInterestTerritories are; Taxi Lead approved the second on 2026-12-30 under Chengjun
+  # Yuan's rule of 2026-12-28 (SUG-11544 Q4). Unlike Pennsylvania's, the territories' part has no date: Nebraska adds no
+  # territory's bonds, American Samoa's of any date included.
   neExemptBondInterest:
     type: money
     module: income
     default: 0
     ask: >-
       Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
-      Nebraska doesn't tax: from bonds of Nebraska or of a U.S. territory
+      from bonds of Nebraska or its cities, counties and districts
     help: >-
-      Nebraska doesn't tax interest on bonds of Nebraska and its cities, counties and districts. Federal law doesn't let
-      it tax interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana
-      Islands, a fund's share from such bonds included (its year-end statement gives its income by state or territory).
-      Nebraska adds the rest, interest from other states' bonds (Schedule I, line 1). Enter 0 if none of it is.
+      Nebraska doesn't tax interest on its own bonds (Schedule I, line 2). It adds interest on other states' bonds, a
+      fund's share from them included (its year-end statement gives its income by state), less any expenses of holding
+      them you didn't deduct on your federal return: Taxi adds all of it, so it doesn't take off such expenses (interest on
+      a loan to buy the bonds, say). Enter 0 if none of it is. Interest from the bonds of U.S. territories is asked next.
+  neExemptBondInterestTerritories:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
+      from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands
+    help: >-
+      Bonds issued by the government of a U.S. territory or its authorities. Nebraska adds interest on other states'
+      bonds, not on a territory's, and federal law also exempts most of it from state tax. A fund's share from such bonds
+      counts (its year-end statement gives its income by state or territory). Taxi leaves it off Schedule I, line 1, and
+      the worksheet gives the statement to attach that says why. Enter 0 if none of it is.
   # Schedule I line 22.
   neCollegeSavings:
     type: money
@@ -76,7 +91,8 @@ questions:
     ask: Nebraska estimated payments for {year}, your {lastYear} overpayment applied to {year}, and payments with an extension
     help: >-
       Your {year} Form 1040N-ES payments, including one made in January {nextYear}, the part of your {lastYear} Form
-      1040N's overpayment you asked to apply to {year}, and what you paid with Form 4868N (Form 1040N, line 40).
+      1040N's overpayment you asked to apply to {year}, and what you paid with Form 4868N (Form 1040N, line 40). On a
+      joint return, each of you enters your own payments: a payment you made together, only one of you.
   # R-NE1 to R-NE3 (scope.yaml).
   neOtherAdditions:
     type: boolean
@@ -89,12 +105,13 @@ questions:
     type: boolean
     module: deductions
     ask: >-
-      You have another Nebraska subtraction, such as U.S. government interest received through a fund, railroad
-      retirement benefits, the special capital gains deduction (Form 4797N), Enable contributions, or Nebraska National
-      Guard pay
+      You have another Nebraska subtraction, such as U.S. government interest received through a fund, taxable interest on
+      bonds of a U.S. territory, railroad retirement benefits, the special capital gains deduction (Form 4797N), Enable
+      contributions, or Nebraska National Guard pay
     help: >-
-      Nebraska subtracts these on Schedule I, lines 18 to 48, which Taxi doesn't work out. Taxi subtracts the interest in
-      box 3 of your Forms 1099-INT, social security, military retirement pay, CSRS annuities and NEST contributions.
+      Nebraska subtracts these on Schedule I, lines 17 to 48. Taxi works out only the interest in box 3 of your Forms
+      1099-INT (line 17: a territory's taxable bond interest is in box 1), social security, military retirement pay, CSRS
+      annuities and NEST contributions.
   neOtherCredits:
     type: boolean
     module: credits

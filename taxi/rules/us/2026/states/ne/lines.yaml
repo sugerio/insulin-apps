@@ -5,9 +5,9 @@
 # tax on early distributions (line 16), takes the personal exemption and care credits (lines 18 and 23), limits the tax
 # to the federal tax (line 35), then the refundable care, earned income, community college property tax and Child Care
 # Tax credits. It reads these federal lines: F1040.11a (line 5), US.boxes, US.claimable, US.standard, US.itemizes, SA.17
-# and SA.5a (lines 2a to 10), S8812.4 and S8812.6 (line 4c), INT.box3, INT.box8 and DIV.box12 (Schedule I lines 1 and
-# 17), F1040.6b (Schedule I line 34), US.ownPensionTaxable (Schedule I lines 35 and 41), S2.8 (line 16), F1040.16,
-# F6251.11 and S2.8 (the worksheet), S3.2, F2441.2, F2441.6, F2441.8, US.careExpenses and US.careUnmarried (line 23 and
+# and SA.5a (lines 2a to 10), S8812.4 and S8812.6 (line 4c), F1040.2a, INT.box3, INT.box8 and DIV.box12 (Schedule I
+# lines 1, 2 and 17), F1040.6b (Schedule I line 34), US.ownPensionTaxable (Schedule I lines 35 and 41), S2.8 (line 16),
+# F1040.16, F6251.11 and S2.8 (the worksheet), S3.2, F2441.2, F2441.6, US.careExpenses and US.careUnmarried (line 23 and
 # Form 2441N), F1040.27a and US.eicChildren (line 44), the state boxes of Forms W-2 and 1099 (ST.ownWithheld, lines 36
 # and 37), DEP.dependent and US.claimsDependants (line 48), and the answer canBeClaimed (line 4).
 #
@@ -134,24 +134,64 @@ lines:
     formula: "max(0, line.NE1040.11 + line.NE1040.12 - line.NE1040.13)"
     source: "[1040N] line 14: lines 11 and 12 less line 13; \"If less than -0-, enter -0-\""
 
-  # Schedule I, Part A (additions): lines 4 to 14 are refused (R-NE1, scope.yaml) and not defined.
+  # Schedule I, Part A (additions): lines 4 to 14 are refused (R-NE1, scope.yaml) and not defined. Lines 1 to 3 add the
+  # interest on the District of Columbia's and other states' bonds: line 1 the interest exempt from federal tax (Form
+  # 1040 line 2a), Nebraska's own bonds' included, line 2 Nebraska's, line 3 the rest. A U.S. territory's bonds are no
+  # state's, so Nebraska doesn't add their interest (Neb. Rev. Stat. 77-2716(1)(c)), and federal law exempts it from state
+  # tax too: it is left off line 1, as Taxi Lead decided (option A, 2026-12-30, tax check SUG-12818's addendum), with a
+  # statement that says why (formsToAdd, state.yaml). Each person answers their own two parts, and parts over their own
+  # tax-exempt interest are refused (NESCOPE.bonds, scope.yaml).
   NE.ownExemptInterest:
     label: This person's interest and dividends exempt from federal tax (Form 1099-INT box 8, Form 1099-DIV box 12)
     formula: "sum(INT.box8) + sum(DIV.box12)"
   NE.ownNebraskaBonds:
-    label: This person's tax-exempt interest from bonds of Nebraska or of a U.S. territory
+    label: This person's tax-exempt interest from bonds of Nebraska
     formula: "if(line.NE.ownExemptInterest > 0, answer.neExemptBondInterest, 0)"
-    source: "[SCH] Schedule I line 2; the territories' bonds are exempt by federal law (48 U.S.C. 745, 1423a, 1403, 1670(b); SUG-10842, SUG-12282 Scope 5)"
+    source: >-
+      [SCH] Schedule I line 2: "Exempt interest income from Nebraska obligations"; [BOOK] p. 21: "each federally tax exempt
+      bond issued by a Nebraska state or local government subdivision"; Neb. Rev. Stat. 77-2716(1)(c), (d): only the
+      District of Columbia's and other states' obligations are added
+  NE.ownTerritoryBonds:
+    label: This person's tax-exempt interest from bonds of a U.S. territory
+    formula: "if(line.NE.ownExemptInterest > 0, answer.neExemptBondInterestTerritories, 0)"
+    source: >-
+      Neb. Rev. Stat. 77-2716(1)(c), (d): Nebraska adds interest on obligations of "the District of Columbia, other states
+      of the United States, or their political subdivisions", which (1)(a)(i) keeps apart from "the United States and its
+      territories and possessions"; 48 U.S.C. 745 (Puerto Rico), 1423a (Guam), 1403 (the U.S. Virgin Islands), 1670(b)
+      (American Samoa) and the Covenant with the Northern Mariana Islands § 607(a) (48 U.S.C. 1801 note) exempt it from
+      state tax (tax check SUG-12818, addendum)
+  NE.bondPartsOver:
+    label: This person's Nebraska and territory parts add up to more than their own tax-exempt interest (1 for yes)
+    formula: >-
+      if(line.NE.ownExemptInterest > 0, if(answer.neExemptBondInterest + answer.neExemptBondInterestTerritories
+      > line.NE.ownExemptInterest, 1, 0), 0)
+    source: "Checked in cents, before any rounding: an entry error, refused by NESCOPE.bonds (tax check SUG-12818, addendum)"
+  NE.territoryInterest:
+    label: Interest on U.S. territory obligations left off Schedule I, line 1
+    formula: >-
+      if(line.NE.prepared == 1, min(line.F1040.2a, line.NE.ownTerritoryBonds
+      + if(line.NE.joint == 1, spouse.line.NE.ownTerritoryBonds, 0)), 0)
+    source: >-
+      Tax check SUG-12818, addendum: the territories' parts, the spouse's too on a joint return, in cents and at most Form
+      1040 line 2a, as the statement for line 1 gives them (formsToAdd, state.yaml)
+  NE.exemptInterestLessTerritories:
+    label: "Nebraska Schedule I, line 1, before it is rounded: Form 1040 line 2a less the territories' part"
+    formula: "line.F1040.2a - line.NE.territoryInterest"
+    source: "Tax check SUG-12818, addendum: line 1 is rounded once, from its cents, and the statement shows both"
   NESI.1:
     label: "Nebraska Schedule I, line 1: interest and dividends from state and local obligations exempt from federal tax"
-    formula: "if(line.NE.prepared == 1, round(line.NE.ownExemptInterest + if(line.NE.joint == 1, spouse.line.NE.ownExemptInterest, 0), 0), 0)"
-    source: "[SCH] Schedule I line 1; [BOOK] p. 21: funds' exempt-interest dividends included; Neb. Rev. Stat. 77-2716(1)(c), (d)"
+    formula: "if(line.NE.prepared == 1, round(line.NE.exemptInterestLessTerritories, 0), 0)"
+    source: >-
+      [SCH] Schedule I line 1; [BOOK] p. 21: "List the name of each state or local obligation exempt from federal tax",
+      funds' exempt-interest dividends included; Neb. Rev. Stat. 77-2716(1)(c), (d): no territory's obligations (option A)
   NESI.2:
-    label: "Nebraska Schedule I, line 2: the part from Nebraska obligations (and the territories')"
+    label: "Nebraska Schedule I, line 2: the part from Nebraska obligations"
     formula: >-
       if(line.NE.prepared == 1, min(line.NESI.1, round(line.NE.ownNebraskaBonds
       + if(line.NE.joint == 1, spouse.line.NE.ownNebraskaBonds, 0), 0)), 0)
-    source: "[SCH] Schedule I line 2: \"Nebraska obligations\"; federal law keeps the territories' bonds' interest from state tax (Scope 5)"
+    source: >-
+      [SCH] Schedule I line 2: "Nebraska obligations"; [BOOK] p. 21; Neb. Rev. Stat. 77-2716(1)(c), (d). At most line 1:
+      NESCOPE.bonds refuses parts over a person's own tax-exempt interest, so the cap is only a guard
   NESI.3:
     label: "Nebraska Schedule I, line 3: line 1 less line 2"
     formula: "line.NESI.1 - line.NESI.2"
@@ -173,6 +213,18 @@ lines:
     label: "Nebraska Schedule I, line 19: U.S. government obligations, total"
     formula: "line.NESI.17"
     source: "[SCH] Schedule I line 19: lines 17 and 18 (18 refused, R-NE2)"
+  # The obligations Schedule I asks the person to name (lines 1a, 2a and 17a), and the territories' on the statement for
+  # line 1: the worksheet's notes (states.NE.notes, tax check SUG-12818, N2).
+  NE.listObligations:
+    label: Schedule I lists obligations on lines 1a, 2a or 17a (1 for yes)
+    formula: "if(line.NE.prepared == 1 and (line.NESI.1 > 0 or line.NESI.17 > 0), 1, 0)"
+    source: >-
+      [BOOK] pp. 21-22: "List the name of each state or local obligation exempt from federal tax on line 1a", "each
+      federally tax exempt bond issued by a Nebraska state or local government subdivision on line 2a", "List the types of
+      obligations on line 17a"
+  NE.territoryStatement:
+    label: The statement for Schedule I, line 1 names territory obligations (1 for yes)
+    formula: "if(line.NE.territoryInterest > 0, 1, 0)"
   NE.ownCollegeSavings:
     label: This person's NEST contributions
     formula: "answer.neCollegeSavings"
@@ -306,9 +358,11 @@ lines:
     formula: "if(line.NE.careRefundable == 1, round(line.F2441.6, 0), 0)"
     source: "[2441N] line 6"
   NE2441N.8:
-    label: "Form 2441N, line 8: the federal decimal (federal Form 2441, line 8)"
-    formula: "if(line.NE.careRefundable == 1, line.F2441.8, 0)"
-    source: "[2441N] line 8"
+    label: "Form 2441N, line 8: the federal decimal"
+    formula: "if(line.NE.careRefundable == 1, step(param.neCareFederalDecimal, line.NE1040.5), 0)"
+    source: >-
+      [2441N] line 8: "the federal decimal amount shown below that applies to the dollar amount on line 7", Form 1040N line
+      5 in whole dollars (tax check SUG-12818, M1)
   NE2441N.9:
     label: "Form 2441N, line 9: the state decimal"
     formula: "if(line.NE.careRefundable == 1, step(param.neCareDecimal, line.NE1040.5), 0)"

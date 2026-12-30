@@ -82,13 +82,23 @@ states:
         4c), on line 48 the certificate number of your Form 7203, on Form PTC each parcel's county number, parcel ID and
         tax year, and direct deposit (line 65) if you want it; then sign Form 1040N (both of you) and attach a copy of
         your federal return and its schedules, your W-2s and any 1099 that shows Nebraska tax withheld.
-    # What only some returns have left (SUG-11019 §9): Form 2441N's care providers and qualifying persons, as on the federal
-    # Form 2441.
+    # What only some returns have left (SUG-11019 §9): Form 2441N's care providers, its benefits question and its
+    # qualifying persons, as on the federal Form 2441 ([2441N] p. 3; tax check SUG-12818, N1); the obligations Schedule I
+    # asks the person to name, and the territories' on the statement for line 1 ([BOOK] pp. 21-22; N2 and the addendum).
     notes:
       - line: NE.careRefundable
         text: >-
-          Nebraska: on Form 2441N, write your care providers (Part I) and each qualifying person's Social Security number
-          and qualified expenses (Part II, column C), as on your federal Form 2441's lines 1 and 2.
+          Nebraska: on Form 2441N, write your care providers and answer whether you received dependent care benefits (Part
+          I: Yes when your federal Form 2441 has a Part III), and each qualifying person's Social Security number and
+          qualified expenses (Part II, columns B and C, in whole dollars), as on your federal Form 2441's lines 1 and 2.
+      - line: NE.listObligations
+        text: >-
+          Nebraska: on Schedule I, write the name of each obligation whose interest is on line 1 (line 1a) and on line 2
+          (line 2a), and each U.S. government obligation on line 17 (line 17a).
+      - line: NE.territoryStatement
+        text: >-
+          Nebraska: name each territory's obligation, and its territory, on the statement for Schedule I, line 1 (under
+          "Forms to fill in yourself"): the return isn't finished until you do.
     # [1040N] p. 3, [V] and [BOOK] pp. 4, 6, 19 and 20: the addresses, the due date, the extension, the voucher and the
     # $2 rules.
     mail: >-
@@ -99,3 +109,35 @@ states:
       (attach a copy of Form 4868 or its confirmation); file Form 4868N to pay tax by April 15 with it, or to ask for an
       extension without a federal one. Interest runs on tax not paid by April 15. The Nebraska Department of Revenue hasn't confirmed whether a return printed this way
       (its own forms, filled in by Taxi) needs its approval.
+# The statement for Schedule I, line 1 (Taxi Lead's option A, 2026-12-30; tax check SUG-12818's addendum): line 1 is
+# Form 1040 line 2a less the interest on U.S. territory obligations, which Nebraska doesn't add, and the statement says
+# why, with both amounts as the federal Form 1040 prints them. No DOR instruction asks for it; it explains why line 1
+# isn't the federal amount. It is attached to Schedule I, or to Form 1040N when the return has no Schedule I (lines 12 and
+# 13 both 0, as with only a territory's bond interest). The person names each obligation and its territory on it, which
+# Taxi doesn't ask (NE.territoryStatement's note).
+formsToAdd:
+  NESISTATEMENT:
+    form: A statement for Nebraska Schedule I, line 1, attached to Schedule I
+    why: because Schedule I, line 1 leaves out the interest on U.S. territory obligations that your federal Form 1040, line 2a includes
+    applies: "line.NE.territoryStatement == 1 and (line.NE1040.12 != 0 or line.NE1040.13 != 0)"
+    more:
+      - when: "true"
+        text: &territoryStatement >-
+          On it, with your name and Social Security number, write: "Statement for Nebraska Schedule I, line 1: interest on
+          U.S. territory obligations. Federal Form 1040, line 2a (tax-exempt interest): {line.F1040.2a}. Less interest on
+          obligations of U.S. territories included in it: {line.NE.territoryInterest}. Nebraska Schedule I, line 1:
+          {line.NE.exemptInterestLessTerritories}, rounded to {line.NESI.1}. Interest on obligations of a U.S. territory's
+          government isn't interest on obligations of the District of Columbia or of another state, which Neb. Rev. Stat.
+          77-2716(1)(c) adds. Federal law also exempts it from state tax: Puerto Rico 48 U.S.C. 745; Guam 48 U.S.C. 1423a;
+          the U.S. Virgin Islands 48 U.S.C. 1403; American Samoa 48 U.S.C. 1670(b) (obligations issued after October 16,
+          2004); the Northern Mariana Islands, Covenant § 607(a) (48 U.S.C. 1801 note). Obligations (name each, and its
+          territory): ______________________". Then name each obligation, and its territory, on its last line
+  NESISTATEMENT1040N:
+    form: A statement for Nebraska Schedule I, line 1, attached to Form 1040N
+    why: >-
+      because the interest on U.S. territory obligations that your federal Form 1040, line 2a includes is left off Nebraska
+      Schedule I, line 1, and your return has no Schedule I to attach it to: its lines 12 and 13 are 0
+    applies: "line.NE.territoryStatement == 1 and line.NE1040.12 == 0 and line.NE1040.13 == 0"
+    more:
+      - when: "true"
+        text: *territoryStatement

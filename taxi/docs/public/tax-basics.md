@@ -1504,8 +1504,8 @@ Department reserved on Form 7203.
 
 In Taxi, for 2026, a full-year Nebraska resident gets Form 1040N, with Schedule I, Form 2441N and Form PTC when the
 return has them, from their federal return, printed on the Nebraska Department of Revenue's own forms. Taxi asks, on
-Income, Deductions and Credits, what your Nebraska return needs: the part of your tax-exempt interest from bonds of
-Nebraska or of a U.S. territory, NEST contributions, military retirement pay and CSRS annuities among your pensions,
+Income, Deductions and Credits, what your Nebraska return needs: the parts of your tax-exempt interest from bonds of
+Nebraska and of a U.S. territory, NEST contributions, military retirement pay and CSRS annuities among your pensions,
 community college property taxes paid, the Child Care Tax Credit reserved for you (only with a dependent five or under
 and a federal AGI of $150,000 or less), and estimated payments. It doesn't prepare a part-year or nonresident return
 (Schedule III), the credit for tax paid to another state (Schedule II), Nebraska's other additions and subtractions (such

@@ -303,9 +303,9 @@ interest, military retirement pay, Civil Service Retirement System annuities and
 Nebraska's 2026 rates (2.46% to 4.55%), its personal exemption and child care credits, and the refundable earned income,
 community college property tax and Child Care Tax credits. It doesn't prepare a part-year or nonresident return (Schedule
 III), the credit for tax paid to another state (Schedule II), the special capital gains deduction (Form 4797N), or the
-other credits that need a certificate from the Department of Revenue, such as Form 3800N's. Interest from bonds of Puerto Rico,
-Guam, the U.S. Virgin Islands, the Northern Mariana Islands and American Samoa isn't taxed by Nebraska, as federal law
-bars any state from taxing it. See [Tax basics](/docs/taxi/tax-basics#nebraskas-form-1040n-2026).
+other credits that need a certificate from the Department of Revenue, such as Form 3800N's. Nebraska adds interest from
+other states' bonds, not from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American
+Samoa, which federal law also exempts from state tax: Taxi leaves it off Schedule I and gives the statement that says why. See [Tax basics](/docs/taxi/tax-basics#nebraskas-form-1040n-2026).
 
 For a full-year Kansas resident, Taxi prepares Form K-40 with Schedule S and Kansas Schedule A. Kansas starts from your
 federal adjusted gross income, takes off your social security, U.S. bond interest, the retirement pay Kansas exempts

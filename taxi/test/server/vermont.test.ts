@@ -10,7 +10,9 @@ import { goldenCase } from "../support/golden.ts";
 // Vermont's 2026 Form IN-111 through the API (SUG-12284), the United States' 2026 being open: a couple filing jointly
 // with three children, from the golden case vt-joint-children, is worked out as the case says, and its PDF is the
 // worksheet alone, naming Form IN-111 and Schedule IN-112 as not out yet by the Vermont Department of Taxes, nothing of
-// the Department's drawn; a refusal keeps it from printing.
+// the Department's drawn; a refusal keeps it from printing. The two status answers (SUG-12600): a veteran's, asked
+// under $30,000 of federal AGI, gives the veteran tax credit, and a civil union's, asked of a filer not married
+// federally, refuses the return; each is stored as the answer alone, and the return waits for it while unanswered.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -34,12 +36,14 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
+type Golden = { input: EngineInput; expected: Record<string, Record<string, string>>; refused?: Record<string, string[]> };
 const golden = goldenCase("us-2026/vt-joint-children") as Golden;
 
-/** The golden case's couple, their dependants, answers and slips, entered through the API, with the slips confirmed. */
-async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
-  const { input } = golden;
+/** A golden case's people, their dependants, answers and slips, entered through the API, with the slips confirmed. */
+async function enter(
+  change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {},
+  { input }: Golden = golden,
+): Promise<{ ids: Record<string, string>; year: TaxYear }> {
   const ids: Record<string, string> = {};
   for (const each of input.people) {
     const person = await json<Person>(server.call("POST", "/api/people", { body: { name: each.name, relationship: each.role, birthDate: each.birthDate } }), 201);
@@ -54,8 +58,8 @@ async function enter(change: (answers: Record<string, Record<string, string | bo
     server.call("PUT", "/api/years/2026-us/personal-info", {
       body: {
         revision: year.revision,
-        maritalStatus: "married",
-        filingStatus: "joint",
+        maritalStatus: input.family.maritalStatus,
+        filingStatus: input.family.filingStatus ?? null,
         adults: input.people.map((each) => ({ personId: ids[each.id], province: "VT", residentAllYear: true })),
       },
     }),
@@ -94,6 +98,8 @@ describe("a 2026 Form IN-111 through the API", () => {
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
     for (const id of ["F1040.11a", "VT111.7", "VT111.8", "VT111.26c", "VT111.29", "VT111.32"]) expect(lines[id], id).toBe(golden.expected.p1![id]);
     expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    // Married, with $120,000 of federal AGI: neither status question is asked of either spouse.
+    for (const person of estimate.result.people) expect(person.questions.filter((id) => id === "vtVeteran" || id === "vtCivilUnion")).toEqual([]);
     // The joint IN-111 is the person preparing's: none of its lines is on the spouse's return.
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("VT111"))).toEqual([]);
 
@@ -124,5 +130,63 @@ describe("a 2026 Form IN-111 through the API", () => {
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain(reason);
+  }, 30_000);
+
+  it("asks a veteran under $30,000 of federal AGI, stores the answer alone, works out the veteran tax credit, and waits while it is unanswered", async () => {
+    const veteran = goldenCase("us-2026/vt-veteran-phase-out") as Golden;
+    const { ids, year } = await enter(undefined, veteran);
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    let estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.questions).toEqual(expect.arrayContaining(["vtVeteran", "vtCivilUnion"]));
+    // Stored as the answer, true, and nothing else.
+    expect(estimate.input.answers[ids.p1!]!.vtVeteran).toBe(true);
+    // The refundable credits are the veteran tax credit alone, $135 (Schedule IN-112, Part II, line 12).
+    const lines = () => Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    for (const id of ["VT111.7", "VT111.8", "VT111.26c", "VT111.29", "VT111.32"]) expect(lines()[id], id).toBe(veteran.expected.p1![id]);
+    expect([lines()["VT111.26c"], lines()["VT111.32"]]).toEqual(["135", "39"]);
+    const text = await worksheet(ids.p1!);
+    expect(text).toContain("$135.00 Vermont: Refundable credits (Schedule IN-112, Part II)");
+
+    // Cleared: the credit and the balance wait for the answer, and the return isn't printed.
+    let changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { vtVeteran: null } } }));
+    expect(changed.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.missing.map((item) => item.question)).toEqual(["vtVeteran"]);
+    expect(estimate.input.answers[ids.p1!]!).not.toHaveProperty("vtVeteran");
+    expect([lines()["VT111.8"], lines()["VT111.26c"], lines()["VT111.32"]]).toEqual(["474", null, null]);
+    await json(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+
+    // No: no credit, $474 of tax less $300 withheld, $174 to pay.
+    changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: changed.revision, personId: ids.p1, answers: { vtVeteran: false } } }));
+    expect(changed.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect([lines()["VT111.26c"], lines()["VT111.32"]]).toEqual(["0", "174"]);
+  }, 30_000);
+
+  it("refuses the return of a filer in a civil union (R-VT6), naming it, and prepares it with No", async () => {
+    const civilUnion = goldenCase("us-2026/vt-civil-union-refused") as Golden;
+    const { ids, year } = await enter(undefined, civilUnion);
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    let estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.unhandled).toEqual(civilUnion.refused!.p1);
+    expect(estimate.input.answers[ids.p1!]!.vtCivilUnion).toBe(true);
+    expect(self.lines.find((line) => line.id === "VT111.29")!.value).toBeNull();
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain("Partners in a civil union file their Vermont return as a married couple");
+
+    const changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { vtCivilUnion: false } } }));
+    expect(changed.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.unhandled).toEqual([]);
+    // vt-single-wages-interest's return: a $101 refund.
+    expect(self.lines.find((line) => line.id === "VT111.29")!.value).toBe("101");
+    const text = await worksheet(ids.p1!);
+    expect(text).toContain("Vermont Department of Taxes: Form IN-111, Vermont Income Tax Return");
   }, 30_000);
 });

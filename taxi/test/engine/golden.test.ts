@@ -270,7 +270,6 @@ for (const folder of goldenFolders()) {
       expect([...plan.write, ...plan.remove], `packs in test/golden/${folder}/ not in the golden form: run npm run golden`).toEqual([]);
     });
 
-    // Every case's every line: us-2026's took 57 s of CI's 60 at 27651a0b, and each state adds its cases.
     it("make every line non-zero in at least one golden case", () => {
       const covered = new Set<string>();
       for (const { golden } of goldens) {
@@ -278,12 +277,15 @@ for (const folder of goldenFolders()) {
         // An adult's lines on each return; a line worked out for each dependant, on each dependant.
         const dependants = (golden.input.family?.dependants ?? []).map((dependant) => dependant.id);
         for (const [id, line] of rules.lines) {
+          // A line already covered, or excused (ALWAYS_ZERO, NOT_YET), is skipped: working out every line of every case took
+          // us-2026 past this test's minute on CI once it held most states' lines.
+          if (covered.has(id) || id in ALWAYS_ZERO || NOT_YET[folder]?.lines.test(id)) continue;
           const owners = line.each === "dependant" ? dependants : Object.keys(golden.expected);
           if (owners.some((owner) => !(evaluation.line(owner, id).value?.isZero() ?? true))) covered.add(id);
         }
       }
       const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
       expect(uncovered).toEqual([]);
-    }, 180_000);
+    }, 60_000);
   });
 }

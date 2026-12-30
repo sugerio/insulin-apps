@@ -6,6 +6,7 @@ node_modules
 .env
 .env.*
 .DS_Store
-# Generated from rules/ by npm run rules, which dev, typecheck, test and build run first
+# npm run rules writes the compiled rule sets in node_modules/.taxi-rules/ (ignored above). An older checkout may still
+# hold the ones it wrote here before SUG-12838, until npm run rules removes them: never commit them
 src/app/shared/rules/*.json
 src/app/shared/rules/*.tmp

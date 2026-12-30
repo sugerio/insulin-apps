@@ -424,6 +424,11 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
+  it("say in the API's docs that a count starts at the least its question allows, such as 1 for Form T1032's months married (SUG-11552)", () => {
+    const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
+    expect(api).toMatch(/A count is a whole number from 0, or the least its question allows \(1 for Form T1032's months married or living common-law\), to 999, or the most its question allows/);
+  });
+
   it("start no wrapped line of a list item in the public docs with a year or a form number and a period or parenthesis, which the docs site shows as a numbered list (SUG-11141)", () => {
     const folder = resolve(import.meta.dirname, "../../docs/public");
     for (const name of readdirSync(folder).filter((each) => each.endsWith(".md"))) {

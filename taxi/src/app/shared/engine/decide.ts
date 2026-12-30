@@ -4,7 +4,8 @@ import type { Question, RuleSet } from "./rules.ts";
 
 // The choices the app makes for the year by working it out each way (`best` decisions): for a married couple on a US
 // return filing separately, both itemizing or both taking the standard deduction, federally and on California's and New
-// York's returns (federally, with one of them a head of household under 7703(b), whether that one itemizes: SUG-10891); Minnesota's 529 credit or subtraction, each person's own (best: each). Each option of each decision
+// York's returns (federally, with one of them a head of household under 7703(b), whether that one itemizes: SUG-10891);
+// Minnesota's 529 credit or subtraction, each person's own (best: each). Each option of each decision
 // the year's outcome reads is tried, and the year keeps the one whose returns come out best together. When no option
 // does better, or the outcome can't be worked out yet, the decision keeps its default. A best decision is never
 // answered: an answer given to one is set aside. The options are compared with each question that has a `whatIf` and no

@@ -1078,7 +1078,7 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   dependent care benefits your federal return taxes (Form 1040, line 1e); business
   income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
   pensions and IRAs (not early distributions; a deferred compensation pension on a W-2 once you met the plan's
-  retirement age or years of service), and interest on U.S. government, U.S. territory and Mississippi bonds aren't
+  retirement age, years of service or other requirements), and interest on U.S. government, U.S. territory and Mississippi bonds aren't
   taxed, and
   interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000
   of National Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the

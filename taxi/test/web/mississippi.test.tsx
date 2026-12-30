@@ -15,7 +15,7 @@ describe("Mississippi's Docs", () => {
     const said = [
       /when their income is more than their exemptions and standard deduction \(\$8,300 single, \$16,600 for a married couple, plus \$1,500 for each dependant, for 2026\), or to get back Mississippi tax withheld/,
       /Wages are those in box 16 of the W-2, plus any dependent care benefits your federal return taxes \(Form 1040, line 1e\)/,
-      /social security, retirement income from pensions and IRAs \(not early distributions; a deferred compensation pension on a W-2 once you met the plan's retirement age or years of service\), and interest on U\.S\. government, U\.S\. territory and Mississippi bonds aren't taxed, and interest on other states' bonds is/,
+      /social security, retirement income from pensions and IRAs \(not early distributions; a deferred compensation pension on a W-2 once you met the plan's retirement age, years of service or other requirements\), and interest on U\.S\. government, U\.S\. territory and Mississippi bonds aren't taxed, and interest on other states' bonds is/,
       /the federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax/,
       /Each spouse's taxable income is taxed at 0% on its first \$10,000 and 4% on the rest, for 2026/,
       /the dependent care credit, 25% of the federal one with federal AGI of \$50,000 or less/,

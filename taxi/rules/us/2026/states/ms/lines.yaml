@@ -61,10 +61,11 @@ lines:
     source: "[I25] p. 6, line 4: \"A married individual must live apart from his/her spouse for the entire year to qualify for Head of Family filing status\""
   MS.hof:
     label: Head of family (line 4) (1 for yes)
-    # The household maintained: a federal head of household or qualifying surviving spouse paid over half its cost;
-    # anyone else is asked (msMaintainsHousehold).
-    formula: >-
-      if(line.MS.hofTest == 0, 0, if(line.US.hoh == 1 or line.US.qss == 1, 1, if(answer.msMaintainsHousehold, 1, 0)))
+    # The household maintained: Mississippi defines no measure, so over half the cost of keeping up the home, the
+    # federal head of household's (SUG-11017 §4.1), which the federal paidHalfOfHome asks of this home, the one the
+    # filer lives in (asked here also where the federal return doesn't need it). Paying for a dependant's separate home,
+    # as a federal head of household may (Test 1), doesn't count ([I25] p. 6).
+    formula: "if(line.MS.hofTest == 0, 0, if(answer.paidHalfOfHome, 1, 0))"
     source: >-
       [I25] p. 6: "a taxpayer who is single and who maintains a household which constitutes the principal place of abode
       for himself or herself AND one or more dependents"; Miss. Code 27-7-21 as 35 Miss. Admin. Code Pt. III,

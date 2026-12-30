@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -8,16 +6,16 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Mississippi's 2026 Form 80-105 (rules/us/2026/states/ms/, SUG-12281; figures SUG-11017): its two columns on a combined
 // return, the filing requirement, what it refuses, each refusal stopping the printing, the answers about a spouse whose
 // return isn't here on a separate return, its forms, named as not out yet by the Mississippi Department of Revenue, and
-// which questions it asks of whom. The amounts are the golden cases' (test/golden/us-2026/ms-*.json); these start from
-// them.
+// which questions it asks of whom. The amounts are the golden cases' (us-2026/ms-*, packed in test/golden/us-2026/ms.json);
+// these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -75,7 +73,7 @@ const R_MS10 =
 const R_MS10_APART =
   "You lived apart from your spouse all of 2026, so they may file as head of family on their own Mississippi return (Form 80-105, line 4), which Taxi doesn't ask: how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105";
 const R_MS6 =
-  "A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)";
+  "A distribution paid before you met the plan's retirement age, years of service or other requirements, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)";
 
 describe("Mississippi's 2026 Form 80-105", () => {
   it("is prepared for a full-year resident beside the federal return, with its own balance, and names its forms by the Department until they are out", () => {
@@ -130,8 +128,11 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(of("ms-combined-swapped-gains", "p2")).toContain("msExemptFundDividends");
     expect(of("ms-single-wages-interest")).toContain("msGuardPay");
     expect(of("ms-freelancer-single")).not.toContain("msGuardPay");
-    // The retirement question with a code 2 Form 1099-R, or code 7 or G under 59½; not with code 1 alone, or at 65.
+    // The retirement question with a code 2 Form 1099-R, or code 7 or a taxable code G under 59½; not with code 1 alone,
+    // at 65, or with a direct rollover that has nothing taxable in box 2a.
     expect(of("ms-not-retirement-income-refused")).toContain("msNotRetirementIncome");
+    expect(of("ms-roth-rollover-under-59-refused")).toContain("msNotRetirementIncome");
+    expect(of("ms-direct-rollover-under-59")).not.toContain("msNotRetirementIncome");
     expect(of("ms-early-distribution")).not.toContain("msNotRetirementIncome");
     expect(of("ms-roth-conversion-63")).not.toContain("msNotRetirementIncome");
     expect(of("ms-retirees-joint")).not.toContain("msNotRetirementIncome");
@@ -222,6 +223,28 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(lines(leftOut, ["MS.ownNqdcExempt", "MS105.38A", "MS105.17"])).toEqual(["0", "40000", "868"]);
   });
 
+  it("doesn't ask about a W-2 pension where R-MS12 refuses the return whatever the answer, a spouse's on a combined return too", () => {
+    // Taxi Lead on SUG-12848, condition 1: the W-2 pension is asked about only where the answer can change the return.
+    const short = golden("ms-nqdc-pension-box16-short-refused");
+    expect(lines(short, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"])).toEqual(["1", "0"]);
+    expect(asked(short)).not.toContain("msNotRetirementIncome");
+    // A code 2 Form 1099-R beside it is still asked about: R-MS12 is about another payment.
+    const early = changed("ms-nqdc-pension-box16-short-refused", { add: [{ id: "p1-r-9", person: "p1", type: "R", issuer: "Example Plan", boxes: { "1": "4000", "2A": "4000", "7A": "2" } }] });
+    expect(asked(early)).toContain("msNotRetirementIncome");
+    // On a combined return, the person preparing's pension-only W-2 isn't asked about once the spouse's W-2 is refused.
+    const pension: InputSlip = { id: "p1-w2-9", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "20000", "11": "20000", "15": "MS", "16": "20000", "NQ": "20000" } };
+    const spouseShort: InputSlip = { id: "p2-w2-9", person: "p2", type: "W2", issuer: "Old Mill Co", boxes: { "1": "80000", "11": "30000", "15": "MS", "16": "50000", "NQ": "30000" } };
+    const alone = changed("ms-retirees-joint", { add: [pension] });
+    expect(asked(alone)).toContain("msNotRetirementIncome");
+    expect(lines(alone, ["MS.ownNqdcExempt", "MS.ownRetirementAsked"])).toEqual(["20000", "1"]);
+    const both = changed("ms-retirees-joint", { add: [pension, spouseShort] });
+    expect(lines(both, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"])).toEqual(["0", "0"]);
+    expect(lines(both, ["MS.ownNqdcUnclear", "MS.ownRetirementAsked"], "p2")).toEqual(["1", "0"]);
+    expect(asked(both)).not.toContain("msNotRetirementIncome");
+    expect(asked(both, "p2")).not.toContain("msNotRetirementIncome");
+    expect(unhandled(both).filter((each) => each.startsWith("A Form W-2 has a pension"))).toHaveLength(1);
+  });
+
   it("asks a born-in-1966 filer with a code 7 Form 1099-R about the distribution only from a July birthday", () => {
     // Under 59½ at some time in 2026 is born after July 1, 1966. Taxi knows the month, not the day.
     const born = (birthDate: string) => {
@@ -236,18 +259,21 @@ describe("Mississippi's 2026 Form 80-105", () => {
 });
 
 describe("Mississippi's filing status", () => {
-  it("makes head of family a federal head of household or qualifying surviving spouse with a dependant all year, and asks anyone else whether they maintain the household", () => {
+  it("makes head of family someone who paid over half the cost of the home where they and a dependant lived all year, by the federal question", () => {
     expect(line(golden("ms-hoh-two-children"), "MS105.status")).toBe("4");
     expect(line(golden("ms-qss"), "MS105.status")).toBe("4");
-    expect(asked(golden("ms-hoh-two-children"))).not.toContain("msMaintainsHousehold");
-    // An unrelated friend and her child, dependants all year, who don't make the filer a federal head of household.
+    // The federal paidHalfOfHome is Mississippi's test too: a No is single (line 5), whatever the federal status.
+    expect(lines(golden("ms-hof-not-paid-half"), ["US.hoh", "MS105.status", "MS105.12"])).toEqual(["0", "5", "9000"]);
+    expect(lines(golden("ms-hof-parent-elsewhere"), ["US.hoh", "MS105.status", "MS105.12"])).toEqual(["1", "5", "10500"]);
+    // An unrelated friend and her child, dependants all year, who don't make the filer a federal head of household:
+    // Mississippi asks paidHalfOfHome itself.
     const friend = golden("ms-hof-unrelated-dependants");
-    expect(asked(friend)).toContain("msMaintainsHousehold");
+    expect(asked(friend)).toContain("paidHalfOfHome");
     expect(lines(friend, ["US.hoh", "MS105.status", "MS105.11", "MS105.12", "MS.standard"])).toEqual(["0", "4", "8000", "11000", "3400"]);
-    const notMaintained = changed("ms-hof-unrelated-dependants", { answers: { p1: { msMaintainsHousehold: false } } });
+    const notMaintained = changed("ms-hof-unrelated-dependants", { answers: { p1: { paidHalfOfHome: false } } });
     expect(lines(notMaintained, ["MS105.status", "MS105.11", "MS105.12", "MS.standard"])).toEqual(["5", "6000", "9000", "2300"]);
     // No dependant, no question.
-    expect(asked(golden("ms-single-wages-interest"))).not.toContain("msMaintainsHousehold");
+    expect(asked(golden("ms-single-wages-interest"))).not.toContain("paidHalfOfHome");
   });
 
   it("makes a married head of household head of family only after living apart all year, asking it only with a dependant all year", () => {
@@ -402,7 +428,7 @@ describe("what Mississippi's 2026 return refuses", () => {
     [
       "a distribution that isn't retirement income (R-MS6)",
       golden("ms-not-retirement-income-refused"),
-      "A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)",
+      "A distribution paid before you met the plan's retirement age, years of service or other requirements, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)",
       ["p1"],
     ],
     [
@@ -435,7 +461,7 @@ describe("what Mississippi's 2026 return refuses", () => {
     [
       "a W-2 deferred compensation pension beside wages whose box 16 is less than box 1 (R-MS12)",
       golden("ms-nqdc-pension-box16-short-refused"),
-      "A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi exempts, box 16 holds",
+      "A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi may exempt, box 16 holds",
       ["p1"],
     ],
     [

@@ -43,23 +43,29 @@ lines:
     source: >-
       35 Miss. Admin. Code Pt. III, 2.11.103: "the allowable Mississippi itemized deductions will be correspondingly
       limited", with no published computation for 2026
-  # R-MS6: asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in the year (born
-  # after July 1, {year-60}: by the month, as Taxi doesn't know the day), and at any age with a deferred compensation
-  # pension on a Mississippi W-2 (box 11, MS.ownNqdcExempt). Neither the code nor the W-2 shows whether the plan's
-  # requirements were met ([FAQ]; tax check SUG-12820, point 2).
+  # R-MS6: asked with a Form 1099-R with code 2, or with code 7 or a taxable code G for someone under 59½ at some time
+  # in the year (born after July 1, {year-60}: by the month, as Taxi doesn't know the day), and at any age with a
+  # deferred compensation pension on a Mississippi W-2 (box 11, MS.ownNqdcExempt). Neither the code nor the W-2 shows
+  # whether the plan's requirements were met ([FAQ]; tax check SUG-12820, point 2). A direct rollover with nothing
+  # taxable in box 2a isn't income federally (IRC 402(c), 402(e)(6)), nor in Mississippi (35 Miss. Admin. Code Pt. III,
+  # 4.02.103.01): it asks nothing; one to a Roth IRA has its taxable amount in box 2a (US.ownRothRolloverTaxable), and
+  # is asked (tax check SUG-12849, point 1). The W-2 pension isn't asked where R-MS12 refuses the return whatever the
+  # answer: this person's, or on a combined return the spouse's (Taxi Lead on SUG-12848, condition 1).
   MS.ownRetirementAsked:
-    label: This person has a Form 1099-R whose distribution Mississippi may not count as retirement income (1 for yes)
+    label: This person has a Form 1099-R or a W-2 pension that Mississippi may not count as retirement income (1 for yes)
     formula: >-
       if(line.MS.files == 0, 0, if(countWhere(R.box1, R.box7A, "2") + countWhere(RIRA.box1, RIRA.box7A, "2") > 0, 1,
-      if(countWhere(R.box1, R.box7A, "7", "G") + countWhere(RIRA.box1, RIRA.box7A, "7", "G") > 0
+      if((countWhere(R.box1, R.box7A, "7") + countWhere(RIRA.box1, RIRA.box7A, "7") > 0
+      or line.US.ownRothRolloverTaxable > 0)
       and (person.age < 60 or (person.age == 60 and person.birthMonth >= 7)), 1,
-      if(sumWhere(W2.boxNQ, W2.box15, "MS") > 0, 1, 0))))
+      if(sumWhere(W2.boxNQ, W2.box15, "MS") > 0 and line.MS.ownNqdcUnclear == 0
+      and (line.MS.combined == 0 or spouse.line.MS.ownNqdcUnclear == 0), 1, 0))))
   MSSCOPE.retirement:
     label: A distribution that isn't retirement income Mississippi exempts (R-MS6)
     formula: >-
       if((line.MS.ownRetirementAsked == 1 and answer.msNotRetirementIncome)
       or (line.MS.combined == 1 and spouse.line.MS.ownRetirementAsked == 1 and spouse.answer.msNotRetirementIncome),
-      unsupported("A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)"), 0)
+      unsupported("A distribution paid before you met the plan's retirement age, years of service or other requirements, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)"), 0)
     source: "[I25] p. 11; 35 Miss. Admin. Code Pt. III, 2.07.102 and .104; [FAQ]"
   # A separate return (line 3) halves the couple's exemptions (SUG-11017 §2), from the spouse's return when it's prepared
   # here, or from the answers about the spouse. R-MS7: the spouse isn't a full-year Mississippi resident, by their return
@@ -94,7 +100,7 @@ lines:
     label: A W-2 deferred compensation pension Taxi can't find in box 16 (R-MS12)
     formula: >-
       if(line.MS.ownNqdcUnclear == 1 or (line.MS.combined == 1 and spouse.line.MS.ownNqdcUnclear == 1),
-      unsupported("A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi exempts, box 16 holds"), 0)
+      unsupported("A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi may exempt, box 16 holds"), 0)
     source: "DOR Pub 89-700, §13(g) and §7; [IW2-26] p. 19, box 11 (tax check SUG-12820, point 2)"
   MSSCOPE.salt:
     label: State and local taxes over the federal limit with real estate or personal property taxes (R-MS8)

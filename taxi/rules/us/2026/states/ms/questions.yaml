@@ -1,13 +1,14 @@
 # What Mississippi's return asks a full-year resident, beyond the federal return's questions (SUG-11017 §13). Each is
 # asked only when a line reads it, so only of a Mississippi resident, and most only when they matter: the exempt interest
 # with interest, the fund's exempt dividends with dividends, the Guard pay with W-2 wages, the HSA amount with an HSA (the
-# federal answer, or a W-2 with box 12, code W), the household question for a head of family the federal status doesn't
-# settle, the spouse's answers on a separate return whose spouse's return isn't in this year, and the retirement question
-# with a Form 1099-R it can change. On a combined return the consumer use tax is asked of the person preparing, for both
-# of you; the rest of each spouse. Amounts: Taxi Lead's approval under Chengjun Yuan's rule of 2026-12-28 (SUG-11544 Q4),
-# each for a line of Mississippi's own forms; yes/no answers: Taxi Lead's (SUG-4212, SUG-9138, and 2026-12-29 for the
-# household and the spouse's age box), and Chengjun Yuan's for the spouse's residence and blindness (card 89fa6a0a on
-# SUG-12240). None is logged or counted in usage reports.
+# federal answer, or a W-2 with box 12, code W), the spouse's answers on a separate return whose spouse's return isn't in
+# this year, and the retirement question with a Form 1099-R or a Mississippi W-2 pension it can change. Head of family's
+# household is the federal paidHalfOfHome (MS.hof; tax check SUG-12849, point 2). On a combined return the consumer use
+# tax is asked of the person preparing, for both of you; the rest of each spouse. Amounts: Taxi Lead's approval under
+# Chengjun Yuan's rule of 2026-12-28 (SUG-11544 Q4), each for a line of Mississippi's own forms; yes/no answers: Taxi
+# Lead's (SUG-4212, SUG-9138, 2026-12-29 for the spouse's age box, and 2026-12-30 for the retirement question's W-2
+# pension, SUG-12848), and Chengjun Yuan's for the spouse's residence and blindness (card 89fa6a0a on SUG-12240). None is
+# logged or counted in usage reports.
 questions:
   # Form 80-108 Part II line 2 (SUG-11017 §3.2): Mississippi taxes other states' bond interest, so line 1 is interest from
   # all sources, and line 2 takes off what it exempts. U.S. obligations on Form 1099-INT box 3 are taken off by Taxi; the
@@ -84,19 +85,6 @@ questions:
     help: >-
       7% of the price of things you bought in {year} from out of state, online or by mail, without Mississippi sales tax,
       and used in Mississippi (Form 80-105, line 21). Enter 0 if none is due. On a joint return, answer for both of you.
-  # Head of family (SUG-11017 §4.1): a dependant who lived with you all year in the household you maintain. A federal head
-  # of household or qualifying surviving spouse paid over half the cost of the home; anyone else is asked, by the federal
-  # measure, as Mississippi defines none.
-  msMaintainsHousehold:
-    type: boolean
-    module: about
-    default: false
-    ask: You maintained the household where you and your dependant lived all of {year}
-    help: >-
-      You paid more than half the cost of keeping up the home in {year}: rent or mortgage interest, property tax,
-      insurance, utilities, repairs and food eaten at home. With a dependant who lived with you all year, Mississippi then
-      counts you as a head of family (Form 80-105, line 4), with an exemption of ${param.msExemptionHof} and a standard
-      deduction of ${param.msStandardHof}.
   # A separate return (line 3) whose spouse's return isn't in this year (SUG-11017 §2, §13): Mississippi adds the spouse's
   # exemption, age and blind boxes and dependants to this return's and halves them (lines 7 to 12 and 15), and both
   # itemize if either does (line 14), so five answers about the spouse stand in for their return. Whether the spouse lived
@@ -146,25 +134,30 @@ questions:
     help: >-
       Filing separately, if your spouse itemizes on their Mississippi return (Form 80-108, Part I), you itemize too, even
       when the standard deduction is more (Form 80-105, line 14). Their Mississippi choice needn't be their federal one.
-  # R-MS6 (SUG-11017 §3.3): asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in
-  # {year}. Taxi knows the month of birth, not the day: someone born on July 1 of {year-60}, who reached 59½ on January 1,
-  # is asked too. Also at any age with a deferred compensation pension on a Mississippi W-2 (box 11), whose exemption
-  # turns on the plan's retirement age or service (tax check SUG-12820, point 2; Taxi Lead on SUG-12848).
+  # R-MS6 (SUG-11017 §3.3): asked with a Form 1099-R with code 2, or with code 7 or a taxable code G for someone under
+  # 59½ at some time in {year}. Taxi knows the month of birth, not the day: someone born on July 1 of {year-60}, who
+  # reached 59½ on January 1, is asked too. Also at any age with a deferred compensation pension on a Mississippi W-2
+  # (box 11), whose exemption turns on the plan's retirement age, years of service or other requirements (35 Miss. Admin.
+  # Code Pt. III, 2.07.102; tax check SUG-12820, point 2; Taxi Lead on SUG-12848), unless R-MS12 refuses the return. One
+  # answer covers every such payment of the person's, so a Yes for any one of them is a Yes.
   msNotRetirementIncome:
     type: boolean
     module: income
     default: false
     ask: >-
       A Form 1099-R distribution, or a deferred compensation pension on your Form W-2 (box 11), was paid before you met
-      the plan's retirement age or years of service, or is separation pay
+      the plan's retirement age, years of service or other requirements, or is separation pay
     help: >-
       Mississippi doesn't tax retirement income from federal, state and private plans and IRAs, but a distribution paid
-      before you met the plan's requirements, a deferred compensation payout before its retirement age, or separation pay
-      isn't retirement income (Form 80-105, line 46). A distribution after you left a job at the plan's retirement age,
-      or a pension after the plan's years of service, is a No. A deferred compensation pension on a W-2 (box 11), from a
-      nonqualified plan or a nongovernmental 457 plan, is a No once you met the plan's retirement age or years of
-      service when it was paid, and a Yes when it was paid because you left the job before then. Taxi doesn't work out
-      what Mississippi taxes of a Yes.
+      before you met the plan's requirements (its retirement age, years of service or other requirements), a deferred
+      compensation payout before then, or separation pay isn't retirement income (Form 80-105, line 46). This one answer
+      covers all your Forms 1099-R and W-2 pensions: answer Yes if any one of them was paid before then. A distribution
+      after you left a job at the plan's retirement age, or a pension after the plan's years of service, is a No, and so
+      is a direct rollover into another plan or an IRA with nothing taxable in box 2a, which isn't in your income. A
+      deferred compensation pension on a W-2 (box 11), from a nonqualified plan or a nongovernmental 457 plan, is a No
+      once you had met the plan's requirements when it was paid, and a Yes when it was paid before then: because you
+      left the job, or on a set date, even if you didn't leave the job. Taxi doesn't work out what Mississippi taxes of a
+      Yes.
   msOtherIncome:
     type: boolean
     module: income

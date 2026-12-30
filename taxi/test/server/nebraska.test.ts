@@ -10,6 +10,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -43,7 +44,7 @@ interface Golden {
   input: EngineInput;
   expected: Record<string, Record<string, string>>;
 }
-const read = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const read = (name: string) => goldenCase<Golden>(`us-2026/${name}`);
 
 /** A golden case's people, answers and slips, entered through the API, with the slips confirmed. */
 async function enter(golden: Golden, change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

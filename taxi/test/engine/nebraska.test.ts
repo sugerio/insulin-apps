@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
@@ -7,7 +5,7 @@ import { formsToAdd, notesOf, printBlockers, stateJoint } from "../../src/app/sh
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Nebraska's 2026 resident return (rules/us/2026/states/ne/, SUG-12282, from SUG-11019's figures): what its golden cases
 // don't show. Each of Nebraska's own refusals stops the printing, the person's and, on a joint return, the spouse's, and
@@ -18,14 +16,13 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 const rules = rulesFor("us", 2026)!;
 const nebraska = rules.states.find((state) => state.code === "NE")!;
 type Answers = Record<string, string | boolean>;
-const GOLDEN = join(APP_ROOT, "test/golden/us-2026");
 
 interface Golden {
   input: EngineInput;
   expected: Record<string, Record<string, string | null>>;
 }
 
-const read = (name: string) => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as Golden;
+const read = (name: string) => goldenCase<Golden>(`us-2026/${name}`);
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {

@@ -19,13 +19,14 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
 // url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
-// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, and a Minnesota form (its url on
+// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
-// dor.mo.gov), whose tooltips name no line; a Wisconsin form published without fields (Schedule WI-2441) is placed by
-// the line numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names,
-// which start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its
-// url on forms.in.gov) is placed from its fields' names, as New York's ("Line 7"), and a Nebraska form
-// (revenue.nebraska.gov) from its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf).
+// dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names, each
+// amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line numbers
+// and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which start with
+// their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7"), and a Nebraska form (revenue.nebraska.gov) from
+// its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -104,6 +105,9 @@ const partIII = (suffix: string): Record<string, IrsPlace> => ({
 });
 /** Each schedule's "Name(s) shown on return". */
 const names = (field: string): Record<string, IrsPlace> => ({ names: { field, label: "Name(s) shown on" } });
+/** Iowa's amounts, each its dollars' field (by its name, which is its label) and its cents' field, named "<field> (cents)". */
+const iowaAmounts = (amounts: Record<string, string>): Record<string, IrsPlace> =>
+  Object.fromEntries(Object.entries(amounts).map(([key, field]) => [key, { field, label: field, cents: `${field} (cents)` }]));
 /** A Kansas form's fields, each labelled by its name (its tooltip can name another field: Form K-40's "Enter "2" in this box" says "enter the first four letters of your last name"). */
 const ksByName = (fields: IrsField[]): IrsField[] => fields.map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
 /** A Kansas field named here: its name, which is its label, with what kind of place it is. */
@@ -677,6 +681,100 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   NJHCC: {
     names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
     covered: { field: "Group1#1", label: "Group1" },
+  },
+  // Iowa's Form IA 1040 (revenue.iowa.gov): each field is named by its line and words ("2 Federal taxable income"; some
+  // tooltips misname theirs: Schedule 1's "1A Interest" says "1 Interest"), and each amount has its dollars in one box
+  // and its cents in a small one just right of it, "<the same name> (cents)" (`cents`), so every place is named here,
+  // none found by a line number. Page 1: the names, the county number and the school district number (combs of two and
+  // four cells), the five filing status boxes in the order printed (1 single to 5 qualifying surviving spouse), status
+  // 1's "claimed on another person's Iowa return?" (Yes left, No right, as printed), status 3's spouse's Iowa taxable
+  // income, and Step 3's number of each exemption (a box before its amount), its amounts and the four "Check if" boxes.
+  // Page 2: the four rows of dependents (each one's SSN stays for the person) and the box for more than four, lines 1a to
+  // 15, and the Step 5 box above line 5. Page 3: lines 16 to 33, line 24's first box (the child and dependent care
+  // credit; the second is the early childhood development credit). Page 4: lines 34 to 37. Page 5: Schedule 1, its
+  // lines by Taxi's line ids on that page (`p5:`), as its numbers repeat the IA 1040's. Each later page's "Taxpayer's
+  // Name" is one field with a box on each of pages 2 to 6.
+  IA1040: {
+    firstName: { field: "First Name", label: "First Name" },
+    lastName: { field: "Last Name", label: "Last Name" },
+    spouseFirstName: { field: "Spouse's First Name", label: "Spouse's First Name" },
+    spouseLastName: { field: "Spouse's Last Name", label: "Spouse's Last Name" },
+    ...Object.fromEntries([2, 3, 4, 5, 6].map((page, index) => [`names${page}`, { field: `Taxpayers Name#${index + 1}`, label: "Taxpayers Name" }])),
+    county: { field: "County No", label: "County No", comb: true },
+    district: { field: "School District Number", label: "School District Number", comb: true },
+    single: { field: "Filing Status#1", label: "Filing Status" },
+    joint: { field: "Filing Status#2", label: "Filing Status" },
+    separate: { field: "Filing Status#3", label: "Filing Status" },
+    hoh: { field: "Filing Status#4", label: "Filing Status" },
+    qss: { field: "Filing Status#5", label: "Filing Status" },
+    claimedYes: { field: "Single - Claimed on another person's return?#1", label: "Claimed on another person's return?" },
+    claimedNo: { field: "Single - Claimed on another person's return?#2", label: "Claimed on another person's return?" },
+    "3aCount": { field: "a Personal Credit. Enter 1 (enter 2 if filing status 2 or 4)", label: "a Personal Credit", count: true },
+    "3bCount": { field: "b Enter 1 for each taxpayer 65 or older and/or 1 for each taxpayer who is blind", label: "65 or older", count: true },
+    "3cCount": { field: "IIIc Dependends", label: "IIIc Dependends", count: true },
+    self65: { field: "Check if - over 65", label: "Check if - over 65" },
+    selfBlind: { field: "Check if - blind", label: "Check if - blind" },
+    spouse65: { field: "Check if - spouse over 65", label: "Check if - spouse over 65" },
+    spouseBlind: { field: "Check if - Spouse is blind", label: "Check if - Spouse is blind" },
+    more: { field: "If more than four dependents, check the box", label: "If more than four dependents" },
+    ...Object.fromEntries(
+      [1, 2, 3, 4].flatMap((row) => [
+        [`firstName@${row}`, { field: `${row} Dependents first name`, label: "Dependents first name" }],
+        [`lastName@${row}`, { field: `${row} Dependents last name`, label: "Dependents last name" }],
+        [`relationship@${row}`, { field: `${row} Relationship`, label: "Relationship" }],
+      ]),
+    ),
+    step5: { field: "Check if using alternate tax (line 5), tax reduction calculation (line 12), or low-income exemption", label: "Check if using alternate tax" },
+    care: { field: "24 Check one#1", label: "24 Check one" },
+    ...iowaAmounts({
+      spouseNetIncome: "Spouse's net income",
+      "3a": "III a Personal Credit",
+      "3b": "b Amount for IIIb",
+      "3c": "IIIc Dependends - Amount",
+      "3d": "IIIc Total. Add lines a, b, and c",
+      "1a": "1a Federal total income from federal 1040, line 9",
+      "1b": "1b Federal adjustments to income from federal 1040, line 10",
+      "1c": "1c Federal adjusted gross income from federal 1040, line 11",
+      "1d": "1d Standard deduction or itemized deductions from federal 1040, line 12",
+      "1e": "1e Qualified business income deduction from federal 1040, line 13",
+      "1f": "1f Enhanced Deduction for Seniors from federal Schedule 1-A, line 37",
+      "2": "2 Federal taxable income",
+      "3": "3 Net Iowa modifications from IA 1040 Schedule 1, line 22",
+      "4": "4 Iowa taxable income. Add lines 2 and 3",
+      "5": "5 Iowa Tax from tables or alternate tax",
+      "7": "7 Total Tax. Add lines 5 and 6",
+      "8": "8 Total exemption credit amount from Step 3",
+      "9": "9 Tuition and textbook credit for dependents K-12",
+      "11": "11 Total Credits. Add lines 8, 9, and 10",
+      "12": "12 BALANCE. Subtract line 11 from line 7",
+      "14": "14 BALANCE. Subtract line 13 from line 12",
+      "16": "16 BALANCE. Subtract line 15 from line 14",
+      "18": "18 BALANCE. Subtract line 17 from line 16",
+      "19": "19 School district surtax or EMS surtax",
+      "20": "20 Total state and local tax. Add lines 18 and 19",
+      "22": "22 Total contributions. Add lines 20 and 21",
+      "24": "24 Amount",
+      "25": "25 Iowa Earned Income Tax Credit",
+      "28": "28 Iowa income tax withheld",
+      "29": "29 Estimated and voucher payments",
+      "30": "30 TOTAL. Add lines 23 through 29",
+      "31a": "31a If line 30 is more than line 22, subtract line 22 from line 30",
+      "32": "32 Amount of line 31 to be REFUNDED",
+      "34": "34 If line 30 is less than line 22, subtract line 30 from line 22",
+      "37": "37 TOTAL AMOUNT DUE. ADD lines 34, 35 and 36",
+      "p5:1A": "1A Interest",
+      "p5:1B": "1B Interest",
+      "p5:2A": "2A Dividends",
+      "p5:5B": "5B Social Security Benefits",
+      "p5:7B": "7 IRA/Pension/Railroad Retirement Income",
+      "p5:12A": "12A Total modifications to federal total income. Add lines 1 through 11",
+      "p5:12B": "12B Total modifications to federal total income. Add lines 1 through 11",
+      "p5:13": "13 Net modifications to federal total income.Subtract line 12 column B from A",
+      "p5:14": "14 Education Savings Plans",
+      "p5:15": "15 Health Insurance Deduction for taxpayers over 65",
+      "p5:20": "20B Total modifications to federal taxable income. Add lines 14 through 19",
+      "p5:21": "21 Net modifications to federal taxable income. Subtract line 20 column B from A",
+    }),
   },
   // Indiana's forms (forms.in.gov): a field's name is its label, as its tooltip doesn't say its line ("Enter the
   // amount"), so an amount is the row of the line its name says ("Line 7", "Line 11a", CT-40's "Line 1A": nyLineOf).
@@ -1662,6 +1760,8 @@ for (const spec of specs) {
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")
                     ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                    : publishedOn(form, "revenue.iowa.gov")
+                      ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
                     : publishedOn(form, "dor.mo.gov")
                       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
                       : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
@@ -8,9 +7,10 @@ import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet, type FormSpec } from "../../src/app/shared/engine/rules.ts";
-import { APP_ROOT, readChain } from "../../scripts/rules-source.ts";
+import { readChain } from "../../scripts/rules-source.ts";
 import { textsOf } from "../support/pdf.ts";
 import { compileForm, fillForm } from "../support/print-settings.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A US return with a state whose forms Taxi lists for the person to type into the agency's own fill-in forms, and never
 // draws on (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): through the whole PDF path (returnPdf, buildReturnPdf),
@@ -83,7 +83,7 @@ function withNorthCarolina(year = 2025) {
 
 /** A golden case's person, living in North Carolina. */
 function input(year = 2025): EngineInput {
-  const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-${year}/single-wages-interest.json`), "utf8")) as { input: EngineInput };
+  const golden = goldenCase(`us-${year}/single-wages-interest`) as { input: EngineInput };
   return { ...golden.input, people: golden.input.people.map((person) => ({ ...person, name: "Avery Example", province: "NC" })) };
 }
 

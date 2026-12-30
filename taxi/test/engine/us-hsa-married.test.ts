@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { printBlockers } from "../../src/app/shared/print.ts";
 import { leftInModule } from "../../src/app/shared/progress.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Married spouses share the family HSA limit whatever their filing status (IRC 223(b)(5); Instructions for Form 8889,
 // line 1: "regardless of whether you file jointly or separately"), so a married head of household is asked about the
@@ -15,7 +14,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 /** SUG-10083's case 1 (Rafe, Florida, head of household through his son, a spouse who is a nonresident alien), for a year. */
 function base(year: 2025 | 2026): EngineInput {
-  const golden = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/hsa-hoh-nra-spouse-shared.json"), "utf8")) as { input: EngineInput };
+  const golden = goldenCase("us-2026/hsa-hoh-nra-spouse-shared") as { input: EngineInput };
   return { ...golden.input, year };
 }
 

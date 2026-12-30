@@ -17,6 +17,7 @@ export default {
     "app.getting-started.printedForms": "Nebraska's",
     printedDownload: "Nebraska's Form 1040N for a Nebraska return",
     "overview.alsoPrepares": "Nebraska's (Form 1040N, printed on the Nebraska Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Nebraska",
   },
   alwaysZero: {
     // Nebraska (2026, rules/us/2026/states/ne/scope.yaml): each NESCOPE line is zero, or says what Form 1040N doesn't

@@ -140,3 +140,6 @@ Department bills, and an overpayment applied to next year or given to the Wildli
 Security number, address, the 7-digit high school district code, line 48's Form 7203 certificate number and Form PTC's parcels.
 The Nebraska Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
 approval.
+
+@@ canadaFromFederal order=0
+Nebraska

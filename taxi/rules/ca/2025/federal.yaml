@@ -1680,7 +1680,10 @@ lines:
   # your days in Canada. For someone who lived here all year, each limit is the amount itself. Figures: SUG-11591.
   RES.worldIncome:
     label: Your net world income for {year}
-    formula: "if(person.residentAllYear, line.T1.23600, line.T1.23600 + max(0, answer.nonResidentIncome - answer.nonResidentCanadianIncome))"
+    # The Canadian part is read only after an income, as RES.full reads it: with none, it isn't asked.
+    formula: >-
+      if(person.residentAllYear, line.T1.23600,
+      line.T1.23600 + if(answer.nonResidentIncome > 0, max(0, answer.nonResidentIncome - answer.nonResidentCanadianIncome), 0))
     source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: line 23600, plus your income from outside Canada while not resident (the Canadian part is on line 23600 already; never less than nothing, as in your spouse's)"
   CAP.30000:
     label: Basic personal amount had you lived in Canada all year

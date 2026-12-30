@@ -583,6 +583,20 @@ describe("the 2025 rules", () => {
       expect([line(loss, "HH.spouseIncomeForCredits"), line(loss, "T1.30300")]).toEqual(["800", "3618.9"]);
     });
 
+    it("ask nothing new for the limit when there was no income while not resident", () => {
+      // "0 if none" before arriving: the Canadian part of it isn't asked (as for the 90% rule), and their
+      // world income for the year is line 23600: the return is still complete.
+      const couple = new Evaluation(rulesFor("ca", 2025)!, {
+        year: 2025,
+        people: [{ id: "p1", name: "Alex", role: "self", birthDate: "1985-04-02", province: "ON", residentAllYear: false }],
+        family: { maritalStatus: "married", dependants: [] },
+        answers: { p1: { daysResident: "100", nonResidentIncome: "0", spouseNetIncome: "1000", spouseIncomeWhileResident: "800" } },
+        slips: [t4({ 14: "100000", 22: "20000" })],
+      });
+      expect(couple.result().people[0]!.missing).toEqual([]);
+      expect([line(couple, "RES.worldIncome"), line(couple, "CAP.30300"), line(couple, "T1.30300")]).toEqual(["100000", "15129", "3618.9"]);
+    });
+
     it("choose between the spouse amount and the amount for an eligible dependant on the limited amounts", () => {
       // Married in the year, and Jamie (8) depended on Alex before: line 30300 or line 30400, the larger (ED.pursued). The
       // dependant's $3,000 leaves 1,418.90 on line 30400; the spouse amount, 3,618.90 prorated, is limited to nothing by

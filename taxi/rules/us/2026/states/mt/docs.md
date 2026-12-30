@@ -50,8 +50,9 @@ Montana
 @@ tax-basics.items
 - **Montana's Form 2.**
   A full-year Montana resident files Form 2 with the Montana Department of Revenue by April 15 when they must file a
-  federal return, or when they have Montana taxable income after Montana's additions and subtractions; filing is also
-  how to get back Montana tax withheld and Montana's earned income credit. The filing status is the federal return's.
+  federal return, when they have Montana taxable income after Montana's additions and subtractions, or when they have
+  any Montana addition or subtraction (Schedule I), even without either; filing is also how to get back Montana tax
+  withheld and Montana's earned income credit. The filing status is the federal return's.
   Montana starts from federal taxable income without the qualified business income deduction, so the federal standard
   or itemized deduction and the deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) lower its
   tax; Montana has no exemptions or standard deduction of its own. Schedule I adds other states' bond interest (not
@@ -96,8 +97,9 @@ For 2026 it prepares Montana's Form 2 too, without filling in the Montana Depart
 ## Montana's Form 2 (2026) {#montana}
 
 A full-year Montana resident files Form 2 with the Montana Department of Revenue by April 15 when they must file a federal
-return, or when they have Montana taxable income after Montana's additions and subtractions; filing is also how to get back
-Montana tax withheld and Montana's earned income credit. The filing status is the federal return's. Montana starts from federal
+return, when they have Montana taxable income after Montana's additions and subtractions, or when they have any Montana
+addition or subtraction (Schedule I), even without either; filing is also how to get back Montana tax withheld and Montana's
+earned income credit. The filing status is the federal return's. Montana starts from federal
 taxable income without the qualified business income deduction, so the federal standard or itemized deduction and the
 deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) lower its tax; Montana has no exemptions or
 standard deduction of its own. Schedule I adds other states' bond interest (not Montana's or U.S. territories') and the state

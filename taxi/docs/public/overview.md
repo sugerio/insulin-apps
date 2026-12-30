@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   North Carolina's, Massachusetts's, Minnesota's, Kentucky's, Missouri's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   North Carolina's, Massachusetts's, Minnesota's, Rhode Island's, Kentucky's, Missouri's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -60,7 +60,7 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -296,6 +296,17 @@ between them. Interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands,
 American Samoa isn't taxed by Wisconsin, as federal law bars any state from taxing it. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Rhode Island's return (Form RI-1040, with RI Schedules W and E, and RI Schedule M when your
+income has a modification) for a full-year Rhode Island resident, from the federal adjusted gross income, with Rhode
+Island's modifications, its standard deduction and exemptions, its tax at 3.75%, 4.75% and 5.99%, the credit for child
+and dependent care and the Rhode Island earned income credit. It doesn't fill in the Rhode Island Division of Taxation's
+forms, as the Division's rules for software developers say forms that don't follow its specifications may be rejected
+(its Form Specifications). Until the Rhode Island Division of Taxation says whether its rules for tax software let Taxi
+fill in its forms, Taxi lists each entry instead: type them into the Division's own fill-in forms from tax.ri.gov, then
+print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until
+then Finish names them as not out yet, by the Rhode Island Division of Taxation. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 For a full-year Kansas resident, Taxi prepares Form K-40 with Schedule S and Kansas Schedule A. Kansas starts from your
 federal adjusted gross income, takes off your social security, U.S. bond interest, the retirement pay Kansas exempts
 (federal, military, KPERS and other Kansas public pensions) and up to $3,000 of 529 contributions per beneficiary. Then
@@ -385,7 +396,7 @@ Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-retur
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones (North Carolina's, Massachusetts's, Minnesota's, Kentucky's, Missouri's and Vermont's are listed instead, to type in, and Connecticut's to write by
+the federal ones (North Carolina's, Massachusetts's, Minnesota's, Rhode Island's, Kentucky's, Missouri's and Vermont's are listed instead, to type in, and Connecticut's to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it

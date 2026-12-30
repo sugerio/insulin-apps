@@ -122,23 +122,26 @@ a date) is left alone, and one whose line number isn't printed beside it is read
 with `digits: true`. A text box not set to the right is a row too when `IRS_PLACES` names it with `amount: true` (Form
 760's exemptions in dollars). Virginia's forms (tax.virginia.gov) are read by their tooltips, as California's are, and
 `vaLineOf` finds the line a tooltip starts with ("1. Federal Adjusted Gross Income" is line 1). A form with a French
-version, or copied by hand (Revenu Québec's), has none of these settings.
+version, or copied by hand (Revenu Québec's), has none of these settings. The Connecticut Department of Revenue
+Services' forms (portal.ct.gov) have no fill-in fields and no cents lines: each line is placed by its printed number and
+the ".00" after it, and each box by its label (`measureCtForm`, `CT_PLACES`), only to order the list, as they are never
+drawn on.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
 (`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts,
-Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's, the West Virginia Tax Division's, the
-Rhode Island Division of Taxation's and the Utah State Tax Commission's (Chengjun Yuan's decision of 2026-12-26 on
-SUG-10770). For each of their forms the return needs, the PDF lists what goes
-where (`src/app/shared/engine/by-hand.ts`),
+Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's, the West Virginia Tax Division's,
+the Rhode Island Division of Taxation's, the Utah State Tax Commission's and the Connecticut Department of Revenue
+Services' (Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the return needs, the PDF
+lists what goes where (`src/app/shared/engine/by-hand.ts`),
 for the person to copy by hand onto Revenu Québec's form, to type into the state agency's own fill-in form, or to write
-by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`, West Virginia's). A US
-agency's forms are those of its state's folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of
-them without `byHand`, a form of that
+by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`: West Virginia's, and
+Connecticut's, printed). A US agency's forms are those of its state's folder (`states/nc/`) on its site (`ncdor.gov`):
+the compiler refuses one of them without `byHand`, a form of that
 folder on another site, and `byHand` on any other form (a `www.mass.gov` form outside `states/ma/` too); a form not
 out yet has no layout and isn't checked. `byHand` gives the words the list needs: `boxes`, what each box named in words
 asks for (a field's, or the box a loss is marked in); `columns`, each column's heading; in English and in French
-(`{ en, fr }`) on a form with a French version, a text on another; and on a listed US form, `notes`, what its list says
-of it besides (North Carolina's: leave out page 1). A listed US form may have the settings above (`sign`,
+(`{ en, fr }`) on a form with a French version, a text on another; and on a listed US form, typed in or written by hand,
+`notes`, what its list says of it besides (North Carolina's: leave out page 1). A listed US form may have the settings above (`sign`,
 `separators`, `capitals`, `ticks: oval`, `negative: marked` with `fill`, `minus` or `cross`, `wholeDollars`
 and a field's `zero`), and its list writes each entry as they say; it is never printed, so it has no `printPages`.
 

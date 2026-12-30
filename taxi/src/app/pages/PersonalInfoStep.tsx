@@ -413,6 +413,7 @@ function YearFacts({
           label={question.ask}
           help={question.help}
           unit={question.type === "count" ? "" : "$"}
+          min={question.min}
           max={question.max}
           signed={question.signed}
           value={amountOf(question.id, personId)}

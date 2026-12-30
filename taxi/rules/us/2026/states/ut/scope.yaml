@@ -1,0 +1,37 @@
+# What Taxi's 2026 TC-40 refuses (Figures SUG-11013 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Utah's own, R-UT1 to R-UT4. Each says which schedule or credit Taxi doesn't work out, and stops the printing: the TC-40's
+# tax (line 8) adds them. R-UT1 to R-UT3 are asked of each person: on a joint return either spouse's Yes refuses, said
+# once. R-UT4 is asked once of each return (the person preparing's for a joint one), whether or not it has premiums in
+# the year, as TC-150's line 2 can give a credit without them. Not behind `required`: a return Utah doesn't require is
+# still prepared. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  UTSCOPE.return:
+    label: Situations Taxi's Utah return doesn't handle
+    formula: >-
+      if(line.UT.return == 0, 0, line.ST.scope + line.UTSCOPE.additions + line.UTSCOPE.subtractions + line.UTSCOPE.credits
+      + line.UTSCOPE.healthPriorPtc)
+  UTSCOPE.additions:
+    label: Another Utah addition (Schedule TC-40_A, Part 5; R-UT1)
+    formula: >-
+      if(answer.utOtherAdditions or (line.UT.joint == 1 and spouse.answer.utOtherAdditions),
+      unsupported("Other Utah additions to income (Schedule TC-40_A, Part 5), such as a lump sum distribution, a medical care savings account or my529 withdrawal Utah gave you a deduction or credit for, or a rollover from my529 to another state's plan, aren't worked out by Taxi"), 0)
+    source: "[I26] pp. 23-24: codes AD001PT, AD003PT, AD004PT, AD006PT and AD009PT to AD014PT"
+  UTSCOPE.subtractions:
+    label: Another Utah subtraction (Schedule TC-40_A, Part 6; R-UT2)
+    formula: >-
+      if(answer.utOtherSubtractions or (line.UT.joint == 1 and spouse.answer.utOtherSubtractions),
+      unsupported("Other Utah subtractions from income (Schedule TC-40_A, Part 6), such as Native American income, railroad retirement, Utah bond interest included in your federal income, U.S. government interest paid through a fund, or a social security repayment, aren't worked out by Taxi"), 0)
+    source: "[I26] pp. 24-25: code SU001PT beyond Form 1099-INT box 3, and codes SU002PT to SU014PT"
+  UTSCOPE.credits:
+    label: A Utah credit Taxi doesn't work out (Schedule TC-40_A; R-UT3)
+    formula: >-
+      if(answer.utOtherCredits or (line.UT.joint == 1 and spouse.answer.utOtherCredits),
+      unsupported("Utah credits other than those Taxi works out (Schedule TC-40_A), such as the adoption, ABLE account, sheltered workshop, renewable energy, live organ donation or Carson Smith scholarship credit, or a credit carried over from another year, aren't worked out by Taxi"), 0)
+    source: "[I26] pp. 16-22: the capital gain transactions credit, Parts 2 to 4 and every carryover"
+  UTSCOPE.healthPriorPtc:
+    label: A prior year's premium tax credit that changes the health benefit plan credit (Form TC-150, lines 2 and 4; R-UT4)
+    formula: >-
+      if(answer.utHealthPriorPtc,
+      unsupported("Your {lastYear} premium tax credit repayment or net premium tax credit changes Utah's health benefit plan credit (Form TC-150, lines 2 and 4), which Taxi doesn't work out"), 0)
+    source: "[W26] p. 2: lines 2 and 4 apply \"only if you claimed the Health Benefit Credit on your\" last year's return"

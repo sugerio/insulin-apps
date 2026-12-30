@@ -33,6 +33,6 @@ describe("Montana's Docs", () => {
     const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     // The heading and the sentence take every listed state from the states' Docs text, so another listed state joins them.
     expect(page.match(/## ([^#]*?) forms: a list to type in/)?.[1]).toMatch(/\bMontana's\b/);
-    expect(page.match(/The ([^.]*?) Departments of Revenue each have rules for tax software/)?.[1]).toMatch(/\bMontana\b/);
+    expect(page.match(/The ([^.]*?) Departments of Revenue(?: and the [^.]*?)? each have rules for tax software/)?.[1]).toMatch(/\bMontana\b/);
   });
 });

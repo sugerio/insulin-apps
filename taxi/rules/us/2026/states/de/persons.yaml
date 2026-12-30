@@ -18,9 +18,16 @@ lines:
     label: This person's Form PIT-RES, theirs alone or the couple's (1 for yes)
     formula: 'if(line.DER.files == 1 and (person.role == "self" or line.DER.joint == 0), 1, 0)'
 
+  DE.exemptAny:
+    label: This person's forms have tax-exempt interest or exempt-interest dividends (1 for yes)
+    formula: "if(sum(INT.box8) + sum(DIV.box12) > 0, 1, 0)"
+  # On a joint federal return each spouse gives their half of a joint account's (the help), so each is asked when either's
+  # forms have some.
   DE.otherStateExact:
     label: This person's tax-exempt interest from other states' bonds, as answered
-    formula: "if(line.DER.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, answer.deOtherStateInterest, 0)"
+    formula: >-
+      if(line.DER.files == 1 and (line.DE.exemptAny == 1 or (line.US.joint == 1 and spouse.line.DE.exemptAny == 1)),
+      answer.deOtherStateInterest, 0)
     source: "1106(a)(1) [DC]; [IRES] p. 5, line 2: Form 1099-INT box 8 and Form 1099-DIV box 12, the part from other states"
   DE.otherStateInterest:
     label: This person's interest on other states' bonds (Form PIT-RES, line 2)
@@ -44,9 +51,10 @@ lines:
     source: >-
       [IRES] p. 6, line 6: "If the distribution code listed in Box 7 of your 1099 R is a 1 (one) ... that distribution
       DOES NOT qualify"; a rollover (code G) isn't income
+  # Asked only past the $2,000 any pension takes (line 6 is the greater of the two): below it the answer changes nothing.
   DE.military:
     label: This person's U.S. military pension, under 60
-    formula: "if(line.DE.age60 == 0 and line.DER.files == 1 and count(R.box1) > 0, min(answer.deMilitaryPension, line.DE.pensions), 0)"
+    formula: "if(line.DE.age60 == 0 and line.DER.files == 1 and line.DE.pensions > param.dePensionUnder60, min(answer.deMilitaryPension, line.DE.pensions), 0)"
     source: "1106(b)(3)b. [DC]: U.S. military retirement pay, up to $12,500 under 60"
   DE.interestDividends:
     label: This person's interest Delaware taxes, and dividends, for eligible retirement income
@@ -76,11 +84,12 @@ lines:
   # whether any came from an account held jointly, and how much (deJointAccountIncome, net of the accounts' losses). Half
   # of it is the other spouse's ([IRES] p. 5; 1106(b)(3)f.1.B.). Its capital part k isn't asked: it lies within the
   # person's gains and losses, so what depends on it is worked out at both ends of its range (SUG-11026 §3).
+  # Not for U.S. obligation interest alone: Delaware takes it off in full, so no joint-account amount can come from it.
   DE.jointAsked:
     label: This person is asked about accounts held jointly with the spouse (1 for yes)
     formula: >-
-      if(line.DER.files == 1 and line.US.joint == 1 and (line.US.ownTaxableInterest + line.US.ownOrdinaryDividends > 0
-      or line.DE.capAny == 1), 1, 0)
+      if(line.DER.files == 1 and line.US.joint == 1 and (line.US.ownTaxableInterest - line.DE.usObligationExact
+      + line.US.ownOrdinaryDividends > 0 or line.DE.capAny == 1), 1, 0)
   DE.jointYes:
     label: Some of this person's interest, dividends or gains came from an account held jointly (1 for yes)
     formula: "if(line.DE.jointAsked == 1, if(answer.deJointAccount, 1, 0), 0)"

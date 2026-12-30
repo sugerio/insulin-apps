@@ -218,6 +218,12 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     // R-DE5 alone says why where R-DE7's test is met too: a person refused by R-DE5 counts no eligible retirement income.
     const both = golden("de-joint-account-loss-refused", { p1: { deDomicile3Years: false } });
     expect(unhandled(both)).toEqual([reason]);
+    // R-DE7 on its own, as its golden case has it: once, on the person preparing's, stopping the printing and the comparison.
+    const jointPension = golden("de-joint-account-loss-refused");
+    expect(unhandled(jointPension)).toEqual([expect.stringContaining("Delaware's pension exclusion at 60 or older counts half of the income from an account you hold jointly")]);
+    expect(unhandled(jointPension, "p2")).toEqual([]);
+    expect(blockers(jointPension).p1).toContain(unhandled(jointPension)[0]);
+    expect(lineOf(jointPension, "DER.compared")).toBe("0");
   });
 
   it("asks about a disability under 60 only where the line 11 exclusion could apply, with line 10 over 0, and takes $2,000 with a Yes", () => {
@@ -436,6 +442,14 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(both.line("p2", "DEC.2").value?.toString()).toBe("300");
     expect(both.line("p2", "DEC.5").value?.toString()).toBe("150");
     expect(both.line("p1", "DEC.2").value?.toString()).toBe("0");
+    // A joint account's tax-exempt interest on one spouse's form: each spouse gives their half, so the other is asked too.
+    const joint = golden("de-joint-children", { p1: { hasInterest: true, deOtherStateInterest: "500" }, p2: { deOtherStateInterest: "500" } });
+    joint.slips = [...joint.slips, { id: "p1-int-8", person: "p1", type: "INT", issuer: "Joint Muni Fund", boxes: { "8": "1000" } }];
+    expect(asked(joint, "p2")).toContain("deOtherStateInterest");
+    const halves = new Evaluation(rules, joint);
+    expect(halves.line("p1", "DEJ.2").value?.toString()).toBe("1000");
+    expect(halves.line("p1", "DEC.2").value?.toString()).toBe("500");
+    expect(halves.line("p2", "DEC.2").value?.toString()).toBe("500");
   });
 
   it("has both separate returns of a couple in Taxi take the method that costs the two of them less, the standard deduction here", () => {
@@ -448,6 +462,33 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(lineOf(input, "DER.itemizes", "p2")).toBe("0");
   });
 
+  it("has both separate returns itemize when that costs the two of them less, though only one of them deducts more than the standard deduction", () => {
+    const input = golden("de-separate", {
+      p1: {
+        hasItemized: true,
+        itemRealEstateTax: "6000",
+        mortgageQualifies: "yes",
+        mortgageSharedBorrower: "no",
+        mortgageOverValue: "no",
+        itemizedNotTaken: "no",
+        ...Object.fromEntries(["itemMedical", "itemStateTax", "itemPersonalPropertyTax", "itemMortgageOther", "itemCashGifts", "itemNoncashGifts"].map((id) => [id, "0"])),
+      },
+    });
+    input.slips = [...input.slips, { id: "p1-1098-0", person: "p1", type: "F1098", issuer: "Home Bank", boxes: { "1": "18000", "2": "300000" } }];
+    const evaluation = new Evaluation(rules, input);
+    const sum = (id: string) => evaluation.line("p1", id).value!.add(evaluation.line("p2", id).value!);
+    expect(sum("DES.netItemized").gt(sum("DES.netStandard"))).toBe(true);
+    // The spouse loses by itemizing on their own return, but the two of them gain.
+    expect(evaluation.line("p2", "DES.netItemized").value!.lt(evaluation.line("p2", "DES.netStandard").value!)).toBe(true);
+    for (const person of ["p1", "p2"]) {
+      expect(lineOf(input, "DES.itemize", person), person).toBe("1");
+      expect(lineOf(input, "DER.itemizes", person), person).toBe("1");
+      expect(lineOf(input, "PITRES.47", person) ?? lineOf(input, "PITRES.46", person), person).not.toBeNull();
+    }
+    expect(lineOf(input, "PITRES.23", "p2")).toBe(lineOf(input, "PITRES.12", "p2"));
+    expect(unhandled(input)).toEqual([]);
+  });
+
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("de-single"));
     expect(single).toEqual(expect.arrayContaining(["de529", "deAble", "deEstimatedPayments", "deExtensionPayment", "deOtherAdditions", "deOtherSubtractions", "deOtherCredits"]));
@@ -455,6 +496,18 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
       expect(single, id).not.toContain(id);
     }
     expect(asked(golden("de-pension-under-60"))).toContain("deMilitaryPension");
+    // Under 60, a military pension changes line 6 only past the $2,000 that any pension takes.
+    const pension = (boxes: Record<string, string>) => {
+      const input = golden("de-pension-under-60");
+      input.slips = input.slips.map((slip) => (slip.type === "R" ? { ...slip, boxes: { ...slip.boxes, ...boxes } } : slip));
+      return input;
+    };
+    expect(asked(pension({ "1": "1500", "2A": "1500" }))).not.toContain("deMilitaryPension");
+    expect(asked(pension({ "7A": "1" }))).not.toContain("deMilitaryPension");
+    // Interest Delaware takes off in full (U.S. obligations) leaves a joint-account amount nothing to come from.
+    const treasury = golden("de-joint-children", { p1: { hasInterest: true } });
+    treasury.slips = [...treasury.slips, { id: "p1-int-3", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "3": "400" } }];
+    expect(asked(treasury)).not.toContain("deJointAccount");
     expect(asked(golden("de-joint-account"))).toEqual(expect.arrayContaining(["deJointAccount", "deJointAccountIncome"]));
     expect(asked(golden("de-joint-children"))).not.toContain("deJointAccount");
     expect(asked(golden("de-separate-spouse-not-in-taxi"))).toEqual(expect.arrayContaining(["deSpouseItemizes", "deSpouseNoIncome"]));
@@ -467,6 +520,17 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(rules.questions.get("deOtherStateInterest")!.help).toContain(
       "nor bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's",
     );
+  });
+
+  it("says to enter half of a joint account's other states' bond interest only filing jointly, where the spouse is asked for theirs", () => {
+    const help = rules.questions.get("deOtherStateInterest")!.help;
+    expect(help).toContain("Filing jointly, for an account you hold together with your spouse, enter your half, even when it is on your spouse's form: your spouse enters theirs. Otherwise, enter the part on your own forms.");
+    expect(help).not.toContain("From an account you hold jointly with your spouse, enter your half");
+  });
+
+  it("says what a separate return claims for a spouse with no income who isn't in Taxi, and that it leaves out their 65 or over and blind boxes", () => {
+    expect(rules.questions.get("deSpouseNoIncome")!.help).not.toMatch(/65 or over|blind/);
+    expect(delaware.disclosures).toContain("the 65 or over and blind boxes of a spouse with no income on a separate return (line 21)");
   });
 
   it("says the list's sentence with the Division's own fill-in forms, last in Finish and once on the worksheet", () => {
@@ -491,6 +555,12 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
       "Schedule PIT-RSS, Delaware Resident Schedules",
     ]);
     expect(agency(golden("de-joint-children"), "p2")).toBeUndefined();
+    // Filing Status 4 with only the spouse's W-2 withheld: Schedule IV lists it, on the couple's one form.
+    const spouseWithheld = golden("de-joint-children");
+    spouseWithheld.slips = spouseWithheld.slips.map((slip) => (slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "17": "0" } } : slip));
+    expect(lineOf(spouseWithheld, "DER.combined")).toBe("1");
+    expect(lineOf(spouseWithheld, "PITRES.35")).toBe("0");
+    expect(agency(spouseWithheld)!.forms).toContain("Schedule PIT-RSS, Delaware Resident Schedules");
     expect([...rules.forms.keys()].filter((id) => /^(PITRES|PITRSA|PITRSS)/.test(id))).toEqual([]);
   });
 
@@ -518,6 +588,10 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(toDo(golden("de-single"))[0]).toBe(delaware.toDo.alone);
     expect(toDo(golden("de-joint-children"))[0]).toBe(delaware.toDo.joint);
     for (const text of [delaware.toDo.alone, delaware.toDo.joint, delaware.mail, delaware.finish, delaware.disclosures]) expect(text).not.toMatch(/[{}]/);
+    for (const text of [delaware.toDo.alone, delaware.toDo.joint]) {
+      expect(text).toContain("the fire company's number on line 29 if you claim the volunteer firefighter credit");
+      expect(text).toContain("phone number and e-mail");
+    }
     expect(delaware.mail).toContain("by April 30, 2027");
     expect(delaware.mail).toContain("PO Box 508, Wilmington, DE 19899-0508");
     expect(delaware.mail).toContain("PO Box 8710, Wilmington, DE 19899-8710");
@@ -536,6 +610,19 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(line("de-filing-threshold-dependant", "DER.threshold")).toBe("5250");
     expect(line("de-separate-low-income", "DER.required")).toBe("1");
     expect(line("de-married-hoh", "DER.statuteThreshold")).toBe("9378");
+    // A couple claimed as dependants, filing jointly federally only to get back what was withheld: each Filing Status 4
+    // column takes the table's amount for someone claimed as a dependant, as the joint return does.
+    const claimed = golden("de-joint-one-earner");
+    claimed.family = { ...claimed.family, dependants: [] };
+    const w2 = claimed.slips.find((slip) => slip.type === "W2")!;
+    claimed.slips = ["p1", "p2"].map((person) => ({ ...w2, id: `${person}-w2-7`, person, boxes: { ...w2.boxes, "1": "7000", "2": "100", "3": "7000", "5": "7000", "16": "7000", "17": "0" } }));
+    claimed.answers = Object.fromEntries(Object.entries(claimed.answers).map(([id, given]) => [id, { ...given, hasWages: true, hasInterest: false, canBeClaimed: true, claimedAsDependent: true }]));
+    expect(lineOf(claimed, "DER.combined")).toBe("1");
+    for (const person of ["p1", "p2"]) {
+      expect(lineOf(claimed, "PITRES.12", person)).toBe("7000");
+      expect(lineOf(claimed, "DER.threshold", person)).toBe("5250");
+    }
+    expect(lineOf(claimed, "DER.required")).toBe("1");
     const threshold = new Evaluation(rules, golden("de-filing-threshold-at"));
     expect(notesOf(rules, threshold, "p1", "finish").join("\n")).toContain("Delaware");
   });

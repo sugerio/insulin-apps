@@ -1,11 +1,12 @@
 # What Delaware's return asks a full-year resident, beyond the federal return's questions (SUG-11026, "The build: what it
 # needs", Questions). Each is asked only when a line reads it, so only of a Delaware resident, and most only when they
-# matter: the other states' bond interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, the military
-# pension with a Form 1099-R under 60, the joint-account questions with interest, dividends or sales on a joint federal
-# return, the local income tax and union dues with itemized deductions, and the separate return's spouse questions when
-# the spouse isn't in Taxi. Each is the person's own: on a joint return each spouse answers theirs, summed or, for a
-# refusal, either spouse's Yes refuses. Every answer is stored with the return's other answers, and kept out of logs and
-# usage counts (taxi-routine §4; the PR's ## Data section).
+# matter: the other states' bond interest with tax-exempt interest (either spouse's, on a joint federal return), the
+# fund dividends with a Form 1099-DIV, the military pension with pensions over $2,000 under 60, the joint-account
+# questions with interest Delaware taxes, dividends or sales on a joint federal return, the local income tax and union
+# dues with itemized deductions, and the separate return's spouse questions when the spouse isn't in Taxi. Each is the
+# person's own: on a joint return each spouse answers theirs, summed or, for a refusal, either spouse's Yes refuses.
+# Every answer is stored with the return's other answers, and kept out of logs and usage counts (taxi-routine §4; the
+# PR's ## Data section).
 #
 # Chengjun Yuan approved the figures' three status questions (deDomicile3Years, deDisabled, deVolunteerFirefighter; card
 # 89fa6a0a on SUG-12240, 2026-12-29): each is asked only where its line uses it, and stores the answer only.
@@ -22,8 +23,9 @@ questions:
       part from bonds of other states and their cities, counties and authorities, including that share of a fund's
       exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Delaware adds it to
       your income (Form PIT-RES, line 2). Delaware's own bonds aren't added, nor bonds of Puerto Rico, Guam, the U.S.
-      Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's. From an account you hold
-      jointly with your spouse, enter your half: your spouse enters theirs. Enter 0 if none of it is.
+      Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's. Filing jointly, for an account
+      you hold together with your spouse, enter your half, even when it is on your spouse's form: your spouse enters
+      theirs. Otherwise, enter the part on your own forms. Enter 0 if none of it is.
   deUsObligationDividends:
     type: money
     module: income
@@ -148,7 +150,7 @@ questions:
     ask: Your spouse had no gross income in {year}, and nobody can claim them as a dependent
     help: >-
       Your separate Delaware return then claims your spouse's ${param.deCredit} personal credit too (Form PIT-RES, line
-      27a), and their 65 or over and blind boxes.
+      27a).
   deEstimatedPayments:
     type: money
     module: credits

@@ -210,9 +210,11 @@ lines:
   DEC.threshold:
     label: The instructions' filing amount, this column
     formula: >-
-      if(line.DER.column == 0, 0, if(line.DE.ownCategory >= 3, param.deFileTable65Blind, if(line.DE.ownCategory == 2, param.deFileTable65,
-      if(line.DE.ownCategory == 1, param.deFileTable60, param.deFileTable))))
-    source: "[IRES] p. 2: Filing Status 4's column, by each spouse's own age and blindness"
+      if(line.DER.column == 0, 0, if(line.DE.ownClaimed == 1, if(line.DE.ownCategory >= 3, param.deFileTableClaimed65Blind,
+      if(line.DE.ownCategory == 2, param.deFileTableClaimed65, param.deFileTableClaimed)),
+      if(line.DE.ownCategory >= 3, param.deFileTable65Blind, if(line.DE.ownCategory == 2, param.deFileTable65,
+      if(line.DE.ownCategory == 1, param.deFileTable60, param.deFileTable)))))
+    source: "[IRES] p. 2: Filing Status 4's column, by each spouse's own age and blindness, or as claimed as a dependant on another's return"
 
   # The dependants' $110s, split "in increments of $110" ([IRES] p. 8), and the child care credit at equal taxable
   # incomes: Taxi Lead's Q3, the split that leaves the couple the best net balance, the earned income tax credit included,

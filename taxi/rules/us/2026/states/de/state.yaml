@@ -70,23 +70,25 @@ states:
     disclosures: >-
       Taxi doesn't ask about foreign taxes paid with a federal foreign tax credit or charitable mileage (Form PIT-RES,
       lines 14 and 15), U.S. obligation income other than the interest in box 3 of your Forms 1099-INT and the fund
-      dividends you entered, the special fund contributions (line 43, Schedule PIT-RSS Schedule III) or applying a refund
-      to {nextYear}'s estimated tax (line 44): your Delaware tax may be lower than Taxi shows, and you can add them on the
-      form yourself.
+      dividends you entered, the 65 or over and blind boxes of a spouse with no income on a separate return (line 21), the
+      special fund contributions (line 43, Schedule PIT-RSS Schedule III) or applying a refund to {nextYear}'s estimated
+      tax (line 44): your Delaware tax may be lower than Taxi shows, and you can add them on the form yourself.
     # What the person types in that Taxi doesn't store (SUG-11026 §9, §9.1's T5 and T6). What goes with the PIT-RES:
     # [IRES] p. 3, "What Documents to Attach".
     toDo:
       alone: >-
         Delaware: Form PIT-RES and its schedules come after the federal forms, as a list of what to type into the Delaware
         Division of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name, your Taxpayer ID (your Social
-        Security number or ITIN, nine digits, no dashes) and your address, your spouse's name and Taxpayer ID beside
-        Filing Status 3 if you're married filing separately, each child's name, Social Security number, date of birth and
+        Security number or ITIN, nine digits, no dashes), your address, phone number and e-mail, your spouse's name and
+        Taxpayer ID beside Filing Status 3 if you're married filing separately, the fire company's number on line 29 if you
+        claim the volunteer firefighter credit, each child's name, Social Security number, date of birth and
         the two questions on Schedule PIT-RSS lines 7 to 11 when you claim the earned income tax credit, and each W-2's
         and 1099-R's payer name and number on Schedule IV; then sign Form PIT-RES.
       joint: >-
         Delaware: Form PIT-RES and its schedules come after the federal forms, as a list of what to type into the Delaware
         Division of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names, your Taxpayer IDs (Social
-        Security numbers or ITINs, nine digits, no dashes) and your address, each child's name, Social Security number,
+        Security numbers or ITINs, nine digits, no dashes), your address, phone number and e-mail, the fire company's
+        number on line 29 if you claim the volunteer firefighter credit, each child's name, Social Security number,
         date of birth and the two questions on Schedule PIT-RSS lines 7 to 11 when you claim the earned income tax credit,
         and each W-2's and 1099-R's payer name and number on Schedule IV, with whose it is; then sign Form PIT-RES (both
         of you, on a joint or a combined separate return).
@@ -175,8 +177,8 @@ states:
 
 # Delaware's 2026 forms (SUG-11026 §9), named as not out yet by the Delaware Division of Revenue until a year lists them in
 # `forms`: Form PIT-RES always, Schedule PIT-RSA when the return itemizes, and Schedule PIT-RSS with the earned income tax
-# credit (Schedule II) or Delaware withholding (Schedule IV). Daily planning creates the list's build (§9.1.3's T1 to T9)
-# when the Division posts them (expected late January {nextYear}).
+# credit (Schedule II) or Delaware withholding (Schedule IV), either column's on Filing Status 4. Daily planning creates
+# the list's build (§9.1.3's T1 to T9) when the Division posts them (expected late January {nextYear}).
 formsNotOut:
   PITRES:
     title: Form PIT-RES, Delaware Individual Resident Income Tax Return
@@ -189,4 +191,6 @@ formsNotOut:
   PITRSS:
     title: Schedule PIT-RSS, Delaware Resident Schedules
     site: revenue.delaware.gov
-    applies: "line.DER.return == 1 and (line.PITRES.34 > 0 or line.PITRES.35 > 0)"
+    applies: >-
+      line.DER.return == 1 and (line.PITRES.34 > 0 or line.PITRES.35 > 0
+      or (line.DER.combined == 1 and (spouse.line.PITRES.34 > 0 or spouse.line.PITRES.35 > 0)))

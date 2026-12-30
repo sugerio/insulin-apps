@@ -91,9 +91,9 @@ questions:
       joint return only if it is applied for by the return's due date, extensions included, and the IRS then issues it.
       Sent with this return, it is applied for on the day you mail the return. For a 2026 return the due date is April
       15, 2027; June 15, 2027 if on April 15 you lived outside the United States and Puerto Rico and worked there;
-      October 15, 2027 with an extension on Form 4868 asked for by then; December 15, 2027 with the 2 more months asked
-      for by letter while outside the country; or the date of an extension on Form 2350. Head of household and the
-      return itself still use the ITIN, whenever it is mailed.
+      October 15, 2027 with an extension on Form 4868 filed by April 15, 2027, or by June 15, 2027 in that case;
+      December 15, 2027 with the 2 more months asked for by letter while outside the country; or the date of an
+      extension on Form 2350. Head of household and the return itself still use the ITIN, whenever it is mailed.
     options: [onTime, late, postponed]
     optionLabels:
       onTime: By its due date, with any extension you have, or it already was

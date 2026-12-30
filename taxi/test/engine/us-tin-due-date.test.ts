@@ -123,6 +123,19 @@ describe("a number issued, or applied for, after the due date", () => {
       expect(line(lost, "F1040.24"), tin).not.toBeNull();
       expect(finish(lost).filter((note) => note.startsWith("Mailed after the return's due date")), tin).toEqual([]);
     }
+    // Nor for Form W-7's own sentences on a joint return, where the other spouse's number already loses both credits
+    // (IRC 24(e)(2)): your spouse applying with your number issued late or missing, or you applying with theirs.
+    for (const tin of ["none", "late"]) {
+      for (const [applying, other] of [["p2", "p1"], ["p1", "p2"]] as const) {
+        const both = withAnswers(withAnswers(golden("us-2026/ctc-joint-spouse-applying-late"), other, { hasValidSSN: false, tin }), applying, { hasValidSSN: false, tin: "applying" });
+        delete both.answers.p1!.w7Mailed;
+        expect(asked(both).person, `${applying} ${tin}`).not.toContain("w7Mailed");
+        expect(["S8812.4", "S8812.6", "F1040.24"].map((id) => line(both, id)), `${applying} ${tin}`).toEqual(["0", "0", "2843"]);
+        const postponed = withAnswers(both, "p1", { w7Mailed: "postponed" });
+        expect(evaluate(postponed).result().people[0]!.unhandled, `${applying} ${tin}`).toEqual([]);
+        expect(added(postponed).filter((each) => each.form.startsWith("Form W-7")).map((each) => each.why).join(" "), `${applying} ${tin}`).not.toContain("Mailed after");
+      }
+    }
     // Nor on a Utah return, whose qualifying dependents are the credit for other dependents', with only a dependant
     // resident in Canada or Mexico.
     const utah = withDependant(withAnswers(golden("us-2026/ut-filer-without-ssn"), "p1", { tin: "applying" }), { citizenOrResident: false, residentCanadaMexico: true });

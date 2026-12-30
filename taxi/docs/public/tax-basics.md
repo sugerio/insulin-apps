@@ -320,8 +320,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
   and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
   an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
-  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and never
-  makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
+  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
+  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one

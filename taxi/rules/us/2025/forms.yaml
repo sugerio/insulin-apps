@@ -1577,25 +1577,26 @@ formsToAdd:
           issued in time if this application is made by the return's due date (with extensions) and the IRS issues
           the ITIN from it
       # Read in turn (each `if` stops at an unanswered question), so the mailing is read only where the credits read it.
-      # Only where a dependant would count for one of the credits on time (DEP.odcDependent, the child tax credit's
-      # children on a joint return), read in turn: each `if` stops at an unanswered question.
+      # Only where your numbers would count on time (US.filersTinIfOnTime) and a dependant would count for one of the
+      # credits (DEP.odcDependent, the child tax credit's children on a joint return), read in turn: each `if` stops at
+      # an unanswered question.
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
-          not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
+          not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the credit for other dependents, which
           needs your ITIN applied for by the due date (with extensions), even on an amended return: this return
           doesn't claim it. The return itself still needs your ITIN
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
-          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the child tax credit and the credit for
           other dependents, which need your ITIN applied for by the due date (with extensions), even on an amended
           return: this return doesn't claim them. The joint return itself still needs your ITIN
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
-          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the child tax credit, which needs your
           ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't claim it.
@@ -1643,22 +1644,22 @@ formsToAdd:
           counts as issued in time if this application is made by the return's due date (with extensions) and the
           IRS issues the ITIN from it
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
-          not (answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.odcDependent) > 0, if(line.US.w7InTime == 0,
+          not (answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the credit for other dependents, which
           needs your spouse's ITIN applied for by the due date (with extensions), even on an amended return: this
           return doesn't claim it. The joint return itself still needs your spouse's ITIN
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
-          answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          answer.hasValidSSN and sum(dependants.DEP.odcDependent) > sum(dependants.DEP.ctcChild), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the child tax credit and the credit for
           other dependents, which need your spouse's ITIN applied for by the due date (with extensions), even on an
           amended return: this return doesn't claim them. The joint return itself still needs your spouse's ITIN
       - when: >-
-          if(line.US.claimsDependants == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
-          answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false)
+          if(line.US.claimsDependants == 1, if(line.US.filersTinIfOnTime == 1, if(sum(dependants.DEP.ctcChild) > 0, if(line.US.w7InTime == 0,
+          answer.hasValidSSN and sum(dependants.DEP.odcDependent) == sum(dependants.DEP.ctcChild), false), false), false), false)
         text: >-
           Mailed after the return's due date, this application is too late for the child tax credit, which needs your
           spouse's ITIN applied for by the due date (with extensions), even on an amended return: this return doesn't

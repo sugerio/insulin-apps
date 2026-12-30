@@ -567,8 +567,8 @@ or renewed with the return, when the return claims nothing else for them (such a
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
 A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
 is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
-wife, or a sibling's grandchild is a dependent only after living with you all year, and never makes you head of
-household.
+wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
+never makes you head of household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -611,9 +611,10 @@ corrected with Form 1040-X, which Taxi doesn't prepare.
 year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit
 on a joint return and, for 2025, the education credits, however late the return was mailed; it had no answer for a
 number issued after the due date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a
-cousin, a great-aunt or great-uncle, or a sibling's grandchild who didn't live with you all year as your dependent, and
-made you head of household through them. Such a return claimed too much. If you printed a 2025 or 2026 US return before
-this changed and one of these was yours, answer the new questions on Personal info and print it again: the credit for
+cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child
+or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your
+dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived
+with you all year. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer the new questions on Personal info and print it again: the credit for
 other dependents, the child tax credit, the education credits and the filing status can change, and Form W-7 for a
 dependant can be gone. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
 doesn't prepare.

@@ -148,7 +148,7 @@ export const usTaxBasics: DocTopic = {
             father or mother, and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or
             great-uncle, an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a
             stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and
-            never makes you head of household. Someone who is another person's qualifying child is
+            as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
             totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
@@ -1219,7 +1219,9 @@ export const usTaxBasics: DocTopic = {
             Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit on a joint return
             and, for 2025, the education credits, however late the return was mailed; it had no answer for a number issued after the due
             date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a cousin, a great-aunt or great-uncle,
-            or a sibling's grandchild who didn't live with you all year as your dependent, and made you head of household through them.
+            an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who
+            didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying
+            child, even one who lived with you all year.
             Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer
             the new questions on Personal info and print it again: the credit for other dependents, the child tax credit, the education
             credits and the filing status can change, and Form W-7 for a dependant can be gone. If you already mailed it, a return already

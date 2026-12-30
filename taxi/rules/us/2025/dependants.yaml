@@ -498,10 +498,10 @@ questions:
       joint return and for the education credits only if it is applied for by the return's due date, extensions
       included, and the IRS then issues it. Sent with this return, it is applied for on the day you mail the return.
       For a 2025 return the due date was April 15, 2026; June 15, 2026 if on April 15 you lived outside the United
-      States and Puerto Rico and worked there; October 15, 2026 with an extension on Form 4868 asked for by then;
-      December 15, 2026 with the 2 more months asked for by letter while outside the country; or the date of an
-      extension on Form 2350. All but a Form 2350 date have passed. Head of household and the return itself still use
-      the ITIN, whenever it is mailed.
+      States and Puerto Rico and worked there; October 15, 2026 with an extension on Form 4868 filed by April 15, 2026,
+      or by June 15, 2026 in that case; December 15, 2026 with the 2 more months asked for by letter while outside the
+      country; or the date of an extension on Form 2350. All but a Form 2350 date have passed. Head of household and
+      the return itself still use the ITIN, whenever it is mailed.
     options: [onTime, late, postponed]
     optionLabels:
       onTime: By its due date, with any extension you have, or it already was

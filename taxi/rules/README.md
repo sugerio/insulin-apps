@@ -47,7 +47,9 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   for tax paid to another state on, which Taxi refuses; its `agency` and `site`, who publishes its forms and where,
   so Finish names its form as not out yet by them until the year's folder has it; its hooks, lines of its own that
   the shared machinery reads: `joint`, 1 when its return of a couple is a joint one (without it, as the federal return
-  is filed), and `required`, 1 when its filing requirement asks for the return (where it is 0, Finish says so); its
+  is filed), and `required`, 1 when its filing requirement asks for the return (where it is 0, Finish says so); the
+  kinds of its return Taxi prepares, `kinds` (`resident`, `partYear` and `nonresident`: `resident` alone when it names
+  none, and the compiler refuses any other kind), which its own build adds to; its
   `result` lines with `resultWhen` (when each
   shows) and its `balance` (`refund` and `owing`), which the summary, Finish and the worksheet show after the federal
   ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add on each return that
@@ -139,11 +141,30 @@ of it besides (North Carolina's: leave out page 1). A listed US form may have th
 and a field's `zero`), and its list writes each entry as they say; it is never printed, so it has no `printPages`.
 
 From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
-person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes
-`person.province` as a code), and the refusals every state's return makes, which its own scope line adds
-(`line.ST.scope`, as California's Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as
-`livedInStateAllYear`; wages or state tax withheld for another state, or for none named; and spouses filing jointly who
-lived in two states. A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
+person's own forms for the state of the return (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes `state.code` as a
+code), and the refusals every state's return makes, which its own scope line adds (`line.ST.scope`, as California's
+Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as `livedInStateAllYear`; wages or state
+tax withheld for another state, or for none named; and spouses filing jointly who lived in two states.
+
+**Each state's own instance of the shared lines** (SUG-12310). A shared line (`ST.*`) is worked out for the return of
+the state whose line reads it: a line of `states/nj/` that reads `line.ST.ownWithheld` (or, on a joint return,
+`spouse.line.ST.ownWithheld`) gets New Jersey's, and `state.code` (`NJ`) and `state.kind`, the person's kind of return
+there that Taxi prepares (`resident`, `partYear`, `nonresident`, or `none`), are New Jersey's in it. So one evaluation
+works out a person's resident return and a nonresident one side by side, each from its own state's boxes 16 and 17,
+and Explain and the worksheet name each instance by its state (`Zephyr: State income tax withheld…`; in code,
+`evaluation.line("p1", "ST.ownWithheld@NJ")`). The compiler marks the lines of a state's folder that read them
+(`Line.state`), and refuses a shared line (`ST.*`) in a state's folder and `state.*` anywhere but a state's lines and
+the shared ones; read anywhere else (a form, a form to add, a hint), a shared line is for the person's state on
+December 31, as is a state's line worked out for someone who files no return of that state (Pennsylvania's tax
+forgiveness reads a spouse's PA-40 lines), so while every state prepares a resident's return alone each person reads
+their own state's, as before. A person's kinds of return come from today's facts (`Evaluation.stateReturns`): a
+resident's in the state they lived in on December 31 (`person.province`); a nonresident's in a state whose wages a W-2
+reports to it (box 15, box 16, through `ST.ownWages`) when `other-states.yaml` says it taxes them (`wages: taxed`) and
+no `reciprocity` entry of its leaves them to the person's own state, and when its entry's `kinds` has `nonresident`.
+Otherwise the kind is `none`: that state's return stays refused on the home state's return, and Finish names it as
+before. A nonresident's return refuses spouses in two states and a mover in words of its own, and leaves the rest of
+its sourcing to its state's build (`test/engine/state-machinery.test.ts`, with Yarrow, a test state that prepares one,
+beside Zephyr). A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
 under Income from Canada (`line.US.ownCanadianWages`) to them, as Massachusetts, New Jersey and Pennsylvania do, or
 refuses them with `line.ST.scopeCanadianWages`. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
 `{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS). A full-year resident's

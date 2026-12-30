@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
-import { percentToDecimal } from "./formula.ts";
+import { parseFormula, percentToDecimal, references } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, isRevenuQuebec, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -414,6 +414,14 @@ const sourceState = z.strictObject({
    */
   joint: z.string().min(1).optional(),
   required: z.string().min(1).optional(),
+  /**
+   * The kinds of return Taxi prepares of the state (rules.ts STATE_KINDS): `resident` alone when it names none. A
+   * person's kind of return there is `state.kind` (evaluate.ts stateKind); a kind it doesn't prepare stays refused.
+   */
+  kinds: z
+    .array(z.enum(STATE_KINDS, { error: (issue) => `${String(issue.input)} isn't a kind of state return: ${STATE_KINDS.join(", ")}` }))
+    .min(1)
+    .optional(),
   result: z.array(z.string().min(1)).min(1),
   resultWhen: z.record(z.string(), z.string().min(1)).optional(),
   balance: z.strictObject({ refund: z.string().min(1), owing: z.string().min(1) }),
@@ -518,6 +526,22 @@ function stateFolder(dir: string, path: string): string | undefined {
   return path.startsWith(prefix) ? path.slice(prefix.length).split("/")[0]!.toUpperCase() : undefined;
 }
 
+/**
+ * Whether a line reads a shared state line (ST.*), directly or as an amount its unsupported() reason names, or the state
+ * of its return (state.code, state.kind). One whose formula doesn't parse reads nothing here: loading says what is wrong.
+ */
+function readsStateReturn(line: z.infer<typeof sourceLine>): boolean {
+  if (/\{(?:spouse\.)?line\.ST\.[^}]+\}/.test(line.formula)) return true;
+  try {
+    return references(parseFormula(line.formula)).some(({ path }) => {
+      const own = path[0] === "spouse" ? path.slice(1) : path;
+      return own[0] === "state" || (own[0] === "line" && isSharedStateLine(own.slice(1).join(".")));
+    });
+  } catch {
+    return false;
+  }
+}
+
 function compileYear(chain: SourceYear[], hash: (text: string) => string): { base: CompiledRules; parts: StatePart[]; where: (entry: string) => string } {
   if (chain.length === 0) throw new Error("No rule folder to compile");
   const merged = noEntries();
@@ -608,7 +632,12 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
             if (section === "formsNotOut" && earlierForms.has(id)) {
               throw new RuleError({ file: file.path, entry: key }, `forms.${id} is a form of an earlier year, named as not out until this year lists it: formsNotOut names a form new in this year`);
             }
-            target[section][id] = entry;
+            if (section === "lines" && state !== undefined && isSharedStateLine(id)) {
+              throw new RuleError({ file: file.path, entry: key }, "The shared state lines (ST.*) are the year's (state-returns.yaml), worked out for each state's return: a state's folder reads them");
+            }
+            // A line of a state's folder that reads the shared state lines or the state of its return reads them for its
+            // state's return (rules.ts Line.state).
+            target[section][id] = section === "lines" && state !== undefined && readsStateReturn(entry as z.infer<typeof sourceLine>) ? { ...entry, state } : entry;
             origin.set(key, file.path);
             if (section === "forms" && target === merged) own.add(id);
           }

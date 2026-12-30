@@ -2,12 +2,19 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { STATE_WAGES_LINE, documentName, isNumberQuestion, isSharedStateLine, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type StateKind, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
 // memoized: a value is computed the first time something asks for it, so a question only matters when a line that is
 // reached reads it. Each value records what it read, which is what `explain` walks.
+//
+// A US year's shared state lines (rules.ts isSharedStateLine, ST.*) and the state of a return (state.code, state.kind)
+// are worked out for one state's return at a time: a line of a state's folder (Line.state) reads them for its own
+// state, and anything else for the person's state on December 31. Each is a value of its own for each state, kept under
+// its name with the state's code after it (`p1:line.ST.ownWages@NJ`), so one evaluation works out a resident return and
+// a nonresident one side by side, each from its own state's boxes; the same name, `ST.ownWages@NJ`, gives it to `line`,
+// `explain` and `linesOf`.
 
 export const engineInputSchema = z.strictObject({
   /** The rule set's country: the input is refused by another country's rules. Left out, it isn't checked. */
@@ -195,9 +202,10 @@ export class Evaluation {
     }
   }
 
-  /** A line of a person's return. */
+  /** A line of a person's return; a shared state line for one state's return as `ST.ownWages@NJ`. */
   line(personId: string, lineId: string): { value: Dec | null; status: Status } {
-    const key = this.key(personId, ["line", ...splitLine(lineId)]);
+    const [id, state] = atState(lineId);
+    const key = this.key(personId, ["line", ...splitLine(id)], state);
     for (const recorder of this.recorders) recorder.add(key);
     const node = this.node(key);
     return { value: node.value as Dec | null, status: node.status };
@@ -212,7 +220,10 @@ export class Evaluation {
     return { value: Array.isArray(value) ? null : (value as Dec | string | boolean | null), status: computed.status };
   }
 
-  /** The lines a person's result reads, in the rules' order: what their return is made of (not another province's). */
+  /**
+   * The lines a person's result reads, in the rules' order: what their return is made of (not another province's). A
+   * shared state line is named for each state's return it is read for, by the states' codes: `ST.ownWithheld@NJ`.
+   */
   linesOf(personId: string): string[] {
     const reached = new Set<string>();
     const walk = (key: string) => {
@@ -221,7 +232,27 @@ export class Evaluation {
       for (const next of this.node(key).reads) walk(next);
     };
     for (const id of this.resultOf(personId)) walk(this.key(personId, ["line", ...splitLine(id)]));
-    return [...this.rules.lines.keys()].filter((id) => reached.has(this.key(personId, ["line", ...splitLine(id)])));
+    const prefix = `${personId}:line.`;
+    const states = new Map<string, string[]>();
+    for (const key of reached) {
+      if (!key.startsWith(prefix) || !key.includes("@")) continue;
+      const [id, state] = atState(key.slice(prefix.length));
+      states.set(id, [...(states.get(id) ?? []), state!]);
+    }
+    return [...this.rules.lines.keys()].flatMap((id) =>
+      states.has(id) ? states.get(id)!.sort().map((state) => `${id}@${state}`) : reached.has(this.key(personId, ["line", ...splitLine(id)])) ? [id] : [],
+    );
+  }
+
+  /**
+   * The state returns a person files that Taxi prepares, each with its kind (stateKind), in the order of the states'
+   * codes. Whether the state's filing requirement asks for it is the state's own `required` line.
+   */
+  stateReturns(personId: string): { code: string; kind: StateKind }[] {
+    return this.rules.states.flatMap((state) => {
+      const kind = this.node(this.key(personId, ["state", "kind"], state.code)).value as StateKind | "none" | null;
+      return kind === null || kind === "none" ? [] : [{ code: state.code, kind }];
+    });
   }
 
   /** The adults' answers a line reads, directly or through other lines (the spouse's too), worked out from this person's side. */
@@ -232,7 +263,8 @@ export class Evaluation {
       reached.add(key);
       for (const next of this.node(key).reads) walk(next);
     };
-    walk(this.key(personId, ["line", ...splitLine(lineId)]));
+    const [id, state] = atState(lineId);
+    walk(this.key(personId, ["line", ...splitLine(id)], state));
     const read: { personId: string; question: string }[] = [];
     for (const key of reached) {
       for (const person of this.input.people) {
@@ -292,9 +324,10 @@ export class Evaluation {
     return this.spouseOf(personId);
   }
 
-  /** Why a name (as a formula writes it, from this person's side) has its value. */
+  /** Why a name (as a formula writes it, from this person's side; a shared state line's for one state, `line.ST.x@NJ`) has its value. */
   explain(personId: string, ref: string): Explanation {
-    return this.explainKey(this.key(personId, ref.split(".")), ref, personId);
+    const [name, state] = atState(ref);
+    return this.explainKey(this.key(personId, name.split("."), state), ref, personId);
   }
 
   /**
@@ -303,7 +336,18 @@ export class Evaluation {
    * millions (test/golden/us-2026).
    */
   value(personId: string, ref: string): string | null {
-    return display(this.node(this.key(personId, ref.split("."))).value);
+    const [name, state] = atState(ref);
+    return display(this.node(this.key(personId, name.split("."), state)).value);
+  }
+
+  /**
+   * A line's label, formula and source as its explanation gives them, without explaining what it read: a shared state
+   * line's for one state's return (`ST.ownWages@NJ`) names that state, and its reasons are said in that state's words.
+   */
+  describe(personId: string, lineId: string): { label: string; formula: string; source?: string } {
+    const [id, state] = atState(lineId);
+    const node = this.node(this.key(personId, ["line", ...splitLine(id)], state));
+    return { label: node.label, formula: node.formula ?? this.rules.lines.get(id)!.text, ...(node.source === undefined ? {} : { source: node.source }) };
   }
 
   /** Every return's result lines, and what is missing, estimated or not handled. */
@@ -416,20 +460,24 @@ export class Evaluation {
 
   /**
    * The node key of a name read from a person's side; `spouse.` moves to the spouse, and a dependant's `return.` to the
-   * return the dependant is on (the person preparing's when no one is named).
+   * return the dependant is on (the person preparing's when no one is named). A shared state line or the state of a
+   * return is for `state`'s return, the same for both spouses: without one, for the person's state on December 31.
    */
-  private key(personId: string, path: string[]): string {
+  private key(personId: string, path: string[], state?: string): string {
     if (path[0] === "return") {
       const dependant = this.input.family.dependants.find((each) => each.id === personId);
-      return this.key(dependant?.claimedBy ?? this.selfId(), path.slice(1));
+      return this.key(dependant?.claimedBy ?? this.selfId(), path.slice(1), state);
     }
     if (path[0] === "spouse") {
       const other = this.spouseOf(personId);
       if (!other) return `${personId}:${path.join(".")}`;
-      return this.key(other, path.slice(1));
+      return this.key(other, path.slice(1), state);
     }
     if (path[0] === "param" || path[0] === "family") return path.join(".");
-    return `${personId}:${path.join(".")}`;
+    const name = `${personId}:${path.join(".")}`;
+    if (!isStateBound(path)) return name;
+    const code = state ?? this.input.people.find((each) => each.id === personId)?.province ?? null;
+    return code === null ? name : `${name}@${code}`;
   }
 
   /** The dependants of the year: those born by December 31 (one added while last year's return is prepared isn't one). */
@@ -499,30 +547,72 @@ export class Evaluation {
 
   /**
    * An unsupported() reason with the words of the state of the return it is on written in (rules.ts STATE_WORDS): the
-   * person's own state's, or, when Taxi prepares no return of their state, their spouse's (a joint return of a couple
-   * living in two states). A line's formula as an explanation shows it gets them too, so its reasons read as the return
-   * says them.
+   * state a line is worked out for (`state`), when Taxi prepares its return; or the person's own state's, or, when Taxi
+   * prepares no return of their state, their spouse's (a joint return of a couple living in two states). A line's formula
+   * as an explanation shows it gets them too, so its reasons read as the return says them.
    */
-  private withStateWords(personId: string, reason: string): string {
+  private withStateWords(personId: string, reason: string, state?: string): string {
     if (!reason.includes("{")) return reason;
     const provinceOf = (id: string | undefined) => this.input.people.find((each) => each.id === id)?.province;
     const own = provinceOf(personId);
     const theirs = provinceOf(this.spouseOf(personId));
-    const state = this.rules.states.find((each) => each.code === own) ?? this.rules.states.find((each) => each.code === theirs);
-    return state === undefined ? reason : stateWords(this.rules, state, reason);
+    const words =
+      this.rules.states.find((each) => each.code === state) ??
+      this.rules.states.find((each) => each.code === own) ??
+      this.rules.states.find((each) => each.code === theirs);
+    return words === undefined ? reason : stateWords(this.rules, words, reason);
   }
 
   /**
    * An unsupported() reason as the return says it: the words of its state (`withStateWords`), and the amounts it names,
-   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in (an excess
-   * contribution's amount, adjustments.yaml).
+   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in, for the same state's
+   * return (an excess contribution's amount, adjustments.yaml).
    */
-  private reasonWords(personId: string, reason: string, reads: string[]): string {
-    return this.withStateWords(personId, reason).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
-      const key = this.key(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)]);
+  private reasonWords(personId: string, reason: string, reads: string[], state?: ForState): string {
+    return this.withStateWords(personId, reason, this.wordsOf(personId, state)).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+      const key = this.refKey(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)], state);
       reads.push(key);
       return moneyText(this.node(key).value as Dec | null);
     });
+  }
+
+  /**
+   * The node key of a name a formula worked out for `state`'s return reads (`key` for any other). The state of the return
+   * (state.code, state.kind) is that state's, the person's and the spouse's. A shared state line of the person's own is
+   * for the state a shared state line is worked out for (`fixed`), or, from a line of a state's folder, for the state
+   * whose lines the person reads on that state's return (`instanceFor`); the spouse's, always for the one the spouse reads.
+   */
+  private refKey(personId: string, path: string[], state: ForState | undefined): string {
+    if (state === undefined) return this.key(personId, path);
+    const whose = path[0] === "spouse" ? this.spouseOf(personId) : personId;
+    const own = path[0] === "spouse" ? path.slice(1) : path;
+    if (whose === undefined || !isStateBound(own)) return this.key(personId, path);
+    if (own[0] === "state" || (whose === personId && state.fixed)) return this.key(whose, own, state.code);
+    return this.key(whose, own, this.instanceFor(whose, state.code));
+  }
+
+  /**
+   * The state whose shared state lines a person's side of `code`'s return reads: `code`'s, when they file a return of
+   * it that Taxi prepares (stateKind), or their spouse does and they both lived in one state on December 31 (a couple's
+   * return of it, with the spouse's own boxes for it); otherwise their own state's on December 31, as anything else
+   * reads. So while every state Taxi prepares is a resident's, each person reads their own state's, as before; a state's
+   * lines worked out for someone who doesn't file it (Pennsylvania's tax forgiveness reads a spouse's PA-40 lines) keep
+   * reading that person's own state's. The kinds it reads choose the instance and are none of the line's inputs: they
+   * read no answer and refuse nothing. A kind that reads answers (the residency history's, SUG-12314) records them here.
+   */
+  private instanceFor(personId: string, code: string): string | undefined {
+    const provinceOf = (id: string) => this.input.people.find((each) => each.id === id)?.province ?? undefined;
+    const own = provinceOf(personId);
+    if (own === code) return code;
+    const files = (id: string) => !["none", null].includes(this.node(this.key(id, ["state", "kind"], code)).value as string | null);
+    const spouse = this.spouseOf(personId);
+    if (files(personId) || (spouse !== undefined && provinceOf(spouse) === own && files(spouse))) return code;
+    return own;
+  }
+
+  /** The state whose words a formula worked out for `state`'s return says (`withStateWords`): the one whose lines it reads. */
+  private wordsOf(personId: string, state: ForState | undefined): string | undefined {
+    return state === undefined ? undefined : state.fixed ? state.code : this.instanceFor(personId, state.code);
   }
 
   private spouseOf(personId: string): string | undefined {
@@ -551,7 +641,9 @@ export class Evaluation {
     }
     const colon = key.indexOf(":");
     const personId = key.slice(0, colon);
-    const path = key.slice(colon + 1).split(".");
+    // A shared state line's or a state fact's name ends with the state of the return it is for (`key`).
+    const [name, state] = atState(key.slice(colon + 1));
+    const path = name.split(".");
     const dependant = this.input.family.dependants.find((each) => each.id === personId);
     if (dependant) return this.computeDependant(dependant, path);
     const person = this.input.people.find((each) => each.id === personId)!;
@@ -578,15 +670,28 @@ export class Evaluation {
         const line = this.rules.lines.get(rest.join("."))!;
         const reads: string[] = [];
         const notes: string[] = [];
-        const computed = this.formula(line.formula, personId, reads, notes);
+        // A shared state line is worked out for its own state's return, and a line of a state's folder reads them for its
+        // state's (`refKey`).
+        const at: ForState | undefined = state !== undefined ? { code: state, fixed: true } : line.state !== undefined ? { code: line.state, fixed: false } : undefined;
+        const computed = this.formula(line.formula, personId, reads, notes, at);
+        // A shared state line names the state whose return it is for, as the worksheet names a state's lines.
+        const named = state === undefined ? undefined : this.rules.states.find((each) => each.code === state)?.name;
         return {
           ...computed,
-          label: line.label,
-          formula: this.withStateWords(personId, line.text),
+          label: named === undefined ? line.label : `${named}: ${line.label}`,
+          formula: this.withStateWords(personId, line.text, this.wordsOf(personId, at)),
           source: line.source,
           reads: [...new Set(reads)],
           ...(notes.length > 0 ? { notes } : {}),
         };
+      }
+      case "state": {
+        // The state of the return a line is worked out for, and the person's kind of return there. Without a state, the
+        // person's state on December 31 isn't given yet: no state of theirs is known, and they file none Taxi prepares.
+        if (state === undefined && rest[0] === "code") return { ...MISSING, label: "The state of the return", reads: [`${personId}:person.province`] };
+        if (state === undefined) return { value: "none", status: "complete", label: "The kind of return this person files in the state that Taxi prepares", reads: [] };
+        if (rest[0] === "code") return { value: state, status: "complete", label: "The state of the return", reads: [] };
+        return this.stateKind(person, state);
       }
       case "answer": {
         const question = this.rules.questions.get(rest[0]!)!;
@@ -642,6 +747,30 @@ export class Evaluation {
     }
   }
 
+  /**
+   * The kind of return a person files in a state, of those Taxi prepares of it (its `kinds`), or "none" (rules.ts
+   * STATE_KINDS): a resident's in the state they lived in on December 31; a nonresident's in a state that taxes the wages
+   * a nonresident earns there (other-states.yaml, `wages: taxed`) and leaves no wages of a resident of the person's state
+   * to that state (`reciprocity`), where their Forms W-2 report wages to it (STATE_WAGES_LINE, for its return). Someone
+   * who lived outside the United States on December 31 files none. Whether they must file it is the state's own
+   * `required` line; a kind it doesn't prepare stays refused on the person's own state's return (state-returns.yaml). A
+   * part-year resident's comes with where each adult lived in the year (SUG-12314).
+   */
+  private stateKind(person: EngineInput["people"][number], code: string): Node {
+    const state = this.rules.states.find((each) => each.code === code);
+    const label = `${state?.name ?? code}: the kind of return this person files there that Taxi prepares`;
+    const kind = (value: StateKind | "none", reads: string[] = [], status: Status = "complete"): Node => ({ value, status, label, reads });
+    if (state === undefined) return kind("none");
+    if (person.province === code) return kind(state.kinds.includes("resident") ? "resident" : "none");
+    const work = this.rules.otherStates.get(code);
+    const home = person.province ?? "";
+    if (!state.kinds.includes("nonresident") || work?.wages !== "taxed" || !this.rules.otherStates.has(home) || work.reciprocity.includes(home)) return kind("none");
+    const key = this.key(person.id, ["line", ...splitLine(STATE_WAGES_LINE)], code);
+    const wages = this.node(key);
+    if (wages.value === null) return { ...MISSING, label, reads: [key] };
+    return kind((wages.value as Dec).isPositive() ? "nonresident" : "none", [key], wages.status);
+  }
+
   /** The family facts: the same for both returns. */
   private familyValue(name: string): Node {
     const { family, year } = this.input;
@@ -690,8 +819,9 @@ export class Evaluation {
     }
   }
 
-  private formula(formula: Formula, personId: string, reads: string[], notes: string[]): Computed {
-    const evaluate = (inner: Formula) => this.formula(inner, personId, reads, notes);
+  /** `state`: the state whose return the formula is worked out for, whose shared state lines and state facts it reads (`refKey`). */
+  private formula(formula: Formula, personId: string, reads: string[], notes: string[], state?: ForState): Computed {
+    const evaluate = (inner: Formula) => this.formula(inner, personId, reads, notes, state);
     switch (formula.kind) {
       case "number":
         return { value: Dec.from(formula.value), status: "complete" };
@@ -699,7 +829,7 @@ export class Evaluation {
       case "boolean":
         return { value: formula.value, status: "complete" };
       case "ref": {
-        const key = this.key(personId, formula.path);
+        const key = this.refKey(personId, formula.path, state);
         reads.push(key);
         const node = this.node(key);
         return { value: node.value, status: node.status };
@@ -720,7 +850,7 @@ export class Evaluation {
       }
       case "call": {
         if (formula.name === "unsupported") {
-          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads));
+          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads, state));
           return MISSING;
         }
         if (formula.name === "countIssuers") {
@@ -846,6 +976,23 @@ function monthsUnder6(birthDate: string, year: number): number {
 /** `T1.10100` → ["T1", "10100"]. */
 function splitLine(id: string): string[] {
   return id.split(".");
+}
+
+/**
+ * The state whose return a formula is worked out for: a shared state line's own state (`fixed`), or the state of the
+ * folder a line is in, whose return each person reads the shared state lines of their side for (Evaluation.instanceFor).
+ */
+type ForState = { code: string; fixed: boolean };
+
+/** Whether a name, read from a person's own side, is worked out for one state's return: a shared state line, or a state fact. */
+function isStateBound(path: string[]): boolean {
+  return path[0] === "state" || (path[0] === "line" && isSharedStateLine(path.slice(1).join(".")));
+}
+
+/** A name and the state of the return it is for, when it names one: `ST.ownWages@NJ` → ["ST.ownWages", "NJ"]. */
+function atState(name: string): [string, string | undefined] {
+  const at = name.indexOf("@");
+  return at < 0 ? [name, undefined] : [name.slice(0, at), name.slice(at + 1)];
 }
 
 function display(value: Value): string | null {

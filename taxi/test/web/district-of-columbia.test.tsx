@@ -28,7 +28,10 @@ describe("the District of Columbia's Docs", () => {
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
     expect(bullet).toContain(listedOf("DC"));
-    // The listed forms' paragraph names the Office's forms beside the Departments of Revenue's.
-    expect(markdown.replace(/\s+/g, " ")).toContain("Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's (");
+    // The listed forms' paragraph names the Office's forms beside the Departments of Revenue's, with any other agency
+    // named by its own noun (West Virginia's Tax Division).
+    expect(markdown.replace(/\s+/g, " ")).toMatch(
+      /Departments of Revenue's forms or (?:the [^.(),]+'s(?:, | and ))*the District of Columbia's Office of Tax and Revenue's(?:(?:, | and )the [^.(),]+'s)* \(/,
+    );
   });
 });

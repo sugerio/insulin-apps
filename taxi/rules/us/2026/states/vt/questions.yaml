@@ -81,10 +81,12 @@ questions:
       at ${param.vtVeteranAgi}: Taxi asks only when your federal adjusted gross income is under ${param.vtVeteranAgi}.
       Answer for yourself; on a joint return, your spouse answers for themselves.
   # A civil union's (scope.yaml, R-VT6): the filer's, asked only of someone federal law doesn't treat as married
-  # (32 V.S.A. 5812; I111 (2025), p. 6, Filing Status).
+  # (32 V.S.A. 5812; I111 (2025), p. 6, Filing Status). Like the federal partnership questions, never listed on the
+  # worksheet (identifier).
   vtCivilUnion:
     type: boolean
     module: about
+    identifier: true
     ask: You're a party to a civil union that federal law doesn't treat as a marriage
     help: >-
       You hold a valid civil union certificate, from Vermont or another state's or country's equivalent. For a civil

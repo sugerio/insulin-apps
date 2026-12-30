@@ -147,6 +147,10 @@ describe("a 2026 Form IN-111 through the API", () => {
     expect([lines()["VT111.26c"], lines()["VT111.32"]]).toEqual(["135", "39"]);
     const text = await worksheet(ids.p1!);
     expect(text).toContain("$135.00 Vermont: Refundable credits (Schedule IN-112, Part II)");
+    // Its answers list has the veteran's answer, and never the civil union's: like a registered domestic partnership's,
+    // the worksheet doesn't list it (Docs, Getting started).
+    expect(text).toContain("You have a discharge record or other record of separation from active duty");
+    expect(text).not.toContain("civil union");
 
     // Cleared: the credit and the balance wait for the answer, and the return isn't printed.
     let changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { vtVeteran: null } } }));

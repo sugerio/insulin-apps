@@ -43,7 +43,7 @@ lines:
   # R-ND4 (Figures §6.3): the 2025 worksheet counts what lines 9, 11 and 14 subtract in the qualified income, and wages
   # excluded on Form 2555 (line 1z holds them), and 57-38-01.28(4)(a) leaves them out. A joint return with an amount on any
   # of them is refused where a credit arises by either reading, the worksheet's line 12 or the statute's (NDW.statute), so
-  # neither reading is chosen; the credit is read first, so a return without one reads no Form 2555.
+  # neither reading is chosen. Form 2555 is read only where the worksheet starts (line 18 over the joint 0% band).
   NDSCOPE.creditMilitary:
     label: The marriage penalty credit with military pay or military or peace officer retirement subtracted, or wages excluded on Form 2555 (R-ND4)
     formula: >-

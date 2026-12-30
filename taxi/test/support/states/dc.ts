@@ -37,6 +37,7 @@ export default {
     "DC.from17": "zero once line 16 is worked out: lines from 17 on wait for it",
     // Lines the figures' cases keep at 0, tested in test/engine/district-of-columbia.test.ts.
     "DCSJ.loan": "a column's student loan interest deduction: the joint case both paid is refused a comparison (dc-joint-student-loan); one spouse's own is in district-of-columbia.test.ts",
+    "DC.columnLoan": "DCSJ.loan in cents, for the columns' check: zero in the figures' cases as DCSJ.loan is",
     "DCR.federalCopy": "a gross income over $500,000 ($1,000,000 joint), for the federal copy's note: no case is that high; district-of-columbia.test.ts checks it",
   },
 } satisfies StateFixture;

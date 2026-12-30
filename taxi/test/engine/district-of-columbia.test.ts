@@ -110,20 +110,29 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     const result = new Evaluation(rules, input).result();
     const spouse = result.people.find((each) => each.personId === "p2")!;
     expect(spouse.lines.filter((each) => each.id.startsWith("D40."))).toEqual([]);
-    expect(asked(input)).toEqual(expect.arrayContaining(["dcFullYearCoverage", "dcOtherAdditions", "dcEstimatedPayments", "dcJointAccountIncome"]));
+    expect(asked(input)).toEqual(expect.arrayContaining(["dcFullYearCoverage", "dcOtherAdditions", "dcEstimatedPayments"]));
     expect(asked(input, "p2")).not.toContain("dcFullYearCoverage");
-    expect(asked(input, "p2")).toEqual(expect.arrayContaining(["dcOtherAdditions", "dcEstimatedPayments", "dcJointAccountIncome"]));
+    expect(asked(input, "p2")).toEqual(expect.arrayContaining(["dcOtherAdditions", "dcEstimatedPayments"]));
   });
 
   it("asks each amount only where its line can use it", () => {
     // Other states' bonds with tax-exempt interest; a fund's U.S. obligation dividends with a 1099-DIV.
     expect(asked(golden("dc-single"))).not.toContain("dcOtherStateInterest");
     expect(asked(golden("dc-interest-modifications"))).toEqual(expect.arrayContaining(["dcOtherStateInterest", "dcUsObligationDividends"]));
+    // A fund that paid only capital gain distributions, its box 1a 0: no dividends to take the answer from.
+    const gainsOnly = changed("dc-single", { answers: { p1: { hasDividends: true } }, add: [{ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Growth Fund", boxes: { "1A": "0", "2A": "300" } }] });
+    expect(asked(gainsOnly)).not.toContain("dcUsObligationDividends");
     // Survivor benefits at 62 or older with a pension, not at 60.
     expect(asked(golden("dc-survivor-benefits"))).toContain("dcSurvivorBenefits");
     expect(asked(golden("dc-survivor-under-62"))).not.toContain("dcSurvivorBenefits");
-    // Joint accounts on a joint federal return only.
+    // Joint accounts on a joint federal return only, of a spouse with interest, dividends or gains on their own forms, and
+    // only one Calculation J can compare: not an itemizing couple over $100,000 of DC AGI.
+    expect(asked(golden("dc-joint-account"))).toContain("dcJointAccountIncome");
+    expect(asked(golden("dc-joint-account"), "p2")).not.toContain("dcJointAccountIncome");
+    expect(asked(golden("dc-joint-one-earner"))).not.toContain("dcJointAccountIncome");
     expect(asked(golden("dc-separate"))).not.toContain("dcJointAccountIncome");
+    expect(asked(golden("dc-itemized-joint"))).not.toContain("dcJointAccountIncome");
+    expect(asked(golden("dc-itemized-joint"), "p2")).not.toContain("dcJointAccountIncome");
     // Form D-30 with Schedule C gross income over $12,000.
     expect(asked(golden("dc-self-employed"))).toContain("dcFranchiseReturn");
     expect(asked(golden("dc-single"))).not.toContain("dcFranchiseReturn");
@@ -161,6 +170,16 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     business.answers.p1 = { ...business.answers.p1, businessIncome: "0", dcEstimatedPayments: "0" };
     expect(Number(line(business, "F1040.9"))).toBeLessThan(15000);
     expect(line(business, "DCR.required")).toBe("1");
+    // A business whose expenses take all of its $16,000 of receipts: no profit, so Schedule 1 line 3 is 0, but gross
+    // income still counts the receipts.
+    const breakEven = golden("dc-self-employed");
+    breakEven.slips = [{ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Acme Studio", boxes: { "1A": "16000" } }];
+    breakEven.answers.p1 = {
+      ...breakEven.answers.p1, businessIncome: "0", businessCar: "0", businessOffice: "0", businessSupplies: "16000", businessMeals: "0", businessUtilities: "0",
+      dcEstimatedPayments: "0",
+    };
+    expect(lines(breakEven, ["S1.3", "F1040.9"])).toEqual(["0", "0"]);
+    expect(line(breakEven, "DCR.required")).toBe("1");
   });
 
   it("says when OTR may ask for the federal return's copy, over $500,000 of gross income", () => {
@@ -249,6 +268,34 @@ describe("Calculation J, married filing separately on the same return", () => {
   it("gives each column the spouse's own income, half of a joint account's, and the student loan interest of a spouse who paid it all", () => {
     expect(lines(golden("dc-joint-account"), ["DCSJ.a", "DCSJ.b", "DCSJ.e"])).toEqual(["82000", "0", "82000"]);
     expect(lines(golden("dc-joint-account"), ["DCSJ.a", "DCSJ.b", "DCSJ.e"], "p2")).toEqual(["22000", "500", "22500"]);
+    // A joint account's income is part of the interest, dividends and gains on the spouse's own forms: an answer over
+    // them is taken up to them, and moves no wages.
+    const typo = changed("dc-joint-account", { answers: { p1: { dcJointAccountIncome: "40000" } } });
+    expect([line(typo, "DCSJ.a"), line(typo, "DCSJ.a", "p2")]).toEqual(["82000", "22000"]);
+    // A joint account's $2,000 gain that the spouse's own $10,000 loss hides in their net: still half to the other column.
+    const hidden = (answer: string) => {
+      const input = changed("dc-capital-gains-joint", { answers: { p1: { hasDividends: false, dcJointAccountIncome: answer }, p2: { hasBrokerSales: true } } });
+      input.slips = [
+        ...input.slips.filter((slip) => slip.type === "W2"),
+        { id: "p1-b-0", person: "p1", type: "B", issuer: "Joint Brokerage", boxes: { CAT: "D", "1D": "12000", "1E": "10000" } },
+        { id: "p1-b-1", person: "p1", type: "B", issuer: "Own Brokerage", boxes: { CAT: "D", "1D": "5000", "1E": "15000" } },
+        { id: "p2-b-0", person: "p2", type: "B", issuer: "Other Brokerage", boxes: { CAT: "D", "1D": "30000", "1E": "10000" } },
+      ];
+      return input;
+    };
+    expect(lines(hidden("2000"), ["F1040.7a", "DCR.compared"])).toEqual(["12000", "1"]);
+    expect(Number(line(hidden("2000"), "DCSJ.a", "p2")) - Number(line(hidden("0"), "DCSJ.a", "p2"))).toBe(1000);
+    // A joint account's $10,000 of U.S. Treasury interest: DC subtracts it on the form holder's line d, so none of it
+    // moves (moving half would leave its subtraction behind).
+    const treasury = (answer: string) => {
+      const input = wages("dc-joint-children", { p1: 150000, p2: 20000 });
+      input.answers.p1 = { ...input.answers.p1, hasInterest: true, dcJointAccountIncome: answer };
+      input.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Joint Treasury Direct", boxes: { "3": "10000" } });
+      return input;
+    };
+    expect(lines(treasury("0"), ["DCR.compared", "DCSJ.e", "DCR.combinedTax"])).toEqual(["1", "150000", "9599"]);
+    expect(lines(treasury("10000"), ["DCSJ.e", "DCR.combinedTax"])).toEqual(lines(treasury("0"), ["DCSJ.e", "DCR.combinedTax"]));
+    expect(line(treasury("10000"), "DCSJ.e", "p2")).toBe(line(treasury("0"), "DCSJ.e", "p2"));
     // One spouse paid all $2,000 of the interest: the deduction is theirs (SUG-11028 §2), and the columns still add up.
     const loan = changed("dc-joint-student-loan", { answers: { p2: { hasStudentLoan: false } } });
     loan.slips = loan.slips.filter((slip) => !(slip.type === "F1098E" && slip.person === "p2"));
@@ -256,6 +303,49 @@ describe("Calculation J, married filing separately on the same return", () => {
     expect(Number(deduction)).toBeGreaterThan(0);
     expect(lines(loan, ["DCSJ.loan", "DCR.loanLimited", "DCR.columnsAddUp", "DCR.compared"])).toEqual([deduction, "0", "1", "1"]);
     expect(line(loan, "DCSJ.loan", "p2")).toBe("0");
+  });
+
+  it("gives a spouse's column their U.S. Treasury interest, in federal AGI and subtracted again, so the couple is still compared", () => {
+    const treasury = changed("dc-joint-children", {
+      answers: { p1: { hasInterest: true } },
+      add: [{ id: "p1-int-treasury", person: "p1", type: "INT", issuer: "U.S. Treasury", boxes: { "3": "800" } }],
+    });
+    expect(lines(treasury, ["F1040.11a", "DCSI.B1", "D40.16"])).toEqual(["120800", "800", "120000"]);
+    expect(lines(treasury, ["DCSJ.a", "DCSJ.d", "DCSJ.e"])).toEqual(["90800", "800", "90000"]);
+    expect(lines(treasury, ["DCR.columnsAddUp", "DCR.compared", "DCR.status", "D40.20"])).toEqual(["1", "1", "5", "5100"]);
+  });
+
+  it("checks the columns add up to the joint return before rounding, so amounts with cents don't keep a couple from being compared", () => {
+    // Five amounts with cents: rounding each one moves the columns $2 from the joint AGI.
+    const cents = wages("dc-joint-children", { p1: 90000.6, p2: 30000.7 });
+    cents.answers.p1 = { ...cents.answers.p1, hasInterest: true, hasDividends: true };
+    cents.answers.p2 = { ...cents.answers.p2, hasInterest: true };
+    cents.slips.push(
+      { id: "p1-int-0", person: "p1", type: "INT", issuer: "First Bank", boxes: { "1": "12.80" } },
+      { id: "p2-int-0", person: "p2", type: "INT", issuer: "Second Bank", boxes: { "1": "33.70" } },
+      { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Index Fund", boxes: { "1A": "150.60" } },
+    );
+    expect(lines(cents, ["DCR.columnsAddUp", "DCR.compared", "DCR.status"])).toEqual(["1", "1", "5"]);
+    // Each column's items rounded once: $90,000.60 + $12.80 + $150.60, not $90,001 + $13 + $151.
+    expect(line(cents, "DCSJ.a")).toBe("90164");
+    // Social security and pensions with 50 cents: each column's own items and its share of the taxable benefits round
+    // apart, $2 from the joint AGI between them.
+    const retirees = golden("dc-retirees-joint");
+    const halves: Record<string, Record<string, string>> = {
+      "p1-ssa-0": { "5": "24000.50" }, "p2-ssa-0": { "5": "12000.50" },
+      "p1-r-0": { "1": "30000.50", "2A": "30000.50", "16": "30000.50" }, "p2-r-0": { "1": "20000.50", "2A": "20000.50", "16": "20000.50" },
+    };
+    retirees.slips = retirees.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, ...halves[slip.id] } }));
+    expect(lines(retirees, ["DCR.columnsAddUp", "DCR.compared", "DCR.status", "D40.20"])).toEqual(["1", "1", "5", "187"]);
+    // The check reads no joint account (its half cancels between the columns), so an itemizing couple over $100,000, never
+    // compared, isn't asked about one though a spouse has interest.
+    const itemizing = changed("dc-itemized-joint", { answers: { p1: { hasInterest: true } }, add: [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "First Bank", boxes: { "1": "500" } }] });
+    expect(line(itemizing, "DCR.compared")).toBe("0");
+    expect(asked(itemizing)).not.toContain("dcJointAccountIncome");
+    // Interest of $1,000.50 and $999.50, all of it deducted: not limited, though each rounds up.
+    const loan = changed("dc-joint-student-loan");
+    loan.slips = loan.slips.map((slip) => (slip.type === "F1098E" ? { ...slip, boxes: { "1": slip.person === "p1" ? "1000.50" : "999.50" } } : slip));
+    expect(lines(loan, ["S1.21", "DCR.loanLimited", "DCR.columnsAddUp", "DCR.compared"])).toEqual(["2000", "0", "1", "1"]);
   });
 
   it.each([

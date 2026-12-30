@@ -96,7 +96,7 @@ lines:
   DC.ownUsInterest:
     label: This person's interest and fund dividends from U.S. obligations
     formula: >-
-      if(line.DCR.files == 1, round(sum(INT.box3) + if(count(DIV.box1A) > 0, min(answer.dcUsObligationDividends, sum(DIV.box1A)), 0), 0), 0)
+      if(line.DCR.files == 1, round(sum(INT.box3) + if(sum(DIV.box1A) > 0, min(answer.dcUsObligationDividends, sum(DIV.box1A)), 0), 0), 0)
     source: >-
       D.C. Code 47-1803.02(a)(2)(A): "interest and dividend income on obligations or securities of the United States";
       [SI25] Calculation B, line 1: Form 1099-INT box 3, and a fund's dividends from U.S. obligations
@@ -207,23 +207,28 @@ lines:
   DC.couple:
     label: A joint federal return with both spouses here, whose DC return can be Calculation J's (1 for yes)
     formula: "if(line.DCR.files == 1 and line.DCR.joint == 1, if(family.partnerInYear, 1, 0), 0)"
-  # The person preparing's: the couple's lines Calculation J reads on both columns.
-  DCSJ.own:
-    label: This spouse's own income in their federal adjusted gross income, before the student loan deduction
+  # The person preparing's: the couple's lines Calculation J reads on both columns. Each spouse's items are added as the
+  # federal return has them, in cents (its taxable interest with Treasury interest, its dividends with Canada's), and
+  # rounded once.
+  DC.ownIncome:
+    label: This spouse's own income in their federal adjusted gross income, before the student loan deduction, in cents
     formula: >-
-      if(line.DC.couple == 0, 0, round(line.US.ownWages, 0) + round(sum(INT.box1), 0) + round(sum(DIV.box1A), 0)
-      + round(line.US.ownIraTaxable, 0) + round(line.US.ownPensionTaxable, 0) + round(line.SC.31 - line.SE.13, 0)
-      + round(sum(B.box1D) - sum(B.box1E) + sum(DIV.box2A), 0))
+      if(line.DC.couple == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownIraTaxable + line.US.ownPensionTaxable + line.SC.31 - line.SE.13 + sum(B.box1D) - sum(B.box1E)
+      + sum(DIV.box2A))
     source: >-
       [B25] p. 12: "You will each report only your own income, deductions, and credits"; wages, interest and dividends
       on the spouse's own forms, their own IRA and pension distributions, their business less half its self-employment
       tax, their own gains (SUG-11028 §2)
+  DCSJ.own:
+    label: This spouse's own income in their federal adjusted gross income, before the student loan deduction
+    formula: "round(line.DC.ownIncome, 0)"
   DC.ownLoan:
     label: This spouse's student loan interest paid
-    formula: "if(line.DC.couple == 0, 0, round(line.US.ownStudentLoan, 0))"
+    formula: "if(line.DC.couple == 0, 0, line.US.ownStudentLoan)"
   DCR.loanDeduction:
     label: The joint return's student loan interest deduction (Schedule 1, line 21)
-    formula: "if(line.DC.couple == 0, 0, round(line.S1.21, 0))"
+    formula: "if(line.DC.couple == 0, 0, line.S1.21)"
   # A1 isn't carried to DC: both paid and the limit or the phase-out reduced the deduction (Taxi Lead's Q3).
   DCR.loanLimited:
     label: Both of you paid student loan interest and its deduction is less than you paid (1 for yes)
@@ -232,12 +237,15 @@ lines:
       and line.DCR.loanDeduction < line.DC.ownLoan + spouse.line.DC.ownLoan, 1, 0)
     source: "SUG-11028 §2, Taxi Lead's answer Q3: the joint D-40, not compared (dc-joint-student-loan)"
   # Each column's deduction: the spouse's own interest, or all of it where one paid it all (SUG-11028 §2).
-  DCSJ.loan:
-    label: This spouse's column's student loan interest deduction
+  DC.columnLoan:
+    label: This spouse's column's student loan interest deduction, in cents
     formula: >-
       if(line.DC.couple == 0, 0, if(if(person.role == "self", line.DCR.loanLimited, spouse.line.DCR.loanLimited) == 1, 0,
       if(line.DC.ownLoan == 0, 0, if(spouse.line.DC.ownLoan == 0,
       if(person.role == "self", line.DCR.loanDeduction, spouse.line.DCR.loanDeduction), line.DC.ownLoan))))
+  DCSJ.loan:
+    label: This spouse's column's student loan interest deduction
+    formula: "round(line.DC.columnLoan, 0)"
   DCSJ.ss:
     label: This spouse's share of the taxable social security benefits, by their own benefits
     formula: >-
@@ -245,9 +253,18 @@ lines:
       if(person.role == "self", line.F1040.6b, spouse.line.F1040.6b) * line.US.ownBenefits
       / (line.US.ownBenefits + spouse.line.US.ownBenefits)))
     source: "SUG-11028 §2: line 10 subtracts each column's own share again, so the split never changes a column's DC AGI"
+  # A joint account's income is part of the interest, dividends and gains on the spouse's own forms: asked only of a
+  # spouse who has some, and taken up to them (as Schedule I's A7 and B1 take their answers up to the slips), a sale's
+  # gain up to its proceeds, as a loss in another account can hide it in the net. Not the U.S. obligation interest and
+  # dividends DC subtracts on the form holder's line d: moving half of it would leave its subtraction behind.
+  DC.ownInvestmentIncome:
+    label: This spouse's interest, dividends and capital gain distributions, and their sales' proceeds, on their own forms, less what DC subtracts as U.S. obligation interest
+    formula: >-
+      if(line.DC.couple == 0, 0, line.US.ownTaxableInterest + line.US.ownOrdinaryDividends + sum(DIV.box2A) + sum(B.box1D)
+      - line.DC.ownUsInterest)
   DC.ownJointAccounts:
     label: This spouse's income from accounts held jointly, half of which goes to the other column
-    formula: "if(line.DC.couple == 0, 0, answer.dcJointAccountIncome)"
+    formula: "if(line.DC.ownInvestmentIncome > 0, min(answer.dcJointAccountIncome, line.DC.ownInvestmentIncome), 0)"
     source: "[B25] p. 12: \"one-half of the income from any securities, bank accounts, real estate, etc., that are registered or titled in both names\""
   DCSJ.calc:
     label: This spouse's federal adjusted gross income for Calculation J, from their own items
@@ -259,11 +276,17 @@ lines:
     formula: >-
       if(line.DC.couple == 0, 0, if(person.role == "self", line.DCSJ.calc, spouse.line.D40.4 - spouse.line.DCSJ.calc))
     source: "[SS25] Calculation J, line a: the two columns add up to the joint return's line 4"
+  # The columns are checked in cents, before each is rounded: rounding each spouse's items can move the columns a few
+  # dollars from the joint return's line 4 with nothing held jointly. A joint account's half moves from one column to the
+  # other, so it leaves their sum as it is.
+  DC.columnExact:
+    label: This spouse's column's federal adjusted gross income from their own items, in cents, before a joint account's half moves
+    formula: "if(line.DC.couple == 0, 0, line.DC.ownIncome - line.DC.columnLoan + line.DCSJ.ss)"
   DCR.columnsAddUp:
-    label: The columns' federal adjusted gross income adds up to the joint return's, within a dollar of rounding (1 for yes)
+    label: The columns' federal adjusted gross income adds up to the joint return's, within a dollar (1 for yes)
     formula: >-
-      if(line.DC.couple == 0, 0, if(spouse.line.DCSJ.calc - (line.D40.4 - line.DCSJ.calc) <= 1
-      and line.D40.4 - line.DCSJ.calc - spouse.line.DCSJ.calc <= 1, 1, 0))
+      if(line.DC.couple == 0, 0, if(line.F1040.11a - line.DC.columnExact - spouse.line.DC.columnExact <= 1
+      and line.DC.columnExact + spouse.line.DC.columnExact - line.F1040.11a <= 1, 1, 0))
     source: "SUG-11028 §2, N7: anything held only jointly files the joint return, not compared"
   DCSJ.b:
     label: "Calculation J, line b: additions, this spouse's column"
@@ -583,8 +606,9 @@ lines:
   # 47-1805.02(1)(B), which displaces the federal test). Gross income is section 61's, before losses and expenses: Taxi
   # starts from federal total income (Form 1040 line 9, as Colorado's CO.grossIncome), with line 6, less what DC excludes
   # from gross income, and takes the return as required where line 9 can be less than gross income (as CO.required and
-  # North Carolina's NC.required do): a business, a loss on line 7 or 8, a Form 1099-B, a capital loss carried over, or the
-  # foreign earned income exclusion. It changes only the note, never an amount.
+  # North Carolina's NC.required do): a business (one whose expenses take all its receipts too, as Schedule 1 line 3 is
+  # then 0), a loss on line 7 or 8, a Form 1099-B, a capital loss carried over, or the foreign earned income exclusion.
+  # It changes only the note, never an amount.
   DC.grossIncome:
     label: DC gross income for the filing requirement
     formula: "if(line.DCR.return == 0, 0, line.F1040.9 + line.D40.6 - line.D40.10 - line.D40.12 - line.DCSI.B1)"
@@ -592,8 +616,9 @@ lines:
   DCR.required:
     label: The District of Columbia requires this D-40 (1 for yes)
     formula: >-
-      if(line.DCR.return == 0, 0, if(line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0 or line.SD.6 + line.SD.14 > 0
-      or line.US.feie == 1 or count(B.box1D) > 0 or (line.DCR.joint == 1 and count(spouse.B.box1D) > 0), 1,
+      if(line.DCR.return == 0, 0, if(line.S1.3 != 0 or answer.hasSelfEmployment or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.SD.6 + line.SD.14 > 0 or line.US.feie == 1 or count(B.box1D) > 0
+      or (line.DCR.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1,
       if(round(line.DC.grossIncome, 0) >= line.DCR.basic, 1, 0))) + line.DC.from17
     source: >-
       D.C. Code 47-1805.02(1)(B): "gross income that equals or exceeds the applicable basic standard deduction"; [B25] p. 7,

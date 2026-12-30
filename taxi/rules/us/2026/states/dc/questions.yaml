@@ -1,7 +1,8 @@
 # What the District of Columbia's return asks a full-year resident, beyond the federal return's questions (SUG-11028, The
 # build: what it needs, Questions). Each is asked only when a line reads it, so only of a DC resident, and most only when
-# they matter: the bond interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, the survivor benefits
-# at 62 with a pension, the joint accounts on a joint federal return, the franchise return with a business. On a joint or
+# they matter: the bond interest with tax-exempt interest, the fund dividends with a Form 1099-DIV's dividends, the
+# survivor benefits at 62 with a pension, the joint accounts on a joint federal return Calculation J can compare, of a
+# spouse with interest, dividends or gains, the franchise return with a business. On a joint or
 # combined D-40 each spouse answers their own amounts and the yes/no refusals (either Yes refuses); the coverage, the
 # property tax credit and the child care credit are asked of the person preparing, for the return.
 questions:
@@ -72,8 +73,9 @@ questions:
     help: >-
       The District of Columbia lets a married couple file separately on the same return (Calculation J on DC Schedule S),
       each spouse taxed on their own income, with half of the income of accounts in both names. Taxi compares it with a
-      joint DC return and moves half of this amount to your spouse's column. Enter 0 if none of your forms are for joint
-      accounts.
+      joint DC return and moves half of this amount to your spouse's column. Leave out U.S. Treasury interest (box 3 of
+      your 1099-INT) and a fund's dividends from U.S. government obligations: the District doesn't tax them, so they stay
+      in your column. Enter 0 if none of your forms are for joint accounts.
   # D-40 line 3's own question: coverage only, no default (SUG-11028 §7; R-DC4).
   dcFullYearCoverage:
     type: boolean

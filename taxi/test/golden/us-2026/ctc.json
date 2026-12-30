@@ -44,7 +44,8 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":true,
 "priorDisallowedCtcNow":"ban",
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignIncomeOrFunds":false
 },
 "cases":{
 "ctc-ban-eic-claimed-refused":{
@@ -72,7 +73,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasForeignIncomeOrFunds":false}}},
+"answers":{"p1":{}},
 "slips":[
 {
 "id":"p1-w2-0",

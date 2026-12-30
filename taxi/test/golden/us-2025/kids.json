@@ -225,6 +225,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "exclusionEarlierYear":false,
+"spouseItemizes":false,
 "priorYearCare":false
 },
 "absent":[
@@ -331,6 +332,7 @@
 "livedApartLastSixMonths":false,
 "legalSeparationApart":false,
 "exclusionEarlierYear":false,
+"spouseItemizes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false
 },

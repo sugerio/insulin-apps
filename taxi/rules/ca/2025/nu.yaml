@@ -160,10 +160,14 @@ lines:
     source: "Worksheet NU428, line 58080: for people born in {year-65} or earlier, ${param.nuAgeAmountMax} less {param.nuAgeAmountRate%} of net income over ${param.nuAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  NU428.13:
-    label: Nunavut spouse or common-law partner amount
+  NU.spouseProrated:
+    label: Nunavut spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  NU428.13:
+    label: Nunavut spouse or common-law partner amount
+    formula: "min(line.NU.spouseProrated, max(0, param.nuSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (Income Tax Act (Nunavut), s. 2.34(2))"
 
   NU428.16:
     label: Nunavut amount for an eligible dependant

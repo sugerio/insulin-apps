@@ -460,6 +460,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "exclusionEarlierYear":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false
 }
@@ -1372,7 +1374,8 @@
 "usGovernmentPay":false,
 "separateSpouseBoxes":false,
 "nomineeAmounts":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"spouseItemizes":false
 }
 }
 },
@@ -2568,6 +2571,8 @@
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
 "inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false
 },
@@ -2658,6 +2663,8 @@
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
 "inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false
 },
@@ -2748,6 +2755,8 @@
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
 "inmateWages":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false
 },

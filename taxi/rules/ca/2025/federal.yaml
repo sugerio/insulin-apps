@@ -766,9 +766,9 @@ lines:
       if(line.HH.partner == 1 and not person.residentAllYear,
       if(family.partnerInYear and not spouse.person.residentAllYear and answer.spouseSameDays,
       max(0, spouse.line.T1.23600 - spouse.answer.nonResidentCanadianIncome),
-      min(answer.spouseIncomeWhileResident, line.HH.spouseWorldIncome)),
+      answer.spouseIncomeWhileResident),
       line.HH.spouseWorldIncome)
-    source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer, which can't be more than their world income for the year (asked too when their return isn't prepared here)"
+    source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer (asked too when their return isn't prepared here)"
 
   # Step 2 – Total income
   T1.10100:
@@ -1670,6 +1670,34 @@ lines:
     formula: >-
       round(param.basicPersonalAmountMax - (param.basicPersonalAmountMax - param.basicPersonalAmountMin) * clamp(line.T1.23600 - param.basicPersonalAmountPhaseStart, 0, param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart) / (param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart), 2)
     source: "Federal Worksheet, line 30000: the full amount up to the 26% bracket, going down to the minimum at the 33% bracket"
+  # A personal amount can't be more than what a full-year resident could have claimed (ITA 118.91(b)(ii), the closing
+  # words; canada.ca, Federal non-refundable tax credits for newcomers and emigrants: "The total amount that you can claim
+  # for each federal non-refundable tax credit cannot be more than the amount that you could have claimed if you were a
+  # resident of Canada for the whole year"). The CRA caps each credit, each line, on its own (Taxi Lead's decision,
+  # SUG-11634). Here for the spouse amounts, lines 30300 and 30425 (SP.amount, SP.care) and each province's; lines 30000
+  # and 30100 aren't limited yet (SUG-11635). A full-year resident's amount takes the net world income for the whole year:
+  # yours (RES.worldIncome) and your spouse's (HH.spouseWorldIncome), where the prorated amount takes your spouse's on
+  # your days in Canada. For someone who lived here all year, each limit is the amount itself. Figures: SUG-11591.
+  RES.worldIncome:
+    label: Your net world income for {year}
+    # The Canadian part is read only after an income, as RES.full reads it: with none, it isn't asked.
+    formula: >-
+      if(person.residentAllYear, line.T1.23600,
+      line.T1.23600 + if(answer.nonResidentIncome > 0, max(0, answer.nonResidentIncome - answer.nonResidentCanadianIncome), 0))
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: line 23600, plus your income from outside Canada while not resident (the Canadian part is on line 23600 already; never less than nothing, as in your spouse's)"
+  CAP.30000:
+    label: Basic personal amount had you lived in Canada all year
+    formula: >-
+      round(param.basicPersonalAmountMax - (param.basicPersonalAmountMax - param.basicPersonalAmountMin) * clamp(line.RES.worldIncome - param.basicPersonalAmountPhaseStart, 0, param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart) / (param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart), 2)
+    source: "ITA 118.91(b)(ii): the Federal Worksheet's line 30000 on your net world income for {year}"
+  CAP.30300:
+    label: Spouse or common-law partner amount had you lived in Canada all year
+    formula: "if(line.HH.partner == 1, max(0, line.CAP.30000 + if(answer.spouseInfirm, param.caregiverChildAmount, 0) - line.HH.spouseWorldIncome), 0)"
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: Schedule 5, line 30300, unprorated, less your spouse's or partner's net world income for {year}"
+  CAP.30425:
+    label: Canada caregiver amount for your spouse or partner had you lived in Canada all year
+    formula: "if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(param.caregiverMax, max(0, param.caregiverBase - line.HH.spouseWorldIncome)) - line.CAP.30300), 0)"
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: Schedule 5, line 30425, unprorated, on your spouse's or partner's net world income for {year}, less the spouse amount you could then claim"
   T1.30000:
     label: Basic personal amount
     formula: >-
@@ -1685,16 +1713,24 @@ lines:
     label: Spouse or common-law partner amount before their net income
     formula: "if(line.HH.partner == 1, line.T1.30000 + if(answer.spouseInfirm, round(param.caregiverChildAmount * line.RES.factor, 2), 0), 0)"
     source: "Schedule 5, line 30300, lines 1 to 3: your basic personal amount (line 30000), plus ${param.caregiverChildAmount} for a spouse with an infirmity, prorated as line 30000 is"
-  SP.amount:
-    label: Spouse or common-law partner amount you could claim
+  SP.prorated:
+    label: Spouse or common-law partner amount for your days in Canada
     formula: "if(line.HH.partner == 1, max(0, line.S5.3 - line.HH.spouseIncomeForCredits), 0)"
     source: "Schedule 5, line 30300, lines 4 and 5: line 3 minus their net income"
-  SP.care:
-    label: Canada caregiver amount for your spouse or partner you could claim
+  SP.amount:
+    label: Spouse or common-law partner amount you could claim
+    formula: "min(line.SP.prorated, line.CAP.30300)"
+    source: "Schedule 5, line 30300: line 5, but no more than a full-year resident could claim (ITA 118.91(b)(ii))"
+  SP.careProrated:
+    label: Canada caregiver amount for your spouse or partner for your days in Canada
     formula: >-
       if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.caregiverMax * line.RES.factor, 2),
       max(0, round(param.caregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.SP.amount), 0)
     source: "Schedule 5 line 30425: ${param.caregiverBase} less their net income (up to ${param.caregiverMax}), less the spouse amount on line 30300"
+  SP.care:
+    label: Canada caregiver amount for your spouse or partner you could claim
+    formula: "min(line.SP.careProrated, line.CAP.30425)"
+    source: "Schedule 5 line 30425, but no more than a full-year resident could claim (ITA 118.91(b)(ii))"
 
   # The amount for an eligible dependant (Schedule 5, line 30400): claimed if, at any time in the year, the person had no
   # spouse or partner they lived with, supported or were supported by, and supported in a home they kept a dependant who

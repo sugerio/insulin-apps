@@ -98,6 +98,7 @@
 "canadianQualifiedDividends":"0",
 "livedApartLastSixMonths":false,
 "exclusionEarlierYear":false,
+"spouseItemizes":false,
 "priorYearCare":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]

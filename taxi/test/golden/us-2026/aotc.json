@@ -40,7 +40,8 @@
 "inmateWages":false,
 "livedAbroadPartYear":false,
 "priorDisallowedCtc":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignIncomeOrFunds":false
 },
 "cases":{
 "aotc-ban-llc-chosen":{
@@ -71,7 +72,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasForeignIncomeOrFunds":false}}},
+"answers":{"p1":{}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -127,7 +128,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorDisallowedAotc":true,"priorDisallowedAotcNow":"ban","hasForeignIncomeOrFunds":false}}},
+"answers":{"p1":{"differ":{"priorDisallowedAotc":true,"priorDisallowedAotcNow":"ban"}}},
 "slips":[
 {
 "id":"p1-w2-0",

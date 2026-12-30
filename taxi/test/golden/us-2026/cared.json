@@ -45,7 +45,8 @@
 "livedAbroadPartYear":false,
 "carePlanLimitLower":true,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignIncomeOrFunds":false
 },
 "cases":{
 "cared-care-plan-limit-4000":{
@@ -93,7 +94,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasForeignIncomeOrFunds":false}}},
+"answers":{"p1":{}},
 "slips":[
 {
 "id":"p1-w2-0",

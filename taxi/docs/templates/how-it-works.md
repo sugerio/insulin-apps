@@ -366,8 +366,15 @@ document.
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
     employment outside Quebec, and isn't handled;
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
-    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada.
-- Not handled, and said so when it applies: property treated as sold when you leave Canada (Forms T1243 and T1161), a
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada;
+  - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
+    Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
+    held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
+    amount (Québec allows up to half, without months).
+- Not handled, and said so when it applies: a pension split when either spouse wasn't a resident of Canada on December
+  31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
+  December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
+  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
   T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,

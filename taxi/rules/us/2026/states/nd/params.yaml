@@ -1,0 +1,81 @@
+# North Dakota's 2026 figures (Figures: North Dakota 2026 resident return (Form ND-1), SUG-11027, "The build: what it
+# needs", Params), each with its source (state.yaml names the documents). The Office of State Tax Commissioner's 2026
+# Form ND-1, instructions and Tax Table aren't out yet: the rate schedules are its own, printed on the 2026 Form ND-1ES;
+# the Tax Table's rule is the 2025 table's, applied to them, and marked provisional (Taxi Lead, 2026-12-29, SUG-12240);
+# and the maximum marriage penalty credit isn't published, so no 2026 maximum is used: a credit before it over 2025's
+# maximum is refused (R-ND3, scope.yaml). North Dakota has no deduction, exemption or refundable credit of its own.
+params:
+  ndRates:
+    label: North Dakota tax rate schedule, single
+    source: >-
+      [ES] p. 2, "{year} Forms ND-1 and ND-EZ Tax Rate Schedules", Single: 0% up to $49,575, 1.95% of the amount over
+      $49,575 up to $250,400, and $3,916.09 plus 2.5% of the amount over $250,400; N.D.C.C. 57-38-30.3(1)(a), (g)
+    value:
+      - { upTo: 49575, rate: 0%, base: 0 }
+      - { upTo: 250400, rate: 1.95%, base: 0 }
+      - { rate: 2.5%, base: 3916.09 }
+  ndRatesJoint:
+    label: North Dakota tax rate schedule, married filing jointly or qualifying surviving spouse
+    source: >-
+      [ES] p. 2, Married filing jointly and Qualifying surviving spouse: 0% up to $82,800, 1.95% over $82,800 up to
+      $304,850, and $4,329.98 plus 2.5% over $304,850; N.D.C.C. 57-38-30.3(1)(b), (g)
+    value:
+      - { upTo: 82800, rate: 0%, base: 0 }
+      - { upTo: 304850, rate: 1.95%, base: 0 }
+      - { rate: 2.5%, base: 4329.98 }
+  ndRatesSeparate:
+    label: North Dakota tax rate schedule, married filing separately
+    source: >-
+      [ES] p. 2, Married filing separately: 0% up to $41,400, 1.95% over $41,400 up to $152,425, and $2,164.99 plus 2.5%
+      over $152,425; N.D.C.C. 57-38-30.3(1)(c), (g)
+    value:
+      - { upTo: 41400, rate: 0%, base: 0 }
+      - { upTo: 152425, rate: 1.95%, base: 0 }
+      - { rate: 2.5%, base: 2164.99 }
+  ndRatesHead:
+    label: North Dakota tax rate schedule, head of household
+    source: >-
+      [ES] p. 2, Head of household: 0% up to $66,400, 1.95% over $66,400 up to $277,600, and $4,118.40 plus 2.5% over
+      $277,600; N.D.C.C. 57-38-30.3(1)(d), (g)
+    value:
+      - { upTo: 66400, rate: 0%, base: 0 }
+      - { upTo: 277600, rate: 1.95%, base: 0 }
+      - { rate: 2.5%, base: 4118.40 }
+  ndTableLimit:
+    label: North Dakota taxable income up to which the tax comes from the Tax Table
+    source: >-
+      Provisional (not published for {year} yet; confirm on the {year} Tax Table): [BK] p. 14, line 20, "If you were a
+      full-year resident for the tax year, use the Tax Table", and p. 27, the rate schedules "If your North Dakota taxable
+      income is $100,000 or more"; [TT] (2025): the table runs to $100,000
+    value: 100000
+  ndExclusionRate:
+    label: Share of the net long-term capital gain and of qualified dividends North Dakota excludes
+    source: "N.D.C.C. 57-38-30.3(2)(d)(1), (2); [BK] p. 13, lines 6 and 13, and the Net Long-Term Capital Gain Exclusion worksheet: 40%"
+    value: 40%
+  ndCollegeSaveLimit:
+    label: North Dakota College SAVE contributions deducted, at most
+    source: "N.D.C.C. 57-38-30.3(2)(m); [BK] p. 13, line 12: $5,000"
+    value: 5000
+  ndCollegeSaveLimitJoint:
+    label: North Dakota College SAVE contributions deducted, at most, on a joint return
+    source: "N.D.C.C. 57-38-30.3(2)(m); [BK] p. 13, line 12: $10,000 on a joint return"
+    value: 10000
+  ndMarriagePenaltyReduction:
+    label: Reduction of the lesser-earning spouse's qualifying income for the marriage penalty credit
+    source: >-
+      N.D.C.C. 57-38-01.28(4)(b): one exemption under IRC 151(d), $0 (IRC 151(d)(5)(A)), and one-half of the standard
+      deduction under IRC 63(c)(2)(A), the joint basic standard deduction of $32,200 (Rev. Proc. 2025-32 §4.14(1)):
+      $16,100; [BK] p. 14, Marriage Penalty Credit Worksheet line 5 (2025's $15,750, one-half of $31,500)
+    value: 16100
+  ndMarriagePenaltyFloor:
+    label: Marriage penalty credit before the maximum over which Taxi refuses the return, {lastYear}'s maximum
+    source: >-
+      [BK] p. 14, Marriage Penalty Credit Worksheet line 13: $312 for 2025. The {year} maximum isn't published, and can't
+      be lower: N.D.C.C. 57-38-01.28(1) adjusts it "at the time and rate adjustments are made to rate schedules" under
+      57-38-30.3(1)(g), which increases them, and the {year} schedules ([ES]) rose 2.23% to 2.29% (Figures §6.2; Taxi
+      Lead, 2026-12-29)
+    value: 312
+  ndMinimum:
+    label: Overpayment or balance under which Form ND-1 enters 0
+    source: "[ND1] lines 29, 32 and 33: \"If less than $5.00, enter 0\""
+    value: 5

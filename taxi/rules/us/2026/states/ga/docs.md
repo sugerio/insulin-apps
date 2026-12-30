@@ -59,7 +59,9 @@ a retirement income exclusion from age 62 (up to $35,000, or $65,000 from 65, co
 or under 62 for someone permanently and totally disabled, a military retirement exclusion under 62, and from 2026 to
 2028 up to $1,750 of overtime and up to $1,750 of cash tips for each person. It then takes its standard deduction
 ($15,000, or $30,000 filing jointly, with nothing more at 65 or for blindness) or, if you itemize on your federal
-return, the federal itemized deductions less other states' income taxes and the state and local taxes over $10,000
+return, or file separately while your spouse itemizes (you must then itemize on Georgia, from your federal Schedule A,
+even if you don't itemize federally), the federal itemized deductions less other states' income taxes and the state and
+local taxes over $10,000
 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a heartbeat at the end of the
 year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a federal AGI under
 $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and dependent care
@@ -96,7 +98,9 @@ on the U.S. territories' bonds that federal law exempts), and subtracts social s
 62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and totally
 disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of cash tips
 for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or for
-blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes and the
+blindness) or, if you itemize on your federal return, or file separately while your spouse itemizes (you must then itemize on
+Georgia, from your federal Schedule A, even if you don't itemize federally), the federal itemized deductions less other states'
+income taxes and the
 state and local taxes over $10,000 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a
 heartbeat at the end of the year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a
 federal AGI under $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and

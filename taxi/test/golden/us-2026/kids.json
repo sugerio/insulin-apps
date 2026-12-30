@@ -159,7 +159,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"spouseItemizes":false
 },
 "absent":[
 "wantsPublicBenefit",

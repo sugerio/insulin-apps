@@ -3866,6 +3866,8 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "nyTuitionPaid":false
 },
 "absent":["nyGovernmentPension","nyRealPropertyCredit"]
@@ -4036,6 +4038,7 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"spouseItemizes":false,
 "nyTuitionPaid":false
 },
 "absent":["nyGovernmentPension","nyRealPropertyCredit"]
@@ -4122,6 +4125,7 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"spouseItemizes":false,
 "nyTuitionPaid":false
 },
 "absent":["nyGovernmentPension","nyRealPropertyCredit"]
@@ -4208,6 +4212,7 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"spouseItemizes":false,
 "nyTuitionPaid":false
 },
 "absent":["nyGovernmentPension","nyRealPropertyCredit"]
@@ -4407,6 +4412,7 @@
 "nySpouseNyReturn":"itemizes",
 "foreignRealEstateTax":"0",
 "spouseNyFederalAgi":"0",
+"itemizedNotTaken":"no",
 "nyTuitionPaid":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -4469,6 +4475,7 @@
 "nySpouseNyReturn":"standard",
 "foreignRealEstateTax":"0",
 "spouseNyFederalAgi":"0",
+"itemizedNotTaken":"no",
 "nyTuitionPaid":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -5028,6 +5035,7 @@
 "nySpouseNyReturn":"headOfHousehold",
 "foreignRealEstateTax":"0",
 "spouseNyFederalAgi":"0",
+"itemizedNotTaken":"no",
 "nyTuitionPaid":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -5090,6 +5098,7 @@
 "nySpouseNyReturn":"no",
 "foreignRealEstateTax":"0",
 "spouseNyFederalAgi":"0",
+"itemizedNotTaken":"no",
 "nyTuitionPaid":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -5151,6 +5160,7 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "spouseNyFederalAgi":"0",
+"itemizedNotTaken":"no",
 "nyTuitionPaid":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -8814,6 +8824,8 @@
 "paidHalfOfHome":true,
 "spouseNonresidentAlien":true,
 "nySpouseTuition":"6000",
+"livedApartLastSixMonths":false,
+"spouseItemizes":false,
 "nyTuitionPaid":false
 },
 "absent":["nyGovernmentPension","nyRealPropertyCredit"]

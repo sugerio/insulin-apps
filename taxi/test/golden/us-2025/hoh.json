@@ -102,7 +102,7 @@
 "canadianQualifiedDividends":"0",
 "exclusionEarlierYear":false
 },
-"absent":["spouseItemizes","medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
+"absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
 },
 "slips":[]
@@ -1272,7 +1272,7 @@
 "hasCanadianIncome":false,
 "nomineeAmounts":false
 },
-"absent":["spouseItemizes","medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
+"absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Bank","boxes":{"1":"40000"}}]

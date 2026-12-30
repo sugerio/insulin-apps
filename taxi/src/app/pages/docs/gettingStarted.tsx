@@ -15,6 +15,7 @@ import { capitalized, stateList, stateRun, stateText } from "./states.tsx";
 //   approvalAgencies               "the Colorado Department of Revenue", for such a state whose agency hasn't confirmed
 //                                  whether a return printed this way needs its approval
 //   listedPossessive               "North Carolina's", for a state whose entries Taxi lists instead of filling in its forms
+//   listedOut                      "Missouri's", for such a state whose forms for the year are out, so the download lists them
 //   app.getting-started.listedSentences  its sentences, for such a state
 //   app.getting-started.printedForms  "Virginia's", for a state whose 2026 forms Taxi prints (Tax years)
 //   printedDownload                "Virginia's forms for a Virginia return", the same (Tax years)
@@ -49,7 +50,7 @@ export const gettingStarted: DocTopic = {
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
             and a state's return on that state's (below). For {stateList("listedPossessive")} 2026 returns, Taxi does what it does for the
             TP-1: it lists each entry instead of filling in the form, for you to type into the agency's own fill-in forms, once those forms
-            are out (Minnesota's are). It lists them until each agency says whether its rules for tax software let
+            are out ({stateList("listedOut")} are). It lists them until each agency says whether its rules for tax software let
             Taxi fill in its forms, and you mail the agency's forms, not the list.
           </p>
           <p>

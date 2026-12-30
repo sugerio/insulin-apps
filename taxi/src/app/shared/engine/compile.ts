@@ -500,7 +500,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */

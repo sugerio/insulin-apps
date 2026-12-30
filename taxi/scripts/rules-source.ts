@@ -8,12 +8,21 @@ import { loadRuleSet, type CompiledRules, type RuleSet } from "../src/app/shared
 import { rulesFromFiles, storeRules, storeStatePart, storedFilesByName } from "../src/app/shared/engine/stored.ts";
 
 // Reads rule folders from disk for the compiler: rules/<country>/<year>/*.yaml, following `extends` back to the first
-// year, and writes what the app stores: the compiled rule sets and the golden cases, packed (test/golden/<folder>/
-// <group>.json). Used by scripts/compile-rules.ts, scripts/format-golden.ts and by the tests (test/support/golden.ts).
+// year, and writes the stored forms: of the compiled rule sets, which the app reads, and of the golden cases, packed
+// (test/golden/<folder>/<group>.json). Used by scripts/compile-rules.ts, scripts/format-golden.ts and by the tests
+// (test/support/golden.ts).
 
 export const APP_ROOT = resolve(import.meta.dirname, "..");
 export const RULES_ROOT = join(APP_ROOT, "rules");
-export const COMPILED_ROOT = join(APP_ROOT, "src/app/shared/rules");
+/**
+ * Where `npm run rules` writes the compiled rule sets: a cache in node_modules, as Vite keeps its own in
+ * node_modules/.vite. They are build output, generated from rules/, so they stay out of the files the platform stores
+ * (check-insulin-app.mjs and test/server/stored-size.test.ts skip node_modules), and an install starts without them. The
+ * app reads them from here (src/app/shared/rules/index.ts), and so do the scripts and the tests.
+ */
+export const COMPILED_ROOT = join(APP_ROOT, "node_modules/.taxi-rules");
+/** Where `npm run rules` wrote them before SUG-12838, in the stored files: it removes what an older checkout left there. */
+export const OLD_COMPILED_ROOT = join(APP_ROOT, "src/app/shared/rules");
 export const GOLDEN_ROOT = join(APP_ROOT, "test/golden");
 
 /** Every compiled rule set, as `ca-2025`. */
@@ -119,15 +128,15 @@ export function storedTexts(name: string, root = RULES_ROOT): Map<string, string
 }
 
 /**
- * The rules for a country's year from the files in src/app/shared/rules/, for the scripts Node runs: the app reads the
- * same files through Vite's import.meta.glob (src/app/shared/rules/index.ts), which Node doesn't have. The files
- * aren't in git: the npm scripts that read them run `npm run rules` first (`prerules:try`, `presample-slips`), and
- * none at all fails as it does in the app.
+ * The rules for a country's year from the files in node_modules/.taxi-rules/ (COMPILED_ROOT), for the scripts Node
+ * runs: the app reads the same files through Vite's import.meta.glob (src/app/shared/rules/index.ts), which Node
+ * doesn't have. The npm scripts that read them run `npm run rules` first (`prerules:try`, `presample-slips`), and none
+ * at all fails as it does in the app.
  */
 export function storedRulesFor(country: string, year: number): RuleSet | undefined {
   const files = storedFilesByName(
     Object.fromEntries(
-      readdirSync(COMPILED_ROOT)
+      (existsSync(COMPILED_ROOT) ? readdirSync(COMPILED_ROOT) : [])
         .filter((file) => file.endsWith(".json"))
         .map((file) => [file, JSON.parse(readFileSync(join(COMPILED_ROOT, file), "utf8")) as unknown]),
     ),

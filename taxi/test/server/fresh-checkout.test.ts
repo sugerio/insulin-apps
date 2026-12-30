@@ -1,19 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear, YearList } from "#shared";
 import { rulesFromFiles, storedFilesByName } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
-import { APP_ROOT, compileNamed, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
+import { APP_ROOT, COMPILED_ROOT, compileNamed, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { storedFiles } from "../support/stored-files.ts";
 
-// The compiled rule sets (src/app/shared/rules/*.json) aren't kept in git: every npm run that reads them, dev,
-// typecheck, test and build, and the scripts that read them from disk, runs `npm run rules` first. So a fresh
-// checkout, CI's or the Insulin console's copy of this folder, writes them from rules/ before anything needs them,
-// and the app serves its open years from them. People, employers and amounts are fictional.
+// The compiled rule sets are build output: `npm run rules` writes them in node_modules/.taxi-rules/, outside the files
+// the platform stores and git keeps, and every npm run that reads them, dev, typecheck, test and build, and the scripts
+// that read them from disk, runs it first. So a fresh checkout, CI's or the Insulin console's copy of this folder,
+// writes them from rules/ before anything needs them, and the app serves its open years from them. Before SUG-12838
+// they were written in src/app/shared/rules/, which git still ignores and npm run rules empties of them. People,
+// employers and amounts are fictional.
 
+/** Where npm run rules wrote the compiled rule sets before SUG-12838: an older checkout may still hold some. */
 const GENERATED = "src/app/shared/rules/*.json";
 /** Every run of an npm script that reads the compiled files, from the bundle or from disk. */
 const READERS = ["dev", "typecheck", "test", "build", "rules:try", "sample-slips"];
@@ -90,7 +94,7 @@ describe("the compiled rule sets", () => {
   }, 30_000);
 
   it("fail, saying to run npm run rules, where none was written, rather than every year going missing", () => {
-    expect(() => storedFilesByName({})).toThrow("src/app/shared/rules/ holds no compiled rule set: run npm run rules");
+    expect(() => storedFilesByName({})).toThrow("node_modules/.taxi-rules/ holds no compiled rule set: run npm run rules");
     // By name, from import.meta.glob's paths in the app, from the files' names in a script.
     expect(storedFilesByName({ "./us-2026.json": { year: 2026 }, "./us-2026-il.json": { state: "IL" } })).toEqual({ "us-2026": { year: 2026 }, "us-2026-il": { state: "IL" } });
     expect(storedFilesByName({ "ca-2025.json": { year: 2025 } })).toEqual({ "ca-2025": { year: 2025 } });
@@ -98,12 +102,13 @@ describe("the compiled rule sets", () => {
 
   describe("in a checkout that has none", () => {
     let checkout: string;
-    const compiledIn = (root: string) => join(root, "src/app/shared/rules");
-    const written = () => readdirSync(compiledIn(checkout)).filter((name) => name.endsWith(".json")).sort();
-    const compile = () => spawnSync(process.execPath, ["scripts/compile-rules.ts"], { cwd: checkout, encoding: "utf8" });
+    const compiledIn = (root: string) => join(root, relative(APP_ROOT, COMPILED_ROOT));
+    const written = () => (existsSync(compiledIn(checkout)) ? readdirSync(compiledIn(checkout)).filter((name) => name.endsWith(".json")).sort() : []);
+    const compile = (...args: string[]) => spawnSync(process.execPath, ["scripts/compile-rules.ts", ...args], { cwd: checkout, encoding: "utf8" });
 
     beforeAll(() => {
-      // This folder as git has it: the files in git, never the compiled JSON, with this checkout's installed packages.
+      // This folder as git has it: the files in git, never the compiled JSON, with this checkout's installed packages,
+      // each linked into a node_modules of its own, without the compiled rule sets this checkout's npm run rules wrote.
       checkout = mkdtempSync(join(tmpdir(), "taxi-fresh-checkout-"));
       for (const entry of ["package.json", "rules", "scripts", "src"]) {
         cpSync(join(APP_ROOT, entry), join(checkout, entry), {
@@ -111,14 +116,31 @@ describe("the compiled rule sets", () => {
           filter: (path) => !/^src\/app\/shared\/rules\/[^/]+\.json$/.test(relative(APP_ROOT, path).split(sep).join("/")),
         });
       }
-      symlinkSync(join(APP_ROOT, "node_modules"), join(checkout, "node_modules"), "dir");
-    });
+      mkdirSync(join(checkout, "node_modules"));
+      for (const name of readdirSync(join(APP_ROOT, "node_modules"))) {
+        const installed = join(APP_ROOT, "node_modules", name);
+        if (installed !== COMPILED_ROOT) symlinkSync(installed, join(checkout, "node_modules", name), lstatSync(installed).isDirectory() ? "dir" : "file");
+      }
+    }, 60_000);
     afterAll(() => rmSync(checkout, { recursive: true, force: true }));
 
-    it("writes every year's and state's file from rules/ alone, each read back as its year's compile", () => {
+    it("writes every year's and state's file from rules/ alone, each read back as its year's compile, and none where the platform stores files", () => {
       expect(written()).toEqual([]);
+      // What an older checkout wrote where the compiled rule sets were stored before: npm run rules removes it.
+      const old = join(checkout, "src/app/shared/rules");
+      writeFileSync(join(old, "us-2026.json"), "{}\n");
+      writeFileSync(join(old, "us-2026-zz.json.1234.tmp"), "{");
+      const stored = storedFiles(checkout);
+      // --check only compiles: it writes nothing, there or in node_modules.
+      const checked = compile("--check");
+      expect([checked.status, checked.stdout.trim()], checked.stderr).toEqual([0, ""]);
+      expect([existsSync(compiledIn(checkout)), storedFiles(checkout)]).toEqual([false, stored]);
       const run = compile();
       expect(run.status, run.stderr).toBe(0);
+      expect(run.stdout).toContain("rules: removed src/app/shared/rules/us-2026.json");
+      const left = new Map([...stored].filter(([path]) => !/^src\/app\/shared\/rules\/[^/]+\.(?:json|tmp)$/.test(path)));
+      expect(left.size).toBe(stored.size - 2);
+      expect(storedFiles(checkout)).toEqual(left);
       const expected = new Map(ruleSetNames().flatMap((name) => [...storedTexts(name)]));
       expect(written()).toEqual([...expected.keys()].map((file) => `${file}.json`).sort());
       for (const [file, text] of expected) expect(readFileSync(join(compiledIn(checkout), `${file}.json`), "utf8"), file).toBe(text);
@@ -130,16 +152,18 @@ describe("the compiled rule sets", () => {
       // Run again, as each npm run does: nothing changes.
       const again = compile();
       expect([again.status, again.stdout.trim()]).toEqual([0, ""]);
-    }, 60_000);
+    }, 120_000);
 
     it("fails, naming the file, when a rule folder doesn't compile", () => {
       const year = join(checkout, "rules/ca/2025/year.yaml");
       const text = readFileSync(year, "utf8");
       try {
         rmSync(year);
-        const run = compile();
-        expect(run.status).toBe(1);
-        expect(run.stderr).toMatch(/^rules: rules\/ca\/2025/m);
+        for (const args of [[], ["--check"]]) {
+          const run = compile(...args);
+          expect(run.status, args.join(" ")).toBe(1);
+          expect(run.stderr, args.join(" ")).toMatch(/^rules: rules\/ca\/2025/m);
+        }
       } finally {
         writeFileSync(year, text);
       }

@@ -1,0 +1,449 @@
+# Connecticut's 2026 Form CT-1040 and its schedules (SUG-9749 §3 to §7 and §13): Schedule 1's modifications (CT1040.31
+# to .50), Schedule 3's property tax credit (.60 to .68), Schedule 4's use tax (.69a to .69), the Social Security Benefit
+# Adjustment Worksheet (CTSSW), the Pension and Annuity Worksheet (CTPAW) and Schedule CT-EITC (CTEITC). Lines that are
+# always 0 in Taxi's scope aren't defined (SUG-9749 §10.5): line 7 (Schedule 2, refused by line.ST.scope), 9 (Form
+# CT-6251, R-CT4), 13 and 20b to 20g (R-CT3), 20, 23, 24, 24a and 27 to 29 (not asked: Finish and the worksheet name
+# them), Schedule 1's lines 33 to 37, 42, 43, 46, 47, 48a, 48c and 49 (R-CT1, R-CT2; no Schedule 1 line 1 on Taxi's
+# federal return), Schedule 2's lines 51 to 59, and Schedule CT-EITC's lines 11 to 15 (spouses in two states, refused).
+#
+# Who holds which line: the CT-1040 and its schedules are on the return's filer (CT.return): the person preparing's on a
+# joint return, each spouse's own on separate ones. Each spouse's own answers and forms are read from their own record
+# (CT.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line ([F] p. 1, "Whole Dollars Only"): 50 cents up, as the Tax Calculation Schedule's examples
+# round ([I] p. 20), the cents kept while one line's amounts are added, and only its total rounded.
+lines:
+  # The hooks the shared machinery reads (states.CT, state.yaml).
+  CT.files:
+    label: A Connecticut return is filed with this one (1 for yes)
+    formula: 'if(person.province == "CT" or (line.US.joint == 1 and spouse.person.province == "CT"), 1, 0)'
+  CT.joint:
+    label: The CT-1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[I] p. 1: \"Generally, your filing status on your Connecticut return must match your federal income tax filing status\""
+  CT.return:
+    label: This return holds the CT-1040 (1 for yes)
+    formula: 'if(line.CT.files == 1 and (person.role == "self" or line.CT.joint == 0), 1, 0)'
+  CT.net:
+    label: Connecticut refund less the amount owed
+    formula: "line.CT1040.25 - line.CT1040.30"
+
+  # Each person's own answers and forms, read from their own record: on a joint CT-1040 the spouse's are added.
+  CT.ownExemptInterest:
+    label: This person's tax-exempt interest from other states' bonds and their towns' (Form 1099-INT box 8, less Connecticut's and the territories')
+    formula: "if(line.CT.files == 1 and sum(INT.box8) > 0, max(0, sum(INT.box8) - answer.ctExemptInterest), 0)"
+    source: "[I] p. 7, line 31: federally tax-exempt interest from other states' obligations; not Puerto Rico's, Guam's, American Samoa's or the U.S. Virgin Islands'"
+  CT.ownExemptDividends:
+    label: This person's exempt-interest dividends from non-Connecticut obligations (Form 1099-DIV box 12, less Connecticut's and the territories')
+    formula: "if(line.CT.files == 1 and sum(DIV.box12) > 0, max(0, sum(DIV.box12) - answer.ctExemptDividends), 0)"
+    source: "[I] p. 7, line 32: \"enter only the percentage derived from non-Connecticut obligations\""
+  CT.ownUsGovDividends:
+    label: This person's dividends from a fund's U.S. government obligations
+    formula: "if(line.CT.files == 1 and sum(DIV.box1A) > 0, min(answer.ctUsGovDividends, sum(DIV.box1A)), 0)"
+    source: "[I] p. 8, line 40: exempt dividends from a qualifying fund, as the fund reports them"
+  CT.ownMilitary:
+    label: This person's U.S. military or Public Health Service retirement pay in their pensions
+    formula: "if(line.CT.files == 1 and line.US.ownPensionTaxable > 0, min(answer.ctMilitaryRetirement, line.US.ownPensionTaxable), 0)"
+    source: "[I] p. 9, line 44: 100% of military or Public Health Service commissioned corps retirement pay, survivor benefits included; CGS 12-701(a)(20)(B)(xvi)"
+  CT.ownTeachers:
+    label: This person's Connecticut Teachers' Retirement System income in their pensions
+    formula: "if(line.CT.files == 1 and line.US.ownPensionTaxable > 0, min(answer.ctTeachersRetirement, line.US.ownPensionTaxable - line.CT.ownMilitary), 0)"
+    source: "[I] p. 9, line 45: the income received from the Connecticut Teachers' Retirement System (a Form 1099-R from the Teachers' Retirement Board)"
+  CT.ownChet:
+    label: This person's contributions to CHET accounts in {year}
+    formula: "if(line.CT.files == 1, answer.ctChet, 0)"
+  CT.ownAble:
+    label: This person's contributions to ABLE accounts in {year}
+    formula: "if(line.CT.files == 1, answer.ctAble, 0)"
+  CT.ownEstimated:
+    label: Connecticut estimated payments this person made for {year}
+    formula: "if(line.CT.files == 1, answer.ctEstimatedPayments, 0)"
+  CT.ownWithheld:
+    label: Connecticut income tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "CT") + sumRoundedWhere(INT.box17, INT.box15, "CT")
+      + sumRoundedWhere(DIV.box16, DIV.box14, "CT") + sumRoundedWhere(NEC.box5, NEC.box6, "CT")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "CT") + sumRoundedWhere(R.box14, R.box15, "CT")
+    source: >-
+      [I] p. 3, lines 18a to 18e, Column C, "in whole dollars": W-2 box 17 where box 15 shows CT, 1099-INT box 17,
+      1099-DIV box 16, 1099-NEC box 5 and 1099-R box 14, where the form's state is CT
+
+  # The filing status's rows of Tables A to E: Connecticut takes the federal filing status ([I] p. 1; CGS 12-702), a
+  # qualifying surviving spouse on the joint rows, a separate filer on Table D's single column.
+  CT.noTax:
+    label: Connecticut AGI at or under which there is no Connecticut tax, for this filing status
+    formula: >-
+      if(line.US.jointRates == 1, param.ctNoTaxJoint, if(line.US.hoh == 1, param.ctNoTaxHoh,
+      if(line.US.separate == 1, param.ctNoTaxSeparate, param.ctNoTaxSingle)))
+  CT.middle:
+    label: The Connecticut AGI the tax is worked out on (the middle of its Tax Tables row up to $102,000)
+    formula: >-
+      if(line.CT1040.5 <= param.ctTableMax,
+      (0 - floor(0 - line.CT1040.5 / param.ctTableRow, 1)) * param.ctTableRow - param.ctTableRow / 2, line.CT1040.5)
+    source: >-
+      [I] p. 2, line 6, and [TT]: the Tax Tables up to $102,000, in rows $50 wide ("more than / less than or equal to"),
+      each the Tax Calculation Schedule at the row's middle (all 7,200 cells; SUG-9749 §5); the schedule on line 5 above
+  CT.exemption:
+    label: "Tax Calculation Schedule, line 2: personal exemption (Table A)"
+    formula: >-
+      max(0, if(line.US.jointRates == 1, param.ctExemptionJoint, if(line.US.hoh == 1, param.ctExemptionHoh,
+      if(line.US.separate == 1, param.ctExemptionSeparate, param.ctExemptionSingle)))
+      - param.ctExemptionStep * max(0, 0 - floor((if(line.US.jointRates == 1, param.ctExemptionFromJoint, if(line.US.hoh == 1,
+      param.ctExemptionFromHoh, if(line.US.separate == 1, param.ctExemptionFromSeparate, param.ctExemptionFromSingle)))
+      - line.CT.middle) / param.ctExemptionStep, 1)))
+    source: "[I] p. 19, Table A: the exemption less $1,000 for each $1,000 (or part) of CT AGI over its start; CGS 12-702"
+  CT.taxable:
+    label: "Tax Calculation Schedule, line 3: Connecticut taxable income"
+    formula: "max(0, line.CT.middle - line.CT.exemption)"
+  CT.initialTax:
+    label: "Tax Calculation Schedule, line 4: initial tax (Table B)"
+    formula: >-
+      if(line.US.jointRates == 1, bracket(param.ctRatesJoint, line.CT.taxable), if(line.US.hoh == 1,
+      bracket(param.ctRatesHoh, line.CT.taxable), bracket(param.ctRatesSingle, line.CT.taxable)))
+    source: "[I] p. 20, Table B; CGS 12-700(a)(10)"
+  CT.addBack:
+    label: "Tax Calculation Schedule, line 5: 2% tax rate phase-out add-back (Table C)"
+    formula: >-
+      if(line.US.jointRates == 1,
+      if(line.CT.middle <= param.ctAddBackFromJoint, 0, min(param.ctAddBackMaxJoint, param.ctAddBackEachJoint * (0 - floor((param.ctAddBackFromJoint - line.CT.middle) / param.ctAddBackStepJoint, 1)))),
+      if(line.US.hoh == 1,
+      if(line.CT.middle <= param.ctAddBackFromHoh, 0, min(param.ctAddBackMaxHoh, param.ctAddBackEachHoh * (0 - floor((param.ctAddBackFromHoh - line.CT.middle) / param.ctAddBackStepHoh, 1)))),
+      if(line.US.separate == 1,
+      if(line.CT.middle <= param.ctAddBackFromSeparate, 0, min(param.ctAddBackMaxSeparate, param.ctAddBackEachSeparate * (0 - floor((param.ctAddBackFromSeparate - line.CT.middle) / param.ctAddBackStepSeparate, 1)))),
+      if(line.CT.middle <= param.ctAddBackFromSingle, 0, min(param.ctAddBackMaxSingle, param.ctAddBackEachSingle * (0 - floor((param.ctAddBackFromSingle - line.CT.middle) / param.ctAddBackStepSingle, 1)))))))
+    source: "[I] p. 21, Table C: the step amount for each step (or part) of CT AGI over the start, up to the most"
+  CT.recapture:
+    label: "Tax Calculation Schedule, line 6: recapture (Table D)"
+    formula: >-
+      if(line.US.jointRates == 1,
+      if(line.CT.middle <= param.ctRecapture1FromJoint, 0, min(param.ctRecapture1MaxJoint, param.ctRecapture1EachJoint * (0 - floor((param.ctRecapture1FromJoint - line.CT.middle) / param.ctRecaptureStepJoint, 1))))
+      + if(line.CT.middle <= param.ctRecapture2FromJoint, 0, min(param.ctRecapture2MaxJoint, param.ctRecapture2EachJoint * (0 - floor((param.ctRecapture2FromJoint - line.CT.middle) / param.ctRecaptureStepJoint, 1))))
+      + if(line.CT.middle <= param.ctRecapture3FromJoint, 0, min(param.ctRecapture3MaxJoint, param.ctRecapture3EachJoint * (0 - floor((param.ctRecapture3FromJoint - line.CT.middle) / param.ctRecaptureStepJoint, 1)))),
+      if(line.US.hoh == 1,
+      if(line.CT.middle <= param.ctRecapture1FromHoh, 0, min(param.ctRecapture1MaxHoh, param.ctRecapture1EachHoh * (0 - floor((param.ctRecapture1FromHoh - line.CT.middle) / param.ctRecaptureStepHoh, 1))))
+      + if(line.CT.middle <= param.ctRecapture2FromHoh, 0, min(param.ctRecapture2MaxHoh, param.ctRecapture2EachHoh * (0 - floor((param.ctRecapture2FromHoh - line.CT.middle) / param.ctRecaptureStepHoh, 1))))
+      + if(line.CT.middle <= param.ctRecapture3FromHoh, 0, min(param.ctRecapture3MaxHoh, param.ctRecapture3EachHoh * (0 - floor((param.ctRecapture3FromHoh - line.CT.middle) / param.ctRecaptureStepHoh, 1)))),
+      if(line.CT.middle <= param.ctRecapture1FromSingle, 0, min(param.ctRecapture1MaxSingle, param.ctRecapture1EachSingle * (0 - floor((param.ctRecapture1FromSingle - line.CT.middle) / param.ctRecaptureStepSingle, 1))))
+      + if(line.CT.middle <= param.ctRecapture2FromSingle, 0, min(param.ctRecapture2MaxSingle, param.ctRecapture2EachSingle * (0 - floor((param.ctRecapture2FromSingle - line.CT.middle) / param.ctRecaptureStepSingle, 1))))
+      + if(line.CT.middle <= param.ctRecapture3FromSingle, 0, min(param.ctRecapture3MaxSingle, param.ctRecapture3EachSingle * (0 - floor((param.ctRecapture3FromSingle - line.CT.middle) / param.ctRecaptureStepSingle, 1))))))
+    source: "[I] p. 22, Table D: three phases on CT AGI, each its amount for each step (or part) over its start, up to its most; separate filers read the single column"
+  CT.creditDecimal:
+    label: "Tax Calculation Schedule, line 8: personal tax credit decimal (Table E)"
+    formula: >-
+      if(line.US.jointRates == 1, step(param.ctCreditJoint, line.CT.middle), if(line.US.hoh == 1,
+      step(param.ctCreditHoh, line.CT.middle), if(line.US.separate == 1, step(param.ctCreditSeparate, line.CT.middle),
+      step(param.ctCreditSingle, line.CT.middle))))
+    source: "[I] p. 23, Table E; CGS 12-703"
+  CT.tax:
+    label: "Tax Calculation Schedule, line 10: Connecticut income tax, before rounding"
+    # Lines 4 and 9 aren't rounded: rounded, they miss 1,054 of the Tax Tables' 7,200 cells (SUG-9749 §5).
+    formula: "(line.CT.initialTax + line.CT.addBack + line.CT.recapture) * (1 - line.CT.creditDecimal)"
+    source: "[I] p. 19, Tax Calculation Schedule, lines 7 to 10: lines 4 to 6 added, less line 7 times line 8"
+
+  # Lines 1 to 5 and Schedule 1: CT AGI.
+  CT1040.1:
+    label: Federal adjusted gross income
+    formula: "if(line.CT.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[I] p. 2, line 1: \"the amount reported on federal Form 1040, Line 11a\""
+  CT1040.31:
+    label: "Schedule 1, line 31: interest on other states' and their towns' obligations"
+    formula: "if(line.CT.return == 1, round(line.CT.ownExemptInterest + if(line.CT.joint == 1, spouse.line.CT.ownExemptInterest, 0), 0), 0)"
+    source: "[I] p. 7, line 31"
+  CT1040.32:
+    label: "Schedule 1, line 32: exempt-interest dividends from non-Connecticut obligations"
+    formula: "if(line.CT.return == 1, round(line.CT.ownExemptDividends + if(line.CT.joint == 1, spouse.line.CT.ownExemptDividends, 0), 0), 0)"
+    source: "[I] p. 7, line 32"
+  CT1040.38:
+    label: "Schedule 1, line 38: total additions"
+    formula: "line.CT1040.31 + line.CT1040.32"
+  CT1040.39:
+    label: "Schedule 1, line 39: interest on U.S. government obligations (Form 1099-INT, box 3)"
+    formula: "if(line.CT.return == 1, round(sum(INT.box3) + if(line.CT.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "[I] p. 8, line 39: interest on U.S. government obligations which federal law prohibits states from taxing"
+  CT1040.40:
+    label: "Schedule 1, line 40: exempt dividends from U.S. government obligations"
+    formula: "if(line.CT.return == 1, round(line.CT.ownUsGovDividends + if(line.CT.joint == 1, spouse.line.CT.ownUsGovDividends, 0), 0), 0)"
+    source: "[I] p. 8, line 40"
+  # Line 41, the Social Security Benefit Adjustment Worksheet ([I] pp. 8-9, 24): all taxable benefits under the
+  # threshold; at or over it, the federal worksheet's lines.
+  CT.ssFull:
+    label: Federal AGI under the threshold under which all taxable social security is subtracted (1 for yes)
+    formula: >-
+      if(line.CT1040.1 < if(line.US.single == 1 or line.US.separate == 1, param.ctSsFullBelow, param.ctSsFullBelowJoint), 1, 0)
+    source: "[I] p. 8, line 41; CGS 12-701(a)(20)(B)(x)(III)"
+  CTSSW.A:
+    label: "Social Security Benefit Adjustment Worksheet, line A: net benefits (federal worksheet, line 1)"
+    formula: "if(line.CT.return == 1 and line.CT.ssFull == 0, line.SSW.1, 0)"
+    source: "[I] p. 24, line A"
+  CTSSW.B:
+    label: "Social Security Benefit Adjustment Worksheet, line B: income over the base (federal worksheet, line 9, or line 7)"
+    formula: "if(line.CTSSW.A > 0, if(line.US.livedWithSpouse == 1, line.SSW.7, line.SSW.9), 0)"
+    source: "[I] p. 24, line B: federal worksheet line 9; \"However, if filing separately and you lived with your spouse at any time during {year}, enter the amount reported on Line 7\""
+  CTSSW.C:
+    label: "Social Security Benefit Adjustment Worksheet, line C: the smaller of lines A and B"
+    formula: "if(line.CTSSW.B > 0, min(line.CTSSW.A, line.CTSSW.B), 0)"
+  CTSSW.D:
+    label: "Social Security Benefit Adjustment Worksheet, line D: 25% of line C"
+    formula: "round(line.CTSSW.C * param.ctSsShare, 2)"
+  CTSSW.E:
+    label: "Social Security Benefit Adjustment Worksheet, line E: taxable benefits (Form 1040, line 6b)"
+    formula: "if(line.CTSSW.B > 0, line.F1040.6b, 0)"
+  CTSSW.F:
+    label: "Social Security Benefit Adjustment Worksheet, line F: line E less line D"
+    formula: "round(max(0, line.CTSSW.E - line.CTSSW.D), 0)"
+  CT1040.41:
+    label: "Schedule 1, line 41: social security benefit adjustment"
+    formula: >-
+      if(line.CT.return == 0, 0, if(line.CT.ssFull == 1, round(line.F1040.6b, 0), if(line.CTSSW.A <= 0, 0,
+      if(line.CTSSW.B <= 0, round(line.F1040.6b, 0), line.CTSSW.F))))
+    source: "[I] pp. 8-9, line 41, and p. 24"
+  CT1040.44:
+    label: "Schedule 1, line 44: military and Public Health Service retirement pay"
+    formula: "if(line.CT.return == 1, round(line.CT.ownMilitary + if(line.CT.joint == 1, spouse.line.CT.ownMilitary, 0), 0), 0)"
+    source: "[I] p. 9, line 44"
+  # Lines 45 and 48b: the teachers' retirement goes where it subtracts more ([I] p. 10: "Connecticut law does not allow a
+  # double benefit"): in line 48b's base when its decimal is .50 or more, otherwise 50% on line 45 (SUG-9749 §3.5).
+  CT.teachers:
+    label: Connecticut Teachers' Retirement System income on this return
+    # Its cents kept: line 45 takes 50% of it, and line 48b's base leaves it out, each rounded once.
+    formula: "if(line.CT.return == 1, line.CT.ownTeachers + if(line.CT.joint == 1, spouse.line.CT.ownTeachers, 0), 0)"
+  CT.pensionDecimal:
+    label: "The Pension and Annuity Phase-Out Table's decimal, on federal AGI"
+    formula: "if(line.US.joint == 1, step(param.ctPensionJoint, line.CT1040.1), step(param.ctPension, line.CT1040.1))"
+    source: "[I] p. 25; CGS 12-701(a)(20)(B)(xxi), (xxii), (xxviii), (xxix)"
+  CT.teachersInPension:
+    label: The teachers' retirement stays in line 48b's base, which subtracts more (1 for yes)
+    formula: "if(line.CT.pensionDecimal >= param.ctTeachersInPension, 1, 0)"
+  CT1040.45:
+    label: "Schedule 1, line 45: 50% of Connecticut Teachers' Retirement System income"
+    formula: "if(line.CT.teachersInPension == 1, 0, round(line.CT.teachers * param.ctTeachersShare, 0))"
+    source: "[I] pp. 9-10, line 45"
+  CT.pensionBase:
+    label: "Pension and annuity income in federal AGI (Form 1040, lines 4b and 5b), less lines 44 and 45's"
+    formula: >-
+      if(line.CT.return == 1, max(0, round(line.F1040.4b + line.F1040.5b - if(line.CT.teachersInPension == 1, 0, line.CT.teachers), 0)
+      - line.CT1040.44), 0)
+    source: "[I] p. 10, line 48b, and p. 24: Form 1040 lines 4b (IRA distributions other than Roth) and 5b, less the amounts on lines 43, 44 and 45"
+  CT.pensionWorksheet:
+    label: The Pension and Annuity Worksheet is completed (1 for yes)
+    formula: >-
+      if(line.CT.return == 1 and line.US.qss == 0 and line.CT.pensionBase > 0
+      and line.CT1040.1 >= if(line.US.joint == 1, param.ctPensionWorksheetFromJoint, param.ctPensionWorksheetFrom), 1, 0)
+    source: "[I] p. 24: at line 1 of $75,000 or more ($100,000 married filing jointly); below it, 100% of the income goes on line 48b"
+  CTPAW.1:
+    label: "Pension and Annuity Worksheet, line 1: federal AGI"
+    formula: "if(line.CT.pensionWorksheet == 1, line.CT1040.1, 0)"
+  CTPAW.2:
+    label: "Pension and Annuity Worksheet, line 2: pension and annuity income"
+    formula: "if(line.CT.pensionWorksheet == 1, line.CT.pensionBase, 0)"
+  CTPAW.3:
+    label: "Pension and Annuity Worksheet, line 3: the decimal from the Pension and Annuity Phase-Out Table"
+    formula: "if(line.CT.pensionWorksheet == 1, line.CT.pensionDecimal, 0)"
+  CTPAW.4:
+    label: "Pension and Annuity Worksheet, line 4: line 2 times line 3"
+    formula: "if(line.CT.pensionWorksheet == 1, line.CT1040.48b, 0)"
+  CT1040.48:
+    label: "Schedule 1, line 48: CHET contributions"
+    formula: >-
+      if(line.CT.return == 1, min(if(line.US.jointRates == 1, param.ctPlanMaxJoint, param.ctPlanMax),
+      round(line.CT.ownChet + if(line.CT.joint == 1, spouse.line.CT.ownChet, 0), 0)), 0)
+    source: "[I] p. 9, line 48: up to $5,000, or $10,000 married filing jointly or qualifying surviving spouse"
+  CT1040.48b:
+    label: "Schedule 1, line 48b: pension and annuity subtraction"
+    # A qualifying surviving spouse with pension or IRA income is refused (R-CT7, scope.yaml).
+    formula: "if(line.US.qss == 1, 0, round(line.CT.pensionBase * line.CT.pensionDecimal, 0))"
+    source: "[I] p. 10, line 48b, and pp. 24-25"
+  CT1040.48d:
+    label: "Schedule 1, line 48d: ABLE contributions"
+    formula: >-
+      if(line.CT.return == 1, min(if(line.US.jointRates == 1, param.ctPlanMaxJoint, param.ctPlanMax),
+      round(line.CT.ownAble + if(line.CT.joint == 1, spouse.line.CT.ownAble, 0), 0)), 0)
+    source: "[I] p. 10, line 48d: up to $5,000, or $10,000 married filing jointly or qualifying surviving spouse"
+  CT1040.50:
+    label: "Schedule 1, line 50: total subtractions"
+    formula: >-
+      line.CT1040.39 + line.CT1040.40 + line.CT1040.41 + line.CT1040.44 + line.CT1040.45 + line.CT1040.48
+      + line.CT1040.48b + line.CT1040.48d
+  CT1040.2:
+    label: Additions to federal adjusted gross income (Schedule 1, line 38)
+    formula: "line.CT1040.38"
+  CT1040.3:
+    label: Line 1 plus line 2
+    formula: "line.CT1040.1 + line.CT1040.2"
+  CT1040.4:
+    label: Subtractions from federal adjusted gross income (Schedule 1, line 50)
+    formula: "line.CT1040.50"
+  CT1040.5:
+    label: Connecticut adjusted gross income
+    formula: "line.CT1040.3 - line.CT1040.4"
+    source: "[I] p. 2, line 5: line 3 less line 4, which can be less than zero"
+
+  # Line 6, the tax, and the credits.
+  CT1040.6:
+    label: Income tax
+    # The refusals (scope.yaml) stop the tax, and with it the printing.
+    formula: >-
+      if(line.CT.return == 1, if(line.CT1040.5 <= line.CT.noTax, 0, round(line.CT.tax, 0)) + line.CTSCOPE.return, 0)
+    source: >-
+      [I] p. 2, line 6: "0" at or under the threshold; the Tax Tables up to $102,000 of CT AGI, the Tax Calculation
+      Schedule above (pp. 19-23)
+  CT1040.8:
+    label: Line 6 less line 7
+    formula: "line.CT1040.6"
+  CT1040.10:
+    label: Line 8 plus line 9
+    formula: "line.CT1040.8"
+  # Schedule 3, the property tax credit ([I] pp. 14-15, 27): "If Line 10 is zero, skip Line 11 and Line 12" ([I] p. 2), so
+  # it is asked only with Connecticut tax on line 10.
+  CT.ptcAsked:
+    label: Schedule 3 is asked about (1 for yes)
+    formula: "if(line.CT.return == 1 and line.CT1040.10 > 0, 1, 0)"
+  CT1040.60:
+    label: "Schedule 3, line 60: qualifying property tax paid on your primary residence"
+    formula: "if(line.CT.ptcAsked == 1, round(answer.ctPropertyTaxHome, 0), 0)"
+    source: "[I] pp. 14-15, line 60"
+  CT1040.61:
+    label: "Schedule 3, line 61: qualifying property tax paid on auto 1"
+    formula: "if(line.CT.ptcAsked == 1, round(answer.ctPropertyTaxAuto1, 0), 0)"
+    source: "[I] pp. 14-15, line 61"
+  CT1040.62:
+    label: "Schedule 3, line 62: qualifying property tax paid on auto 2 (married filing jointly or qualifying surviving spouse only)"
+    formula: "if(line.CT.ptcAsked == 1 and line.US.jointRates == 1, round(answer.ctPropertyTaxAuto2, 0), 0)"
+    source: "[I] p. 14: single, separate and head of household filers count one car; [F] p. 4, line 62"
+  CT1040.63:
+    label: "Schedule 3, line 63: total property tax paid"
+    formula: "line.CT1040.60 + line.CT1040.61 + line.CT1040.62"
+  CT.ptcFiled:
+    label: Schedule 3 is completed, some qualifying property tax having been paid (1 for yes)
+    formula: "if(line.CT1040.63 > 0, 1, 0)"
+  CT1040.64:
+    label: "Schedule 3, line 64: maximum property tax credit allowed"
+    formula: "if(line.CT.ptcFiled == 1, param.ctPtcMax, 0)"
+  CT1040.65:
+    label: "Schedule 3, line 65: the smaller of lines 63 and 64"
+    formula: "min(line.CT1040.63, line.CT1040.64)"
+  CT1040.66:
+    label: "Schedule 3, line 66: decimal from the Property Tax Credit Table"
+    formula: >-
+      if(line.CT.ptcFiled == 0, 0, if(line.US.jointRates == 1,
+      if(line.CT1040.5 <= param.ctPtcFromJoint, 0, min(1, param.ctPtcRate * (0 - floor((param.ctPtcFromJoint - line.CT1040.5) / param.ctPtcStep, 1)))),
+      if(line.US.hoh == 1,
+      if(line.CT1040.5 <= param.ctPtcFromHoh, 0, min(1, param.ctPtcRate * (0 - floor((param.ctPtcFromHoh - line.CT1040.5) / param.ctPtcStep, 1)))),
+      if(line.US.separate == 1,
+      if(line.CT1040.5 <= param.ctPtcFromSeparate, 0, min(1, param.ctPtcRate * (0 - floor((param.ctPtcFromSeparate - line.CT1040.5) / param.ctPtcStepSeparate, 1)))),
+      if(line.CT1040.5 <= param.ctPtcFromSingle, 0, min(1, param.ctPtcRate * (0 - floor((param.ctPtcFromSingle - line.CT1040.5) / param.ctPtcStep, 1))))))))
+    source: "[I] p. 27, Property Tax Credit Table: 0 up to the start, then .15 for each step (or part) of CT AGI over it, up to 1.00"
+  CT1040.67:
+    label: "Schedule 3, line 67: line 65 times line 66"
+    formula: "round(line.CT1040.65 * line.CT1040.66, 0)"
+  CT1040.68:
+    label: "Schedule 3, line 68: property tax credit"
+    formula: "line.CT1040.65 - line.CT1040.67"
+  CT1040.11:
+    label: Property tax credit (Schedule 3, line 68)
+    # Line 68 whole, even above line 10: line 12 floors the tax at 0, which keeps the credit within line 10 ([I] p. 14).
+    formula: "line.CT1040.68"
+    source: "[I] p. 2, line 11: \"Enter the amount from Line 68 on Line 11\"; p. 15, line 68: \"Enter here and on the front of Form CT-1040, Line 11\""
+  CT1040.12:
+    label: Line 10 less line 11
+    formula: "max(0, line.CT1040.10 - line.CT1040.11)"
+  CT1040.14:
+    label: Balance of tax
+    formula: "line.CT1040.12"
+  # Schedule 4, use tax ([I] pp. 15-16, 28): asked, as line 15 must hold an amount, "0" included.
+  CT.owesUseTax:
+    label: Connecticut use tax is owed on {year} purchases (1 for yes)
+    formula: "if(line.CT.return == 1, if(answer.ctOwesUseTax, 1, 0), 0)"
+  CT1040.69a:
+    label: "Schedule 4, line 69a: use tax at 1% (computer and data processing services)"
+    formula: "if(line.CT.owesUseTax == 1, round(answer.ctUseTax1, 0), 0)"
+    source: "[I] p. 28, Connecticut Use Tax Worksheet; [F] p. 4, line 69a"
+  CT1040.69b:
+    label: "Schedule 4, line 69b: use tax at 6.35%"
+    formula: "if(line.CT.owesUseTax == 1, round(answer.ctUseTax635, 0), 0)"
+    source: "[I] p. 28; [F] p. 4, line 69b"
+  CT1040.69c:
+    label: "Schedule 4, line 69c: use tax at 7.75% (luxury items)"
+    formula: "if(line.CT.owesUseTax == 1, round(answer.ctUseTax775, 0), 0)"
+    source: "[I] p. 28; [F] p. 4, line 69c"
+  CT1040.69d:
+    label: "Schedule 4, line 69d: use tax at 2.99% (vessels)"
+    formula: "if(line.CT.owesUseTax == 1, round(answer.ctUseTax299, 0), 0)"
+    source: "[I] p. 28; [F] p. 4, line 69d"
+  CT1040.69:
+    label: "Schedule 4, line 69: total use tax"
+    formula: "line.CT1040.69a + line.CT1040.69b + line.CT1040.69c + line.CT1040.69d"
+  CT1040.15:
+    label: Connecticut use tax (Schedule 4, line 69)
+    formula: "line.CT1040.69"
+    source: "[I] p. 3, line 15: \"You must enter \"0\" if no Connecticut use tax is due\""
+  CT1040.16:
+    label: Line 14 plus line 15
+    formula: "line.CT1040.14 + line.CT1040.15"
+  CT1040.17:
+    label: Total tax
+    formula: "line.CT1040.16"
+
+  # Payments and the balance ([I] pp. 3-5).
+  CT1040.18:
+    label: Connecticut tax withheld
+    formula: "if(line.CT.return == 1, line.CT.ownWithheld + if(line.CT.joint == 1, spouse.line.CT.ownWithheld, 0), 0)"
+    source: "[I] p. 3, lines 18a to 18f"
+  CT1040.19:
+    label: Estimated payments for {year} and your {lastYear} overpayment applied
+    formula: "if(line.CT.return == 1, round(line.CT.ownEstimated + if(line.CT.joint == 1, spouse.line.CT.ownEstimated, 0), 0), 0)"
+    source: "[I] p. 3, line 19"
+  # Schedule CT-EITC ([I] pp. 16-17; [EITC]; CGS 12-704e): 40% of the federal earned income credit, and $250 with a
+  # qualifying child; none with investment income over $12,200 (Form 1040 lines 2a, 2b, 3b, and 7a if more than zero).
+  CT.investment:
+    label: Investment income for the Connecticut earned income tax credit
+    formula: "line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a)"
+    source: "[I] p. 16; [EITC] line 2"
+  CTEITC.8:
+    label: "Schedule CT-EITC, line 8: federal earned income credit (Form 1040, line 27a)"
+    formula: >-
+      if(line.CT.return == 1 and line.F1040.27a > 0 and line.CT.investment <= param.ctEitcInvestmentMax,
+      round(line.F1040.27a, 0), 0)
+    source: "[EITC] line 8"
+  CTEITC.10:
+    label: "Schedule CT-EITC, line 10: line 8 times 40%"
+    formula: "round(line.CTEITC.8 * param.ctEitcRate, 0)"
+    source: "[EITC] lines 9 and 10"
+  CTEITC.15a:
+    label: "Schedule CT-EITC, line 15a: additional credit with a qualifying child"
+    formula: "if(line.CTEITC.8 > 0 and line.US.eicChildren > 0, param.ctEitcChild, 0)"
+    source: "[EITC] line 15a: $250 \"If you list a qualifying child on Line 5\"; CGS 12-704e(b)"
+  CTEITC.16:
+    label: "Schedule CT-EITC, line 16: Connecticut earned income tax credit"
+    formula: "line.CTEITC.10 + line.CTEITC.15a"
+  CT1040.20a:
+    label: Connecticut earned income tax credit (Schedule CT-EITC, line 16)
+    formula: "line.CTEITC.16"
+  CT1040.21:
+    label: Total payments
+    formula: "line.CT1040.18 + line.CT1040.19 + line.CT1040.20a"
+  CT1040.22:
+    label: Overpayment
+    formula: "max(0, line.CT1040.21 - line.CT1040.17)"
+  CT1040.25:
+    label: Refund
+    formula: "line.CT1040.22"
+    source: "[I] p. 4, line 25: line 22 less lines 23, 24 and 24a, which Taxi doesn't ask about"
+  CT1040.26:
+    label: Tax due
+    formula: "max(0, line.CT1040.17 - line.CT1040.21)"
+  CT1040.30:
+    label: Amount you owe
+    formula: "line.CT1040.26"
+    source: "[I] p. 5, line 30: line 26 plus lines 27 to 29, which Taxi doesn't work out"
+  # Schedule CT-Dependent, information only ("to determine your eligibility for any DRS administered programs"): the
+  # dependents claimed on the federal return, listed with the CT-1040 that claims them.
+  CT.dependents:
+    label: Dependents claimed on the federal return, for Schedule CT-Dependent
+    formula: "if(line.CT.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.listed), 0)"
+    source: "Schedule CT-Dependent (Rev 12/26), lines 1 to 3; [F] p. 1, \"Schedule CT-Dependent (Complete this schedule if you claimed dependents on your federal Form 1040.)\""
+  # Form CT-2210, which Taxi doesn't prepare: the worksheet names it where the tax less withholding is $1,000 or more.
+  CT.underpaidNote:
+    label: The worksheet names Form CT-2210, interest on underpaid estimated tax (1 for yes)
+    formula: "if(line.CT.return == 1 and line.CT1040.14 - line.CT1040.18 >= param.ctUnderpaidNote, 1, 0)"
+    source: "[I] p. 5, line 29"

@@ -17,6 +17,8 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //   app.us-tax-basics.listedSentences  its sentences, for a state whose entries Taxi lists instead of filling in its forms
 //                                  (Form 1040)
 //   listedPossessive               "North Carolina's", for such a state (State returns)
+//   listedByHandPossessive         "Connecticut's", for such a state whose entries are written by hand on its agency's
+//                                  forms, which aren't fill-in forms (State returns)
 //   canadaFromFederal              "Virginia", for a state whose return takes a resident's income from Canada from the
 //                                  federal return, order=0 so the list runs by state code (Living in the United States
 //                                  with income from Canada; each state gives at least one canada… fragment)
@@ -1262,7 +1264,7 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones
-            ({stateList("listedPossessive")} are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another

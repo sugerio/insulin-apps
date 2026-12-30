@@ -1179,6 +1179,37 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's, the W
   Schedule A when you itemize. Donations (Schedule DC), Alabama Election Campaign Fund contributions and an amount
   applied to 2027 can be added by hand. Until the Department publishes the 2026 Form 40 and its schedules (expected in
   January 2027), Finish names them as not out yet.
+- **Connecticut's Form CT-1040.**
+  A full-year Connecticut resident files Form CT-1040 with the Connecticut Department of Revenue Services by April 15
+  when they had Connecticut tax withheld, made estimated payments, claim the Connecticut earned income tax credit, owe
+  the federal alternative minimum tax, or have gross income over $15,000 single, $12,000 married filing separately,
+  $19,000 head of household or $24,000 married filing jointly or qualifying surviving spouse, for 2026. The filing
+  status is the federal return's. Connecticut starts from federal adjusted gross income, so the federal deductions for
+  tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no standard or itemized
+  deduction. Schedule 1 adds other states' bond interest (not Connecticut's or U.S. territories'), and subtracts interest
+  on U.S. bonds, taxable social security (all of it under $75,000 of federal AGI, $100,000 filing jointly or as head of
+  household, and most of it above), pensions and IRA distributions (all of them under $75,000, $100,000 filing jointly,
+  phased out to none at $100,000 and $150,000), military retirement pay, half of Connecticut teachers' retirement pay,
+  and CHET and ABLE contributions up to $5,000 each ($10,000 filing jointly). Then a personal exemption that phases out
+  ($15,000 single, $24,000 jointly, $12,000 separately, $19,000 as head of household), rates of 2% to 6.99%, an
+  add-back and a recapture of the lower rates and a personal tax credit, all by Connecticut AGI: up to $102,000 the Tax
+  Tables, above it the Tax Calculation Schedule. Then a property tax credit of up to $300 on your home and car, use tax
+  on untaxed purchases, and the Connecticut earned income tax credit: 40% of the federal earned income credit, plus $250
+  with a qualifying child, refundable. Connecticut taxes capital gains as other income and doesn't credit tax paid to
+  Canada.
+  In Taxi, for 2026, a full-year resident gets Form CT-1040 with Schedules 1, 3 and 4, and Schedule CT-EITC and
+  Schedule CT-Dependent when they apply: Connecticut's modifications, the tax, the property tax credit (one car, two
+  filing jointly), use tax (answer No and line 15 is "0") and the Connecticut earned income tax credit. A couple filing
+  separately gets two returns, each on its own. It doesn't prepare a part-year or nonresident return (Form
+  CT-1040NR/PY), the credit for tax paid to another state (Schedule 2), the Connecticut alternative minimum tax (Form
+  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a married head of household
+  whose spouse is a nonresident alien, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
+  isn't settled. An extension payment (line 20), a refund applied to 2027 or given to CHET or charities (lines 23 to
+  24a), and interest on underpaid estimated tax (Form CT-2210) are for you to add on paper. Taxi doesn't fill in the
+  Department's forms, as its agreement asks tax software developers for its approval first. Until the Connecticut
+  Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign
+  and mail those forms, not Taxi's list.
 - **Vermont's Form IN-111.**
   A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a
   federal return and have more than $100 of Vermont income, or when they owe Vermont tax, or to get back Vermont tax
@@ -1374,13 +1405,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Iowa's Form IA 1040 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's and Iowa's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Rhode Island Division of Taxation, the West Virginia Tax Division, the Utah State Tax Commission and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Kentucky and Alabama Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1799,7 +1830,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the

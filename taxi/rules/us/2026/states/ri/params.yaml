@@ -1,0 +1,102 @@
+# Rhode Island's 2026 figures (Figures: Rhode Island 2026 resident return (RI-1040), SUG-11024, revision 2, "Params
+# (2026)"), each with its source (state.yaml names the documents). The Division of Taxation's 2026 forms and tax table
+# aren't out yet, but every figure that sets the 2026 tax is published: ADV 2025-22 and ADV 2026-24, and the draft 2026
+# instructions [I26], whose line numbers the lines follow.
+params:
+  riStd:
+    label: Rhode Island standard deduction, single or married filing separately
+    source: "[ADV25-22] p. 1; [I26] p. I-5, line 4; 44-30-2.6(c)(3)(B)(I), indexed by (E): $11,200"
+    value: 11200
+  riStdJoint:
+    label: Rhode Island standard deduction, married filing jointly or qualifying widow(er)
+    source: "[ADV25-22] p. 1; [I26] p. I-5, line 4: $22,400"
+    value: 22400
+  riStdHead:
+    label: Rhode Island standard deduction, head of household
+    source: "[ADV25-22] p. 1; [I26] p. I-5, line 4: $16,800"
+    value: 16800
+  riExemption:
+    label: Rhode Island exemption amount, for each exemption on RI Schedule E
+    source: "[ADV25-22] p. 1; [I26] p. I-5, line 6; 44-30-2.6(c)(3)(C), indexed: $5,250"
+    value: 5250
+  riPhaseStart:
+    label: Modified federal AGI (RI-1040 line 3) over which the standard deduction and the exemptions are reduced
+    source: "[ADV25-22] p. 1: the phase-out range starts at $261,000; 44-30-2.6(c)(3)(B)(III), (D), indexed; [W25], line 3"
+    value: 261000
+  riPhaseOut:
+    label: The share of the standard deduction and the exemptions left, by modified federal AGI (RI-1040 line 3)
+    source: >-
+      44-30-2.6(c)(3)(B)(III), (D); [ADV25-22] p. 1: the phase-out range is $261,000 to $290,800, "Increment $7,450";
+      [W25], Standard Deduction and Exemption Worksheets, lines 3 to 7: the excess over $261,000 divided by $7,450 and
+      raised to the next whole number, 20% less for each step (80%, 60%, 40%, 20%), none once the excess is more than
+      $29,800
+    value:
+      - { upTo: 261000, rate: 100% }
+      - { upTo: 268450, rate: 80% }
+      - { upTo: 275900, rate: 60% }
+      - { upTo: 283350, rate: 40% }
+      - { upTo: 290800, rate: 20% }
+      - { rate: 0% }
+  riRates:
+    label: Rhode Island tax rate schedule (every filing status)
+    source: >-
+      [I26] p. I-13, Tax Computation Worksheet; [ADV25-22] p. 2; 44-30-2.6(c)(3)(A), indexed: 3.75% to $82,050, 4.75%
+      less $820.50 to $186,450, and 5.99% less $3,132.48 above, which is the same tax worked bracket by bracket
+    value:
+      - { upTo: 82050, rate: 3.75% }
+      - { upTo: 186450, rate: 4.75% }
+      - { rate: 5.99% }
+  riTableLimit:
+    label: Taxable income below which the tax comes from the tax table
+    source: "[TT25] p. T-2: \"Use if your Rhode Island taxable income is less than $100,000\"; [I26] p. I-5, line 8"
+    value: 100000
+  riModLimit:
+    label: Federal AGI limit of the social security and pension modifications, single, head of household or married filing separately
+    source: "[ADV26-24] p. 4; [I26] p. I-10, line 1r; [SSW25] line 4: $110,500"
+    value: 110500
+  riModLimitJoint:
+    label: Federal AGI limit of the social security and pension modifications, married filing jointly or qualifying widow(er)
+    source: "[ADV26-24] p. 4; [I26] p. I-10, line 1r; [SSW25] line 4: $138,100"
+    value: 138100
+  riFullRetirementAge:
+    label: Age reached on December 31 (a day before the birthday, as born on January 1 counts) at which the social security and pension modifications start
+    source: >-
+      [I26] p. I-10, line 1r: born on or before January 1, {year-66}; [PUB26] p. 11: full retirement age 67 for those
+      born in 1960 or later, "If you were born on January 1 of any year, refer to previous year in table"
+    value: 67
+  riPensionMax:
+    label: Pensions and annuities subtracted for each person, at most
+    source: "44-30-12(c)(9)(i); [I26] p. I-10, line 1r: up to $50,000 per person"
+    value: 50000
+  ri529Cap:
+    label: CollegeBound Saver contributions subtracted, at most, on a return that isn't joint
+    source: "44-30-12(c)(4)(i); [I26] pp. I-4, I-9, line 1f: $500"
+    value: 500
+  ri529CapJoint:
+    label: CollegeBound Saver contributions subtracted, at most, on a joint return
+    source: "44-30-12(c)(4)(i); [I26] pp. I-4, I-9, line 1f: $1,000"
+    value: 1000
+  riCareRate:
+    label: Rhode Island child and dependent care credit, as a share of the federal credit
+    source: "[I26] p. I-6, RI Schedule I line 21; 44-30-2.6(c)(3)(F)(I)(g): 25% of the federal credit (Schedule 3, line 2)"
+    value: 25%
+  riEicRate:
+    label: Rhode Island earned income credit, as a share of the federal one
+    source: "[I26] p. I-7, RI Schedule EIC line 40; 44-30-2.6(c)(2)(N)(1), (2)(ii): 16%, refundable in full"
+    value: 16%
+  riPropertyTaxIncome:
+    label: Federal AGI up to which the property tax relief credit (Form RI-1040H) is asked about
+    source: "[ADV26-24] p. 5: household income of $41,425 or less, which is never less than federal AGI ([1040H25] lines 18 to 32)"
+    value: 41425
+  riPropertyTaxMax:
+    label: The property tax relief credit's most (Form RI-1040H), named in its question's help
+    source: "[ADV26-24] p. 5: the maximum credit, $715"
+    value: 715
+  riUseTaxLookup:
+    label: The use tax lookup table's rate, as a share of federal AGI
+    source: "[I26] p. I-12, RI Schedule U; 44-30-100: 0.08% (0.0008 times federal AGI)"
+    value: 0.08%
+  riSmallAmount:
+    label: An amount due or a refund under which the Division neither collects nor pays it unless asked
+    source: "[I26] p. I-3: \"An amount due of less than five dollars ($5) need not be paid\"; \"Refunds of less than $5.00 will not be paid unless specifically requested\""
+    value: 5

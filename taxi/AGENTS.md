@@ -105,22 +105,30 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   (`credit`), who publishes its forms and where (`agency`, `site`: Finish names its form by them while it isn't out),
   its result lines (`result`, `resultWhen`) and its `balance`, its `outcome` line for hints and decisions, the lines
   the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`) and of
-  what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), and the hooks its
+  what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
-  for this return);
+  for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
+  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to;
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
   writes a state's form's layout in that state's folder;
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
-  (`ST.ownWithheld`, `ST.ownWages`), and its refusals, which its scope line adds (`line.ST.scope`): a part-year
-  resident or nonresident (the question `livedInStateAllYear`), income another state taxes, and spouses filing jointly
-  who lived in two states; a state whose wages come from the Forms W-2 alone adds a Canadian employer's wages, which no
-  W-2 shows (`line.US.ownCanadianWages`), or refuses them with `line.ST.scopeCanadianWages`. Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
+  (`ST.ownWithheld`, `ST.ownWages`), and its refusals, which its scope line adds (`line.ST.scope`). Each shared line
+  (`ST.*`) is worked out for the return of the state whose line reads it (SUG-12310): a line of `states/<code>/` that
+  reads `line.ST.x`, or `spouse.line.ST.x` on a joint return, gets that state's, its `state.code` and the person's kind of
+  return there, `state.kind` (`resident`, `partYear`, `nonresident`, or `none`: `Evaluation.stateKind`), so one
+  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; anything
+  else reads them for the person's state on December 31, as does a person who files no return of that state (a
+  state's lines worked out for the other spouse). A kind a state doesn't prepare stays refused on the home state's
+  return. The refusals are a part-year resident or nonresident (the question `livedInStateAllYear`), income another
+  state taxes, and spouses filing jointly who lived in two states, each in a nonresident's words on a nonresident's
+  return; a state whose wages come from the Forms W-2 alone adds a Canadian employer's wages, which no W-2 shows (`line.US.ownCanadianWages`), or refuses them with `line.ST.scopeCanadianWages`. Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
   `{stateAgreements}`: rules.ts STATE_WORDS). A full-year resident's income from Canada reaches every state's return
   (through federal AGI, or those wages), so a state that credits income tax paid to Canada or a province refuses it with
   a line of its own, `<ST>SCOPE.canadaTax` added to its scope (as Massachusetts, North Carolina, New York, Arizona and
   South Carolina do), as its `Figures:` task decides; its `docs.md` says which with a `canada…` fragment, which
   `test/shared/state-docs.test.ts` asks of every state. `test/engine/state-machinery.test.ts` checks every state folder reads
-  `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example.
+  `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example, and Yarrow beside it, a test
+  state that prepares a nonresident's return too.
 
 **A state's Docs** are in its folder too, `docs.md` (Chengjun Yuan's decision of 2026-12-28, SUG-11535): front matter
 with its code and its `order` among the states, then a fragment for each place the Docs speak of it, `@@ <slot>` and its

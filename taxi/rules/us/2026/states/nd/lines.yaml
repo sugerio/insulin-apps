@@ -71,30 +71,39 @@ lines:
   ND.net:
     label: North Dakota refund, less the amount owed
     formula: "line.ND1.32 - line.ND1.36"
+  # North Dakota's own questions are asked only where they can change the return: not where a shared refusal (scope.yaml:
+  # a part-year resident or nonresident, income another state taxes, spouses in two states, a Canadian employer's wages)
+  # stops it whatever the answers. Until those are settled (livedInStateAllYear unanswered) this line has no value, and
+  # each line that reads an answer behind it reads none. The refusals are read on the return's filer, so a joint return's
+  # are the person preparing's alone (Figures §8), as the scope line says them.
+  ND.asks:
+    label: North Dakota's own questions are asked of this person (1 for yes)
+    formula: "if(line.ND.files == 1, if(line.ND.return == 1, line.ND.scopeClear, spouse.line.ND.scopeClear), 0)"
+  ND.scopeClear:
+    label: No shared refusal stops this person's North Dakota return (1 for yes)
+    formula: "if(line.ST.scope + line.ST.scopeCanadianWages == 0, 1, 0)"
 
   # Each person's own amounts, which a joint return adds up and the marriage penalty credit reads apart: the answers for
-  # lines 5, 9, 11 and 14, each asked only of someone with the income it is part of, and at most that income. Lines 9 and
-  # 14 share the person's taxable pensions, line 9 first (Figures §12.2, reading 4).
+  # lines 5, 9, 11 and 14, each asked only of someone with the income it is part of, and at most that income, unrounded:
+  # the line that adds them rounds once. Lines 9 and 14 share the person's taxable pensions, line 9 first (Figures §12.2,
+  # reading 4).
   ND.ownFundDividends:
     label: This person's dividends from a fund's U.S. obligations
-    formula: "if(line.ND.files == 1 and sum(DIV.box1A) > 0, min(sum(DIV.box1A), max(0, answer.ndUsFundDividends)), 0)"
+    formula: "if(line.ND.asks == 1 and sum(DIV.box1A) > 0, min(sum(DIV.box1A), max(0, answer.ndUsFundDividends)), 0)"
     source: "[BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): the part of a fund's dividends from U.S. obligations, not more than the ordinary dividends (Form 1099-DIV, box 1a)"
-  ND.ownPensions:
-    label: This person's taxable pensions and annuities, in whole dollars
-    formula: "round(line.US.ownPensionTaxable, 0)"
   ND.ownPeaceOfficer:
     label: This person's licensed peace officer retirement benefits subtracted
-    formula: "if(line.ND.files == 1 and line.US.ownPensionTaxable > 0, min(line.ND.ownPensions, max(0, round(answer.ndPeaceOfficerRetirement, 0))), 0)"
+    formula: "if(line.ND.asks == 1 and line.US.ownPensionTaxable > 0, min(line.US.ownPensionTaxable, max(0, answer.ndPeaceOfficerRetirement)), 0)"
     source: "[BK] p. 12, line 9; N.D.C.C. 57-38-30.3(2)(t): at most the person's taxable pensions (Form 1040, line 5b)"
   ND.ownMilitaryRetirement:
     label: This person's military retirement benefits subtracted
     formula: >-
-      if(line.ND.files == 1 and line.US.ownPensionTaxable > 0 and line.ND.ownPensions - line.ND.ownPeaceOfficer > 0,
-      min(line.ND.ownPensions - line.ND.ownPeaceOfficer, max(0, round(answer.ndMilitaryRetirement, 0))), 0)
+      if(line.ND.asks == 1 and line.US.ownPensionTaxable - line.ND.ownPeaceOfficer > 0,
+      min(line.US.ownPensionTaxable - line.ND.ownPeaceOfficer, max(0, answer.ndMilitaryRetirement)), 0)
     source: "[BK] p. 13, line 14; N.D.C.C. 57-38-30.3(2)(r): at most what is left of the person's taxable pensions after line 9 (asked only while some is left)"
   ND.ownMilitaryPay:
     label: This person's military pay subtracted
-    formula: "if(line.ND.files == 1 and count(W2.box1) > 0, min(round(line.US.ownWages, 0), max(0, round(answer.ndMilitaryPay, 0))), 0)"
+    formula: "if(line.ND.asks == 1 and count(W2.box1) > 0, min(line.US.ownWages, max(0, answer.ndMilitaryPay)), 0)"
     source: "[BK] p. 13, line 11; N.D.C.C. 57-38-30.3(2)(g): at most the person's wages on their Forms W-2 (ST.scopeCanadianWages refuses a Canadian employer's)"
   # The worksheet's qualified income (Figures §6.1, line 3): wages, net self-employment income less the deductible part of
   # the self-employment tax, and the taxable IRAs, pensions and social security, less Form ND-1's lines 8 and 15. Social
@@ -111,7 +120,9 @@ lines:
   # the person's own lines 9, 11 and 14 (Figures §6.3). A specific alternative, read only by R-ND4 (scope.yaml).
   ND.ownQualifiedStatute:
     label: This person's qualifying income by the statute, less their own lines 9, 11 and 14 (read only to decide R-ND4)
-    formula: "max(0, line.ND.ownQualified - line.ND.ownPeaceOfficer - line.ND.ownMilitaryPay - line.ND.ownMilitaryRetirement)"
+    formula: >-
+      max(0, round(line.US.ownEarned + line.US.ownIraTaxable + line.US.ownPensionTaxable - line.ND.ownPeaceOfficer - line.ND.ownMilitaryPay
+      - line.ND.ownMilitaryRetirement, 0))
     source: "N.D.C.C. 57-38-01.28(4)(a): qualifying income \"to the extent included in North Dakota taxable income\""
 
   # Form ND-1, lines 1b to 18, and the worksheets, worked out before the refusals (NDW): the lines the return shows
@@ -153,14 +164,14 @@ lines:
     formula: "round(param.ndExclusionRate * line.NDW.cg3, 0)"
   NDW.9:
     label: Licensed peace officer retirement benefit exclusion, before Taxi's checks of what it doesn't prepare
-    formula: "if(line.ND.return == 1, line.ND.ownPeaceOfficer + if(line.ND.joint == 1, spouse.line.ND.ownPeaceOfficer, 0), 0)"
+    formula: "if(line.ND.return == 1, round(line.ND.ownPeaceOfficer + if(line.ND.joint == 1, spouse.line.ND.ownPeaceOfficer, 0), 0), 0)"
   NDW.11:
     label: Military pay exclusion, before Taxi's checks of what it doesn't prepare
-    formula: "if(line.ND.return == 1, line.ND.ownMilitaryPay + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryPay, 0), 0)"
+    formula: "if(line.ND.return == 1, round(line.ND.ownMilitaryPay + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryPay, 0), 0), 0)"
   NDW.12:
     label: North Dakota College SAVE account deduction, before Taxi's checks of what it doesn't prepare
     formula: >-
-      if(line.ND.return == 1, min(round(max(0, answer.ndCollegeSave) + if(line.ND.joint == 1, max(0, spouse.answer.ndCollegeSave), 0), 0),
+      if(line.ND.return == 1 and line.ND.asks == 1, min(round(max(0, answer.ndCollegeSave) + if(line.ND.joint == 1, max(0, spouse.answer.ndCollegeSave), 0), 0),
       if(line.ND.joint == 1, param.ndCollegeSaveLimitJoint, param.ndCollegeSaveLimit)), 0)
     source: "[BK] p. 13, line 12; N.D.C.C. 57-38-30.3(2)(m): contributions to a North Dakota College SAVE account, at most $5,000, or $10,000 on a joint return"
   NDW.13:
@@ -169,7 +180,7 @@ lines:
     source: "[BK] p. 13, line 13; N.D.C.C. 57-38-30.3(2)(d)(2): 40% of qualified dividends (Form 1040, line 3a)"
   NDW.14:
     label: Military retirement benefit exclusion, before Taxi's checks of what it doesn't prepare
-    formula: "if(line.ND.return == 1, line.ND.ownMilitaryRetirement + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryRetirement, 0), 0)"
+    formula: "if(line.ND.return == 1, round(line.ND.ownMilitaryRetirement + if(line.ND.joint == 1, spouse.line.ND.ownMilitaryRetirement, 0), 0), 0)"
   NDW.15:
     label: Social security benefit exclusion, before Taxi's checks of what it doesn't prepare
     formula: "if(line.ND.return == 1, round(line.F1040.6b, 0), 0)"
@@ -403,7 +414,7 @@ lines:
   ND1.27:
     label: "Form ND-1, line 27: estimated and extension payments, with a {lastYear} overpayment applied"
     formula: >-
-      if(line.ND.return == 1, round(max(0, answer.ndPayments) + if(line.ND.joint == 1, max(0, spouse.answer.ndPayments), 0), 0)
+      if(line.ND.return == 1 and line.ND.asks == 1, round(max(0, answer.ndPayments) + if(line.ND.joint == 1, max(0, spouse.answer.ndPayments), 0), 0)
       + line.NDSCOPE.return, 0)
     source: "[BK] p. 15, line 27: {year} Forms ND-1ES and ND-1EXT payments, and a {lastYear} overpayment applied to {year}"
   ND1.28:

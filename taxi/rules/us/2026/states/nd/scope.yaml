@@ -23,14 +23,14 @@ lines:
   NDSCOPE.adjustments:
     label: North Dakota's other additions and subtractions (R-ND1)
     formula: >-
-      if(answer.ndOtherAdjustments or (line.ND.joint == 1 and spouse.answer.ndOtherAdjustments),
-      unsupported("North Dakota's other additions and subtractions (Schedule ND-1SA: a lump-sum distribution on Form 4972, an S corporation taxed as a C corporation, the renaissance zone or new or expanding business exemption, the organ donor, stillborn child, workforce recruitment or employer-paid college expense deductions), the planned gift or endowment adjustment (Form ND-1, line 2) and an enrolled tribal member's reservation income (line 7) aren't worked out by Taxi"), 0)
+      if(line.ND.asks == 1, if(answer.ndOtherAdjustments or (line.ND.joint == 1 and spouse.answer.ndOtherAdjustments),
+      unsupported("North Dakota's other additions and subtractions (Schedule ND-1SA: a lump-sum distribution on Form 4972, an S corporation taxed as a C corporation, the renaissance zone or new or expanding business exemption, the organ donor, stillborn child, workforce recruitment or employer-paid college expense deductions), the planned gift or endowment adjustment (Form ND-1, line 2) and an enrolled tribal member's reservation income (line 7) aren't worked out by Taxi"), 0), 0)
     source: "[SA] lines 1, 2 and 4 to 10; [BK] p. 12, lines 2 and 7"
   NDSCOPE.credits:
     label: North Dakota's other credits (R-ND2)
     formula: >-
-      if(answer.ndOtherCredits or (line.ND.joint == 1 and spouse.answer.ndOtherCredits),
-      unsupported("North Dakota's other credits (Schedule ND-1TC, such as the family member care, planned gift, endowment fund, nonprofit private school, adoption, long-term care insurance, renaissance zone or angel investor credits, or a credit carried over from an earlier year) aren't worked out by Taxi"), 0)
+      if(line.ND.asks == 1, if(answer.ndOtherCredits or (line.ND.joint == 1 and spouse.answer.ndOtherCredits),
+      unsupported("North Dakota's other credits (Schedule ND-1TC, such as the family member care, planned gift, endowment fund, nonprofit private school, adoption, long-term care insurance, renaissance zone or angel investor credits, or a credit carried over from an earlier year) aren't worked out by Taxi"), 0), 0)
     source: "[TC]; [ND1] line 23"
   # R-ND3 (Figures §6.2): 2026's maximum credit isn't published, and can't be lower than 2025's $312, so a credit before
   # it (worksheet line 12) of $312 or less is the credit whatever the maximum is; a larger one waits for the maximum.

@@ -77,7 +77,7 @@ const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, inp
 const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 
 /** Form ND-1's lines a refused return doesn't show: every one of them (Figures §8). */
-const SHOWN = ["ND1.1a", "ND1.1b", "ND1.5", "NDCG.3", "ND1.9", "ND1.11", "ND1.14", "ND1.17", "ND1.18", "ND1.20", "NDMP.1", "NDMP.12", "NDMP.statute", "ND1.22", "ND1.26", "ND1.28", "ND1.32", "ND1.36", "ND.required"];
+const SHOWN = ["ND1.1a", "ND1.1b", "ND1.5", "NDCG.3", "ND1.9", "ND1.11", "ND1.12", "ND1.14", "ND1.17", "ND1.18", "ND1.20", "NDMP.1", "NDMP.12", "NDMP.statute", "ND1.22", "ND1.26", "ND1.27", "ND1.28", "ND1.32", "ND1.36", "ND.required"];
 
 const R_ND3 =
   "North Dakota hasn't published its 2026 maximum marriage penalty credit yet (Form ND-1, line 22, in the Office of State Tax Commissioner's 2026 instructions), so Taxi doesn't prepare a joint North Dakota return whose marriage penalty credit before that maximum is over $312, 2025's maximum, until it does";
@@ -175,6 +175,20 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(lineOf(golden("nd-military-pay", { p1: { ndMilitaryPay: "95000" } }), "ND1.11")).toBe("90000");
   });
 
+  it("rounds lines 9, 11 and 14 of a joint return once, from both spouses' amounts", () => {
+    // Each spouse's $10,000.50 of Guard pay is $20,001.00 together, so $20,001, not $10,001 + $10,001.
+    expect(lineOf(golden("nd-military-pay-joint-no-credit", { p1: { ndMilitaryPay: "10000.50" }, p2: { ndMilitaryPay: "10000.50" } }), "ND1.11")).toBe("20001");
+    // A $5,000 pension added for the spouse beside the person's $30,000, each with $1,000.50 of a peace officer's and $1,000.50
+    // of military retirement: $2,001 on each line, not $1,001 + $1,001.
+    const retirees = golden("nd-retirees-joint", {
+      p1: { ndPeaceOfficerRetirement: "1000.50", ndMilitaryRetirement: "1000.50" },
+      p2: { hasPension: true, ndPeaceOfficerRetirement: "1000.50", ndMilitaryRetirement: "1000.50" },
+    });
+    retirees.slips = [...retirees.slips, { id: "p2-r-9", person: "p2", type: "R", issuer: "State Pension Plan", boxes: { "1": "5000", "2A": "5000", "7A": "7" } }];
+    expect(lineOf(retirees, "ND1.9")).toBe("2001");
+    expect(lineOf(retirees, "ND1.14")).toBe("2001");
+  });
+
   it("rounds line 5 once, Treasury interest with a fund's U.S. obligation dividends, which are at most the ordinary dividends", () => {
     // $100.49 in box 3 and $100.49 of a fund's dividends are $200.98, so $201, not $100 + $100.
     const both = golden("nd-capital-gain-distributions", { p1: { hasInterest: true, ndUsFundDividends: "100.49" } });
@@ -245,6 +259,46 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(unhandled(golden("nd-marriage-penalty-military-pay"))).toEqual([R_ND3, R_ND4]);
     // The same return without the military pay has the worksheet's $320 alone: R-ND3 only.
     expect(unhandled(golden("nd-marriage-penalty-military-pay", { p2: { ndMilitaryPay: "0" } }))).toEqual([R_ND3]);
+  });
+
+  it("asks none of its own questions where a shared refusal stops the return: a part-year resident, a couple in two states, a Canadian employer's wages", () => {
+    const own = (ids: string[]) => ids.filter((id) => id.startsWith("nd"));
+    // With a W-2 and a taxable pension, a full-year resident is asked about them; a part-year resident about nothing of North Dakota's.
+    const full = golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "0" } });
+    expect(own(asked(full))).toEqual(expect.arrayContaining(["ndPeaceOfficerRetirement", "ndMilitaryRetirement", "ndOtherAdjustments"]));
+    const partYear = golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "0", livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in North Dakota all of 2026: you file Form ND-1 with Schedule ND-1NR, which Taxi doesn't prepare"]);
+    expect(own(asked(partYear))).toEqual([]);
+    // Until the person says whether they lived in North Dakota all year, nothing of North Dakota's is asked either.
+    const unanswered = golden("nd-capital-gain-distributions");
+    delete unanswered.answers.p1!.livedInStateAllYear;
+    expect(asked(unanswered)).toContain("livedInStateAllYear");
+    expect(own(asked(unanswered))).toEqual([]);
+    // A joint couple, the spouse in Minnesota on December 31: neither is asked.
+    const twoStates = golden("nd-marriage-penalty-credit");
+    twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "MN" } : each));
+    expect(own(asked(twoStates, "p1"))).toEqual([]);
+    expect(own(asked(twoStates, "p2"))).toEqual([]);
+    // Wages from a Canadian employer, which no W-2 shows (ST.scopeCanadianWages).
+    const canadian = golden("nd-single-tax-table", {
+      p1: {
+        hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+        canadianWages: "6000", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+        canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
+      },
+    });
+    expect(unhandled(canadian)).toHaveLength(1);
+    expect(own(asked(canadian))).toEqual([]);
+  });
+
+  it("says a shared refusal of a joint return once, on the return of the person preparing it", () => {
+    // Either spouse a part-year resident: the reason is the person preparing's (Figures §8), and the spouse's return has none.
+    for (const who of ["p1", "p2"]) {
+      const partYear = golden("nd-marriage-penalty-credit", { [who]: { livedInStateAllYear: false } });
+      expect(unhandled(partYear, "p2"), who).toEqual([]);
+      expect(unhandled(partYear), who).toHaveLength(1);
+      expect(blockers(partYear).p1!.filter((text) => text.includes("live in North Dakota all of 2026")), who).toHaveLength(1);
+    }
   });
 
   it("refuses what every state's return refuses, in North Dakota's words", () => {

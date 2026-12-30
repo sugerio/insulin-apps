@@ -173,7 +173,7 @@ describe("a state's rules in a folder of their own", () => {
   });
 });
 
-describe("storing a year with state folders (src/app/shared/rules/<country>-<year>-<state>.json)", () => {
+describe("storing a year with state folders (node_modules/.taxi-rules/<country>-<year>-<state>.json)", () => {
   /** The stored files of xx-2030 and xx-2031 from a rules root, by name. */
   const stored = (root: string, name = "xx-2030") => storedTexts(name, root);
 

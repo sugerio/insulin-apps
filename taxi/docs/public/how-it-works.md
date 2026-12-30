@@ -178,7 +178,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Iowa's Form IA 1040 and Vermont's Form IN-111 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040 and Vermont's Form IN-111 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -203,7 +203,7 @@ for 2026, for the refundable credits; California's Franchise Tax Board's Form 54
 Department of Taxation and Finance's Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540, South Carolina's Form SC1040 with Schedule ADJ, Rhode Island's Form RI-1040 and its schedules, Kentucky's Form 740 and its schedules, New Mexico's Form PIT-1 with Schedules PIT-ADJ and PIT-RC, West Virginia's Form IT-140 and its schedules, Utah's Form TC-40 and its schedules, Alabama's Form 40 with its schedules and Vermont's Form IN-111 and its schedules, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's for an Iowa return, the list of Minnesota's entries for a Minnesota return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's for an Iowa return, the list of Minnesota's entries for a Minnesota return, the list of Connecticut's entries for a Connecticut return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -451,6 +451,16 @@ left under Before you file, and the download is refused.
   its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov, then
   print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so, and where to mail the forms, once
   Utah's 2026 forms are out; until then they name Form TC-40 and its schedules as not out yet.
+- A 2026 Connecticut return isn't printed on the Connecticut Department of Revenue Services' forms: the Department's
+  agreement for substitute and computer-generated forms asks tax software developers to "Submit all substitute CT forms"
+  for its approval first, so Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Its 2026
+  forms aren't fill-in forms, so the list is written by hand, not typed in. Until the Connecticut Department of Revenue
+  Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
+  in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign and mail those forms, not
+  Taxi's list. The download holds, after the IRS's forms and before the worksheet, Form CT-1040, Schedule CT-EITC and
+  Schedule CT-Dependent, each with the address of its blank PDF and one row per entry: where it goes, and what to write
+  there (whole dollars, a minus sign below zero, the zeros the form asks for, such as line 15's use tax, or "Tick the
+  box"). Finish and the worksheet say where to mail the forms.
 - A 2026 Vermont return isn't printed on the Vermont Department of Taxes's forms: the Department "certifies vendors of
   both electronic software and paper tax forms", and rejects substitute forms that don't meet its specifications, so
   Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Until the Vermont Department of

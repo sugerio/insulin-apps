@@ -286,6 +286,9 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
         // An adult's lines on each return; a line worked out for each dependant, on each dependant.
         const dependants = (golden.input.family?.dependants ?? []).map((dependant) => dependant.id);
         for (const [id, line] of rules.lines) {
+          // A line already covered, or excused (ALWAYS_ZERO, NOT_YET), is skipped: working out every line of every case took
+          // us-2026 past this test's minute on CI once it held most states' lines.
+          if (covered.has(id) || id in ALWAYS_ZERO || NOT_YET[folder]?.lines.test(id)) continue;
           const owners = line.each === "dependant" ? dependants : Object.keys(golden.expected);
           if (owners.some((owner) => !(evaluation.line(owner, id).value?.isZero() ?? true))) covered.add(id);
         }

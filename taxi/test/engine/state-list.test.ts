@@ -19,6 +19,10 @@ describe("the sentence on a listed state's return", () => {
       "Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.",
     );
     expect(listed("the Minnesota Department of Revenue", "revenue.state.mn.us")).toContain(ANY_LISTED);
+    // An agency that isn't a Department names its own forms: the Utah State Tax Commission's.
+    expect(listed("the Utah State Tax Commission", "tax.utah.gov", "Commission")).toBe(
+      "Until the Utah State Tax Commission says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms, not Taxi's list.",
+    );
   });
 
   it("is said only of a state whose agency's forms Taxi lists (engine/rules.ts LISTED_AGENCIES)", () => {

@@ -1,0 +1,126 @@
+# North Dakota's 2026 full-year resident return, Form ND-1, with its Net Long-Term Capital Gain Exclusion worksheet and
+# its Marriage Penalty Credit Worksheet (Figures: North Dakota 2026 resident return (Form ND-1), SUG-11027; Build
+# SUG-12326). It starts from federal taxable income before its floor at 0, as Colorado's does, subtracts U.S. obligation
+# interest, 40% of the net long-term capital gain and of qualified dividends, taxable social security, military pay and
+# retirement, a retired peace officer's pension and College SAVE contributions, and taxes the rest at 0%, 1.95% and 2.5%
+# (params.yaml), with a marriage penalty credit on a joint return. It has no deduction, exemption or refundable credit of
+# its own. North Dakota follows the Internal Revenue Code as amended (N.D.C.C. 57-38-01(5)), so every federal deduction of
+# P.L. 119-21 Taxi takes is kept, and nothing is added back.
+#
+# The Office of State Tax Commissioner's 2026 Form ND-1, instructions and Tax Table aren't out (expected late December
+# 2026 or January 2027): every line follows the 2025 Form ND-1's numbering, the Tax Table is derived from the published
+# 2026 rate schedules and marked provisional, and Finish names Form ND-1 as not out yet (formsNotOut, below) until a
+# layout build lists it.
+#
+# The short names in a source are these documents (read 2026-12-29 by SUG-11027; [ND] is
+# https://www.tax.nd.gov/sites/www/files/documents/forms/individual/):
+#   [BK] 2025 North Dakota Individual Income Tax, Form ND-EZ and Form ND-1 Instructions (SFN 28702 12-2025),
+#     [ND]2025-iit/2025-individual-income-tax-booklet.pdf, pages as printed
+#   [ND1] 2025 Form ND-1, Individual Income Tax Return (SFN 28702 (12-2025)), [ND]2025-iit/28702-form-nd-1-2025.pdf
+#   [ES] 2026 Form ND-1ES, Estimated Income Tax - Individuals (SFN 28709 (12-2025)), p. 2, "2026 Forms ND-1 and ND-EZ Tax
+#     Rate Schedules", [ND]2025-iit/28709-form-nd-1es-2026.pdf
+#   [TT] 2025 Tax Table, [ND]2025-iit/tax-tables-2025.pdf
+#   [SA] 2025 Schedule ND-1SA, Statutory Adjustments (SFN 28710), [ND]2025-iit/28710-schedule-nd-1sa-2025.pdf
+#   [TC] 2025 Schedule ND-1TC, Tax Credits (SFN 28742), [ND]2025-iit/28742-schedule-nd-1tc-2025.pdf
+#   [PRV] 2025 Form ND-1PRV, paper return payment voucher (SFN 28756), [ND]2025-iit/28756-form-nd-1prv-2025.pdf
+#   [DEV] Office of State Tax Commissioner, "Software Developer", https://www.tax.nd.gov/developer
+#   N.D.C.C.: North Dakota Century Code chapter 57-38, https://www.ndlegis.gov/cencode/t57c38.pdf
+states:
+  ND:
+    name: North Dakota
+    files: ND.files
+    form: Form ND-1
+    partYearForm: Form ND-1 with Schedule ND-1NR
+    credit: Schedule ND-1CR
+    agency: North Dakota Office of State Tax Commissioner
+    site: tax.nd.gov
+    joint: ND.joint
+    required: ND.required
+    # Federal taxable income, North Dakota taxable income, the tax, the marriage penalty credit, the tax after it,
+    # payments and the balance (Figures, "The build"), on the return of a North Dakota resident (the person preparing's on
+    # a joint return).
+    result: [ND1.1b, ND1.18, ND1.20, ND1.22, ND1.25, ND1.28, ND1.32, ND1.36]
+    resultWhen:
+      ND1.1b: &northDakotaReturn "line.ND.return == 1"
+      ND1.18: *northDakotaReturn
+      ND1.20: *northDakotaReturn
+      ND1.22: *northDakotaReturn
+      ND1.25: *northDakotaReturn
+      ND1.28: *northDakotaReturn
+      ND1.32: *northDakotaReturn
+      ND1.36: *northDakotaReturn
+    balance: { refund: ND1.32, owing: ND1.36 }
+    outcome: ND.net
+    worksheet: [ND1.1a, ND1.1b, ND1.17, ND1.18, ND1.20, ND1.22, ND1.25, ND1.28]
+    # How to file it (finish) is said once Form ND-1 is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while the form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint
+    # or not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for North Dakota by SUG-11027 §9.1: the
+    # Office's only public words on software-printed forms are its Software Developer page's ([DEV]: "substitute forms"
+    # are on the State Exchange System, for developers with an approved Letter of Intent), which neither exempt software
+    # that fills in its own published Form ND-1 nor say it needs approval, so the agency hasn't confirmed either way.
+    finish: >-
+      After them comes North Dakota's Form ND-1: sign it and mail it to the North Dakota Office of State Tax Commissioner
+      apart from the federal return, with a copy of your federal return (the worksheet gives the address). The North
+      Dakota Office of State Tax Commissioner hasn't confirmed whether a return printed this way (its own forms, filled in
+      by Taxi) needs its approval.
+    # [BK] pp. 14-16, lines 20, 30, 31, 34, 35 and 37, and 2026 Form ND-1ES: what Taxi leaves to the person. The Tax Table
+    # sentence is Taxi Lead's provisional table (SUG-12240, 2026-12-29); the worksheet says it on the returns whose tax it
+    # sets (notes, ND.provisional).
+    disclosures: >-
+      If your North Dakota taxable income is under $100,000: Form ND-1, line 20: the North Dakota Office of State Tax
+      Commissioner hasn't published its {year} Tax Table yet, so this figure is Taxi's estimate from the published rates;
+      it may change by a few dollars when the North Dakota Office of State Tax Commissioner publishes it. Taxi doesn't ask
+      about applying a North Dakota overpayment to {nextYear}'s estimated tax (Form ND-1, line 30) or about the voluntary
+      contributions to the Veterans' Postwar Trust Fund, the Watchable Wildlife Fund and the Trees for ND Trust Fund
+      (lines 31 and 35): you can add them on the form yourself, and work out line 32 or 36 again. It leaves blank the
+      penalty and interest (line 34), which the Office tells you of, and the interest on underpaid estimated tax (line 37,
+      Schedule ND-1UT), which the Office may charge when estimated tax was due and not paid.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address, school district or account number.
+    # [BK] p. 28: what goes in the envelope; p. 16: the signatures.
+    toDo:
+      alone: >-
+        North Dakota: Form ND-1 comes after the federal forms. Still to do by hand: your Social Security number (or ITIN)
+        and address, your school district code (Item B) and income source code (Item C) from the instructions, the 1099-G
+        consent and the preparer box, and direct deposit if you want it; then sign Form ND-1 and mail it with your W-2s and
+        any 1099 that shows North Dakota tax withheld and a copy of your federal return, loose, without staples.
+      joint: >-
+        North Dakota: Form ND-1 comes after the federal forms. Still to do by hand: your Social Security numbers (or
+        ITINs) and address, your school district code (Item B) and income source code (Item C) from the instructions, the
+        1099-G consent and the preparer box, and direct deposit if you want it; then sign Form ND-1 (both of you) and mail
+        it with your W-2s and any 1099 that shows North Dakota tax withheld and a copy of your federal return, loose,
+        without staples.
+    # What only some returns have left (Figures §5, §7 and §9): each said on the worksheet, under North Dakota's name,
+    # while Form ND-1 isn't out too. The filing requirement is ND.required's (print.ts).
+    notes:
+      - line: ND.provisional
+        text: >-
+          Form ND-1, line 20: the North Dakota Office of State Tax Commissioner hasn't published its {year} Tax Table yet,
+          so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the North Dakota
+          Office of State Tax Commissioner publishes it.
+      - line: ND.smallRefund
+        text: Your North Dakota overpayment is under $5.00, so Form ND-1 refunds nothing (line 29).
+      - line: ND.smallBalance
+        text: Your North Dakota balance is under $5.00, so Form ND-1 owes nothing (line 33).
+      - line: ND.peaceOfficer
+        text: >-
+          The first year you subtract a licensed peace officer's retirement benefits (Form ND-1, line 9), attach your POST
+          profile or other proof of your service to Form ND-1.
+    # [BK] pp. 7 and 28, and the form's foot: where to mail it, the due date, the extension and the payment, sent with the
+    # return.
+    mail: >-
+      Mail Form ND-1 by April 15, {nextYear}, to the Office of State Tax Commissioner, PO Box 5621, Bismarck, ND
+      58506-5621, with your W-2s and any 1099 that shows North Dakota tax withheld and a copy of your federal return, loose
+      in the envelope; with a payment, add Form ND-1PRV and a check or money order payable to "ND State Tax Commissioner".
+      An extension of time to file your federal return counts for North Dakota, with interest of 12% a year on tax paid
+      after April 15. The North Dakota Office of State Tax Commissioner hasn't confirmed whether a return printed this
+      way (its own forms, filled in by Taxi) needs its approval.
+
+# North Dakota's 2026 form (Figures §9), named as not out yet by the North Dakota Office of State Tax Commissioner until
+# a year lists it in `forms`: Form ND-1 always. No schedule is printed (Schedules ND-1SA, ND-1TC, ND-1CR, ND-1NR and
+# ND-1FA are refused or never reached), and the two worksheets stay with the person's records. Daily planning creates
+# the layout build when the Office posts it (expected late December 2026 or January {nextYear}).
+formsNotOut:
+  ND1:
+    title: Form ND-1, Individual Income Tax Return
+    site: tax.nd.gov
+    applies: "line.ND.return == 1"

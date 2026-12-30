@@ -631,11 +631,15 @@ lines:
       [I] p. 8, line 14: the federal standard deduction (Form 1040 line 12e; RSMo 143.131), or Form MO-A Part 2 when the
       federal return itemizes, "whichever results in a higher deduction. If you were required to itemize on your federal
       return, you must itemize"
+  # A return with no federal standard deduction (US.noStandard: a spouse who itemizes, SUG-10891) was required to itemize,
+  # and so files Part 2 even when it comes to $0.
   MO.itemizedTaken:
     label: Line 14 takes Missouri's itemized deductions, so Form MO-A, Part 2 is filed (1 for yes)
     formula: >-
-      if(line.MO.itemizes == 1 and (line.US.separate == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
-    source: "[I] p. 8, line 14, and p. 16: Part 2 is the itemized deduction line 14 takes when it is the higher one"
+      if(line.MO.itemizes == 1 and (line.US.separate == 1 or line.US.noStandard == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
+    source: >-
+      [I] p. 8, line 14, and p. 16: Part 2 is the itemized deduction line 14 takes when it is the higher one; "If you were
+      required to itemize on your federal return, you must itemize"
   MO1040.15:
     label: Head of household or qualifying widow(er) exemption
     formula: "if(line.MO.return == 1 and (line.US.hoh == 1 or line.US.qss == 1) and line.MO.claimable == 0, param.moHohExemption, 0)"

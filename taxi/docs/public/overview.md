@@ -735,10 +735,17 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   deductible; New York's and California's returns deduct foreign real estate taxes, below), mortgage interest and
   points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
-  person's age. Filing separately, you itemize when your spouse
-  does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
-  taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
+  person's age. Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on
+  their own U.S. return (Form 1040-NR included), and from 2026 you may still take line 12f's cash gifts without
+  itemizing: filing separately, and as head of household when you count as unmarried only because your spouse was a
+  nonresident alien, not when you lived apart from your spouse all of the last 6 months of the year, in a home you paid
+  over half the cost of, where your child lived more than half the year. With only your return here, Personal info asks
+  whether your spouse itemizes on their own U.S. return. With both returns prepared here, Taxi works out your two
+  returns each way and keeps whichever costs the two of you less in tax, state returns included: both of you itemizing
+  or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+  whether that spouse itemizes, which leaves the spouse filing separately no standard deduction (they take their own
+  Schedule A or, from 2026, line 12f's gifts, whichever is more). The head of household's return then says when it takes
+  the standard deduction for that reason. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
   (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000;
@@ -1109,6 +1116,28 @@ spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8
 29, the tax and the refund or amount owed can change. With mortgage debt over $375,000, Taxi now says the interest is
 limited with Pub. 936, which it doesn't work out. If you already mailed it, a return already filed is corrected with Form
 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier, married and not filing jointly, whose spouse itemized on their own return.** Taxi used to
+give the standard deduction to two returns that get none when the spouse itemizes (IRC 63(c)(6)(A)), so their tax could
+be too low: a 2025 or 2026 return of a head of household married to a nonresident alien, or filed separately with one,
+whose spouse filed Form 1040-NR (or a dual-status return) and itemized deductions on its Schedule A, as Taxi didn't ask;
+and, with both of your returns prepared here, the return of the one of you filing separately when the other, a head of
+household living apart, itemized. Taxi also used to make a 2026 return filed separately whose spouse itemizes itemize
+even when line 12f's cash gifts, which go with not itemizing, came to more than Schedule A, so its tax could be too high.
+If one of these was yours and the return isn't filed yet, answer on Personal info whether your spouse itemizes on their
+own U.S. return if it asks, and print it again; with both of your returns here, print both again, as Taxi now also works
+out whether the head of household itemizing costs the two of you less. Form 1040 lines 12b, 12e and 12f, Schedule A,
+the state return's deduction, the tax and the refund or amount owed can change. A return already filed is corrected
+with Form 1040-X, which Taxi doesn't prepare. Where a return took a standard deduction it didn't have, its standard
+deduction is corrected to zero. Whether a return itemizes can also be changed after it is filed (Pub. 501, Changing
+your mind). But when your spouse filed a separate return, the change is allowed only if your spouse makes a consistent
+change on their own return and the two of you file a written consent to the assessment of any additional tax
+attributable to it (IRC 63(e)(3); Treas. Reg. 1.63-1(c)). A change that claims a refund must still be made in time,
+generally within 3 years after the return was filed or 2 years after the tax was paid, whichever is later (Treas. Reg.
+1.63-1(b); IRC 6511). With both of your returns here, where the head of household itemized and the spouse filing
+separately took the standard deduction, compare the two returns Taxi now works out: they show whether the head of
+household taking the standard deduction instead costs the two of you less. Whether a head of household living apart
+needs the other spouse's consent to change after filing isn't settled, so ask the IRS before amending that way.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

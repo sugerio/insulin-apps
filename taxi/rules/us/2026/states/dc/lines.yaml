@@ -152,7 +152,7 @@ lines:
       losses can't arise) kept whole, the rest less line l, not below 0; 47-1803.04(c)(2)
   DCSS.G1f:
     label: "Schedule S, Calculation G-1: boxes for 65 or older and blind"
-    formula: "if(line.DCR.return == 1 and line.DC.itemizes == 0, line.US.boxes, 0) + line.DC.from17"
+    formula: "if(line.DCR.return == 1 and line.DC.itemizes == 0 and line.US.noStandard == 0, line.US.boxes, 0) + line.DC.from17"
     source: "[SS25] Calculation G-1; [B25] p. 4: the federal line 12d boxes (US.boxes), a separate return's spouse's included"
   DC.perBox:
     label: Additional standard deduction for each box, for the filing status
@@ -169,8 +169,9 @@ lines:
   DC.baseDeduction:
     label: DC standard deduction, or itemized deductions
     formula: >-
-      if(line.DCR.return == 0, 0, if(line.DC.itemizes == 1, line.DC.itemized, line.DCR.basic + line.DCSS.G1g)) + line.DC.from17
-    source: "D.C. Code 47-1801.04(44), 47-1803.04(b), (c); [B25] p. 20, line 18"
+      if(line.DCR.return == 0, 0, if(line.DC.itemizes == 1, line.DC.itemized, if(line.US.noStandard == 1, 0, line.DCR.basic + line.DCSS.G1g)))
+      + line.DC.from17
+    source: "D.C. Code 47-1801.04(44), 47-1803.04(b) (third sentence: no standard deduction for either spouse when one itemizes on a separate return), (c); [B25] p. 13, p. 20, line 18"
   DC.addlDeductions:
     label: The federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A), which DC allows from 2026
     formula: "if(line.DCR.return == 0, 0, round(line.F1040.13b, 0)) + line.DC.from17"

@@ -454,7 +454,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
   investment income tax; Taxi takes the larger of the two and doesn't work that choice out yet. The state and
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
-  yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
+  yourself in 2025. Married and not filing jointly (filing separately, or as head of household only because your
+  spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on their own return, Form
+  1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
   of them: foreign real estate and personal property taxes aren't deductible. New York and California still deduct
   foreign real estate taxes on their own returns (Form IT-196, line 8, and Schedule CA (540), line 6, column C), and
@@ -752,7 +754,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when
   their federal gross income is more than North Carolina's standard deduction ($12,750 single or married filing
   separately, $19,125 head of household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0
-  filing separately when the spouse itemizes), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
+  when your spouse itemizes and you file separately, or as head of household only because your spouse was a
+  nonresident alien), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
   adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
   don't lower its tax. Schedule S adds other states' bond interest (not North Carolina's or U.S. territories'), and
   deducts taxable social security, interest on
@@ -1025,8 +1028,10 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   DC starts from federal adjusted gross income, adds other states' bond interest (not DC's or U.S. territories'), and
   subtracts taxable social security, DC and federal government survivor benefits at 62 or older, interest on U.S. bonds
   and a fund's dividends from them, and up to $4,000 of DC College Savings Plan contributions for each account owner.
-  The deduction is the same type as on the federal return: DC's own standard deduction, with $1,650 or $2,050 more for
-  each box for 65 or older and blind, or your federal itemized deductions without state and local income taxes and with
+  The deduction is the same type as on the federal return: DC's own standard deduction (none when your spouse itemizes on
+  their own return and you file separately, or as head of household only because your spouse was a nonresident alien),
+  with $1,650 or $2,050 more for each box for 65 or older and blind, or your federal itemized deductions without state
+  and local income taxes and with
   your real estate taxes in full, reduced over $200,000 of DC adjusted gross income ($100,000 married filing
   separately); for 2026, DC adds the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A). One rate schedule, from 4% to 10.75%,
   taxes every filing status, from the tax table up to $100,000. A married couple filing jointly federally may file a
@@ -1857,7 +1862,9 @@ a retirement income exclusion from age 62 (up to $35,000, or $65,000 from 65, co
 or under 62 for someone permanently and totally disabled, a military retirement exclusion under 62, and from 2026 to
 2028 up to $1,750 of overtime and up to $1,750 of cash tips for each person. It then takes its standard deduction
 ($15,000, or $30,000 filing jointly, with nothing more at 65 or for blindness) or, if you itemize on your federal
-return, the federal itemized deductions less other states' income taxes and the state and local taxes over $10,000
+return, or file separately while your spouse itemizes (you must then itemize on Georgia, from your federal Schedule A,
+even if you don't itemize federally), the federal itemized deductions less other states' income taxes and the state and
+local taxes over $10,000
 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a heartbeat at the end of the
 year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a federal AGI under
 $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and dependent care

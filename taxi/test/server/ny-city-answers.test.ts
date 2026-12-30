@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // New York City and Yonkers residence and a separate return's spouse AGI through the API (SUG-9143, Fix C of incident
 // SUG-9136; Chengjun Yuan's approval of SUG-9138's Q4, with conditions): each city question is asked only where it
@@ -32,7 +31,7 @@ interface Case {
     slips: { type: string; issuer: string; boxes: Record<string, string> }[];
   };
 }
-const golden = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as Case;
+const golden = (name: string) => goldenCase<Case>(`us-2026/${name}`);
 const CITY = ["nycLivingQuarters", "nycDays", "nycAbode", "yonkersLivingQuarters", "yonkersDays", "yonkersAbode"];
 
 /** A 2026 New York return of one adult from a golden case, its answers saved but `leave`, its slips confirmed. */

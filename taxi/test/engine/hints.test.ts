@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -8,6 +6,7 @@ import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2025 hints (rules/ca/2025/hints.yaml). Each saving is checked against a hand calculation on one golden case, kept
 // simple enough to do on paper: Ontario couples with T4 income only (no CPP or EI boxes), incomes where the Ontario
@@ -144,11 +143,11 @@ describe("2025 hints", () => {
 });
 
 describe("the provincial or territorial tuition hint (2026)", () => {
-  // The Nunavut couple of test/golden/ca-2026/nu-tuition-to-spouse-territorial.json: Kai can transfer $5,000 of Nunavut
+  // The Nunavut couple of ca-2026/nu-tuition-to-spouse-territorial: Kai can transfer $5,000 of Nunavut
   // amounts (NU(S11) line 23) but only the federal $2,000 moves while the answer is "federal". With all $5,000, Noa's
   // Nunavut tax is $120.00 less: $3,000 × 4% (the figures of SUG-11340).
   const ca2026 = rulesFor("ca", 2026)!;
-  const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
+  const golden = goldenInput("ca-2026/nu-tuition-to-spouse-territorial");
   const withChoice = (choice: string | undefined, studentProvince = "NU"): EngineInput => {
     const input = structuredClone(golden);
     if (choice === undefined) delete input.answers.p2!.provincialTuitionTransfer;
@@ -175,6 +174,23 @@ describe("the provincial or territorial tuition hint (2026)", () => {
   it("offers nothing once the most is chosen, or to a couple in different provinces or territories", () => {
     expect(hint(withChoice("most"))).toEqual([]);
     expect(hint(withChoice("federal", "NT"))).toEqual([]);
+  });
+
+  it("offers British Columbia's most only to a spouse who gets a federal amount, and Manitoba's only with a federal amount", () => {
+    // British Columbia's Act allows the transfer to a spouse entitled to the federal one (s. 4.65), and Manitoba's moves a
+    // Manitoba amount only to the person the federal amount goes to (s. 4.6(14.1)): with no federal amount, BC(S11) line 17
+    // is refused and MB(S11) line 20 is 0, so the hint offers neither (SUG-11756).
+    const offered = (province: string, tuitionTransfer: string) => {
+      const input = withChoice("none");
+      input.people = input.people.map((person) => ({ ...person, province }));
+      input.answers.p2!.tuitionTransfer = tuitionTransfer;
+      return hint(input).map((each) => each.amount);
+    };
+    // British Columbia has no education amount: its $2,000 of tuition. Manitoba adds $400 a month: $5,000 at most.
+    for (const [province, most] of [["BC", "2000"], ["MB", "5000"]] as const) {
+      expect(offered(province, "2000"), province).toEqual([{ label: "Provincial or territorial tuition you can transfer", value: most }]);
+      expect(offered(province, "0"), province).toEqual([]);
+    }
   });
 });
 
@@ -314,7 +330,7 @@ describe("a what-if that reads a question nobody was asked", () => {
 describe("2025 US hints", () => {
   // The golden couples (test/golden/us-2025), whose returns the independent oracle checks.
   const us = rulesFor("us", 2025)!;
-  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden = (name: string) => goldenInput(`us-2025/${name}`);
   const net = (input: EngineInput) => {
     const evaluation = new Evaluation(us, input);
     return input.people.reduce((total, person) => total + Number(evaluation.line(person.id, "RESULT.net").value), 0);
@@ -369,7 +385,7 @@ describe("2025 US hints", () => {
     expect(found).toEqual([expect.objectContaining({ personId: "p1", kind: "info", effect: String(saving), effectLabel: "Filing jointly saves" })]);
     // 2026's hint, its own copy, the same.
     const us2026 = rulesFor("us", 2026)!;
-    const next = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/care-separate-living-apart.json"), "utf8")) as { input: EngineInput }).input;
+    const next = goldenInput("us-2026/care-separate-living-apart");
     const answered = answeredFor(next, "joint");
     answered.answers.p1 = { ...answered.answers.p1, spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" };
     answered.answers.p2 = { ...answered.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };

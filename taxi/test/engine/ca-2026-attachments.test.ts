@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
@@ -7,18 +5,18 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenCases } from "../support/golden.ts";
 
 // What California asks a 2026 Form 540 to carry that Taxi doesn't print (SUG-9211, from the California audit's gaps,
 // SUG-9131): the attachments, named under "Forms to fill in yourself" on Finish and the worksheet, and the lines of
 // California's forms left to the person, named among the worksheet's notes on the California return, which it shows
 // while FTB's 2026 forms aren't out. Each is said only on a return where its condition holds. No amount changes: the
-// golden cases (test/golden/us-2026/ca-*.json) are unchanged. People and amounts are fictional.
+// golden cases (us-2026/ca-*) are unchanged. People and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
 const california = rules.states.find((state) => state.code === "CA")!;
-const FOLDER = resolve(import.meta.dirname, "../golden/us-2026");
-const golden = (name: string) => JSON.parse(readFileSync(resolve(FOLDER, `${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 const words = (text: string) => text.replace(/\s+/g, " ");
 
 /** A federal case as a California resident's for the whole year, its W-2 wages California's. */
@@ -112,8 +110,8 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
     expect(others.length).toBeGreaterThan(15);
     expect(others.map((form) => form.id)).toContain("S3A");
     const counted = { yes: 0, no: 0 };
-    for (const file of readdirSync(FOLDER).filter((name) => name.endsWith(".json"))) {
-      const input = (JSON.parse(readFileSync(resolve(FOLDER, file), "utf8")) as { input: EngineInput }).input;
+    for (const { name, golden: { input } } of goldenCases("us-2026")) {
+      const file = `${name}.json`;
       const evaluation = new Evaluation(rules, input);
       const value = evaluation.line("p1", "CAL.federalCopy").value?.toString() ?? null;
       // Not worked out only on a return that isn't finished (a question left, or something Taxi refuses), as its

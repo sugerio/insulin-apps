@@ -1,14 +1,12 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import { renderApp } from "./support.tsx";
+import { goldenCase } from "../support/golden.ts";
 
 // Finish for a 2026 Virginia return while a form of its year isn't out yet (SUG-10200): it says what Taxi leaves out of
 // Virginia's return, which can make its amounts too high, and none of its filing steps; once every form is out, it says
@@ -41,7 +39,7 @@ afterEach(() => {
 const FILING =
   "After them comes Virginia's Form 760 with Schedule ADJ and Virginia Schedule A when you have them: sign it and mail it to the Virginia Department of Taxation apart from the federal return (the worksheet gives the address).";
 /** How to file it ends with the caution (SUG-10757). */
-const FILED = `${FILING} ${CAUTIONS.VA}`;
+const FILED = `${FILING} ${cautionOf("VA")}`;
 const DISCLOSURES =
   "Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow contributions or the $500 eligible educator deduction), or subtract income from U.S. obligations other than the interest in box 3 of your Forms 1099-INT, so your Virginia tax may be lower; and a couple filing a joint federal return may file separate Virginia returns, which can cost less, though Taxi prepares a joint one. The worksheet says more.";
 
@@ -49,7 +47,7 @@ const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
   ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false },
   ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
-  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
+  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
   ...{ livedInStateAllYear: true, vaOtherStateInterest: "0", vaSubtractions: false, va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0", vaCredits: false },
 };
@@ -103,7 +101,7 @@ describe("Finish for a 2026 Virginia return", () => {
   });
 });
 
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
 function seedGolden(name: string): (server: TestServer) => Promise<void> {
@@ -138,7 +136,7 @@ describe("Finish for a 2026 Virginia, Ohio, Pennsylvania or Georgia return while
     const forms = await screen.findByRole("region", { name: "Your forms" });
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
     expect(within(notOut).getByText(new RegExp(`^${agency}:`)).textContent).toContain(form);
-    expect(document.body.textContent).not.toContain(CAUTIONS[state]);
+    expect(document.body.textContent).not.toContain(cautionOf(state));
     expect(document.body.textContent).not.toContain(ANY_CAUTION);
   });
 
@@ -146,7 +144,7 @@ describe("Finish for a 2026 Virginia, Ohio, Pennsylvania or Georgia return while
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
     expect(within(within(forms).getByRole("list", { name: "Forms not out yet" })).queryByText(/^Virginia Department of Taxation:/)).toBeNull();
-    expect(document.body.textContent).not.toContain(CAUTIONS.VA);
+    expect(document.body.textContent).not.toContain(cautionOf("VA"));
     expect(document.body.textContent).not.toContain(ANY_CAUTION);
   });
 });

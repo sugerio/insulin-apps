@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // Quebec's measures for forest producers on the 2025 and 2026 TP-1 (qc.yaml QC.scope, questions.yaml qcForestProducer):
 // income averaging (Taxation Act ss. 726.42 to 726.43.2, form TP-726.30-V: line 297, point 21, and line 276, point 8)
@@ -31,7 +30,7 @@ const CRYPTO = "Selling, trading, spending or giving away crypto-assets may resu
 const RL1_MISSING = "More employers gave you a T4 with employment income (box 14) than gave you an RL-1 with box A.";
 
 const golden = (year: Year, name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`ca-${year}/${name}`);
 
 /** Sets answers (null removes one). */
 function answer(input: EngineInput, personId: string, answers: Record<string, string | boolean | null>): EngineInput {
@@ -156,7 +155,7 @@ describe("a no isn't refused by this rule (SUG-8352 F2 to F7, SUG-8384 P3 to P5)
     });
 
     it(`${year}: a no gives the return its golden case expects, to the cent (self-employed-qc)`, () => {
-      const file = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/self-employed-qc.json`), "utf8")) as { input: EngineInput; expected: { p1: Record<string, string> } };
+      const file = goldenCase<{ input: EngineInput; expected: { p1: Record<string, string> } }>(`ca-${year}/self-employed-qc`);
       expect(file.input.answers.p1![QUESTION]).toBe(false);
       const evaluation = new Evaluation(rulesFor("ca", year)!, file.input);
       const ids = Object.keys(file.expected.p1);

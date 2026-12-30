@@ -1,4 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decide } from "../../src/app/shared/engine/decide.ts";
@@ -9,7 +8,7 @@ import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.t
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // Wisconsin's 2026 resident return (rules/us/2026/states/wi/, SUG-6889, from SUG-9741's figures): what its golden cases
 // don't show. The app's choice of the retirement income subtraction (decide.ts) gives each golden case its own lines,
@@ -20,14 +19,13 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 const rules = rulesFor("us", 2026)!;
 const wisconsin = rules.states.find((state) => state.code === "WI")!;
 type Answers = Record<string, string | boolean>;
-const GOLDEN = join(APP_ROOT, "test/golden/us-2026");
 
 interface Golden {
   input: EngineInput;
   expected: Record<string, Record<string, string | null>>;
 }
 
-const read = (name: string) => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as Golden;
+const read = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
@@ -112,7 +110,7 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
 
   describe("the retirement income subtraction, the app's choice (SUG-9741 §12.1 Q1)", () => {
     it("gives every golden case its own lines when the app makes the choice", () => {
-      for (const file of readdirSync(GOLDEN).filter((name) => name.startsWith("wi-"))) {
+      for (const file of goldenNames("us-2026").filter((name) => name.startsWith("wi-")).map((name) => `${name}.json`)) {
         const { input, expected } = read(file.replace(/\.json$/, ""));
         const decided = decide(rules, unchosen(input));
         for (const [personId, lines] of Object.entries(expected)) {
@@ -509,9 +507,9 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     // nonqualified plan in a W-2's box 1, which line 1a leaves out for Schedule 1, line 8t: $16,000, over the single $14,660.
     const canadian = golden("wi-single-renter", {
       p1: {
-        hasInterest: false, livedAbroadPartYear: true, hasCanadianIncome: true, canadianWages: "15000", canadianInterest: "0", canadianDividends: "0",
-        canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
-        claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
+        hasInterest: false, livedAbroadPartYear: true, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "15000",
+        canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0",
+        hasCanadianFunds: false, hasCanadianPension: false, claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
       },
     });
     canadian.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Old Works", boxes: { "1": "1000", NQ: "1000", "15": "WI", "16": "1000" } }];

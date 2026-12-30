@@ -183,12 +183,32 @@ export const positiveMoneyAmountSchema = positiveDecimalSchema;
 // Hashes, text and contact data
 
 export const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/, "Use 64 lowercase hex characters");
+// Two kinds of address, each with its own schema:
+// - `emailSchema` for the addresses Cap Table keeps for holders and contacts (stakeholder e-mails, the company contact,
+//   signatories and signers): what people type into Cap Table, checked as an ordinary address.
+// - `platformEmailSchema` for an address the platform sent (`x-suger-user-email`), and for one that stands for it: the
+//   staff member an "access changed" notice names, an approved staff list entry, a notice to an app admin seen, an admin
+//   link (the administrator the self-dealing guard keeps off a stakeholder). The platform keeps an internationalized
+//   domain as it was typed, so Cap Table takes the address as the platform holds it, trimmed and lower-cased, and
+//   matches it exactly: never converted to punycode or normalized on either side.
+
 /** Lowercased and trimmed before validation, as every stored address is (`email = lower(email)` CHECKs). */
 export const emailSchema = z
   .string()
   .max(254)
   .transform((value) => value.trim().toLowerCase())
   .pipe(z.email("Enter an e-mail address"));
+/** The gateway's own address rule (`normalizeEmail` in the hosting gateway's `validate.ts`), after it trims and lowercases. */
+const PLATFORM_EMAIL = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}.]+(?:\.[^\s@\p{Cc}.]+)+$/u;
+/**
+ * An address as the platform sends it, checked in the gateway's order: trimmed, lowercased, at most 254 characters, then
+ * its shape. An internationalized address passes as given (`ida@bücher.test`, and `ida@xn--bcher-kva.test` as another
+ * address).
+ */
+export const platformEmailSchema = z
+  .string()
+  .transform((value) => value.trim().toLowerCase())
+  .pipe(z.string().max(254, "Enter an e-mail address").regex(PLATFORM_EMAIL, "Enter an e-mail address"));
 /** A reason or note a person typed: required where it is used (`Note` in the API contract). */
 export const noteSchema = z.string().trim().min(1, "Enter a note").max(2000, "At most 2,000 characters");
 /** Two uppercase letters (ISO 3166-1 alpha-2), as `stakeholders.country_of_residence` requires. */

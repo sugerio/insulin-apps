@@ -1,0 +1,295 @@
+# Indiana's 2026 figures (SUG-9746, revision 2, §3 to §7 and §13), each from the Indiana Department of Revenue's 2026
+# documents that state.yaml names: the IT-40 and its booklet (R28 / 9-26), Schedules 1 to 7, CT-40, IN-EIC, CC-40,
+# IN-529 and IN-ABLE, and the Indiana Code. The earned income credit is the federal one's (eic.yaml).
+params:
+  inRate:
+    label: Indiana state adjusted gross income tax rate
+    value: 0.0295
+    source: "IT-40 (2026), line 8: multiply line 7 by 2.95% (.0295); [BK] p. 37; [RATES]: 2.95% for 2026"
+  # The county a person lived in on January 1, by its code (IN.ownCountyCode): 0 for 00 (military stationed outside
+  # Indiana with no Indiana home: no county tax), 1 for Adams to 92 for Whitley. Boone's .017025 is the year's blend of
+  # .017 (DN #1, January 1, 2026) and .0171 (October 1, 2026): the CT-40 chart governs for individual filers ([RATES]).
+  inCountyRates:
+    label: Indiana county income tax rate of the county where you lived on January 1, {year}, by its code
+    source: >-
+      Schedule CT-40 (R25 / 9-26), page 2, the 2026 county tax rate chart for individual filers ([CT40]); [BK] pp. 51-53;
+      county code 00: [BK] p. 52 ("you won't owe a county tax"); checked county by county against Departmental Notice #1,
+      effective January 1 and October 1, 2026 ([DN1-26a], [DN1-26b])
+    value:
+      - { upTo: 0, rate: 0 }
+      - { upTo: 1, rate: 0.016 }
+      - { upTo: 2, rate: 0.0159 }
+      - { upTo: 3, rate: 0.0175 }
+      - { upTo: 4, rate: 0.0179 }
+      - { upTo: 5, rate: 0.025 }
+      - { upTo: 6, rate: 0.017025 }
+      - { upTo: 7, rate: 0.025234 }
+      - { upTo: 8, rate: 0.024733 }
+      - { upTo: 9, rate: 0.0295 }
+      - { upTo: 10, rate: 0.02 }
+      - { upTo: 11, rate: 0.0235 }
+      - { upTo: 12, rate: 0.0265 }
+      - { upTo: 13, rate: 0.0165 }
+      - { upTo: 14, rate: 0.015 }
+      - { upTo: 15, rate: 0.014 }
+      - { upTo: 16, rate: 0.0245 }
+      - { upTo: 17, rate: 0.0213 }
+      - { upTo: 18, rate: 0.015 }
+      - { upTo: 19, rate: 0.012 }
+      - { upTo: 20, rate: 0.02 }
+      - { upTo: 21, rate: 0.0282 }
+      - { upTo: 22, rate: 0.0189 }
+      - { upTo: 23, rate: 0.021 }
+      - { upTo: 24, rate: 0.017 }
+      - { upTo: 25, rate: 0.0288 }
+      - { upTo: 26, rate: 0.013 }
+      - { upTo: 27, rate: 0.0275 }
+      - { upTo: 28, rate: 0.0235 }
+      - { upTo: 29, rate: 0.011 }
+      - { upTo: 30, rate: 0.0194 }
+      - { upTo: 31, rate: 0.01 }
+      - { upTo: 32, rate: 0.017 }
+      - { upTo: 33, rate: 0.0202 }
+      - { upTo: 34, rate: 0.0235 }
+      - { upTo: 35, rate: 0.0195 }
+      - { upTo: 36, rate: 0.021 }
+      - { upTo: 37, rate: 0.02864 }
+      - { upTo: 38, rate: 0.025 }
+      - { upTo: 39, rate: 0.0103 }
+      - { upTo: 40, rate: 0.025 }
+      - { upTo: 41, rate: 0.014 }
+      - { upTo: 42, rate: 0.017 }
+      - { upTo: 43, rate: 0.01 }
+      - { upTo: 44, rate: 0.0165 }
+      - { upTo: 45, rate: 0.015 }
+      - { upTo: 46, rate: 0.0145 }
+      - { upTo: 47, rate: 0.0175 }
+      - { upTo: 48, rate: 0.0225 }
+      - { upTo: 49, rate: 0.0202 }
+      - { upTo: 50, rate: 0.0125 }
+      - { upTo: 51, rate: 0.025 }
+      - { upTo: 52, rate: 0.0254 }
+      - { upTo: 53, rate: 0.0214 }
+      - { upTo: 54, rate: 0.0265 }
+      - { upTo: 55, rate: 0.0272 }
+      - { upTo: 56, rate: 0.01 }
+      - { upTo: 57, rate: 0.0175 }
+      - { upTo: 58, rate: 0.02 }
+      - { upTo: 59, rate: 0.0175 }
+      - { upTo: 60, rate: 0.025 }
+      - { upTo: 61, rate: 0.0265 }
+      - { upTo: 62, rate: 0.014 }
+      - { upTo: 63, rate: 0.012 }
+      - { upTo: 64, rate: 0.005 }
+      - { upTo: 65, rate: 0.0145 }
+      - { upTo: 66, rate: 0.0285 }
+      - { upTo: 67, rate: 0.023 }
+      - { upTo: 68, rate: 0.03 }
+      - { upTo: 69, rate: 0.0238 }
+      - { upTo: 70, rate: 0.0215 }
+      - { upTo: 71, rate: 0.0175 }
+      - { upTo: 72, rate: 0.0216 }
+      - { upTo: 73, rate: 0.017 }
+      - { upTo: 74, rate: 0.008 }
+      - { upTo: 75, rate: 0.0171 }
+      - { upTo: 76, rate: 0.0199 }
+      - { upTo: 77, rate: 0.017 }
+      - { upTo: 78, rate: 0.0145 }
+      - { upTo: 79, rate: 0.0128 }
+      - { upTo: 80, rate: 0.026 }
+      - { upTo: 81, rate: 0.0275 }
+      - { upTo: 82, rate: 0.0125 }
+      - { upTo: 83, rate: 0.015 }
+      - { upTo: 84, rate: 0.02 }
+      - { upTo: 85, rate: 0.029 }
+      - { upTo: 86, rate: 0.0212 }
+      - { upTo: 87, rate: 0.01 }
+      - { upTo: 88, rate: 0.02 }
+      - { upTo: 89, rate: 0.0125 }
+      - { upTo: 90, rate: 0.021 }
+      - { upTo: 91, rate: 0.0232 }
+      - { rate: 0.016829 }
+  # Schedule 3: exemptions ([S3]; [BK] pp. 24-27; [IC] 6-3-1-3.5(a)(3) to (5)).
+  inExemption:
+    label: Indiana exemption for you, and for each dependent
+    value: 1000
+    source: "Schedule 3, lines 1 and 2: $1,000, \"even if you are claimed on someone else's tax return\"; [IC] 6-3-1-3.5(a)(3) and (4)(A)"
+  inExemptionJoint:
+    label: Indiana exemption for you and your spouse, married filing jointly
+    value: 2000
+    source: "Schedule 3, line 1: \"Enter $2000 if you are married filing jointly; otherwise, enter $1000\""
+  inChildExemption:
+    label: Indiana additional exemption for each dependent child under 19, or a full-time student under 24
+    value: 1500
+    source: "Schedule 3, line 3; [BK] p. 26; [IC] 6-3-1-3.5(a)(5)(A) and (B)"
+  inChildAge:
+    label: Age at the end of {year} a dependent child must be under for the additional exemption
+    value: 19
+    source: "Schedule IN-DEP, box E; [BK] p. 26: under 19 at the end of {year}; [IC] 6-3-1-3.5(a)(5): \"less than nineteen (19) years of age\""
+  inStudentAge:
+    label: Age at the end of {year} a full-time student must be under for the additional exemption
+    value: 24
+    source: "Schedule IN-DEP, box E; [BK] p. 26: a full-time student under 24"
+  in65Exemption:
+    label: Indiana exemption for being 65 or older, and for being blind
+    value: 1000
+    source: "Schedule 3, line 4: $1,000 for each box checked (65 or older, blind; you and your spouse); [IC] 6-3-1-3.5(a)(4)(B)"
+  inSeniorAge:
+    label: Age at the end of {year} for the 65 or older exemptions and the unified tax credit for the elderly
+    value: 65
+    source: "Schedule 3, lines 4 and 5; [BK] pp. 25 and 30: 65 or older by December 31, {year} (born before January 2, {year-64})"
+  in65Additional:
+    label: Indiana additional exemption for each person 65 or older with federal AGI under the limit
+    value: 500
+    source: "Schedule 3, line 5; [BK] p. 25; [IC] 6-3-1-3.5(a)(5)(C)"
+  in65AdditionalLimit:
+    label: Federal adjusted gross income (IT-40 line 1) under which the additional $500 exemption applies
+    value: 40000
+    source: "Schedule 3, line 5: IT-40 line 1 less than $40,000 ($20,000 married filing separately); [BK] p. 25"
+  in65AdditionalLimitSeparate:
+    label: Federal adjusted gross income under which the additional $500 exemption applies, married filing separately
+    value: 20000
+    source: "Schedule 3, line 5; [BK] p. 25"
+  inAdoptedExemption:
+    label: Indiana exemption for each adopted child
+    value: 3000
+    source: "Schedule 3, line 6, and Schedule IN-DEP-A; [BK] pp. 26-27; [IC] 6-3-1-3.5(a)(5)(D)"
+  # Schedule 2: deductions ([S2]; [BK] pp. 16-24).
+  inRentMax:
+    label: Largest Indiana renter's deduction
+    value: 3000
+    source: "Schedule 2, line 1: the lesser of the rent paid and $3,000 ($1,500 married filing separately); [BK] p. 16"
+  inRentMaxSeparate:
+    label: Largest Indiana renter's deduction, married filing separately
+    value: 1500
+    source: "Schedule 2, line 1; [BK] p. 16"
+  inPropertyTaxMax:
+    label: Largest Indiana homeowner's residential property tax deduction
+    value: 2500
+    source: "Schedule 2, line 2: the lesser of the property tax paid and $2,500 ($1,250 married filing separately); [BK] pp. 16-17; [IC] 6-3-1-3.5(a)(13)"
+  inPropertyTaxMaxSeparate:
+    label: Largest Indiana homeowner's residential property tax deduction, married filing separately
+    value: 1250
+    source: "Schedule 2, line 2; [BK] pp. 16-17"
+  inPrivateSchool:
+    label: Indiana private school or homeschool deduction, for each dependent child
+    value: 1000
+    source: "Schedule 2, line 8; [BK] p. 18"
+  inPrivateSchoolAge:
+    label: Youngest age at the end of {year} the private school or homeschool deduction asks about
+    value: 5
+    source: "[BK] p. 18: a dependent child who could attend an Indiana public school in kindergarten to grade 12"
+  inPrivateSchoolTopAge:
+    label: Oldest age at the end of {year} the private school or homeschool deduction asks about
+    value: 18
+    source: "[BK] p. 18: kindergarten to grade 12"
+  inCivilServiceMax:
+    label: Largest Indiana civil service annuity deduction, for each annuitant
+    value: 16000
+    source: "[BK] pp. 19-20, code 601: the lesser of the taxable annuity and $16,000, less social security and railroad retirement received"
+  inCivilServiceAge:
+    label: Age at the end of {year} for the civil service annuity deduction
+    value: 62
+    source: "[BK] p. 19, code 601: 62 or older by the end of {year}, or the surviving spouse of a civil service annuitant"
+  # Schedule 5: the refundable credits ([S5]; [BK] pp. 29-32).
+  inElderlyLimit:
+    label: Federal adjusted gross income (IT-40 line 1) under which the unified tax credit for the elderly applies
+    value: 10000
+    source: "[BK] p. 30, Line 5: IT-40 line 1 less than $10,000; Form SC-40 (2026) ([SC40])"
+  # The two tables by IT-40 line 1: upTo is the most line 1 of the row (whole dollars), rate its credit.
+  inElderlyTableA:
+    label: Unified tax credit for the elderly, Table A (married filing jointly, both 65 or older, living together during the year), by IT-40 line 1
+    source: "[BK] p. 30, Table A: $140 under $1,000; $90 from $1,000 to $2,999; $80 from $3,000 to $9,999; [SC40]"
+    value:
+      - { upTo: 999, rate: 140 }
+      - { upTo: 2999, rate: 90 }
+      - { rate: 80 }
+  inElderlyTableB:
+    label: Unified tax credit for the elderly, Table B (single or widowed; joint with one spouse 65 or older, or living apart all year; separate and living apart all year), by IT-40 line 1
+    source: "[BK] p. 30, Table B: $100 under $1,000; $50 from $1,000 to $2,999; $40 from $3,000 to $9,999; [SC40]"
+    value:
+      - { upTo: 999, rate: 100 }
+      - { upTo: 2999, rate: 50 }
+      - { rate: 40 }
+  inEicRate:
+    label: Indiana earned income credit, as a share of the federal one
+    value: 0.10
+    source: "Schedule IN-EIC, line A-3: line A-1 times .10; [BK] p. 31"
+  inEicLimit:
+    label: IT-40 line 1 under which the Indiana earned income credit applies
+    value: 70244
+    source: "[BK] p. 31; Schedule IN-EIC instructions: Indiana AGI must be less than $70,244, the federal phaseout threshold"
+  inLakeLimit:
+    label: Modified Indiana AGI under which the Lake County residential income tax credit is the lesser of the tax and its most
+    value: 18000
+    source: "[BK] pp. 31-32, Lake County Residential Income Tax Credit, Worksheet A: modified Indiana AGI under $18,000"
+  inLakeTop:
+    label: Modified Indiana AGI under which the Lake County residential income tax credit applies
+    value: 18600
+    source: "[BK] pp. 31-32, Worksheet B: $18,000 to $18,599, 50% of ($18,600 less modified AGI)"
+  inLakeMax:
+    label: Largest Lake County residential income tax credit
+    value: 300
+    source: "[BK] pp. 31-32, Worksheet A: the lesser of the property tax paid and $300"
+  inLakeLimitSeparate:
+    label: Modified Indiana AGI under which the Lake County credit is the lesser of the tax and its most, married filing separately
+    value: 9000
+    source: "[BK] pp. 31-32, Worksheet C: married filing separately, under $9,000"
+  inLakeTopSeparate:
+    label: Modified Indiana AGI under which the Lake County credit applies, married filing separately
+    value: 9300
+    source: "[BK] pp. 31-32, Worksheet D: $9,000 to $9,299, 50% of ($9,300 less modified AGI)"
+  inLakeMaxSeparate:
+    label: Largest Lake County residential income tax credit, married filing separately
+    value: 150
+    source: "[BK] pp. 31-32, Worksheet C: the lesser of the property tax paid and $150"
+  inLakeRate:
+    label: Share of the room under the limit that is the Lake County credit in its phase-out
+    value: 0.5
+    source: "[BK] pp. 31-32, Worksheets B and D: 50%"
+  # Schedule 6: the offset credits ([S6]; [BK] pp. 37-47).
+  inCollegeRate:
+    label: Indiana college credit, as a share of the gifts
+    value: 0.5
+    source: "Schedule CC-40 (2026), Part 2 ([CC40]); [BK] p. 37: 50% of gifts to Indiana colleges and universities"
+  inCollegeMax:
+    label: Largest Indiana college credit
+    value: 100
+    source: "Schedule CC-40 (2026), Part 2; [BK] p. 37: at most $100 ($200 married filing jointly)"
+  inCollegeMaxJoint:
+    label: Largest Indiana college credit, married filing jointly
+    value: 200
+    source: "Schedule CC-40 (2026), Part 2; [BK] p. 37"
+  in529Rate:
+    label: Indiana529 education savings plan credit, as a share of the contributions
+    value: 0.2
+    source: "Schedule IN-529 (2026), lines 10 to 14 ([529]); [BK] p. 43: 20% of contributions"
+  in529Max:
+    label: Largest Indiana529 education savings plan credit
+    value: 1500
+    source: "Schedule IN-529 (2026), line 12; [BK] p. 43: at most $1,500 ($750 married filing separately)"
+  in529MaxSeparate:
+    label: Largest Indiana529 education savings plan credit, married filing separately
+    value: 750
+    source: "Schedule IN-529 (2026), line 12; [BK] p. 43"
+  inAbleRate:
+    label: Indiana ABLE 529A savings plan credit, as a share of the contributions
+    value: 0.2
+    source: "Schedule IN-ABLE (2026), lines 10 to 14 ([ABLE]); [BK] p. 39: 20% of contributions to InvestABLE Indiana"
+  inAbleMax:
+    label: Largest Indiana ABLE 529A savings plan credit
+    value: 500
+    source: "Schedule IN-ABLE (2026), line 12; [BK] p. 39: at most $500"
+  inEducatorMax:
+    label: Largest Indiana public school educator expense credit, for each educator
+    value: 100
+    source: "[BK] p. 45, code 861: at most $100 ($200 married filing jointly when both qualify)"
+  # The filing requirement ([BK] p. 6).
+  inFilingThreshold:
+    label: Gross income over which a full-year resident must file Form IT-40, for you and for each dependent
+    value: 1000
+    source: "[BK] p. 6, Do You Have to File?: gross income more than $1,000 ($2,000 married filing jointly), plus $1,000 for each dependent"
+  inFilingThresholdJoint:
+    label: Gross income over which a full-year resident must file Form IT-40, married filing jointly, before the dependents
+    value: 2000
+    source: "[BK] p. 6"

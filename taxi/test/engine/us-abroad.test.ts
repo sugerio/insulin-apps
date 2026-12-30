@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // A U.S. citizen living in Canada (rules/us/2025/foreign.yaml): their Canadian income on the federal return in US
 // dollars, no state return, the earned income credit only with a main home in the United States, and a spouse who
@@ -49,7 +48,7 @@ const NO = {
   hasItemized: false,
   canBeClaimed: false,
   isBlind: false,
-  hasValidSSN: true, livedAbroadPartYear: false,
+  hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   estimatedPayments: "0", extensionPayment: "0",
   qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
@@ -252,23 +251,55 @@ describe("Form 1116 for Canadian tax", () => {
     expect(["US.form1116", "S3.1"].map((id) => value(taxed({ canadianWagesTax: "0" }), id))).toEqual(["0", "0"]);
   });
 
-  it("takes the income from Canada of someone in a state who lived abroad for part of the year, and none without it", () => {
-    // Someone in Florida on December 31 who lived in Canada until the move (SUG-11452): the year's Canadian wages, interest
-    // and dividends, Canada's tax on each, and the part of a W-2's wages for work done in Canada.
+  it("takes the income from Canada of someone in a state after the gate's Yes, whether or not they lived abroad for part of the year, and none after its No", () => {
+    // Someone in Florida on December 31 (SUG-11452, SUG-11455): the year's Canadian wages, interest and dividends, Canada's
+    // tax on each, and the part of a W-2's wages for work done in Canada, read once they say they had income from outside
+    // the United States (hasForeignIncomeOrFunds). A mover's Yes to livedAbroadPartYear doesn't open the card alone, and
+    // someone who answered No to it, such as a member of the military stationed abroad, is asked all the same.
     const w2 = { id: "w", person: "p1", type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "40000", 2: "4000", 15: "FL", 16: "40000" } };
-    const moved = (livedAbroadPartYear: boolean) =>
+    const moved = (livedAbroadPartYear: boolean, hasForeignIncomeOrFunds: boolean) =>
       abroad({
         state: "FL",
         slips: [w2],
         answers: {
-          livedAbroadPartYear, hasWages: true, usHomeHalfYear: true, canadianWages: "30000", canadianWagesTax: "3000",
+          livedAbroadPartYear, hasForeignIncomeOrFunds, hasWages: true, usHomeHalfYear: true, canadianWages: "30000", canadianWagesTax: "3000",
           canadianInterest: "2000", canadianDividends: "500", canadianQualifiedDividends: "400", canadianInvestmentTax: "300",
           w2WagesWorkInCanada: "10000", canadianWagesWorkInUs: "no",
         },
       });
     const lines = ["F1040.1a", "F1040.2b", "F1040.3a", "F1040.3b", "US.generalForeign", "US.generalTax", "US.passiveForeign", "US.passiveTax"];
-    expect(lines.map((id) => value(moved(true), id))).toEqual(["70000", "2000", "400", "500", "40000", "3000", "2500", "300"]);
-    expect(lines.map((id) => value(moved(false), id))).toEqual(["40000", "0", "0", "0", "0", "0", "0", "0"]);
+    const taken = ["70000", "2000", "400", "500", "40000", "3000", "2500", "300"];
+    const none = ["40000", "0", "0", "0", "0", "0", "0", "0"];
+    expect(lines.map((id) => value(moved(true, true), id))).toEqual(taken);
+    expect(lines.map((id) => value(moved(false, true), id))).toEqual(taken);
+    expect(lines.map((id) => value(moved(true, false), id))).toEqual(none);
+    expect(lines.map((id) => value(moved(false, false), id))).toEqual(none);
+    // The gate is asked of each, the card's questions only after its Yes.
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
+    for (const lived of [true, false]) {
+      expect(asked(moved(lived, false)), String(lived)).toContain("hasForeignIncomeOrFunds");
+      expect(asked(moved(lived, false)).filter((id) => ["hasCanadianIncome", "hasCanadianPension", "hasCanadianFunds", "hasOtherForeignIncome"].includes(id))).toEqual([]);
+      expect(asked(moved(lived, true))).toEqual(expect.arrayContaining(["hasCanadianIncome", "hasCanadianPension", "hasCanadianFunds", "hasOtherForeignIncome"]));
+    }
+  });
+
+  it("takes the Canadian bank interest of someone in a state all year who answered No to living abroad, on lines 2b and 11a and Form 1116", () => {
+    // A member of the U.S. military stationed in Canada for part of the year answers No to livedAbroadPartYear (its help
+    // gives the earned income credit's rule), and Yes to the gate (the reviewers' point on PR #191, SUG-11661).
+    const w2 = { id: "w", person: "p1", type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "40000", 2: "4000", 15: "FL", 16: "40000" } };
+    const input = abroad({
+      state: "FL",
+      slips: [w2],
+      answers: {
+        livedAbroadPartYear: false, hasForeignIncomeOrFunds: true, hasWages: true, canadianWages: "0", canadianWagesTax: "0",
+        canadianInterest: "2000", canadianDividends: "1000", canadianQualifiedDividends: "0", canadianInvestmentTax: "150",
+        w2WagesWorkInCanada: "0", foreignLossAccount: false,
+      },
+    });
+    expect(["F1040.2b", "F1040.3b", "F1040.11a", "US.form1116", "F1116P.3d", "F1116P.9"].map((id) => value(input, id))).toEqual(["2000", "1000", "43000", "1", "3000", "150"]);
+    expect(["F1116P.24", "S3.1"].map((id) => value(input, id))).toEqual(["150", "150"]);
+    // Canada's 15% of the dividends is the treaty's rate: nothing refused.
+    expect(unhandled(input)).toBe("");
   });
 
   it("keeps passive income in its category when it isn't high-taxed, and moves it to general when it is", () => {
@@ -318,7 +349,7 @@ describe("Form 1116 for Canadian tax", () => {
 });
 
 describe("Form 2555, the foreign earned income exclusion", () => {
-  const feie = () => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")) as { input: EngineInput }).input;
+  const feie = () => goldenInput("us-2025/abroad-feie-hoh");
   const changed = (answers: Record<string, string | boolean>) => {
     const input = feie();
     input.answers.p1 = { ...input.answers.p1, ...answers };

@@ -122,11 +122,14 @@ with `digits: true`. A text box not set to the right is a row too when `IRS_PLAC
 version, or copied by hand (Revenu Québec's), has none of these settings.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
-(`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts and
-Minnesota Departments of Revenue's (Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the
-return needs, the PDF lists what goes where (`src/app/shared/engine/by-hand.ts`), for the person to copy by hand onto
-Revenu Québec's form, or to type into the state agency's own fill-in form. A US agency's forms are those of its state's
-folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of them without `byHand`, a form of that
+(`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts,
+Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's and the West Virginia Tax Division's
+(Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the return needs, the PDF lists what goes
+where (`src/app/shared/engine/by-hand.ts`),
+for the person to copy by hand onto Revenu Québec's form, to type into the state agency's own fill-in form, or to write
+by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`, West Virginia's). A US
+agency's forms are those of its state's folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of
+them without `byHand`, a form of that
 folder on another site, and `byHand` on any other form (a `www.mass.gov` form outside `states/ma/` too); a form not
 out yet has no layout and isn't checked. `byHand` gives the words the list needs: `boxes`, what each box named in words
 asks for (a field's, or the box a loss is marked in); `columns`, each column's heading; in English and in French
@@ -140,9 +143,13 @@ person's own forms for the state they lived in on December 31 (`ST.ownWithheld`,
 `person.province` as a code), and the refusals every state's return makes, which its own scope line adds
 (`line.ST.scope`, as California's Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as
 `livedInStateAllYear`; wages or state tax withheld for another state, or for none named; and spouses filing jointly who
-lived in two states. A state whose wages come from box 16 of the Forms W-2 alone also adds `line.ST.scopeCanadianWages`,
-which refuses a Canadian employer's wages entered under Income from Canada. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
-`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS).
+lived in two states. A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
+under Income from Canada (`line.US.ownCanadianWages`) to them, as Massachusetts, New Jersey and Pennsylvania do, or
+refuses them with `line.ST.scopeCanadianWages`. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
+`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS). A full-year resident's
+income from Canada reaches every state's return, through federal AGI or those wages: a state that credits income tax
+paid to Canada or a Canadian province refuses it with a line of its own, `<ST>SCOPE.canadaTax` (Massachusetts's, North
+Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task decides.
 
 `npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
@@ -151,8 +158,22 @@ without an entry keeps the "federal return only" note.
 
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
 task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's
-forms, North Carolina's for one Taxi lists), with each fragment that applies, then `npm run docs`; `npm run form-layout`
-for its forms once they are out; golden cases in `test/golden/us-<year>/`.
+forms, North Carolina's for one Taxi lists), with each fragment that applies, at least one of them a `canada…` fragment
+saying what the return does with a resident's income from Canada and whether it refuses a credit for Canada's tax (the
+slots `usTaxBasics.tsx` lists), then `npm run docs`; `npm run form-layout`
+for its forms once they are out; golden cases in `test/golden/us-<year>/` (loose files, which `npm run golden` packs
+into the state's pack); and its test fixture, `test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
+lists) and written by hand, never from the rules or the Docs it checks: its name, its task, its years, the caution on its
+return or its listed agency, its item in each list of the states the Docs give that the shared tests check, and its
+lines no golden case makes non-zero (`test/support/state-fixtures.ts` says what each is for). The shared tests build
+their lists of the states from the fixtures (SUG-11885), so a state's build edits no shared file: it adds its folder,
+its fixture, its golden cases and its own tests (`test/engine/<state>.test.ts`, `test/server/<state>.test.ts`, and
+`test/web/<state>.test.tsx` for its Docs, as South Carolina's), and changes only the three public pages `npm run docs`
+writes; but a state printed on its own forms is also named, with its agency and its forms' site, in `publisherOf`
+(`src/app/server/lib/forms.ts`), the forms route's summary (`src/app/shared/routes.ts`), `docs/public/api.md` and
+their test in `test/web/docs.test.tsx`. `test/engine/state-fixtures.test.ts` fails on a state without a fixture, and on
+a fixture without a state. What a state is the first to need (a new place in the Docs' templates, an agency added to
+`LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the shared code like any other.
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
 

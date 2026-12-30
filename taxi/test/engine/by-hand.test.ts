@@ -225,7 +225,7 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
     expect(error(() => compile({ byHand: { ...BY_HAND, columns: { ...BY_HAND.columns, "3": BY_HAND.columns["1"] } } }))).toMatch(/byHand\.columns\.3 is in no field/);
   });
 
-  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's, copied by hand, and Minnesota's, typed in", () => {
+  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's, copied by hand, and Minnesota's and Missouri's, typed in", () => {
     const sets = [...new Set(storedRuleFiles().map((file) => /(?:^|\/)(ca|us)-(\d{4})/.exec(file)!.slice(1, 3).join("-")))];
     expect(sets).toEqual(expect.arrayContaining(["ca-2025", "ca-2026", "us-2025", "us-2026"]));
     let quebec = 0;
@@ -233,7 +233,7 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
     for (const set of sets) {
       const [country, year] = set.split("-") as [Country, string];
       for (const form of rulesFor(country, Number(year))!.forms.values()) {
-        // A US agency's forms are its state's folder's (the compiler checks it): Minnesota's 2026 forms, out, are the first.
+        // A US agency's forms are its state's folder's (the compiler checks it): Minnesota's and Missouri's 2026 forms, out, are listed.
         expect(Boolean(form.byHand), `${set} ${form.id}`).toBe(agencyOnSite(form) !== undefined);
         if (!form.byHand) continue;
         if (isRevenuQuebec(form)) quebec += 1;
@@ -245,8 +245,9 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
         }
       }
     }
-    // 2025's TP-1 and its twelve schedules; Minnesota's 2026 Form M1 and its eighteen schedules (SUG-6875).
+    // 2025's TP-1 and its twelve schedules; Minnesota's 2026 Form M1 and its eighteen schedules (SUG-6875); Missouri's 2026
+    // Form MO-1040 and its five forms (SUG-12187).
     expect(quebec).toBeGreaterThanOrEqual(13);
-    expect(typed).toBeGreaterThanOrEqual(19);
+    expect(typed).toBeGreaterThanOrEqual(25);
   });
 });

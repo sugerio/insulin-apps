@@ -1,0 +1,479 @@
+# Iowa's 2026 IA 1040 and its Schedule 1 (SUG-11015 §3 to §7), on the 2026 form's line numbers (41-001, IDR's final
+# 2026 form). The return starts from federal taxable income before its floor at 0 (line 2), adds and subtracts what
+# Iowa treats differently (Schedule 1), and taxes the rest at a flat rate (params.yaml), unless the low-income exemption,
+# the alternate tax or the tax reduction gives less; then the exemption and tuition credits, the school district and EMS
+# surtaxes (line 19), and the refundable child care and earned income credits. It reads these federal lines: F1040.9,
+# F1040.10, F1040.11a, F1040.12e, F1040.13a (the QBI deduction) and F1040.14 (lines 1a to 2), S1A.37 (the enhanced
+# deduction for seniors, line 1f), F1040.6b (Schedule 1 line 5), US.ownIraTaxable and US.ownPensionTaxable (line 7),
+# 1099-INT boxes 3, 6 and 8 and 1099-DIV boxes 7 and 12 (lines 1 and 2, and R-IA7), S3.1 (R-IA7), SA.1 (R-IA5),
+# F2441.9a, F2441.2, US.careExpenses and US.careUnmarried (line 24), F1040.27a (line 25), ST.ownWithheld (line 28),
+# the answers claimedAsDependent, canBeClaimed and isBlind, the birth dates, and DEP.dependent (Step 3c and line 9).
+#
+# Who holds which line: the IA 1040 is on the return's filer, the person preparing's on a joint return (IA.return), and
+# each line that totals the couple's own amounts adds the spouse's there. Every line is in whole dollars ([EXP26] Before
+# You Begin: "If you do round to whole dollars, you must round all amounts"; IDR's fill-in form shows "00" in each cents
+# box): each one that takes a federal amount or sums slips or answers is rounded once, half a dollar up and a loss on its
+# size, and each multiplication once, at its line (SUG-11015 §5, Rounding).
+lines:
+  # The hooks the shared machinery reads (states.IA, state.yaml).
+  IA.files:
+    label: An Iowa return is filed with this one (1 for yes)
+    formula: 'if(person.province == "IA" or (line.US.joint == 1 and spouse.person.province == "IA"), 1, 0)'
+    source: "[EXP26] You Begin: Form IA 1040 is a full-year resident's (ST.scope refuses a part-year resident's or nonresident's, IA 126)"
+  IA.joint:
+    label: The IA 1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[EXP26] Filing Status: \"Your filing status on the Iowa return is the same filing status as on your federal return\"; Iowa Code 422.5(11)"
+  IA.return:
+    label: This person's IA 1040, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.IA.files == 1 and (person.role == "self" or line.IA.joint == 0), 1, 0)'
+  IA.net:
+    label: Iowa refund, less the amount owed
+    formula: "line.IA1040.32 - line.IA1040.37"
+  # Iowa's filing requirement is a note, not a gate (SUG-11015 §1): Finish says Iowa doesn't ask for the return when the
+  # low-income exemption takes all of its tax (IA.exempt: net income at or under Who Must File's amounts, or a claimed
+  # single filer's line 4 under $5,000) and the federal return isn't required either, Colorado's federal test (CO.required,
+  # SUG-11232 M2): someone who can be claimed, a separate return, business income, a loss on line 7 or 8, a Form 1099-B or
+  # capital loss carryover, the foreign earned income exclusion, a tax on Schedule 2 or the alternative minimum tax, an HSA
+  # distribution, or gross income at Chart A's amount, each counts as required.
+  IA.required:
+    label: Iowa requires this IA 1040 (1 for yes)
+    formula: "if(line.IA.return == 0, 0, if(line.IA.exempt == 0, 1, line.IA.federalRequired))"
+    source: >-
+      [EXP26] Who Must File: net income (line 4 with lines 1d, 1e and 1f) over $9,000 ($24,000 at 65), or over $13,500
+      ($32,000) for a joint, head of household or surviving spouse return, or a claimed dependant's line 4 of $5,000 or
+      more; Iowa Code 422.13(1)
+  IA.federalRequired:
+    label: The federal return is required, as Colorado's note tests it (1 for yes)
+    formula: >-
+      if(line.IA.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.IA.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.IA.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.IA.grossIncome >= line.IA.filingThreshold, 1, 0)))
+    source: "Instructions for Form 1040 ({year}), Charts A to C, as CO.required reads them (SUG-11232, M2)"
+  IA.grossIncome:
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.IA.return == 0, 0, line.F1040.9)"
+    source: "Instructions for Form 1040 ({year}), Chart A: Form 1040 line 9 holds only the taxable part of social security"
+  IA.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.IA.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: "Instructions for Form 1040 ({year}), Chart A: the basic standard deduction, with the additional amount for each spouse 65 or older"
+
+  # Step 3, the exemption credits (a credit against the tax, line 8). 65 here is "on or before January 1" of the next
+  # year (Step 3b), a birthday reached on the day before it; the spouse's boxes only on a joint return.
+  IA.personalCount:
+    label: "IA 1040, Step 3a: personal credits (2 filing jointly or as head of household)"
+    formula: "if(line.IA.return == 0, 0, if(line.US.joint == 1 or line.US.hoh == 1, 2, 1))"
+    source: "IA 1040 ({year}) Step 3a: \"Enter 1 (enter 2 if filing status 2 or 4)\"; [EXP26] Exemption Credits"
+  IA.self65:
+    label: "IA 1040, Step 3b: you were 65 or older (1 for yes)"
+    formula: "if(line.IA.return == 1, if(person.ageDayBefore >= 65, 1, 0), 0)"
+    source: "[EXP26] Exemption Credits: 65 or older on or before January 1, {nextYear}; Iowa Code 422.12(2)(a)(2)"
+  IA.selfBlind:
+    label: "IA 1040, Step 3b: you were blind (1 for yes)"
+    formula: "if(line.IA.return == 1, if(answer.isBlind, 1, 0), 0)"
+    source: "[EXP26] Exemption Credits: blind on December 31, {year}"
+  IA.spouse65:
+    label: "IA 1040, Step 3b: your spouse was 65 or older, filing jointly (1 for yes)"
+    formula: "if(line.IA.return == 1 and line.IA.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0)"
+    source: "[EXP26] Exemption Credits: \"If your spouse was 65 or older ... and you are filing a joint return (status 2)\""
+  IA.spouseBlind:
+    label: "IA 1040, Step 3b: your spouse was blind, filing jointly (1 for yes)"
+    formula: "if(line.IA.return == 1 and line.IA.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)"
+    source: "[EXP26] Exemption Credits"
+  IA.extraCount:
+    label: "IA 1040, Step 3b: credits for 65 or older and blind"
+    formula: "line.IA.self65 + line.IA.selfBlind + line.IA.spouse65 + line.IA.spouseBlind"
+  IA.dependantCount:
+    label: "IA 1040, Step 3c: dependants claimed"
+    formula: "if(line.IA.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
+    source: "[EXP26] Exemption Credits: the dependents claimed on your federal return; married separate filers \"must report the same dependents you claimed on your federal income tax return\""
+  IA1040.3a:
+    label: "IA 1040, Step 3a: personal credit"
+    formula: "line.IA.personalCount * param.iaPersonalCredit"
+  IA1040.3b:
+    label: "IA 1040, Step 3b: credit for 65 or older and blind"
+    formula: "line.IA.extraCount * param.iaExtraCredit"
+  IA1040.3c:
+    label: "IA 1040, Step 3c: dependent credit"
+    formula: "line.IA.dependantCount * param.iaDependantCredit"
+  IA1040.3d:
+    label: "IA 1040, Step 3d: total exemption credits"
+    formula: "line.IA1040.3a + line.IA1040.3b + line.IA1040.3c"
+
+  # Step 4, lines 1a to 4: Iowa taxable income. A result line (states.IA's result) has a plain label: the worksheet adds
+  # the form and the line (server/lib/forms.ts).
+  IA1040.1a:
+    label: "IA 1040, line 1a: federal total income (Form 1040, line 9)"
+    formula: "if(line.IA.return == 1, round(line.F1040.9, 0), 0)"
+  IA1040.1b:
+    label: "IA 1040, line 1b: federal adjustments to income (Form 1040, line 10)"
+    formula: "if(line.IA.return == 1, round(line.F1040.10, 0), 0)"
+  IA1040.1c:
+    label: "IA 1040, line 1c: federal adjusted gross income (Form 1040, line 11)"
+    formula: "if(line.IA.return == 1, round(line.F1040.11a, 0), 0)"
+  IA1040.1d:
+    label: "IA 1040, line 1d: standard or itemized deductions (Form 1040, line 12)"
+    formula: "if(line.IA.return == 1, round(line.F1040.12e, 0), 0)"
+  IA1040.1e:
+    label: "IA 1040, line 1e: qualified business income deduction (Form 1040, line 13)"
+    formula: "if(line.IA.return == 1, round(line.F1040.13a, 0), 0)"
+    source: "IA 1040 ({year}) line 1e; F1040.13a is Taxi's line for the QBI deduction, printed on {year}'s Form 1040 line 13b"
+  IA1040.1f:
+    label: "IA 1040, line 1f: enhanced deduction for seniors (Schedule 1-A)"
+    formula: "if(line.IA.return == 1, round(line.S1A.37, 0), 0)"
+    source: >-
+      IA 1040 ({year}) line 1f; [EXP26] Federal Total Income: "For Iowa purposes, this deduction is considered a personal
+      exemption", added back for the low-income exemption, the alternate tax, the tax reduction and the health insurance
+      deduction; S1A.37 is Taxi's line for it
+  IA1040.2:
+    label: Federal taxable income, negative if it is
+    formula: "if(line.IA.return == 1, round(line.F1040.11a - line.F1040.14, 0), 0)"
+    source: >-
+      [EXP26] Federal Taxable Income: Form 1040 line 15, or when it is 0, line 1c less 1d, 1e and Form 1040 lines 12f and
+      13a ("this amount can be negative"): both are Form 1040 line 11a less line 14, never line 15, which stops at 0
+  IA1040.3:
+    label: Net Iowa modifications (Schedule 1)
+    formula: "line.IAS1.21"
+    source: "[EXP26] Net Iowa Modifications: IA 1040 Schedule 1, its last line, positive or negative"
+  IA1040.4:
+    label: Iowa taxable income, negative if it is
+    formula: "line.IA1040.2 + line.IA1040.3"
+    source: "[EXP26] Iowa Taxable Income: lines 2 and 3 (\"Do not include lines 1a through 1f\")"
+
+  # Schedule 1 (page 5): "Report all amounts on lines 1-12 (Column A or B) and 14-19 as a positive number". Lines 2B, 3,
+  # 4, 6, 8 to 11 and 16 to 19 are refused (scope.yaml) and not defined.
+  IA.ownBondAddition:
+    label: This person's tax-exempt interest Iowa taxes (Form 1099-INT, box 8, less what Iowa exempts)
+    formula: "if(sum(INT.box8) > 0, max(0, sum(INT.box8) - answer.iaExemptBondInterest), 0)"
+    source: "IA 1040 Schedule 1 line 1 ([EXP25]); Iowa Code 422.7(2): other states' and municipal bonds' interest, unless specifically exempt from Iowa tax"
+  IAS1.1A:
+    label: "IA 1040 Schedule 1, line 1, column A: interest from other states' and municipal bonds"
+    formula: "if(line.IA.return == 1, round(line.IA.ownBondAddition + if(line.IA.joint == 1, spouse.line.IA.ownBondAddition, 0), 0), 0)"
+    source: "IA 1040 Schedule 1 line 1 ([EXP25]); Iowa Code 422.7(2); the territories' bonds are exempt by federal law (48 USC 745, 1423a, 1403, 1670(b); SUG-10842)"
+  IAS1.1B:
+    label: "IA 1040 Schedule 1, line 1, column B: interest from U.S. obligations (Form 1099-INT, box 3)"
+    formula: "if(line.IA.return == 1, round(sum(INT.box3) + if(line.IA.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "IA 1040 Schedule 1 line 1 ([EXP25]); Iowa Code 422.7(1)"
+  # Line 2, column A: a fund's exempt-interest dividends, less the share from the bonds Iowa doesn't tax held directly (the
+  # territories' and Iowa's exempt bonds, as line 1's), which the person enters from the fund's statement and which counts
+  # at most up to their own box 12. The share is exempt on both returns, so it is netted here rather than put in column B,
+  # which is only a fund's U.S. obligations (refused, R-IA3) (SUG-11015 revision 3, §3).
+  IA.ownFundAddition:
+    label: This person's exempt-interest dividends Iowa taxes (Form 1099-DIV, box 12, less the part Iowa exempts)
+    formula: "if(sum(DIV.box12) > 0, max(0, sum(DIV.box12) - answer.iaExemptFundDividends), 0)"
+    source: "IAC 701—302.52, 302.2(1)(b), 302.3; [EXP26] Schedule 1: amounts reported \"only ... if there is a difference between the federal and Iowa reportable amounts\""
+  IAS1.2A:
+    label: "IA 1040 Schedule 1, line 2, column A: exempt-interest dividends from funds Iowa taxes (Form 1099-DIV, box 12)"
+    formula: "if(line.IA.return == 1, round(line.IA.ownFundAddition + if(line.IA.joint == 1, spouse.line.IA.ownFundAddition, 0), 0), 0)"
+    source: "[EXP26] Schedule 1 line 2: \"all dividends from mutual funds ... investing in state and municipal bonds\"; Iowa Code 422.7(9); IAC 701—302.32, 302.52"
+  IAS1.5B:
+    label: "IA 1040 Schedule 1, line 5, column B: taxable social security benefits"
+    formula: "if(line.IA.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "IA 1040 Schedule 1 line 5 ([EXP25]); Iowa Code 422.7(8)"
+  # Line 7: the taxable IRA distributions and pensions of each person 55 or older on December 31; the other grounds
+  # (a disabled person's, a survivor's, military and railroad retirement) are refused (R-IA1).
+  IA.ownRetirement:
+    label: This person's taxable pensions and IRA distributions Iowa excludes at 55 or older
+    formula: "if(person.age >= param.iaRetirementAge, line.US.ownIraTaxable + line.US.ownPensionTaxable, 0)"
+    source: "IA 1040 Schedule 1 line 7 ([EXP25]): received by someone 55 or older on December 31, {year}; Iowa Code 422.7(19)(a)(2)"
+  IAS1.7B:
+    label: "IA 1040 Schedule 1, line 7: IRA and pension income excluded"
+    formula: "if(line.IA.return == 1, round(line.IA.ownRetirement + if(line.IA.joint == 1, spouse.line.IA.ownRetirement, 0), 0), 0)"
+    source: "IA 1040 Schedule 1 line 7 ([EXP25]); Iowa Code 422.7(19)"
+  IAS1.12A:
+    label: "IA 1040 Schedule 1, line 12, column A: total additions"
+    formula: "line.IAS1.1A + line.IAS1.2A"
+  IAS1.12B:
+    label: "IA 1040 Schedule 1, line 12, column B: total subtractions"
+    formula: "line.IAS1.1B + line.IAS1.5B + line.IAS1.7B"
+  IAS1.13:
+    label: "IA 1040 Schedule 1, line 13: net modifications to federal total income"
+    formula: "line.IAS1.12A - line.IAS1.12B"
+  # Line 14: each participant's contributions, at most $6,100 unless they were for more than one beneficiary (then the
+  # person enters at most $6,100 for each, as the question's help says).
+  IA.ownCollegeSavings:
+    label: This person's College Savings Iowa and Iowa Advisor 529 contributions subtracted
+    formula: >-
+      if(answer.iaCollegeSavings > param.iaCollegeSavingsMax, if(answer.iaCollegeSavingsMore, answer.iaCollegeSavings,
+      param.iaCollegeSavingsMax), answer.iaCollegeSavings)
+    source: "[EXP26] What's New: \"up to $6,100 per beneficiary on Schedule 1, line 14\"; Iowa Code 422.7(22)(a)"
+  IAS1.14:
+    label: "IA 1040 Schedule 1, line 14: education savings plans"
+    formula: "if(line.IA.return == 1, round(line.IA.ownCollegeSavings + if(line.IA.joint == 1, spouse.line.IA.ownCollegeSavings, 0), 0), 0)"
+  # Line 15 and its Health Insurance Taxable Income Worksheet: line 1 is line 4 before line 15; 2a the deduction up to
+  # AGI, 2b the seniors' deduction, 2c the QBI deduction, 2d taxable social security, 2e Schedule 1 lines 4 and 7.
+  IAHI.3:
+    label: "Health insurance taxable income worksheet, line 3"
+    formula: >-
+      if(line.IA.return == 1, line.IA1040.2 + line.IAS1.13 - line.IAS1.14 + min(line.IA1040.1d, max(0, line.IA1040.1c))
+      + line.IA1040.1f + line.IA1040.1e + line.IAS1.5B + line.IAS1.7B, 0)
+    source: >-
+      IA 1040 Schedule 1 line 15 instructions, the worksheet ([EXP25]): "The $100,000 taxable income limitation is
+      calculated without regard to filing status"
+  IA.ownPremiums:
+    label: This person's after-tax health insurance premiums, at 65 or older
+    formula: "if(person.age >= param.iaHealthInsuranceAge, answer.iaHealthInsurance, 0)"
+    source: "IA 1040 Schedule 1 line 15 instructions: \"If the spouse who is under the age of 65 or dependent pays for the health coverage the expense would not qualify\""
+  IAS1.15:
+    label: "IA 1040 Schedule 1, line 15: health insurance deduction for taxpayers 65 or older"
+    formula: >-
+      if(line.IA.return == 1, if(line.IAHI.3 < param.iaHealthInsuranceIncome,
+      round(line.IA.ownPremiums + if(line.IA.joint == 1, spouse.line.IA.ownPremiums, 0), 0), 0), 0)
+    source: "IA 1040 Schedule 1 line 15 ([EXP25]); Iowa Code 422.7(18)"
+  IAS1.20:
+    label: "IA 1040 Schedule 1, line 20: total modifications to federal taxable income"
+    formula: "-(line.IAS1.14 + line.IAS1.15)"
+    source: "IA 1040 Schedule 1 line 20: lines 14 to 19 (16 to 19 are refused), entered as a negative number"
+  IAS1.21:
+    label: "IA 1040 Schedule 1, line 21: net modifications to federal taxable income"
+    formula: "line.IAS1.13 + line.IAS1.20"
+
+  # The low-income exemption, the alternate tax and the tax reduction (SUG-11015 §5), on net income: line 4 with lines
+  # 1d, 1e and 1f added back ([41-145] line 1g, [41-146] line 1), the whole of line 1d, as the worksheets say (open point
+  # 1). 65 here is "65 or older on 12/31" ([EXP26] Who Must File): the person's age on December 31, or their spouse's on
+  # a joint return, or on a separate or married head of household's return whose spouse is in this year in Taxi. A spouse filing separately counts the
+  # couple's net income (Iowa Code 422.5(2)(a): "it is immaterial whether they file a joint return or separate returns"):
+  # Taxi reads the other's when both returns are here (IA.separateCouple), and refuses otherwise where it could matter
+  # (R-IA6, scope.yaml).
+  IA.netIncome:
+    label: Iowa net income for the low-income exemption, the alternate tax and the tax reduction
+    formula: "if(line.IA.return == 1, line.IA1040.4 + line.IA1040.1d + line.IA1040.1f + line.IA1040.1e, 0)"
+    source: "[41-145] lines 1a to 1g; [41-146] line 1; [EXP26] Iowa Taxable Income; Iowa Code 422.5(2)(a)"
+  IA.ownClaimed:
+    label: Someone claims this person as a dependent (1 for yes)
+    formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
+  IA.claimedAny:
+    label: Someone claims you, or your spouse on a joint return, as a dependent (1 for yes)
+    formula: "if(line.IA.return == 1, if(line.IA.ownClaimed + if(line.IA.joint == 1, spouse.line.IA.ownClaimed, 0) > 0, 1, 0), 0)"
+  IA.claimed:
+    label: "IA 1040, Step 2: claimed on another person's return, filing single (1 for yes)"
+    formula: "if(line.US.single == 1, line.IA.claimedAny, 0)"
+    source: "IA 1040 ({year}) Step 2, filing status 1: \"Claimed on another person's return?\""
+  IA.separateCouple:
+    label: Filing separately, with your spouse's Iowa return in this year in Taxi too (1 for yes)
+    formula: "if(line.IA.return == 1 and line.US.separate == 1, if(family.partnerInYear, if(spouse.line.IA.files == 1, 1, 0), 0), 0)"
+  IA.own65:
+    label: This person was 65 or older on December 31 (1 for yes)
+    formula: "if(person.age >= param.iaLowAge, 1, 0)"
+  IA.any65:
+    label: You, or your spouse filing jointly, separately here, or apart from your head of household return in this year, were 65 or older on December 31 (1 for yes)
+    formula: >-
+      if(line.IA.return == 0, 0, if(line.IA.own65
+      + if(line.IA.joint == 1 or line.IA.separateCouple == 1 or (line.US.marriedHoh == 1 and family.partnerInYear), spouse.line.IA.own65, 0) > 0, 1, 0))
+    source: "[EXP26] Who Must File (b) and Iowa Taxable Income: \"if you or your spouse was 65 or older\", a head of household's too; [41-145] line 2; Iowa Code 422.5(3)(c)"
+  IA.threshold:
+    label: Net income at or under which the low-income exemption takes the tax
+    formula: >-
+      if(line.IA.return == 0, 0, if(line.US.single == 1 or line.US.separate == 1,
+      if(line.IA.any65 == 1, param.iaLow65, param.iaLow), if(line.IA.any65 == 1, param.iaLowJoint65, param.iaLowJoint)))
+    source: "[EXP26] Iowa Taxable Income; Iowa Code 422.5(2)(a), (3)(a): single and separate $9,000 ($24,000 at 65); joint, head of household and surviving spouse $13,500 ($32,000)"
+  IA.altThreshold:
+    label: Net income over which the alternate tax is worked (a separate return's, on the couple's net income)
+    formula: "if(line.IA.return == 0, 0, if(line.IA.any65 == 1, param.iaLowJoint65, param.iaLowJoint))"
+    source: "[41-145] line 2; Iowa Code 422.5(2)(b), (3)(b)"
+  IA.spouseNetIncome:
+    label: "IA 1040, Step 2: your spouse's net income, filing separately"
+    formula: "if(line.IA.separateCouple == 1, spouse.line.IA.netIncome, 0)"
+    source: "IA 1040 ({year}) Step 2, filing status 3: \"Spouse's net income\", if claiming the low-income exemption or alternate tax; [41-145] line 7"
+  IA.coupleNetIncome:
+    label: Net income for the alternate tax, the couple's on a separate return
+    formula: "line.IA.netIncome + line.IA.spouseNetIncome"
+  IA.regular:
+    label: Iowa tax at the flat rate on Iowa taxable income
+    formula: "if(line.IA.return == 1, round(max(0, line.IA1040.4) * param.iaRate, 0), 0)"
+    source: "IA 1040 ({year}) line 5; Iowa Code 422.5(1)(a): 0 when line 4 is 0 or less"
+  # The exemption's test, which a refusal may read (IASCOPE.spouseLoss); IA.exempt adds the refusals to it. On a separate
+  # return it needs the spouse's net income in Step 2, so both returns in Taxi.
+  IA.lowIncome:
+    label: Iowa's low-income exemption takes all of the tax, before the refusals (1 for yes)
+    formula: >-
+      if(line.IA.return == 0, 0, if(line.US.single == 1,
+      if(line.IA.claimedAny == 1, if(line.IA1040.4 < param.iaDependantLow, 1, 0), if(line.IA.netIncome <= line.IA.threshold, 1, 0)),
+      if(line.IA.claimedAny == 1, 0, if(line.US.separate == 1,
+      if(line.IA.separateCouple == 1 and line.IA.netIncome <= line.IA.threshold and line.IA.coupleNetIncome <= line.IA.altThreshold, 1, 0),
+      if(line.IA.netIncome <= line.IA.threshold, 1, 0)))))
+    source: >-
+      [EXP26] Iowa Taxable Income and Iowa Tax ("check the box"); Iowa Code 422.5(2)(a), (3)(a): a single filer claimed as
+      a dependent is exempt with line 4 under $5,000 (the instructions' rule, open point 2); a separate filer's own net
+      income and the couple's must both be at or under their amounts; IA 1040 ({year}) Step 2, filing status 3: the
+      spouse's net income "if claiming the low-income exemption or alternate tax"
+  # The refusals (IASCOPE.return, scope.yaml) are added here, which line 5 and line 8 read on every return, exempt or not.
+  IA.exempt:
+    label: Iowa's low-income exemption takes all of the tax (1 for yes)
+    formula: "line.IA.lowIncome + line.IASCOPE.return"
+  IAALT.4:
+    label: "Alternate tax worksheet, line 4: 4.3% of net income over the threshold"
+    formula: "if(line.IA.return == 0 or line.US.single == 1, 0, max(0, round((line.IA.coupleNetIncome - line.IA.altThreshold) * param.iaAltRate, 0)))"
+    source: "[41-145] lines 1 to 4 (lines 7 to 11 on a separate return, on the couple's net income); Iowa Code 422.5(2)(b), (3)(b)"
+  # On a separate return, only with the spouse's net income in Step 2, so with both returns in Taxi, and on the couple's
+  # net income whatever it is: at or under the amount, line 3 is below zero and the alternate tax $0.
+  IA.alternate:
+    label: The alternate tax is less than the regular tax and is used (1 for yes)
+    formula: >-
+      if(line.IA.return == 0 or line.US.single == 1 or (line.US.separate == 1 and line.IA.separateCouple == 0), 0,
+      if(line.IA.exempt == 1, 0,
+      if((line.IA.separateCouple == 1 or line.IA.coupleNetIncome > line.IA.altThreshold)
+      and line.IAALT.4 < line.IA.regular + if(line.IA.separateCouple == 1, spouse.line.IA.regular, 0), 1, 0)))
+    source: >-
+      [41-145] lines 3 to 6: the smaller of the alternate tax and the regular tax (both spouses' on a separate return);
+      check the box in Step 5; its instructions for filing status 3: "If you ... do not provide the other spouse's income
+      on the IA 1040 (41-001), Step 2, you will not be allowed the alternate tax calculation"
+  IAALT.share:
+    label: "Alternate tax worksheet, line 9: your share of the couple's net income, filing separately"
+    formula: "if(line.IA.separateCouple == 1 and line.IA.coupleNetIncome > 0, round(line.IA.netIncome / line.IA.coupleNetIncome, 3), 0)"
+    source: "[41-145] lines 9 to 11: each spouse's share of the couple's net income, \"to the nearest tenth of a percent\""
+
+  # Step 5, lines 5 to 22: the tax.
+  IA1040.5:
+    label: Iowa tax
+    formula: >-
+      if(line.IA.exempt == 1, 0, if(line.IA.alternate == 1,
+      if(line.US.separate == 1, round(line.IAALT.4 * line.IAALT.share, 0), line.IAALT.4), line.IA.regular))
+    source: "IA 1040 ({year}) line 5: 3.8% of line 4, or the alternate tax; 0 under the low-income exemption"
+  IA1040.7:
+    label: "IA 1040, line 7: total tax"
+    formula: "line.IA1040.5"
+    source: "IA 1040 ({year}) line 7: lines 5 and 6; the lump-sum tax (line 6, 25% of federal Form 4972's) is 0, as Form 4972 is outside Taxi's federal return"
+  IA1040.8:
+    label: "IA 1040, line 8: total exemption credit amount (Step 3)"
+    formula: "if(line.IA.exempt == 1, 0, line.IA1040.3d)"
+    source: "IA 1040 ({year}) line 8; an exempt return skips lines 5 to 19 ([EXP25] line 25)"
+  # Line 9: for each dependant claimed on this return, aged 4 to 19, 25% of the first $2,000 of tuition and textbooks.
+  DEP.iaTuition:
+    each: dependant
+    label: Iowa tuition and textbook credit for this dependant
+    formula: >-
+      if(return.line.IA.return == 1 and return.line.US.claimsDependants == 1 and line.DEP.dependent == 1,
+      if(dependant.age >= param.iaTuitionAgeFrom and dependant.age <= param.iaTuitionAgeTo,
+      min(param.iaTuitionMax, dependant.answer.iaTuition) * param.iaTuitionRate, 0), 0)
+    source: "[EXP26] Tuition and Textbook Credit for Dependents K-12; Iowa Code 422.12(1)(e), (f), (2)(b)"
+  IA1040.9:
+    label: "IA 1040, line 9: tuition and textbook credit for dependents K-12"
+    formula: "if(line.IA.exempt == 1 or line.IA.return == 0, 0, round(sum(dependants.DEP.iaTuition), 0))"
+    source: "[EXP26] Tuition and Textbook Credit: \"Married Separate Filers: This credit must be taken by the spouse claiming the dependent\""
+  IA1040.11:
+    label: "IA 1040, line 11: total credits"
+    formula: "line.IA1040.8 + line.IA1040.9"
+    source: "IA 1040 ({year}) line 11: lines 8 to 10; the volunteer firefighter, EMS and reserve peace officer credit (line 10) is refused (R-IA4)"
+  # The tax reduction (41-146), for a single filer no one claims: the tax after credits is at most net income less the
+  # threshold.
+  IA.balance:
+    label: Tax less the credits, before the tax reduction
+    formula: "max(0, line.IA1040.7 - line.IA1040.11)"
+  IARED.3:
+    label: "Tax reduction worksheet, line 3: net income less the threshold"
+    formula: "if(line.IA.return == 1 and line.US.single == 1 and line.IA.claimedAny == 0 and line.IA.exempt == 0, line.IA.netIncome - line.IA.threshold, 0)"
+    source: "[41-146] lines 1 to 3: \"Taxpayers using filing status 1, Single, and not claimed as a dependent ... may owe less tax by using this worksheet\"; Iowa Code 422.5(2)(a), (3)(a)"
+  IA.reduction:
+    label: The tax reduction is used (1 for yes)
+    formula: "if(line.IA.return == 1 and line.US.single == 1 and line.IA.claimedAny == 0 and line.IA.exempt == 0, if(line.IARED.3 < line.IA.balance, 1, 0), 0)"
+    source: "[41-146] lines 4 and 5: the smaller amount; check the box in Step 5"
+  IA1040.12:
+    label: "IA 1040, line 12: balance"
+    formula: "if(line.IA.reduction == 1, max(0, line.IARED.3), line.IA.balance)"
+  IA1040.14:
+    label: "IA 1040, line 14: balance"
+    formula: "line.IA1040.12"
+    source: "IA 1040 ({year}) line 14: line 12 less the nonresident or part-year resident credit (line 13, IA 126), refused with ST.scope"
+  IA1040.16:
+    label: "IA 1040, line 16: balance"
+    formula: "line.IA1040.14"
+    source: "IA 1040 ({year}) line 16: line 14 less the out-of-state tax credit (line 15, IA 130), refused (ST.scope, R-IA7)"
+  IA1040.18:
+    label: "IA 1040, line 18: balance"
+    formula: "line.IA1040.16"
+    source: "IA 1040 ({year}) line 18: line 16 less the other nonrefundable credits (line 17, IA 148), refused (R-IA4)"
+  IA.step5Box:
+    label: "IA 1040, Step 5: the alternate tax, the tax reduction or the low-income exemption is used (1 for yes)"
+    formula: "if(line.IA.exempt + line.IA.alternate + line.IA.reduction > 0, 1, 0)"
+    source: "IA 1040 ({year}) Step 5: \"Check if using alternate tax (line 5), tax reduction calculation (line 12), or low-income exemption\""
+
+  # Line 19, the school district surtax and the county EMS surtax: line 18 times the row's total rate, from the county
+  # and school district the person preparing lived in on December 31 (iaSchoolDistrict). Its code is the county's number
+  # times 10,000 plus the district's (Linn's Cedar Rapids, c57-d1053, is 571053), split with floor and read from each table
+  # (params.yaml), as Indiana's county code is.
+  IA.code:
+    label: Code of the Iowa county and school district the person preparing lived in on December 31, {year}
+    formula: >-
+      if(line.IA.return == 1, if(answer.iaSchoolDistrict == "c01-d0018", 10018, 0) + if(answer.iaSchoolDistrict == "c01-d0914", 10914, 0) + if(answer.iaSchoolDistrict == "c01-d2673", 12673, 0) + if(answer.iaSchoolDistrict == "c01-d6264", 16264, 0) + if(answer.iaSchoolDistrict == "c02-d0914", 20914, 0) + if(answer.iaSchoolDistrict == "c02-d1431", 21431, 0) + if(answer.iaSchoolDistrict == "c02-d1503", 21503, 0) + if(answer.iaSchoolDistrict == "c02-d2673", 22673, 0) + if(answer.iaSchoolDistrict == "c02-d2718", 22718, 0) + if(answer.iaSchoolDistrict == "c02-d3609", 23609, 0) + if(answer.iaSchoolDistrict == "c02-d6651", 26651, 0) + if(answer.iaSchoolDistrict == "c03-d0135", 30135, 0) + if(answer.iaSchoolDistrict == "c03-d1638", 31638, 0) + if(answer.iaSchoolDistrict == "c03-d1972", 31972, 0) + if(answer.iaSchoolDistrict == "c03-d4419", 34419, 0) + if(answer.iaSchoolDistrict == "c03-d5310", 35310, 0) + if(answer.iaSchoolDistrict == "c04-d0081", 40081, 0) + if(answer.iaSchoolDistrict == "c04-d1071", 41071, 0) + if(answer.iaSchoolDistrict == "c04-d4491", 44491, 0) + if(answer.iaSchoolDistrict == "c04-d4518", 44518, 0) + if(answer.iaSchoolDistrict == "c04-d5895", 45895, 0) + if(answer.iaSchoolDistrict == "c05-d0018", 50018, 0) + if(answer.iaSchoolDistrict == "c05-d0387", 50387, 0) + if(answer.iaSchoolDistrict == "c05-d0414", 50414, 0) + if(answer.iaSchoolDistrict == "c05-d0914", 50914, 0) + if(answer.iaSchoolDistrict == "c05-d1413", 51413, 0) + if(answer.iaSchoolDistrict == "c05-d2151", 52151, 0) + if(answer.iaSchoolDistrict == "c05-d2754", 52754, 0) + if(answer.iaSchoolDistrict == "c05-d3168", 53168, 0) + if(answer.iaSchoolDistrict == "c06-d0576", 60576, 0) + if(answer.iaSchoolDistrict == "c06-d0609", 60609, 0) + if(answer.iaSchoolDistrict == "c06-d1062", 61062, 0) + if(answer.iaSchoolDistrict == "c06-d1337", 61337, 0) + if(answer.iaSchoolDistrict == "c06-d1935", 61935, 0) + if(answer.iaSchoolDistrict == "c06-d3105", 63105, 0) + if(answer.iaSchoolDistrict == "c06-d4777", 64777, 0) + if(answer.iaSchoolDistrict == "c06-d6660", 66660, 0) + if(answer.iaSchoolDistrict == "c07-d1044", 71044, 0) + if(answer.iaSchoolDistrict == "c07-d1719", 71719, 0) + if(answer.iaSchoolDistrict == "c07-d1791", 71791, 0) + if(answer.iaSchoolDistrict == "c07-d1908", 71908, 0) + if(answer.iaSchoolDistrict == "c07-d1935", 71935, 0) + if(answer.iaSchoolDistrict == "c07-d2502", 72502, 0) + if(answer.iaSchoolDistrict == "c07-d3042", 73042, 0) + if(answer.iaSchoolDistrict == "c07-d3186", 73186, 0) + if(answer.iaSchoolDistrict == "c07-d3204", 73204, 0) + if(answer.iaSchoolDistrict == "c07-d6660", 76660, 0) + if(answer.iaSchoolDistrict == "c07-d6762", 76762, 0) + if(answer.iaSchoolDistrict == "c07-d6795", 76795, 0) + if(answer.iaSchoolDistrict == "c07-d6840", 76840, 0) + if(answer.iaSchoolDistrict == "c08-d0472", 80472, 0) + if(answer.iaSchoolDistrict == "c08-d0729", 80729, 0) + if(answer.iaSchoolDistrict == "c08-d2466", 82466, 0) + if(answer.iaSchoolDistrict == "c08-d3195", 83195, 0) + if(answer.iaSchoolDistrict == "c08-d3942", 83942, 0) + if(answer.iaSchoolDistrict == "c08-d4779", 84779, 0) + if(answer.iaSchoolDistrict == "c08-d4878", 84878, 0) + if(answer.iaSchoolDistrict == "c08-d5184", 85184, 0) + if(answer.iaSchoolDistrict == "c08-d5643", 85643, 0) + if(answer.iaSchoolDistrict == "c08-d6095", 86095, 0) + if(answer.iaSchoolDistrict == "c08-d6096", 86096, 0) + if(answer.iaSchoolDistrict == "c08-d6246", 86246, 0) + if(answer.iaSchoolDistrict == "c08-d6561", 86561, 0) + if(answer.iaSchoolDistrict == "c08-d7110", 87110, 0) + if(answer.iaSchoolDistrict == "c09-d1719", 91719, 0) + if(answer.iaSchoolDistrict == "c09-d1908", 91908, 0) + if(answer.iaSchoolDistrict == "c09-d3186", 93186, 0) + if(answer.iaSchoolDistrict == "c09-d4599", 94599, 0) + if(answer.iaSchoolDistrict == "c09-d6273", 96273, 0) + if(answer.iaSchoolDistrict == "c09-d6471", 96471, 0) + if(answer.iaSchoolDistrict == "c09-d6762", 96762, 0) + if(answer.iaSchoolDistrict == "c09-d6840", 96840, 0) + if(answer.iaSchoolDistrict == "c10-d1935", 101935, 0) + if(answer.iaSchoolDistrict == "c10-d1963", 101963, 0) + if(answer.iaSchoolDistrict == "c10-d3105", 103105, 0) + if(answer.iaSchoolDistrict == "c10-d3204", 103204, 0) + if(answer.iaSchoolDistrict == "c10-d4777", 104777, 0) + if(answer.iaSchoolDistrict == "c10-d4869", 104869, 0) + if(answer.iaSchoolDistrict == "c10-d6175", 106175, 0) + if(answer.iaSchoolDistrict == "c10-d6660", 106660, 0) + if(answer.iaSchoolDistrict == "c10-d6762", 106762, 0) + if(answer.iaSchoolDistrict == "c10-d6950", 106950, 0) + if(answer.iaSchoolDistrict == "c11-d0072", 110072, 0) + if(answer.iaSchoolDistrict == "c11-d0171", 110171, 0) + if(answer.iaSchoolDistrict == "c11-d2376", 112376, 0) + if(answer.iaSchoolDistrict == "c11-d3537", 113537, 0) + if(answer.iaSchoolDistrict == "c11-d4644", 114644, 0) + if(answer.iaSchoolDistrict == "c11-d5823", 115823, 0) + if(answer.iaSchoolDistrict == "c11-d6048", 116048, 0) + if(answer.iaSchoolDistrict == "c11-d6219", 116219, 0) + if(answer.iaSchoolDistrict == "c12-d0009", 120009, 0) + if(answer.iaSchoolDistrict == "c12-d0153", 120153, 0) + if(answer.iaSchoolDistrict == "c12-d0279", 120279, 0) + if(answer.iaSchoolDistrict == "c12-d1215", 121215, 0) + if(answer.iaSchoolDistrict == "c12-d1791", 121791, 0) + if(answer.iaSchoolDistrict == "c12-d2781", 122781, 0) + if(answer.iaSchoolDistrict == "c12-d4599", 124599, 0) + if(answer.iaSchoolDistrict == "c12-d6840", 126840, 0) + if(answer.iaSchoolDistrict == "c13-d4023", 134023, 0) + if(answer.iaSchoolDistrict == "c13-d4644", 134644, 0) + if(answer.iaSchoolDistrict == "c13-d5283", 135283, 0) + if(answer.iaSchoolDistrict == "c13-d6091", 136091, 0) + if(answer.iaSchoolDistrict == "c13-d6096", 136096, 0) + if(answer.iaSchoolDistrict == "c14-d0355", 140355, 0) + if(answer.iaSchoolDistrict == "c14-d0999", 140999, 0) + if(answer.iaSchoolDistrict == "c14-d1413", 141413, 0) + if(answer.iaSchoolDistrict == "c14-d2520", 142520, 0) + if(answer.iaSchoolDistrict == "c14-d3168", 143168, 0) + if(answer.iaSchoolDistrict == "c14-d6091", 146091, 0) + if(answer.iaSchoolDistrict == "c14-d6741", 146741, 0) + if(answer.iaSchoolDistrict == "c15-d0387", 150387, 0) + if(answer.iaSchoolDistrict == "c15-d0441", 150441, 0) + if(answer.iaSchoolDistrict == "c15-d0914", 150914, 0) + if(answer.iaSchoolDistrict == "c15-d2151", 152151, 0) + if(answer.iaSchoolDistrict == "c15-d2718", 152718, 0) + if(answer.iaSchoolDistrict == "c16-d0603", 160603, 0) + if(answer.iaSchoolDistrict == "c16-d1926", 161926, 0) + if(answer.iaSchoolDistrict == "c16-d3691", 163691, 0) + if(answer.iaSchoolDistrict == "c16-d3744", 163744, 0) + if(answer.iaSchoolDistrict == "c16-d4269", 164269, 0) + if(answer.iaSchoolDistrict == "c16-d6408", 166408, 0) + if(answer.iaSchoolDistrict == "c16-d6930", 166930, 0) + if(answer.iaSchoolDistrict == "c16-d6975", 166975, 0) + if(answer.iaSchoolDistrict == "c16-d7038", 167038, 0) + if(answer.iaSchoolDistrict == "c17-d1233", 171233, 0) + if(answer.iaSchoolDistrict == "c17-d2295", 172295, 0) + if(answer.iaSchoolDistrict == "c17-d2403", 172403, 0) + if(answer.iaSchoolDistrict == "c17-d4131", 174131, 0) + if(answer.iaSchoolDistrict == "c17-d4772", 174772, 0) + if(answer.iaSchoolDistrict == "c17-d5697", 175697, 0) + if(answer.iaSchoolDistrict == "c17-d5922", 175922, 0) + if(answer.iaSchoolDistrict == "c18-d0171", 180171, 0) + if(answer.iaSchoolDistrict == "c18-d1152", 181152, 0) + if(answer.iaSchoolDistrict == "c18-d1975", 181975, 0) + if(answer.iaSchoolDistrict == "c18-d2376", 182376, 0) + if(answer.iaSchoolDistrict == "c18-d3348", 183348, 0) + if(answer.iaSchoolDistrict == "c18-d4068", 184068, 0) + if(answer.iaSchoolDistrict == "c18-d5157", 185157, 0) + if(answer.iaSchoolDistrict == "c18-d6048", 186048, 0) + if(answer.iaSchoolDistrict == "c19-d1116", 191116, 0) + if(answer.iaSchoolDistrict == "c19-d3029", 193029, 0) + if(answer.iaSchoolDistrict == "c19-d4599", 194599, 0) + if(answer.iaSchoolDistrict == "c19-d4662", 194662, 0) + if(answer.iaSchoolDistrict == "c19-d6273", 196273, 0) + if(answer.iaSchoolDistrict == "c19-d6471", 196471, 0) + if(answer.iaSchoolDistrict == "c19-d6509", 196509, 0) + if(answer.iaSchoolDistrict == "c20-d1211", 201211, 0) + if(answer.iaSchoolDistrict == "c20-d1970", 201970, 0) + if(answer.iaSchoolDistrict == "c20-d3119", 203119, 0) + if(answer.iaSchoolDistrict == "c20-d4505", 204505, 0) + if(answer.iaSchoolDistrict == "c20-d4572", 204572, 0) + if(answer.iaSchoolDistrict == "c21-d1218", 211218, 0) + if(answer.iaSchoolDistrict == "c21-d2556", 212556, 0) + if(answer.iaSchoolDistrict == "c21-d2862", 212862, 0) + if(answer.iaSchoolDistrict == "c21-d3537", 213537, 0) + if(answer.iaSchoolDistrict == "c21-d4890", 214890, 0) + if(answer.iaSchoolDistrict == "c21-d5157", 215157, 0) + if(answer.iaSchoolDistrict == "c21-d5724", 215724, 0) + if(answer.iaSchoolDistrict == "c21-d6048", 216048, 0) + if(answer.iaSchoolDistrict == "c21-d6102", 216102, 0) + if(answer.iaSchoolDistrict == "c22-d1080", 221080, 0) + if(answer.iaSchoolDistrict == "c22-d1989", 221989, 0) + if(answer.iaSchoolDistrict == "c22-d2763", 222763, 0) + if(answer.iaSchoolDistrict == "c22-d4419", 224419, 0) + if(answer.iaSchoolDistrict == "c22-d4774", 224774, 0) + if(answer.iaSchoolDistrict == "c22-d5310", 225310, 0) + if(answer.iaSchoolDistrict == "c22-d6175", 226175, 0) + if(answer.iaSchoolDistrict == "c22-d6961", 226961, 0) + if(answer.iaSchoolDistrict == "c23-d0918", 230918, 0) + if(answer.iaSchoolDistrict == "c23-d0936", 230936, 0) + if(answer.iaSchoolDistrict == "c23-d1082", 231082, 0) + if(answer.iaSchoolDistrict == "c23-d1278", 231278, 0) + if(answer.iaSchoolDistrict == "c23-d1675", 231675, 0) + if(answer.iaSchoolDistrict == "c23-d1965", 231965, 0) + if(answer.iaSchoolDistrict == "c23-d4041", 234041, 0) + if(answer.iaSchoolDistrict == "c23-d4269", 234269, 0) + if(answer.iaSchoolDistrict == "c23-d4773", 234773, 0) + if(answer.iaSchoolDistrict == "c24-d0355", 240355, 0) + if(answer.iaSchoolDistrict == "c24-d1134", 241134, 0) + if(answer.iaSchoolDistrict == "c24-d1701", 241701, 0) + if(answer.iaSchoolDistrict == "c24-d1917", 241917, 0) + if(answer.iaSchoolDistrict == "c24-d3168", 243168, 0) + if(answer.iaSchoolDistrict == "c24-d4033", 244033, 0) + if(answer.iaSchoolDistrict == "c24-d4860", 244860, 0) + if(answer.iaSchoolDistrict == "c24-d5832", 245832, 0) + if(answer.iaSchoolDistrict == "c24-d6741", 246741, 0) + if(answer.iaSchoolDistrict == "c25-d0027", 250027, 0) + if(answer.iaSchoolDistrict == "c25-d1576", 251576, 0) + if(answer.iaSchoolDistrict == "c25-d1953", 251953, 0) + if(answer.iaSchoolDistrict == "c25-d3942", 253942, 0) + if(answer.iaSchoolDistrict == "c25-d5121", 255121, 0) + if(answer.iaSchoolDistrict == "c25-d5184", 255184, 0) + if(answer.iaSchoolDistrict == "c25-d6264", 256264, 0) + if(answer.iaSchoolDistrict == "c25-d6615", 256615, 0) + if(answer.iaSchoolDistrict == "c25-d6822", 256822, 0) + if(answer.iaSchoolDistrict == "c25-d6957", 256957, 0) + if(answer.iaSchoolDistrict == "c25-d7110", 257110, 0) + if(answer.iaSchoolDistrict == "c26-d0657", 260657, 0) + if(answer.iaSchoolDistrict == "c26-d0977", 260977, 0) + if(answer.iaSchoolDistrict == "c26-d1619", 261619, 0) + if(answer.iaSchoolDistrict == "c26-d4491", 264491, 0) + if(answer.iaSchoolDistrict == "c26-d4518", 264518, 0) + if(answer.iaSchoolDistrict == "c26-d6592", 266592, 0) + if(answer.iaSchoolDistrict == "c27-d1093", 271093, 0) + if(answer.iaSchoolDistrict == "c27-d1211", 271211, 0) + if(answer.iaSchoolDistrict == "c27-d3465", 273465, 0) + if(answer.iaSchoolDistrict == "c27-d4505", 274505, 0) + if(answer.iaSchoolDistrict == "c27-d4527", 274527, 0) + if(answer.iaSchoolDistrict == "c27-d4572", 274572, 0) + if(answer.iaSchoolDistrict == "c27-d6854", 276854, 0) + if(answer.iaSchoolDistrict == "c28-d1989", 281989, 0) + if(answer.iaSchoolDistrict == "c28-d4043", 284043, 0) + if(answer.iaSchoolDistrict == "c28-d4446", 284446, 0) + if(answer.iaSchoolDistrict == "c28-d4777", 284777, 0) + if(answer.iaSchoolDistrict == "c28-d6175", 286175, 0) + if(answer.iaSchoolDistrict == "c28-d6950", 286950, 0) + if(answer.iaSchoolDistrict == "c28-d6961", 286961, 0) + if(answer.iaSchoolDistrict == "c29-d0882", 290882, 0) + if(answer.iaSchoolDistrict == "c29-d1602", 291602, 0) + if(answer.iaSchoolDistrict == "c29-d2322", 292322, 0) + if(answer.iaSchoolDistrict == "c29-d4203", 294203, 0) + if(answer.iaSchoolDistrict == "c29-d4509", 294509, 0) + if(answer.iaSchoolDistrict == "c29-d4689", 294689, 0) + if(answer.iaSchoolDistrict == "c29-d6759", 296759, 0) + if(answer.iaSchoolDistrict == "c29-d6937", 296937, 0) + if(answer.iaSchoolDistrict == "c29-d7047", 297047, 0) + if(answer.iaSchoolDistrict == "c30-d1218", 301218, 0) + if(answer.iaSchoolDistrict == "c30-d2124", 302124, 0) + if(answer.iaSchoolDistrict == "c30-d2556", 302556, 0) + if(answer.iaSchoolDistrict == "c30-d2846", 302846, 0) + if(answer.iaSchoolDistrict == "c30-d2862", 302862, 0) + if(answer.iaSchoolDistrict == "c30-d4890", 304890, 0) + if(answer.iaSchoolDistrict == "c30-d6120", 306120, 0) + if(answer.iaSchoolDistrict == "c31-d1863", 311863, 0) + if(answer.iaSchoolDistrict == "c31-d4041", 314041, 0) + if(answer.iaSchoolDistrict == "c31-d4446", 314446, 0) + if(answer.iaSchoolDistrict == "c31-d6961", 316961, 0) + if(answer.iaSchoolDistrict == "c32-d0333", 320333, 0) + if(answer.iaSchoolDistrict == "c32-d2124", 322124, 0) + if(answer.iaSchoolDistrict == "c32-d2556", 322556, 0) + if(answer.iaSchoolDistrict == "c33-d4774", 334774, 0) + if(answer.iaSchoolDistrict == "c33-d4869", 334869, 0) + if(answer.iaSchoolDistrict == "c33-d5310", 335310, 0) + if(answer.iaSchoolDistrict == "c33-d6175", 336175, 0) + if(answer.iaSchoolDistrict == "c33-d6273", 336273, 0) + if(answer.iaSchoolDistrict == "c33-d6509", 336509, 0) + if(answer.iaSchoolDistrict == "c33-d6762", 336762, 0) + if(answer.iaSchoolDistrict == "c33-d6943", 336943, 0) + if(answer.iaSchoolDistrict == "c34-d0153", 340153, 0) + if(answer.iaSchoolDistrict == "c34-d1116", 341116, 0) + if(answer.iaSchoolDistrict == "c34-d4599", 344599, 0) + if(answer.iaSchoolDistrict == "c34-d4772", 344772, 0) + if(answer.iaSchoolDistrict == "c34-d4995", 344995, 0) + if(answer.iaSchoolDistrict == "c34-d5697", 345697, 0) + if(answer.iaSchoolDistrict == "c35-d0009", 350009, 0) + if(answer.iaSchoolDistrict == "c35-d0108", 350108, 0) + if(answer.iaSchoolDistrict == "c35-d0594", 350594, 0) + if(answer.iaSchoolDistrict == "c35-d0916", 350916, 0) + if(answer.iaSchoolDistrict == "c35-d1206", 351206, 0) + if(answer.iaSchoolDistrict == "c35-d2781", 352781, 0) + if(answer.iaSchoolDistrict == "c35-d3150", 353150, 0) + if(answer.iaSchoolDistrict == "c35-d5922", 355922, 0) + if(answer.iaSchoolDistrict == "c36-d2369", 362369, 0) + if(answer.iaSchoolDistrict == "c36-d2772", 362772, 0) + if(answer.iaSchoolDistrict == "c36-d5976", 365976, 0) + if(answer.iaSchoolDistrict == "c36-d6003", 366003, 0) + if(answer.iaSchoolDistrict == "c37-d1413", 371413, 0) + if(answer.iaSchoolDistrict == "c37-d2520", 372520, 0) + if(answer.iaSchoolDistrict == "c37-d3195", 373195, 0) + if(answer.iaSchoolDistrict == "c37-d5121", 375121, 0) + if(answer.iaSchoolDistrict == "c37-d5139", 375139, 0) + if(answer.iaSchoolDistrict == "c37-d5184", 375184, 0) + if(answer.iaSchoolDistrict == "c37-d6091", 376091, 0) + if(answer.iaSchoolDistrict == "c37-d6096", 376096, 0) + if(answer.iaSchoolDistrict == "c38-d0009", 380009, 0) + if(answer.iaSchoolDistrict == "c38-d0279", 380279, 0) + if(answer.iaSchoolDistrict == "c38-d0540", 380540, 0) + if(answer.iaSchoolDistrict == "c38-d1791", 381791, 0) + if(answer.iaSchoolDistrict == "c38-d2007", 382007, 0) + if(answer.iaSchoolDistrict == "c38-d2502", 382502, 0) + if(answer.iaSchoolDistrict == "c38-d2727", 382727, 0) + if(answer.iaSchoolDistrict == "c39-d0018", 390018, 0) + if(answer.iaSchoolDistrict == "c39-d0414", 390414, 0) + if(answer.iaSchoolDistrict == "c39-d1413", 391413, 0) + if(answer.iaSchoolDistrict == "c39-d2151", 392151, 0) + if(answer.iaSchoolDistrict == "c39-d2754", 392754, 0) + if(answer.iaSchoolDistrict == "c39-d5121", 395121, 0) + if(answer.iaSchoolDistrict == "c39-d6264", 396264, 0) + if(answer.iaSchoolDistrict == "c40-d3033", 403033, 0) + if(answer.iaSchoolDistrict == "c40-d5643", 405643, 0) + if(answer.iaSchoolDistrict == "c40-d6095", 406095, 0) + if(answer.iaSchoolDistrict == "c40-d6246", 406246, 0) + if(answer.iaSchoolDistrict == "c40-d6867", 406867, 0) + if(answer.iaSchoolDistrict == "c41-d0126", 410126, 0) + if(answer.iaSchoolDistrict == "c41-d0594", 410594, 0) + if(answer.iaSchoolDistrict == "c41-d0819", 410819, 0) + if(answer.iaSchoolDistrict == "c41-d1206", 411206, 0) + if(answer.iaSchoolDistrict == "c41-d2295", 412295, 0) + if(answer.iaSchoolDistrict == "c41-d2403", 412403, 0) + if(answer.iaSchoolDistrict == "c41-d5922", 415922, 0) + if(answer.iaSchoolDistrict == "c42-d0009", 420009, 0) + if(answer.iaSchoolDistrict == "c42-d0108", 420108, 0) + if(answer.iaSchoolDistrict == "c42-d0540", 420540, 0) + if(answer.iaSchoolDistrict == "c42-d1359", 421359, 0) + if(answer.iaSchoolDistrict == "c42-d2007", 422007, 0) + if(answer.iaSchoolDistrict == "c42-d3033", 423033, 0) + if(answer.iaSchoolDistrict == "c42-d3150", 423150, 0) + if(answer.iaSchoolDistrict == "c42-d5643", 425643, 0) + if(answer.iaSchoolDistrict == "c43-d0441", 430441, 0) + if(answer.iaSchoolDistrict == "c43-d1917", 431917, 0) + if(answer.iaSchoolDistrict == "c43-d2826", 432826, 0) + if(answer.iaSchoolDistrict == "c43-d3798", 433798, 0) + if(answer.iaSchoolDistrict == "c43-d4356", 434356, 0) + if(answer.iaSchoolDistrict == "c43-d6460", 436460, 0) + if(answer.iaSchoolDistrict == "c43-d6969", 436969, 0) + if(answer.iaSchoolDistrict == "c43-d6987", 436987, 0) + if(answer.iaSchoolDistrict == "c43-d7092", 437092, 0) + if(answer.iaSchoolDistrict == "c44-d1602", 441602, 0) + if(answer.iaSchoolDistrict == "c44-d2169", 442169, 0) + if(answer.iaSchoolDistrict == "c44-d2322", 442322, 0) + if(answer.iaSchoolDistrict == "c44-d4536", 444536, 0) + if(answer.iaSchoolDistrict == "c44-d4689", 444689, 0) + if(answer.iaSchoolDistrict == "c44-d6592", 446592, 0) + if(answer.iaSchoolDistrict == "c44-d6700", 446700, 0) + if(answer.iaSchoolDistrict == "c44-d7047", 447047, 0) + if(answer.iaSchoolDistrict == "c45-d3029", 453029, 0) + if(answer.iaSchoolDistrict == "c45-d4662", 454662, 0) + if(answer.iaSchoolDistrict == "c45-d5508", 455508, 0) + if(answer.iaSchoolDistrict == "c45-d6509", 456509, 0) + if(answer.iaSchoolDistrict == "c46-d0126", 460126, 0) + if(answer.iaSchoolDistrict == "c46-d1206", 461206, 0) + if(answer.iaSchoolDistrict == "c46-d1944", 461944, 0) + if(answer.iaSchoolDistrict == "c46-d2493", 462493, 0) + if(answer.iaSchoolDistrict == "c46-d3060", 463060, 0) + if(answer.iaSchoolDistrict == "c46-d6516", 466516, 0) + if(answer.iaSchoolDistrict == "c46-d6921", 466921, 0) + if(answer.iaSchoolDistrict == "c47-d1701", 471701, 0) + if(answer.iaSchoolDistrict == "c47-d1975", 471975, 0) + if(answer.iaSchoolDistrict == "c47-d2376", 472376, 0) + if(answer.iaSchoolDistrict == "c47-d4033", 474033, 0) + if(answer.iaSchoolDistrict == "c47-d4860", 474860, 0) + if(answer.iaSchoolDistrict == "c47-d5823", 475823, 0) + if(answer.iaSchoolDistrict == "c47-d5832", 475832, 0) + if(answer.iaSchoolDistrict == "c48-d0576", 480576, 0) + if(answer.iaSchoolDistrict == "c48-d0609", 480609, 0) + if(answer.iaSchoolDistrict == "c48-d1221", 481221, 0) + if(answer.iaSchoolDistrict == "c48-d2097", 482097, 0) + if(answer.iaSchoolDistrict == "c48-d2766", 482766, 0) + if(answer.iaSchoolDistrict == "c48-d3154", 483154, 0) + if(answer.iaSchoolDistrict == "c48-d4271", 484271, 0) + if(answer.iaSchoolDistrict == "c48-d6462", 486462, 0) + if(answer.iaSchoolDistrict == "c48-d7029", 487029, 0) + if(answer.iaSchoolDistrict == "c49-d0243", 490243, 0) + if(answer.iaSchoolDistrict == "c49-d0585", 490585, 0) + if(answer.iaSchoolDistrict == "c49-d1675", 491675, 0) + if(answer.iaSchoolDistrict == "c49-d1863", 491863, 0) + if(answer.iaSchoolDistrict == "c49-d1965", 491965, 0) + if(answer.iaSchoolDistrict == "c49-d4041", 494041, 0) + if(answer.iaSchoolDistrict == "c49-d4269", 494269, 0) + if(answer.iaSchoolDistrict == "c49-d6961", 496961, 0) + if(answer.iaSchoolDistrict == "c50-d0513", 500513, 0) + if(answer.iaSchoolDistrict == "c50-d0720", 500720, 0) + if(answer.iaSchoolDistrict == "c50-d1332", 501332, 0) + if(answer.iaSchoolDistrict == "c50-d1350", 501350, 0) + if(answer.iaSchoolDistrict == "c50-d2709", 502709, 0) + if(answer.iaSchoolDistrict == "c50-d3582", 503582, 0) + if(answer.iaSchoolDistrict == "c50-d3906", 503906, 0) + if(answer.iaSchoolDistrict == "c50-d4725", 504725, 0) + if(answer.iaSchoolDistrict == "c50-d5166", 505166, 0) + if(answer.iaSchoolDistrict == "c50-d5319", 505319, 0) + if(answer.iaSchoolDistrict == "c50-d6101", 506101, 0) + if(answer.iaSchoolDistrict == "c51-d0977", 510977, 0) + if(answer.iaSchoolDistrict == "c51-d2169", 512169, 0) + if(answer.iaSchoolDistrict == "c51-d4536", 514536, 0) + if(answer.iaSchoolDistrict == "c51-d5163", 515163, 0) + if(answer.iaSchoolDistrict == "c51-d6700", 516700, 0) + if(answer.iaSchoolDistrict == "c51-d6768", 516768, 0) + if(answer.iaSchoolDistrict == "c52-d1221", 521221, 0) + if(answer.iaSchoolDistrict == "c52-d1337", 521337, 0) + if(answer.iaSchoolDistrict == "c52-d2977", 522977, 0) + if(answer.iaSchoolDistrict == "c52-d3141", 523141, 0) + if(answer.iaSchoolDistrict == "c52-d3744", 523744, 0) + if(answer.iaSchoolDistrict == "c52-d3816", 523816, 0) + if(answer.iaSchoolDistrict == "c52-d4271", 524271, 0) + if(answer.iaSchoolDistrict == "c52-d4554", 524554, 0) + if(answer.iaSchoolDistrict == "c52-d6093", 526093, 0) + if(answer.iaSchoolDistrict == "c52-d6930", 526930, 0) + if(answer.iaSchoolDistrict == "c52-d6975", 526975, 0) + if(answer.iaSchoolDistrict == "c52-d7029", 527029, 0) + if(answer.iaSchoolDistrict == "c53-d0234", 530234, 0) + if(answer.iaSchoolDistrict == "c53-d3691", 533691, 0) + if(answer.iaSchoolDistrict == "c53-d3744", 533744, 0) + if(answer.iaSchoolDistrict == "c53-d4269", 534269, 0) + if(answer.iaSchoolDistrict == "c53-d4446", 534446, 0) + if(answer.iaSchoolDistrict == "c53-d4554", 534554, 0) + if(answer.iaSchoolDistrict == "c53-d4905", 534905, 0) + if(answer.iaSchoolDistrict == "c53-d6961", 536961, 0) + if(answer.iaSchoolDistrict == "c54-d0657", 540657, 0) + if(answer.iaSchoolDistrict == "c54-d2097", 542097, 0) + if(answer.iaSchoolDistrict == "c54-d3330", 543330, 0) + if(answer.iaSchoolDistrict == "c54-d5163", 545163, 0) + if(answer.iaSchoolDistrict == "c54-d6012", 546012, 0) + if(answer.iaSchoolDistrict == "c54-d6462", 546462, 0) + if(answer.iaSchoolDistrict == "c55-d0126", 550126, 0) + if(answer.iaSchoolDistrict == "c55-d0333", 550333, 0) + if(answer.iaSchoolDistrict == "c55-d0873", 550873, 0) + if(answer.iaSchoolDistrict == "c55-d4778", 554778, 0) + if(answer.iaSchoolDistrict == "c55-d6516", 556516, 0) + if(answer.iaSchoolDistrict == "c55-d6921", 556921, 0) + if(answer.iaSchoolDistrict == "c56-d1079", 561079, 0) + if(answer.iaSchoolDistrict == "c56-d2322", 562322, 0) + if(answer.iaSchoolDistrict == "c56-d3312", 563312, 0) + if(answer.iaSchoolDistrict == "c56-d4536", 564536, 0) + if(answer.iaSchoolDistrict == "c56-d6592", 566592, 0) + if(answer.iaSchoolDistrict == "c57-d0099", 570099, 0) + if(answer.iaSchoolDistrict == "c57-d0234", 570234, 0) + if(answer.iaSchoolDistrict == "c57-d1053", 571053, 0) + if(answer.iaSchoolDistrict == "c57-d1062", 571062, 0) + if(answer.iaSchoolDistrict == "c57-d1089", 571089, 0) + if(answer.iaSchoolDistrict == "c57-d1337", 571337, 0) + if(answer.iaSchoolDistrict == "c57-d3715", 573715, 0) + if(answer.iaSchoolDistrict == "c57-d3744", 573744, 0) + if(answer.iaSchoolDistrict == "c57-d4086", 574086, 0) + if(answer.iaSchoolDistrict == "c57-d4446", 574446, 0) + if(answer.iaSchoolDistrict == "c57-d4554", 574554, 0) + if(answer.iaSchoolDistrict == "c57-d4777", 574777, 0) + if(answer.iaSchoolDistrict == "c57-d6093", 576093, 0) + if(answer.iaSchoolDistrict == "c57-d6138", 576138, 0) + if(answer.iaSchoolDistrict == "c58-d1368", 581368, 0) + if(answer.iaSchoolDistrict == "c58-d2977", 582977, 0) + if(answer.iaSchoolDistrict == "c58-d3816", 583816, 0) + if(answer.iaSchoolDistrict == "c58-d3841", 583841, 0) + if(answer.iaSchoolDistrict == "c58-d4203", 584203, 0) + if(answer.iaSchoolDistrict == "c58-d4509", 584509, 0) + if(answer.iaSchoolDistrict == "c58-d6700", 586700, 0) + if(answer.iaSchoolDistrict == "c58-d6759", 586759, 0) + if(answer.iaSchoolDistrict == "c58-d7047", 587047, 0) + if(answer.iaSchoolDistrict == "c59-d1107", 591107, 0) + if(answer.iaSchoolDistrict == "c59-d1211", 591211, 0) + if(answer.iaSchoolDistrict == "c59-d4505", 594505, 0) + if(answer.iaSchoolDistrict == "c59-d6094", 596094, 0) + if(answer.iaSchoolDistrict == "c59-d6854", 596854, 0) + if(answer.iaSchoolDistrict == "c60-d0747", 600747, 0) + if(answer.iaSchoolDistrict == "c60-d1095", 601095, 0) + if(answer.iaSchoolDistrict == "c60-d2457", 602457, 0) + if(answer.iaSchoolDistrict == "c60-d5607", 605607, 0) + if(answer.iaSchoolDistrict == "c60-d5949", 605949, 0) + if(answer.iaSchoolDistrict == "c60-d6983", 606983, 0) + if(answer.iaSchoolDistrict == "c61-d0027", 610027, 0) + if(answer.iaSchoolDistrict == "c61-d1953", 611953, 0) + if(answer.iaSchoolDistrict == "c61-d1970", 611970, 0) + if(answer.iaSchoolDistrict == "c61-d2673", 612673, 0) + if(answer.iaSchoolDistrict == "c61-d3119", 613119, 0) + if(answer.iaSchoolDistrict == "c61-d4122", 614122, 0) + if(answer.iaSchoolDistrict == "c61-d6615", 616615, 0) + if(answer.iaSchoolDistrict == "c61-d7056", 617056, 0) + if(answer.iaSchoolDistrict == "c62-d0657", 620657, 0) + if(answer.iaSchoolDistrict == "c62-d3906", 623906, 0) + if(answer.iaSchoolDistrict == "c62-d4776", 624776, 0) + if(answer.iaSchoolDistrict == "c62-d5013", 625013, 0) + if(answer.iaSchoolDistrict == "c62-d5166", 625166, 0) + if(answer.iaSchoolDistrict == "c62-d6462", 626462, 0) + if(answer.iaSchoolDistrict == "c62-d6512", 626512, 0) + if(answer.iaSchoolDistrict == "c63-d1107", 631107, 0) + if(answer.iaSchoolDistrict == "c63-d3375", 633375, 0) + if(answer.iaSchoolDistrict == "c63-d4212", 634212, 0) + if(answer.iaSchoolDistrict == "c63-d5166", 635166, 0) + if(answer.iaSchoolDistrict == "c63-d5256", 635256, 0) + if(answer.iaSchoolDistrict == "c63-d5319", 635319, 0) + if(answer.iaSchoolDistrict == "c63-d6101", 636101, 0) + if(answer.iaSchoolDistrict == "c63-d6512", 636512, 0) + if(answer.iaSchoolDistrict == "c64-d0513", 640513, 0) + if(answer.iaSchoolDistrict == "c64-d0540", 640540, 0) + if(answer.iaSchoolDistrict == "c64-d1350", 641350, 0) + if(answer.iaSchoolDistrict == "c64-d1359", 641359, 0) + if(answer.iaSchoolDistrict == "c64-d2007", 642007, 0) + if(answer.iaSchoolDistrict == "c64-d2502", 642502, 0) + if(answer.iaSchoolDistrict == "c64-d2682", 642682, 0) + if(answer.iaSchoolDistrict == "c64-d3582", 643582, 0) + if(answer.iaSchoolDistrict == "c64-d4104", 644104, 0) + if(answer.iaSchoolDistrict == "c64-d6985", 646985, 0) + if(answer.iaSchoolDistrict == "c65-d2369", 652369, 0) + if(answer.iaSchoolDistrict == "c65-d2511", 652511, 0) + if(answer.iaSchoolDistrict == "c65-d3645", 653645, 0) + if(answer.iaSchoolDistrict == "c65-d3978", 653978, 0) + if(answer.iaSchoolDistrict == "c65-d5976", 655976, 0) + if(answer.iaSchoolDistrict == "c65-d6453", 656453, 0) + if(answer.iaSchoolDistrict == "c66-d4772", 664772, 0) + if(answer.iaSchoolDistrict == "c66-d4995", 664995, 0) + if(answer.iaSchoolDistrict == "c66-d5508", 665508, 0) + if(answer.iaSchoolDistrict == "c66-d5697", 665697, 0) + if(answer.iaSchoolDistrict == "c66-d5751", 665751, 0) + if(answer.iaSchoolDistrict == "c67-d1134", 671134, 0) + if(answer.iaSchoolDistrict == "c67-d1917", 671917, 0) + if(answer.iaSchoolDistrict == "c67-d4033", 674033, 0) + if(answer.iaSchoolDistrict == "c67-d6969", 676969, 0) + if(answer.iaSchoolDistrict == "c67-d6987", 676987, 0) + if(answer.iaSchoolDistrict == "c67-d6992", 676992, 0) + if(answer.iaSchoolDistrict == "c67-d7002", 677002, 0) + if(answer.iaSchoolDistrict == "c67-d7092", 677092, 0) + if(answer.iaSchoolDistrict == "c68-d0081", 680081, 0) + if(answer.iaSchoolDistrict == "c68-d0657", 680657, 0) + if(answer.iaSchoolDistrict == "c68-d4491", 684491, 0) + if(answer.iaSchoolDistrict == "c69-d2113", 692113, 0) + if(answer.iaSchoolDistrict == "c69-d2718", 692718, 0) + if(answer.iaSchoolDistrict == "c69-d3978", 693978, 0) + if(answer.iaSchoolDistrict == "c69-d5463", 695463, 0) + if(answer.iaSchoolDistrict == "c69-d5976", 695976, 0) + if(answer.iaSchoolDistrict == "c69-d6165", 696165, 0) + if(answer.iaSchoolDistrict == "c69-d6651", 696651, 0) + if(answer.iaSchoolDistrict == "c70-d1368", 701368, 0) + if(answer.iaSchoolDistrict == "c70-d1611", 701611, 0) + if(answer.iaSchoolDistrict == "c70-d1926", 701926, 0) + if(answer.iaSchoolDistrict == "c70-d3841", 703841, 0) + if(answer.iaSchoolDistrict == "c70-d4581", 704581, 0) + if(answer.iaSchoolDistrict == "c70-d6975", 706975, 0) + if(answer.iaSchoolDistrict == "c70-d7038", 707038, 0) + if(answer.iaSchoolDistrict == "c71-d1218", 711218, 0) + if(answer.iaSchoolDistrict == "c71-d2862", 712862, 0) + if(answer.iaSchoolDistrict == "c71-d4149", 714149, 0) + if(answer.iaSchoolDistrict == "c71-d5157", 715157, 0) + if(answer.iaSchoolDistrict == "c71-d5949", 715949, 0) + if(answer.iaSchoolDistrict == "c71-d6048", 716048, 0) + if(answer.iaSchoolDistrict == "c72-d2457", 722457, 0) + if(answer.iaSchoolDistrict == "c72-d2846", 722846, 0) + if(answer.iaSchoolDistrict == "c72-d2862", 722862, 0) + if(answer.iaSchoolDistrict == "c72-d5949", 725949, 0) + if(answer.iaSchoolDistrict == "c72-d5994", 725994, 0) + if(answer.iaSchoolDistrict == "c73-d0549", 730549, 0) + if(answer.iaSchoolDistrict == "c73-d1197", 731197, 0) + if(answer.iaSchoolDistrict == "c73-d2113", 732113, 0) + if(answer.iaSchoolDistrict == "c73-d5463", 735463, 0) + if(answer.iaSchoolDistrict == "c73-d5976", 735976, 0) + if(answer.iaSchoolDistrict == "c73-d6097", 736097, 0) + if(answer.iaSchoolDistrict == "c73-d6165", 736165, 0) + if(answer.iaSchoolDistrict == "c73-d6651", 736651, 0) + if(answer.iaSchoolDistrict == "c74-d0333", 740333, 0) + if(answer.iaSchoolDistrict == "c74-d2088", 742088, 0) + if(answer.iaSchoolDistrict == "c74-d2556", 742556, 0) + if(answer.iaSchoolDistrict == "c74-d3537", 743537, 0) + if(answer.iaSchoolDistrict == "c74-d5283", 745283, 0) + if(answer.iaSchoolDistrict == "c74-d5724", 745724, 0) + if(answer.iaSchoolDistrict == "c74-d6921", 746921, 0) + if(answer.iaSchoolDistrict == "c75-d0063", 750063, 0) + if(answer.iaSchoolDistrict == "c75-d2988", 752988, 0) + if(answer.iaSchoolDistrict == "c75-d3348", 753348, 0) + if(answer.iaSchoolDistrict == "c75-d3555", 753555, 0) + if(answer.iaSchoolDistrict == "c75-d3600", 753600, 0) + if(answer.iaSchoolDistrict == "c75-d4068", 754068, 0) + if(answer.iaSchoolDistrict == "c75-d5486", 755486, 0) + if(answer.iaSchoolDistrict == "c75-d6039", 756039, 0) + if(answer.iaSchoolDistrict == "c75-d6990", 756990, 0) + if(answer.iaSchoolDistrict == "c76-d0072", 760072, 0) + if(answer.iaSchoolDistrict == "c76-d2493", 762493, 0) + if(answer.iaSchoolDistrict == "c76-d3537", 763537, 0) + if(answer.iaSchoolDistrict == "c76-d4023", 764023, 0) + if(answer.iaSchoolDistrict == "c76-d4644", 764644, 0) + if(answer.iaSchoolDistrict == "c76-d5283", 765283, 0) + if(answer.iaSchoolDistrict == "c76-d6921", 766921, 0) + if(answer.iaSchoolDistrict == "c77-d0261", 770261, 0) + if(answer.iaSchoolDistrict == "c77-d0472", 770472, 0) + if(answer.iaSchoolDistrict == "c77-d0720", 770720, 0) + if(answer.iaSchoolDistrict == "c77-d0981", 770981, 0) + if(answer.iaSchoolDistrict == "c77-d1350", 771350, 0) + if(answer.iaSchoolDistrict == "c77-d1576", 771576, 0) + if(answer.iaSchoolDistrict == "c77-d1737", 771737, 0) + if(answer.iaSchoolDistrict == "c77-d3231", 773231, 0) + if(answer.iaSchoolDistrict == "c77-d3942", 773942, 0) + if(answer.iaSchoolDistrict == "c77-d4779", 774779, 0) + if(answer.iaSchoolDistrict == "c77-d5319", 775319, 0) + if(answer.iaSchoolDistrict == "c77-d5805", 775805, 0) + if(answer.iaSchoolDistrict == "c77-d6101", 776101, 0) + if(answer.iaSchoolDistrict == "c77-d6579", 776579, 0) + if(answer.iaSchoolDistrict == "c77-d6957", 776957, 0) + if(answer.iaSchoolDistrict == "c77-d7110", 777110, 0) + if(answer.iaSchoolDistrict == "c78-d0387", 780387, 0) + if(answer.iaSchoolDistrict == "c78-d0441", 780441, 0) + if(answer.iaSchoolDistrict == "c78-d1476", 781476, 0) + if(answer.iaSchoolDistrict == "c78-d2511", 782511, 0) + if(answer.iaSchoolDistrict == "c78-d2718", 782718, 0) + if(answer.iaSchoolDistrict == "c78-d3645", 783645, 0) + if(answer.iaSchoolDistrict == "c78-d4356", 784356, 0) + if(answer.iaSchoolDistrict == "c78-d4824", 784824, 0) + if(answer.iaSchoolDistrict == "c78-d5463", 785463, 0) + if(answer.iaSchoolDistrict == "c78-d6453", 786453, 0) + if(answer.iaSchoolDistrict == "c78-d6460", 786460, 0) + if(answer.iaSchoolDistrict == "c78-d6534", 786534, 0) + if(answer.iaSchoolDistrict == "c79-d0576", 790576, 0) + if(answer.iaSchoolDistrict == "c79-d0846", 790846, 0) + if(answer.iaSchoolDistrict == "c79-d2097", 792097, 0) + if(answer.iaSchoolDistrict == "c79-d2709", 792709, 0) + if(answer.iaSchoolDistrict == "c79-d2766", 792766, 0) + if(answer.iaSchoolDistrict == "c79-d3582", 793582, 0) + if(answer.iaSchoolDistrict == "c79-d3906", 793906, 0) + if(answer.iaSchoolDistrict == "c79-d4437", 794437, 0) + if(answer.iaSchoolDistrict == "c79-d4776", 794776, 0) + if(answer.iaSchoolDistrict == "c79-d6098", 796098, 0) + if(answer.iaSchoolDistrict == "c79-d6462", 796462, 0) + if(answer.iaSchoolDistrict == "c80-d0549", 800549, 0) + if(answer.iaSchoolDistrict == "c80-d1503", 801503, 0) + if(answer.iaSchoolDistrict == "c80-d1782", 801782, 0) + if(answer.iaSchoolDistrict == "c80-d1970", 801970, 0) + if(answer.iaSchoolDistrict == "c80-d3465", 803465, 0) + if(answer.iaSchoolDistrict == "c80-d3609", 803609, 0) + if(answer.iaSchoolDistrict == "c80-d4527", 804527, 0) + if(answer.iaSchoolDistrict == "c81-d0171", 810171, 0) + if(answer.iaSchoolDistrict == "c81-d2376", 812376, 0) + if(answer.iaSchoolDistrict == "c81-d4644", 814644, 0) + if(answer.iaSchoolDistrict == "c81-d4860", 814860, 0) + if(answer.iaSchoolDistrict == "c81-d5823", 815823, 0) + if(answer.iaSchoolDistrict == "c81-d6091", 816091, 0) + if(answer.iaSchoolDistrict == "c81-d6219", 816219, 0) + if(answer.iaSchoolDistrict == "c81-d6741", 816741, 0) + if(answer.iaSchoolDistrict == "c82-d0603", 820603, 0) + if(answer.iaSchoolDistrict == "c82-d0621", 820621, 0) + if(answer.iaSchoolDistrict == "c82-d0918", 820918, 0) + if(answer.iaSchoolDistrict == "c82-d1611", 821611, 0) + if(answer.iaSchoolDistrict == "c82-d1926", 821926, 0) + if(answer.iaSchoolDistrict == "c82-d4784", 824784, 0) + if(answer.iaSchoolDistrict == "c82-d5250", 825250, 0) + if(answer.iaSchoolDistrict == "c83-d0441", 830441, 0) + if(answer.iaSchoolDistrict == "c83-d1917", 831917, 0) + if(answer.iaSchoolDistrict == "c83-d2151", 832151, 0) + if(answer.iaSchoolDistrict == "c83-d2826", 832826, 0) + if(answer.iaSchoolDistrict == "c83-d3168", 833168, 0) + if(answer.iaSchoolDistrict == "c83-d6460", 836460, 0) + if(answer.iaSchoolDistrict == "c83-d7092", 837092, 0) + if(answer.iaSchoolDistrict == "c84-d0747", 840747, 0) + if(answer.iaSchoolDistrict == "c84-d2457", 842457, 0) + if(answer.iaSchoolDistrict == "c84-d4149", 844149, 0) + if(answer.iaSchoolDistrict == "c84-d5486", 845486, 0) + if(answer.iaSchoolDistrict == "c84-d5607", 845607, 0) + if(answer.iaSchoolDistrict == "c84-d5949", 845949, 0) + if(answer.iaSchoolDistrict == "c84-d6030", 846030, 0) + if(answer.iaSchoolDistrict == "c84-d6983", 846983, 0) + if(answer.iaSchoolDistrict == "c84-d6990", 846990, 0) + if(answer.iaSchoolDistrict == "c85-d0225", 850225, 0) + if(answer.iaSchoolDistrict == "c85-d0472", 850472, 0) + if(answer.iaSchoolDistrict == "c85-d1350", 851350, 0) + if(answer.iaSchoolDistrict == "c85-d1359", 851359, 0) + if(answer.iaSchoolDistrict == "c85-d2466", 852466, 0) + if(answer.iaSchoolDistrict == "c85-d4617", 854617, 0) + if(answer.iaSchoolDistrict == "c85-d4779", 854779, 0) + if(answer.iaSchoolDistrict == "c85-d5643", 855643, 0) + if(answer.iaSchoolDistrict == "c85-d6561", 856561, 0) + if(answer.iaSchoolDistrict == "c85-d6985", 856985, 0) + if(answer.iaSchoolDistrict == "c86-d0576", 860576, 0) + if(answer.iaSchoolDistrict == "c86-d0609", 860609, 0) + if(answer.iaSchoolDistrict == "c86-d1935", 861935, 0) + if(answer.iaSchoolDistrict == "c86-d2502", 862502, 0) + if(answer.iaSchoolDistrict == "c86-d2682", 862682, 0) + if(answer.iaSchoolDistrict == "c86-d2727", 862727, 0) + if(answer.iaSchoolDistrict == "c86-d3582", 863582, 0) + if(answer.iaSchoolDistrict == "c86-d4785", 864785, 0) + if(answer.iaSchoolDistrict == "c86-d6098", 866098, 0) + if(answer.iaSchoolDistrict == "c87-d0549", 870549, 0) + if(answer.iaSchoolDistrict == "c87-d1197", 871197, 0) + if(answer.iaSchoolDistrict == "c87-d1431", 871431, 0) + if(answer.iaSchoolDistrict == "c87-d1782", 871782, 0) + if(answer.iaSchoolDistrict == "c87-d3609", 873609, 0) + if(answer.iaSchoolDistrict == "c87-d4527", 874527, 0) + if(answer.iaSchoolDistrict == "c87-d6651", 876651, 0) + if(answer.iaSchoolDistrict == "c88-d1503", 881503, 0) + if(answer.iaSchoolDistrict == "c88-d1970", 881970, 0) + if(answer.iaSchoolDistrict == "c88-d2673", 882673, 0) + if(answer.iaSchoolDistrict == "c88-d3609", 883609, 0) + if(answer.iaSchoolDistrict == "c88-d4572", 884572, 0) + if(answer.iaSchoolDistrict == "c89-d0977", 890977, 0) + if(answer.iaSchoolDistrict == "c89-d1619", 891619, 0) + if(answer.iaSchoolDistrict == "c89-d2169", 892169, 0) + if(answer.iaSchoolDistrict == "c89-d4536", 894536, 0) + if(answer.iaSchoolDistrict == "c89-d6592", 896592, 0) + if(answer.iaSchoolDistrict == "c90-d0657", 900657, 0) + if(answer.iaSchoolDistrict == "c90-d0977", 900977, 0) + if(answer.iaSchoolDistrict == "c90-d2169", 902169, 0) + if(answer.iaSchoolDistrict == "c90-d5049", 905049, 0) + if(answer.iaSchoolDistrict == "c90-d5163", 905163, 0) + if(answer.iaSchoolDistrict == "c91-d0981", 910981, 0) + if(answer.iaSchoolDistrict == "c91-d1737", 911737, 0) + if(answer.iaSchoolDistrict == "c91-d3114", 913114, 0) + if(answer.iaSchoolDistrict == "c91-d3119", 913119, 0) + if(answer.iaSchoolDistrict == "c91-d4122", 914122, 0) + if(answer.iaSchoolDistrict == "c91-d4797", 914797, 0) + if(answer.iaSchoolDistrict == "c91-d5256", 915256, 0) + if(answer.iaSchoolDistrict == "c91-d6094", 916094, 0) + if(answer.iaSchoolDistrict == "c92-d2169", 922169, 0) + if(answer.iaSchoolDistrict == "c92-d2977", 922977, 0) + if(answer.iaSchoolDistrict == "c92-d3330", 923330, 0) + if(answer.iaSchoolDistrict == "c92-d4271", 924271, 0) + if(answer.iaSchoolDistrict == "c92-d5163", 925163, 0) + if(answer.iaSchoolDistrict == "c92-d6700", 926700, 0) + if(answer.iaSchoolDistrict == "c92-d6768", 926768, 0) + if(answer.iaSchoolDistrict == "c92-d7047", 927047, 0) + if(answer.iaSchoolDistrict == "c93-d4505", 934505, 0) + if(answer.iaSchoolDistrict == "c93-d5895", 935895, 0) + if(answer.iaSchoolDistrict == "c93-d6854", 936854, 0) + if(answer.iaSchoolDistrict == "c94-d1944", 941944, 0) + if(answer.iaSchoolDistrict == "c94-d2313", 942313, 0) + if(answer.iaSchoolDistrict == "c94-d2493", 942493, 0) + if(answer.iaSchoolDistrict == "c94-d3060", 943060, 0) + if(answer.iaSchoolDistrict == "c94-d4023", 944023, 0) + if(answer.iaSchoolDistrict == "c94-d6096", 946096, 0) + if(answer.iaSchoolDistrict == "c94-d6246", 946246, 0) + if(answer.iaSchoolDistrict == "c94-d6867", 946867, 0) + if(answer.iaSchoolDistrict == "c95-d0126", 950126, 0) + if(answer.iaSchoolDistrict == "c95-d0873", 950873, 0) + if(answer.iaSchoolDistrict == "c95-d2295", 952295, 0) + if(answer.iaSchoolDistrict == "c95-d3420", 953420, 0) + if(answer.iaSchoolDistrict == "c96-d0135", 960135, 0) + if(answer.iaSchoolDistrict == "c96-d1638", 961638, 0) + if(answer.iaSchoolDistrict == "c96-d3029", 963029, 0) + if(answer.iaSchoolDistrict == "c96-d5310", 965310, 0) + if(answer.iaSchoolDistrict == "c96-d6100", 966100, 0) + if(answer.iaSchoolDistrict == "c96-d6509", 966509, 0) + if(answer.iaSchoolDistrict == "c97-d1975", 971975, 0) + if(answer.iaSchoolDistrict == "c97-d3348", 973348, 0) + if(answer.iaSchoolDistrict == "c97-d3555", 973555, 0) + if(answer.iaSchoolDistrict == "c97-d4033", 974033, 0) + if(answer.iaSchoolDistrict == "c97-d4860", 974860, 0) + if(answer.iaSchoolDistrict == "c97-d5877", 975877, 0) + if(answer.iaSchoolDistrict == "c97-d6039", 976039, 0) + if(answer.iaSchoolDistrict == "c97-d6992", 976992, 0) + if(answer.iaSchoolDistrict == "c97-d7098", 977098, 0) + if(answer.iaSchoolDistrict == "c98-d2295", 982295, 0) + if(answer.iaSchoolDistrict == "c98-d3420", 983420, 0) + if(answer.iaSchoolDistrict == "c98-d4772", 984772, 0) + if(answer.iaSchoolDistrict == "c98-d4788", 984788, 0) + if(answer.iaSchoolDistrict == "c98-d5751", 985751, 0) + if(answer.iaSchoolDistrict == "c99-d0594", 990594, 0) + if(answer.iaSchoolDistrict == "c99-d0819", 990819, 0) + if(answer.iaSchoolDistrict == "c99-d0916", 990916, 0) + if(answer.iaSchoolDistrict == "c99-d1206", 991206, 0) + if(answer.iaSchoolDistrict == "c99-d1944", 991944, 0) + if(answer.iaSchoolDistrict == "c99-d3060", 993060, 0) + if(answer.iaSchoolDistrict == "c99-d5922", 995922, 0) + if(answer.iaSchoolDistrict == "c99-d6867", 996867, 0), 0)
+    source: "[41-027], sheet Surtax Rates: the county number and the school district number of each of its 736 rows"
+  IA.countyCode:
+    label: "IA 1040, Step 1: county number"
+    formula: "floor(line.IA.code, 10000) / 10000"
+  IA.districtCode:
+    label: "IA 1040, Step 1: school district number"
+    formula: "line.IA.code - floor(line.IA.code, 10000)"
+  IA.surtaxRate:
+    label: School district surtax and EMS surtax rate, in percent
+    formula: "if(line.IA.return == 1, step(param.iaSurtaxSchool, line.IA.districtCode) + step(param.iaSurtaxEms, line.IA.countyCode), 0)"
+    source: "[41-027], sheet Surtax Tables: each row's total, the school surtax with the 1% EMS surtax in the six counties that have one"
+  # Worked out on an exempt return too, where line 18 is 0: the school district is asked of every Iowa return, whose
+  # Step 1 prints its numbers.
+  IA1040.19:
+    label: School district surtax and EMS surtax
+    formula: "round(line.IA1040.18 * line.IA.surtaxRate / 100, 0)"
+    source: >-
+      [EXP26] School District Surtax/Emergency Medical Services: "Multiply the amount on line 18 by the surtax rate";
+      Iowa Code 257.21(2), 422D.2: the tax less the nonrefundable credits; 0 on an exempt return, as line 18 is
+  IA1040.20:
+    label: "IA 1040, line 20: total state and local tax"
+    formula: "line.IA1040.18 + line.IA1040.19"
+  IA1040.22:
+    label: Iowa total tax
+    formula: "line.IA1040.20"
+    source: "IA 1040 ({year}) line 22: lines 20 and 21; the contributions (line 21) are left to the person"
+
+  # Step 6, lines 23 to 37: refundable credits, payments and the balance. Lines 23, 26, 27, 31b, 33, 35 and 36 are 0 or
+  # left to the person (SUG-11015 §7).
+  # Line 24, the child and dependent care credit: a share of the federal credit before its tax limit (Form 2441 line 9a),
+  # by Iowa taxable income, when the federal credit is allowed, as Form 2441 line 11 tests it (Colorado's CO.care).
+  IA.care:
+    label: The Iowa child and dependent care credit is claimed (1 for yes)
+    formula: >-
+      if(line.IA.return == 1 and line.F2441.9a > 0 and line.US.careExpenses > 0 and line.F2441.2 > 0
+      and line.US.careUnmarried == 1, 1, 0)
+    source: >-
+      Iowa Code 422.12C(1): a percentage of the federal credit "without regard to whether or not the federal credit was
+      limited by the taxpayer's federal tax liability"; [EXP25] line 24: "Married Separate Filers: Generally, you may not
+      take this credit" (as Form 2441 allows, IRC 21(e)(4))
+  IA1040.24:
+    label: "IA 1040, line 24: child and dependent care credit"
+    formula: "if(line.IA.care == 1, round(line.F2441.9a * step(param.iaCare, line.IA1040.4), 0), 0)"
+    source: "[EXP25] line 24 worksheet: Form 2441 line 9a (9c there) times the percentage for line 4; Iowa Code 422.12C(1)"
+  IA1040.25:
+    label: "IA 1040, line 25: Iowa earned income tax credit"
+    formula: "if(line.IA.return == 1, round(line.F1040.27a * param.iaEitcRate, 0), 0)"
+    source: "[EXP25] line 25; Iowa Code 422.12B(1)(a)(2), (b): 15% of the federal earned income credit"
+  IA1040.28:
+    label: "IA 1040, line 28: Iowa income tax withheld"
+    formula: "if(line.IA.return == 1, round(line.ST.ownWithheld + if(line.IA.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[EXP25] line 28: the state income tax box of Forms W-2, W-2G and 1099 for Iowa; separate filers each their own"
+  IA1040.29:
+    label: "IA 1040, line 29: estimated and voucher payments"
+    formula: "if(line.IA.return == 1, round(answer.iaEstimatedPayments + if(line.IA.joint == 1, spouse.answer.iaEstimatedPayments, 0), 0), 0)"
+    source: "IA 1040 ({year}) line 29; [EXP25] line 29: {year} IA 1040ES payments, payments with the voucher, and the {lastYear} overpayment applied"
+  IA1040.30:
+    label: Iowa payments and refundable credits
+    formula: "line.IA1040.24 + line.IA1040.25 + line.IA1040.28 + line.IA1040.29"
+    source: "IA 1040 ({year}) line 30: lines 23 to 29; the fuel tax credit (23) and the other refundable credits (26) are refused (R-IA4), the composite credit (27) is a K-1's"
+  IA1040.31a:
+    label: "IA 1040, line 31a: overpayment"
+    formula: "max(0, line.IA1040.30 - line.IA1040.22)"
+  IA1040.32:
+    label: Refund
+    formula: "line.IA1040.31a"
+    source: "IA 1040 ({year}) line 32: line 31 less the amount applied to {nextYear} estimated tax (line 33, left to the person)"
+  IA1040.34:
+    label: "IA 1040, line 34: amount you owe"
+    formula: "max(0, line.IA1040.22 - line.IA1040.30)"
+  IA1040.37:
+    label: Amount you owe
+    formula: "line.IA1040.34"
+    source: "IA 1040 ({year}) line 37: lines 34 to 36; the underpayment penalty (IA 2210) and penalty and interest are 0, IDR bills them"

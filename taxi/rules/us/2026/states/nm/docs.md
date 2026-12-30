@@ -115,3 +115,6 @@ day care credit or the business-related credits, or the rebate on a joint return
 inmate for that long, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table (expected from January 2027),
 **Finish** names them as not out yet, and the worksheet holds their lines; the tax is Taxi's estimate from the published rates,
 and the worksheet says so.
+
+@@ canadaFromFederal order=0
+New Mexico

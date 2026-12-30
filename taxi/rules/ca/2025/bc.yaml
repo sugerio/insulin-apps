@@ -203,10 +203,14 @@ lines:
     source: "Worksheet BC428, line 58080: for people born in {year-65} or earlier, ${param.bcAgeAmountMax} less {param.bcAgeAmountRate%} of net income over ${param.bcAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  BC428.20:
-    label: British Columbia spouse or common-law partner amount
+  BC.spouseProrated:
+    label: British Columbia spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.bcSpouseMax * line.RES.factor, 2), max(0, round(param.bcSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+  BC428.20:
+    label: British Columbia spouse or common-law partner amount
+    formula: "min(line.BC.spouseProrated, min(param.bcSpouseMax, max(0, param.bcSpouseBase - line.HH.spouseWorldIncome)))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year}, up to the maximum (Income Tax Act (British Columbia), s. 4.76(2))"
 
   BC428.23:
     label: British Columbia amount for an eligible dependant
@@ -216,10 +220,21 @@ lines:
   # The caregiver amount is for a dependant 18 or older: British Columbia has no amount for an infirm child under 18
   # (federal line 30500). The adult dependant's column is worked out once: more than one is refused on line 30450. For
   # a part-year resident, each column's base and maximum are prorated as on line 20, and line 4 is line 20 as claimed.
+  BC.careProrated:
+    label: British Columbia caregiver amount for your spouse or partner for your days in Canada
+    formula: >-
+      if(line.HH.partner == 1 and line.ED.claimed == 0 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
+    source: "Worksheet BC428, line 58175, for your spouse or partner: ${param.bcCaregiverBase} less their net income (up to ${param.bcCaregiverMax}), less line 58120"
+  BC.spouseCare:
+    label: British Columbia caregiver amount for your spouse or partner
+    formula: >-
+      min(line.BC.careProrated, max(0, min(param.bcCaregiverMax, max(0, param.bcCaregiverBase - line.HH.spouseWorldIncome))
+      - min(param.bcSpouseMax, max(0, param.bcSpouseBase - line.HH.spouseWorldIncome))))
+    source: "No more than a full-year resident of Canada could claim: line 58175 for your spouse or partner, on their net world income for {year}, less the spouse amount you could then claim (Income Tax Act (British Columbia), s. 4.76(2))"
   BC428.24:
     label: British Columbia caregiver amount
     formula: >-
-      round(if(line.HH.partner == 1 and line.ED.claimed == 0 and answer.spouseInfirm, max(0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.BC428.20), 0)
+      round(line.BC.spouseCare
       + if(answer.hasInfirmDependant, if(answer.infirmDependants > 0, min(round(param.bcCaregiverMax * line.RES.factor, 2), max(0, round(param.bcCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 2)
     source: "Worksheet BC428, line 58175: for each dependant, ${param.bcCaregiverBase} less their net income (up to ${param.bcCaregiverMax}), less what line 58120 claims for them"
   BC428.25:

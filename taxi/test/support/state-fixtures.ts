@@ -76,10 +76,13 @@ export interface StateFixture {
   /**
    * Its agency, whose forms Taxi lists for the person to type into the agency's own fill-in forms and never draws on
    * (engine/rules.ts LISTED_AGENCIES; Chengjun Yuan's decision of 2026-12-26 on SUG-10770), by name and site; and the
-   * ids of its forms in the latest year's rules, none while they aren't out; `entry: "hand"` for an agency whose forms
-   * aren't fill-in forms, its entries written by hand on them, printed (Connecticut's: LISTED_AGENCIES' `entry`).
+   * ids of its forms in the latest year's rules, none while they aren't out. The sentence names the agency's forms by its
+   * own noun, the Department's unless `noun` gives another ("Tax Division": the West Virginia Tax Division's). An agency
+   * whose forms have no fill-in fields (LISTED_AGENCIES `entry: "hand"`) gives `hand`, how its forms ask the entries
+   * written ("in black ink and capital letters"), which the person writes on them by hand (test/support/state-list.ts);
+   * and `printed` when its sentence says its forms are printed from its site (Connecticut's).
    */
-  listed?: { agency: string; site: string; forms: readonly string[]; entry?: "hand" };
+  listed?: { agency: string; site: string; forms: readonly string[]; noun?: string; hand?: string; printed?: true };
   /** Its item in each list of the states that test/web/docs.test.tsx checks, as the Docs say it. */
   docs: { returnForm: string } & Partial<Record<DocsSlot, string>>;
   /** Its lines no golden case makes non-zero, and why that is fine (test/engine/golden.test.ts ALWAYS_ZERO). */

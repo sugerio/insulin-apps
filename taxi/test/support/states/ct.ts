@@ -11,7 +11,7 @@ export default {
   // The Department of Revenue Services' agreement for substitute and computer-generated forms binds tax software
   // developers, and its forms aren't fill-in forms, so its entries are written by hand (SUG-9749 §9.1). Its 2026 forms are
   // out: Form CT-1040, Schedule CT-EITC and Schedule CT-Dependent, each listed, never drawn on.
-  listed: { agency: "the Connecticut Department of Revenue Services", site: "portal.ct.gov", forms: ["CT1040", "CTEITC", "CTDEP"], entry: "hand" },
+  listed: { agency: "the Connecticut Department of Revenue Services", site: "portal.ct.gov", forms: ["CT1040", "CTEITC", "CTDEP"], hand: "in blue or black ink", printed: true },
   docs: {
     returnForm: "Connecticut's Form CT-1040",
     printedDownload: "the list of Connecticut's entries for a Connecticut return",

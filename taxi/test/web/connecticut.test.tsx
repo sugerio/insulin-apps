@@ -7,8 +7,8 @@ import { fileRoutes } from "../../src/app/shared/routes.ts";
 import { renderApp } from "./support.tsx";
 
 // Connecticut's Docs (SUG-12276; SUG-9749 §9.1): what they say of Connecticut's return alone. The lists of the states it is
-// in, and the listed states' sentence for the Connecticut Department of Revenue Services (written by hand: `entry: "hand"`
-// in its fixture), are test/web/docs.test.tsx's, from its fixture (test/support/states/ct.ts). Its forms aren't fill-in
+// in, and the listed states' sentence for the Connecticut Department of Revenue Services (written by hand: `hand` and
+// `printed` in its fixture), are test/web/docs.test.tsx's, from its fixture (test/support/states/ct.ts). Its forms aren't fill-in
 // forms, so the Docs never say its entries are typed in.
 
 describe("Connecticut's Docs", () => {

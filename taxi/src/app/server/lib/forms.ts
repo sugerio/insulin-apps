@@ -40,8 +40,8 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
  * Who publishes a form, for the messages: the CRA on canada.ca, Revenu Québec on revenuquebec.ca, the IRS on irs.gov,
  * California's Franchise Tax Board on ftb.ca.gov, New York's Department of Taxation and Finance on tax.ny.gov, the
  * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov, the Arizona
- * Department of Revenue on azdor.gov, the Wisconsin Department of Revenue on revenue.wi.gov, the Indiana Department of
- * Revenue on forms.in.gov.
+ * Department of Revenue on azdor.gov, the Kansas Department of Revenue on ksrevenue.gov, the Wisconsin Department of
+ * Revenue on revenue.wi.gov, the Indiana Department of Revenue on forms.in.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -52,6 +52,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("tax.virginia.gov")) return { name: "the Virginia Department of Taxation", site: "tax.virginia.gov" };
   if (host === "nj.gov" || host.endsWith(".nj.gov")) return { name: "the New Jersey Division of Taxation", site: "nj.gov" };
   if (host.endsWith("azdor.gov")) return { name: "the Arizona Department of Revenue", site: "azdor.gov" };
+  if (host.endsWith("ksrevenue.gov")) return { name: "the Kansas Department of Revenue", site: "ksrevenue.gov" };
   if (host === "revenue.wi.gov" || host.endsWith(".revenue.wi.gov")) return { name: "the Wisconsin Department of Revenue", site: "revenue.wi.gov" };
   if (host === "forms.in.gov") return { name: "the Indiana Department of Revenue", site: "forms.in.gov" };
   return { name: "the CRA", site: "canada.ca" };

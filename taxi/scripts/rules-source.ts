@@ -179,6 +179,36 @@ const packFile = (group: string, n: number) => (n === 1 ? `${group}.json` : `${g
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * The first member named twice in one object of a JSON text, which JSON.parse reads as the last of the two: a merge that
+ * kept both sides of one case leaves its name twice in a pack's `cases`. The text is JSON already.
+ */
+function namedTwice(text: string): string | undefined {
+  // Each open object's names (arrays hold none), and whether the next string is a name.
+  const open: (Set<string> | undefined)[] = [];
+  let name = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (char === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      const names = open.at(-1);
+      if (name && names) {
+        const each = JSON.parse(text.slice(i, end + 1)) as string;
+        if (names.has(each)) return each;
+        names.add(each);
+      }
+      name = false;
+      i = end;
+    } else if (char === "{" || char === "[") {
+      open.push(char === "{" ? new Set() : undefined);
+      name = char === "{";
+    } else if (char === "}" || char === "]") open.pop();
+    else if (char === ",") name = open.at(-1) !== undefined;
+  }
+  return undefined;
+}
+
 /** A case with each person's answers in key order, to compare two cases whatever order their answers were written in. */
 export function goldenKey(golden: GoldenCase): string {
   const answers = golden.input.answers;
@@ -336,6 +366,11 @@ export function readGoldenFolder(dir: string): GoldenFolder {
       const group = PACK_FILE.exec(file)?.[1];
       if (!group || !isObject(data.base) || !isObject(data.cases) || Object.keys(data).length !== 2) {
         folder.problems.push(`${at(file)}: a pack is { "base": {…}, "cases": {…} }, in a file named by its group (ny.json, ny.2.json)`);
+        continue;
+      }
+      const twice = namedTwice(text);
+      if (twice !== undefined) {
+        folder.problems.push(`${at(file)}: "${twice}" is named twice in one of its objects, and JSON reads only the last: keep one (a merge that kept both sides of one case?)`);
         continue;
       }
       folder.packs.set(file, text);

@@ -183,6 +183,28 @@ describe("npm run golden", () => {
     for (const { root } of [twice, conflicted, neither, misplaced]) expect(golden(["--check"], root).ok).toBe(false);
   });
 
+  it("refuses a pack that names a member twice, which JSON would read as the last of the two", () => {
+    const base = goldenBase([single]);
+    const entry = (each: GoldenCase) => `"zz-single":${JSON.stringify(packCase(each, base))}`;
+    const changed = { ...single, expected: { p1: { ...single.expected.p1, "F1040.9": "50001" } } };
+    // Both sides of one case kept in a merge: two entries of one name.
+    const twice = folderWith({ "zz.json": `{"base":${JSON.stringify(base)},"cases":{${entry(single)},${entry(changed)}}}` });
+    const written = filesIn(twice.dir);
+    const refused = golden([], twice.root);
+    expect(refused.ok).toBe(false);
+    expect(refused.out[0]).toMatch(/zz.json: "zz-single" is named twice in one of its objects/);
+    expect(filesIn(twice.dir)).toEqual(written);
+    expect(golden(["--check"], twice.root).ok).toBe(false);
+    expect(() => goldenCasesIn(twice.dir)).toThrow(/"zz-single" is named twice/);
+    // An answer twice in the base, or a line twice in an entry, is the same.
+    const answerTwice = folderWith({ "zz.json": `{"base":{"hasWages":true,"hasWages":false},"cases":{${entry(single)}}}` });
+    expect(golden([], answerTwice.root).out[0]).toMatch(/zz.json: "hasWages" is named twice/);
+    const lineTwice = folderWith({ "zz.json": goldenText({ base, cases: { "zz-single": packCase(single, base) } }).replace('"F1040.9":"50000"', '"F1040.9":"50000","F1040.9":"1"') });
+    expect(golden([], lineTwice.root).out[0]).toMatch(/zz.json: "F1040.9" is named twice/);
+    // A member's name that is a value elsewhere, or the same name in two objects, is no duplicate.
+    expect(golden([], folderWith({ "zz.json": goldenText({ base, cases: { "zz-single": packCase(synthetic("zz-single", { p1: { ...COMMON, note: "hasWages" } }), base) } }) }).root).ok).toBe(true);
+  });
+
   it("splits a group past the size of a pack by name order, and prints a case in full", () => {
     // Four cases of about a third of a pack each: two packs, the first two cases in zz.json, the others in zz.2.json.
     const big = (name: string) => [`${name}.json`, synthetic(`${name}: ${"x".repeat(Math.floor(GOLDEN_PACK_BYTES / 3))}`, { p1: { ...COMMON } })] as const;

@@ -1,0 +1,140 @@
+# Oregon's 2026 forms (Figures SUG-11011 §9), named as not out yet by the Oregon Department of Revenue until a year lists
+# them in `forms`: DOR's 2026 forms are final on its developer site, but those are its substitute-form layout sheets, and
+# the public fill-in PDFs a layout build measures aren't posted yet (2025's came in January). Form OR-40 always; Schedule
+# OR-ASC with an addition or a subtraction on it; Schedule OR-A when line 16 is claimed; Schedule OR-ADD-DEP with more
+# dependants than Form OR-40 has room for (taken as three: the layout build checks it on the 2026 public form). Daily planning creates the layout build when DOR posts them.
+formsNotOut:
+  OR40:
+    title: Form OR-40, Oregon Individual Income Tax Return for Full-year Residents
+    site: www.oregon.gov
+    applies: "line.OR.return == 1"
+  ORASC:
+    title: Schedule OR-ASC, Oregon Adjustments for Form OR-40 Filers
+    site: www.oregon.gov
+    applies: "line.OR.return == 1 and line.ORASC.A5 + line.ORASC.B7 > 0"
+  ORA:
+    title: Schedule OR-A, Oregon Itemized Deductions
+    site: www.oregon.gov
+    applies: "line.OR.return == 1 and line.OR40.16 > 0"
+  ORADDDEP:
+    title: Schedule OR-ADD-DEP, Additional Dependents
+    site: www.oregon.gov
+    applies: "line.OR.return == 1 and line.OR40.6c > 3"
+
+# What Taxi's 2026 Form OR-40 refuses (Figures, SUG-11011 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Oregon's own, R-OR1, R-OR2 and R-OR4 to R-OR7 (Taxi Lead withdrew R-OR3: the disabled-child exemption is worked out),
+# and foreign income tax (ORSCOPE.canadaTax, SUG-11455, SUG-12912).
+# Each says what Taxi doesn't work out, and stops the printing: Form OR-40's tax (line 20) adds them, so lines 20 to 47
+# aren't worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. Hints and the
+# golden cases leave them at 0 (test/support/states/or.ts, alwaysZero); test/engine/oregon.test.ts checks each says so
+# and stops the printing.
+lines:
+  ORSCOPE.return:
+    label: Situations Taxi's Oregon return doesn't handle
+    formula: >-
+      if(line.OR.return == 0, 0, line.ST.scope + line.ORSCOPE.care + line.ORSCOPE.adjustments + line.ORSCOPE.retirementCredit
+      + line.ORSCOPE.kidsReleased + line.ORSCOPE.itinEic + line.ORSCOPE.itemizedLimit + line.ORSCOPE.canadaTax)
+  # R-OR1: the credit uses the greater of federal or Oregon AGI, so federal AGI alone never misses an eligible return.
+  # The household is the filer, the spouse filing jointly and the dependants, at least 2 (a qualifying person for the
+  # care, who may not be a dependant).
+  OR.household:
+    label: People in the household for Oregon's working family household and dependent care credit
+    formula: "max(2, 1 + line.US.joint + sum(dependants.DEP.listed))"
+    source: "ORS 315.264(1); [WFHDC] p. 1: household size"
+  ORSCOPE.care:
+    label: Oregon's working family household and dependent care credit (R-OR1)
+    formula: >-
+      if(line.US.careExpenses > 0 and line.OR40.7 <= step(param.orWfhdcLimit, line.OR.household),
+      unsupported("You paid for care so you could work or study: Oregon's working family household and dependent care credit (Schedule OR-WFHDC) may lower your Oregon tax, and Taxi doesn't prepare it yet"), 0)
+    source: "ORS 315.264(2), (3); [WFHDC] p. 1: up to 300% of the federal poverty guideline for the household"
+  # R-OR2: the federal pension question is asked of someone with a Form 1099-R for a pension or annuity (Taxi's R slip,
+  # which a federal civil service or military pension is; an IRA's Form 1099-R isn't one), each spouse's own on a joint
+  # return.
+  ORSCOPE.adjustments:
+    label: An Oregon addition, subtraction or credit Taxi doesn't work out (R-OR2)
+    formula: >-
+      if(answer.orAdjustments or answer.orCredits or (count(R.box1) > 0 and answer.orFederalPension)
+      or (line.US.joint == 1 and (spouse.answer.orAdjustments or spouse.answer.orCredits or (count(spouse.R.box1) > 0 and spouse.answer.orFederalPension))),
+      unsupported("You have income Oregon adds or subtracts, or a credit Oregon allows, on Schedule OR-ASC (a federal pension for service before October 1991, military pay, an Oregon college savings or ABLE account, and the like), which Taxi doesn't work out yet"), 0)
+    source: "[OR17], \"Additions\", \"Subtractions\", \"Credits\"; [ASC-I]"
+  # R-OR4: household income isn't known to Taxi; it is at least federal AGI less the taxable benefits plus all of them
+  # (but for losses limited to $1,000), so this refuses every return that might qualify.
+  ORSCOPE.retirementCredit:
+    label: Oregon's retirement income credit (R-OR4)
+    formula: >-
+      if((person.age >= param.orRetirementCreditAge or (line.US.joint == 1 and spouse.person.age >= param.orRetirementCreditAge))
+      and line.F1040.4b + line.F1040.5b > 0
+      and line.F1040.6a < if(line.US.joint == 1, param.orRetirementCreditBenefitsJoint, param.orRetirementCreditBenefits)
+      and line.F1040.11a - line.F1040.6b + line.F1040.6a < if(line.US.joint == 1, param.orRetirementCreditIncomeJoint, param.orRetirementCreditIncome),
+      unsupported("You may qualify for Oregon's retirement income credit, which needs your household income: Taxi doesn't prepare it yet"), 0)
+    source: "ORS 316.157; [OR17], \"Retirement income credit\": 62 or older, with taxable pension or IRA income"
+  # R-OR5: the custodial parent of a child five or younger may claim the Kids Credit after releasing the child's exemption.
+  DEP.orReleasedYoung:
+    each: dependant
+    label: A child five or younger whose exemption you released to their other parent (1 for yes)
+    formula: "if(dependant.age < param.orKidsAge and line.DEP.releasedAway == 1, 1, 0)"
+  ORSCOPE.kidsReleased:
+    label: The Oregon Kids Credit for a child whose exemption you released (R-OR5)
+    formula: >-
+      if(line.US.separate == 0 and sum(dependants.DEP.orReleasedYoung) > 0,
+      unsupported("Oregon's Kids Credit may be yours for a child whose exemption you released to the other parent, and Taxi doesn't claim it in that case yet"), 0)
+    source: "[I40] p. 20: the custodial parent \"may be able to claim this credit even if the child's dependent exemption has been released\""
+  # R-OR6: someone on the return has no Social Security number valid for work (you, your spouse filing jointly, or a
+  # qualifying child), with earned income and federal AGI under the federal earned income credit's limit for the
+  # children counted as if they all had one.
+  DEP.orNoSsnChild:
+    each: dependant
+    label: A qualifying child for the earned income credit without a Social Security number (1 for yes)
+    formula: "if(dependant.answer.hasSSN, 0, line.DEP.eicQualifyingChild)"
+  OR.itinEicKids:
+    label: Qualifying children for the earned income credit, with or without a Social Security number (three or more count as three)
+    formula: "min(3, sum(dependants.DEP.eicQualifyingChild))"
+  OR.itinEicLimit:
+    label: Federal AGI under which an earned income credit for ITIN filers may apply
+    formula: >-
+      if(line.OR.itinEicKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild),
+      if(line.OR.itinEicKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild),
+      if(line.OR.itinEicKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren),
+      if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))
+    source: "ORS 315.266(2); the federal instructions, line 27a, Step 1 (eic.yaml)"
+  ORSCOPE.itinEic:
+    label: Oregon's earned income credit for ITIN filers (R-OR6)
+    formula: >-
+      if(line.US.earnedIncome <= 0, 0, if(not answer.hasValidSSN or (line.US.joint == 1 and not spouse.answer.hasValidSSN)
+      or sum(dependants.DEP.orNoSsnChild) > 0, if(line.F1040.11a < line.OR.itinEicLimit,
+      unsupported("Oregon has an earned income credit for filers and children with ITINs (Schedule OR-EIC-ITIN), which Taxi doesn't prepare yet"), 0), 0))
+    source: "ORS 315.266(2); [I40] p. 19: Schedule OR-EIC-ITIN, final for {year}"
+  # R-OR7: Schedule OR-A's own "Limitation" paragraph: the federal overall limitation (IRC 68, 2/37 in the 37% bracket)
+  # applies to it, when federal AGI is over the bracket's start for the filing status.
+  ORSCOPE.itemizedLimit:
+    label: The federal limit on itemized deductions on Schedule OR-A (R-OR7)
+    formula: >-
+      if(line.OR.itemizes == 1 and line.OR40.7 > if(line.US.separate == 1, param.itemizedLimitStartSeparate,
+      if(line.US.joint == 1 or line.US.qss == 1, param.itemizedLimitStartJoint, param.itemizedLimitStart)),
+      unsupported("The federal limit on itemized deductions for income in the 37% bracket also applies to Oregon's Schedule OR-A, and Taxi doesn't work it out for Oregon yet"), 0)
+    source: "[ORA-I] p. 6, \"Limitation\": \"The federal overall limitation on itemized deductions also applies to your Oregon itemized deductions\""
+  # Foreign income tax (SUG-11455 brought a full-year resident's income from Canada to the state returns after the
+  # figures): Oregon gives no credit for Canada's tax, its credit for tax paid to another state being for "a state,
+  # district, territory or possession of the United States" (ORS 316.082(7)), but subtracts any foreign country's income
+  # tax, whether the federal return credits it or doesn't itemize it (code 311): by OR-17, up to $3,000 ($1,500 filing
+  # separately) within $8,750 ($4,375) less line 10, whatever the income; ORS 316.690(2) caps the two together at $3,000.
+  # Taxi doesn't work it out while the two differ (Taxi Lead, card 21acbc0e on SUG-12912, 2026-12-30), so any foreign
+  # income tax on the return is refused, the household's on a joint return: Canada's on Form 1116, and a fund's on Forms
+  # 1099-DIV and 1099-INT (US.foreignTax), credited or not. Not when line 10 is already the flat $8,750 ($4,375), the first
+  # row of Table 4: the subtraction is then 0 by either reading (Part C's "Stop"; Part B, code 309, is refused by R-OR2).
+  # The line keeps the name every state's refusal of Canada's tax has (taxi/AGENTS.md).
+  ORSCOPE.canadaTax:
+    label: Foreign income tax, which Oregon may subtract (code 311)
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax + line.US.foreignTax > 0 and line.ORFTW.12 < if(line.US.separate == 1,
+      step(param.orFederalTaxLimitSeparate, 0), if(line.US.single == 1, step(param.orFederalTaxLimit, 0),
+      step(param.orFederalTaxLimitJoint, 0))),
+      unsupported("Income tax paid to a foreign country, such as Canada's or the foreign tax on a Form 1099-DIV or 1099-INT, may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out"), 0)
+    source: >-
+      ORS 316.690(1): "there shall be subtracted from federal taxable income ... the amount of foreign income taxes
+      imposed for the taxable year by a foreign country", and (2); [OR17] pp. 79-80, "Part C: Foreign income tax (ORS
+      316.690) [Subtraction code 311]": "You can subtract taxes paid to a foreign country if on your federal return: You
+      claimed a credit for taxes you paid to a foreign country; or You didn't claim a credit for tax you paid to a foreign
+      country and you didn't claim foreign taxes as an itemized deduction", and its worksheet's "$8,750 ($4,375 if your
+      filing status is married filing separately), Stop"; ORS 316.082(7)

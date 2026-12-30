@@ -179,7 +179,17 @@ describe("a 2026 Form IN-111 through the API", () => {
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain("Partners in a civil union file their Vermont return as a married couple");
 
-    const changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { vtCivilUnion: false } } }));
+    // Cleared: the Vermont return waits for the answer, and isn't printed.
+    let changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { vtCivilUnion: null } } }));
+    expect(changed.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.missing.map((item) => item.question)).toEqual(["vtCivilUnion"]);
+    expect(self.unhandled).toEqual([]);
+    expect(self.lines.find((line) => line.id === "VT111.8")!.value).toBeNull();
+    await json(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+
+    changed = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: changed.revision, personId: ids.p1, answers: { vtCivilUnion: false } } }));
     expect(changed.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
     estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     self = estimate.result.people.find((each) => each.personId === ids.p1)!;

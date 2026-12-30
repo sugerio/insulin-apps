@@ -87,10 +87,10 @@ questions:
     module: about
     ask: You're a party to a civil union that federal law doesn't treat as a marriage
     help: >-
-      You hold a valid civil union certificate, from Vermont or another state's or country's equivalent. Vermont's
-      filing status follows your federal one but for a civil union: its partners file Form IN-111 as a married couple,
-      jointly or separately, from federal income tax information recomputed as if they were married, which Taxi doesn't
-      prepare. Taxi asks to know whether it can prepare your Vermont return.
+      You hold a valid civil union certificate, from Vermont or another state's or country's equivalent. For a civil
+      union, Vermont requires its partners to file Form IN-111 as a married couple, jointly or separately, from federal
+      income tax information recomputed as if they were married, which Taxi doesn't prepare. Taxi asks to know whether
+      it can prepare your Vermont return.
   # The refusals' questions (scope.yaml, R-VT1 to R-VT4): each spouse's own, default No.
   vtOtherSubtractions:
     type: boolean

@@ -298,7 +298,7 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
       expect(unhandled(under)).toEqual([]);
       expect(lineOf(under, "VT111.8")).not.toBeNull();
       for (const line of ["VT112C.12", "VT111.26c", "VT111.29", "VT111.32"]) expect(lineOf(under, line), line).toBeNull();
-      expect(blockers(under).p1.join("\n")).toContain(VETERAN);
+      expect(blockers(under).p1!.join("\n")).toContain(VETERAN);
       // No: no credit. Yes: $250 less $5 for each full $100 over $25,000, $5.
       const no = answered(under, { p1: { vtVeteran: false } });
       expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(no, id))).toEqual(["0", "0"]);
@@ -325,6 +325,21 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
         expect(lineOf(at(agi), "VT111.1"), String(agi)).toBe(String(agi));
         expect(["VT112C.8", "VT112C.9", "VT112C.10", "VT112C.11", "VT112C.12"].map((id) => lineOf(at(agi), id)), String(agi)).toEqual(lines);
       }
+      // A negative federal AGI: line 8 as it is, line 9 zero, $250.
+      const negative = golden("vt-negative-agi", { p1: { vtVeteran: true } });
+      expect(["VT112C.8", "VT112C.9", "VT112C.12"].map((id) => lineOf(negative, id))).toEqual(["-3000", "0", "250"]);
+    });
+
+    it("gives each veteran on a joint return the same reduced amount: two at $27,350 of federal AGI, $270", () => {
+      // vt-veteran-phase-out's filer, now married filing jointly to a veteran with no income.
+      const input = golden("vt-veteran-phase-out", { p1: { partnerNotMarried: false, earlierMarriageInCommunityState: false } });
+      input.people = [...input.people, { ...input.people[0]!, id: "p2", name: "Sam Rivera", role: "spouse", birthDate: "1993-05-05" }];
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "joint" };
+      const { vtEstimatedPayments: _payments, vtUseTax: _useTax, ...theirs } = input.answers.p1!;
+      input.answers = { ...input.answers, p2: { ...theirs, hasWages: false, hasInterest: false, vtVeteran: true } };
+      expect(lineOf(input, "VT111.1")).toBe("27350");
+      expect(missing(input)).toEqual([]);
+      expect(["VT.veterans", "VT112C.11", "VT112C.12", "VT111.26c"].map((id) => lineOf(input, id))).toEqual(["2", "115", "270", "270"]);
     });
 
     it("is asked of each spouse on a joint return, $250 for each veteran on it, and of each spouse on their own separate return", () => {
@@ -337,10 +352,21 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
       const spouseOpen = unanswered(joint, "p2", "vtVeteran");
       expect(missing(spouseOpen, "p2")).toEqual(["vtVeteran"]);
       expect(lineOf(spouseOpen, "VT112C.12")).toBeNull();
-      // Filing separately: the first spouse's federal AGI is $20,000, the second's over $30,000.
+      // Filing separately: the first spouse's federal AGI is $20,000, the second's over $30,000. Each return counts its
+      // own filer, by their own federal AGI.
       const separate = golden("vt-eic-separate");
       expect(asked(separate, "p1")).toContain("vtVeteran");
       expect(asked(separate, "p2")).not.toContain("vtVeteran");
+      const veteran = golden("vt-eic-separate", { p1: { vtVeteran: true } });
+      expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(veteran, id))).toEqual(["20000", "250"]);
+      expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(veteran, id, "p2"))).toEqual(["0", "0"]);
+    });
+
+    it("isn't asked without a Vermont return", () => {
+      const florida = golden("vt-veteran");
+      florida.people = florida.people.map((each) => ({ ...each, province: "FL" }));
+      expect(lineOf(florida, "F1040.11a")).toBe("9000");
+      expect(asked(florida).filter((id) => id === "vtVeteran" || id === "vtCivilUnion")).toEqual([]);
     });
   });
 
@@ -353,7 +379,7 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     expect(lineOf(single, "VT111.29")).toBe("101");
     const yes = golden("vt-single-wages-interest", { p1: { vtCivilUnion: true } });
     expect(unhandled(yes)).toEqual([CIVIL_UNION]);
-    expect(blockers(yes).p1.filter((text) => text === CIVIL_UNION)).toHaveLength(1);
+    expect(blockers(yes).p1!.filter((text) => text === CIVIL_UNION)).toHaveLength(1);
     for (const line of ["VT111.8", "VT111.10", "VT111.25", "VT111.29", "VT111.32"]) expect(lineOf(yes, line), line).toBeNull();
     // Unanswered: the Vermont return isn't worked out from its tax on, nor printed.
     const open = unanswered(single, "p1", "vtCivilUnion");

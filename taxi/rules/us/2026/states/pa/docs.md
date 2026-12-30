@@ -68,9 +68,6 @@ Pennsylvania
 @@ notOutDepartmentOfRevenue
 Pennsylvania
 
-@@ w2Alone order=120
-Pennsylvania
-
 @@ app.filledReturnForms
 Pennsylvania's PA-40
 
@@ -104,3 +101,6 @@ has that question left to answer on Income, and Finish waits for it. Taxi tells 
 you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
 Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), **Finish** names it as
 not out yet.
+
+@@ canadaWages order=0
+Pennsylvania (line 1a)

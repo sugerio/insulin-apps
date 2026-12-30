@@ -74,6 +74,7 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "dcOtherStateInterest":"0",
 "dcUsObligationDividends":"0",

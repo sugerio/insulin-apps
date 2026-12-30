@@ -16,6 +16,7 @@ export default {
     "app.us-tax-basics.notOutAgencies": "the District of Columbia's Office of Tax and Revenue,",
     listedPossessive: "the District of Columbia's",
     "how-it-works.listedNotOut": "the District of Columbia's",
+    canadaFromFederal: "the District of Columbia",
   },
   alwaysZero: {
     // The District of Columbia (2026, rules/us/2026/states/dc/scope.yaml): each DCSCOPE line is zero, or says what the

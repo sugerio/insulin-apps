@@ -8,7 +8,18 @@ lines:
     label: Situations Taxi's North Carolina return doesn't handle
     formula: >-
       if(line.NC.return == 0, 0, line.ST.scope + line.NCSCOPE.additions + line.NCSCOPE.deductions + line.NCSCOPE.credits
-      + line.NCSCOPE.limit + line.NCSCOPE.retirement)
+      + line.NCSCOPE.limit + line.NCSCOPE.retirement + line.NCSCOPE.canadaTax)
+  # North Carolina credits income tax paid to another country on income derived from there, and the federal credit
+  # doesn't reduce it (a province's tax is excluded, which the amounts don't separate): any Canadian tax on the return is
+  # refused (SUG-11455; SUG-11454 §4).
+  NCSCOPE.canadaTax:
+    label: Canada's tax on income from Canada, which North Carolina may credit
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax > 0,
+      unsupported("Canada's tax on income from Canada may be credited on your North Carolina return (Form D-400TC, Part 1, income tax paid to another country), which Taxi doesn't work out"), 0)
+    source: >-
+      G.S. 105-153.9(a): a credit for "income taxes imposed by and paid to another state or country on income that is
+      derived from sources within that state or country"; D-401 (2025), p. 22
   NCSCOPE.additions:
     label: Another North Carolina addition (Schedule S, Part A; R-NC1)
     formula: >-

@@ -100,3 +100,6 @@ credits, Colorado's alternative minimum tax, or a return Colorado requires to be
 or CollegeInvest contributions for more than one beneficiary), and says so. It tells you about, but doesn't prepare, the cities'
 occupational privilege taxes when you're self-employed. Until the Department publishes the 2026 DR 0104 (from January 2027),
 **Finish** names it as not out yet, and the worksheet holds its lines.
+
+@@ canadaFromFederal order=0
+Colorado

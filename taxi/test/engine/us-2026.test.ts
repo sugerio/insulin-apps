@@ -42,7 +42,7 @@ function reasons(formula: Formula): string[] {
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -2335,6 +2335,11 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.amtBandSeparate": "the AMT's 26% band",
       "lines MN.k12Credit": "Minnesota Form M1",
       "lines MNSCOPE.marriedHoh": "Minnesota Form M1",
+      // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
+      // 2026 only (rules/us/2026/states/ks/): K.S.A. 79-32,115(g)'s one method for separate returns, which a head of household
+      // considered unmarried under IRC 7703(b) isn't bound by (SUG-12482).
+      "lines KSR.itemizes": "and whether you may itemize without your spouse.",
+      "lines KSR.spouseSsn": "in Kansas, whether your spouse's social security number counts for its credits",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2351,14 +2356,14 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.itemizes", "lines KSR.spouseSsn"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, whether Taxi prepares your Minnesota Form M1.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, whether Taxi prepares your Minnesota Form M1 and, in Kansas, whether your spouse's social security number counts for its credits and whether you may itemize without your spouse.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

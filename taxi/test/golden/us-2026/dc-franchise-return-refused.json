@@ -60,6 +60,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "dcOtherStateInterest":"0",
 "dcUsObligationDividends":"0",
 "dcCollegeSavings":"0",

@@ -84,7 +84,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "vaDependantClaims":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

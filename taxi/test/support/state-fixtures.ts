@@ -36,6 +36,19 @@ export const DOCS_SLOTS = [
   "how-it-works.listedNotOut",
   // "Virginia's return (Form 760, …), Ohio's (Form IT 1040), …": the public overview's list.
   "overview.alsoPrepares",
+  // "Arizona, California, …": the states whose returns take a resident's income from Canada from the federal return, on
+  // US tax basics (Living in the United States with income from Canada).
+  "canadaFromFederal",
+  // "Georgia counts … in its retirement income exclusion;": the states that count that income their own way, a run.
+  "canadaOwnRule",
+  // "Massachusetts (line 3), …": the states that add a Canadian employer's wages to a line of their own.
+  "canadaWages",
+  // "Massachusetts": the states whose credit for the Canadian tax the federal credit doesn't use Taxi refuses.
+  "canadaCreditUnused",
+  // "Minnesota, New York and South Carolina": the same for a credit for a province's tax.
+  "canadaCreditProvince",
+  // "Arizona and North Carolina": the same for a credit for any Canadian tax.
+  "canadaCreditAny",
 ] as const;
 
 export type DocsSlot = (typeof DOCS_SLOTS)[number];
@@ -62,11 +75,13 @@ export interface StateFixture {
   caution?: string;
   /**
    * Its agency, whose forms Taxi lists for the person to type into the agency's own fill-in forms and never draws on
-   * (engine/rules.ts LISTED_AGENCIES; Chengjun Yuan's decision of 2026-12-26 on SUG-10770), by name and site; the noun
-   * its sentence names the agency's own fill-in forms by, "Department" unless it says another ("Office": the District of
-   * Columbia's Office of Tax and Revenue); and the ids of its forms in the latest year's rules, none while they aren't out.
+   * (engine/rules.ts LISTED_AGENCIES; Chengjun Yuan's decision of 2026-12-26 on SUG-10770), by name and site; and the
+   * ids of its forms in the latest year's rules, none while they aren't out. The sentence names the agency's forms by its
+   * own noun, the Department's unless `noun` gives another ("Tax Division": the West Virginia Tax Division's). An agency
+   * whose forms have no fill-in fields (LISTED_AGENCIES `entry: "hand"`) gives `hand`, how its forms ask the entries
+   * written ("in black ink and capital letters"), which the person writes on them by hand (test/support/state-list.ts).
    */
-  listed?: { agency: string; site: string; noun?: string; forms: readonly string[] };
+  listed?: { agency: string; site: string; forms: readonly string[]; noun?: string; hand?: string };
   /** Its item in each list of the states that test/web/docs.test.tsx checks, as the Docs say it. */
   docs: { returnForm: string } & Partial<Record<DocsSlot, string>>;
   /** Its lines no golden case makes non-zero, and why that is fine (test/engine/golden.test.ts ALWAYS_ZERO). */

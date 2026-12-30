@@ -5,8 +5,9 @@ import { startServer, type TestServer } from "../support/server.ts";
 
 // Living outside the United States for part of the year (SUG-11452, incident SUG-11449): a yes/no of each adult in a
 // state on December 31, approved by Taxi Lead under the owner's conditions of 2026-12-19 and 2026-12-25 (taxi-routine
-// §4). A Yes asks the main home for the earned income credit and the income from Canada, and changes the return; the
-// answer is stored as itself only (no copy in another table), never written to a log, and not in the usage report.
+// §4). A Yes asks the main home for the earned income credit, and changes the return; the income from Canada is asked
+// after the gate every adult in a state answers, whatever this answer (SUG-11455, test/server/foreign-income-answer.test.ts).
+// The answer is stored as itself only (no copy in another table), never written to a log, and not in the usage report.
 // People, employers and amounts are fictional.
 
 let server: TestServer;
@@ -69,7 +70,9 @@ describe("living outside the United States for part of the year", () => {
     estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
     expect(estimate.input.answers[morgan.id]).toMatchObject({ livedAbroadPartYear: true });
     expect(estimate.result.people[0]!.missing.map((each) => each.question)).toEqual(["usHomeHalfYear"]);
-    expect(estimate.result.people[0]!.questions).toEqual(expect.arrayContaining(["livedAbroadPartYear", "usHomeHalfYear", "hasCanadianIncome"]));
+    expect(estimate.result.people[0]!.questions).toEqual(expect.arrayContaining(["livedAbroadPartYear", "usHomeHalfYear", "hasForeignIncomeOrFunds"]));
+    // The gate, answered No, keeps the card closed: a Yes here doesn't open it alone.
+    expect(estimate.result.people[0]!.questions).not.toContain("hasCanadianIncome");
     expect(year.returns[0]!.steps).toMatchObject({ personal: "todo", finish: "todo" });
 
     // Main home in the United States 122 days, no income from Canada: no credit, refund $150.

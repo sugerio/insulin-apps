@@ -77,7 +77,8 @@
 "livedInStateAllYear":true,
 "qualifyingChildOfOther":"no",
 "nomineeAmounts":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

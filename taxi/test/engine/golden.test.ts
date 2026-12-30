@@ -82,6 +82,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
+  "SCOPE.provincialTuition": "provincial or territorial tuition designated to a spouse or partner who lived in another province or territory on December 31 (SUG-11756): zero, or says so (mb-tuition-to-spouse-in-bc-refused.json, test/engine/ca-tuition-transfer.test.ts)",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
   // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
   "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",
@@ -237,7 +238,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.
-  "us-2026": { lines: only("DEP.llcItinAlone"), why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026" },
+  // Kansas's credits (lines 14, 17 and 22): refused (interim R-KS5, KSSCOPE.ssnYear) until Chengjun Yuan decides whether Taxi
+  // may ask when a social security number was issued (SUG-12278); the follow-up Fix brings their cases.
+  "us-2026": {
+    lines: only("DEP.llcItinAlone", "K40.14", "K40.17", "K40.22"),
+    why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026; Kansas's credits, refused until the answer they need is decided",
+  },
 };
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {

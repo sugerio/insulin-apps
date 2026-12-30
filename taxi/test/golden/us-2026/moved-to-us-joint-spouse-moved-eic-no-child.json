@@ -55,7 +55,8 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -99,6 +100,7 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":false,
 "usHomeHalfYear":false
 }
 },

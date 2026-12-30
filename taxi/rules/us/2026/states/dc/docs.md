@@ -141,3 +141,6 @@ approved. Until the Office of Tax and Revenue says whether its rules for tax sof
 entry instead: type them into the Office's own fill-in forms from otr.cfo.dc.gov, then print, sign and mail those forms, not
 Taxi's list. Its 2026 forms aren't out yet (the Office posted 2025's in February 2026): **Finish** names Form D-40 and its
 schedules by the Office of Tax and Revenue, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+the District of Columbia

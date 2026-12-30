@@ -95,7 +95,9 @@
 "ksOtherAdditions":false,
 "ksOtherSubtractions":false,
 "ksOtherCredits":false,
-"ks529":"0"
+"ks529":"0",
+"ksStillbirths":"0",
+"ksDisabledVeteran":false
 },
 "p2":{
 "hasWages":true,
@@ -157,7 +159,9 @@
 "ksOtherAdditions":false,
 "ksOtherSubtractions":false,
 "ksOtherCredits":false,
-"ks529":"0"
+"ks529":"0",
+"ksStillbirths":"0",
+"ksDisabledVeteran":false
 }
 },
 "slips":[

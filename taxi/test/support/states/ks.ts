@@ -29,7 +29,6 @@ export default {
     "KSSCOPE.subtractions": "another Kansas subtraction (Schedule S, lines A11 and A17 to A25): zero, or says so (ks-other-subtractions-refused.json)",
     "KSSCOPE.credits": "another Kansas credit (Form K-40, lines 15 and 23): zero, or says so (ks-other-credits-refused.json)",
     "KSSCOPE.publicBenefit": "a Kansas earned income tax credit with Schedule 3-A's benefit taken back (R-KS4): zero, or says so (ks-public-benefit-refused.json)",
-    "KSSCOPE.ssnYear": "a Kansas credit while Taxi doesn't ask whether a social security number was issued during the year (interim R-KS5, SUG-12278): zero, or says so (ks-hoh-care.json and ten more)",
     "KSSCOPE.canadaTax": "Canada's tax on income from Canada the federal foreign tax credit leaves unused (Form K-40, line 13): zero, or says so (test/engine/kansas.test.ts)",
     "KSSCOPE.notRequired": "Kansas tax on a Form K-40 Kansas doesn't require (interim R-KS6, SUG-12482): zero, or says so (ks-not-required-tax-refused.json)",
     "KSA.8b": "home mortgage interest not on a Form 1098: the federal return refuses it (SA.8b)",

@@ -71,7 +71,9 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"ksStillbirths":"0",
+"ksDisabledVeteran":false
 },
 "p2":{
 "hasWages":false,
@@ -137,7 +139,9 @@
 "itemNoncashGifts":"0",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"ksStillbirths":"0",
+"ksDisabledVeteran":false
 }
 },
 "slips":[

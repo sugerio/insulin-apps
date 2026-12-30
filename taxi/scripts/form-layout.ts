@@ -161,6 +161,15 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     dependentsAmount: ks("multiply number of dependents by $2,320 and enter total here"),
     bornCount: ks("Enter the number of children you may claim as a dependent who were born in this tax year", { count: true }),
     bornAmount: ks("multiply number of exemptions by $2,320 and enter total here_1"),
+    // The stillborn child's and the disabled veteran's lines: the PDF names the first amount after the dependants' and
+    // the second with 2025's $2,250, though the 2026 form prints $2,320.
+    stillbornCount: ks("An additional exemption is allowed for the parent(s) of a child who is stillborn during this tax year", { count: true }),
+    stillbornAmount: ks("multiply number of dependents by $2,320 and enter total here_1"),
+    veteransCount: ks(
+      "If claiming the Disabled Veteran Personal Exemption Allowance, in the first box enter the total number of disabled veterand being claimed including yourself. Multiply by $2,250 and enter total in the currency box to the right",
+      { count: true },
+    ),
+    veteransAmount: ks("Multiply number of disabled veterans being claimed by $2,250 and enter result here"),
     exemptionsCount: ks("total kansas exemptions", { count: true }),
     exemptionsAmount: ks("Total Kansas Exemption Amount. Add all amounts and enter result here"),
     minus1: ks("1 if a negative check this field"),

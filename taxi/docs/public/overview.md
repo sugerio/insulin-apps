@@ -301,12 +301,13 @@ federal adjusted gross income, takes off your social security, U.S. bond interes
 (federal, military, KPERS and other Kansas public pensions) and up to $3,000 of 529 contributions per beneficiary. Then
 it subtracts its standard deduction ($3,605, $8,240 for a couple, $6,180 for a head of household), or your Kansas
 itemized deductions (allowed even if you don't itemize federally), and an exemption allowance of $9,160 ($18,320 for a
-couple) plus $2,320 for each dependant, and taxes the rest at 5.2% and 5.58%. Kansas's credit for child and dependent
-care (half the federal one) and its earned income tax credit (17% of the federal one) need social security numbers for
-you, your spouse and your dependants, yours had all year: until Taxi asks when a number was issued, it doesn't prepare a
-Kansas return that claims either credit, and says so. Taxi prints the return on the Kansas Department of Revenue's own
-forms. It doesn't prepare a part-year or nonresident return, the credit for tax paid to another state, Kansas's other
-credits and less common Schedule S items, or the Homestead and property tax refunds. See
+couple) plus $2,320 for each dependant, each disabled veteran and each certificate of stillbirth, and taxes the rest at
+5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
+(17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
+(filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
+issued during the year. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
+part-year or nonresident return, the credit for tax paid to another state, Kansas's other credits and less common
+Schedule S items, or the Homestead and property tax refunds. See
 [Tax basics](/docs/taxi/tax-basics#kansass-form-k-40-2026).
 
 For 2026, Taxi prepares Kentucky's return (Form 740, with Schedules M, A, ITC and KW-2 where they apply) for a full-year

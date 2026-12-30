@@ -30,12 +30,13 @@ federal adjusted gross income, takes off your social security, U.S. bond interes
 (federal, military, KPERS and other Kansas public pensions) and up to $3,000 of 529 contributions per beneficiary. Then
 it subtracts its standard deduction ($3,605, $8,240 for a couple, $6,180 for a head of household), or your Kansas
 itemized deductions (allowed even if you don't itemize federally), and an exemption allowance of $9,160 ($18,320 for a
-couple) plus $2,320 for each dependant, and taxes the rest at 5.2% and 5.58%. Kansas's credit for child and dependent
-care (half the federal one) and its earned income tax credit (17% of the federal one) need social security numbers for
-you, your spouse and your dependants, yours had all year: until Taxi asks when a number was issued, it doesn't prepare a
-Kansas return that claims either credit, and says so. Taxi prints the return on the Kansas Department of Revenue's own
-forms. It doesn't prepare a part-year or nonresident return, the credit for tax paid to another state, Kansas's other
-credits and less common Schedule S items, or the Homestead and property tax refunds. See
+couple) plus $2,320 for each dependant, each disabled veteran and each certificate of stillbirth, and taxes the rest at
+5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
+(17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
+(filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
+issued during the year. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
+part-year or nonresident return, the credit for tax paid to another state, Kansas's other credits and less common
+Schedule S items, or the Homestead and property tax refunds. See
 [Tax basics](/docs/taxi/tax-basics#kansass-form-k-40-2026).
 
 @@ overview.approvalItems
@@ -82,7 +83,9 @@ contributions for each beneficiary ($6,000 filing jointly). Kansas then takes it
 $8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or Kansas Schedule A,
 which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
 personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
-allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant, each
+dependant born in the year, each disabled veteran (a 100% permanent service-connected disability) and each certificate
+of stillbirth issued in the year. It taxes the
 rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
 child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
 beyond the tax; both need a social security number for you, your spouse and each dependant, yours had all year (filing
@@ -96,11 +99,11 @@ returns in Taxi it takes the way that leaves less Kansas tax on the two together
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
 they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
-spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
-Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
-and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
-return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
-service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
+each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
+in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether your social security number was issued during the year
+(filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
+all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
 and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
 Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
@@ -134,7 +137,9 @@ public pensions) and up to $3,000 of 529 contributions for each beneficiary ($6,
 standard deduction ($3,605, $8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or
 Kansas Schedule A, which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real
 estate and personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
-allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the rest at
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant, each dependant born in
+the year, each disabled veteran (a 100% permanent service-connected disability) and each certificate of stillbirth issued in the
+year. It taxes the rest at
 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for child and dependent
 care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out beyond the tax; both need a
 social security number for you, your spouse and each dependant, yours had all year (filing jointly, one of you having had theirs
@@ -148,11 +153,11 @@ takes the way that leaves less Kansas tax on the two together (the standard dedu
 not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether they itemize on it; if they aren't
 required, yours takes whichever deducts more. It asks the same of a head of household only through a nonresident-alien spouse, and
 a return Kansas doesn't require isn't bound. With both returns in Taxi, a spouse who files as head of household, considered
-unmarried, takes whichever deducts more, and so does the other. Until Taxi asks when a social security number was issued, it
-doesn't prepare a Kansas return that claims the credit for child and dependent care or the earned income tax credit, and says so;
-without the social security numbers Kansas asks for, the return claims neither, and the worksheet says why. It doesn't claim the
-exemptions for a veteran with a 100% permanent service-connected disability or for a stillbirth yet, and says so. It doesn't
-prepare a part-year or nonresident return (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits
+unmarried, takes whichever deducts more, and so does the other. It asks each of you whether you are a disabled veteran, and, once
+for the return, how many certificates of stillbirth were issued in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether
+your social security number was issued during the year (filing jointly, your spouse's only if yours was); without the social
+security numbers Kansas asks for, or with none had all year, the return claims neither credit, and the worksheet says why. It
+doesn't prepare a part-year or nonresident return (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits
 and its other Schedule S additions and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an
 earned income tax credit, a Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it
 doesn't require to file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid

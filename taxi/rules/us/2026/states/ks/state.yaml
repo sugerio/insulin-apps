@@ -54,16 +54,12 @@ states:
       address). The Kansas Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled
       in by Taxi) needs its approval.
     # What Taxi leaves out that can change the Kansas amounts (SUG-11014 §8, Not refusals): said on Finish while a form
-    # isn't out too. The exemptions for a disabled veteran and a stillbirth wait for Chengjun Yuan's decision on the
-    # answers they need (SUG-12278).
+    # isn't out too.
     disclosures: >-
-      Kansas allows ${param.ksExemptionEach} more for each of you who is an honorably discharged veteran receiving VA
-      disability compensation at the 100% rate for a permanent service-connected disability, and for each stillbirth
-      certificate issued in {year} for a child of yours (Form K-40, page 1), which Taxi doesn't claim yet: either can
-      lower your Kansas tax. Your Kansas return also leaves out points not reported on a Form 1098 and
-      a carryover of gifts to charity (Kansas Schedule A, lines 8c and 12), interest on U.S. obligations other than in box
-      3 of your Forms 1099-INT and the fund dividends you entered, and the Homestead refund and property tax refunds
-      (Forms K-40H, K-40PT and K-40SVR, claimed apart), each of which can only lower what you pay. Taxi doesn't ask about
+      Your Kansas return leaves out points not reported on a Form 1098 and a carryover of gifts to charity (Kansas
+      Schedule A, lines 8c and 12), interest on U.S. obligations other than in box 3 of your Forms 1099-INT and the fund
+      dividends you entered, and the Homestead refund and property tax refunds (Forms K-40H, K-40PT and K-40SVR, claimed
+      apart), each of which can only lower what you pay. Taxi doesn't ask about
       an overpayment credited forward to {nextYear} (line 34) or the contributions of lines 35 to 42: you can add them on
       the form.
     # What the person writes by hand (SUG-11014 §9): Taxi stores no SSN, address, phone or bank details, and prints no
@@ -96,6 +92,12 @@ states:
           Kansas allows no credit on this return: you, your spouse or a dependant you claim has no social security number
           (K.S.A. 79-32,265), so Form K-40 claims neither the credit for child and dependent care expenses nor the earned
           income tax credit. Your federal credits aren't changed.
+      - line: KSR.notAllYear
+        text: >-
+          Kansas allows no credit on this return: your social security number was issued during {year} (filing jointly,
+          both of yours were), and Kansas allows its credits only to someone who had theirs all year, or whose spouse filing
+          jointly did (K.S.A. 79-32,265(b)). So Form K-40 claims neither the credit for child and dependent care expenses nor
+          the earned income tax credit. Your federal credits aren't changed.
       - line: KSR.itin
         text: >-
           If you have an ITIN instead of a social security number, write it where Form K-40 asks for your social security

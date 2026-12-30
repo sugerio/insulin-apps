@@ -1,11 +1,10 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { ORIGIN, OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
+import { goldenCase } from "../support/golden.ts";
 
 // An amount left empty on Income, Deductions or Credits (SUG-10053, E12r of PR #120's e2e): it is left unanswered, never
 // saved as 0. Nothing is sent for it (null when an answer is stored, which the server clears); Save and continue saves
@@ -50,7 +49,7 @@ const NEW_YORK: Answers = {
   ...FLORIDA,
   ...{ hasPension: true, indirectRollover: false, hasRothContribution: true, rothContribution: "4000" },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false },
-  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false },
+  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false, nyTuitionPaid: false },
 };
 
 /** One person's 2026 return: Florida (a W-2 with $800 of cash tips in box 12, code TP) or New York (with the code G rollover), answered as given. */
@@ -430,9 +429,9 @@ describe("the code G amounts asked as figures (incident SUG-8916 D3)", () => {
 describe("New Jersey's rent and property taxes, asked as figures (PR #176's e2e, B2)", () => {
   const RENT = "Rent you paid for your main home for 2026 (your share)";
   const PROPERTY_TAX = "Property taxes due and paid on your main home for 2026 (your share)";
-  const tenant = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/nj-tenant-credit.json"), "utf8")) as {
+  const tenant = goldenCase<{
     input: { people: { name: string; birthDate: string }[]; answers: { p1: Answers }; slips: { type: string; issuer: string; boxes: Record<string, string> }[] };
-  };
+  }>("us-2026/nj-tenant-credit");
 
   async function openNewJersey(answers: Answers) {
     let person!: Person;

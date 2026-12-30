@@ -1,21 +1,20 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { pageSave, renderApp } from "./support.tsx";
+import { goldenInput } from "../support/golden.ts";
 
 // Nunavut's supplement for single parents (SUG-11376): Credits asks a resident of Nunavut whose adjusted net income is
 // over $60,000 whether they were a single parent at any time in the year, and nobody else. Unanswered, the return takes
-// no, as an estimate. The parent, answers and T4 are those of test/golden/ca-2026/nu-single-parent-answer-no.json: no
+// no, as an estimate. The parent, answers and T4 are those of ca-2026/nu-single-parent-answer-no: no
 // spouse, a child of 10, $88,873 of adjusted net income. Fictional people.
 
 const KEY = "2026-ca";
 const ASK = "Were you a single parent at any time in 2026?";
-const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-single-parent-answer-no.json"), "utf8")) as { input: EngineInput }).input;
+const golden = goldenInput("ca-2026/nu-single-parent-answer-no");
 
 async function seed(server: TestServer, wages: string): Promise<Person> {
   const call = async <T,>(method: string, path: string, body?: unknown) => {

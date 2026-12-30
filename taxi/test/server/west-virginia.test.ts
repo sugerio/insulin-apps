@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // West Virginia's 2026 IT-140 through the API (SUG-12290), the United States' 2026 being open: a couple of 70 and 68
 // filing jointly with pensions in both columns of Schedule M, from the golden case wv-spouse-military-and-teacher-pensions,
@@ -36,7 +35,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/wv-spouse-military-and-teacher-pensions.json"), "utf8")) as Golden;
+const golden = goldenCase("us-2026/wv-spouse-military-and-teacher-pensions") as Golden;
 
 /** The golden case's couple, their dependants, answers and slips, entered through the API, with the slips confirmed. */
 async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

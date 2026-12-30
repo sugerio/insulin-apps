@@ -18,6 +18,7 @@ import {
   monthDaySchema,
   noteSchema,
   orgKeySchema,
+  platformEmailSchema,
   positiveDecimalSchema,
   sha256HexSchema,
   slugSchema,
@@ -265,8 +266,13 @@ export const adminStakeholderLinkSchema = z.object({
 export type AdminStakeholderLink = z.infer<typeof adminStakeholderLinkSchema>;
 export const adminStakeholderLinkListSchema = listSchema(adminStakeholderLinkSchema);
 
+/**
+ * `POST …/admin-links` (app admin, browser only). A link names an administrator by the address the platform sends for
+ * them, so it takes that address as the platform holds it, an internationalized one included, and the self-dealing
+ * guard matches it as stored.
+ */
 export const createAdminLinkRequestSchema = z.strictObject({
-  email: emailSchema,
+  email: platformEmailSchema,
   stakeholderId: uuidSchema,
   source: adminLinkSourceSchema,
 });

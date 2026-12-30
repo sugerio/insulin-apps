@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { EngineError } from "../../src/app/shared/engine/errors.ts";
@@ -7,6 +5,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { PROVINCES } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A small rule set that exercises the evaluator without depending on real tax numbers.
 const rules = loadRuleSet(
@@ -368,7 +367,7 @@ describe("the 2025 rules", () => {
   });
 
   it("deduct an OAS overpayment recovered (T4A(OAS) box 20) on line 23200", () => {
-    const pensioner = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/pensioner-on.json"), "utf8")).input as EngineInput;
+    const pensioner = goldenCase("ca-2025/pensioner-on").input as EngineInput;
     const recovered = { ...pensioner, slips: pensioner.slips.map((slip) => (slip.type === "T4AOAS" ? { ...slip, boxes: { ...slip.boxes, 20: "1000" } } : slip)) };
     expect(value(new Evaluation(rulesFor("ca", 2025)!, pensioner), "p1", "T1.23600")).toEqual(["58300", "complete"]);
     expect(value(new Evaluation(rulesFor("ca", 2025)!, recovered), "p1", "T1.23200")).toEqual(["1000", "complete"]);
@@ -376,7 +375,7 @@ describe("the 2025 rules", () => {
   });
 
   it("keep an OAS overpayment recovered out of the foreign income the foreign tax credits are on", () => {
-    const pensioner = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/pensioner-on.json"), "utf8")).input as EngineInput;
+    const pensioner = goldenCase("ca-2025/pensioner-on").input as EngineInput;
     const foreign = { hasForeignIncome: true, foreignInvestmentIncome: "1000", foreignInvestmentTax: "150", foreignEmploymentIncome: "0", foreignEmploymentTax: "0" };
     const withBoxes = (boxes: Record<string, Record<string, string>>) =>
       new Evaluation(rulesFor("ca", 2025)!, {
@@ -489,7 +488,7 @@ describe("the 2025 rules", () => {
   // finished until it is answered: Quebec's RL questions on an Ontario return once a Quebec spouse pooled the
   // donations, or Saskatchewan's home renovation question on a Quebec return.
   it("ask a province's own questions only on a return in that province, whatever the spouse's province", () => {
-    const couple = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/ab-couple.json"), "utf8")).input as EngineInput;
+    const couple = goldenCase("ca-2025/ab-couple").input as EngineInput;
     const ca2025 = rulesFor("ca", 2025)!;
     const quebecSlipQuestions = [...ca2025.questions.values()].filter((question) => question.slip?.startsWith("RL")).map((question) => question.id);
     expect(quebecSlipQuestions).toEqual(expect.arrayContaining(["hasRl1", "hasRl2", "hasRl8"]));
@@ -563,7 +562,7 @@ describe("the 2025 rules", () => {
     });
 
     it("don't meet the 90% rule with no world income for the rest of the year", () => {
-      const emigrant = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/emigrant-bc.json"), "utf8")).input as EngineInput;
+      const emigrant = goldenCase("ca-2025/emigrant-bc").input as EngineInput;
       const withIncome = (world: string, canadian: string) =>
         new Evaluation(rulesFor("ca", 2025)!, { ...emigrant, answers: { p1: { ...emigrant.answers.p1, nonResidentIncome: world, nonResidentCanadianIncome: canadian } } });
       // RC4018, Appendix K: none at all isn't 90% from Canada, so the amounts are prorated by the 273 days.
@@ -702,7 +701,7 @@ describe("the 2025 rules", () => {
   });
 
   describe("on the Quebec return", () => {
-    const employee = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2025/single-employee-qc.json"), "utf8")).input as EngineInput;
+    const employee = goldenCase("ca-2025/single-employee-qc").input as EngineInput;
     const withSlips = (...slips: [string, Record<string, string>][]) =>
       new Evaluation(rulesFor("ca", 2025)!, {
         ...employee,

@@ -101,5 +101,5 @@ lines:
     label: A rebate the losses netted in a Form 1099-B summary could change (Schedule PIT-RC, line 9; R-NM9)
     formula: >-
       if(line.NMR.gainMore > 0 and line.NMR.rebateMost != line.NMR.rebate,
-      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 9) counts the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net, so Taxi can't tell which rebate you get: it doesn't prepare your New Mexico Form PIT-1"), 0)
+      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) counts on line 9 the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net, so Taxi can't tell which rebate you get: it doesn't prepare your New Mexico Form PIT-1"), 0)
     source: "[RC25] p. RC-4, line 9; 7-2-2(L); 3.3.1.10(B) NMAC; tax check SUG-12973 D1"

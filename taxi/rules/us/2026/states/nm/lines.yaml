@@ -450,20 +450,29 @@ lines:
   RC.2b:
     label: "PIT-RC, line 2b: line 1 less line 2a"
     formula: "max(0, line.RC.1 - line.RC.2a)"
+  # Lines 2c, 2e and 2f, the extra exemptions, are those of the household members the rebate counts: none for a filer
+  # counted out on line 2a (NMR.selfOut, NMR.spouseOut) or who can be claimed (NMR.ownClaimable). Such a filer does "not
+  # qualify as a household member for purposes of rebates or credits", and "the non-qualifying spouse is not eligible"
+  # ([RC25] pp. RC-2, RC-3); 7-2-14(C) gives the base and the extra exemptions to the same people (tax check SUG-13031 D4).
   RC.2c:
     label: "PIT-RC, line 2c: blind filers"
-    formula: "if(line.NMR.return == 1, if(answer.isBlind, 1, 0) + if(line.NMR.joint == 1, if(spouse.answer.isBlind, 1, 0), 0), 0)"
-    source: "7-2-14(C); [RC25] p. RC-3: one more exemption for each filer who is blind (PIT-1 boxes 1c and 2c)"
+    formula: >-
+      if(line.NMR.return == 1, if(answer.isBlind and line.NMR.ownClaimable == 0 and line.NMR.selfOut == 0, 1, 0)
+      + if(line.NMR.joint == 1 and spouse.answer.isBlind and spouse.line.NMR.ownClaimable == 0 and line.NMR.spouseOut == 0, 1, 0), 0)
+    source: "7-2-14(C); [RC25] pp. RC-2, RC-3: one more exemption for each filer who is blind (PIT-1 boxes 1c and 2c) and qualifies; tax check SUG-13031 D4"
   RC.2d:
     label: "PIT-RC, line 2d: lines 2b and 2c"
     formula: "line.RC.2b + line.RC.2c"
   RC.2e:
     label: "PIT-RC, line 2e: you are 65 or older"
-    formula: "if(line.NMR.return == 1 and person.ageDayBefore >= param.nmAge, 2, 0)"
-    source: "7-2-14(C); [RC25] p. RC-3: two more exemptions for each filer 65 or older"
+    formula: "if(line.NMR.return == 1 and person.ageDayBefore >= param.nmAge and line.NMR.ownClaimable == 0 and line.NMR.selfOut == 0, 2, 0)"
+    source: "7-2-14(C); [RC25] pp. RC-2, RC-3: two more exemptions for each filer 65 or older who qualifies; tax check SUG-13031 D4"
   RC.2f:
     label: "PIT-RC, line 2f: your spouse is 65 or older"
-    formula: "if(line.NMR.return == 1 and line.NMR.joint == 1 and spouse.person.ageDayBefore >= param.nmAge, 2, 0)"
+    formula: >-
+      if(line.NMR.return == 1 and line.NMR.joint == 1 and spouse.person.ageDayBefore >= param.nmAge
+      and spouse.line.NMR.ownClaimable == 0 and line.NMR.spouseOut == 0, 2, 0)
+    source: "7-2-14(C); [RC25] pp. RC-2, RC-3: two more exemptions for a spouse 65 or older who qualifies; tax check SUG-13031 D4"
   RC.2g:
     label: "PIT-RC, line 2g: lines 2d, 2e and 2f"
     formula: "line.RC.2d + line.RC.2e + line.RC.2f"

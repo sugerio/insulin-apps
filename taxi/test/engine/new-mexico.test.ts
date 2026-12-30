@@ -417,6 +417,56 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(lineOf(five, "RC.14")).toBe("47");
   });
 
+  // Lines 2c, 2e and 2f, the extra exemptions, are those of the household members the rebate counts: a filer counted out
+  // on line 2a, or who can be claimed, adds none ([RC25] p. RC-3; tax check SUG-13031 D4). nm-joint-rebate-spouse-inmate-65
+  // and nm-joint-claimable-spouse-65's golden cases show the spouse 65 or older; here the rest of the tax check's rows.
+  it("gives no blind or 65-or-older exemption on PIT-RC lines 2c, 2e and 2f to a filer the rebate counts out", () => {
+    const born1956 = (input: EngineInput, ids: string[]): EngineInput => ({
+      ...input,
+      people: input.people.map((person) => (ids.includes(person.id) ? { ...person, birthDate: "1956-02-02" } : person)),
+    });
+    // The inmate spouse blind: line 2c 0, so line 3 is 1 and the rebate $94, as without the blindness ($124 before).
+    const blind = golden("nm-joint-rebate-spouse-inmate", { p2: { isBlind: true } });
+    expect(lineOf(blind, "RC.2c")).toBe("0");
+    expect(lineOf(blind, "RC.3")).toBe("1");
+    expect(lineOf(blind, "RC.14")).toBe("94");
+    // Counted in, the same spouse adds the blind exemption: 3, $165.
+    const blindIn = golden("nm-joint-rebate-spouse-inmate", { p2: { isBlind: true, nmInmate6Months: false } });
+    expect(lineOf(blindIn, "RC.2c")).toBe("1");
+    expect(lineOf(blindIn, "RC.3")).toBe("3");
+    expect(lineOf(blindIn, "RC.14")).toBe("165");
+    // The spouse away more than six months and 65 or older: line 2f 0, $94; counted in, 2f is 2 and line 3 is 4 ($195).
+    const away = born1956(golden("nm-joint-rebate-spouse-inmate", { p2: { nmInmate6Months: false, nmAbsent6Months: true } }), ["p2"]);
+    expect(lineOf(away, "RC.2f")).toBe("0");
+    expect(lineOf(away, "RC.3")).toBe("1");
+    expect(lineOf(away, "RC.14")).toBe("94");
+    const awayIn = born1956(golden("nm-joint-rebate-spouse-inmate", { p2: { nmInmate6Months: false } }), ["p2"]);
+    expect(lineOf(awayIn, "RC.2f")).toBe("2");
+    expect(lineOf(awayIn, "RC.3")).toBe("4");
+    expect(lineOf(awayIn, "RC.14")).toBe("195");
+    // A spouse who can be claimed, blind: line 2c 0, $94.
+    const claimable = golden("nm-joint-claimable-spouse-65", { p2: { isBlind: true } });
+    expect(lineOf(claimable, "RC.2c")).toBe("0");
+    expect(lineOf(claimable, "RC.3")).toBe("1");
+    expect(lineOf(claimable, "RC.14")).toBe("94");
+    // Both spouses away, both 65 or older, the person preparing blind: no filer qualifies, so line 3 is 0 (it printed 5)
+    // and there's no rebate.
+    const both = born1956(golden("nm-joint-rebate-spouse-inmate", { p1: { nmAbsent6Months: true, isBlind: true }, p2: { nmInmate6Months: false, nmAbsent6Months: true } }), ["p1", "p2"]);
+    expect(lineOf(both, "RC.2a")).toBe("2");
+    expect(lineOf(both, "RC.2c")).toBe("0");
+    expect(lineOf(both, "RC.2e")).toBe("0");
+    expect(lineOf(both, "RC.2f")).toBe("0");
+    expect(lineOf(both, "RC.3")).toBe("0");
+    expect(lineOf(both, "RC.14")).toBe("0");
+    expect(unhandled(both)).toEqual([]);
+    // A person preparing 65 or older and blind who can be claimed isn't on line 1, and adds no extra exemption either.
+    const claimed = born1956(golden("nm-claimable-claimed", { p1: { isBlind: true } }), ["p1"]);
+    expect(lineOf(claimed, "RC.1")).toBe("0");
+    expect(lineOf(claimed, "RC.2c")).toBe("0");
+    expect(lineOf(claimed, "RC.2e")).toBe("0");
+    expect(lineOf(claimed, "RC.3")).toBe("0");
+  });
+
   // [RC25] p. RC-3, line 2a's Example 1: a couple with children, one spouse out of state seven months; then both. Here
   // nm-joint-children at $20,000 and $10,000 of wages: 5 exemptions, $30,000 of modified gross income ($136; 4, $118).
   // The federal earned income credit it now has asks for Schedule 3-A's public benefit: kept.
@@ -705,7 +755,8 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
   });
 
   it("refuses a rebate the losses netted in a Form 1099-B summary could change (R-NM9), and works out one they can't", () => {
-    const words = "counts the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net";
+    // The rebate is line 14; line 9 is the gains (tax check SUG-13031 N1).
+    const words = "(Schedule PIT-RC, line 14) counts on line 9 the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net";
     // A single filer and one box D summary: line 9 is at least the summary's gain and at most its proceeds (tax check
     // SUG-12973 D1).
     const summary = (pay: string, proceeds: string, basis: string): EngineInput => {

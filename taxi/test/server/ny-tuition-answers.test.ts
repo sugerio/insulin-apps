@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -7,7 +5,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // New York's college tuition credit on its own test through the API (SUG-12031, incident SUG-12028 F2 and F10; Figures
@@ -47,7 +45,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const golden = (name: string) => goldenCase<Golden>(`us-2026/${name}`);
 
 /** A golden case's people, answers and slips, entered through the API without the answers `leave` names, slips confirmed. */
 async function enter(each: Golden, leave: Record<string, string[]>) {

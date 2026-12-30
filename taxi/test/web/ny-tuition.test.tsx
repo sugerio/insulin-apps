@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { goldenInput } from "../support/golden.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
@@ -30,7 +30,7 @@ const lineOf = (estimate: Estimate, id: string) => estimate.result.people[0]!.li
 
 /** A us-2026 golden case of one adult, entered through the API without the answers `leave` names; its person's id. */
 async function seed(server: TestServer, name: string, leave: string[]): Promise<Person> {
-  const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const input = goldenInput(`us-2026/${name}`);
   const call = caller(server);
   const [adult] = input.people;
   const person = await call<Person>("POST", "/api/people", { name: adult!.name, relationship: "self", birthDate: adult!.birthDate });

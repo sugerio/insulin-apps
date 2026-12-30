@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PLACEHOLDER, PLACEHOLDER_MEANS } from "../../src/app/shared/engine/by-hand.ts";
 import { fontsOf, inkOf, linesOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
 // statuses, and worked out with the US rules.
@@ -1107,7 +1106,7 @@ describe("printing a US return", () => {
       ["ca-foster-youth", 4, ["36", "37", "38", "39"]],
     ] as const) {
       it(`prints FTB 3514's decimals in the boxes either side of FTB's point, with no point of its own (${name}, $${wages})`, async () => {
-        const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput };
+        const { input } = goldenCase(`us-2025/${name}`) as { input: EngineInput };
         Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, { 1: wages, 5: wages, 16: wages });
         const evaluation = new Evaluation(rules, input);
         const joint = input.family.filingStatus === "joint";
@@ -1141,7 +1140,7 @@ describe("printing a US return", () => {
 
   /** ca-foster-youth's input: alone, or filing jointly with Kai Diaz, 22, with no W-2; each says whether they were in foster care. */
   function fosterYouths(you: boolean, spouse: boolean | null): EngineInput {
-    const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ca-foster-youth.json"), "utf8")) as { input: EngineInput };
+    const { input } = goldenCase("us-2025/ca-foster-youth") as { input: EngineInput };
     if (spouse === null) return input;
     input.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2003-08-08", province: "CA", residentAllYear: true });
     input.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };

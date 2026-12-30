@@ -529,7 +529,9 @@ field textarea` wrote them. Two changes, for pages that render only on the serve
 - `cn` comes from `@/lib/utils` (clsx and tailwind-merge) rather than the young `cn` package the CLI now imports.
 - The Radix primitives, which need client-side React, are replaced by the elements they render: `<label>` (Label), a
   `<div>` with the same role and orientation (Separator), `<span>`s (Avatar, without AvatarImage), and no `asChild`
-  on Button and Badge (links take `buttonVariants()` as their class instead).
+  on Button and Badge (links take `buttonVariants()` as their class instead; in running text styled with `proseLinks`
+  they also carry `data-slot="button"`, which keeps its link colour and underline off them, and an outline one sets
+  `text-foreground`).
 
 The theme in `src/styles/gateway.css` is shadcn's neutral base colour, with dark mode on `prefers-color-scheme`
 instead of a `.dark` class, and `--ring` set to the primary colour so focus rings keep a 3:1 contrast. Icons are from

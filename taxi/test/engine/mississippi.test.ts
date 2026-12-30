@@ -72,6 +72,10 @@ const R_MS7 =
   "Your spouse didn't live in Mississippi all of 2026: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare";
 const R_MS10 =
   "Your spouse files as head of family on their own Mississippi return (Form 80-105, line 4): how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105";
+const R_MS10_APART =
+  "You lived apart from your spouse all of 2026, so they may file as head of family on their own Mississippi return (Form 80-105, line 4), which Taxi doesn't ask: how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105";
+const R_MS6 =
+  "A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)";
 
 describe("Mississippi's 2026 Form 80-105", () => {
   it("is prepared for a full-year resident beside the federal return, with its own balance, and names its forms by the Department until they are out", () => {
@@ -202,6 +206,22 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(notOut(business)).toEqual([F105, F107, F108]);
   });
 
+  it("asks about a deferred compensation pension on a Mississippi W-2 (box 11) at any age, and takes a No's off line 38", () => {
+    // 63, past 59½: the code 7 IRA distribution alone isn't asked about; the W-2 pension is (tax check SUG-12820, point 2).
+    const input = golden("ms-nqdc-pension-retired");
+    expect(asked(input)).toContain("msNotRetirementIncome");
+    expect(lines(input, ["MS.ownNqdcExempt", "MS105.38A"])).toEqual(["30000", "40000"]);
+    const without = golden("ms-nqdc-pension-retired");
+    without.slips = without.slips.filter((slip) => slip.id !== "p1-w2-1");
+    expect(asked(without)).not.toContain("msNotRetirementIncome");
+    expect(lines(without, ["MS.ownNqdcExempt", "MS105.38A"])).toEqual(["0", "40000"]);
+    // A pension-only W-2 whose employer left the exempt pension out of box 16, beside wages in full: nothing to take off,
+    // and nothing refused (R-MS12 is for a W-2 with other wages whose box 16 is short).
+    const leftOut = withBoxes("ms-nqdc-pension-retired", "p1-w2-1", { "16": "0" });
+    expect(unhandled(leftOut)).toEqual([]);
+    expect(lines(leftOut, ["MS.ownNqdcExempt", "MS105.38A", "MS105.17"])).toEqual(["0", "40000", "868"]);
+  });
+
   it("asks a born-in-1966 filer with a code 7 Form 1099-R about the distribution only from a July birthday", () => {
     // Under 59½ at some time in 2026 is born after July 1, 1966. Taxi knows the month, not the day.
     const born = (birthDate: string) => {
@@ -265,16 +285,27 @@ describe("Mississippi's filing requirement", () => {
   it("counts both separate returns' income against the couple's exemption and $4,600", () => {
     // $140,000 and $52,000: required on both.
     for (const personId of ["p1", "p2"]) expect(line(golden("ms-married-filing-separately"), "MS.required", personId), personId).toBe("1");
+    // Each under $16,600 alone, $12,000 + $4,600 together: $10,000, and $4,600 of wages with $2,000 of interest.
+    const couple = (spouseWages: string) => {
+      const input = withBoxes("ms-married-filing-separately", "p1-w2-0", { "1": "10000", "2": "500", "4": "620", "5": "10000", "6": "145", "16": "10000", "17": "300" });
+      input.slips = input.slips.map((slip) => (slip.id === "p2-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": spouseWages, "2": "300", "4": "285", "5": spouseWages, "6": "67", "16": spouseWages, "17": "100" } } : slip));
+      return input;
+    };
+    for (const personId of ["p1", "p2"]) {
+      expect(lines(couple("4600"), ["MS105.12", "MS.required"], personId), personId).toEqual(["12000", "0"]);
+      expect(lines(couple("4601"), ["MS105.12", "MS.required"], personId), personId).toEqual(["12000", "1"]);
+    }
   });
 
-  it("counts a separate return's own income against the couple's line 12 and $4,600 when the spouse's return isn't here", () => {
-    // $16,500 (the spouse 65 or older and one dependant of theirs) + $4,600: the spouse's income isn't asked.
+  it("asks for a separate return whose spouse's return isn't here whatever its income, as the couple's isn't known", () => {
+    // [I25] p. 4: "you and your spouse have gross income in excess of $16,600 plus $1,500 for each dependent", and this
+    // return's own $16,500 (the spouse 65 or older and one dependant of theirs) + $4,600 can't say it (Taxi Lead, SUG-12822).
     const at = withBoxes("ms-married-hoh", "p1-w2-0", { "1": "21100", "5": "21100", "16": "21100" });
-    expect(lines(at, ["MS105.12", "MS105.49A", "MS.required"])).toEqual(["16500", "21100", "0"]);
-    expect(notes(at)).toContain(NOT_REQUIRED);
-    const over = withBoxes("ms-married-hoh", "p1-w2-0", { "1": "21101", "5": "21101", "16": "21101" });
-    expect(lines(over, ["MS105.12", "MS105.49A", "MS.required"])).toEqual(["16500", "21101", "1"]);
-    expect(notes(over)).not.toContain(NOT_REQUIRED);
+    expect(lines(at, ["MS105.12", "MS105.49A", "MS.required"])).toEqual(["16500", "21100", "1"]);
+    expect(notes(at)).not.toContain(NOT_REQUIRED);
+    const low = withBoxes("ms-married-hoh", "p1-w2-0", { "1": "5000", "5": "5000", "16": "5000" });
+    expect(lines(low, ["MS105.49A", "MS.required"])).toEqual(["5000", "1"]);
+    expect(notes(low)).not.toContain(NOT_REQUIRED);
   });
 });
 
@@ -393,6 +424,20 @@ describe("what Mississippi's 2026 return refuses", () => {
       ["p1"],
     ],
     ["a separate return whose spouse, not here, didn't live in Mississippi all year (R-MS7, msSpouseLivedInMs)", golden("ms-spouse-nonresident-refused"), R_MS7, ["p1"]],
+    ["a separate return beside a spouse, not here, you lived apart from all year (R-MS10, livedApartAllYear)", golden("ms-separate-apart-all-year-refused"), R_MS10_APART, ["p1"]],
+    [
+      "a combined return's taxable dependent care benefits on both spouses' W-2s (R-MS11)",
+      golden("ms-care-benefits-both-spouses-refused"),
+      "Mississippi taxes taxable dependent care benefits (Form 1040, line 1e) in the column of the spouse whose employer provided them, and Taxi can't tell whose they are when both of you have them on a W-2 (box 10) or some were carried over from last year",
+      ["p1"],
+    ],
+    ["a W-2 deferred compensation pension before the plan's retirement age (R-MS6)", golden("ms-nqdc-pension-before-retirement-refused"), R_MS6, ["p1"]],
+    [
+      "a W-2 deferred compensation pension beside wages whose box 16 is less than box 1 (R-MS12)",
+      golden("ms-nqdc-pension-box16-short-refused"),
+      "A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi exempts, box 16 holds",
+      ["p1"],
+    ],
     [
       "a part-year resident (every state's refusal, in Mississippi's words)",
       changed("ms-single-wages-interest", { answers: { p1: { livedInStateAllYear: false } } }),
@@ -492,7 +537,19 @@ describe("what Mississippi's 2026 return refuses", () => {
     alone.family = { ...alone.family, maritalStatus: "married", filingStatus: "separate" };
     alone.answers.p1 = { ...alone.answers.p1, spouseItemizes: false, spouseLivedInCommunityState: false, livedApartLastSixMonths: false, spouseNonresidentAlien: false, legalSeparationApart: false };
     expect(spouseAsked(alone)).toEqual(["msSpouseLivedInMs"]);
+    expect(asked(alone)).not.toContain("livedApartAllYear");
+    // After a Yes, whether you lived apart all year (the federal answer, with no default): the return waits for it, and
+    // a Yes refuses (R-MS10), asking nothing else about the spouse.
     alone.answers.p1 = { ...alone.answers.p1, msSpouseLivedInMs: true, msSpouseOver65: false, msSpouseBlind: false, msSpouseDependants: "0", msSpouseItemizes: false };
+    expect(asked(alone)).toContain("livedApartAllYear");
+    expect(spouseAsked(alone)).toEqual(["msSpouseLivedInMs"]);
+    expect(new Evaluation(rules, alone).line("p1", "MS105.17").status).toBe("missing");
+    const apart = { ...alone, answers: { ...alone.answers, p1: { ...alone.answers.p1, livedApartAllYear: true } } };
+    expect(unhandled(apart)).toEqual([R_MS10_APART]);
+    expect(spouseAsked(apart)).toEqual(["msSpouseLivedInMs"]);
+    // A No: the four answers, and the return worked out.
+    alone.answers.p1 = { ...alone.answers.p1, livedApartAllYear: false };
+    expect([...spouseAsked(alone)].sort()).toEqual([...SPOUSE].sort());
     expect(unhandled(alone)).toEqual([]);
     expect(lines(alone, ["MS105.status", "MS105.12", "MS105.15A"])).toEqual(["3", "12000", "6000"]);
   });
@@ -510,6 +567,10 @@ describe("what Mississippi's 2026 return refuses", () => {
     expect(spouseAsked(golden("ms-married-hoh-apart-all-year"))).toEqual([]);
     expect(spouseAsked(golden("ms-joint-both-self-employed"))).toEqual([]);
     expect(spouseAsked(golden("ms-single-wages-interest"))).toEqual([]);
+    // Nor whether you lived apart all year, which only a separate return whose spouse isn't here, or a head of family's
+    // test, reads.
+    for (const personId of ["p1", "p2"]) expect(asked(golden("ms-married-filing-separately"), personId), personId).not.toContain("livedApartAllYear");
+    for (const name of ["ms-joint-both-self-employed", "ms-single-wages-interest"]) expect(asked(golden(name)), name).not.toContain("livedApartAllYear");
   });
 
   it("says on every separate return to type the spouse's name and number, and that Mississippi also takes a combined return", () => {

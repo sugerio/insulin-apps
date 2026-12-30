@@ -10,7 +10,7 @@ lines:
     formula: >-
       if(line.MS.return == 0, 0, line.ST.scope + line.ST.scopeCanadianWages + line.MSSCOPE.income
       + line.MSSCOPE.exclusions + line.MSSCOPE.adjustments + line.MSSCOPE.credits + line.MSSCOPE.itemizedLimit
-      + line.MSSCOPE.retirement + line.MSSCOPE.spouse + line.MSSCOPE.salt)
+      + line.MSSCOPE.retirement + line.MSSCOPE.spouse + line.MSSCOPE.salt + line.MSSCOPE.careBenefits + line.MSSCOPE.nqdc)
   MSSCOPE.income:
     label: Other Mississippi income (Form 80-108, Schedule N; R-MS1)
     formula: >-
@@ -44,14 +44,16 @@ lines:
       35 Miss. Admin. Code Pt. III, 2.11.103: "the allowable Mississippi itemized deductions will be correspondingly
       limited", with no published computation for 2026
   # R-MS6: asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in the year (born
-  # after July 1, {year-60}: by the month, as Taxi doesn't know the day). The distribution code alone doesn't show whether
-  # the plan's requirements were met ([FAQ]).
+  # after July 1, {year-60}: by the month, as Taxi doesn't know the day), and at any age with a deferred compensation
+  # pension on a Mississippi W-2 (box 11, MS.ownNqdcExempt). Neither the code nor the W-2 shows whether the plan's
+  # requirements were met ([FAQ]; tax check SUG-12820, point 2).
   MS.ownRetirementAsked:
     label: This person has a Form 1099-R whose distribution Mississippi may not count as retirement income (1 for yes)
     formula: >-
       if(line.MS.files == 0, 0, if(countWhere(R.box1, R.box7A, "2") + countWhere(RIRA.box1, RIRA.box7A, "2") > 0, 1,
       if(countWhere(R.box1, R.box7A, "7", "G") + countWhere(RIRA.box1, RIRA.box7A, "7", "G") > 0
-      and (person.age < 60 or (person.age == 60 and person.birthMonth >= 7)), 1, 0)))
+      and (person.age < 60 or (person.age == 60 and person.birthMonth >= 7)), 1,
+      if(sumWhere(W2.boxNQ, W2.box15, "MS") > 0, 1, 0))))
   MSSCOPE.retirement:
     label: A distribution that isn't retirement income Mississippi exempts (R-MS6)
     formula: >-
@@ -69,12 +71,31 @@ lines:
     formula: >-
       if(line.MS.separate == 0, 0, if(line.MS.spouseResident == 0,
       unsupported("Your spouse didn't live in Mississippi all of {year}: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare"),
-      if(line.MS.couple == 1 and line.MS.pair == 0,
+      if(line.MS.couple == 1, if(line.MS.pair == 0,
       unsupported("Your spouse files as head of family on their own Mississippi return (Form 80-105, line 4): how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105"),
-      0)))
+      0),
+      if(answer.livedApartAllYear,
+      unsupported("You lived apart from your spouse all of {year}, so they may file as head of family on their own Mississippi return (Form 80-105, line 4), which Taxi doesn't ask: how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105"),
+      0))))
     source: >-
       [I25] p. 5, line 3, and p. 7, line 15; 35 Miss. Admin. Code Pt. III, 11.18.104.01(2) and (4), and 7.03.102 (a
       nonresident spouse); [FAQ]
+  # R-MS11: a combined return's taxable dependent care benefits that neither column takes (MS.ownCareBenefits): box 10 on
+  # both spouses' W-2s, or a carryover used in the grace period. No Mississippi text splits them (as Georgia's
+  # GASCOPE.careBenefits).
+  MSSCOPE.careBenefits:
+    label: A combined return's taxable dependent care benefits Taxi can't give to one spouse (R-MS11)
+    formula: >-
+      if(line.MS.combined == 1 and line.F1040.1e > 0 and line.MS.ownCareBenefits + spouse.line.MS.ownCareBenefits == 0,
+      unsupported("Mississippi taxes taxable dependent care benefits (Form 1040, line 1e) in the column of the spouse whose employer provided them, and Taxi can't tell whose they are when both of you have them on a W-2 (box 10) or some were carried over from last year"), 0)
+    source: "[I25] pp. 5-7: each spouse's income in their own column; no text splits Form 2441, line 26 (tax check SUG-12820, point 1)"
+  # R-MS12: a W-2 deferred compensation pension where box 16 may already leave it out (MS.ownNqdcUnclear).
+  MSSCOPE.nqdc:
+    label: A W-2 deferred compensation pension Taxi can't find in box 16 (R-MS12)
+    formula: >-
+      if(line.MS.ownNqdcUnclear == 1 or (line.MS.combined == 1 and spouse.line.MS.ownNqdcUnclear == 1),
+      unsupported("A Form W-2 has a pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (box 11), and a Form W-2 with other wages has Mississippi wages (box 16) less than box 1: Taxi can't tell how much of the pension, which Mississippi exempts, box 16 holds"), 0)
+    source: "DOR Pub 89-700, §13(g) and §7; [IW2-26] p. 19, box 11 (tax check SUG-12820, point 2)"
   MSSCOPE.salt:
     label: State and local taxes over the federal limit with real estate or personal property taxes (R-MS8)
     formula: >-

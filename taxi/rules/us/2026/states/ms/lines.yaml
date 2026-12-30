@@ -5,12 +5,13 @@
 # the Schedule of Tax Computation).
 #
 # It reads these federal lines: F1040.11a (Form 80-108 line 1, and the dependent care credit's test), F1040.7a (line 40),
+# F1040.1e, F2441.13 and each person's US.ownCareBenefits (taxable dependent care benefits, line 38),
 # S3.2 (the dependent care credit), SA.1, SA.5a to SA.5e, SA.7, SA.10 and SA.15 (Form 80-108 Part I), ITEMW.8 (R-MS5),
 # US.joint, US.hoh and US.qss (the status), DEP.listed and DEP.withYouAllYear (lines 6 and 7, head of family), and each
 # person's SC.31, SE.13, US.ownTaxableInterest, US.ownExemptInterest, US.ownOrdinaryDividends, US.ownEarlyDistribution,
 # US.ownIraDeduction, US.ownShortProceeds, US.ownShortCost, US.ownLongProceeds, US.ownLongCost,
 # US.ownCapitalGainDistributions, US.ownCarryoverShort and US.ownCarryoverLong (a combined return's capital gain by
-# column), Form W-2 boxes 1 and 15 to 17, Form 1099-INT boxes 3, 15 and 17, Form 1099-DIV boxes 14 and 16, Form 1099-NEC
+# column), Form W-2 boxes 1, 15 to 17 and NQ (box 11), Form 1099-INT boxes 3, 15 and 17, Form 1099-DIV boxes 14 and 16, Form 1099-NEC
 # boxes 5 and 6, and Form 1099-R boxes 7, 14 and 15.
 #
 # Whose lines: the Form 80-105 and its forms are on the return's filer (MS.return): the person preparing on a combined
@@ -84,7 +85,8 @@ lines:
   # or neither does. With both spouses' returns in this year, only when the spouse's return is a Mississippi line 3 return
   # too (MS.pair), and each reads the other's; with the spouse's return not in this year, from the answers about the
   # spouse (MS.spouseAsked, questions.yaml). A spouse who isn't a full-year resident (R-MS7), or one prepared here as head
-  # of family (R-MS10), is refused (MSSCOPE.spouse).
+  # of family (R-MS10), is refused (MSSCOPE.spouse), and so is a spouse not here whom you lived apart from all year, who
+  # may be head of family (R-MS10 too; Taxi Lead on SUG-12822).
   MS.couple:
     label: Married filing separately, with your spouse's return in this year (1 for yes)
     formula: "if(line.MS.separate == 0, 0, if(family.partnerInYear, 1, 0))"
@@ -99,8 +101,10 @@ lines:
     label: Married filing separately, with your spouse's Mississippi return in this year filed separately too (1 for yes)
     formula: "if(line.MS.couple == 0, 0, if(line.MS.spouseResident == 1, if(spouse.line.MS105.status == 3, 1, 0), 0))"
   MS.spouseAsked:
-    label: Married filing separately, with a full-year resident spouse whose return isn't in this year (1 for yes)
-    formula: "if(line.MS.couple == 0 and line.MS.spouseResident == 1, 1, 0)"
+    label: Married filing separately, with a full-year resident spouse whose return isn't in this year, not apart all year (1 for yes)
+    # The federal livedApartAllYear is read here, after a Yes to msSpouseLivedInMs, and nowhere else on such a return: a
+    # Yes is refused (MSSCOPE.spouse), and the other answers about the spouse come after a No.
+    formula: "if(line.MS.couple == 0 and line.MS.spouseResident == 1, if(answer.livedApartAllYear, 0, 1), 0)"
     source: "SUG-11017 §2 and §13: the spouse's age and blind boxes, dependants and choice of deduction, as answered"
   # Whether or not the spouse's return is in this year (SUG-11017 §2, §9.1).
   MS.separateNote:
@@ -157,13 +161,46 @@ lines:
   # Each person's own amounts, in their column: on a combined return the person preparing's in Column A and their
   # spouse's in Column B, and on a separate return the person's own in Column A. Each question is asked only where its
   # amount can count.
+  # Taxable dependent care benefits (Form 1040, line 1e; Form 2441, line 26) are wages Mississippi taxes: it excludes them
+  # only as far as IRC 129 does, and box 16 never holds them. A joint federal return's line 1e is on the person
+  # preparing's, so it's a spouse's only when that spouse alone has box 10 and none came from last year's grace period
+  # (line 13); otherwise MSSCOPE.careBenefits refuses (R-MS11). As Georgia's GA.ownCareBenefits.
+  MS.ownCareBenefits:
+    label: This person's taxable dependent care benefits (Form 1040, line 1e)
+    formula: >-
+      if(line.MS.files == 0, 0, round(if(line.MS.joint == 0, line.F1040.1e, if(person.role == "self",
+      if(line.F1040.1e > 0 and line.F2441.13 == 0 and line.US.ownCareBenefits > 0 and spouse.line.US.ownCareBenefits == 0, line.F1040.1e, 0),
+      if(spouse.line.F1040.1e > 0 and spouse.line.F2441.13 == 0 and line.US.ownCareBenefits > 0 and spouse.line.US.ownCareBenefits == 0, spouse.line.F1040.1e, 0))), 0))
+    source: >-
+      35 Miss. Admin. Code Pt. III, 3.03.105 (IRC 129's benefits excluded "to the extent allowed by the IRC"); Miss. Code
+      27-7-15(1); Form 2441 (2026), line 26 (tax check SUG-12820, point 1)
+  # A pension from a nonqualified deferred compensation plan or a nongovernmental 457 plan (W-2 box 11, Taxi's box NQ, in
+  # box 1) is retirement income Mississippi exempts once the plan's retirement age or service was met (35 Miss. Admin.
+  # Code Pt. III, 2.07.102), which msNotRetirementIncome asks (a Yes is R-MS6). Box 16 holds it whole when it's at least
+  # box 1, or holds only pension when box 1 is the pension: each W-2's smaller of box NQ and box 16. A W-2 with other
+  # wages whose box 16 is less than box 1 may already leave it out, and is refused (MS.ownNqdcUnclear, R-MS12).
+  MS.ownNqdcExempt:
+    label: This person's W-2 deferred compensation pension Mississippi exempts (box 11, at most each W-2's box 16)
+    formula: 'if(line.MS.files == 0, 0, round(sumMinWhere(W2.boxNQ, W2.box16, W2.box15, "MS"), 0))'
+    source: "Miss. Code 27-7-15(4)(l); 35 Miss. Admin. Code Pt. III, 2.07.102; [I25] p. 11, line 46 (tax check SUG-12820, point 2)"
+  MS.ownNqdcUnclear:
+    label: A W-2 deferred compensation pension beside a Mississippi W-2 with other wages and box 16 less than box 1 (1 for yes)
+    # Each W-2's box 1 over its box 16 is at least its box NQ over its box 16 (box NQ is part of box 1), and the two are
+    # equal only when box 16 is at least box 1 or the W-2 is nothing but pension: so the totals are equal only when every
+    # Mississippi W-2 is one of those. Otherwise refused, also where the short W-2 isn't the pension's.
+    formula: >-
+      if(line.MS.files == 0, 0, if(sumWhere(W2.boxNQ, W2.box15, "MS") == 0, 0,
+      if(sumWhere(W2.box1, W2.box15, "MS") - sumMinWhere(W2.box1, W2.box16, W2.box15, "MS")
+      > sumWhere(W2.boxNQ, W2.box15, "MS") - sumMinWhere(W2.boxNQ, W2.box16, W2.box15, "MS"), 1, 0)))
+    source: "DOR Pub 89-700, §13(g): no withholding on exempt retirement income, so box 16 may leave it out (tax check SUG-12820, point 2)"
   MS.ownWages:
-    label: Wages on this person's Forms W-2 for Mississippi (box 16, each rounded)
-    formula: 'if(line.MS.files == 0, 0, sumRoundedWhere(W2.box16, W2.box15, "MS"))'
+    label: Wages on this person's Forms W-2 for Mississippi (box 16, each rounded), with taxable dependent care benefits, less an exempt W-2 pension
+    formula: 'if(line.MS.files == 0, 0, sumRoundedWhere(W2.box16, W2.box15, "MS") + line.MS.ownCareBenefits - line.MS.ownNqdcExempt)'
     source: >-
       [I25] p. 10, line 38: "The amount shown on your Wage and Tax Statement (Form W-2) in the box 'State wages, tips,
-      etc.'"; Form 80-107 lists each in whole dollars. A W-2 for another state, or a Canadian employer's wages, is refused
-      (ST.scope, ST.scopeCanadianWages)
+      etc.'", and "All other wages, salaries, tips, etc. in which you do not have a Wage and Tax Statement"; Form 80-107
+      lists each in whole dollars. A W-2 for another state, or a Canadian employer's wages, is refused (ST.scope,
+      ST.scopeCanadianWages)
   MS.ownBusiness:
     label: This person's business income (Schedule C, line 31)
     formula: "if(line.MS.files == 0, 0, round(line.SC.31, 0))"
@@ -625,13 +662,15 @@ lines:
 
   # The filing requirement (SUG-11017 §1), its income test: Mississippi total income (line 49, both columns) more than
   # the exemptions and the standard deduction; the couple's on a separate return, against both returns' income when both
-  # are prepared here ("BOTH spouses must file returns", [I25] p. 5). Where it is 0, Finish says the return gets the tax
-  # withheld back.
+  # are prepared here ("BOTH spouses must file returns", [I25] p. 5). With the spouse's return not here, Taxi can't test
+  # the couple's income ("you and your spouse have gross income in excess of $16,600"), so it's 1: Finish never says the
+  # return isn't required on this return's income alone (Taxi Lead on SUG-12822, the tax check's L1). Where it is 0,
+  # Finish says the return gets the tax withheld back.
   MS.required:
-    label: Mississippi requires this Form 80-105 (1 for yes)
+    label: Mississippi requires this Form 80-105 (1 for yes; always, filing separately with the spouse's return not here)
     formula: >-
-      if(line.MS.return == 0, 0, if(line.MS.separate == 1,
-      if(line.MS105.49A + if(line.MS.pair == 1, spouse.line.MS105.49A, 0) > line.MS105.12 + param.msStandardMarried, 1, 0),
+      if(line.MS.return == 0, 0, if(line.MS.separate == 1, if(line.MS.spouseAsked == 1, 1,
+      if(line.MS105.49A + if(line.MS.pair == 1, spouse.line.MS105.49A, 0) > line.MS105.12 + param.msStandardMarried, 1, 0)),
       if(line.MS105.49A + line.MS105.49B > line.MS.exemption + line.MS.standard, 1, 0)))
     source: >-
       [I25] p. 4: "Single resident taxpayers – you have gross income in excess of $8,300 plus $1,500 for each dependent.

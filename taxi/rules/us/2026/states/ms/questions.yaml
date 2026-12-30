@@ -148,17 +148,23 @@ questions:
       when the standard deduction is more (Form 80-105, line 14). Their Mississippi choice needn't be their federal one.
   # R-MS6 (SUG-11017 §3.3): asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in
   # {year}. Taxi knows the month of birth, not the day: someone born on July 1 of {year-60}, who reached 59½ on January 1,
-  # is asked too.
+  # is asked too. Also at any age with a deferred compensation pension on a Mississippi W-2 (box 11), whose exemption
+  # turns on the plan's retirement age or service (tax check SUG-12820, point 2; Taxi Lead on SUG-12848).
   msNotRetirementIncome:
     type: boolean
     module: income
     default: false
-    ask: A Form 1099-R distribution was paid before you met the plan's retirement age or years of service, or is separation pay
+    ask: >-
+      A Form 1099-R distribution, or a deferred compensation pension on your Form W-2 (box 11), was paid before you met
+      the plan's retirement age or years of service, or is separation pay
     help: >-
       Mississippi doesn't tax retirement income from federal, state and private plans and IRAs, but a distribution paid
       before you met the plan's requirements, a deferred compensation payout before its retirement age, or separation pay
       isn't retirement income (Form 80-105, line 46). A distribution after you left a job at the plan's retirement age,
-      or a pension after the plan's years of service, is a No. Taxi doesn't work out what Mississippi taxes of a Yes.
+      or a pension after the plan's years of service, is a No. A deferred compensation pension on a W-2 (box 11), from a
+      nonqualified plan or a nongovernmental 457 plan, is a No once you met the plan's retirement age or years of
+      service when it was paid, and a Yes when it was paid because you left the job before then. Taxi doesn't work out
+      what Mississippi taxes of a Yes.
   msOtherIncome:
     type: boolean
     module: income

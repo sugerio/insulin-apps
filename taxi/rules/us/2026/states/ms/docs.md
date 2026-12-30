@@ -50,9 +50,12 @@ Mississippi
   A full-year Mississippi resident files Form 80-105 with the Mississippi Department of Revenue by April 15 when their
   income is more than their exemptions and standard deduction ($8,300 single, $16,600 for a married couple, plus $1,500
   for each dependant, for 2026), or to get back Mississippi tax withheld. Mississippi doesn't start from federal
-  adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box 16 of the W-2; business
+  adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box 16 of the W-2, plus any
+  dependent care benefits your federal return taxes (Form 1040, line 1e); business
   income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
-  pensions and IRAs (not early distributions), and interest on U.S. government, U.S. territory and Mississippi bonds aren't taxed, and
+  pensions and IRAs (not early distributions; a deferred compensation pension on a W-2 once you met the plan's
+  retirement age or years of service), and interest on U.S. government, U.S. territory and Mississippi bonds aren't
+  taxed, and
   interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000
   of National Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the
   federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax. Then
@@ -69,17 +72,19 @@ Mississippi
   combined Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction
   between you to give the least tax; filing separately with both returns in Taxi, it gives each return half of your
   exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's
-  return not in Taxi, it asks whether your spouse lived in Mississippi all year, is 65 or older or blind, how many
+  return not in Taxi, it asks whether your spouse lived in Mississippi all year and whether you lived apart all year,
+  then whether your spouse is 65 or older or blind, how many
   dependants they claim and whether they itemize on their Mississippi return. It doesn't prepare a part-year or
   nonresident return (Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits,
   a combined Mississippi return for a couple who files separately federally, or a separate return beside a spouse who
-  didn't live in Mississippi all year or files as head of family; and it doesn't ask about the voluntary contributions,
+  didn't live in Mississippi all year or files as head of family, or, with your spouse's return not in Taxi, one where
+  you lived apart all of 2026; and it doesn't ask about the voluntary contributions,
   applying a refund to 2027 or direct deposit, which you can add yourself. Taxi doesn't fill in the Department's forms,
   as its rules make a form produced by software a substitute form it approves each year. Until the Mississippi
   Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
   instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those forms, not
   Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
-  aren't out yet (the Department expects them in January 2027): Finish names Form 80-105 and its schedules by the
+  aren't out yet (expected in January 2027): Finish names Form 80-105 and its schedules by the
   Mississippi Department of Revenue.
 
 @@ notOutDepartmentOfRevenue
@@ -108,9 +113,11 @@ For 2026 it prepares Mississippi's Form 80-105 too, without filling in the Missi
 A full-year Mississippi resident files Form 80-105 with the Mississippi Department of Revenue by April 15 when their income is more
 than their exemptions and standard deduction ($8,300 single, $16,600 for a married couple, plus $1,500 for each dependant, for
 2026), or to get back Mississippi tax withheld.
-Mississippi doesn't start from federal adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box
-16 of the W-2; business income, capital gains, interest and dividends follow the federal amounts, but social security, retirement
-income from pensions and IRAs (not early distributions), and interest on U.S. government, U.S. territory and Mississippi bonds aren't taxed, and
+Mississippi doesn't start from federal adjusted gross income: it adds up the income it taxes, its own way. Wages are
+those in box 16 of the W-2, plus any dependent care benefits your federal return taxes (Form 1040, line 1e); business
+income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
+pensions and IRAs (not early distributions; a deferred compensation pension on a W-2 once you met the plan's retirement
+age or years of service), and interest on U.S. government, U.S. territory and Mississippi bonds aren't taxed, and
 interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000 of National
 Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the federal deductions for tips,
 overtime, car loan interest, seniors and student loan interest don't lower its tax. Then come the standard deduction ($2,300
@@ -127,14 +134,16 @@ In Taxi: For a full-year Mississippi resident, Taxi prepares Form 80-105 with Fo
 Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction between you to give the
 least tax; each of you has $10,000 taxed at 0%. Filing separately with both returns in Taxi, it gives each return half of your
 exemptions, and itemizes on both or neither, whichever costs less together. Filing separately with your spouse's return not in
-Taxi, it asks whether your spouse lived in Mississippi all year, is 65 or older or blind, how many dependants they claim and whether
+Taxi, it asks whether your spouse lived in Mississippi all year and whether you lived apart all year, then whether your
+spouse is 65 or older or blind, how many dependants they claim and whether
 they itemize on their Mississippi return. It doesn't prepare a part-year or nonresident return (Form 80-205), the credit for tax
 paid to another state (Form 80-160), Mississippi's other credits, a combined Mississippi return for a couple who files separately
-federally, or a separate return beside a spouse who didn't live in Mississippi all year or files as head of family; and it doesn't
+federally, or a separate return beside a spouse who didn't live in Mississippi all year or files as head of family, or,
+with your spouse's return not in Taxi, one where you lived apart all of 2026; and it doesn't
 ask about the voluntary contributions, applying a refund to 2027 or direct deposit, which you can
 add yourself. Taxi doesn't fill in the Department's forms, as its rules make a form produced by software a substitute form it
 approves each year. Until the Mississippi Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
 Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those
 forms, not Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
-aren't out yet (the Department expects them in January 2027): **Finish** names Form 80-105 and its schedules by the Mississippi
+aren't out yet (expected in January 2027): **Finish** names Form 80-105 and its schedules by the Mississippi
 Department of Revenue, and the worksheet holds every amount.

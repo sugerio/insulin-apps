@@ -252,6 +252,75 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
     expect(asked(golden("hi-single-wages-interest"))).toContain("hiReservePay");
   });
 
+  it("asks no credit's question on a refused return: the car seat only with a dependant, the presence only with a credit", () => {
+    const left = (input: EngineInput): EngineInput => ({
+      ...input,
+      answers: Object.fromEntries(
+        Object.entries(input.answers).map(([id, given]) => [id, Object.fromEntries(Object.entries(given).filter(([key]) => key !== "hiChildSeat" && key !== "hiCreditsPresence"))]),
+      ),
+    });
+    // A return refused by an answer, as a part-year resident's or by R-HI12 asks for no car seat without a dependant.
+    for (const input of [
+      golden("hi-single-wages-interest", { p1: { hiOtherAdditions: true } }),
+      golden("hi-single-wages-interest", { p1: { livedInStateAllYear: false } }),
+      golden("hi-tips-itemizer"),
+    ]) {
+      expect(unhandled(input)).not.toEqual([]);
+      expect(asked(left(input))).not.toContain("hiChildSeat");
+    }
+    // A separate return whose spouse's Hawaii return is refused: the couple's itemizing and Schedule X read that return,
+    // so this one isn't worked out either, and asks neither question; its printing waits on the spouse's, which says why.
+    const spouseRefused = left(golden("hi-married-filing-separately", { p2: { hiOtherCredits: true } }));
+    expect(asked(spouseRefused)).not.toContain("hiCreditsPresence");
+    expect(asked(spouseRefused)).not.toContain("hiChildSeat");
+    expect(blockers(spouseRefused).p1!.join("\n")).toContain("Other Hawaii credits (Schedule CR)");
+    // Nor whether someone filing separately lived apart from their spouse, which only the care credit (Schedule X) reads,
+    // of someone who paid for no care.
+    const refusedSeparate = golden("hi-married-filing-separately", { p1: { hiOtherAdditions: true } });
+    const { livedApartLastSixMonths: _apart, ...answers } = refusedSeparate.answers.p1!;
+    expect(asked({ ...refusedSeparate, answers: { ...refusedSeparate.answers, p1: answers } })).not.toContain("livedApartLastSixMonths");
+  });
+
+  it("has someone filing separately itemize when their spouse, a head of household with a Hawaii return here, itemizes", () => {
+    // The first spouse lived apart with their son of 4, a head of household (unmarried, [INS] p. 9), and itemizes alone:
+    // $5,900 of cash gifts on $140,000 of Hawaii AGI less 0.5% ($700), with the $8,800 of Hawaii tax withheld (under
+    // $150,000 of federal AGI as head of household), $14,000, more than $12,000 with $1,000 of the gifts. The second files
+    // separately: "You must itemize deductions if ... You are married, filing a separate return, and your spouse itemizes"
+    // ([INS] p. 17): the $2,640 of Hawaii tax withheld, not the $8,000 standard deduction, which the couple's comparison
+    // (both filing separately) would give ($16,640 against $21,000).
+    const schedule = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0" };
+    const input = golden("hi-married-filing-separately", {
+      p1: { ...schedule, itemCashGifts: "5900", itemNoncashGifts: "0", cashGiftsNot12f: "no", itemizedNotTaken: "no", livedApartLastSixMonths: true, paidHalfOfHome: true },
+      p2: { livedApartLastSixMonths: true },
+    });
+    const son = { id: "d1", name: "Kit Ortiz", birthDate: "2022-06-06", claimedBy: "p1", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } };
+    const couple: EngineInput = { ...input, family: { ...input.family, dependants: [son] } };
+    expect(lineOf(couple, "US.hoh")).toBe("1");
+    expect(lineOf(couple, "US.separate", "p2")).toBe("1");
+    expect(lineOf(couple, "HI.itemizes")).toBe("1");
+    expect(lineOf(couple, "HI11.22")).toBe("14000");
+    expect(lineOf(couple, "HI.itemizes", "p2")).toBe("1");
+    expect(lineOf(couple, "HI11.22", "p2")).toBe("2640");
+    expect(lineOf(couple, "HI11.23", "p2")).toBe("0");
+    expect(asked(couple, "p2")).not.toContain("hiSpouseItemizes");
+    // When the head of household doesn't itemize, the second spouse chooses for themselves.
+    const fewer = golden("hi-married-filing-separately", { p1: { livedApartLastSixMonths: true, paidHalfOfHome: true }, p2: { livedApartLastSixMonths: true } });
+    const apart: EngineInput = { ...fewer, family: { ...fewer.family, dependants: [son] } };
+    expect(lineOf(apart, "HI.itemizes")).toBe("0");
+    expect(lineOf(apart, "HI.itemizes", "p2")).toBe("0");
+    expect(lineOf(apart, "HI11.23", "p2")).toBe("8000");
+  });
+
+  it("counts someone born on or before January 1, 1962 as 65 or older for the extra exemption, as its source says", () => {
+    expect(rules.lines.get("HI.self65")!.source).toContain("born on or before January 1, 1962");
+    const born = (date: string): EngineInput => {
+      const input = golden("hi-single-wages-interest");
+      return { ...input, people: input.people.map((person) => (person.id === "p1" ? { ...person, birthDate: date } : person)) };
+    };
+    expect(lineOf(born("1962-01-01"), "HI.self65")).toBe("1");
+    expect(lineOf(born("1962-01-02"), "HI.self65")).toBe("0");
+  });
+
   it("adds both spouses' rent on a joint return: $600 each is over the $1,000 the renters' credit needs", () => {
     // hi-retirees-joint: two retirees of 70 and 68, Hawaii AGI $20,000, $18,000 of rent on the first: $50 for each of
     // the two exemptions and each one 65 or older, $200 (Schedule X lines 8 to 12).

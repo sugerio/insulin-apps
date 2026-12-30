@@ -78,12 +78,13 @@ lines:
     label: Situations Taxi's Hawaii return doesn't handle, found in its own lines
     formula: "if(line.HI.pre == 0, 0, line.HISCOPE.presence + line.HISCOPE.gifts + line.HISCOPE.premiums + line.HISCOPE.tips)"
   # Asked only when line 30 or 31 isn't 0: a full-year resident's household is otherwise taken as present in Hawaii more
-  # than nine months.
+  # than nine months. Nor while either line isn't worked out (a separate spouse's Hawaii return Taxi refuses, which
+  # Schedule X reads): an `and` after a missing line would still read the answer.
   HISCOPE.presence:
     label: Someone counted for the food/excise or renters' credit not in Hawaii long enough (R-HI8)
     formula: >-
-      if((line.HI311.9 > 0 or line.HIXR.12 > 0) and (answer.hiCreditsPresence or (line.US.joint == 1 and spouse.answer.hiCreditsPresence)),
-      unsupported("Someone counted for Hawaii's food/excise tax credit (Form N-311) or renters' credit (Schedule X) was in Hawaii for nine months or less of {year}, or in prison, jail or a youth correctional facility all year, which Taxi doesn't work out"), 0)
+      if(line.HI311.9 > 0 or line.HIXR.12 > 0, if(answer.hiCreditsPresence or (line.US.joint == 1 and spouse.answer.hiCreditsPresence),
+      unsupported("Someone counted for Hawaii's food/excise tax credit (Form N-311) or renters' credit (Schedule X) was in Hawaii for nine months or less of {year}, or in prison, jail or a youth correctional facility all year, which Taxi doesn't work out"), 0), 0)
     source: "HRS 235-55.85, 235-55.7; [311] line 2; [SX] line 2: \"present in Hawaii for more than nine months\""
   HISCOPE.gifts:
     label: Gifts to charity over 30% of Hawaii AGI, itemizing (R-HI9)

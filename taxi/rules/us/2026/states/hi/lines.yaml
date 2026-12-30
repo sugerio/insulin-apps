@@ -82,12 +82,16 @@ lines:
   HI.self65:
     label: You are 65 or older by January 1 of the next year (1 for yes)
     formula: "if(line.HI.pre == 1 and person.ageDayBefore >= param.hiAge, 1, 0)"
-    source: "[N11] line 6a: \"Age 65 or over as of January 1, {nextYear}\": born on or before January 1, {year-65}"
-  # A separate return's spouse whose Hawaii return Taxi prepares too: both spouses filing separately in Taxi, both Hawaii
-  # residents. Otherwise a separate return asks what it needs of the spouse (questions.yaml).
+    source: "[N11] line 6a: \"Age 65 or over as of January 1, {nextYear}\": born on or before January 1, {year-64}"
+  # A separate return's spouse whose Hawaii return Taxi prepares too: both spouses in Taxi, both Hawaii residents, the
+  # spouse filing separately too (HI.couple) or as a head of household. Otherwise a separate return asks what it needs of
+  # the spouse (questions.yaml).
   HI.spouseHere:
-    label: Your spouse's separate Hawaii return is prepared with yours (1 for yes)
+    label: Your spouse's Hawaii return is prepared with your separate one (1 for yes)
     formula: 'if(line.HI.pre == 1 and line.US.separate == 1 and family.partnerInYear and spouse.person.province == "HI", 1, 0)'
+  HI.couple:
+    label: Your spouse's separate Hawaii return is prepared with yours, both filing separately (1 for yes)
+    formula: "if(line.HI.spouseHere == 1 and spouse.line.US.separate == 1, 1, 0)"
   # A spouse not in Taxi at all: whether they had no income, file no return and can't be claimed (line 6b), and are 65.
   HI.spouseAsked:
     label: Your spouse filing separately isn't in this year (1 for yes)
@@ -418,17 +422,23 @@ lines:
     source: "[INS] p. 22: \"Individuals who do not itemize their deductions can claim this deduction\""
   # Hawaii's choice to itemize: when its itemized deductions are more than what not itemizing deducts. On a separate
   # return, a spouse who itemizes makes you itemize too ([INS] p. 17): with both separate Hawaii returns in Taxi, the
-  # couple itemizes when their itemized deductions together are more than what they deduct without (Figures §2);
-  # otherwise the spouse is asked.
+  # couple itemizes when their itemized deductions together are more than what they deduct without (Figures §2); with the
+  # spouse's head of household return here (unmarried, [INS] p. 9, so it chooses alone, as North Carolina's NC.spouseHead),
+  # you itemize when it does; otherwise the spouse is asked. Each comparison is an `if`, so a missing amount asks nothing.
   HI.itemizes:
     label: Hawaii itemized deductions are taken (1 for yes)
     formula: >-
-      if(line.HI.pre == 0, 0, if(line.HI.spouseHere == 1,
+      if(line.HI.pre == 0, 0, if(line.HI.couple == 1,
       if(line.HIIW.11 + spouse.line.HIIW.11 > line.HI.notItemizing + spouse.line.HI.notItemizing, 1, 0),
-      if(line.HIIW.11 > line.HI.notItemizing or (line.US.separate == 1 and answer.hiSpouseItemizes), 1, 0)))
+      if(line.HIIW.11 > line.HI.notItemizing, 1, if(line.US.separate == 0, 0,
+      if(line.HI.spouseHere == 1, spouse.line.HI.headItemizes, if(answer.hiSpouseItemizes, 1, 0))))))
     source: >-
       [INS] p. 17: "You may choose to itemize your deductions if ... your itemized deductions are more than $8,000"; "You
       must itemize deductions if ... You are married, filing a separate return, and your spouse itemizes"
+  # A head of household's choice on their own (HI.itemizes), which the spouse filing separately reads.
+  HI.headItemizes:
+    label: As head of household, this Hawaii return takes itemized deductions (1 for yes)
+    formula: "if(line.HI.pre == 0 or line.US.hoh == 0, 0, if(line.HIIW.11 > line.HI.notItemizing, 1, 0))"
 
   # Lines 21 to 28: deductions, exemptions and taxable income.
   HI11.21a:
@@ -601,9 +611,11 @@ lines:
   # III's, with 2026's same $7,500 limit.
   HI.care:
     label: Schedule X's care credit applies (1 for yes)
+    # The federal tests are read only once the return is worked out: an `and` after a refused (missing) gate would still
+    # ask whether someone filing separately lived apart (US.careUnmarried).
     formula: >-
-      if(line.HI.on == 1 and line.HI.claimable == 0 and line.US.paidForCare == 1 and line.F2441.2 > 0
-      and line.US.careUnmarried == 1, 1, 0)
+      if(line.HI.on == 1 and line.HI.claimable == 0, if(line.US.paidForCare == 1 and line.F2441.2 > 0
+      and line.US.careUnmarried == 1, 1, 0), 0)
     source: >-
       [INS] pp. 29-30: no one who can be claimed; "Generally, married persons must file a joint return", unless they lived
       apart for the last 6 months and kept up the child's home (US.careUnmarried)
@@ -665,7 +677,9 @@ lines:
   # Line 33: $25 a return for a new child passenger restraint system (the invoice is attached by hand).
   HI11.33:
     label: "Form N-11, line 33: child passenger restraint system credit"
-    formula: "if(line.HI.on == 1 and sum(dependants.DEP.listed) > 0 and answer.hiChildSeat, param.hiChildSeatCredit, 0)"
+    # The answer is read only once the return is worked out with a dependant: an `and` after a refused (missing) gate
+    # would still read it.
+    formula: "if(line.HI.on == 1 and sum(dependants.DEP.listed) > 0, if(answer.hiChildSeat, param.hiChildSeatCredit, 0), 0)"
     source: "[N11] line 33; [INS] p. 23"
 
   # Line 34: Schedule CR, Part I, line 8: the refundable earned income tax credit (Form N-356), 40% of the federal one, with

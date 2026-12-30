@@ -18,6 +18,9 @@ export default {
     canadaCreditUnused: "Hawaii",
   },
   alwaysZero: {
+    // A head of household's own choice to itemize, which their spouse filing separately reads (HI.itemizes): no golden case
+    // has a head of household who itemizes for Hawaii; test/engine/hawaii.test.ts works one out.
+    "HI.headItemizes": "a head of household's own choice to itemize for Hawaii, which a spouse filing separately reads: zero in the cases, where no head of household itemizes",
     // Hawaii (2026, rules/us/2026/states/hi/): each HISCOPE line is zero, or says what Form N-11 doesn't handle
     // (test/engine/hawaii.test.ts checks each says so and stops the printing).
     "HISCOPE.return": "situations Taxi's Hawaii return doesn't handle (ST.scope and Hawaii's refusals of answers and federal amounts): zero, or says so",

@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto'
 import { base32Decode, hotp, newTotpSecret, timeStep } from '../src/auth/totp.ts'
 import { seal } from '../src/crypto.ts'
 import { consumeRecoveryCode, consumeStep, takeChallenge } from '../src/db/mfa.ts'
+import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
 let production
@@ -246,6 +247,17 @@ test('a credential change while the challenge waits means no session', async () 
   assert.equal(answer.status, 409)
   assert.match(answer.text, /Please sign in again/)
   assert.equal(sessionCookie(answer), undefined)
+})
+
+test("Please sign in again's Sign in again is a primary button: the message's link colour and underline don't reach it", async () => {
+  const person = await h.user()
+  const { secret } = await enable(h, person)
+  const client = h.client()
+  await h.signIn(client, { email: person.email })
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', person.id)
+  const answer = await client.post(h.url('auth', '/login/mfa'), { code: await freshCode(h, person, secret) })
+  assert.equal(answer.status, 409)
+  assertButtonLink(answer, await stylesheet(h), 'Sign in again')
 })
 
 test('the challenge cookie is host-only and __Host- in production, and never reaches an app', async () => {

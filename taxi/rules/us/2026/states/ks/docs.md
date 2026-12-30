@@ -92,7 +92,7 @@ beyond the tax; both need a social security number for you, your spouse and each
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
 Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
@@ -146,7 +146,7 @@ social security number for you, your spouse and each dependant, yours had all ye
 all year is enough).
 
 In Taxi: For 2026, for a full-year Kansas resident, Taxi prepares Form K-40, with Schedule S and Kansas Schedule A when they apply,
-from your federal return, and prints them on the Kansas Department of Revenue's own forms. It asks, on Income, Deductions and
+from your federal return, and prints them on the Kansas Department of Revenue's own forms. It asks, on Personal info, Income, Deductions and
 Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when both of
 you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both returns in Taxi it
 takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with your spouse's Kansas return

@@ -14,7 +14,7 @@ describe("Oregon's Docs", () => {
     const said = [
       /Taxi prepares Form OR-40, with Schedule OR-ASC and Schedule OR-A when they apply, starting from your federal return\. It takes the federal tax subtraction and the social security subtraction, the special Oregon medical subtraction for people 66 or older, the federal tips and overtime deductions/,
       /and the exemption credit \(with the severe disability and disabled-child exemptions\), the earned income credit and the Oregon Kids Credit/,
-      /It doesn't prepare a part-year or nonresident return \(Form OR-40-P or OR-40-N\), the credit for taxes paid to another state, the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's other Schedule OR-ASC additions, subtractions and credits, and says so/,
+      /It doesn't prepare a part-year or nonresident return \(Form OR-40-P or OR-40-N\), the credit for taxes paid to another state, the subtraction of Canada's tax on income from Canada \(code 311\), the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's other Schedule OR-ASC additions, subtractions and credits, and says so/,
       /If you have an ITIN instead of a Social Security number, write it wherever Form OR-40 asks for your Social Security number/,
     ];
     await renderApp("/docs/us-tax-basics");

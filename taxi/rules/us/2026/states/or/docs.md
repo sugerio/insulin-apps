@@ -66,8 +66,9 @@ Oregon's
   itemized deductions, and the exemption credit (with the severe disability and disabled-child exemptions), the earned
   income credit and the Oregon Kids Credit. If you have an ITIN instead of a Social Security number, write it wherever
   Form OR-40 asks for your Social Security number. It doesn't prepare a part-year or nonresident return (Form OR-40-P or
-  OR-40-N), the credit for taxes paid to another state, the working family household and dependent care credit, the
-  retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a
+  OR-40-N), the credit for taxes paid to another state, the subtraction of Canada's tax on income from Canada (code 311),
+  the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit
+  for ITIN filers, the Kids Credit of a parent who released a
   child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's
   other Schedule OR-ASC additions, subtractions and credits, and says so. It doesn't claim the political contribution
   credit, or subtract a fund's dividends from U.S. government obligations. Taxi doesn't prepare Oregon's local taxes: the
@@ -79,6 +80,13 @@ Oregon's
 
 @@ notOutDepartmentOfRevenue
 Oregon
+
+@@ canadaFromFederal order=0
+Oregon
+
+@@ canadaOwnRule
+Oregon subtracts Canada's tax on that income (Schedule OR-ASC, code 311) and gives no credit for it, so Taxi refuses
+Oregon's return with any Canadian tax;
 
 @@ app.filledReturnForms
 Oregon's Form OR-40
@@ -109,8 +117,9 @@ don't itemize when the Oregon return doesn't itemize either, Oregon's standard o
 (with the severe disability and disabled-child exemptions), the earned income credit and the Oregon Kids Credit. It asks, on
 Personal info, Income, Deductions and Credits, what your Oregon return needs and what it can't work out. If you have an ITIN instead
 of a Social Security number, write it wherever Form OR-40 asks for your Social Security number. It doesn't prepare a part-year or
-nonresident return (Form OR-40-P or OR-40-N), the credit for taxes paid to another state, the working family household and
-dependent care credit, the retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who
+nonresident return (Form OR-40-P or OR-40-N), the credit for taxes paid to another state, the subtraction of Canada's tax on
+income from Canada (code 311), the working family household and dependent care credit, the retirement income credit, Oregon's
+earned income credit for ITIN filers, the Kids Credit of a parent who
 released a child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's
 other Schedule OR-ASC additions, subtractions and credits, and says so.
 

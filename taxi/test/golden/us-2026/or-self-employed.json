@@ -59,6 +59,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "orOtherStateInterest":"0",
 "orEstimatedPayments":"2500",

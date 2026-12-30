@@ -66,6 +66,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "orOtherStateInterest":"0",
 "orEstimatedPayments":"0",

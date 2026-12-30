@@ -971,8 +971,9 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   itemized deductions, and the exemption credit (with the severe disability and disabled-child exemptions), the earned
   income credit and the Oregon Kids Credit. If you have an ITIN instead of a Social Security number, write it wherever
   Form OR-40 asks for your Social Security number. It doesn't prepare a part-year or nonresident return (Form OR-40-P or
-  OR-40-N), the credit for taxes paid to another state, the working family household and dependent care credit, the
-  retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a
+  OR-40-N), the credit for taxes paid to another state, the subtraction of Canada's tax on income from Canada (code 311),
+  the working family household and dependent care credit, the retirement income credit, Oregon's earned income credit
+  for ITIN filers, the Kids Credit of a parent who released a
   child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's
   other Schedule OR-ASC additions, subtractions and credits, and says so. It doesn't claim the political contribution
   credit, or subtract a fund's dividends from U.S. government obligations. Taxi doesn't prepare Oregon's local taxes: the
@@ -1665,8 +1666,8 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
-Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, Oregon, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Oregon subtracts Canada's tax on that income (Schedule OR-ASC, code 311) and gives no credit for it, so Taxi refuses Oregon's return with any Canadian tax; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the
 federal credit doesn't use, Minnesota, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what

@@ -12,6 +12,8 @@ export default {
   docs: {
     returnForm: "Oregon's Form OR-40",
     notOutDepartmentOfRevenue: "Oregon",
+    canadaFromFederal: "Oregon",
+    canadaOwnRule: "Oregon subtracts Canada's tax on that income (Schedule OR-ASC, code 311) and gives no credit for it, so Taxi refuses Oregon's return with any Canadian tax;",
   },
   // The residency question, which has no default, for an Oregon resident from 2026 (SUG-12285), and Oregon's own
   // questions, for the community property cases test/engine/us-2026.test.ts works out a year on.
@@ -27,6 +29,7 @@ export default {
     "ORSCOPE.kidsReleased": "the Kids Credit of a parent who released a child's exemption (R-OR5): zero, or says so",
     "ORSCOPE.itinEic": "Oregon's earned income credit for ITIN filers (R-OR6): zero, or says so",
     "ORSCOPE.itemizedLimit": "the federal limit on itemized deductions in the 37% bracket on Schedule OR-A (R-OR7): zero, or says so",
+    "ORSCOPE.canadaTax": "Canada's tax on income from Canada, which Oregon may subtract (code 311): zero, or says so (test/engine/oregon.test.ts)",
     "DEP.orReleasedYoung": "a child five or younger whose exemption the filer released, which R-OR5 refuses: no golden case has one (test/engine/oregon.test.ts)",
     "DEP.orNoSsnChild": "a qualifying child without a Social Security number, which R-OR6 refuses: no golden case has one (test/engine/oregon.test.ts)",
     "ORFTW.2": "the excess advance premium tax credit: Taxi's federal return refuses the marketplace",

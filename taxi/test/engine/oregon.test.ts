@@ -10,10 +10,11 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Oregon's 2026 resident return (rules/us/2026/states/or/, SUG-12285, from SUG-11011's figures): what its golden cases
-// don't show. Each of Oregon's own refusals (R-OR1, R-OR2, R-OR4 to R-OR7) stops the printing, once for the return; its
-// filing requirement holds at Table 1's edges; a spouse filing separately is read from their own return or asked about;
-// the Kids Credit's Part B adds back a loss over $20,000; its questions are asked only where they change the return;
-// its forms are named by the Oregon Department of Revenue while they aren't out; and its notes are said where they apply.
+// don't show. Each of Oregon's own refusals (R-OR1, R-OR2, R-OR4 to R-OR7, and Canada's tax) stops the printing, once for
+// the return; its filing requirement holds at Table 1's edges; a spouse filing separately is read from their own return or
+// asked about; the Kids Credit's Part B adds back a loss over $20,000; its questions are asked only where they change the
+// return; its forms are named by the Oregon Department of Revenue while they aren't out; and its notes are said where they
+// apply.
 
 const rules = rulesFor("us", 2026)!;
 const oregon = rules.states.find((state) => state.code === "OR")!;
@@ -401,6 +402,26 @@ describe("Oregon's 2026 return (Form OR-40)", () => {
     refuses(top, reason);
     // An itemizer under the bracket's start isn't refused.
     expect(unhandled(golden("or-itemized-joint"))).toEqual([]);
+  });
+
+  it("takes income from Canada from federal AGI, and refuses Canada's tax on it, which Oregon may subtract (code 311)", () => {
+    // The federal gate's Yes and the Canadian income card (SUG-11455), with nothing in it but the amounts.
+    const card = (amounts: Answers): Answers => ({
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+      canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
+    });
+    const reason = "Canada's tax on income from Canada may be subtracted on your Oregon return (Schedule OR-ASC, subtraction code 311, foreign income tax), which Taxi doesn't work out";
+    // Interest paid in Canada with no Canadian tax: in federal AGI, so on line 7, and nothing refused.
+    const single = golden("or-single");
+    const interest = golden("or-single", { p1: card({ canadianInterest: "1000" }) });
+    expect(Number(lineOf(interest, "OR40.7")) - Number(lineOf(single, "OR40.7"))).toBe(1000);
+    expect(unhandled(interest)).toEqual([]);
+    // Canada's 15% on dividends, and Canada's tax on wages: Oregon may subtract it.
+    refuses(golden("or-single", { p1: card({ canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" }) }), reason);
+    refuses(golden("or-single", { p1: card({ canadianWages: "20000", canadianWagesTax: "2500" }) }), reason);
+    // On a joint return, the spouse's Canadian tax too, once for the return.
+    refuses(golden("or-joint-children", { p2: card({ canadianWages: "20000", canadianWagesTax: "2500" }) }), reason);
   });
 
   it("refuses what every state's return refuses, in Oregon's words", () => {

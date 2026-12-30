@@ -8,11 +8,12 @@ import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { listedOf } from "../support/state-list.ts";
 
 // Delaware's 2026 resident return (rules/us/2026/states/de/, SUG-12300, from SUG-11026's figures): what its golden cases
-// don't show. Each of Delaware's own refusals (R-DE1 to R-DE4, R-DE6, R-DE7, and the interims R-DE8 and R-DE9 that stand
-// for the status questions still waiting for approval) is said once a return and stops the printing; the interims don't
-// fire just outside their conditions; the tax table holds on every row; a couple filing jointly federally is compared
+// don't show. Each of Delaware's own refusals (R-DE1 to R-DE7) is said once a return and stops the printing; the status
+// questions Chengjun Yuan approved (card 89fa6a0a: the 3-year domicile, a disability under 60 and the volunteer
+// firefighter credit) are asked only where their lines use them, and not just outside; the tax table holds on every row; a couple filing jointly federally is compared
 // with Filing Status 4 where Taxi can divide their amounts, and not where it can't (N7); its questions are asked only where
 // they change the return; its forms are named by the Delaware Division of Revenue while they aren't out; and its notes are
 // said where they apply.
@@ -135,7 +136,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
   const refusals: [string, () => EngineInput, string, Answers, string][] = [
     ["R-DE1", () => golden("de-joint-children"), "deOtherAdditions", { deOtherAdditions: true }, "Delaware adds an amount to your income that Taxi doesn't work out"],
     ["R-DE2", () => golden("de-joint-children"), "deOtherSubtractions", { deOtherSubtractions: true }, "Delaware subtracts an amount from your income that Taxi doesn't work out"],
-    ["R-DE3", () => golden("de-joint-children"), "deOtherCredits", { deOtherCredits: true }, "the volunteer firefighter credit (Form PIT-RES, line 29)"],
+    ["R-DE3", () => golden("de-joint-children"), "deOtherCredits", { deOtherCredits: true }, "Taxi works out Delaware's personal, child care, volunteer firefighter and earned income tax credits only"],
   ];
   for (const [id, base, question, yes, words] of refusals) {
     for (const who of ["p1", "p2"]) {
@@ -176,54 +177,82 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(lineOf(top, "PITRES.12")).toBe(lineOf(top, "PITRES.1"));
   });
 
-  it("refuses a pension exclusion at 60 or over until the domicile question is approved (the interim R-DE8), but not at 59 or without a pension or retirement income", () => {
+  it("asks the 3 years of domicile of someone 60 or over with a pension or retirement income, refuses a No (R-DE5), and works out the exclusion with a Yes", () => {
     const reason =
-      "Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of Delaware domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and Taxi doesn't ask about it yet, so it doesn't prepare this Delaware return when someone 60 or older has a pension or retirement income";
+      "You're 60 or older and haven't been domiciled in Delaware for 3 years: since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet";
     const sixty = golden("de-born-january-1-1967");
-    expect(unhandled(sixty)).toEqual([reason]);
-    expect(blockers(sixty).p1).toContain(reason);
-    expect(lineOf(sixty, "PITRES.6")).toBeNull();
-    expect(lineOf(sixty, "PITRES.1")).toBe("15000");
-    // Born on January 2, 1967: 59 at the end of 2026 (the federal meaning of age, 1101), so the $2,000 exclusion under 60.
+    expect(asked(sixty)).toContain("deDomicile3Years");
+    expect(unhandled(sixty)).toEqual([]);
+    expect(lineOf(sixty, "PITRES.6")).toBe("12500");
+    // No answer yet: the question has no default, so the return waits for it.
+    const unanswered = golden("de-born-january-1-1967");
+    delete unanswered.answers.p1!.deDomicile3Years;
+    expect(new Evaluation(rules, unanswered).result().people[0]!.missing.map((each) => each.question)).toContain("deDomicile3Years");
+    const no = golden("de-born-january-1-1967", { p1: { deDomicile3Years: false } });
+    expect(unhandled(no)).toEqual([reason]);
+    expect(blockers(no).p1).toContain(reason);
+    for (const line of ["PITRES.6", "DEPEN.1", "DEPEN.2", "PITRES.47"]) expect(lineOf(no, line), line).toBeNull();
+    expect(lineOf(no, "PITRES.1")).toBe("15000");
+    // Born on January 2, 1967: 59 at the end of 2026 (the federal meaning of age, 1101), so the $2,000 exclusion under 60,
+    // and no question.
     const fiftyNine = golden("de-born-january-2-1967");
-    expect(unhandled(fiftyNine)).toEqual([]);
+    expect(asked(fiftyNine)).not.toContain("deDomicile3Years");
     expect(lineOf(fiftyNine, "PITRES.6")).toBe("2000");
-    // 60 or over with wages only: no pension or retirement income, so no refusal, and the $110 senior credit.
+    // 60 or over with wages only: no pension or retirement income, so no question, and the $110 senior credit.
     const worker = golden("de-single");
     worker.people = worker.people.map((each) => ({ ...each, birthDate: "1964-05-05" }));
     worker.slips = worker.slips.filter((slip) => slip.type !== "INT");
     worker.answers = { ...worker.answers, p1: { ...worker.answers.p1, hasInterest: false } };
+    expect(asked(worker)).not.toContain("deDomicile3Years");
     expect(unhandled(worker)).toEqual([]);
     expect(lineOf(worker, "PITRES.6")).toBe("0");
     expect(lineOf(worker, "PITRES.27b")).toBe("110");
-    // A spouse 60 or over with a pension refuses the joint return once, on the person preparing's.
+    // Each spouse 60 or over with a pension is asked; the spouse's No refuses the joint return once, on the person
+    // preparing's, and no comparison with Filing Status 4 is made.
     const couple = golden("de-retirees-joint");
-    expect(unhandled(couple)).toEqual([reason]);
-    expect(unhandled(couple, "p2")).toEqual([]);
-    expect(blockers(couple).p1).toContain(reason);
+    expect(asked(couple, "p1")).toContain("deDomicile3Years");
+    expect(asked(couple, "p2")).toContain("deDomicile3Years");
+    const spouseNo = golden("de-retirees-joint", { p2: { deDomicile3Years: false } });
+    expect(unhandled(spouseNo)).toEqual([reason]);
+    expect(unhandled(spouseNo, "p2")).toEqual([]);
+    expect(blockers(spouseNo).p1).toContain(reason);
+    expect(lineOf(spouseNo, "DER.compared")).toBe("0");
+    // R-DE5 alone says why where R-DE7's test is met too: a person refused by R-DE5 counts no eligible retirement income.
+    const both = golden("de-joint-account-loss-refused", { p1: { deDomicile3Years: false } });
+    expect(unhandled(both)).toEqual([reason]);
   });
 
-  it("refuses the line 11 exclusion under 60 until the disability question is approved (the interim R-DE9), but not at $2,500 of earned income or a line 10 of $10,001", () => {
-    const reason =
-      "Delaware excludes $2,000 for someone totally and permanently disabled with little earned income (Form PIT-RES, line 11), and Taxi doesn't ask about disability yet, so it doesn't prepare this Delaware return when that exclusion could apply";
+  it("asks about a disability under 60 only where the line 11 exclusion could apply, with line 10 over 0, and takes $2,000 with a Yes", () => {
     const disabled = golden("de-disabled-exclusion");
-    expect(unhandled(disabled)).toEqual([reason]);
-    expect(blockers(disabled).p1).toContain(reason);
-    expect(lineOf(disabled, "PITRES.11")).toBeNull();
+    expect(asked(disabled)).toContain("deDisabled");
+    expect(unhandled(disabled)).toEqual([]);
     expect(lineOf(disabled, "PITRES.10")).toBe("9000");
+    expect(lineOf(disabled, "PITRES.11")).toBe("2000");
     expect(lineOf(disabled, "US.ownEarned")).toBe("2000");
-    // Earned income of $2,500, and a line 10 of $10,001: the exclusion can't apply, so no refusal.
-    const earned = withWages("de-low-income-credit", { p1: "2500" });
+    expect(lineOf(golden("de-disabled-exclusion", { p1: { deDisabled: false } }), "PITRES.11")).toBe("0");
+    // Earned income of $2,500, a line 10 of $10,001, or of 0 or less: the exclusion can't apply or changes nothing, so
+    // the question isn't asked.
+    const earned = withWages("de-disabled-exclusion", { p1: "2500" });
     expect(lineOf(earned, "US.ownEarned")).toBe("2500");
-    expect(unhandled(earned)).toEqual([]);
+    expect(asked(earned)).not.toContain("deDisabled");
+    expect(lineOf(earned, "PITRES.11")).toBe("0");
     const interest = (amount: string) => {
       const input = golden("de-disabled-exclusion");
       return { ...input, slips: input.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "1": amount } } : slip)) };
     };
     expect(lineOf(interest("8001"), "PITRES.10")).toBe("10001");
-    expect(unhandled(interest("8001"))).toEqual([]);
+    expect(asked(interest("8001"))).not.toContain("deDisabled");
     expect(lineOf(interest("8000"), "PITRES.10")).toBe("10000");
-    expect(unhandled(interest("8000"))).toEqual([reason]);
+    expect(asked(interest("8000"))).toContain("deDisabled");
+    expect(lineOf(interest("8000"), "PITRES.11")).toBe("2000");
+    // No income at all: line 10 is 0, so the question isn't asked.
+    const none = golden("de-disabled-exclusion");
+    none.slips = [];
+    none.answers = { ...none.answers, p1: { ...none.answers.p1, hasWages: false, hasInterest: false } };
+    expect(lineOf(none, "PITRES.10")).toBe("0");
+    expect(asked(none)).not.toContain("deDisabled");
+    // 60 or over, the exclusion needs no question.
+    expect(asked(golden("de-born-january-1-1967"))).not.toContain("deDisabled");
   });
 
   it("refuses a joint-account amount outside the person's own interest, dividends and gains", () => {
@@ -299,19 +328,70 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(notes).toContain("Taxi couldn't divide an amount on your federal return between you");
   });
 
-  it("refuses the line 11 exclusion in a column under 60 when Filing Status 4 is compared (the interim R-DE9), though the joint return has none", () => {
+  it("asks about a disability in a Filing Status 4 column when the columns are compared, and in each column on its own, though the joint return has none", () => {
     // The spouse has $5,000 of interest and no wages: Column A's earned income is 0 and its line 10 $5,000.
     const input = golden("de-joint-children", { p2: { hasWages: false, hasInterest: true, deJointAccount: false } });
     input.slips = [...input.slips.filter((slip) => !(slip.person === "p2" && slip.type === "W2")), { id: "p2-int-0", person: "p2", type: "INT", issuer: "First Bank", boxes: { "1": "5000" } }];
     const evaluation = new Evaluation(rules, input);
-    expect(evaluation.result().people.flatMap((person) => person.missing.map((each) => `${person.personId} ${each.question}`))).toEqual([]);
-    expect(evaluation.line("p1", "DER.disabledAsked").value?.toString()).toBe("0");
-    expect(evaluation.line("p2", "DEC.disabledAsked").value?.toString()).toBe("1");
-    expect(evaluation.line("p1", "DEF.columnsDisabled").value?.toString()).toBe("1");
-    expect(evaluation.line("p1", "DER.compared").value?.toString()).toBe("0");
-    expect(unhandled(input)).toEqual([expect.stringContaining("Delaware excludes $2,000 for someone totally and permanently disabled")]);
-    expect(unhandled(input, "p2")).toEqual([]);
-    expect(evaluation.line("p1", "PITRES.10").value?.toString()).toBe("95000");
+    expect(evaluation.line("p1", "DER.compared").value?.toString()).toBe("1");
+    expect(asked(input, "p2")).toContain("deDisabled");
+    expect(asked(input, "p1")).not.toContain("deDisabled");
+    expect(evaluation.line("p2", "DEC.11").value?.toString()).toBe("0");
+    const yes = golden("de-joint-children", { p2: { hasWages: false, hasInterest: true, deJointAccount: false, deDisabled: true } });
+    yes.slips = input.slips;
+    const both = new Evaluation(rules, yes);
+    expect(both.result().people.flatMap((person) => person.missing.map((each) => `${person.personId} ${each.question}`))).toEqual([]);
+    expect(both.line("p2", "DEC.10").value?.toString()).toBe("5000");
+    expect(both.line("p2", "DEC.11").value?.toString()).toBe("2000");
+    expect(both.line("p1", "DEJ.11").value?.toString()).toBe("0");
+    expect(unhandled(yes)).toEqual([]);
+    expect(both.line("p1", "DEJ.10").value?.toString()).toBe("95000");
+    expect(both.line("p1", "DEC.10").value?.toString()).toBe("90000");
+    // A couple with $5,000 of the first spouse's interest and nothing else: the joint return takes $4,000 when both are
+    // disabled; in Filing Status 4, the spouse's column, at a line 10 of 0, isn't asked and takes none, and the first
+    // spouse's takes $2,000.
+    const small = golden("de-joint-children", { p1: { hasWages: false, hasInterest: true, deJointAccount: false, deDisabled: true }, p2: { hasWages: false, deDisabled: true } });
+    small.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "First Bank", boxes: { "1": "5000" } }];
+    const couple = new Evaluation(rules, small);
+    expect(couple.line("p1", "DEJ.10").value?.toString()).toBe("5000");
+    expect(couple.line("p1", "DEJ.11").value?.toString()).toBe("4000");
+    expect(couple.line("p1", "DER.compared").value?.toString()).toBe("1");
+    expect(couple.line("p2", "DEC.10").value?.toString()).toBe("0");
+    expect(couple.line("p2", "DEC.11").value?.toString()).toBe("0");
+    expect(couple.line("p1", "DEC.11").value?.toString()).toBe("2000");
+    // The joint return needs both spouses: one not disabled, none.
+    const one = golden("de-joint-children", { p1: { hasWages: false, hasInterest: true, deJointAccount: false, deDisabled: true }, p2: { hasWages: false, deDisabled: false } });
+    one.slips = small.slips;
+    expect(new Evaluation(rules, one).line("p1", "DEJ.11").value?.toString()).toBe("0");
+  });
+
+  it("gives the volunteer firefighter credit of $1,000 to each spouse who is one, in their own column on Filing Status 4, at most the tax", () => {
+    expect(asked(golden("de-single"))).toContain("deVolunteerFirefighter");
+    const single = golden("de-firefighter");
+    expect(lineOf(single, "PITRES.29")).toBe("1000");
+    expect(lineOf(single, "PITRES.32")).toBe("1100");
+    expect(unhandled(single)).toEqual([]);
+    const joint = golden("de-joint-one-earner", { p1: { deVolunteerFirefighter: true }, p2: { deVolunteerFirefighter: true } });
+    expect(asked(golden("de-joint-one-earner"), "p2")).toContain("deVolunteerFirefighter");
+    const evaluation = new Evaluation(rules, joint);
+    expect(evaluation.line("p1", "DEJ.29").value?.toString()).toBe("2000");
+    expect(evaluation.line("p1", "DEC.29").value?.toString()).toBe("1000");
+    expect(evaluation.line("p2", "DEC.29").value?.toString()).toBe("1000");
+    // Each column's credits are at most its own tax.
+    for (const who of ["p1", "p2"]) expect(evaluation.line(who, "DEC.32").value!.lte(evaluation.line(who, "DEC.24").value!), who).toBe(true);
+    const filed = evaluation.line("p1", "DER.combined").value?.toString() === "1" ? "DEC.29" : "DEJ.29";
+    expect(evaluation.line("p1", "PITRES.29").value?.toString()).toBe(evaluation.line("p1", filed).value?.toString());
+    // Separate returns of a couple both in Taxi weigh the two methods with it too (DES.*): each method's line 33 takes it,
+    // at most the tax.
+    const separate = new Evaluation(rules, golden("de-separate", { p1: { deVolunteerFirefighter: true } }));
+    const amount = (id: string, who = "p1") => Number(separate.line(who, id).value!.toString());
+    expect(amount("DEJ.29")).toBe(1000);
+    expect(amount("DEJ.29", "p2")).toBe(0);
+    const credits = amount("DEJ.27a") + amount("DEJ.27b") + amount("DEJ.29") + amount("DEJ.31");
+    for (const method of ["Standard", "Itemized"]) {
+      expect(amount(`DES.balance${method}`), method).toBe(amount(`DES.tax${method}`) - Math.min(amount(`DES.tax${method}`), credits));
+    }
+    expect(amount("PITRES.32")).toBe(Math.min(amount("PITRES.26"), credits));
   });
 
   it("splits the dependants' $110s for the best net balance, putting some in Column A when Column B's tax can't take them all", () => {
@@ -381,13 +461,23 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(asked(golden("de-joint-children"))).not.toContain("deJointAccount");
     expect(asked(golden("de-separate-spouse-not-in-taxi"))).toEqual(expect.arrayContaining(["deSpouseItemizes", "deSpouseNoIncome"]));
     expect(asked(golden("de-itemized-not-federal"))).toEqual(expect.arrayContaining(["deLocalIncomeTax", "deUnionDues"]));
-    for (const id of ["deDomicile3Years", "deDisabled", "deVolunteerFirefighter"]) expect(rules.questions.has(id), id).toBe(false);
+    expect(single).toContain("deVolunteerFirefighter");
+    for (const id of ["deDomicile3Years", "deDisabled"]) expect(single, id).not.toContain(id);
   });
 
   it("says a U.S. territory's bonds aren't added, as North Carolina's, South Carolina's and Virginia's help does", () => {
     expect(rules.questions.get("deOtherStateInterest")!.help).toContain(
       "nor bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's",
     );
+  });
+
+  it("says the list's sentence with the Division's own fill-in forms, last in Finish and once on the worksheet", () => {
+    const sentence = listedOf("DE");
+    expect(sentence).toBe(
+      "Until the Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print, sign and mail those forms, not Taxi's list.",
+    );
+    expect(delaware.finish.endsWith(sentence)).toBe(true);
+    expect(delaware.mail.split(sentence)).toHaveLength(2);
   });
 
   it("names its forms by the Delaware Division of Revenue while they aren't out, PIT-RSA when it itemizes and PIT-RSS with the EITC or withholding, and draws none", () => {

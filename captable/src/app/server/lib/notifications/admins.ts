@@ -1,5 +1,6 @@
 import type { api } from "#shared";
-import { prepareNotification } from "./queue.ts";
+import { log } from "../http.ts";
+import { notificationRecipient, prepareNotification } from "./queue.ts";
 import type { NotificationParams } from "./templates.ts";
 
 // Who the admin notices go to. An app can't list its admins' addresses, so Cap Table keeps the people it has seen with
@@ -20,7 +21,9 @@ export async function seenAdminEmails(db: D1Database, orgId: string): Promise<st
 
 /**
  * One notice for each app admin seen, to put in a batch; `dedupe` makes each recipient's key, so a retried job never
- * queues a second one. Returns the statements and the new rows' ids.
+ * queues a second one. An admin's address the outbox doesn't send to (the platform allows a local part over 64
+ * characters) is skipped, and logged without the address, so the other admins still hear. Returns the statements and the
+ * new rows' ids.
  */
 export async function adminNotices<T extends api.NotificationType>(
   db: D1Database,
@@ -31,7 +34,12 @@ export async function adminNotices<T extends api.NotificationType>(
   dedupe: string,
   related?: { type: string; id: string },
 ): Promise<{ ids: string[]; statements: D1PreparedStatement[] }> {
-  const prepared = (await seenAdminEmails(db, orgId)).map((email) => prepareNotification(db, now, {
+  const recipients: string[] = [];
+  for (const email of await seenAdminEmails(db, orgId)) {
+    if (notificationRecipient(email) !== null) recipients.push(email);
+    else log("admin_notice_skipped", { orgId, type, reason: "recipient" });
+  }
+  const prepared = recipients.map((email) => prepareNotification(db, now, {
     orgId, type, toEmail: email, params, dedupeKey: `${dedupe}:${email}`,
     relatedType: related?.type ?? null, relatedId: related?.id ?? null,
   }));

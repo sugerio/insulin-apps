@@ -1,5 +1,5 @@
 {
-"about":"Delaware, single, 62, a $15,000 pension, domiciled in Delaware less than 3 years: SB 219 (85 Del. Laws c. 426, signed August 17, 2026) makes the exclusion at 60 or over depend on 3 years of domicile, and the Division of Revenue hasn't said how it counts them on 2026 returns: refused (R-DE5) Until the 3-year domicile question is approved (SUG-12240), the interim R-DE8 (SUG-12300) says why in R-DE5's place.",
+"about":"Delaware, single, 62, a $15,000 pension, domiciled in Delaware less than 3 years: SB 219 (85 Del. Laws c. 426, signed August 17, 2026) makes the exclusion at 60 or over depend on 3 years of domicile, and the Division of Revenue hasn't said how it counts them on 2026 returns: refused (R-DE5)",
 "input":{
 "country":"us",
 "year":2026,
@@ -46,8 +46,6 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -55,6 +53,7 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
@@ -63,7 +62,11 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"indirectRollover":false
+"indirectRollover":false,
+"deDomicile3Years":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -181,7 +184,7 @@
 },
 "refused":{
 "p1":[
-"Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of Delaware domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and Taxi doesn't ask about it yet, so it doesn't prepare this Delaware return when someone 60 or older has a pension or retirement income"
+"You're 60 or older and haven't been domiciled in Delaware for 3 years: since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and the Division of Revenue hasn't said yet how it counts them on 2026 returns, so Taxi doesn't prepare this Delaware return yet"
 ]
 }
 }

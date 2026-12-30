@@ -56,9 +56,6 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"livedAbroadPartYear":false,
-"itemizedNotTaken":"no",
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -66,6 +63,7 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
@@ -83,7 +81,11 @@
 "itemNoncashGifts":"0",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no",
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

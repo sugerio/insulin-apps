@@ -48,8 +48,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -57,12 +55,16 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
 "deOtherSubtractions":false,
 "deOtherCredits":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -99,7 +101,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false,
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -107,6 +108,7 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"1500",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
@@ -128,7 +130,9 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

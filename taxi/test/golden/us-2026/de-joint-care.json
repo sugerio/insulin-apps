@@ -69,8 +69,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -78,6 +76,7 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
@@ -88,7 +87,10 @@
 "careBenefitsCarriedOver":"0",
 "spouseNeedsCare":false,
 "careDisabledMonths":"0",
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":true,
@@ -125,7 +127,6 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false,
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -133,13 +134,16 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
 "deOtherSubtractions":false,
 "deOtherCredits":false,
 "careDisabledMonths":"0",
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

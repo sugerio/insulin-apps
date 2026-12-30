@@ -51,8 +51,9 @@ const GATEWAY_REQUIRED_SETTINGS = ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY',
 // The whole GitHub environment, as JSON, from which an app's declared secrets are picked (appSecretValues).
 const ENVIRONMENT_JSON_SETTINGS = ['APP_SECRETS_JSON', 'APP_VARS_JSON']
 // The settings kept private (.github/hosting/README.md, "Private settings"): secrets of the production environment,
-// which GitHub masks in a job's log, where it prints a variable. deploy-release.yml takes each from its secret, else
-// from a variable of its name until a person moves it, which the deploy warns about (privateSettingWarnings).
+// which GitHub masks in a job's log, where it prints a variable. deploy-release.yml takes each from its secret alone,
+// and each of its production jobs stops first while any is a variable; the deploy warns, by name, about one that the
+// environment's JSON still has as a variable (privateSettingWarnings).
 export const PRIVATE_SETTINGS = [
   'CLOUDFLARE_ACCOUNT_ID', 'ORG_REQUEST_EMAIL', 'SUPER_SAML_IDP_ENTITY_ID', 'SUPER_SAML_IDP_SSO_URL', 'SUPER_SAML_IDP_CERT',
   'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS',
@@ -199,30 +200,27 @@ function environmentJson(environment, name) {
 
 /**
  * Which private settings (PRIVATE_SETTINGS) the GitHub environment sets as a secret and which as a variable, by name
- * only. An app's deploy step has the whole environment as JSON (APP_SECRETS_JSON, APP_VARS_JSON), which also tells a
- * variable whose value isn't its secret's (`differing`); the gateway's has the names deploy-release.yml lists
- * (PRIVATE_SECRETS, PRIVATE_VARIABLES), since it never gets a variable's value beside its secret.
+ * only, from the whole environment as JSON (APP_SECRETS_JSON, APP_VARS_JSON), which an app's deploy step has. It also
+ * tells a variable whose value isn't its secret's (`differing`). Without that JSON, as in the gateway's step, which
+ * gets each private setting from its secret alone, there is nothing to tell.
  */
 export function privateSettingSources(environment) {
-  if (ENVIRONMENT_JSON_SETTINGS.some((name) => environment[name]?.trim())) {
-    const [secrets, vars] = ENVIRONMENT_JSON_SETTINGS.map((name) => environmentJson(environment, name))
-    const set = (values, name) => typeof values[name] === 'string' && values[name] !== ''
-    // GitHub masks a secret's value whole and line by line, trimmed: a variable that differs only in that is masked too.
-    const lines = (value) => value.split(/\r?\n|\r/).map((line) => line.trim()).filter(Boolean).join('\n')
-    return {
-      secrets: PRIVATE_SETTINGS.filter((name) => set(secrets, name)),
-      variables: PRIVATE_SETTINGS.filter((name) => set(vars, name)),
-      differing: PRIVATE_SETTINGS.filter((name) => set(secrets, name) && set(vars, name) && lines(secrets[name]) !== lines(vars[name])),
-    }
+  const [secrets, vars] = ENVIRONMENT_JSON_SETTINGS.map((name) => environmentJson(environment, name))
+  const set = (values, name) => typeof values[name] === 'string' && values[name] !== ''
+  // GitHub masks a secret's value whole and line by line, trimmed: a variable that differs only in that is masked too.
+  const lines = (value) => value.split(/\r?\n|\r/).map((line) => line.trim()).filter(Boolean).join('\n')
+  return {
+    secrets: PRIVATE_SETTINGS.filter((name) => set(secrets, name)),
+    variables: PRIVATE_SETTINGS.filter((name) => set(vars, name)),
+    differing: PRIVATE_SETTINGS.filter((name) => set(secrets, name) && set(vars, name) && lines(secrets[name]) !== lines(vars[name])),
   }
-  const listed = (name) => PRIVATE_SETTINGS.filter((setting) => (environment[name] ?? '').split(/\s+/).includes(setting))
-  return { secrets: listed('PRIVATE_SECRETS'), variables: listed('PRIVATE_VARIABLES'), differing: [] }
 }
 
 /**
  * A warning for each private setting that is still a variable of the environment, naming it, never its value: beside
  * its secret, which the deploy uses, the variable is to be deleted (now, when its value differs, since GitHub masks
- * only the secret's); alone, its value shows in the job's log until a person moves it.
+ * only the secret's); alone, it is to become a secret. deploy-release.yml refuses to deploy while one is a variable, so
+ * these warn a deploy run some other way.
  */
 export function privateSettingWarnings({ secrets = [], variables = [], differing = [] }) {
   const where = '(.github/hosting/README.md, "Private settings").'
@@ -231,7 +229,7 @@ export function privateSettingWarnings({ secrets = [], variables = [], differing
       return `${name} has a variable of the production environment with another value than its secret, so this job's log showed the variable's value: GitHub masks only a secret's. The deploy uses the secret. Delete the variable now ${where}`
     }
     if (secrets.includes(name)) return `${name} is set as a secret and as a variable of the production environment; the deploy uses the secret. Delete the variable ${where}`
-    return `${name} is a variable of the production environment, which this job's log shows; the deploy uses it until it moves. Create a secret of the same name with its value, then delete the variable ${where}`
+    return `${name} is a variable of the production environment, which a job's log shows, and deploy-release.yml refuses to deploy while it is. Create a secret of the same name with its value, then delete the variable ${where}`
   })
 }
 

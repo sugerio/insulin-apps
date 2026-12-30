@@ -80,18 +80,11 @@ lines:
   DER.refusedBoth:
     label: The couple's return is refused, so no comparison is made (1 for yes)
     formula: >-
-      if(line.DER.column == 0 or person.role != "self", 0, if(line.DE.seniorPension + spouse.line.DE.seniorPension > 0
+      if(line.DER.column == 0 or person.role != "self", 0, if(line.DE.domicileNo + spouse.line.DE.domicileNo > 0
       or line.DE.jointOutside + spouse.line.DE.jointOutside > 0 or (line.DER.uLo != line.DER.uHi and line.DE.jointPensionOpen + spouse.line.DE.jointPensionOpen > 0)
       or answer.deOtherAdditions or spouse.answer.deOtherAdditions or answer.deOtherSubtractions or spouse.answer.deOtherSubtractions
       or answer.deOtherCredits or spouse.answer.deOtherCredits or (line.DE.eic > 0 and line.F1040.32b > 0)
-      or (line.ITEMW.8 > 0 and line.DERSA.17 + line.DEJ.16 > line.DEJ.standard)
-      or line.DER.disabledAsked == 1 or line.DEF.columnsDisabled == 1, 1, 0))
-  # R-DE9 in a column counts only where the columns would be compared: N7 and N8 file the joint return without them.
-  DEF.columnsDisabled:
-    label: The line 11 exclusion for a disability under 60 could apply in a column that is compared (1 for yes)
-    formula: >-
-      if(line.DER.column == 0 or person.role != "self", 0, if(line.DEF.unattributed + line.DEF.capitalOpen == 0
-      and line.DEC.disabledAsked + spouse.line.DEC.disabledAsked > 0, 1, 0))
+      or (line.ITEMW.8 > 0 and line.DERSA.17 + line.DEJ.16 > line.DEJ.standard), 1, 0))
   DER.notCompared:
     label: Filing Status 4 isn't compared, as Taxi can't divide an amount between your columns (1 for yes)
     formula: "if(line.DER.column == 1 and person.role == \"self\" and line.DER.refusedBoth == 0 and line.DEF.unattributed + line.DEF.capitalOpen > 0, 1, 0)"
@@ -155,10 +148,15 @@ lines:
   DEC.10:
     label: Line 4 less line 9, this column (line 10)
     formula: "line.DEC.4 - line.DEC.9"
+  # A disability under 60 is asked in a column only when the columns are compared: N7 and N8 file the joint return.
+  DEC.compared:
+    label: The couple's columns are compared (1 for yes)
+    formula: 'if(line.DER.column == 0, 0, if(person.role == "self", line.DER.compared, spouse.line.DER.compared))'
   DEC.11:
-    label: Exclusion at 60 or over, this column (line 11)
+    label: Exclusion at 60 or over or disabled, this column (line 11)
     formula: >-
-      if(line.DER.column == 1 and line.DE.age60 == 1 and line.US.ownEarned < param.deElderlyEarned and line.DEC.10 <= param.deElderlyAgi, param.deElderly, 0)
+      if(line.DER.column == 1 and line.US.ownEarned < param.deElderlyEarned and line.DEC.10 <= param.deElderlyAgi
+      and (line.DE.age60 == 1 or (line.DEC.10 > 0 and line.DEC.compared == 1 and answer.deDisabled)), param.deElderly, 0)
     source: "1106(b)(2) [DC]; [IRES] p. 7: each column on its own"
   DEC.12:
     label: Delaware adjusted gross income, this column (line 12)
@@ -192,9 +190,13 @@ lines:
     label: This spouse's own personal credit in their column (1, or 0 if listed as someone's dependent)
     formula: "if(line.DER.column == 0, 0, 1 - line.DE.ownClaimed)"
     source: "Taxi Lead's Q3 (SUG-11026 §2): each spouse's own $110 in their own column; [IRES] p. 8"
+  DEC.29:
+    label: Volunteer firefighter credit, this column (line 29)
+    formula: "if(line.DER.column == 0, 0, param.deFirefighter * line.DE.firefighter)"
+    source: "1113 [DC]; [IRES] p. 9: \"Only one $1,000 credit may be claimed by each spouse\", in their own column"
   DEC.fixed:
     label: This column's credits other than the dependants' and child care
-    formula: "param.deCredit * line.DEC.own + line.DEC.27b"
+    formula: "param.deCredit * line.DEC.own + line.DEC.27b + line.DEC.29"
   DEC.35:
     label: Delaware tax withheld, this column (line 35)
     formula: "if(line.DER.column == 0, 0, line.DE.ownWithheld)"
@@ -346,7 +348,7 @@ lines:
     formula: 'if(line.DER.column == 0, 0, if(person.role == "self", if(line.DEF.careInA == 1, 0, line.DEF.care), if(spouse.line.DEF.careInA == 1, spouse.line.DEF.care, 0)))'
   DEC.32:
     label: Non-refundable credits, this column (line 32)
-    formula: "min(line.DEC.24, line.DEC.27a + line.DEC.27b + line.DEC.31)"
+    formula: "min(line.DEC.24, line.DEC.27a + line.DEC.27b + line.DEC.29 + line.DEC.31)"
   DEC.33:
     label: Balance, this column (line 33)
     formula: "line.DEC.24 - line.DEC.32"

@@ -7,9 +7,8 @@
 # refusal, either spouse's Yes refuses. Every answer is stored with the return's other answers, and kept out of logs and
 # usage counts (taxi-routine §4; the PR's ## Data section).
 #
-# Three status questions of the figures (deDomicile3Years, deDisabled, deVolunteerFirefighter) wait for Chengjun Yuan's
-# approval (SUG-12240): until then Taxi doesn't ask them, and the interim refusals R-DE8 and R-DE9 (scope.yaml) and R-DE3's
-# question stand in their place.
+# Chengjun Yuan approved the figures' three status questions (deDomicile3Years, deDisabled, deVolunteerFirefighter; card
+# 89fa6a0a on SUG-12240, 2026-12-29): each is asked only where its line uses it, and stores the answer only.
 questions:
   # Delaware adds only other states' obligations (30 Del. C. 1106(a)(1)), so no U.S. territory's bonds, as North
   # Carolina's, South Carolina's and Virginia's help says (SUG-10842, SUG-11276).
@@ -45,6 +44,15 @@ questions:
       or the Public Health Service, or the National Guard. Under 60, Delaware excludes up to ${param.dePensionMilitary}
       of it instead of ${param.dePensionUnder60} of your pensions (Form PIT-RES, line 6). Enter the taxable amount (box
       2a), or 0 if none.
+  # SB 219's domicile test (1106(b)(3)f.4): asked of each person 60 or over with a pension or eligible retirement income
+  # (DE.seniorPension), with no default; a No refuses the return (R-DE5, scope.yaml). Chengjun Yuan's card 89fa6a0a.
+  deDomicile3Years:
+    type: boolean
+    module: about
+    ask: You have been domiciled in Delaware (it has been your permanent home) for at least 3 years
+    help: >-
+      Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of Delaware domicile (30 Del. C.
+      1106(b)(3)f.4, Senate Bill 219). Your domicile is your permanent home, where you return after being away.
   # Chengjun Yuan's answer D (card 9905ec0f, SUG-11026, 2026-12-27): the half rule of the instructions' p. 5 and 1106(b)(3)f.1.B.
   # Asked of each spouse on a joint federal return with interest, dividends or sales (DE.jointAsked); a Yes asks the amount.
   deJointAccount:
@@ -74,6 +82,17 @@ questions:
     default: false
     ask: The joint accounts' sales lost more than their interest, dividends and gains, so the amount you entered is a net loss
     help: Answer yes only when the part from joint accounts is a loss overall; Taxi then takes it below 0.
+  # The Line 11 worksheet's exclusion for a disability under 60 (1106(b)(2)): asked where it could apply, with the earned
+  # income and line 10 under its limits, and line 10 over 0 (at or under 0, the exclusion changes no tax and no filing
+  # requirement; Taxi Lead, SUG-12300). Chengjun Yuan's card 89fa6a0a.
+  deDisabled:
+    type: boolean
+    module: about
+    default: false
+    ask: You are totally and permanently disabled
+    help: >-
+      Under 60, Delaware excludes ${param.deElderly} of income for someone totally and permanently disabled with earned
+      income under ${param.deElderlyEarned} (Form PIT-RES, line 11).
   de529:
     type: money
     module: deductions
@@ -162,16 +181,21 @@ questions:
       A Delaware tax refund you reported federally, a fiduciary adjustment, wages behind the work opportunity credit, a
       Delaware net operating loss carried forward, retirement plan distributions used for higher education, or a
       lump-sum distribution taxed on Form PIT-STC. Taxi doesn't work these out.
-  # The volunteer firefighter credit is named here until deVolunteerFirefighter is approved (SUG-12300; SUG-12240's card).
+  # The volunteer firefighter credit (1113): Chengjun Yuan's card 89fa6a0a.
+  deVolunteerFirefighter:
+    type: boolean
+    module: credits
+    default: false
+    ask: You were an active member of a Delaware volunteer fire, ambulance or rescue company, or its auxiliary, in {year}
+    help: >-
+      Delaware gives each active member a ${param.deFirefighter} credit (Form PIT-RES, line 29), at most the tax. Write
+      the company's number on line 29.
   deOtherCredits:
     type: boolean
     module: credits
     default: false
-    ask: >-
-      You claim the volunteer firefighter credit, or another Delaware credit or payment (Form PIT-RES, lines 29, 30 and
-      37 to 39)
+    ask: You claim another Delaware credit or payment (Form PIT-RES, lines 30 and 37 to 39)
     help: >-
-      The $1,000 credit for an active member of a Delaware volunteer fire, ambulance or rescue company or its auxiliary
-      (line 29), the credits of Form PIT-CRS (such as the land and historic resource or research and development
-      credits), refundable business credits, the organ donation credit, S corporation payments, or real estate capital
-      gains tax payments (Form REW-EST). Taxi doesn't work these out yet.
+      The credits of Form PIT-CRS (such as the land and historic resource or research and development credits),
+      refundable business credits, the organ donation credit, S corporation payments, or real estate capital gains tax
+      payments (Form REW-EST). Taxi doesn't work these out yet.

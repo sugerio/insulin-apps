@@ -46,8 +46,6 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -55,11 +53,15 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
 "deOtherSubtractions":false,
-"deOtherCredits":true
+"deOtherCredits":true,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -176,7 +178,7 @@
 },
 "refused":{
 "p1":[
-"Taxi works out Delaware's personal, child care and earned income tax credits only: the volunteer firefighter credit (Form PIT-RES, line 29), the credits of Form PIT-CRS (such as the land and historic resource or research and development credits), refundable business credits, the organ donation credit, S corporation payments and real estate capital gains tax payments (Form PIT-RES, lines 30 and 37 to 39) aren't worked out"
+"Taxi works out Delaware's personal, child care, volunteer firefighter and earned income tax credits only: the credits of Form PIT-CRS (such as the land and historic resource or research and development credits), refundable business credits, the organ donation credit, S corporation payments and real estate capital gains tax payments (Form PIT-RES, lines 30 and 37 to 39) aren't worked out"
 ]
 }
 }

@@ -1,5 +1,5 @@
 {
-"about":"Delaware, single, 50, a $20,000 U.S. military pension: under 60, the greater of $2,000 and the military pension up to $12,500 Until Chengjun Yuan approves the disability question (deDisabled, SUG-12240), Taxi refuses it with the interim R-DE9 (SUG-12300), from line 11: a follow-up restores its lines.",
+"about":"Delaware, single, 50, a $20,000 U.S. military pension: under 60, the greater of $2,000 and the military pension up to $12,500",
 "input":{
 "country":"us",
 "year":2026,
@@ -46,8 +46,6 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"20000",
@@ -55,6 +53,7 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":false,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
@@ -63,7 +62,11 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"indirectRollover":false
+"indirectRollover":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false,
+"deDisabled":false
 }
 },
 "slips":[
@@ -119,8 +122,8 @@
 "PITRES.8b":"0",
 "PITRES.9":"12500",
 "PITRES.10":"7500",
-"PITRES.11":null,
-"PITRES.12":null,
+"PITRES.11":"0",
+"PITRES.12":"7500",
 "DERSA.4":"0",
 "DERSA.5a":"0",
 "DERSA.5c":"0",
@@ -145,16 +148,16 @@
 "PITRES.20":"3250",
 "PITRES.21":"0",
 "PITRES.22":"3250",
-"PITRES.23":null,
-"PITRES.24":null,
-"PITRES.26":null,
+"PITRES.23":"4250",
+"PITRES.24":"50",
+"PITRES.26":"50",
 "DE.exemptions":"1",
 "PITRES.27a":"110",
 "PITRES.27b":"0",
 "PITRES.29":"0",
 "PITRES.31":"0",
-"PITRES.32":null,
-"PITRES.33":null,
+"PITRES.32":"50",
+"PITRES.33":"0",
 "DEEITC.12":"0",
 "DEEITC.13":"0",
 "DEEITC.14":"0",
@@ -166,19 +169,14 @@
 "PITRES.35":"600",
 "PITRES.36":"0",
 "PITRES.40":"600",
-"PITRES.41":null,
-"PITRES.42":null,
-"PITRES.46":null,
-"PITRES.47":null,
+"PITRES.41":"0",
+"PITRES.42":"600",
+"PITRES.46":"0",
+"PITRES.47":"600",
 "DER.threshold":"9400",
-"DER.tableRequired":null,
+"DER.tableRequired":"0",
 "DER.statuteThreshold":"9378",
-"DER.required":null
+"DER.required":"0"
 }
-},
-"refused":{
-"p1":[
-"Delaware excludes $2,000 for someone totally and permanently disabled with little earned income (Form PIT-RES, line 11), and Taxi doesn't ask about disability yet, so it doesn't prepare this Delaware return when that exclusion could apply"
-]
 }
 }

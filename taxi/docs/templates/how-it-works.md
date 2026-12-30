@@ -30,7 +30,9 @@ case), with:
 Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
 shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
 
-Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. An uploaded file is kept
+Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. Where a state's tax depends
+on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
+{{list localityCode}}. An uploaded file is kept
 as it was uploaded, so the SIN and address printed on a slip are in it. Deleting the file removes it, and so does a
 new version of it that Taxi reads.
 
@@ -326,8 +328,7 @@ forms:
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
 the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. {{list how-it-works.listedNotOut}} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
-out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a
-minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0.
+out, and the download has no list for them. {{run how-it-works.listedOut}}
 
 ## How saves stay consistent
 

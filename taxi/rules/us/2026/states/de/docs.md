@@ -21,12 +21,12 @@ jointly counted as each spouse's, and where Delaware's rules leave it to the cou
 their two columns, Taxi divides it by its own rules and says so (where it can't divide an amount of the federal return
 between them, or where capital losses meet a jointly held account, it prepares the joint return without comparing, or,
 rarely, doesn't prepare the Delaware return yet). Taxi works
-out the $110 personal credits, the child care credit (half the federal one) and the earned income tax credit (4.5%
-refundable or 20%), but not a part-year or nonresident return, the credit for tax paid to another state, the volunteer
-firefighter credit, the credits of Form PIT-CRS, or the City of Wilmington's earned income tax, which is a separate
-return to the City. For now it doesn't prepare a Delaware return for someone 60 or older with a pension or other income
-Delaware's pension exclusion counts at that age, as a 2026 law asks 3 years of Delaware domicile for that exclusion, or
-when the exclusion for someone totally and permanently disabled could apply to someone under 60. It doesn't fill in the
+out the $110 personal credits, the child care credit (half the federal one), the volunteer firefighter credit and the
+earned income tax credit (4.5% refundable or 20%), but not a part-year or nonresident return, the credit for tax paid to
+another state, the credits of Form PIT-CRS, or the City of Wilmington's earned income tax, which is a separate return to
+the City. A 2026 law asks 3 years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it, and
+doesn't prepare the Delaware return yet of someone 60 or older with a pension or retirement income who hasn't lived in
+Delaware that long, until the Division says how it counts the 3 years on 2026 returns. It doesn't fill in the
 Delaware Division of Revenue's forms, as the Division's rules ask each form of a Delaware return in tax software to get
 its approval. Until the Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms,
 Taxi lists each entry instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print,
@@ -54,7 +54,7 @@ Delaware's
 Delaware's Form PIT-RES
 
 @@ tax-basics.listedAgency
-the Delaware Division of Revenue
+the Delaware Division of Revenue's
 
 @@ tax-basics.items
 - **Delaware's Form PIT-RES (2026).**
@@ -85,10 +85,10 @@ the Delaware Division of Revenue
   employer doesn't withhold it: it isn't Delaware tax.
   In Taxi, for 2026, a full-year Delaware resident gets Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule
   PIT-RSS for the earned income tax credit and the W-2s and 1099-Rs with Delaware tax withheld. It works out Delaware's
-  additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion under 60, taxable
-  social security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older), the larger of the standard
-  deduction and Delaware itemized deductions, the tax, the $110 personal credits, the child care credit and the earned
-  income tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined
+  additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion, taxable social
+  security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older or totally and permanently disabled), the
+  larger of the standard deduction and Delaware itemized deductions, the tax, the $110 personal credits, the child care
+  credit, the volunteer firefighter credit and the earned income tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined
   separate one, both columns on the standard deduction, leaves them better off, and the joint return when the two are the
   same; Taxi asks how much of your interest, dividends and capital gains came from accounts you hold jointly, half of
   which Delaware counts as your spouse's. Where Delaware's rules leave it to the couple how to divide an amount between
@@ -97,12 +97,11 @@ the Delaware Division of Revenue
   Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
   losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
   return yet; and it doesn't work out a combined separate
-  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. For now, Taxi
-  doesn't prepare a Delaware return when someone 60 or older has a pension or other income Delaware's pension exclusion
-  counts at that age (interest, dividends, capital gains or IRA distributions): a 2026 law asks 3 years of Delaware
-  domicile for that exclusion, and Taxi doesn't ask it yet. Nor does it yet when the $2,000 exclusion for someone totally
-  and permanently disabled could apply to someone under 60, or with the volunteer firefighter credit, which it refuses
-  with the other credits it doesn't work out. It doesn't prepare a part-year or nonresident return (Form PIT-NON), the
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
+  or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
+  prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the
+  3 years on 2026 returns. It doesn't prepare a part-year or nonresident return (Form PIT-NON), the
   credit for tax paid to another state, the credits of Form PIT-CRS and the other Delaware credits and payments it
   doesn't work out, other Delaware additions or subtractions, itemized deductions reduced in the 37% federal bracket, or
   an earned income tax credit when your federal return gives back refundable credits on Schedule 3-A: the return says
@@ -116,6 +115,9 @@ the Delaware Division of Revenue
 
 @@ notOutAgency
 the Delaware Division of Revenue
+
+@@ canadaFromFederal order=0
+Delaware
 
 @@ app.getting-started.listedSentences
 It also prepares Delaware's Form PIT-RES for 2026, without filling in the Delaware Division of Revenue's forms, as its
@@ -167,10 +169,10 @@ Tax), paid to the City, with a return of its own when the employer doesn't withh
 
 In Taxi: For a full-year Delaware resident, Taxi prepares Form PIT-RES, with Schedule PIT-RSA when you itemize and
 Schedule PIT-RSS for the earned income tax credit and the W-2s and 1099-Rs with Delaware tax withheld. It works out
-Delaware's additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion under 60,
-taxable social security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older), the larger of the standard
-deduction and Delaware itemized deductions, the tax, the $110 personal credits, the child care credit and the earned income
-tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined separate one,
+Delaware's additions and subtractions (other states' bond interest; U.S. bond interest, the pension exclusion, taxable
+social security, DE529 and ABLE contributions and the $2,000 exclusion at 60 or older or totally and permanently
+disabled), the larger of the standard deduction and Delaware itemized deductions, the tax, the $110 personal credits, the
+child care credit, the volunteer firefighter credit and the earned income tax credit. A couple filing a joint federal return gets whichever of a joint Delaware return and a combined separate one,
 both columns on the standard deduction, leaves them better off, and the joint return when the two are the same; Taxi asks
 how much of your interest, dividends and capital gains came from accounts you hold jointly, half of which Delaware counts
 as your spouse's. Where Delaware's rules leave it to the couple how to divide an amount between the two columns (a
@@ -181,11 +183,10 @@ hold jointly, it prepares the joint return without comparing, or doesn't prepare
 out a combined separate return that itemizes. Spouses
 filing separately both itemize or both take the standard deduction.
 
-In Taxi: For now, Taxi doesn't prepare a Delaware return when someone 60 or older has a pension or other income Delaware's
-pension exclusion counts at that age (interest, dividends, capital gains or IRA distributions): a 2026 law asks 3 years of
-Delaware domicile for that exclusion, and Taxi doesn't ask it yet. Nor does it yet when the $2,000 exclusion for someone
-totally and permanently disabled could apply to someone under 60, or with the volunteer firefighter credit, which it
-refuses with the other credits it doesn't work out. It doesn't prepare a part-year or nonresident return (Form PIT-NON),
+In Taxi: A 2026 law asks 3 years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone
+60 or older with a pension or other income the exclusion counts at that age (interest, dividends, capital gains or IRA
+distributions), and doesn't prepare the Delaware return yet when they haven't lived in Delaware that long, until the
+Division says how it counts the 3 years on 2026 returns. It doesn't prepare a part-year or nonresident return (Form PIT-NON),
 the credit for tax paid to another state, the credits of Form PIT-CRS and the other Delaware credits and payments it
 doesn't work out, other Delaware additions or subtractions, itemized deductions reduced in the 37% federal bracket, or an
 earned income tax credit when your federal return gives back refundable credits on Schedule 3-A: the return says so, and

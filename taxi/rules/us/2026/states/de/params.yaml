@@ -110,6 +110,10 @@ params:
     label: Delaware deduction for union dues, for each active member
     source: "1109(a)(2)d. [DC]: \"not to exceed $500\"; [IRES] p. 8, line 16"
     value: 500
+  deFirefighter:
+    label: Delaware volunteer firefighter credit, for each spouse who is an active member (line 29)
+    source: "1113 [DC]; [IRES] p. 9, line 29: $1,000; \"Only one $1,000 credit may be claimed by each spouse\""
+    value: 1000
   deCareRate:
     label: Delaware child care credit, as a share of the federal credit
     source: "1114(a) [DC]; [IRES] pp. 9-10, line 31: 50%"

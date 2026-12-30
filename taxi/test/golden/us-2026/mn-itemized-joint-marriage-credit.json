@@ -90,6 +90,7 @@
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "extensionPayment":"0"
 },
@@ -152,7 +153,8 @@
 "inmateWages":false,
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

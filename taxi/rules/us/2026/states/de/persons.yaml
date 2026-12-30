@@ -164,15 +164,22 @@ lines:
   DE.exclusion60Hi:
     label: This person's pension exclusion at 60 or over, at the most u
     formula: "min(param.dePension60, line.DE.pensions + line.DE.eligibleHi + line.US.ownIraTaxable)"
-  # R-DE7's test (scope.yaml): a person 60 or over whose exclusion, in whole dollars, differs at the two ends.
+  # R-DE7's test (scope.yaml): a person 60 or over whose exclusion, in whole dollars, differs at the two ends. A person
+  # refused by R-DE5 counts none (SUG-11026 §3), so R-DE5 alone says why.
   DE.jointPensionOpen:
     label: This person's exclusion at 60 or over depends on the capital part of a joint-account amount (1 for yes)
-    formula: "if(line.DE.age60 == 1 and round(line.DE.exclusion60Lo, 0) != round(line.DE.exclusion60Hi, 0), 1, 0)"
-  # The interim R-DE8's test (scope.yaml): someone 60 or over with a pension or eligible retirement income.
+    formula: >-
+      if(line.DE.age60 == 1 and line.DE.domicileNo == 0 and round(line.DE.exclusion60Lo, 0) != round(line.DE.exclusion60Hi, 0), 1, 0)
+  # SB 219's domicile test (1106(b)(3)f.4): someone 60 or over with a pension or eligible retirement income is asked
+  # deDomicile3Years, and a No refuses the return (R-DE5, scope.yaml).
   DE.seniorPension:
     label: This person is 60 or over with a pension or eligible retirement income (1 for yes)
     formula: >-
       if(line.DE.age60 == 1 and line.DE.pensions + line.US.ownIraTaxable + max(line.DE.eligibleLo, line.DE.eligibleHi) > 0, 1, 0)
+  DE.domicileNo:
+    label: This person is 60 or over with a pension or retirement income, and not domiciled in Delaware for 3 years (1 for yes)
+    formula: "if(line.DE.seniorPension == 1, if(answer.deDomicile3Years, 0, 1), 0)"
+    source: "1106(b)(3)f.4 [DC]: \"the person is legally domiciled in this State for at least 3 years\"; [SB219]"
   DE.exclusion:
     label: This person's pension exclusion (Form PIT-RES, line 6)
     formula: >-
@@ -182,7 +189,7 @@ lines:
       1106(b)(3)b. [DC]; [IRES] p. 6: under 60, the greater of $2,000 of pensions and $12,500 of U.S. military pension;
       60 or over, $12,500 of pensions and eligible retirement income; "Each taxpayer may receive ONLY ONE pension exclusion"
   # The line 6 worksheet for someone 60 or over (Figures, line ids): pensions, and eligible retirement income (the smaller
-  # end, what Taxi knows the person has at least). Not worked out while R-DE8 refuses (scope.yaml).
+  # end, what Taxi knows the person has at least). Not worked out where R-DE5 refuses (scope.yaml).
   DEPEN.1:
     label: Pensions, for the exclusion at 60 or over (the line 6 worksheet, line 1)
     formula: "if(line.DE.age60 == 1, round(line.DE.pensions, 0), 0) + line.DE.domicileRefused"
@@ -192,7 +199,7 @@ lines:
     formula: "if(line.DE.age60 == 1, round(min(line.DE.eligibleLo, line.DE.eligibleHi) + line.US.ownIraTaxable, 0), 0) + line.DE.domicileRefused"
     source: "[IRES] p. 6, the line 6 worksheet; 1106(b)(3)f.1.A. [DC]"
   DE.domicileRefused:
-    label: The interim refusal of the exclusion at 60 or over, on the return this person is on
+    label: R-DE5's refusal of the exclusion at 60 or over, on the return this person is on
     formula: "if(line.DER.files == 0, 0, if(line.DER.return == 1, line.DESCOPE.domicile, spouse.line.DESCOPE.domicile))"
 
   # Each person's own column of a combined separate return (Filing Status 4): their income items, as the Line 1 worksheet
@@ -221,6 +228,10 @@ lines:
     label: This person's union dues, at most $500 (Form PIT-RES, line 16)
     formula: "if(line.DER.files == 1 and answer.hasItemized, min(param.deUnionDues, round(answer.deUnionDues, 0)), 0)"
     source: "1109(a)(2)d. [DC]: up to $500 for each active member"
+  DE.firefighter:
+    label: This person was an active member of a Delaware volunteer fire, ambulance or rescue company (1 for yes)
+    formula: "if(line.DER.files == 1 and answer.deVolunteerFirefighter, 1, 0)"
+    source: "1113 [DC]; [IRES] p. 9, line 29"
   DE.ownClaimed:
     label: Someone claims this person as a dependent (1 for yes)
     formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"

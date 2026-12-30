@@ -146,8 +146,8 @@ lines:
     label: Total itemized deductions (Form PIT-RES, line 19)
     formula: "if(line.DER.combined == 1, 0, line.DEJ.19)"
   PITRES.29:
-    label: Volunteer firefighter credit (Form PIT-RES, line 29; refused with R-DE3 until its question is approved)
-    formula: "0"
+    label: Volunteer firefighter credit (Form PIT-RES, line 29)
+    formula: "if(line.DER.combined == 1, line.DEC.29, line.DEJ.29)"
   PITRES.30:
     label: Credits from Form PIT-CRS (Form PIT-RES, line 30)
     formula: "if(line.DER.combined == 1, 0, line.DEJ.30)"

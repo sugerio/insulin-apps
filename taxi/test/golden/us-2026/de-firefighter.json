@@ -1,5 +1,5 @@
 {
-"about":"Delaware, single, $30,000 of wages, an active volunteer firefighter: the $1,000 credit (line 29), with the $110 personal credit, at most the tax Until Chengjun Yuan approves the volunteer firefighter question (deVolunteerFirefighter, SUG-12240), the credit is refused with R-DE3 (SUG-12300), from line 30: a follow-up restores its lines.",
+"about":"Delaware, single, $30,000 of wages, an active volunteer firefighter: the $1,000 credit (line 29), with the $110 personal credit, at most the tax",
 "input":{
 "country":"us",
 "year":2026,
@@ -46,8 +46,6 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false,
-"extensionPayment":"0",
 "deOtherStateInterest":"0",
 "deUsObligationDividends":"0",
 "deMilitaryPension":"0",
@@ -55,14 +53,18 @@
 "deAble":"0",
 "deUnionDues":"0",
 "deLocalIncomeTax":"0",
+"deVolunteerFirefighter":true,
 "deEstimatedPayments":"0",
 "deExtensionPayment":"0",
 "deOtherAdditions":false,
 "deOtherSubtractions":false,
-"deOtherCredits":true,
+"deOtherCredits":false,
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -150,10 +152,10 @@
 "DE.exemptions":"1",
 "PITRES.27a":"110",
 "PITRES.27b":"0",
-"PITRES.29":"0",
+"PITRES.29":"1000",
 "PITRES.31":"0",
-"PITRES.32":null,
-"PITRES.33":null,
+"PITRES.32":"1100",
+"PITRES.33":"0",
 "DEEITC.12":"0",
 "DEEITC.13":"0",
 "DEEITC.14":"0",
@@ -165,19 +167,14 @@
 "PITRES.35":"1200",
 "PITRES.36":"0",
 "PITRES.40":"1200",
-"PITRES.41":null,
-"PITRES.42":null,
-"PITRES.46":null,
-"PITRES.47":null,
+"PITRES.41":"0",
+"PITRES.42":"1200",
+"PITRES.46":"0",
+"PITRES.47":"1200",
 "DER.threshold":"9400",
 "DER.tableRequired":"1",
 "DER.statuteThreshold":"9378",
 "DER.required":"1"
 }
-},
-"refused":{
-"p1":[
-"Taxi works out Delaware's personal, child care and earned income tax credits only: the volunteer firefighter credit (Form PIT-RES, line 29), the credits of Form PIT-CRS (such as the land and historic resource or research and development credits), refundable business credits, the organ donation credit, S corporation payments and real estate capital gains tax payments (Form PIT-RES, lines 30 and 37 to 39) aren't worked out"
-]
 }
 }

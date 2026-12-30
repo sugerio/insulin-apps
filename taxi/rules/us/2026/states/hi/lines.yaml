@@ -674,13 +674,13 @@ lines:
     label: "Form N-11, line 32: credit for child and dependent care expenses (Schedule X)"
     formula: "line.HIXC.28"
 
-  # Line 33: $25 a return for a new child passenger restraint system (the invoice is attached by hand).
+  # Line 33: $25 a return for a new child passenger restraint system (the invoice is attached by hand), to any filer, with
+  # or without a dependant (tax check SUG-13003, F1). The answer is read only once the return is worked out: an `and`
+  # after a refused (missing) gate would still read it.
   HI11.33:
     label: "Form N-11, line 33: child passenger restraint system credit"
-    # The answer is read only once the return is worked out with a dependant: an `and` after a refused (missing) gate
-    # would still read it.
-    formula: "if(line.HI.on == 1 and sum(dependants.DEP.listed) > 0, if(answer.hiChildSeat, param.hiChildSeatCredit, 0), 0)"
-    source: "[N11] line 33; [INS] p. 23"
+    formula: "if(line.HI.on == 1, if(answer.hiChildSeat, param.hiChildSeatCredit, 0), 0)"
+    source: "[N11] line 33; [INS] p. 23: \"Each taxpayer who files an individual income tax return\" ... \"$25 per return\""
 
   # Line 34: Schedule CR, Part I, line 8: the refundable earned income tax credit (Form N-356), 40% of the federal one, with
   # the same filing status and dependants (HRS 235-55.75): a separated spouse with the {year} federal credit has it too

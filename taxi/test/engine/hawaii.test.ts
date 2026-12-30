@@ -241,10 +241,10 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
     // The rent and the presence in Hawaii of each spouse on a joint return; the car seat once a return.
     expect(asked(golden("hi-retirees-joint"), "p2")).toEqual(expect.arrayContaining(["hiRentPaid", "hiCreditsPresence"]));
     expect(asked(golden("hi-joint-children"), "p2")).not.toContain("hiChildSeat");
-    // The car seat with a dependant; the bond interest with tax-exempt interest; the pensions with a Form 1099-R; reserve
-    // pay with a W-2.
+    // The car seat on every return, with or without a dependant (tax check SUG-13003, F1); the bond interest with
+    // tax-exempt interest; the pensions with a Form 1099-R; reserve pay with a W-2.
     expect(asked(golden("hi-joint-children"))).toContain("hiChildSeat");
-    expect(asked(golden("hi-single-wages-interest"))).not.toContain("hiChildSeat");
+    expect(asked(golden("hi-single-wages-interest"))).toContain("hiChildSeat");
     expect(asked(golden("hi-capital-gains-threshold"))).toContain("hiExemptBondInterest");
     expect(asked(golden("hi-single-wages-interest"))).not.toContain("hiExemptBondInterest");
     expect(asked(golden("hi-retirees-joint"))).toEqual(expect.arrayContaining(["hiPensionExcluded", "hiPensionScheduleJ"]));
@@ -252,14 +252,14 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
     expect(asked(golden("hi-single-wages-interest"))).toContain("hiReservePay");
   });
 
-  it("asks no credit's question on a refused return: the car seat only with a dependant, the presence only with a credit", () => {
+  it("asks no credit's question on a refused return: the car seat only on a return worked out, the presence only with a credit", () => {
     const left = (input: EngineInput): EngineInput => ({
       ...input,
       answers: Object.fromEntries(
         Object.entries(input.answers).map(([id, given]) => [id, Object.fromEntries(Object.entries(given).filter(([key]) => key !== "hiChildSeat" && key !== "hiCreditsPresence"))]),
       ),
     });
-    // A return refused by an answer, as a part-year resident's or by R-HI12 asks for no car seat without a dependant.
+    // A return refused by an answer, as a part-year resident's or by R-HI12 asks for no car seat.
     for (const input of [
       golden("hi-single-wages-interest", { p1: { hiOtherAdditions: true } }),
       golden("hi-single-wages-interest", { p1: { livedInStateAllYear: false } }),

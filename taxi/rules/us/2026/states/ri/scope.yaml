@@ -1,0 +1,58 @@
+# What Taxi's 2026 RI-1040 refuses (Figures SUG-11024 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), on
+# line 9b, the credit for tax paid to another state; and Rhode Island's own, R-RI1 to R-RI5, each on the line its amount
+# would enter, so the lines before it are worked out and the ones from it aren't: Schedule M lines 1x (R-RI2) and 2m
+# (R-RI1), RI-1040 lines 9c, 10b and 14e (R-RI3), 12b (R-RI4) and 14c (R-RI5). Each says which form Taxi doesn't work out,
+# and stops the printing. A yes/no is each person's own, and on a joint return either spouse's Yes refuses; the coverage
+# and the property tax relief questions are asked once, of the return's filer. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/rhode-island.test.ts checks each says so and stops the printing.
+lines:
+  RISCOPE.shared:
+    label: Situations every state's return refuses, on Rhode Island's (line 9b)
+    formula: "if(line.RIR.return == 1, line.ST.scope, 0)"
+  RISCOPE.additions:
+    label: Another Rhode Island addition (RI Schedule M, lines 2b to 2k; R-RI1)
+    formula: >-
+      if(line.RIR.return == 1 and (answer.riOtherAdditions or (line.RIR.joint == 1 and spouse.answer.riOtherAdditions)),
+      unsupported("Rhode Island adds an amount to your federal adjusted gross income that Taxi doesn't work out (RI Schedule M, lines 2b to 2k): a fiduciary adjustment from an estate or trust, the recapture of a family education account or CollegeBound Saver subtraction, federal bonus depreciation, tax a pass-through entity paid for you, unemployment compensation not in federal AGI, a forgiven Paycheck Protection Program loan over $250,000, or research and experimental expenditures deducted under section 174A"), 0)
+    source: "[I26] p. I-11, lines 2b to 2k; 44-30-12(b)"
+  RISCOPE.subtractions:
+    label: Another Rhode Island subtraction (RI Schedule M, lines 1b to 1e, 1g to 1p, 1s, 1t, 1v and 1w; R-RI2)
+    formula: >-
+      if(line.RIR.return == 1 and (answer.riOtherSubtractions or (line.RIR.joint == 1 and spouse.answer.riOtherSubtractions)),
+      unsupported("Rhode Island subtracts an amount from your federal adjusted gross income that Taxi doesn't work out (RI Schedule M, lines 1b to 1e, 1g to 1p, 1s, 1t, 1v and 1w): such as a fiduciary adjustment, railroad retirement benefits, a CollegeBound Saver distribution included in federal AGI, a family education account, a writer's, composer's or artist's exempt income, a living organ donation, insurance benefits for a dependant or domestic partner, a Rhode Island opportunity zone investment, or the section 174A amortization deduction"), 0)
+    source: "[I26] pp. I-9 to I-11, lines 1b to 1w; 44-30-12(c)"
+  RISCOPE.credits:
+    label: Another Rhode Island credit, a recapture of credits or the lead paint credit (R-RI3)
+    formula: >-
+      if(line.RIR.return == 1 and (answer.riOtherCredits or (line.RIR.joint == 1 and spouse.answer.riOtherCredits)),
+      unsupported("Taxi works out Rhode Island's earned income credit and its credit for child and dependent care only: the credits of RI Schedule CR (such as the historic structures, low-income housing, qualified jobs or Wavemaker Fellowship credits), a recapture of credits (RI-1040 line 10b) and the residential lead paint credit (Form RI-6238, line 14e) aren't worked out"), 0)
+    source: "[I26] pp. I-5, I-6 and I-8, lines 9c, 10b and 14e"
+  # Asked once of the return's filer, with no default: every RI-1040 has line 12b's box, so the answer is the person's
+  # (Chengjun Yuan's decision for the merge, as for New Jersey's and Massachusetts's coverage).
+  RISCOPE.coverage:
+    label: Health coverage short of all year for someone in the tax household (R-RI4)
+    formula: >-
+      if(line.RIR.return == 1, if(answer.riFullYearCoverage, 0,
+      unsupported("Not everyone in your tax household had health coverage all of {year}: Taxi doesn't work out Rhode Island's individual mandate penalty or its coverage exemptions (Form IND-HEALTH and the Shared Responsibility Worksheet, RI-1040 line 12b)")), 0)
+    source: >-
+      [I26] p. I-5, line 12b: "If you and all members of your tax household had minimum essential health coverage for all
+      of {year}, check the checkbox next to line 12b"; [IND25] pp. IND-1 to IND-11
+  # Asked once of the return's filer, only where the credit can apply: federal AGI (never more than household income) of
+  # $41,425 or less, with someone on the return 65 or older or with social security benefits.
+  RI.propertyTaxAsked:
+    label: The property tax relief credit can apply to this return (1 for yes)
+    formula: >-
+      if(line.RIR.return == 1 and line.RI1040.1 <= param.riPropertyTaxIncome and (person.ageDayBefore >= 65
+      or line.US.ownBenefits > 0 or (family.partnerInYear and (spouse.person.ageDayBefore >= 65 or spouse.line.US.ownBenefits > 0))
+      or (not family.partnerInYear and (line.US.separate == 1 or line.US.marriedHoh == 1))), 1, 0)
+    source: >-
+      [ADV26-24] p. 5; [I26] p. I-6, line 14c; [1040H25] line D: "you or your spouse" 65 or older or receiving social
+      security disability, household income of $41,425 or less. A married person filing a separate return whose spouse
+      isn't in Taxi's year is asked whatever their own age: Taxi can't tell the spouse's
+  RISCOPE.propertyTax:
+    label: Rhode Island's property tax relief credit (Form RI-1040H; R-RI5)
+    formula: >-
+      if(line.RI.propertyTaxAsked == 1, if(answer.riPropertyTaxRelief,
+      unsupported("Taxi doesn't prepare Rhode Island's property tax relief credit (Form RI-1040H, RI-1040 line 14c): its household income counts income that isn't on your federal return, and when you file an RI-1040 the claim goes with it, by April 15, {nextYear}, which an extension doesn't change"), 0), 0)
+    source: "[I26] p. I-6, line 14c; [1040H25] lines 18 to 32: household income counts nontaxable income"

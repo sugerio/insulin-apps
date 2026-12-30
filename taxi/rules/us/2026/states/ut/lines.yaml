@@ -243,12 +243,12 @@ lines:
     # reads the spouse's return, or the federal answer when it isn't prepared here (Figures §4.4, Codex's point 5).
     formula: >-
       if(line.US.separate == 0, 0, if(family.partnerInYear, spouse.line.US.itemizes,
-      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, 0)))
+      line.US.noStandard))
   UTEX.2:
     label: "Line 19 worksheet, line 2: your federal standard deduction, without the additional amounts"
     formula: >-
-      if(line.UT.return == 0, 0, if(line.US.claimable == 1, round(line.US.dependentStandard, 0),
-      if(line.US.separate == 1 and line.UT.spouseItemizes == 1, 0, line.US.basicStandard)))
+      if(line.UT.return == 0, 0, if(line.US.noStandard == 1, 0, if(line.US.claimable == 1, round(line.US.dependentStandard, 0),
+      if(line.US.separate == 1 and line.UT.spouseItemizes == 1, 0, line.US.basicStandard))))
     source: >-
       [I26] p. 9, line 19 worksheet, line 2: single $16,100, head of household $24,150, married filing jointly or
       qualifying surviving spouse $32,200, married filing separately $16,100 if your spouse did not itemize and 0 if they

@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   North Carolina's, Massachusetts's, Minnesota's, the District of Columbia's, Rhode Island's, Kentucky's, Missouri's, Utah's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -60,7 +60,7 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, North Dakota's Form ND-1 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -194,7 +194,7 @@ their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
-For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR 0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi also prepares Louisiana's return (Form IT-540, with Schedule E and Schedule J when you need them) for a full-year Louisiana resident: Louisiana starts from your federal adjusted gross income, exempts your social security, federal and Louisiana public pensions and, from 65, up to $12,324 of other retirement income, takes off its standard deduction ($12,838, or $25,676 for a couple or a head of household) and taxes the rest at 3%, and you owe no Louisiana income tax if you don't have to file a federal return. Taxi works out Louisiana's earned income and child care credits; it doesn't prepare a part-year or nonresident return (IT-540B), the credit for taxes paid to another state, Louisiana's other exemptions and credits (START and ABLE accounts, school expenses, the school readiness credit and the like), or a separate return of a married couple, which Louisiana's community property rules divide. Its 2026 forms come out from January 2027. For 2026, Taxi also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner and earned income credits. For 2026, Taxi also prepares Alabama's return (Form 40, with Schedules W-2, A, B, D, RS and DS where they apply) for a full-year Alabama resident: Alabama's own income, without social security, exempt pensions, or U.S. and Alabama bond interest; the larger of Alabama's itemized deductions (the FICA tax withheld from your pay included) and its standard deduction; the deduction for your federal income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65; and the tax from Alabama's 2%, 4% and 5% rates. For 2026, Taxi also prepares North Dakota's return (Form ND-1) for a full-year North Dakota resident: from federal taxable income, less U.S. bond interest, 40% of long-term capital gains and qualified dividends, taxable social security, military pay and retirement, a retired peace officer's pension and College SAVE contributions, at 0%, 1.95% and 2.5%, with the marriage penalty credit for a joint return. See
+For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR 0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi also prepares Louisiana's return (Form IT-540, with Schedule E and Schedule J when you need them) for a full-year Louisiana resident: Louisiana starts from your federal adjusted gross income, exempts your social security, federal and Louisiana public pensions and, from 65, up to $12,324 of other retirement income, takes off its standard deduction ($12,838, or $25,676 for a couple or a head of household) and taxes the rest at 3%, and you owe no Louisiana income tax if you don't have to file a federal return. Taxi works out Louisiana's earned income and child care credits; it doesn't prepare a part-year or nonresident return (IT-540B), the credit for taxes paid to another state, Louisiana's other exemptions and credits (START and ABLE accounts, school expenses, the school readiness credit and the like), or a separate return of a married couple, which Louisiana's community property rules divide. Its 2026 forms come out from January 2027. For 2026, Taxi also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner and earned income credits. For 2026, Taxi also prepares Oregon's return (Form OR-40, with Schedules OR-ASC and OR-A when they apply) for a full-year Oregon resident: from federal adjusted gross income, less the federal income tax (up to $8,750), taxable social security and its other subtractions, after the larger of its itemized deductions and its standard deduction, at 4.75% to 9.9%, with its $263 exemption credit and its refundable earned income credit and Oregon Kids Credit. It names Oregon's local taxes, which it doesn't prepare. For 2026, Taxi also prepares Hawaii's return (Form N-11, with Schedule X, Form N-311, Form N-356 and Schedule CR when you need them) for a full-year Hawaii resident: from federal adjusted gross income, with Hawaii's standard deduction or its own itemized deductions, its $1,144 exemptions and its tips deduction, at 1.4% to 11% (7.25% on long-term capital gains), and with its refundable food/excise tax, renters', child care, car seat and earned income tax credits. For 2026, Taxi also prepares New Mexico's return (Form PIT-1, with Schedules PIT-ADJ and PIT-RC) for a full-year New Mexico resident: from federal adjusted gross income and the federal standard or itemized deduction, less $4,000 for each dependant after the first, its low- and middle-income exemption and its exemptions for being 65 or older or blind, taxable social security, military retirement pay and capital gains, at 1.5% to 5.9%, with its working families tax credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older. For 2026, Taxi also prepares Alabama's return (Form 40, with Schedules W-2, A, B, D, RS and DS where they apply) for a full-year Alabama resident: Alabama's own income, without social security, exempt pensions, or U.S. and Alabama bond interest; the larger of Alabama's itemized deductions (the FICA tax withheld from your pay included) and its standard deduction; the deduction for your federal income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65; and the tax from Alabama's 2%, 4% and 5% rates. For 2026, Taxi also prepares North Dakota's return (Form ND-1) for a full-year North Dakota resident: from federal taxable income, less U.S. bond interest, 40% of long-term capital gains and qualified dividends, taxable social security, military pay and retirement, a retired peace officer's pension and College SAVE contributions, at 0%, 1.95% and 2.5%, with the marriage penalty credit for a joint return. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For a full-year Oklahoma resident, Taxi prepares Form 511 with its schedules (511-A to 511-D, 511-F and 511-G), Form
@@ -276,6 +276,30 @@ into the Department's own fill-in forms from dor.mo.gov, then print, sign and ma
 2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Delaware's return (Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule PIT-RSS) for
+a full-year Delaware resident, with the federal return. Delaware starts from your federal adjusted gross income, adds
+other states' bond interest, takes off your taxable social security, U.S. bond interest, a pension exclusion (up to
+$2,000, or $12,500 of a U.S. military pension, under 60), DE529 and ABLE contributions, then its $3,250 standard
+deduction ($6,500 for a couple filing jointly, $2,500 more at 65 or blind) or your Delaware itemized deductions, and
+taxes the rest at 2.2% to 6.6%. A couple filing jointly federally gets whichever of a joint return and a combined
+separate one (on the standard deduction) leaves them better off, with half of the income from accounts they hold
+jointly counted as each spouse's, and where Delaware's rules leave it to the couple how to divide an amount between
+their two columns, Taxi divides it by its own rules and says so (where it can't divide an amount of the federal return
+between them, or where capital losses meet a jointly held account, it prepares the joint return without comparing, or,
+rarely, doesn't prepare the Delaware return yet). Taxi works
+out the $110 personal credits, the child care credit (half the federal one), the volunteer firefighter credit and the
+earned income tax credit (4.5% refundable or 20%), but not a part-year or nonresident return, the credit for tax paid to
+another state, the credits of Form PIT-CRS, or the City of Wilmington's earned income tax, which is a separate return to
+the City. A 2026 law asks 3 years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it, and
+doesn't prepare the Delaware return yet of someone 60 or older with a pension or retirement income who hasn't lived in
+Delaware that long, until the Division says how it counts the 3 years on 2026 returns. It doesn't fill in the
+Delaware Division of Revenue's forms, as the Division's rules ask each form of a Delaware return in tax software to get
+its approval. Until the Delaware Division of Revenue says whether its rules for tax software let Taxi fill in its forms,
+Taxi lists each entry instead: type them into the Division's own fill-in forms from revenue.delaware.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, in their fill-in versions, by the Delaware Division of Revenue. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
@@ -328,6 +352,21 @@ forms, Taxi lists each entry instead: type them into the Office's own fill-in fo
 sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
 Finish names them as not out yet, by the Office of Tax and Revenue. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+For 2026, Taxi prepares Montana's return (Form 2, with Schedule I when it has an addition or a subtraction) for a
+full-year Montana resident: it starts from federal taxable income without the qualified business income deduction,
+adds other states' bond interest and the state income tax in itemized deductions, subtracts interest on U.S.
+obligations and $5,810 for each of you 65 or older, taxes net long-term capital gains at 3% and 4.1% and the rest at
+4.7% and 5.65%, and adds Montana's earned income credit (20% of the federal credit). It doesn't prepare part-year,
+nonresident or mixed-residency returns (Schedule II), the Elderly Homeowner/Renter Credit (Schedule 2EC), Schedule III's
+credits, Schedule I subtractions such as exempt tribal income, military pay or 529 contributions, or gains Montana taxes at
+0% under the Entrepreneur Magnet Act. It doesn't fill in
+the Montana Department of Revenue's forms, as the Department asks every company that reproduces its forms, software
+using its official form included, to register them each year (its Income Tax Letter of Intent). Until the Montana
+Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+instead: type them into the Department's own fill-in forms from revenue.mt.gov, then print, sign and mail those forms,
+not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then Finish names them as not out
+yet, by the Montana Department of Revenue. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Rhode Island's return (Form RI-1040, with RI Schedules W and E, and RI Schedule M when your
 income has a modification) for a full-year Rhode Island resident, from the federal adjusted gross income, with Rhode
@@ -425,6 +464,19 @@ doesn't prepare a part-year or nonresident return (IA 126), the out-of-state tax
 deduction (IA 100), or the credits on the IA 148 schedule. See
 [Tax basics](/docs/taxi/tax-basics#iowas-form-ia-1040-2026).
 
+For 2026, Taxi prepares Mississippi's return (Form 80-105, with Forms 80-107, 80-108 and 80-401) for a full-year
+Mississippi resident. It builds Mississippi income from your W-2 wages, business income, capital gains, interest and
+dividends, leaving out social security, retirement income from pensions and IRAs, and U.S. government, U.S. territory and Mississippi
+bond interest, and taxing other states' bond interest and early distributions. It takes off Mississippi's standard
+deduction or itemized deductions and its exemptions, and taxes each spouse's income at 0% on the first $10,000 and 4%
+above, with the dependent care credit. It doesn't fill in the Mississippi Department of Revenue's forms, as the
+Department's rules make a form produced by software a substitute form it approves each year (35 Miss. Admin. Code Pt.
+I, 03-102). Until the Mississippi Department of Revenue says whether its rules for tax software let Taxi fill in its
+forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.ms.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, by the Mississippi Department of Revenue. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 For 2026, Taxi prepares Vermont's return (Form IN-111, with Schedules IN-112, IN-153 and IN-119 where they apply) for a
 full-year Vermont resident: it starts from federal adjusted gross income, adds other states' bond interest, subtracts
 interest on U.S. obligations, the social security Vermont excludes, $5,000 of capital gains, medical expenses over
@@ -439,7 +491,7 @@ Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-retur
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones (North Carolina's, Massachusetts's, Minnesota's, the District of Columbia's, Rhode Island's, Kentucky's, Missouri's, Utah's and Vermont's are listed instead, to type in, and Connecticut's to write by
+the federal ones (North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's are listed instead, to type in, and Connecticut's to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
@@ -463,7 +515,7 @@ notes on your return, with any steps they name. From 2026, box 20 of a W-2, the 
 place (a Pennsylvania municipality or school district, say); Taxi works out only New York City's and Yonkers's
 taxes and Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's.
 
-Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Kansas, Indiana, Alabama and North Dakota, like California and New York (below), approve returns or
+Virginia, Ohio, Oklahoma, Pennsylvania, Georgia, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Oregon, Hawaii, Kansas, New Mexico, Indiana, Alabama and North Dakota, like California and New York (below), approve returns or
 forms that
 software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
@@ -502,9 +554,19 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   by Taxi) needs its approval: software companies agree to submit their computer-generated South Carolina forms for its
   approval, and not to let forms be printed until it approves them (its 2026 Software Developer Letter of Intent), which
   counts its own PDFs, supplied by software, among the ways of providing them;
+- the Oregon Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: its rule on substitute tax forms (OAR 150-314-0169) says they must be approved before they
+  are used, asks for a 2D barcode on forms software generates, which Taxi doesn't add, and says a return on a form that
+  doesn't meet it may be rejected;
+- the Hawaii Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it accepts only reproduced forms approved through its Forms Reproduction Program, every year
+  (its Publication EF-4), and publishes no exception for its own writeable Form N-11 filled in by software;
 - the Kansas Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: it asks for an original preprinted form or an approved computer-generated version, and says
   nothing of its own fill-in form filled in by software;
+- the New Mexico Taxation and Revenue Department hasn't confirmed whether a return printed this way (its own forms,
+  filled in by Taxi) needs its approval: its instructions say forms a software product generates must first be approved,
+  while its regulation lets an exact reproduction of its forms be used without approval;
 - the Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: it certifies software vendors' substitute forms, the IT-40's included (its Certified
   Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for
@@ -676,10 +738,17 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   deductible; New York's and California's returns deduct foreign real estate taxes, below), mortgage interest and
   points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
-  person's age. Filing separately, you itemize when your spouse
-  does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
-  taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
+  person's age. Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on
+  their own U.S. return (Form 1040-NR included), and from 2026 you may still take line 12f's cash gifts without
+  itemizing: filing separately, and as head of household when you count as unmarried only because your spouse was a
+  nonresident alien, not when you lived apart from your spouse all of the last 6 months of the year, in a home you paid
+  over half the cost of, where your child lived more than half the year. With only your return here, Personal info asks
+  whether your spouse itemizes on their own U.S. return. With both returns prepared here, Taxi works out your two
+  returns each way and keeps whichever costs the two of you less in tax, state returns included: both of you itemizing
+  or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+  whether that spouse itemizes, which leaves the spouse filing separately no standard deduction (they take their own
+  Schedule A or, from 2026, line 12f's gifts, whichever is more). The head of household's return then says when it takes
+  the standard deduction for that reason. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
   (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000;
@@ -1050,6 +1119,28 @@ spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8
 29, the tax and the refund or amount owed can change. With mortgage debt over $375,000, Taxi now says the interest is
 limited with Pub. 936, which it doesn't work out. If you already mailed it, a return already filed is corrected with Form
 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier, married and not filing jointly, whose spouse itemized on their own return.** Taxi used to
+give the standard deduction to two returns that get none when the spouse itemizes (IRC 63(c)(6)(A)), so their tax could
+be too low: a 2025 or 2026 return of a head of household married to a nonresident alien, or filed separately with one,
+whose spouse filed Form 1040-NR (or a dual-status return) and itemized deductions on its Schedule A, as Taxi didn't ask;
+and, with both of your returns prepared here, the return of the one of you filing separately when the other, a head of
+household living apart, itemized. Taxi also used to make a 2026 return filed separately whose spouse itemizes itemize
+even when line 12f's cash gifts, which go with not itemizing, came to more than Schedule A, so its tax could be too high.
+If one of these was yours and the return isn't filed yet, answer on Personal info whether your spouse itemizes on their
+own U.S. return if it asks, and print it again; with both of your returns here, print both again, as Taxi now also works
+out whether the head of household itemizing costs the two of you less. Form 1040 lines 12b, 12e and 12f, Schedule A,
+the state return's deduction, the tax and the refund or amount owed can change. A return already filed is corrected
+with Form 1040-X, which Taxi doesn't prepare. Where a return took a standard deduction it didn't have, its standard
+deduction is corrected to zero. Whether a return itemizes can also be changed after it is filed (Pub. 501, Changing
+your mind). But when your spouse filed a separate return, the change is allowed only if your spouse makes a consistent
+change on their own return and the two of you file a written consent to the assessment of any additional tax
+attributable to it (IRC 63(e)(3); Treas. Reg. 1.63-1(c)). A change that claims a refund must still be made in time,
+generally within 3 years after the return was filed or 2 years after the tax was paid, whichever is later (Treas. Reg.
+1.63-1(b); IRC 6511). With both of your returns here, where the head of household itemized and the spouse filing
+separately took the standard deduction, compare the two returns Taxi now works out: they show whether the head of
+household taking the standard deduction instead costs the two of you less. Whether a head of household living apart
+needs the other spouse's consent to change after filing isn't settled, so ask the IRS before amending that way.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

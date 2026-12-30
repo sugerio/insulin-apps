@@ -2,14 +2,16 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput, type Explanation } from "../../src/app/shared/engine/evaluate.ts";
+import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { parseFormula } from "../../src/app/shared/engine/formula.ts";
 import { STATE_WORDS, loadRuleSet, slipCode, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
-import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { RULES_ROOT } from "../../scripts/rules-source.ts";
+import { printedReturn, stateToDo } from "../../src/app/server/lib/forms.ts";
+import { personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { RULES_ROOT, readChain } from "../../scripts/rules-source.ts";
 import { zephyrRules } from "../support/state-machinery.ts";
 import { goldenCase, goldenInput } from "../support/golden.ts";
 
@@ -317,6 +319,160 @@ describe("the shared state machinery for 2026", () => {
   });
 });
 
+describe("each person's state returns by kind, and the shared lines worked out for each return's state (SUG-12310)", () => {
+  // Yarrow (YY, test/fixtures/state-machinery/yy/) prepares a nonresident's return as well as a resident's, beside Zephyr,
+  // which prepares a resident's alone, as every real state does for now. A nonresident's state is one whose wages a W-2
+  // reports (box 15, box 16) that taxes a nonresident's wages and has no agreement leaving them to the person's own state
+  // (other-states.yaml): Yarrow's agreement leaves an Illinois resident's wages to Illinois.
+  const rules = zephyrRules();
+  const zephyrW2 = (id: string, person: string) => w2(id, person, { "1": "40000", "2": "4000", "4": "2480", "5": "40000", "6": "580", "15": "ZZ", "16": "40000", "17": "1600" });
+  const yarrowW2 = (id: string, person: string) => w2(id, person, { "1": "20000", "2": "2000", "4": "1240", "5": "20000", "6": "290", "15": "YY", "16": "20000", "17": "900" });
+  const zephyrRefuses =
+    "A form shows wages, or state tax withheld, for a state other than Zephyr, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule ZZ-CR) on your Zephyr return, or what Zephyr's reciprocity agreements with other states change";
+  const stateLines = (evaluation: Evaluation, personId = "p1") =>
+    Object.fromEntries(evaluation.result().people.find((each) => each.personId === personId)!.lines.filter((line) => /^(YY|ZZ)\./.test(line.id)).map((line) => [line.id, line.value]));
+
+  it("works out a Zephyr resident's Yarrow nonresident return beside the Zephyr one, each from its own state's boxes 16 and 17", () => {
+    const input = single("ZZ", { slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.stateReturns("p1")).toEqual([
+      { code: "YY", kind: "nonresident" },
+      { code: "ZZ", kind: "resident" },
+    ]);
+    // Each state's return reads its own instance of the shared lines: Zephyr's box 16 and box 17, and Yarrow's.
+    const shared = (id: string) => ["ZZ", "YY"].map((code) => evaluation.line("p1", `${id}@${code}`).value?.toString());
+    expect(shared("ST.ownWages")).toEqual(["40000", "20000"]);
+    expect(shared("ST.ownWithheld")).toEqual(["1600", "900"]);
+    expect(shared("ST.ownOtherStateWages")).toEqual(["20000", "40000"]);
+    // Read anywhere else, they are for the state the person lived in on December 31.
+    expect(evaluation.line("p1", "ST.ownWithheld").value?.toString()).toBe("1600");
+    // Yarrow taxes the $20,000 of wages reported to it at 5%, $1,000, less its $900 withheld. Zephyr's return counts its
+    // own $1,600, and still refuses the Yarrow wages: its credit for tax paid to another state isn't worked out yet.
+    expect(stateLines(evaluation)).toEqual({
+      "YY.tax": "1000",
+      "YY.payments": "900",
+      "YY.refund": "0",
+      "YY.owing": "100",
+      "ZZ.tax": null,
+      "ZZ.payments": "1600",
+      "ZZ.refund": null,
+      "ZZ.owing": null,
+    });
+    expect(unhandled(rules, input)).toEqual([zephyrRefuses]);
+    expect(statesOf(rules, evaluation, "p1").map((state) => state.code)).toEqual(["YY", "ZZ"]);
+  });
+
+  it("names each state's instance of a shared line in explanations and on the worksheet", () => {
+    const input = single("ZZ", { slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
+    const evaluation = new Evaluation(rules, input);
+    const label = "State income tax withheld for the state of the return, on this person's Forms W-2 and 1099";
+    expect(evaluation.linesOf("p1").filter((id) => id.startsWith("ST.ownWithheld"))).toEqual(["ST.ownWithheld@YY", "ST.ownWithheld@ZZ"]);
+    expect(evaluation.explain("p1", "line.YY.payments").inputs.map((each) => each.label)).toContain(`Yarrow: ${label}`);
+    expect(evaluation.explain("p1", "line.ZZ.payments").inputs.map((each) => each.label)).toContain(`Zephyr: ${label}`);
+    const worksheet = printedReturn(rules, evaluation, {
+      year: { year: 2026, country: "us" },
+      joint: false,
+      personId: "p1",
+      name: "Robin Example",
+      facts: personalFacts(evaluation.input, "p1", { joint: false }),
+      language: "en",
+      slips: confirmed(input),
+      people: [{ personId: "p1", name: "Robin Example", answers: input.answers.p1 ?? {} }],
+      hints: [],
+      now: 1_798_761_600_000,
+    }).worksheet([]);
+    const rows = worksheet.sections.find((section) => section.heading === "How each line is worked out")!.rows.filter((row) => row.text.startsWith("ST.ownWithheld  "));
+    expect(rows.map((row) => [row.text, row.amount])).toEqual([
+      [`ST.ownWithheld  Yarrow: ${label}`, "$900.00"],
+      [`ST.ownWithheld  Zephyr: ${label}`, "$1,600.00"],
+    ]);
+  });
+
+  it("gives no nonresident return for wages an agreement leaves to the person's own state", () => {
+    // An Illinois resident's Yarrow wages: Illinois's return refuses them as it always has, and there is no Yarrow return.
+    const illinois = (state: string) => w2("w1", "p1", { "1": "40000", "2": "4000", "4": "2480", "5": "40000", "6": "580", "15": state, "16": "40000", "17": "1600" });
+    const input = single("IL", { slips: [illinois("IL"), yarrowW2("w2", "p1")] });
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.stateReturns("p1")).toEqual([{ code: "IL", kind: "resident" }]);
+    expect(stateLines(evaluation)).toEqual({});
+    expect(statesOf(rules, evaluation, "p1").map((state) => state.code)).toEqual(["IL"]);
+    expect(unhandled(rules, input).filter((reason) => reason.startsWith("A form shows wages"))).toHaveLength(1);
+    // A Wisconsin resident's Yarrow wages, with no agreement between them: a Yarrow nonresident return.
+    expect(new Evaluation(rules, single("WI", { slips: [yarrowW2("w2", "p1")] })).stateReturns("p1")).toEqual([
+      { code: "WI", kind: "resident" },
+      { code: "YY", kind: "nonresident" },
+    ]);
+    // A W-2 that names Yarrow with no wages in box 16 reports none to it.
+    const none = w2("w2", "p1", { "1": "100", "5": "100", "15": "YY" });
+    expect(new Evaluation(rules, single("ZZ", { slips: [zephyrW2("w1", "p1"), none] })).stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
+  });
+
+  it("keeps today's refusal where the other state doesn't prepare a nonresident's return", () => {
+    // A Yarrow resident with Zephyr wages: Zephyr prepares a resident's return only, so there is no Zephyr return, and
+    // Yarrow's resident return refuses the Zephyr wages in today's words, as Zephyr's does New Jersey's.
+    const input = single("YY", { slips: [yarrowW2("w1", "p1"), zephyrW2("w2", "p1")] });
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.stateReturns("p1")).toEqual([{ code: "YY", kind: "resident" }]);
+    expect(Object.keys(stateLines(evaluation))).toEqual(["YY.tax", "YY.payments", "YY.refund", "YY.owing"]);
+    const refusal =
+      "A form shows wages, or state tax withheld, for a state other than Yarrow, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule YY-CR) on your Yarrow return";
+    expect(unhandled(rules, input)).toEqual([refusal]);
+    expect(blockers(rules, input).p1).toContain(refusal);
+    // Its resident return counts Yarrow's withholding only, and taxes federal AGI, $60,000: 5% is $3,000.
+    expect([evaluation.line("p1", "YY.payments").value?.toString(), evaluation.line("p1", "YY.base").value?.toString()]).toEqual(["900", "60000"]);
+    const newJersey = single("ZZ", { slips: [zephyrW2("w1", "p1"), w2("w2", "p1", { "1": "20000", "5": "20000", "15": "NJ", "16": "20000", "17": "300" })] });
+    expect(new Evaluation(rules, newJersey).stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
+    expect(unhandled(rules, newJersey)).toEqual([zephyrRefuses]);
+  });
+
+  it("counts a joint return's spouse for the return's state, and keeps refusing spouses who lived in two states", () => {
+    // A couple in Zephyr, the spouse earning in Yarrow too: Yarrow's joint nonresident return, on the person preparing's
+    // side, counts the spouse's Yarrow boxes and never their Zephyr ones; Zephyr's counts both spouses' Zephyr boxes.
+    const couple = joint(["ZZ", "ZZ"], { slips: [zephyrW2("w1", "p1"), zephyrW2("w2", "p2"), yarrowW2("w3", "p2")] });
+    const evaluation = new Evaluation(rules, couple);
+    expect([evaluation.stateReturns("p1"), evaluation.stateReturns("p2")]).toEqual([[{ code: "ZZ", kind: "resident" }], [{ code: "YY", kind: "nonresident" }, { code: "ZZ", kind: "resident" }]]);
+    expect(["YY.payments", "YY.base", "YY.tax", "ZZ.payments"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["900", "20000", "1000", "3200"]);
+    // The couple's Yarrow return is a nonresident's on both sides, so it refuses neither spouse's Zephyr wages; Zephyr's
+    // still refuses the spouse's Yarrow wages, as today.
+    expect(["p1", "p2"].map((id) => evaluation.line(id, "ST.nonresident@YY").value?.toString())).toEqual(["1", "1"]);
+    expect(unhandled(rules, couple)).toEqual([
+      "A form of your spouse's shows wages, or state tax withheld, for a state other than Zephyr, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule ZZ-CR) on your Zephyr return, or what Zephyr's reciprocity agreements with other states change",
+    ]);
+    // Spouses in two states: each state's return refuses, a resident's in today's words and a nonresident's in its own.
+    const resident = "One of you lived in another state on December 31: with a joint federal return, your Zephyr return is then Form ZZ-40NR, or a return apart from your spouse's, which Taxi doesn't prepare";
+    const nonresident = "One of you lived in another state on December 31: with a joint federal return, Taxi doesn't work out whether you file Yarrow's nonresident return (Form YY-40NR) together or apart";
+    const twoStates = joint(["ZZ", "FL"], { slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1"), w2("w3", "p2", { "1": "30000", "5": "30000", "16": "30000" })] });
+    expect(new Evaluation(rules, twoStates).stateReturns("p1")).toEqual([{ code: "YY", kind: "nonresident" }, { code: "ZZ", kind: "resident" }]);
+    expect(unhandled(rules, twoStates)).toEqual([nonresident, resident]);
+    const stopped = blockers(rules, twoStates);
+    expect(stopped.p1).toEqual(expect.arrayContaining([resident, nonresident]));
+    expect(stopped.p2).toEqual(expect.arrayContaining([`Spouse: ${resident}`, `Spouse: ${nonresident}`]));
+    // Without the Yarrow wages, exactly today's single refusal.
+    expect(unhandled(rules, joint(["ZZ", "FL"]))).toEqual([resident]);
+  });
+
+  it("reads no kind of return before the state someone lived in is given, and asks what it asked before", () => {
+    const unknown = single("ZZ", { slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
+    unknown.people[0]!.province = null;
+    const evaluation = new Evaluation(rules, unknown);
+    expect(evaluation.stateReturns("p1")).toEqual([]);
+    expect(evaluation.value("p1", "line.ST.ownWages")).toBeNull();
+    expect(evaluation.answersRead("p1", "ST.scopeResidency").map((each) => each.question)).toEqual(["livedInStateAllYear"]);
+    // An instance by its name, as linesOf gives it.
+    const known = new Evaluation(rules, single("ZZ", { slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] }));
+    expect(known.answersRead("p1", "ST.scopeResidency@YY").map((each) => each.question)).toEqual(["livedInStateAllYear"]);
+  });
+
+  it("refuses a nonresident who didn't live all year in their own state, in the nonresident return's words", () => {
+    const moved = single("ZZ", { answers: { livedInStateAllYear: false }, slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
+    expect(unhandled(rules, moved)).toEqual([
+      "You didn't live all of 2026 in the state you lived in on December 31: Taxi works out Yarrow's nonresident return (Form YY-40NR) only for someone who lived all year in another state",
+      "You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare",
+      zephyrRefuses,
+    ]);
+  });
+});
+
 describe("Washington's capital gains excise tax (2026)", () => {
   // SUG-7124's cases (us-2026/wa-cgt-*), under the return Taxi works out since SUG-12268 (Figures:
   // SUG-11032): what Finish and the worksheet say of it, alike, after the worksheet's "Washington has no state income
@@ -556,6 +712,49 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(otherNames(["20"])).not.toThrow();
     expect(otherNames(["20", "1"])).toThrow("slips.W2: box 1 holds other names too, so it is a code box: give it its codes");
   });
+
+  it("takes the kinds of return a state prepares, resident alone unless it says more, and refuses an unknown kind or one named twice", () => {
+    expect(rulesFor("us", 2026)!.states.every((state) => state.kinds.join() === "resident")).toBe(true);
+    expect(zephyrRules().states.find((state) => state.code === "YY")!.kinds).toEqual(["resident", "nonresident"]);
+    expect(withState({ kinds: ["resident", "partYear", "nonresident"] })).not.toThrow();
+    expect(withState({ kinds: ["resident", "resident"] })).toThrow("states.CA: Its kinds name a kind twice: resident, resident");
+    expect(withState({ kinds: ["visitor"] as unknown as ["resident"] })).toThrow();
+    // The compiler refuses it in the state's folder, naming the file.
+    const chain = readChain("us-2026");
+    const file = chain.at(-1)!.files.find((each) => (each.data as { states?: Record<string, unknown> }).states?.NJ !== undefined)!;
+    const states = (file.data as { states: Record<string, Record<string, unknown>> }).states;
+    states.NJ = { ...states.NJ, kinds: ["resident", "visitor"] };
+    expect(() => compileRules(chain, () => "test")).toThrow("visitor isn't a kind of state return: resident, partYear, nonresident");
+  }, 60_000);
+
+  it("reads the state of a return only in a state's own lines and the shared state lines, and a kind by its name", () => {
+    expect(withLine("ST.scopeOtherState", { formula: 'if(state.kind == "partYear" and state.code == "NJ", 1, 0)' })).not.toThrow();
+    expect(withLine("ST.scopeOtherState", { formula: 'if(state.kind == "visitor", 1, 0)' })).toThrow('"visitor" isn\'t a kind of state return: resident, partYear, nonresident, none');
+    expect(withLine("SCOPE.return", { formula: 'if(state.kind == "resident", 1, 0)' })).toThrow(
+      "lines.SCOPE.return, column 4: state.kind: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return",
+    );
+    expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
+    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code and kind");
+    expect(withLine("NJ.scope", { state: "ZZ" })).toThrow("lines.NJ.scope: Worked out for states.ZZ, which the year doesn't have");
+    expect(withLine("ST.scope", { state: "NJ" })).toThrow("lines.ST.scope: A shared state line (ST.*) is the year's");
+    // The wages that find a nonresident's return read no kind of return.
+    const nonresident = (formula: string) =>
+      load((rules) => ({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, kinds: ["resident", "nonresident"] } }, lines: { ...rules.lines, "ST.ownWages": { ...rules.lines["ST.ownWages"]!, formula } } }));
+    expect(nonresident("sumWhere(W2.box16, W2.box15, state.code)")).not.toThrow();
+    expect(nonresident('if(state.kind == "nonresident", 1, 0)')).toThrow(
+      "states.CA: ST.ownWages finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ST.ownWages does",
+    );
+    expect(nonresident("line.ST.ownWithheld + line.NJ.scope")).toThrow("no spouse's shared line: NJ.scope does");
+    expect(nonresident("spouse.line.ST.ownWithheld")).toThrow("no spouse's shared line: ST.ownWages does");
+    // A state's folder reads the shared state lines and defines none; a line of its that reads them is its state's.
+    expect(rulesFor("us", 2026)!.lines.get("NJ.scope")!.state).toBe("NJ");
+    expect(rulesFor("us", 2026)!.lines.get("NJ1040.15")!.state).toBe("NJ");
+    expect(rulesFor("us", 2026)!.lines.get("ST.scope")!.state).toBeUndefined();
+    const chain = readChain("us-2026");
+    const file = chain.at(-1)!.files.find((each) => each.path.endsWith("states/nj/lines.yaml"))!;
+    (file.data as { lines: Record<string, unknown> }).lines["ST.mine"] = { label: "Mine", formula: "0" };
+    expect(() => compileRules(chain, () => "test")).toThrow("The shared state lines (ST.*) are the year's (state-returns.yaml)");
+  }, 60_000);
 
   it("refuses a state's hooks that name no line, its agency or its site alone, and a site that isn't a host name", () => {
     expect(withState({ joint: "US.joint", required: "CAL.files" })).not.toThrow();

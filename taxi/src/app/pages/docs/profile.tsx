@@ -142,6 +142,16 @@ export const profile: DocTopic = {
             the person's days. When the spouse's return isn't prepared here, it asks the spouse's net world income for the year, and for the
             person's days too if the person moved. Credits that depend on family income use both spouses' net incomes for the year.
           </p>
+          <p>
+            For a person who moved, each spouse amount (the spouse or common-law partner amount, the Canada caregiver amount for the spouse,
+            and the province's or territory's) is then limited to what a full-year resident of Canada could claim, which takes the spouse's
+            net world income for the whole year (Income Tax Act, s. 118.91): a spouse who earned more outside the person's days in Canada
+            can bring it down, to nothing. Each amount has its own limit, as the CRA says, so for a spouse with an infirmity the Canada
+            caregiver amount for the spouse (line 30425, and British Columbia's caregiver amount for a spouse) can go down, even to nothing,
+            when the spouse earned nothing outside those days: it is what the caregiver amount adds over the spouse amount, and a full-year
+            resident's spouse amount, not prorated, can take up more of it. Where a limit lowers an amount, Finish and the worksheet say so,
+            and Schedule 5 and the Form 428 show a full-year resident's working wherever the rows can still add up.
+          </p>
         </>
       ),
     },
@@ -237,9 +247,14 @@ export const profile: DocTopic = {
             <DocLink to="us-tax-basics" section="dependents">Dependents and head of household</DocLink>.
           </p>
           <p>
-            Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's return is
-            prepared here too, the app works out your two returns both ways and keeps whichever costs the two of you less. When it isn't,
-            Personal info asks whether your spouse itemizes. California has the same rule for its own returns, apart from the federal choice:
+            Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on their own U.S. return,
+            whatever its filing status (Form 1040-NR included): filing separately, and as head of household when you count as unmarried only
+            because your spouse was a nonresident alien. When your spouse's return isn't prepared here, Personal info asks whether your spouse
+            itemizes on their own U.S. return. When it is, the app works out your two returns each way and keeps whichever costs the two of
+            you less: filing separately, a couple either both itemize deductions or both take the standard deduction; when one of you files
+            as head of household living apart from the other, the choice is whether that spouse itemizes, which leaves the spouse filing
+            separately no standard deduction (Form 1040, line 12b), and the head of household's return says when it takes the standard
+            deduction for that reason. California has the same rule for its own returns, apart from the federal choice:
             when your spouse's California return is prepared here too, the app takes whichever deducts more for the two of you together (once
             both returns can be worked out, it works out your California returns both ways and keeps whichever costs the two of you less);
             when your spouse's return isn't prepared here, a California resident filing separately is asked whether their spouse itemizes on

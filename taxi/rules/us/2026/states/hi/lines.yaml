@@ -1,0 +1,762 @@
+# Hawaii's 2026 Form N-11, its worksheets, Schedule X, Form N-311, Form N-356 and Schedule CR (Figures, SUG-11023 §3 to
+# §7). The return starts from federal adjusted gross income (Form 1040 line 11a), adds and subtracts Hawaii's own items
+# (lines 8 to 19), takes Hawaii's own itemized deductions or its standard deduction, its $1,144 exemptions and its tips
+# deduction, works the tax from the Tax Table or the Tax Rate Schedules (or the Tax on Capital Gains Worksheet), and takes
+# off five refundable credits. The federal lines it reads: F1040.11a, F1040.6b and F1040.27a; US.claimable,
+# US.claimedOnAnother, US.ownEarned and US.nonItemizerGifts; SA.1, SA.5a to SA.5c, SA.8a, SA.8d, US.mortgageInsurance,
+# SA.11 and SA.12; S1A.7; SD.15 and SD.16; Form 2441 lines 2, 4, 5, 12, 15, 25, 26 and 30, with US.careExpenses,
+# US.paidForCare, US.careUnmarried, US.carePartIII and US.careDeemedMonths; US.ownPensionTaxable and US.ownIraTaxable;
+# S1.21, SLW.1 and US.studentLoanAllowed; SC.1; US.excludedForeign and S3.1; US.ownExemptInterest; the filing status
+# lines; DEP.listed and each dependant's relationship; Form 1099-INT boxes 3 and 6, Form 1099-DIV box 7, Form W-2 boxes
+# 1, 15 and 16; and ST.ownWithheld.
+#
+# Whose lines: Form N-11 is the return's filer's (HI.return): the person preparing on a joint return, which adds the
+# spouse's amounts, and each spouse on separate ones. Every line is in whole dollars ([INS] p. 12: round each entry, 50
+# cents up, and keep to one method): each line that takes a federal amount or sums slips or answers is rounded once, half
+# up (away from zero for a negative amount), and each product at its line.
+#
+# The refusals (scope.yaml) reach every line through two gates: HI.pre, which every line reads, holds the refusals of
+# answers and federal amounts (HISCOPE.return, with ST.scope); HI.on, which every line from the choice to itemize on
+# reads, adds those that read Hawaii's own lines (HISCOPE.computed: lines 30 and 31, the itemized deductions and the tips
+# deduction), which can't be read before those lines are worked out.
+lines:
+  # The hooks the shared machinery reads (states.HI, state.yaml), and which return a line is on.
+  HI.files:
+    label: A Hawaii return is filed with this one (1 for yes)
+    formula: 'if(person.province == "HI" or (line.US.joint == 1 and spouse.person.province == "HI"), 1, 0)'
+    source: "[INS] p. 6, Which Form to File: Form N-11 is a full-year resident's (ST.scope refuses the rest)"
+  HI.return:
+    label: This person's Form N-11, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.HI.files == 1 and (person.role == "self" or line.US.joint == 0), 1, 0)'
+    source: "[INS] p. 8, Filing Status: the federal filing status (a disclosure says Hawaii lets a couple choose otherwise)"
+  HI.pre:
+    label: Form N-11 is worked out, but for the refusals of its own lines (1 for yes)
+    formula: "if(line.HI.return == 0, 0, 1 + line.HISCOPE.return)"
+  HI.on:
+    label: Form N-11 is worked out (1 for yes)
+    formula: "if(line.HI.pre == 0, 0, 1 + line.HISCOPE.computed)"
+  HI.net:
+    label: Hawaii refund, less the amount owed
+    formula: "line.HI11.49a - line.HI11.50"
+
+  # The filing requirement (Figures §1): a note, not a gate. A resident doing business in Hawaii files (Taxi's federal
+  # return has only Schedule C's), and so does one whose gross income subject to Hawaii's tax is more than the amount for
+  # the filing status and ages, which is the standard deduction and the exemptions (for someone who can be claimed, their
+  # standard deduction). Taxi has no gross income line: federal line 9 less taxable social security, with lines 8 and 9's
+  # additions, stands in for it. It understates gross income where receipts or gains come before losses (a loss on line
+  # 7, any Form 1099-B, a capital loss carried over), so such a return is taken as required, as South Carolina's
+  # SCR.required does, and Finish never says Hawaii doesn't ask for a return it does.
+  HI.required:
+    label: Hawaii requires this Form N-11 (1 for yes)
+    formula: >-
+      if(line.HI.return == 0, 0, if(line.HI.grossIncome > line.HI.filingThreshold
+      or answer.hasSelfEmployment or line.F1040.7a < 0 or line.SD.6 + line.SD.14 > 0 or count(B.box1D) > 0
+      or (line.US.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1, 0))
+    source: >-
+      [INS] p. 5, Who Must File: "Every individual doing business in Hawaii during the taxable year", and "Every individual
+      receiving more than the following amounts of gross income subject to taxation"; Who Should File: "Even if you do not
+      have to file, you should file to get a refund ... if you are eligible for refundable credits, you need to file a
+      return to claim the credits"
+  HI.grossIncome:
+    label: Gross income subject to Hawaii's tax, as near as the federal return shows it
+    formula: "if(line.HI.return == 0, 0, line.F1040.9 - line.F1040.6b + line.HI11.8 + line.HI11.9)"
+    source: "[INS] p. 5: gross income \"subject to taxation under Hawaii Income Tax Law\"; social security isn't (line 14)"
+  HI.filingThreshold:
+    label: Gross income over which Hawaii requires a return, for the filing status and ages
+    formula: >-
+      if(line.HI.return == 0, 0, if(line.HI.claimable == 1, line.HISD.base,
+      line.HI.standardFull + param.hiExemption * (1 + line.HI.self65 + if(line.US.joint == 1, 1 + if(spouse.person.ageDayBefore >= param.hiAge, 1, 0), 0))))
+    source: >-
+      [INS] p. 5, the amounts: $9,144 single or married filing separately, $13,144 head of household, $17,144 qualifying
+      surviving spouse, $18,288 married filing jointly; at 65 or older $10,288, $14,288, $18,288, and $19,432 ($20,576 both
+      65) jointly: each the standard deduction with the exemptions (HRS 235-2.4(a), 235-54(a)); for someone who can be
+      claimed, "the threshold amount is the amount of the dependents' standard deduction"
+
+  # Who counts: the oval above line 21, the exemptions (line 6) and the qualified exemptions of Form N-311 and Schedule X.
+  HI.claimable:
+    label: Someone can claim you (or your spouse, filing jointly) as a dependent (1 for yes)
+    formula: "if(line.HI.pre == 1, line.US.claimable, 0)"
+    source: >-
+      [N11], the oval above line 21; HRS 235-54(a): "the personal exemption amount applicable to such individual ... shall
+      be zero" for anyone who can be claimed, claimed or not (Figures §10.1 item 4)
+  HI.self65:
+    label: You are 65 or older by January 1 of the next year (1 for yes)
+    formula: "if(line.HI.pre == 1 and person.ageDayBefore >= param.hiAge, 1, 0)"
+    source: "[N11] line 6a: \"Age 65 or over as of January 1, {nextYear}\": born on or before January 1, {year-64}"
+  # A separate return's spouse whose Hawaii return Taxi prepares too: both spouses in Taxi, both Hawaii residents, the
+  # spouse filing separately too (HI.couple) or as a head of household. Otherwise a separate return asks what it needs of
+  # the spouse (questions.yaml).
+  HI.spouseHere:
+    label: Your spouse's Hawaii return is prepared with your separate one (1 for yes)
+    formula: 'if(line.HI.pre == 1 and line.US.separate == 1 and family.partnerInYear and spouse.person.province == "HI", 1, 0)'
+  HI.couple:
+    label: Your spouse's separate Hawaii return is prepared with yours, both filing separately (1 for yes)
+    formula: "if(line.HI.spouseHere == 1 and spouse.line.US.separate == 1, 1, 0)"
+  # A spouse not in Taxi at all: whether they had no income, file no return and can't be claimed (line 6b), and are 65.
+  HI.spouseAsked:
+    label: Your spouse filing separately isn't in this year (1 for yes)
+    formula: "if(line.HI.pre == 1 and line.US.separate == 1 and not family.partnerInYear, 1, 0)"
+  HI.spouseQualified:
+    label: Your spouse is one of your exemptions (1 for yes)
+    formula: >-
+      if(line.HI.pre == 0 or line.HI.claimable == 1, 0, if(line.US.joint == 1, if(line.US.claimedOnAnother == 0, 1, 0),
+      if(line.HI.spouseAsked == 1 and answer.hiSpouseExemption != "no", 1, 0)))
+    source: >-
+      [INS] p. 10, line 6b: your spouse on a joint return, or on a separate return when "Your spouse had no income and is
+      not filing a return" and can't be claimed; [311] line 2 and [SX] line 8 count the same qualified exemptions
+  HI.spouse65:
+    label: Your spouse, one of your exemptions, is 65 or older by January 1 of the next year (1 for yes)
+    formula: >-
+      if(line.HI.spouseQualified == 0, 0, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.hiAge, 1, 0),
+      if(answer.hiSpouseExemption == "65orOver", 1, 0)))
+    source: "[N11] line 6b's oval"
+  DEP.hiChild:
+    each: dependant
+    label: A dependant on Form N-11, line 6c (1 for yes)
+    formula: 'if(line.DEP.listed == 1 and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"), 1, 0)'
+    source: "[INS] p. 10: line 6c for dependent children, line 6d for other dependents, those listed on the federal return (Figures §4)"
+  HI.qualified:
+    label: Qualified exemptions for Form N-311 and Schedule X
+    formula: "if(line.HI.pre == 1, 1 + line.HI.spouseQualified + sum(dependants.DEP.listed), 0)"
+    source: >-
+      [311] line 2; [SX] line 8: yourself, your spouse when one of your exemptions, and your dependants; a full-year
+      resident's household is taken as present in Hawaii more than nine months (hiCreditsPresence refuses otherwise)
+
+  # Form N-11, line 6: the exemptions.
+  HI11.6ab:
+    label: "Form N-11, lines 6a and 6b: yourself and your spouse, with the 65 or over ovals"
+    formula: >-
+      if(line.HI.on == 1, if(line.HI.claimable == 1, 0, 1 + line.HI.self65)
+      + if(line.HI.spouseQualified == 1, 1 + line.HI.spouse65, 0), 0)
+    source: "[INS] p. 10: someone who can be claimed fills in neither oval"
+  HI11.6c:
+    label: "Form N-11, line 6c: dependent children"
+    formula: "if(line.HI.on == 1 and line.HI.claimable == 0, sum(dependants.DEP.hiChild), 0)"
+  HI11.6d:
+    label: "Form N-11, line 6d: other dependents"
+    formula: "if(line.HI.on == 1 and line.HI.claimable == 0, sum(dependants.DEP.listed) - sum(dependants.DEP.hiChild), 0)"
+  HI11.6e:
+    label: "Form N-11, line 6e: total exemptions"
+    formula: "line.HI11.6ab + line.HI11.6c + line.HI11.6d"
+
+  # Lines 7 to 12: federal AGI and Hawaii's additions (Figures §3).
+  HI11.7:
+    label: Federal adjusted gross income
+    formula: "if(line.HI.pre == 1, round(line.F1040.11a, 0), 0)"
+    source: "[N11] line 7; [INS] p. 12: from federal Form 1040, negative if it is"
+  HI.ownCola:
+    label: This person's Hawaii wages over federal wages (Forms W-2 for Hawaii, box 16 over box 1)
+    formula: 'if(line.HI.files == 1, sumWhere(W2.box16, W2.box15, "HI") - sumMinWhere(W2.box16, W2.box1, W2.box15, "HI"), 0)'
+    source: >-
+      [INS] p. 13, line 8: "If the amount in Form W-2, Box 16 (State wages) is larger than Form W-2, Box 1 (Federal
+      wages), subtract ... add the differences from all of the forms" (a federal cost-of-living allowance, ERS
+      contributions)
+  HI11.8:
+    label: "Form N-11, line 8: state wages over federal wages"
+    formula: "if(line.HI.pre == 1, round(line.HI.ownCola + if(line.US.joint == 1, spouse.line.HI.ownCola, 0), 0), 0)"
+  HI.exemptInterest:
+    label: Tax-exempt interest and exempt-interest dividends (Forms 1099-INT box 8, 1099-DIV box 12)
+    formula: "if(line.HI.pre == 1, round(line.US.ownExemptInterest + if(line.US.joint == 1, spouse.line.US.ownExemptInterest, 0), 0), 0)"
+  HI11.9:
+    label: "Form N-11, line 9: interest from other states' bonds"
+    formula: >-
+      if(line.HI.pre == 1, line.HI.exemptInterest - min(line.HI.exemptInterest,
+      round(if(line.US.ownExemptInterest > 0, answer.hiExemptBondInterest, 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownExemptInterest > 0, spouse.answer.hiExemptBondInterest, 0), 0), 0)), 0)
+    source: >-
+      [INS] p. 13, line 9: interest "from bonds issued by another State, or a county, city, or political subdivision of
+      another State (including interest distributions from a mutual fund investing in these bonds)"; not Hawaii's, nor the
+      U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands),
+      which federal law bars any state from taxing (SUG-11276)
+  HI11.10:
+    label: "Form N-11, line 10: other additions (Hawaii Additions Worksheet, line g: student loan interest)"
+    formula: "line.HIADD.g"
+    source: "[INS] pp. 13-14, 33: the other additions are refused (hiOtherAdditions, R-HI1; Form 2555, R-HI6)"
+  HI11.11:
+    label: Total additions
+    formula: "line.HI11.8 + line.HI11.9 + line.HI11.10"
+  HI11.12:
+    label: "Form N-11, line 12: federal AGI with the additions"
+    formula: "line.HI11.7 + line.HI11.11"
+
+  # Lines 13 to 20: Hawaii's subtractions, and Hawaii AGI.
+  HI11.13:
+    label: "Form N-11, line 13: pensions Hawaii doesn't tax"
+    formula: >-
+      if(line.HI.pre == 1, if(line.US.ownPensionTaxable + line.US.ownIraTaxable > 0,
+      min(round(line.US.ownPensionTaxable + line.US.ownIraTaxable, 0), round(answer.hiPensionExcluded, 0)), 0)
+      + if(line.US.joint == 1 and spouse.line.US.ownPensionTaxable + spouse.line.US.ownIraTaxable > 0,
+      min(round(spouse.line.US.ownPensionTaxable + spouse.line.US.ownIraTaxable, 0), round(spouse.answer.hiPensionExcluded, 0)), 0), 0)
+    source: >-
+      [INS] pp. 14-15, line 13: "qualifying distributions from an employer-funded profit sharing, defined contribution, or
+      defined benefit plan, or from a government retirement system", paid "by reason of retirement, disability, or death",
+      a rollover IRA of such a plan too; each person's at most their taxable pensions and IRAs. A plan the employee paid
+      into is refused (Schedule J, R-HI4)
+  HI11.14:
+    label: "Form N-11, line 14: social security"
+    formula: "if(line.HI.pre == 1, round(line.F1040.6b, 0), 0)"
+    source: "[INS] p. 15, line 14: \"Hawaii does not tax Social Security ... Enter the amount from federal Form 1040 ... line 6b\""
+  HI11.15:
+    label: "Form N-11, line 15: reserve and Hawaii National Guard pay"
+    formula: >-
+      if(line.HI.pre == 1, if(count(W2.box1) > 0, min(param.hiReservePayMax, round(answer.hiReservePay, 0)), 0)
+      + if(line.US.joint == 1 and count(spouse.W2.box1) > 0, min(param.hiReservePayMax, round(spouse.answer.hiReservePay, 0)), 0), 0)
+    source: "[INS] p. 15, line 15: the smaller of $9,030 and the reserve pay, each member's, both spouses' on a joint return"
+  HISUB.a:
+    label: "Hawaii Subtractions Worksheet, line a: interest on U.S. obligations (Forms 1099-INT, box 3)"
+    formula: "if(line.HI.pre == 1, round(sum(INT.box3) + if(line.US.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: >-
+      [INS] pp. 16, 33: "Interest on federal obligations, including U.S. Savings Bonds"; a fund's U.S. interest and the
+      other subtractions are refused (hiOtherSubtractions, R-HI2)
+  HI11.18:
+    label: "Form N-11, line 18: other subtractions (Subtractions Worksheet, lines a and h)"
+    formula: "line.HISUB.a + line.HISUB.h"
+  HI11.19:
+    label: Total subtractions
+    formula: "line.HI11.13 + line.HI11.14 + line.HI11.15 + line.HI11.18"
+  HI11.20:
+    label: Hawaii adjusted gross income
+    formula: "line.HI11.12 - line.HI11.19"
+    source: "[N11] line 20: line 12 less line 19, negative if it is"
+
+  # The Student Loan Interest Deduction Worksheet ([INS] p. 36): Hawaii's phase-out isn't indexed (p. 14), so the federal
+  # deduction is worked again, and the difference added (Additions Worksheet line g) or subtracted (Subtractions Worksheet
+  # line h). At $65,000 ($130,000 joint) or more of Hawaii modified AGI: "Skip lines 3-6 and enter -0- on line 7".
+  HISL.1:
+    label: "Student loan worksheet, line 1: interest paid, at most $2,500"
+    formula: "if(line.HI.pre == 1 and line.US.studentLoanAllowed == 1, round(line.SLW.1, 0), 0)"
+    source: "[INS] p. 36, line 1: not married filing separately, not someone who can be claimed (the federal worksheet's line 1)"
+  HISL.8:
+    label: "Student loan worksheet, line 8: the federal deduction (Schedule 1, line 21)"
+    formula: "if(line.HI.pre == 1, round(line.S1.21, 0), 0)"
+  HISL.2:
+    label: "Student loan worksheet, line 2: Hawaii modified AGI"
+    formula: >-
+      if(line.HISL.1 > 0, line.HI11.7 + line.HI11.8 + line.HI11.9 + line.HISL.8
+      - (line.HI11.13 + line.HI11.14 + line.HI11.15 + line.HISUB.a), 0)
+    source: "[INS] p. 36, line 2: \"your Hawaii adjusted gross income before subtracting any deduction for student loan interest\""
+  HISL.4:
+    label: "Student loan worksheet, line 4: Hawaii modified AGI over the start"
+    formula: >-
+      if(line.HISL.1 > 0 and line.HISL.2 < line.HI.studentLoanStart + line.HI.studentLoanRange,
+      max(0, line.HISL.2 - line.HI.studentLoanStart), 0)
+  HI.studentLoanStart:
+    label: Hawaii modified AGI over which the student loan interest deduction phases out, for the filing status
+    formula: "if(line.US.joint == 1, param.hiStudentLoanStartJoint, param.hiStudentLoanStart)"
+  HI.studentLoanRange:
+    label: Range of the student loan interest deduction's phase-out, for the filing status
+    formula: "if(line.US.joint == 1, param.hiStudentLoanRangeJoint, param.hiStudentLoanRange)"
+  HISL.5:
+    label: "Student loan worksheet, line 5: the share lost, three decimals"
+    formula: "min(1, round(line.HISL.4 / line.HI.studentLoanRange, 3))"
+    source: "[INS] p. 36, line 5: line 4 divided by $15,000 ($30,000 joint), \"to at least three places\", at most 1.000"
+  HISL.6:
+    label: "Student loan worksheet, line 6: the deduction lost"
+    formula: "round(line.HISL.1 * line.HISL.5, 0)"
+  HISL.7:
+    label: "Student loan worksheet, line 7: Hawaii's student loan interest deduction"
+    formula: "if(line.HISL.1 > 0 and line.HISL.2 < line.HI.studentLoanStart + line.HI.studentLoanRange, line.HISL.1 - line.HISL.6, 0)"
+  HIADD.g:
+    label: "Hawaii Additions Worksheet, line g: the federal student loan deduction over Hawaii's"
+    formula: "max(0, line.HISL.8 - line.HISL.7)"
+    source: "[INS] p. 36, line 9; p. 33"
+  HISUB.h:
+    label: "Hawaii Subtractions Worksheet, line h: Hawaii's student loan deduction over the federal one"
+    formula: "max(0, line.HISL.7 - line.HISL.8)"
+    source: "[INS] p. 36, line 9; p. 33"
+
+  # Hawaii's itemized deductions (lines 21a to 22; Worksheets A-1 to A-4 and the Total Itemized Deductions Worksheet, [INS]
+  # pp. 17-21, 34): Schedule A's items, which Taxi asks of everyone with such expenses and works out whether or not the
+  # federal return itemizes, with Hawaii's own floors and limits. Hawaii's choice to itemize is its own (p. 17).
+  HIA.1:
+    label: "Worksheet A-1, line 1: medical and dental expenses"
+    formula: "if(line.HI.pre == 1, round(line.SA.1, 0), 0)"
+  HIA.3:
+    label: "Worksheet A-1, line 3: 7.5% of Hawaii AGI"
+    formula: "round(param.hiMedicalFloor * max(0, line.HI11.20), 0)"
+    source: "[INS] p. 18 and Worksheet A-1, p. 34: medical expenses over 7.5% of Hawaii AGI"
+  HIA.4:
+    label: "Worksheet A-1, line 4: medical and dental expenses deducted"
+    formula: "max(0, line.HIA.1 - line.HIA.3)"
+  HIA.5:
+    label: "Worksheet A-2, line 5: state and local income taxes"
+    formula: >-
+      if(line.HI.pre == 1 and line.F1040.11a < if(line.US.jointRates == 1, param.hiIncomeTaxAgiJoint,
+      if(line.US.hoh == 1, param.hiIncomeTaxAgiHoh, param.hiIncomeTaxAgiSingle)), round(line.SA.5a, 0), 0)
+    source: >-
+      HRS 235-2.4(j)(2); [INS] p. 18: "only if your federal AGI is under $100,000 (single or married filing separately),
+      $150,000 (head of household), or $200,000 (married filing jointly or qualifying surviving spouse)", the whole amount
+      paid in {year}, Hawaii's included
+  HIA.6:
+    label: "Worksheet A-2, line 6: real estate taxes"
+    formula: "if(line.HI.pre == 1, round(line.SA.5b, 0), 0)"
+  HIA.7:
+    label: "Worksheet A-2, line 7: personal property taxes"
+    formula: "if(line.HI.pre == 1, round(line.SA.5c, 0), 0)"
+  HIA.9:
+    label: "Worksheet A-2, line 9: taxes deducted (no limit on state and local taxes)"
+    formula: "line.HIA.5 + line.HIA.6 + line.HIA.7"
+    source: "HRS 235-2.4(j)(1); [INS] p. 18: \"Hawaii did not adopt the federal provision that increased the deduction limits\""
+  # IRC 163(h)(3)(E), operative in Hawaii (HRS 235-2.4(i) doesn't list it; Figures open point 3): the premiums are
+  # qualified residence interest, less 10% for each $1,000 ($500 married filing separately) or part of it of Hawaii AGI over
+  # $100,000 ($50,000). The steps count up: a part of a step is a whole one.
+  HIA.premiums:
+    label: Mortgage insurance premiums Hawaii deducts as interest
+    formula: >-
+      if(line.HI.pre == 1 and line.US.mortgageInsurance > 0, round(line.US.mortgageInsurance * max(0, 1 - param.hiPremiumCut
+      * if(line.US.separate == 1, max(0, 0 - floor(line.HI.premiumStart - line.HI11.20, 500)) / 500,
+      max(0, 0 - floor(line.HI.premiumStart - line.HI11.20, 1000)) / 1000)), 0), 0)
+    source: >-
+      IRC 163(h)(3)(E)(ii): 10% for each $1,000 ($500 married filing separately) or part of it; [INS] p. 19, Worksheet A-3
+      (Figures §4, open point 3)
+  HI.premiumStart:
+    label: Hawaii AGI over which the premiums phase out, for the filing status
+    formula: "if(line.US.separate == 1, param.hiPremiumStartSeparate, param.hiPremiumStart)"
+  HIA.10:
+    label: "Worksheet A-3, line 10: home mortgage interest and points (Form 1098), with the premiums"
+    formula: "if(line.HI.pre == 1, round(line.SA.8a, 0) + line.HIA.premiums, 0)"
+    source: "HRS 235-2.4(i)(3); [INS] p. 19: the limits of before 2018 (\"Hawaii did not adopt ... lowers the dollar limit\")"
+  HIA.14:
+    label: "Worksheet A-3, line 14: interest deducted"
+    formula: "line.HIA.10"
+  HIA.15:
+    label: "Worksheet A-4, line 15: gifts by cash or check"
+    formula: "if(line.HI.pre == 1, round(line.SA.11, 0), 0)"
+  HIA.16:
+    label: "Worksheet A-4, line 16: gifts other than by cash or check"
+    formula: "if(line.HI.pre == 1, round(line.SA.12, 0), 0)"
+  HIA.18:
+    label: "Worksheet A-4, line 18: gifts"
+    formula: "line.HIA.15 + line.HIA.16"
+  HIA.20:
+    label: "Worksheet A-4, line 20: 0.5% of Hawaii AGI"
+    formula: "round(param.hiGiftFloor * max(0, line.HI11.20), 0)"
+    source: "[INS] p. 20 and Worksheet A-4: \"Act 35 ... adopts the federal provision\" of IRC 170's 0.5% floor"
+  HIA.21:
+    label: "Worksheet A-4, line 21: gifts deducted"
+    formula: "max(0, line.HIA.18 - line.HIA.20)"
+  HIA.37:
+    label: "Itemized deductions before the limit (lines 21a to 21d)"
+    formula: "line.HIA.4 + line.HIA.9 + line.HIA.14 + line.HIA.21"
+    source: "[INS] p. 34: casualty losses and the other itemized deductions (lines 21e and 21f) are 0, as the federal return refuses them"
+  # The Total Itemized Deductions Worksheet ([INS] p. 34): IRC 68 as it was on December 31, 2024, with 2009's thresholds
+  # (HRS 235-2.4(b)). Line 2b reads "Investment interest (Worksheet A-3, line 14)": line 14 is all the interest, so the
+  # label governs (IRC 68(c) leaves out investment interest only), and Taxi takes none: line 3 is the medical expenses
+  # (Figures §4, open point 1).
+  HIIW.1:
+    label: "Total Itemized Deductions Worksheet, line 1: itemized deductions"
+    formula: "line.HIA.37"
+  HIIW.3:
+    label: "Total Itemized Deductions Worksheet, line 3: medical expenses (and investment interest, none)"
+    formula: "line.HIA.4"
+  HIIW.4:
+    label: "Total Itemized Deductions Worksheet, line 4: itemized deductions the limit can reach"
+    formula: "if(line.HIIW.3 < line.HIIW.1, line.HIIW.1 - line.HIIW.3, 0)"
+  HIIW.5:
+    label: "Total Itemized Deductions Worksheet, line 5: 80% of line 4"
+    formula: "round(param.hiItemizedLimitMax * line.HIIW.4, 0)"
+  HIIW.8:
+    label: "Total Itemized Deductions Worksheet, line 8: Hawaii AGI over the base"
+    formula: >-
+      if(line.HIIW.3 < line.HIIW.1, max(0, line.HI11.20
+      - if(line.US.separate == 1, param.hiItemizedLimitBaseSeparate, param.hiItemizedLimitBase)), 0)
+    source: "HRS 235-2.4(b); [INS] p. 34: over $166,800 ($83,400 married filing separately)"
+  HIIW.9:
+    label: "Total Itemized Deductions Worksheet, line 9: 3% of line 8"
+    formula: "round(param.hiItemizedLimitRate * line.HIIW.8, 0)"
+  HIIW.10:
+    label: "Total Itemized Deductions Worksheet, line 10: the limit (the smaller of lines 5 and 9)"
+    formula: "min(line.HIIW.5, line.HIIW.9)"
+  HIIW.11:
+    label: Hawaii itemized deductions, after the limit
+    formula: "line.HIIW.1 - line.HIIW.10"
+
+  # Line 23: the standard deduction, and the gifts of someone who doesn't itemize.
+  HI.standardFull:
+    label: Hawaii standard deduction for the filing status
+    formula: >-
+      if(line.HI.return == 0, 0, if(line.US.jointRates == 1, param.hiStandardJoint,
+      if(line.US.hoh == 1, param.hiStandardHoh, param.hiStandardSingle)))
+    source: >-
+      HRS 235-2.4(a)(2)(F); [N11] line 23: no more for age or blindness (235-2.4(a)(1)); a married head of household keeps
+      the head of household's amount (Figures §10.1 item 1)
+  HISD.base:
+    label: "Line 23: standard deduction"
+    formula: >-
+      if(line.HI.pre == 0, 0, if(line.HI.claimable == 1, min(max(param.hiDependentStandardMin,
+      round(line.US.ownEarned + if(line.US.joint == 1, spouse.line.US.ownEarned, 0), 0)), line.HI.standardFull), line.HI.standardFull))
+    source: >-
+      HRS 235-2.4(a)(3): for someone who can be claimed, "the greater of $500 or the individual's earned income" (wages and
+      self-employment profit less the deductible part of self-employment tax, [INS] p. 22), at most the full amount
+  HISD.gifts:
+    label: "Line 23 worksheet: cash gifts to public charities, without itemizing"
+    formula: "if(line.HI.pre == 1, round(line.US.nonItemizerGifts, 0), 0)"
+    source: "Act 35 (IRC 170(p) operative); [INS] pp. 21-22, line 23 worksheet: up to $1,000 ($2,000 married filing jointly)"
+  HISD.total:
+    label: "Line 23: standard deduction with the gifts"
+    formula: "line.HISD.base + line.HISD.gifts"
+
+  # Line 26: the qualified tips deduction (worksheet, [INS] p. 22), for a return that doesn't itemize. It is worked out
+  # before the choice to itemize, which weighs it: a return that itemizes with tips left after the phase-out is refused
+  # (HISCOPE.tips, R-HI12).
+  HITW.A:
+    label: "Tips deduction worksheet, line A: qualified tips (federal Schedule 1-A, line 7)"
+    formula: "if(line.HI.pre == 1, round(line.S1A.7, 0), 0)"
+    source: >-
+      Act 35 (IRC 224 operative); [INS] p. 22: the smaller of federal Schedule 1-A line 8 and $25,000, none married filing
+      separately ("you must file a joint return with your spouse to claim this deduction"), as federal line 7 is
+  HITW.D:
+    label: "Tips deduction worksheet, line D: Hawaii AGI over the start"
+    formula: "if(line.HI.pre == 1, line.HI11.20 - if(line.US.joint == 1, param.hiTipsStartJoint, param.hiTipsStart), 0)"
+    source: "[INS] p. 22, lines B to D: Hawaii AGI (line 20) less $150,000 ($300,000 married filing jointly)"
+  HITW.F:
+    label: "Tips deduction worksheet, line F: the deduction lost"
+    formula: "if(line.HITW.D > 0, floor(line.HITW.D, 1000) / 1000 * param.hiTipsStep, 0)"
+    source: "[INS] p. 22, lines E and F: $100 for each whole $1,000"
+  HITW.G:
+    label: "Tips deduction worksheet, line G: tips deduction"
+    formula: "max(0, line.HITW.A - line.HITW.F)"
+  HI.notItemizing:
+    label: What not itemizing deducts (lines 23 and 26)
+    formula: "line.HISD.total + line.HITW.G"
+    source: "[INS] p. 22: \"Individuals who do not itemize their deductions can claim this deduction\""
+  # Hawaii's choice to itemize: when its itemized deductions are more than what not itemizing deducts. On a separate
+  # return, a spouse who itemizes makes you itemize too ([INS] p. 17): with both separate Hawaii returns in Taxi, the
+  # couple itemizes when their itemized deductions together are more than what they deduct without (Figures §2); with the
+  # spouse's head of household return here (unmarried, [INS] p. 9, so it chooses alone, as North Carolina's NC.spouseHead),
+  # you itemize when it does; otherwise the spouse is asked. Each comparison is an `if`, so a missing amount asks nothing.
+  HI.itemizes:
+    label: Hawaii itemized deductions are taken (1 for yes)
+    formula: >-
+      if(line.HI.pre == 0, 0, if(line.HI.couple == 1,
+      if(line.HIIW.11 + spouse.line.HIIW.11 > line.HI.notItemizing + spouse.line.HI.notItemizing, 1, 0),
+      if(line.HIIW.11 > line.HI.notItemizing, 1, if(line.US.separate == 0, 0,
+      if(line.HI.spouseHere == 1, spouse.line.HI.headItemizes, if(answer.hiSpouseItemizes, 1, 0))))))
+    source: >-
+      [INS] p. 17: "You may choose to itemize your deductions if ... your itemized deductions are more than $8,000"; "You
+      must itemize deductions if ... You are married, filing a separate return, and your spouse itemizes"
+  # A head of household's choice on their own (HI.itemizes), which the spouse filing separately reads.
+  HI.headItemizes:
+    label: As head of household, this Hawaii return takes itemized deductions (1 for yes)
+    formula: "if(line.HI.pre == 0 or line.US.hoh == 0, 0, if(line.HIIW.11 > line.HI.notItemizing, 1, 0))"
+
+  # Lines 21 to 28: deductions, exemptions and taxable income.
+  HI11.21a:
+    label: "Form N-11, line 21a: medical and dental expenses"
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 1, line.HIA.4, 0)"
+  HI11.21b:
+    label: "Form N-11, line 21b: taxes"
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 1, line.HIA.9, 0)"
+  HI11.21c:
+    label: "Form N-11, line 21c: interest expense"
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 1, line.HIA.14, 0)"
+  HI11.21d:
+    label: "Form N-11, line 21d: contributions"
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 1, line.HIA.21, 0)"
+  HI11.22:
+    label: Itemized deductions
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 1, line.HIIW.11, 0)"
+  HI11.23:
+    label: Standard deduction
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 0, line.HISD.total, 0)"
+  HI11.24:
+    label: "Form N-11, line 24: Hawaii AGI less deductions"
+    formula: "if(line.HI.on == 1, line.HI11.20 - line.HI11.22 - line.HI11.23, 0)"
+    source: "[N11] line 24: \"This line must be filled in\", negative if it is"
+  HI11.25:
+    label: Exemptions
+    formula: "param.hiExemption * line.HI11.6e"
+    source: "HRS 235-54(a); [N11] line 25: $1,144 for each, no phase-out; the $7,000 disability exemption is refused (R-HI5)"
+  HI11.26:
+    label: Qualified tips deduction
+    formula: "if(line.HI.on == 1 and line.HI.itemizes == 0, line.HITW.G, 0)"
+  HI11.27:
+    label: "Form N-11, line 27: exemptions and the tips deduction"
+    formula: "line.HI11.25 + line.HI11.26"
+  HI11.28:
+    label: Taxable income
+    formula: "max(0, line.HI11.24 - line.HI11.27)"
+    source: "[N11] line 28"
+
+  # Line 29: the tax. Under $100,000 it is the Tax Table's: rows $50 wide, each the Tax Rate Schedule at the row's midpoint
+  # with the schedules' printed bases, rounded to the dollar (all 2,000 rows of the 2026 table agree, Figures §5). From
+  # $100,000, the schedule on the amount itself, rounded.
+  HI.taxTable:
+    label: Tax on taxable income (Tax Table or Tax Rate Schedules)
+    formula: >-
+      if(line.HI.on == 0 or line.HI11.28 <= 0, 0, round(bracket(if(line.US.jointRates == 1, param.hiRatesJoint,
+      if(line.US.hoh == 1, param.hiRatesHoh, param.hiRatesSingle)), if(line.HI11.28 < param.hiTaxTableTop,
+      floor(line.HI11.28, 50) + 25, line.HI11.28)), 0))
+    source: >-
+      HRS 235-51; [INS] p. 23, line 29: the Tax Table under $100,000 (pp. 37 to 49: rows "At least / But less than" $50
+      wide, taxed at the midpoint, $25 above the row's start), the Tax Rate Schedules from $100,000 (p. 50)
+  # The Tax on Capital Gains Worksheet ([INS] p. 35): the net capital gain at 7.25% over the floor, when taxable income is
+  # over it. Lines 3, 6 and 9 (Hawaii adjustments, Form N-158) are 0: refused or not in Taxi's scope.
+  HI.capitalGainsFloor:
+    label: Taxable income the capital gains worksheet keeps at the regular rates, for the filing status
+    formula: >-
+      if(line.HI.return == 0, 0, if(line.US.jointRates == 1, param.hiCapitalGainsFloorJoint,
+      if(line.US.hoh == 1, param.hiCapitalGainsFloorHoh, param.hiCapitalGainsFloorSingle)))
+  HICG.4:
+    label: "Capital gains worksheet, line 4: net long-term capital gain (Schedule D, line 15)"
+    formula: "if(line.HI.on == 1 and line.HI11.28 > line.HI.capitalGainsFloor, round(line.SD.15, 0), 0)"
+  HICG.7:
+    label: "Capital gains worksheet, line 7: net capital gain (Schedule D, line 16)"
+    formula: "if(line.HI.on == 1 and line.HI11.28 > line.HI.capitalGainsFloor, round(line.SD.16, 0), 0)"
+  HICG.8:
+    label: "Capital gains worksheet, line 8: the smaller of lines 4 and 7"
+    formula: "min(line.HICG.4, line.HICG.7)"
+  HICG.13:
+    label: "Capital gains worksheet, line 13: taxable income taxed at the regular rates"
+    formula: "if(line.HICG.8 > 0, max(line.HI11.28 - line.HICG.8, line.HI.capitalGainsFloor), 0)"
+  HICG.14:
+    label: "Capital gains worksheet, line 14: the gain taxed at 7.25%"
+    formula: "if(line.HICG.8 > 0, line.HI11.28 - line.HICG.13, 0)"
+  HICG.15:
+    label: "Capital gains worksheet, line 15: tax on line 13"
+    formula: >-
+      if(line.HICG.8 <= 0, 0, round(bracket(if(line.US.jointRates == 1, param.hiRatesJoint,
+      if(line.US.hoh == 1, param.hiRatesHoh, param.hiRatesSingle)), if(line.HICG.13 < param.hiTaxTableTop,
+      floor(line.HICG.13, 50) + 25, line.HICG.13)), 0))
+    source: "[INS] p. 35, line 15: the Tax Table or the Tax Rate Schedules"
+  HICG.16:
+    label: "Capital gains worksheet, line 16: 7.25% of line 14"
+    formula: "round(param.hiCapitalGainsRate * line.HICG.14, 0)"
+  HICG.17:
+    label: "Capital gains worksheet, line 17: lines 15 and 16"
+    formula: "line.HICG.15 + line.HICG.16"
+  HICG.19:
+    label: "Capital gains worksheet, line 19: the smaller of line 17 and the tax on taxable income"
+    formula: "if(line.HICG.8 > 0, min(line.HICG.17, line.HI.taxTable), 0)"
+  HI11.29:
+    label: Tax
+    formula: "if(line.HI.on == 1, if(line.HICG.8 > 0, line.HICG.19, line.HI.taxTable), 0)"
+    source: "[N11] line 29, with its oval for the Tax Table, the Tax Rate Schedules or the capital gains worksheet"
+  HI11.29a:
+    label: "Form N-11, line 29a: the gain taxed at 7.25%, when the worksheet lowers the tax"
+    formula: "if(line.HICG.8 > 0 and line.HICG.17 < line.HI.taxTable, line.HICG.14, 0)"
+    source: "[INS] p. 35: \"If line 17 is smaller, enter the amount from line 14 in the space provided\""
+
+  # Line 30: Form N-311, the refundable food/excise tax credit (HRS 235-55.85). Worked out before the gate HI.on, as
+  # hiCreditsPresence (R-HI8) is asked only when it isn't 0.
+  HI311.4:
+    label: "Form N-311, line 4: your federal AGI"
+    formula: "if(line.HI.pre == 1 and line.HI.claimable == 0, line.HI11.7, 0)"
+    source: "[311]: no one who can be claimed (\"being claimed or eligible to be claimed\")"
+  HI311.5:
+    label: "Form N-311, line 5: your spouse's federal AGI, married filing separately"
+    formula: >-
+      if(line.HI.pre == 0 or line.HI.claimable == 1 or line.US.separate == 0, 0, if(family.partnerInYear,
+      round(spouse.line.F1040.11a, 0), if(step(param.hiFoodCreditOther, line.HI311.4 + 1) > 0, round(answer.hiSpouseFederalAgi, 0), 0)))
+    source: "[311] instructions, line 1: \"If you are married filing separately, you must add your spouse's federal AGI to your own\""
+  HI311.6:
+    label: "Form N-311, line 6: federal AGI"
+    formula: "line.HI311.4 + line.HI311.5"
+  HI311.7:
+    label: "Form N-311, line 7: credit for each qualified exemption"
+    formula: >-
+      if(line.HI.pre == 0 or line.HI.claimable == 1, 0, if(line.US.single == 1, step(param.hiFoodCreditSingle, line.HI311.6 + 1),
+      step(param.hiFoodCreditOther, line.HI311.6 + 1)))
+    source: "[311] line 7: \"$X and over but under $Y\", in whole dollars, so a row ends $1 under its top"
+  HI311.2:
+    label: "Form N-311, line 2: qualified exemptions"
+    formula: "if(line.HI311.7 > 0, line.HI.qualified, 0)"
+  HI311.9:
+    label: "Form N-311, line 9: refundable food/excise tax credit"
+    formula: "line.HI311.7 * line.HI311.2"
+  HI11.30:
+    label: "Form N-11, line 30: refundable food/excise tax credit (Form N-311)"
+    formula: "if(line.HI.on == 1, line.HI311.9, 0)"
+
+  # Line 31: Schedule X, Part I, the credit for low-income household renters (HRS 235-55.7), worked out before HI.on too.
+  HIXR.agi:
+    label: "Schedule X, line 1: Hawaii AGI, with your spouse's married filing separately"
+    formula: >-
+      if(line.HI.pre == 0, 0, line.HI11.20 + if(line.US.separate == 0, 0, if(line.HI.spouseHere == 1, spouse.line.HI11.20,
+      if(line.HI.claimable == 0 and line.HI11.20 < param.hiRentersAgi, round(answer.hiSpouseAgi, 0), 0))))
+    source: >-
+      [INS] p. 28, Schedule X line 1: "you must add your spouse's adjusted gross income to your own", their AGI from all
+      sources if they weren't a Hawaii resident
+  HIXR.7:
+    label: "Schedule X, line 7: rent paid"
+    formula: >-
+      if(line.HI.pre == 1 and line.HI.claimable == 0 and line.HIXR.agi < param.hiRentersAgi,
+      round(answer.hiRentPaid + if(line.US.joint == 1, spouse.answer.hiRentPaid, 0), 0), 0)
+    source: >-
+      [SX] lines 5 to 7; [INS] p. 28: rent for a home in Hawaii subject to real property tax, without utilities, parking,
+      furniture or a subsidy (the answer is net of what line 6 takes off), each spouse's share on a joint return; not for
+      someone who can be claimed
+  HIXR.8:
+    label: "Schedule X, line 8: qualified exemptions"
+    formula: "if(line.HIXR.7 > param.hiRentersRentMin, line.HI.qualified, 0)"
+  HIXR.9:
+    label: "Schedule X, line 9: one more for you at 65 or older"
+    formula: "if(line.HIXR.7 > param.hiRentersRentMin, line.HI.self65, 0)"
+    source: "HRS 235-55.7; [SX] lines 9 and 10: an additional exemption for the filer, and for a qualified spouse, 65 or older"
+  HIXR.10:
+    label: "Schedule X, line 10: one more for your spouse at 65 or older"
+    formula: "if(line.HIXR.7 > param.hiRentersRentMin, line.HI.spouse65, 0)"
+  HIXR.11:
+    label: "Schedule X, line 11: exemptions for the renters' credit"
+    formula: "line.HIXR.8 + line.HIXR.9 + line.HIXR.10"
+  HIXR.12:
+    label: "Schedule X, line 12: credit for low-income household renters"
+    formula: "param.hiRentersCredit * line.HIXR.11"
+  HI11.31:
+    label: "Form N-11, line 31: credit for low-income household renters (Schedule X)"
+    formula: "if(line.HI.on == 1, line.HIXR.12, 0)"
+
+  # Line 32: Schedule X, Part II, the credit for child and dependent care expenses (HRS 235-55.6; [INS] pp. 29-31), when
+  # the federal credit's tests are met and you can't be claimed. Section B's benefits are the federal Form 2441 Part
+  # III's, with 2026's same $7,500 limit.
+  HI.care:
+    label: Schedule X's care credit applies (1 for yes)
+    # The federal tests are read only once the return is worked out: an `and` after a refused (missing) gate would still
+    # ask whether someone filing separately lived apart (US.careUnmarried).
+    formula: >-
+      if(line.HI.on == 1 and line.HI.claimable == 0, if(line.US.paidForCare == 1 and line.F2441.2 > 0
+      and line.US.careUnmarried == 1, 1, 0), 0)
+    source: >-
+      [INS] pp. 29-30: no one who can be claimed; "Generally, married persons must file a joint return", unless they lived
+      apart for the last 6 months and kept up the child's home (US.careUnmarried)
+  HIXC.2:
+    label: "Schedule X, line 2: dependent care benefits"
+    formula: "if(line.HI.care == 1, round(line.F2441.12, 0), 0)"
+  HIXC.5:
+    label: "Schedule X, line 5: dependent care benefits forfeited or carried forward"
+    formula: "if(line.HI.care == 1, round(line.F2441.15, 0), 0)"
+  HIXC.15:
+    label: "Schedule X, line 15: excluded benefits"
+    formula: "if(line.HI.care == 1, round(line.F2441.25, 0), 0)"
+  HIXC.16:
+    label: "Schedule X, line 16: taxable benefits"
+    formula: "if(line.HI.care == 1, round(line.F2441.26, 0), 0)"
+  HIXC.17:
+    label: "Schedule X, line 17: expenses counted, at most"
+    formula: "if(line.HI.care == 0, 0, if(line.F2441.2 >= 2, param.hiCareLimitTwo, param.hiCareLimit))"
+  HIXC.19:
+    label: "Schedule X, line 19: line 17 less the excluded benefits"
+    formula: "max(0, line.HIXC.17 - line.HIXC.15)"
+  HIXC.20:
+    label: "Schedule X, line 20: care expenses not paid with benefits"
+    formula: "if(line.HI.care == 1, round(line.F2441.30, 0), 0)"
+  HIXC.22:
+    label: "Schedule X, line 22: qualified expenses"
+    formula: >-
+      if(line.HI.care == 0, 0, if(line.US.carePartIII == 1, min(line.HIXC.19, line.HIXC.20),
+      min(round(line.US.careExpenses, 0), line.HIXC.17)))
+  HI.careDeemed:
+    label: Earned income a month for a full-time student spouse, for Schedule X
+    formula: "if(line.F2441.2 >= 2, param.hiCareDeemedTwo, param.hiCareDeemed)"
+  HIXC.23:
+    label: "Schedule X, line 23: your earned income"
+    formula: >-
+      if(line.HI.care == 0, 0, if(line.US.joint == 1 and line.US.careDeemedMonths > 0,
+      line.US.careDeemedMonths * line.HI.careDeemed, round(line.F2441.4, 0)))
+    source: >-
+      [INS] p. 30, lines 23 and 24: a full-time student spouse on a joint return counts $200 a month ($400 with two or
+      more qualifying persons), where the federal form counts $250 ($500)
+  HIXC.24:
+    label: "Schedule X, line 24: your spouse's earned income"
+    formula: >-
+      if(line.HI.care == 0, 0, if(line.US.joint == 0, line.HIXC.23, if(spouse.line.US.careDeemedMonths > 0,
+      spouse.line.US.careDeemedMonths * line.HI.careDeemed, round(line.F2441.5, 0))))
+  HIXC.25:
+    label: "Schedule X, line 25: the smallest of lines 22 to 24"
+    formula: "max(0, min(line.HIXC.22, line.HIXC.23, line.HIXC.24))"
+  HIXC.27:
+    label: "Schedule X, line 27: decimal by Hawaii AGI"
+    formula: "if(line.HI.care == 1, step(param.hiCareDecimal, line.HI11.20), 0)"
+  HIXC.28:
+    label: "Schedule X, line 28: credit for child and dependent care expenses"
+    formula: "round(line.HIXC.25 * line.HIXC.27, 0)"
+  HI11.32:
+    label: "Form N-11, line 32: credit for child and dependent care expenses (Schedule X)"
+    formula: "line.HIXC.28"
+
+  # Line 33: $25 a return for a new child passenger restraint system (the invoice is attached by hand), to any filer, with
+  # or without a dependant (tax check SUG-13003, F1). The answer is read only once the return is worked out: an `and`
+  # after a refused (missing) gate would still read it.
+  HI11.33:
+    label: "Form N-11, line 33: child passenger restraint system credit"
+    formula: "if(line.HI.on == 1, if(answer.hiChildSeat, param.hiChildSeatCredit, 0), 0)"
+    source: "[N11] line 33; [INS] p. 23: \"Each taxpayer who files an individual income tax return\" ... \"$25 per return\""
+
+  # Line 34: Schedule CR, Part I, line 8: the refundable earned income tax credit (Form N-356), 40% of the federal one, with
+  # the same filing status and dependants (HRS 235-55.75): a separated spouse with the {year} federal credit has it too
+  # (Figures §6, open point 2).
+  HI356.2:
+    label: "Form N-356, line 2: federal earned income credit (Form 1040, line 27a)"
+    formula: "if(line.HI.on == 1, round(line.F1040.27a, 0), 0)"
+  HI356.3:
+    label: "Form N-356, line 3: Hawaii earned income tax credit"
+    formula: "round(param.hiEitcRate * line.HI356.2, 0)"
+  HICR.8:
+    label: "Schedule CR, line 8: earned income tax credit (Form N-356)"
+    formula: "line.HI356.3"
+  HICR.11:
+    label: "Schedule CR, line 11: refundable credits"
+    formula: "line.HICR.8"
+    source: "[CR] lines 1 to 11: the other refundable credits are refused (hiOtherCredits, R-HI3)"
+  HI11.34:
+    label: "Form N-11, line 34: refundable credits (Schedule CR)"
+    formula: "line.HICR.11"
+  HI11.35:
+    label: Refundable credits
+    formula: "line.HI11.30 + line.HI11.31 + line.HI11.32 + line.HI11.33 + line.HI11.34"
+    source: "[N11] line 35: lines 30 to 34"
+  HI11.36:
+    label: "Form N-11, line 36: tax less refundable credits"
+    formula: "line.HI11.29 - line.HI11.35"
+    source: "[N11] line 36, negative if it is"
+  HI11.38:
+    label: Balance
+    formula: "line.HI11.36"
+    source: "[N11] lines 37 and 38: line 37's nonrefundable credits (Schedule CR, Part II) are refused (R-HI3; another state's, ST.scope; a foreign tax, R-HI7)"
+
+  # Lines 39 to 53: payments and the balance (Figures §7). Lines 45 to 46 and 48 are 0: left to the person.
+  HI11.39:
+    label: "Form N-11, line 39: Hawaii income tax withheld"
+    formula: "if(line.HI.on == 1, round(line.ST.ownWithheld + if(line.US.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[INS] p. 24, line 39: Forms W-2, 1099-G and \"any other forms that show Hawaii income tax withheld\", both spouses' on a joint return"
+  HI11.40:
+    label: "Form N-11, line 40: estimated tax payments (Form N-200V)"
+    formula: "if(line.HI.on == 1, round(answer.hiEstimatedPayments + if(line.US.joint == 1, spouse.answer.hiEstimatedPayments, 0), 0), 0)"
+  HI11.41:
+    label: "Form N-11, line 41: last year's overpayment applied"
+    formula: "if(line.HI.on == 1, round(answer.hiOverpaymentApplied + if(line.US.joint == 1, spouse.answer.hiOverpaymentApplied, 0), 0), 0)"
+  HI11.42:
+    label: "Form N-11, line 42: paid with an extension (Form N-200V)"
+    formula: "if(line.HI.on == 1, round(answer.hiExtensionPayment + if(line.US.joint == 1, spouse.answer.hiExtensionPayment, 0), 0), 0)"
+  HI11.43:
+    label: Payments
+    formula: "line.HI11.39 + line.HI11.40 + line.HI11.41 + line.HI11.42"
+    source: "[N11] line 43: lines 39 to 42"
+  HI11.44:
+    label: "Form N-11, line 44: overpaid"
+    formula: "max(0, line.HI11.43 - line.HI11.38)"
+  HI11.47:
+    label: "Form N-11, line 47: overpaid, less the contributions (none)"
+    formula: "line.HI11.44"
+    source: "[N11] lines 45a to 47: the school repair, libraries and domestic violence funds are left to the person"
+  HI11.49a:
+    label: Refund
+    formula: "line.HI11.47"
+    source: "[N11] lines 48 and 49a: an amount applied to next year's estimated tax is left to the person"
+  HI11.50:
+    label: Amount you owe
+    formula: "max(0, line.HI11.38 - line.HI11.43)"
+    source: "[N11] line 50"
+  HI11.51:
+    label: "Form N-11, line 51: amount of payment"
+    formula: "line.HI11.50"
+    source: "[INS] p. 25, line 51: \"including any penalty and interest\": Finish says to change it if you pay them too"
+  HI11.53:
+    label: "Form N-11, line 53: Schedule C's gross receipts"
+    formula: "if(line.HI.on == 1, round(line.SC.1 + if(line.US.joint == 1, spouse.line.SC.1, 0), 0), 0)"
+    source: "[INS] p. 26, line 53: \"All taxpayers must complete lines 53, 54, and 55\"; lines 54 and 55 are No (Taxi prepares no Schedule E or F)"
+  HI.scheduleC:
+    label: "Form N-11, line 53: Yes, a Schedule C (1 for yes)"
+    formula: >-
+      if(line.HI.on == 1 and (line.HI11.53 > 0 or answer.hasSelfEmployment or (line.US.joint == 1 and spouse.answer.hasSelfEmployment)), 1, 0)
+    source: "[INS] p. 26, line 53: Yes or No to Schedule C, with its Hawaii gross receipts (Figures §7), whatever they are"

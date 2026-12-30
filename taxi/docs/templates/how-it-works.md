@@ -118,9 +118,11 @@ computes is stored: each time a year is read, it computes again from what was en
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
-IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
-less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+IRC 7703(b)); and federally, when one of you files as head of household living apart from the other, whether that
+spouse itemizes, which leaves the spouse filing separately no standard deduction. The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more:
+together for two spouses filing separately, or on the head of household's own return (with line 12f's gifts from 2026)
+when one of you files as head of household living apart. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
 M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
@@ -151,7 +153,7 @@ The US hints are something to know, on the return of the person preparing when i
 
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
-  Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
+  Filed separately, whether you itemize is the app's choice above, whichever costs the two of you less, and every dependant is
   on your return. What you paid with an extension request counts once either way: filed jointly, what each of you
   entered for your separate returns, together; filed separately, the joint return's amount, on your return. You change
   the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you. From
@@ -310,9 +312,9 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
-## North Carolina's, Massachusetts's, Minnesota's, Missouri's and Utah's forms: a list to type in
+## {{list listedPossessive}} forms: a list to type in
 
-Taxi does the same for {{list listedPossessive}} 2026 returns. The North Carolina, Massachusetts, Minnesota and Missouri Departments of Revenue and
+Taxi does the same for {{list listedPossessive}} 2026 returns. The {{list tax-basics.listedDepartment}} Departments of Revenue and
 the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
@@ -366,7 +368,9 @@ document.
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
     employment outside Quebec, and isn't handled;
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
-    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada;
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada, and each spouse
+    amount is limited to what a full-year resident could claim, on the spouse's net world income for the whole year
+    (Income Tax Act, s. 118.91);
   - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
     Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
     held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same

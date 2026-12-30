@@ -81,7 +81,7 @@ const REBATE =
 const CLAIMABLE =
   "Someone can claim you as a dependant and your spouse can't be claimed, so your spouse may still qualify on your joint return for New Mexico's rebate and credits (Schedule PIT-RC) or a public school teacher's deduction for school supplies (Schedule PIT-ADJ, line 27). Taxi doesn't work out your spouse's own claim yet, so it doesn't prepare your New Mexico Form PIT-1";
 const CANADA =
-  "Canada taxed wages for work done in Canada, or interest or dividends while you lived there: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1";
+  "Canada taxed wages for work done in Canada, or interest or dividends in a year you lived outside the United States: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1";
 
 describe("New Mexico's 2026 return (Form PIT-1)", () => {
   it("is prepared beside the federal return for a New Mexico resident, with its balance, and none for another state's", () => {
@@ -572,8 +572,9 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
 
   // R-NM8: New Mexico credits tax paid to "another state" (7-2-13), which counts "any political subdivision of a foreign
   // country" (7-2-2(U)), so a Canadian province's tax on wages for work done in Canada, and on interest and dividends
-  // while the person lived there; Canada alone taxes them for someone who didn't (Part XIII).
-  it("refuses Canadian tax a province may have taxed (R-NM8): on wages for work in Canada, a Canadian employer's or a W-2's, the person preparing's or the spouse's, or on interest and dividends while living there, and not without it", () => {
+  // in a year the person lived outside the United States (where they lived isn't asked); Canada alone taxes them for
+  // someone in the United States all year (Part XIII).
+  it("refuses Canadian tax a province may have taxed (R-NM8): on wages for work in Canada, a Canadian employer's or a W-2's, the person preparing's or the spouse's, or on interest and dividends in a year abroad, and not without it", () => {
     const abroad = (tax: string, wages: "canadianWages" | "w2WagesWorkInCanada"): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
       canadianWages: "0", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
@@ -601,6 +602,12 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(unhandled(golden("nm-single", { p1: dividends(true) })).filter((each) => each === CANADA)).toHaveLength(1);
     expect(unhandled(golden("nm-joint-children", { p2: dividends(true) })).filter((each) => each === CANADA)).toHaveLength(1);
     expect(unhandled(golden("nm-joint-children", { p2: dividends(false) }))).not.toContain(CANADA);
+    // Each person's own wages with their own tax, and their own dividends' tax with their own year abroad: crossed
+    // between the spouses, nothing to refuse.
+    const crossedWages = golden("nm-joint-children", { p1: { ...abroad("0", "canadianWages") }, p2: { ...abroad("4000", "canadianWages"), canadianWages: "0" } });
+    expect(unhandled(crossedWages)).not.toContain(CANADA);
+    const crossedDividends = golden("nm-joint-children", { p1: { ...dividends(true), canadianInvestmentTax: "0" }, p2: dividends(false) });
+    expect(unhandled(crossedDividends)).not.toContain(CANADA);
   });
 
   it("refuses what every state's return refuses, in New Mexico's words", () => {

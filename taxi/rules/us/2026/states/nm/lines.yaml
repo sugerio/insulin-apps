@@ -13,9 +13,9 @@
 # F1040.2b and F1040.3b (PIT-RC's modified gross income), DEP.listed and DEP.qualifyingChild (the dependants and the
 # child income tax credit), each person's canBeClaimed answer and US.claimable, F1040.27a with the EIC Table's lines
 # (US.eicTableEarned, US.eicTableAGI, US.eicEligible's tests) and F1040.32b (the working families tax credit, R-NM5),
-# US.generalTax (the Canadian tax on wages, R-NM8), ST.ownWithheld (line 27), and for the filing requirement F1040.1z,
-# 2b, 3b, 4b, 5b, 6b and 7a, SC.7, SE.4a, F1040.17, F1040.23, F8889.14a, S1.3, SD.6, SD.14, US.feie, US.earnedIncome,
-# US.unearnedIncome and US.basicStandard.
+# US.ownGeneralForeign, US.ownGeneralTax, US.livedAbroad and US.ownPassiveTax (income from Canada and its tax, R-NM8),
+# ST.ownWithheld (line 27), and for the filing requirement F1040.1z, 2b, 3b, 4b, 5b, 6b and 7a, SC.7, SE.4a, F1040.17,
+# F1040.23, F8889.14a, S1.3, SD.6, SD.14, US.feie, US.earnedIncome, US.unearnedIncome and US.basicStandard.
 #
 # Lines that are always 0 in Taxi's scope aren't defined (Figures §10): PIT-1 lines 19 to 21, 26, 28, 29, 34 to 37, 40
 # and 41; PIT-ADJ lines 2 to 5, 8, 10, 11, 14, 19 to 23 and 26 (refused, R-NM1 and R-NM2, or the person's); PIT-RC lines

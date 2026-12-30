@@ -78,16 +78,18 @@ lines:
   # Canada can give the credit (Form PIT-1, line 20), which Taxi doesn't work out. The income from Canada Taxi takes is wages,
   # interest and dividends (pensions, funds and the rest are refused, US.ownForeignScope). Wages for work done in Canada,
   # a Canadian employer's or a U.S. employer's for days worked there (US.generalForeign), are taxed by Canada and the
-  # province together, in one answer (US.generalTax, both spouses' on a joint return); interest and dividends paid to
-  # someone who didn't live in Canada are taxed by Canada alone (Part XIII, the treaty's rates), but while they lived there
-  # (US.livedAbroad) the province taxes them too (US.ownPassiveTax). Taxi can't tell the province's part, nor whether New
-  # Mexico's limit leaves a credit, so it refuses any such tax: a conservative refusal. The figures (SUG-11018) don't cover
-  # income from Canada (SUG-11455): listed for Taxi Lead and the tax check (SUG-12328).
+  # province together, in one answer (US.ownGeneralTax, each person's with their own wages); interest and dividends paid
+  # to someone who didn't live in Canada are taxed by Canada alone (Part XIII, the treaty's rates), but while they lived
+  # there a province taxes them too (US.ownPassiveTax). Taxi asks only whether someone lived outside the United States in
+  # the year (US.livedAbroad), not where or when the income was paid, and can't tell the province's part of the tax, nor
+  # whether New Mexico's limit leaves a credit, so it refuses any such tax: a conservative refusal. The figures
+  # (SUG-11018) don't cover income from Canada (SUG-11455): listed for Taxi Lead and the tax check (SUG-12328).
   NMSCOPE.canadaTax:
     label: Canadian tax on income from Canada that a province may have taxed, for New Mexico's credit for tax paid to another state (Form PIT-1, line 20; R-NM8)
     formula: >-
-      if(line.NMR.return == 1 and ((line.US.generalForeign > 0 and line.US.generalTax > 0)
-      or (line.US.livedAbroad == 1 and line.US.ownPassiveTax > 0)
-      or (line.NMR.joint == 1 and spouse.line.US.livedAbroad == 1 and spouse.line.US.ownPassiveTax > 0)),
-      unsupported("Canada taxed wages for work done in Canada, or interest or dividends while you lived there: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+      if(line.NMR.return == 1 and ((line.US.ownGeneralForeign > 0 and line.US.ownGeneralTax > 0)
+      or (line.US.livedAbroad == 1 and line.US.ownPassiveTax > 0) or (line.NMR.joint == 1
+      and ((spouse.line.US.ownGeneralForeign > 0 and spouse.line.US.ownGeneralTax > 0)
+      or (spouse.line.US.livedAbroad == 1 and spouse.line.US.ownPassiveTax > 0)))),
+      unsupported("Canada taxed wages for work done in Canada, or interest or dividends in a year you lived outside the United States: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1"), 0)
     source: "7-2-2(U); 7-2-13(A) [ITA] pp. 10, 41; [I25] p. PIT-1-28, line 20; Canada–US tax treaty, Articles X and XI"

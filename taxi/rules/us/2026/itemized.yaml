@@ -121,7 +121,9 @@ params:
     value: 384350
 
 questions:
-  # 2025's, asked of everyone for the gifts too: from 2026 cash gifts give a deduction without itemizing.
+  # 2025's, asked of everyone for the gifts too: from 2026 cash gifts give a deduction without itemizing. Alabama's Schedule
+  # A reads its answers whatever the federal return takes (SUG-11009 §4.1, its sentence; Taxi Lead on SUG-12288, card
+  # f9d1b800, Q2).
   hasItemized:
     type: boolean
     module: deductions
@@ -129,8 +131,10 @@ questions:
     help: >-
       Gifts to charity, mortgage interest on your home, state and local taxes (income or property) and medical expenses
       (Schedule A). The app takes them instead of the standard deduction when they are larger. If they aren't, gifts to
-      charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. The state
-      and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
+      charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. Alabama's
+      return takes them too, with the FICA tax withheld from your pay, even when your federal return takes the standard
+      deduction. The state and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and
+      1099-R) is counted for you.
       Taxi doesn't take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098,
       investment interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally or
       state-declared disaster, and other itemized deductions, such as gambling losses. The card asks about them. Answer Yes
@@ -177,6 +181,23 @@ questions:
       took out the loan. They are spread over the loan's term or 84 months, whichever is shorter, which Taxi doesn't work
       out. Answer No for premiums for insurance from the Department of Veterans Affairs or the Rural Housing Service:
       they aren't spread out. Taxi takes the premiums in box 5 only: premiums not on a Form 1098 aren't deducted.
+  # 2025's, asked also where Alabama's Schedule A reads it (US.longTermCareAsked): Alabama deducts the premiums in full on
+  # line 26 and leaves them out of line 1's medical expenses (SUG-11009 §4.1; Taxi Lead on SUG-12288, card f9d1b800, Q3,
+  # under Chengjun Yuan's rule for a state's own amounts, SUG-11544 Q4). Its meaning is 2025's, the part of the medical
+  # expenses that is premiums, which New York's subtraction F reads too. Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, and never in the usage report (Chengjun Yuan's conditions on
+  # SUG-9138's Q4).
+  itemLongTermCare:
+    type: money
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: US.longTermCareAsked }
+    ask: Of your medical expenses, premiums for long-term care insurance
+    help: >-
+      Premiums for a qualified long-term care insurance contract that you included in your medical expenses (no more than
+      the federal limit for your age). New York takes them back out of its itemized deduction (Form IT-196, line 41,
+      subtraction F), and Alabama deducts them in full instead (Schedule A, line 26), for insurance that meets Alabama's
+      requirements (your insurer can tell you). Enter 0 if none.
   itemCashGifts:
     type: money
     module: deductions
@@ -241,6 +262,11 @@ questions:
     default: "no"
 
 lines:
+  # Whether a state's return reads this person's long-term care premiums (itemLongTermCare): New York's subtraction F
+  # (NYS.longTermCareAsked) or Alabama's Schedule A line 26 (AL.longTermCareAsked).
+  US.longTermCareAsked:
+    label: A state return reads this person's long-term care insurance premiums (1 for yes)
+    formula: "if(line.NYS.longTermCareAsked == 1 or line.AL.longTermCareAsked == 1, 1, 0)"
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
   SA.saltLimit:
     label: Limit on state and local taxes

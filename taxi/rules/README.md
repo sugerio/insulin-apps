@@ -122,12 +122,14 @@ with `digits: true`. A text box not set to the right is a row too when `IRS_PLAC
 version, or copied by hand (Revenu Québec's), has none of these settings.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
-(`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts and
-Minnesota Departments of Revenue's and the Vermont Department of Taxes's (Chengjun Yuan's decision of 2026-12-26 on
-SUG-10770). For each of their forms the
-return needs, the PDF lists what goes where (`src/app/shared/engine/by-hand.ts`), for the person to copy by hand onto
-Revenu Québec's form, or to type into the state agency's own fill-in form. A US agency's forms are those of its state's
-folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of them without `byHand`, a form of that
+(`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts,
+Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's and the West Virginia Tax Division's
+(Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the return needs, the PDF lists what goes
+where (`src/app/shared/engine/by-hand.ts`),
+for the person to copy by hand onto Revenu Québec's form, to type into the state agency's own fill-in form, or to write
+by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`, West Virginia's). A US
+agency's forms are those of its state's folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of
+them without `byHand`, a form of that
 folder on another site, and `byHand` on any other form (a `www.mass.gov` form outside `states/ma/` too); a form not
 out yet has no layout and isn't checked. `byHand` gives the words the list needs: `boxes`, what each box named in words
 asks for (a field's, or the box a loss is marked in); `columns`, each column's heading; in English and in French
@@ -159,8 +161,8 @@ task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia'
 forms, North Carolina's for one Taxi lists), with each fragment that applies, at least one of them a `canada…` fragment
 saying what the return does with a resident's income from Canada and whether it refuses a credit for Canada's tax (the
 slots `usTaxBasics.tsx` lists), then `npm run docs`; `npm run form-layout`
-for its forms once they are out; golden cases in `test/golden/us-<year>/`; and its test fixture,
-`test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
+for its forms once they are out; golden cases in `test/golden/us-<year>/` (loose files, which `npm run golden` packs
+into the state's pack); and its test fixture, `test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
 lists) and written by hand, never from the rules or the Docs it checks: its name, its task, its years, the caution on its
 return or its listed agency, its item in each list of the states the Docs give that the shared tests check, and its
 lines no golden case makes non-zero (`test/support/state-fixtures.ts` says what each is for). The shared tests build

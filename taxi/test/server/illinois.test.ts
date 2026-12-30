@@ -1,12 +1,11 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Illinois's 2026 IL-1040 through the API (SUG-7133): a couple filing jointly in Illinois with three children, from the
 // golden case il-joint-children-k12, entered as people, answers and slips, is worked out as the case says and stored as
@@ -34,7 +33,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/il-joint-children-k12.json"), "utf8")) as {
+const golden = goldenCase("us-2026/il-joint-children-k12") as {
   input: EngineInput;
   expected: Record<string, Record<string, string>>;
 };

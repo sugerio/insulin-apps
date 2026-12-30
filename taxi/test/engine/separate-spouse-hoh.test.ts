@@ -1,22 +1,21 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Both spouses' returns prepared here (SUG-10891; incident SUG-12596, tax check SUG-12509): H files as head of household,
 // unmarried under IRC 7703(b), and M files separately. When H itemizes, M has no standard deduction (IRC 63(c)(6)(A) with
 // 63(g): 7703(b) unmarries only H), and M still takes the larger of Schedule A and, from 2026, line 12f. H's choice is the
 // couple's decision (itemizeTogether, Taxi Lead on SUG-12560), which the app makes for whichever pair costs the two of
-// them less (decide.ts); the golden cases separate-spouse-hoh-apart-*.json are its default, H's own larger. Fictional
+// them less (decide.ts); the golden cases us-2026/separate-spouse-hoh-apart-* are its default, H's own larger. Fictional
 // people and amounts: Rhea (H) with her son Pip, and Otto (M), in Florida.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const ITEMIZES = golden("separate-spouse-hoh-apart-itemizes");
 const STANDARD = golden("separate-spouse-hoh-apart-standard");
 const GIFTS = golden("separate-spouse-hoh-apart-itemizes-gifts-12f");

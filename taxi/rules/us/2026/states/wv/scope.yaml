@@ -1,0 +1,64 @@
+# What Taxi's 2026 Form IT-140 refuses (SUG-11021 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# West Virginia's own, R-WV1 to R-WV4, with two refusals that stand until Taxi asks what they need (R-WV5, R-WV6:
+# Chengjun Yuan's decision on the status answers, SUG-12240). Each says which form or schedule Taxi doesn't work out,
+# once per return, and stops the printing: the IT-140's tax (line 8) adds them. On a joint return either spouse's Yes
+# refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO). West Virginia starts
+# from federal adjusted gross income, so it doesn't add line.ST.scopeCanadianWages.
+lines:
+  WVSCOPE.return:
+    label: Situations Taxi's West Virginia return doesn't handle
+    formula: >-
+      if(line.WV.return == 0, 0, line.ST.scope + line.WVSCOPE.subtractions + line.WVSCOPE.additions + line.WVSCOPE.credits
+      + line.WVSCOPE.propertyTax + line.WVSCOPE.disabled + line.WVSCOPE.survivor)
+  WVSCOPE.subtractions:
+    label: Another West Virginia subtraction (Schedule M; R-WV1)
+    formula: >-
+      if(answer.wvOtherSubtractions or (line.WV.joint == 1 and spouse.answer.wvOtherSubtractions),
+      unsupported("West Virginia subtractions Taxi doesn't work out (Schedule M), such as police, firefighter or federal law enforcement retirement, active duty or separation military pay, SMART529 or Jumpstart contributions, long-term care insurance premiums, an ABLE account, a PBGC pension, an IRC 1341 repayment, a trust for a child with autism, or a portable benefits plan"), 0)
+    source: "Schedule M (2025), lines 30, 31, 35 to 37, 39, 41 to 45 ([BK] pp. 26-27); §11-21-12i ([C12i]), §11-21-12o ([C12o])"
+  WVSCOPE.additions:
+    label: Another West Virginia addition (Schedule M; R-WV2)
+    formula: >-
+      if(answer.wvOtherAdditions or (line.WV.joint == 1 and spouse.answer.wvOtherAdditions),
+      unsupported("West Virginia additions Taxi doesn't work out (Schedule M), such as a withdrawal from a SMART529, ABLE or Jumpstart account not used for its purpose, interest on federal obligations exempt only from federal tax, interest on money borrowed to buy exempt bonds, or a lump-sum distribution taxed on federal Form 4972"), 0)
+    source: "Schedule M (2025), lines 51, 53 to 58 ([BK] p. 29)"
+  WVSCOPE.credits:
+    label: Another West Virginia credit (Tax Credit Recap Schedule; R-WV3)
+    formula: >-
+      if(answer.wvOtherCredits or (line.WV.joint == 1 and spouse.answer.wvOtherCredits),
+      unsupported("West Virginia's other credits (the Tax Credit Recap Schedule's lines 3 to 17 and 19 to 26, and the non-family adoption credit on Form IT-140 line 17), such as a business or investment credit, the apprenticeship training credit, the volunteer firefighter credit, the pass-through entity income credit, or a credit carried over, aren't worked out by Taxi"), 0)
+    source: "Tax Credit Recap Schedule (2025), lines 3 to 17, 19 to 26; IT-140 (2025), line 17 ([BK] pp. 2, 5-6, 25)"
+  WVSCOPE.propertyTax:
+    label: A West Virginia credit for property tax (R-WV4)
+    formula: >-
+      if(answer.wvPropertyTaxCredits or (line.WV.joint == 1 and spouse.answer.wvPropertyTaxCredits),
+      unsupported("West Virginia's credits for property tax (the Senior Citizen Tax Credit, Schedule SCTC-A; the Homestead Excess Property Tax Credit, Schedule HEPTC-1; the disabled veterans' and small business property tax credits, Schedules DV-1 and SB-1; or the Build WV property value adjustment credit, Schedule PVA-2) aren't worked out by Taxi"), 0)
+    source: >-
+      IT-140 (2025), lines 18 to 20, 21B and 21C ([BK] pp. 2, 9, 19-20, 25, 34): "No substitute SCTC-A's will be accepted"
+  # R-WV5, until Taxi asks whether someone under 65 was certified permanently and totally disabled (wvDisabled, which
+  # waits on Chengjun Yuan's decision, SUG-12240): Schedule M line 47 subtracts up to $8,000 of their income, so a return
+  # where someone under 65 has their own social security benefits or a disability pension (Form 1099-R code 3), the
+  # income such a person most often has, is refused. Anyone else under 65 is told on Finish (disclosures).
+  WV.under65Benefits:
+    label: This person is under 65 at the end of the year, with social security benefits or a disability pension (1 for yes)
+    formula: >-
+      if(line.WV.senior == 1, 0, if(line.US.ownBenefits > 0
+      or countWhere(R.box1, R.box7A, "3") + countWhere(RIRA.box1, RIRA.box7A, "3") > 0, 1, 0))
+    source: "Form SSA-1099, box 5; Form 1099-R, box 7a, code 3 (disability)"
+  WVSCOPE.disabled:
+    label: Someone under 65 with social security benefits or a disability pension, who may be disabled (R-WV5)
+    formula: >-
+      if(line.WV.under65Benefits == 1 or (line.WV.joint == 1 and spouse.line.WV.under65Benefits == 1),
+      unsupported("West Virginia lets someone under 65 whom a physician certified as permanently and totally disabled subtract up to ${param.wvSeniorModification} of income (Schedule M line 47, with Schedule H), and Taxi doesn't ask about that yet, so Taxi doesn't prepare your West Virginia Form IT-140 when someone under 65 has social security benefits or a disability pension"), 0)
+    source: "§11-21-12(c)(9) ([C12]); [BK] pp. 13, 27: \"certified by a physician as being permanently and totally disabled\""
+  # R-WV6, until Taxi asks the year a surviving spouse's spouse died and whether they were 65 or older or disabled
+  # (wvSurvivingSpouse, wvSpouseWasSenior, which wait on Chengjun Yuan's decision, SUG-12240): an unmarried filer whose
+  # spouse died in one of the two years before is refused where line 48, worked out for a death last year of a spouse 65
+  # or older, would be over 0.
+  WVSCOPE.survivor:
+    label: A surviving spouse whose deduction (Schedule M line 48) may be over 0 (R-WV6)
+    formula: >-
+      if(line.WV.survivorCould > 0,
+      unsupported("West Virginia lets a surviving spouse who hasn't remarried subtract up to ${param.wvSeniorModification} of income the year after the death of a spouse who was 65 or older or disabled (Schedule M line 48), and Taxi doesn't ask about that yet, so Taxi doesn't prepare your West Virginia Form IT-140 when your spouse died in {year-2} or {lastYear}"), 0)
+    source: "§11-21-12(c)(10) ([C12]); [BK] p. 28"

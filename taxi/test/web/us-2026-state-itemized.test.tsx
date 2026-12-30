@@ -1,13 +1,11 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { ORIGIN, OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, renderApp } from "./support.tsx";
+import { goldenInput } from "../support/golden.ts";
 
 // The three state itemized answers on the Deductions page's itemized card (SUG-9144, PR #194's e2e T09 and E08): each
 // shows only where the return reads it, as the engine asks it (test/engine/state-itemized.test.ts), and so is saved only
@@ -19,7 +17,7 @@ const STAR = "STAR credit and other New York property tax credits or rebates you
 const FOREIGN = "Real estate taxes you paid to another country";
 const shown = () => [LONG_TERM_CARE, STAR, FOREIGN].filter((label) => screen.queryByLabelText(label) !== null);
 
-const golden = (name: string) => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 
 /** A single resident's golden case entered through the API, in `province` if given, with `answers` over its own. */
 function seedGolden(name: string, change: { province?: string; answers?: Record<string, string> } = {}) {

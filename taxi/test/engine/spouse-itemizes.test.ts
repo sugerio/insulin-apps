@@ -1,19 +1,18 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // No standard deduction when the spouse itemizes on their own U.S. return (IRC 63(c)(6)(A) with 63(g); Chengjun Yuan's
 // CQ1 answer on SUG-10278; figures SUG-10890; SUG-10891): asked of every married filer not filing jointly whose spouse's
 // return isn't prepared here and who isn't unmarried under 7703(b), a nonresident-alien spouse's Form 1040-NR included.
 // The return still chooses whether to itemize: in 2026 it takes line 12f without itemizing (golden cases
-// itemize-spouse-*.json). Fictional people and amounts.
+// us-2026/itemize-spouse-*). Fictional people and amounts.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const questions = (input: EngineInput, ruleSet = rules) => new Evaluation(ruleSet, input).result().people[0]!.questions;
 const lines = (evaluation: Evaluation, ids: string[]) => ids.map((id) => evaluation.line("p1", id).value?.toString() ?? null);
 /** The case a year back (SUG-10890 §8, E1 to E3): its 2025 input, without 2026's question on line 12f's gifts. */

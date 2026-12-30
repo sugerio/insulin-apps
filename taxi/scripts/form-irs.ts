@@ -31,6 +31,10 @@ import type { Measured, Point, TextItem } from "./form-measure.ts";
 // Arizona's Department of Revenue names each field of its fill-in PDFs by its line ("12", "29a"), and readAzFields reads
 // the name as the label, for azLineOf. Form 140 has no field for some lines (page 3's 8C, page 6's X and Z), which are
 // placed at the line code the form prints beside them, in another field's column (`printed`).
+//
+// The Oklahoma Tax Commission names each field of its fill-in PDFs (Forms 511, 511-EIC and 538-S) by its part and line
+// ("511 Part 1 3", "511A 1", "538-S Part 3 14-1", "Part II Tax Year 2024 Line 16"), and Form 538-S's fields have no
+// tooltips: readOkFields reads each name as its label, for okLineOf.
 
 /** A field's box on the form, with its label. */
 export interface IrsField {
@@ -256,6 +260,38 @@ export function azLineOf(label: string): string | null {
   const page3 = /^3_(\d)c$/.exec(name);
   if (page3) return `${page3[1]}C`;
   return /^\d{1,2}[a-c]?$/.test(name) ? name : null;
+}
+
+/**
+ * Each field of an Oklahoma fill-in PDF (oklahoma.gov), its name as its label, as readAzFields reads Arizona's (Form
+ * 538-S's fields have no tooltips), with a box drawn upside down turned the right way up, as readNyFields does (Form
+ * 511's dependents).
+ */
+export async function readOkFields(bytes: Uint8Array): Promise<IrsField[]> {
+  return (await readNyFields(bytes)).map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+}
+
+/**
+ * The line an Oklahoma field's name names: Form 511's "511 Part 1 3" and "511 Part 2 14a" (line 1's is "511 Part 1  Line
+ * 1 Federal Adjusted Gross Income"); its schedules' "511A 1" … "511G 4" as A1 … G4; Form 538-S's "538-S Part 3 1" …
+ * "538-S Part 3 14-1" and "538-S Part 4 15-3" as 1 to 15; and Form 511-EIC's "Part I Tax Year 2024 Line 1" … "Part II Tax
+ * Year 2024 Line 20" as 1 to 20. Form 511-EIC's fields keep the names of an earlier edition, whose columns were tax years
+ * 2023 and 2024: its columns are now tax years 2025 and 2026, so "Tax Year 2024" is the 2026 column's line and "Tax Year
+ * 2023" the 2025 column's, p1 to p20. A box beside a line (Form 511's number of exemptions on line 11, "511 Part 2 11 A",
+ * and line 14's code, "511 Part 2 14-1"; Form 538-S's number of exemptions on line 15, "538-S Part 4 15-1"), a
+ * description, Form 538-S's dependents and the parts of a percentage ("511F 6a") aren't lines.
+ */
+export function okLineOf(label: string): string | null {
+  const name = label.trim();
+  const form511 = /^511 Part [1-5] +(?:Line )?(\d{1,2}[ab]?)(?:$| Federal)/.exec(name);
+  if (form511) return form511[1]!;
+  const schedule = /^511([A-G]) (\d{1,2})$/.exec(name);
+  if (schedule) return `${schedule[1]}${schedule[2]}`;
+  const form538 = /^538-S Part (?:3 (\d{1,2})(?:-1)?|4 (15)-3)$/.exec(name);
+  if (form538) return form538[1] ?? form538[2]!;
+  const eic = /^Part II? Tax Year (2023|2024) Line (\d{1,2})$/.exec(name);
+  if (eic) return eic[1] === "2024" ? eic[2]! : `p${eic[2]}`;
+  return null;
 }
 
 /**

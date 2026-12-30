@@ -81,7 +81,9 @@ export async function buildReturnPdf(
     throw new Error(
       agency?.entry === "typed"
         ? `${drawn.filled.form.id} is the ${agency.name}'s: it is listed for the person to type into its own fill-in form, never drawn on`
-        : `${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`,
+        : agency?.state !== undefined
+          ? `${drawn.filled.form.id} is the ${agency.name}': it is listed for the person to write by hand on its own form, never drawn on`
+          : `${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`,
     );
   }
   const out = await PDFDocument.create();

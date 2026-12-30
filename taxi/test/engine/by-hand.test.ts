@@ -8,6 +8,7 @@ import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/
 import { agencyOnSite, isRevenuQuebec, loadRuleSet, type FormSpec } from "../../src/app/shared/engine/rules.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The list of what to copy by hand onto Revenu Québec's forms (engine/by-hand.ts), on a synthetic Revenu Québec form:
 // every kind of entry fillForms places (an amount, a negative one, a zero line, a count, a date, a tick, a long text, a
@@ -225,18 +226,20 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
     expect(error(() => compile({ byHand: { ...BY_HAND, columns: { ...BY_HAND.columns, "3": BY_HAND.columns["1"] } } }))).toMatch(/byHand\.columns\.3 is in no field/);
   });
 
-  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's, copied by hand, and Minnesota's and Missouri's, typed in", () => {
+  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's, copied by hand, Minnesota's and Missouri's, typed in, and Connecticut's, written by hand", () => {
     const sets = [...new Set(storedRuleFiles().map((file) => /(?:^|\/)(ca|us)-(\d{4})/.exec(file)!.slice(1, 3).join("-")))];
     expect(sets).toEqual(expect.arrayContaining(["ca-2025", "ca-2026", "us-2025", "us-2026"]));
     let quebec = 0;
     let typed = 0;
+    let hand = 0;
     for (const set of sets) {
       const [country, year] = set.split("-") as [Country, string];
       for (const form of rulesFor(country, Number(year))!.forms.values()) {
-        // A US agency's forms are its state's folder's (the compiler checks it): Minnesota's and Missouri's 2026 forms, out, are listed.
+        // A US agency's forms are its state's folder's (the compiler checks it): Minnesota's, Missouri's and Connecticut's 2026 forms, out, are listed.
         expect(Boolean(form.byHand), `${set} ${form.id}`).toBe(agencyOnSite(form) !== undefined);
         if (!form.byHand) continue;
         if (isRevenuQuebec(form)) quebec += 1;
+        else if (agencyOnSite(form)!.entry === "hand") hand += 1;
         else typed += 1;
         for (const field of form.fields) {
           const parts = byHandKey(field.key)!;
@@ -246,8 +249,87 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
       }
     }
     // 2025's TP-1 and its twelve schedules; Minnesota's 2026 Form M1 and its eighteen schedules (SUG-6875); Missouri's 2026
-    // Form MO-1040 and its five forms (SUG-12187).
+    // Form MO-1040 and its five forms (SUG-12187); Connecticut's 2026 Form CT-1040, Schedule CT-EITC and Schedule
+    // CT-Dependent.
     expect(quebec).toBeGreaterThanOrEqual(13);
     expect(typed).toBeGreaterThanOrEqual(25);
+    expect(hand).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// Connecticut's forms (SUG-12276; SUG-9749 §9.1), the first US agency's listed by hand: the list names the Connecticut
+// Department of Revenue Services and its own forms, says to write in blue or black ink on them printed, carries each
+// form's notes, and says nothing of Revenu Québec's.
+describe("a US agency's list by hand", () => {
+  const rules = rulesFor("us", 2026)!;
+  const evaluation = new Evaluation(rules, goldenInput("us-2026/ct-eitc-two-children"));
+  const listed = byHandList(fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")));
+
+  it("lists Connecticut's forms the return needs, in the rules' order", () => {
+    expect(listed.map(({ form }) => form.id)).toEqual(["CT1040", "CTEITC", "CTDEP"]);
+  });
+
+  it("names its agency and forms, to write by hand on them printed, with each form's notes, and no Revenu Québec words", () => {
+    const sheet = byHandSheet(listed, { name: "Riley Shaw", year: 2026, language: "en" });
+    expect(sheet.title).toBe("Riley Shaw: your 2026 Connecticut Department of Revenue Services forms, to fill in by hand");
+    expect(sheet.intro[0]).toBe(
+      "Taxi doesn't fill in the Connecticut Department of Revenue Services' forms until it says whether its rules for tax software let Taxi do so. This list gives, form by form, what to write on each line and in each box of its own forms: print each blank form from the address under its title, and write each entry listed on it by hand, in blue or black ink.",
+    );
+    expect(sheet.intro.at(-1)).toBe("Then sign the forms and mail them as the worksheet says. Don't mail this list.");
+    const text = JSON.stringify(sheet);
+    for (const word of ["Revenu Québec", "TP-1", "fill-in form", "type into", "authorized"]) expect(text, word).not.toContain(word);
+    expect(sheet.sections.map((section) => section.heading)).toEqual([
+      "Form CT-1040, Connecticut Resident Income Tax Return",
+      "Schedule CT-EITC, Connecticut Earned Income Tax Credit",
+      "Schedule CT-Dependent, Connecticut Resident Dependent Information",
+    ]);
+    const [address] = sheet.sections[0]!.rows;
+    expect(address).toEqual({
+      text: "Blank form to print: https://portal.ct.gov/-/media/drs/forms/2026/income/ct-1040_1226.pdf",
+      notes: rules.forms.get("CT1040")!.byHand!.notes,
+    });
+    expect(address!.notes![0]).toBe("Write in blue or black ink only, and don't staple. Send all four pages, even those left blank.");
+    expect(sheet.sections[1]!.rows[0]!.notes![0]).toBe("Attach to the back of Form CT-1040. Write in blue or black ink only.");
+  });
+
+  it("writes each entry as the form asks: whole dollars with commas, its zeros, its ticks and its dependants", () => {
+    const rows = (id: string) => listed.find(({ form }) => form.id === id)!.rows.map((row) => [byHandWhere(row, "en"), byHandWrite(row, "en")]);
+    expect(rows("CT1040")).toEqual(
+      expect.arrayContaining([
+        ["Page 1, Filing status: Head of household", "Tick the box"],
+        ["Page 1, Attaching: Schedule CT-Dependent", "Tick the box"],
+        ["Page 1, line 1", "30,000"],
+        ["Page 1, line 6", "143"],
+        ["Page 1, line 15", "0"],
+        ["Page 2, line 20a", "2,660"],
+        ["Page 2, line 25", "2,917"],
+        ["Page 4, line 69", "0"],
+      ]),
+    );
+    // Line 64's $300 and the lines left at 0 the form doesn't ask a zero for aren't listed.
+    expect(rows("CT1040").map(([where]) => where)).not.toContain("Page 4, line 64");
+    expect(rows("CT1040").map(([where]) => where)).not.toContain("Page 1, line 2");
+    expect(rows("CTEITC")).toEqual([
+      ["Page 1, Line 1, you claimed the federal earned income credit: Yes", "Tick the box"],
+      ["Page 1, Line 2, investment income greater than $12,200: No", "Tick the box"],
+      ["Page 1, Line 3, you already filed a Form CT-1040: No", "Tick the box"],
+      ["Page 1, Line 4, qualifying children on federal Schedule EIC: Yes", "Tick the box"],
+      ["Page 2, line 8", "6,024"],
+      ["Page 2, line 10", "2,410"],
+      ["Page 2, Line 11, federal joint return but Connecticut separate: No", "Tick the box"],
+      ["Page 2, line 15a", "250"],
+      ["Page 2, Line 15a, a qualifying child listed on line 5: Yes", "Tick the box"],
+      ["Page 2, line 16", "2,660"],
+    ]);
+    expect(rows("CTDEP")).toEqual([
+      ["Page 1, Line 1, you claimed at least one dependent: Yes", "Tick the box"],
+      ['Page 1, Column A, dependent\'s first name, column "dependent 1"', "Ray"],
+      ['Page 1, Column A, dependent\'s last name, column "dependent 1"', "Shaw"],
+      ['Page 1, Column D, relationship code, column "dependent 1"', "1"],
+      ['Page 1, Column A, dependent\'s first name, column "dependent 2"', "Zoe"],
+      ['Page 1, Column A, dependent\'s last name, column "dependent 2"', "Shaw"],
+      ['Page 1, Column D, relationship code, column "dependent 2"', "1"],
+      ["Page 1, line 3", "2"],
+    ]);
   });
 });

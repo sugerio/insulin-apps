@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, mnLineOf, nyLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
+import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -478,6 +478,44 @@ describe("an IRS form's layout", () => {
   it("finds the line an Arizona field's name names, and not page 6's fields, named in order", () => {
     expect(["12", "29a", "34c", "54b", "1", "3_1c", "3_7c"].map(azLineOf)).toEqual(["12", "29a", "34c", "54b", "1", "1C", "7C"]);
     expect(["6T", "5A", "40E", "1b#2", "10c First", "Filing Status", "1d"].map(azLineOf)).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("finds the line an Oklahoma field's name names, on Forms 511, 538-S and 511-EIC, whose columns' names keep an earlier edition's years", () => {
+    expect(
+      [
+        "511 Part 1  Line 1 Federal Adjusted Gross Income",
+        "511 Part 1 3",
+        "511 Part 1 4b",
+        "511 Part 2 14a",
+        "511 Part 2 19",
+        "511 Part 5 42",
+        "511A 18",
+        "511D 11",
+        "511G 4",
+        "538-S Part 3 1",
+        "538-S Part 3 14-1",
+        "538-S Part 4 15-3",
+        "Part I Tax Year 2024 Line 1",
+        "Part II Tax Year 2024 Line 16",
+        "Part II Tax Year 2023 Line 16",
+      ].map(okLineOf),
+    ).toEqual(["1", "3", "4b", "14a", "19", "42", "A18", "D11", "G4", "1", "14", "15", "1", "16", "p16"]);
+    // Not a line: a box beside one (line 11's number of exemptions, line 14's and 17's codes, line 29's number of students,
+    // 538-S line 15's number of exemptions), the parts of a percentage, a donation, 538-S's dependents, a name and a tick.
+    expect(
+      [
+        "511 Part 2 11 A",
+        "511 Part 2 14-1",
+        "511 Part 2 18 Line #",
+        "511 Part 3 29 Number of Eligible Students",
+        "538-S Part 4 15-1",
+        "511F 6a",
+        "511H 1 Total",
+        "538-S Part 2 5a",
+        "511 Your First Name",
+        "511D 7 Yes",
+      ].map(okLineOf),
+    ).toEqual([null, null, null, null, null, null, null, null, null, null]);
   });
 
   describe("a row with no field of its own, at the line code the form prints (Arizona's Form 140)", () => {

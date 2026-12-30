@@ -148,10 +148,13 @@ lines:
 
   # Schedule I, subtractions (lines 8 to 24). Only line 9 is worked out; the rest are refused (mtOtherSubtractions,
   # MTSCOPE.subtractions) or don't arise from what Taxi takes (a taxable state refund, railroad retirement: SUG-11025
-  # §3.3). The interest and fund dividends asked are asked of someone with a Form 1099-INT or 1099-DIV.
+  # §3.3). The interest and fund dividends not in box 3 are part of the person's own Forms 1099-INT box 1 and 1099-DIV
+  # box 1a, as the question says: asked only where those are more than 0, and at most them (as Vermont's line 8).
   MT.ownUsObligations:
     label: This person's interest and mutual fund dividends from U.S. obligations
-    formula: "if(line.MT.resident == 1, sum(INT.box3) + if(INT.slips + DIV.slips > 0, answer.mtUsObligationIncome, 0), 0)"
+    formula: >-
+      if(line.MT.resident == 1, sum(INT.box3) + if(sum(INT.box1) + sum(DIV.box1A) > 0,
+      min(answer.mtUsObligationIncome, sum(INT.box1) + sum(DIV.box1A)), 0), 0)
     source: >-
       MCA 15-30-2120(3)(b)(i); [BK] pp. 17-18: interest on U.S. government obligations exempt from state tax by federal
       law, Form 1099-INT box 3, and a fund's dividends from them; not Ginnie Mae, Fannie Mae or Freddie Mac securities

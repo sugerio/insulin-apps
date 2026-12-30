@@ -131,14 +131,27 @@ describe("Montana's 2026 Form 2", () => {
     const interest = (person: string, boxes: Record<string, string>): InputSlip => ({ id: `${person}-int`, person, type: "INT", issuer: "Example Bank", boxes });
     const input = golden("mt-joint-children", {
       answers: { p1: { hasInterest: true, mtBondInterest: "100", mtUsObligationIncome: "25" }, p2: { hasInterest: true, mtBondInterest: "999" } },
-      add: [interest("p1", { "3": "300", "8": "400" }), interest("p2", { "3": "50", "8": "200" })],
+      add: [interest("p1", { "1": "60", "3": "300", "8": "400" }), interest("p2", { "3": "50", "8": "200" })],
     });
-    // $400 less $100, and $200 less all of it (at most the interest); $300 + $25 and $50.
+    // $400 less $100, and $200 less all of it (at most the interest); $300 + $25 (at most box 1) and $50.
     expect(["MTI.1", "MTI.9", "MT2.4", "MT2.5"].map((id) => line(input, id))).toEqual(["300", "375", "300", "375"]);
     expect(rules.questions.get("mtBondInterest")!.help).toContain(
       "or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)",
     );
     expect(rules.questions.get("mtUsObligationIncome")!.help).toContain("Not Ginnie Mae, Fannie Mae or Freddie Mac securities");
+  });
+
+  it("subtracts U.S. obligation interest not in box 3 only from the interest and fund dividends in federal income, at most them", () => {
+    const interest = (boxes: Record<string, string>): InputSlip => ({ id: "p1-int", person: "p1", type: "INT", issuer: "Example Bank", boxes });
+    // A Form 1099-INT with box 3 alone: no other interest or fund dividend can be from U.S. obligations, so the question
+    // isn't asked and an answer left from earlier isn't added to box 3.
+    const treasury = golden("mt-eic-no-child", { answers: { p1: { hasInterest: true, mtUsObligationIncome: "800" } }, add: [interest({ "3": "800" })] });
+    expect(line(treasury, "MTI.9")).toBe("800");
+    expect(asked(treasury)).not.toContain("mtUsObligationIncome");
+    // With box 1, at most box 1.
+    const bank = golden("mt-eic-no-child", { answers: { p1: { hasInterest: true, mtUsObligationIncome: "500" } }, add: [interest({ "1": "120", "3": "800" })] });
+    expect(line(bank, "MTI.9")).toBe("920");
+    expect(asked(bank)).toContain("mtUsObligationIncome");
   });
 });
 

@@ -64,10 +64,11 @@ Montana
   on federal taxable income without the qualified business income deduction, after other states' bond interest, the
   state income tax in itemized deductions, U.S. obligation interest and the subtraction at 65, and the earned income
   credit. It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid
-  to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC), or
+  to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC),
   Schedule I's other additions and subtractions (such as exempt tribal income, military pay, the volunteer firefighter
-  subtraction or 529 contributions); and it doesn't fill in Schedule IV (check-off donations, interest on underpaid
-  estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
+  subtraction or 529 contributions), or a return whose federal return gives back refundable credits on Schedule 3-A
+  while claiming the earned income credit, as Montana hasn't said whether its credit is a share of the federal credit
+  before or after that; and it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
   register them each year. Until the Montana Department of Revenue says whether its rules for tax software let Taxi
   fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
   revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet (the Department
@@ -109,9 +110,11 @@ In Taxi: For a full-year Montana resident, Taxi prepares Form 2 with Schedule I 
 works out the tax on federal taxable income without the qualified business income deduction, after other states' bond interest,
 the state income tax in itemized deductions, U.S. obligation interest and the subtraction at 65, and the earned income credit.
 It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid to another state
-and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC), or Schedule I's other additions
-and subtractions (such as exempt tribal income, military pay, the volunteer firefighter subtraction or 529 contributions); and
-it doesn't fill in Schedule IV (check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the
+and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC), Schedule I's other additions
+and subtractions (such as exempt tribal income, military pay, the volunteer firefighter subtraction or 529 contributions), or a
+return whose federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit, as Montana
+hasn't said whether its credit is a share of the federal credit before or after that; and it doesn't fill in Schedule IV
+(check-off donations, interest on underpaid estimated tax). Taxi doesn't fill in the
 Department's forms, as it asks every company that reproduces them to register them each year. Until the Montana Department of
 Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the
 Department's own fill-in forms from revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms

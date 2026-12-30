@@ -14,7 +14,7 @@ describe("Montana's Docs", () => {
   it("say what Montana's 2026 return works out and doesn't prepare, and that its forms aren't out, in the app and in the public docs", async () => {
     const works = /Then \$5,810 is subtracted for each of you 65 or older\. For 2026, net long-term capital gains are taxed at 3% and 4\.1% and the rest at 4\.7% and 5\.65%, split at \$47,500 \(single or married filing separately\), \$71,250 \(head of household\) or \$95,000 \(married filing jointly or qualifying surviving spouse\)\./;
     const refused =
-      /It doesn't prepare a part-year, nonresident or mixed-residency return \(Schedule II\), the credit for tax paid to another state and Montana's other credits \(Schedule III\), the Elderly Homeowner\/Renter Credit \(Schedule 2EC\), or Schedule I's other additions and subtractions/;
+      /It doesn't prepare a part-year, nonresident or mixed-residency return \(Schedule II\), the credit for tax paid to another state and Montana's other credits \(Schedule III\), the Elderly Homeowner\/Renter Credit \(Schedule 2EC\), Schedule I's other additions and subtractions \([^)]*\), or a return whose federal return gives back refundable credits on Schedule 3-A while claiming the earned income credit/;
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Montana's Form 2 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     for (const said of [works, refused]) expect(section).toMatch(said);

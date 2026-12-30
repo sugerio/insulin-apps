@@ -161,10 +161,14 @@ lines:
     source: "Worksheet NB428, line 58080: for people born in {year-65} or earlier, ${param.nbAgeAmountMax} less {param.nbAgeAmountRate%} of net income over ${param.nbAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  NB428.13:
-    label: New Brunswick spouse or common-law partner amount
+  NB.spouseProrated:
+    label: New Brunswick spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.nbSpouseMax * line.RES.factor, 2), max(0, round(param.nbSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+  NB428.13:
+    label: New Brunswick spouse or common-law partner amount
+    formula: "min(line.NB.spouseProrated, min(param.nbSpouseMax, max(0, param.nbSpouseBase - line.HH.spouseWorldIncome)))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year}, up to the maximum (New Brunswick Income Tax Act, s. 37, which applies ITA 118.91)"
 
   NB428.16:
     label: New Brunswick amount for an eligible dependant

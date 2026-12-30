@@ -88,6 +88,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
   "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
+  "ST.nonresident": "a state return that is a nonresident's (SUG-12310): no state Taxi prepares has one yet, so zero (test/engine/state-machinery.test.ts, with Yarrow)",
 };
 for (const [id, why] of Object.entries(stateAlwaysZero())) {
   if (id in ALWAYS_ZERO) throw new Error(`${id} is both in ALWAYS_ZERO and in a state's fixture: keep it in the fixture`);

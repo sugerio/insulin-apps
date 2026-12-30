@@ -368,7 +368,9 @@ document.
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
     employment outside Quebec, and isn't handled;
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
-    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada;
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada, and each spouse
+    amount is limited to what a full-year resident could claim, on the spouse's net world income for the whole year
+    (Income Tax Act, s. 118.91);
   - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
     Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
     held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same

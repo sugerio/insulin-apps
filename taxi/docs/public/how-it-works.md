@@ -178,7 +178,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Iowa's Form IA 1040, North Dakota's Form ND-1 and Vermont's Form IN-111 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, North Dakota's Form ND-1 and Vermont's Form IN-111 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -201,9 +201,9 @@ a 2026 US return is worked out with the 2026 rules, every result line explained,
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201;
-Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540, South Carolina's Form SC1040 with Schedule ADJ, Rhode Island's Form RI-1040 and its schedules, Kentucky's Form 740 and its schedules, West Virginia's Form IT-140 and its schedules, Alabama's Form 40 with its schedules, North Dakota's Form ND-1 and Vermont's Form IN-111 and its schedules, by their own agencies). A form new in a year, which
+Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540, South Carolina's Form SC1040 with Schedule ADJ, Rhode Island's Form RI-1040 and its schedules, Kentucky's Form 740 and its schedules, West Virginia's Form IT-140 and its schedules, Utah's Form TC-40 and its schedules, Alabama's Form 40 with its schedules, North Dakota's Form ND-1 and Vermont's Form IN-111 and its schedules, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's for an Iowa return, the list of Minnesota's entries for a Minnesota return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's for an Iowa return, the list of Minnesota's entries for a Minnesota return, the list of Connecticut's entries for a Connecticut return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -445,6 +445,23 @@ left under Before you file, and the download is refused.
   tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not Taxi's list. Finish and the
   worksheet say so, and where to mail the forms, once West Virginia's 2026 forms are out; until then they name Form
   IT-140 and its schedules as not out yet.
+- A 2026 Utah return isn't printed on the Utah State Tax Commission's forms: the Commission's rules require its approval
+  before substitute forms are distributed, and say it may have a return filed on unapproved forms re-filed on its own,
+  and fine each such form $50 (its Substitute Tax Forms Guide), so Taxi doesn't fill them in until the Commission answers
+  whether they reach Taxi. Until the Utah State Tax Commission says whether its rules for tax software let Taxi fill in
+  its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov, then
+  print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so, and where to mail the forms, once
+  Utah's 2026 forms are out; until then they name Form TC-40 and its schedules as not out yet.
+- A 2026 Connecticut return isn't printed on the Connecticut Department of Revenue Services' forms: the Department's
+  agreement for substitute and computer-generated forms asks tax software developers to "Submit all substitute CT forms"
+  for its approval first, so Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Its 2026
+  forms aren't fill-in forms, so the list is written by hand, not typed in. Until the Connecticut Department of Revenue
+  Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
+  in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign and mail those forms, not
+  Taxi's list. The download holds, after the IRS's forms and before the worksheet, Form CT-1040, Schedule CT-EITC and
+  Schedule CT-Dependent, each with the address of its blank PDF and one row per entry: where it goes, and what to write
+  there (whole dollars, a minus sign below zero, the zeros the form asks for, such as line 15's use tax, or "Tick the
+  box"). Finish and the worksheet say where to mail the forms.
 - A 2026 Vermont return isn't printed on the Vermont Department of Taxes's forms: the Department "certifies vendors of
   both electronic software and paper tax forms", and rejects substitute forms that don't meet its specifications, so
   Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Until the Vermont Department of
@@ -484,9 +501,10 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
-## North Carolina's, Massachusetts's, Minnesota's and Missouri's forms: a list to type in
+## North Carolina's, Massachusetts's, Minnesota's, Missouri's and Utah's forms: a list to type in
 
-Taxi does the same for North Carolina's, Massachusetts's, Minnesota's, Rhode Island's, Kentucky's, Missouri's and Vermont's 2026 returns. The North Carolina, Massachusetts, Minnesota and Missouri Departments of Revenue each have rules for tax software that may reach
+Taxi does the same for North Carolina's, Massachusetts's, Minnesota's, Rhode Island's, Kentucky's, Missouri's, Utah's and Vermont's 2026 returns. The North Carolina, Massachusetts, Minnesota and Missouri Departments of Revenue and
+the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -501,7 +519,7 @@ forms:
 
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
-the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's, Massachusetts's, Rhode Island's, Kentucky's and Vermont's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
+the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's, Massachusetts's, Rhode Island's, Kentucky's, Utah's and Vermont's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
 out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0. Missouri's are out: its list writes each amount in whole dollars, with a minus sign and no commas, and 0 where the form asks for it.
 
 ## How saves stay consistent
@@ -539,8 +557,15 @@ document.
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
     employment outside Quebec, and isn't handled;
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
-    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada.
-- Not handled, and said so when it applies: property treated as sold when you leave Canada (Forms T1243 and T1161), a
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada;
+  - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
+    Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
+    held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
+    amount (Québec allows up to half, without months).
+- Not handled, and said so when it applies: a pension split when either spouse wasn't a resident of Canada on December
+  31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
+  December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
+  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
   T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,

@@ -321,7 +321,7 @@ describe("a what-if that reads a question nobody was asked", () => {
     expect(() => compile({ default: "no" })).toThrow(/A question with whatIf has no default/);
     expect(() => compile({ whatIf: { counts: "maybe", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
     expect(() => compile({ whatIf: { counts: "yes", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
-    expect(() => compile({ type: "money", options: undefined })).toThrow(/whatIf is for a yes\/no or a choice/);
+    expect(() => compile({ type: "money", options: undefined })).toThrow(/whatIf is for a yes\/no, a choice or a count/);
     expect(() => compile({}, { onlyIfSaving: undefined })).toThrow(/unanswered is for an info hint shown only when it saves/);
     expect(() => compile({}, { amount: "answer.amount", amountLabel: "Amount" })).toThrow(/unanswered is for an info hint shown only when it saves \(onlyIfSaving\), with no amount/);
   });

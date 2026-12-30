@@ -49,6 +49,14 @@ expenses, can be claimed by either one. You are separated once you have lived ap
 relationship broke down, and from the day you started living apart; apart for less, you are still married or living
 common-law.
 
+Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
+a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
+day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
+made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months you
+were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out
+until you give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of
+you wasn't a resident on December 31: no split is allowed then, and Taxi says so.
+
 ## The amount for an eligible dependant
 
 The amount for an eligible dependant (line 30400 of the return, and line 58160 of your province's or territory's form)
@@ -170,7 +178,12 @@ is due six months after the death. On Revenu Québec's TP-1, "Succession" follow
 death goes on line 20.
 
 Personal info asks whether each adult has died, in the year or after it, before the return was filed. Taxi doesn't
-prepare either return yet: Finish says so, and the forms aren't printed.
+prepare either return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether
+they split pension income with the final return of their spouse or partner who died in the year (Form T1032), or, in
+Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
+survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
+asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
+made one.
 
 ## Crypto-assets
 
@@ -235,8 +248,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 16 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
-Departments of Revenue's forms or the Rhode Island Division of Taxation's and the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140 and Utah's Form TC-40 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
+Departments of Revenue's forms or the Rhode Island Division of Taxation's, the West Virginia Tax Division's and the Utah State Tax Commission's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Rhode Island's Form RI-1040, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140 and Utah's Form TC-40, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -1101,6 +1114,38 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's and th
   and the worksheet holds every amount and these notes. Once they are, Finish and the worksheet also say that the
   Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
   needs its approval.
+- **Utah's Form TC-40.**
+  A full-year Utah resident who must file a federal return files Form TC-40 with the Utah State Tax Commission by April
+  15, and anyone files it to get back Utah tax withheld. The filing status is the federal return's. Utah starts from
+  federal adjusted gross income, adds interest from other states' bonds (not Utah's or U.S. territories') and takes off
+  interest on U.S. bonds, then taxes the rest at a flat 4.45%, for 2026. Utah has no standard deduction or personal
+  exemption of its own: its taxpayer tax credit, 6% of your federal standard or itemized deduction (less the state
+  income tax in it) and of $2,167 for each dependant with a federal child tax credit or credit for other dependents
+  (twice for one born in the year), less 1.3% of your income over $18,696 ($28,045 for a head of household, $37,392 filing jointly), does their work, so
+  many people with low or middle incomes owe no Utah tax. Someone whose Utah taxable income is no more than their
+  federal standard deduction (with the senior deduction) owes none. The federal deductions for tips, overtime and car
+  loan interest don't lower Utah's tax, and the senior deduction counts only in that test. Utah's credits include the
+  earned income tax credit (20% of the federal credit, at most your Utah wages), $1,000 for each child under 6, phased
+  out from $49,000 of income ($61,000 filing jointly, $30,500 separately), the social security benefits, retirement and
+  military retirement credits, the health benefit plan credit for insurance bought without an employer's plan, the my529
+  credit and the at-home parent credit, none paid out beyond the tax.
+  In Taxi, for 2026, a full-year resident gets Form TC-40 with Schedules TC-40_A and TC-40_W and the worksheets of Form
+  TC-150: the 4.45% tax on your federal adjusted gross income after Utah's addition and subtraction, less the taxpayer
+  tax credit, and the earned income tax, child tax, social security benefits, retirement (when it is larger than the
+  social security and military retirement credits together) and military retirement, health benefit plan, my529 and
+  at-home parent credits. It asks on Personal info, Income and Credits for what they need: other states' bond interest
+  with tax-exempt interest, military retirement pay with a pension, the my529 credit from Form TC-675H, health insurance
+  you bought, use tax and prepayments, and whether you're the legal guardian or foster parent of a grandchild or other
+  child born in the year. It doesn't prepare a part-year or nonresident return (Schedule TC-40_B), the credit for income
+  tax paid to another state (Form TC-40_S), other Utah additions, subtractions or credits, a health benefit plan credit
+  changed by last year's premium tax credit, or separate Utah returns for a couple who files jointly federally, and says
+  so; and it doesn't ask about voluntary contributions, a my529 deposit of your refund or a refund applied to next year,
+  which you can add on the form. Taxi doesn't fill in the Commission's forms, as its rules require its approval before
+  substitute forms are distributed. Until the Utah State Tax Commission says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Commission's own fill-in forms from tax.utah.gov,
+  then print, sign and mail those forms, not Taxi's list. Its 2026 fill-in forms aren't out yet: Finish names Form
+  TC-40 and its schedules by the Utah State Tax Commission.
+  Don't send your W-2s, 1099s or federal return with the TC-40: Utah asks you to keep them.
 - **Alabama's Form 40 (2026).**
   A full-year Alabama resident files Form 40 with the Alabama Department of Revenue, by the same April 15 deadline
   (Alabama extends the time to file to October 15 by itself, but not to pay). Alabama doesn't start from federal
@@ -1131,6 +1176,37 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's and th
   Schedule A when you itemize. Donations (Schedule DC), Alabama Election Campaign Fund contributions and an amount
   applied to 2027 can be added by hand. Until the Department publishes the 2026 Form 40 and its schedules (expected in
   January 2027), Finish names them as not out yet.
+- **Connecticut's Form CT-1040.**
+  A full-year Connecticut resident files Form CT-1040 with the Connecticut Department of Revenue Services by April 15
+  when they had Connecticut tax withheld, made estimated payments, claim the Connecticut earned income tax credit, owe
+  the federal alternative minimum tax, or have gross income over $15,000 single, $12,000 married filing separately,
+  $19,000 head of household or $24,000 married filing jointly or qualifying surviving spouse, for 2026. The filing
+  status is the federal return's. Connecticut starts from federal adjusted gross income, so the federal deductions for
+  tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no standard or itemized
+  deduction. Schedule 1 adds other states' bond interest (not Connecticut's or U.S. territories'), and subtracts interest
+  on U.S. bonds, taxable social security (all of it under $75,000 of federal AGI, $100,000 filing jointly or as head of
+  household, and most of it above), pensions and IRA distributions (all of them under $75,000, $100,000 filing jointly,
+  phased out to none at $100,000 and $150,000), military retirement pay, half of Connecticut teachers' retirement pay,
+  and CHET and ABLE contributions up to $5,000 each ($10,000 filing jointly). Then a personal exemption that phases out
+  ($15,000 single, $24,000 jointly, $12,000 separately, $19,000 as head of household), rates of 2% to 6.99%, an
+  add-back and a recapture of the lower rates and a personal tax credit, all by Connecticut AGI: up to $102,000 the Tax
+  Tables, above it the Tax Calculation Schedule. Then a property tax credit of up to $300 on your home and car, use tax
+  on untaxed purchases, and the Connecticut earned income tax credit: 40% of the federal earned income credit, plus $250
+  with a qualifying child, refundable. Connecticut taxes capital gains as other income and doesn't credit tax paid to
+  Canada.
+  In Taxi, for 2026, a full-year resident gets Form CT-1040 with Schedules 1, 3 and 4, and Schedule CT-EITC and
+  Schedule CT-Dependent when they apply: Connecticut's modifications, the tax, the property tax credit (one car, two
+  filing jointly), use tax (answer No and line 15 is "0") and the Connecticut earned income tax credit. A couple filing
+  separately gets two returns, each on its own. It doesn't prepare a part-year or nonresident return (Form
+  CT-1040NR/PY), the credit for tax paid to another state (Schedule 2), the Connecticut alternative minimum tax (Form
+  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a married head of household
+  whose spouse is a nonresident alien, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
+  isn't settled. An extension payment (line 20), a refund applied to 2027 or given to CHET or charities (lines 23 to
+  24a), and interest on underpaid estimated tax (Form CT-2210) are for you to add on paper. Taxi doesn't fill in the
+  Department's forms, as its agreement asks tax software developers for its approval first. Until the Connecticut
+  Department of Revenue Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: write them in blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign
+  and mail those forms, not Taxi's list.
 - **North Dakota's Form ND-1 (2026).**
   A full-year North Dakota resident who must file a federal return files Form ND-1 with the North Dakota Office of State
   Tax Commissioner, by the same April 15 deadline, with the same filing status as the federal return. North Dakota starts
@@ -1349,13 +1425,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Alabama's Form 40, Iowa's Form IA 1040, North Dakota's Form ND-1 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Rhode Island's Form RI-1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, North Dakota's Form ND-1 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's and Iowa's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Rhode Island Division of Taxation, the West Virginia Tax Division, the North Dakota Office of State Tax Commissioner and the Vermont Department of Taxes, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Rhode Island Division of Taxation, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Kentucky and Alabama Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1772,7 +1848,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, North Dakota, Ohio, Rhode Island, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, North Dakota, Ohio, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the

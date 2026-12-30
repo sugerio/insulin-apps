@@ -1,0 +1,390 @@
+# Connecticut's 2026 figures (SUG-9749 §3 to §7 and §13, "Params"), from DRS's 2026 Form CT-1040 instructions, its Tax
+# Calculation Schedule and Tables A to E, and the Connecticut General Statutes (state.yaml names the documents). Each
+# table is by filing status: single, married filing jointly (and qualifying surviving spouse, on the joint rows), married
+# filing separately and head of household.
+params:
+  # Line 6: no tax at or under these amounts of CT AGI ([I] p. 2).
+  ctNoTaxSingle:
+    label: Connecticut AGI at or under which there is no Connecticut tax, single
+    value: 15000
+    source: "[I] p. 2, line 6: \"$15,000 or less for single ... enter \"0\" on Line 6\""
+  ctNoTaxJoint:
+    label: Connecticut AGI at or under which there is no Connecticut tax, married filing jointly or qualifying surviving spouse
+    value: 24000
+    source: "[I] p. 2, line 6: \"$24,000 or less for married filing jointly, or qualifying surviving spouse\""
+  ctNoTaxSeparate:
+    label: Connecticut AGI at or under which there is no Connecticut tax, married filing separately
+    value: 12000
+    source: "[I] p. 2, line 6: \"$12,000 or less for married filing separately\""
+  ctNoTaxHoh:
+    label: Connecticut AGI at or under which there is no Connecticut tax, head of household
+    value: 19000
+    source: "[I] p. 2, line 6: \"$19,000 or less for head of household\""
+  # Table A, the personal exemption ([I] p. 19; [TCS]; CGS 12-702): its full amount up to a CT AGI, then $1,000 less for
+  # each $1,000 (or part) over it.
+  ctExemptionSingle:
+    label: Connecticut personal exemption, single (Table A)
+    value: 15000
+    source: "[I] p. 19, Table A; CGS 12-702(a)"
+  ctExemptionJoint:
+    label: Connecticut personal exemption, married filing jointly or qualifying surviving spouse (Table A)
+    value: 24000
+    source: "[I] p. 19, Table A; CGS 12-702(c)(1)"
+  ctExemptionSeparate:
+    label: Connecticut personal exemption, married filing separately (Table A)
+    value: 12000
+    source: "[I] p. 19, Table A; CGS 12-702(a)"
+  ctExemptionHoh:
+    label: Connecticut personal exemption, head of household (Table A)
+    value: 19000
+    source: "[I] p. 19, Table A; CGS 12-702(b)"
+  ctExemptionFromSingle:
+    label: Connecticut AGI up to which the personal exemption is whole, single (Table A)
+    value: 30000
+    source: "[I] p. 19, Table A: $15,000 up to $30,000, $1,000 less for each $1,000 or part over it"
+  ctExemptionFromJoint:
+    label: Connecticut AGI up to which the personal exemption is whole, married filing jointly or qualifying surviving spouse (Table A)
+    value: 48000
+    source: "[I] p. 19, Table A: $24,000 up to $48,000, $1,000 less for each $1,000 or part over it"
+  ctExemptionFromSeparate:
+    label: Connecticut AGI up to which the personal exemption is whole, married filing separately (Table A)
+    value: 24000
+    source: "[I] p. 19, Table A: $12,000 up to $24,000, $1,000 less for each $1,000 or part over it"
+  ctExemptionFromHoh:
+    label: Connecticut AGI up to which the personal exemption is whole, head of household (Table A)
+    value: 38000
+    source: "[I] p. 19, Table A: $19,000 up to $38,000, $1,000 less for each $1,000 or part over it"
+  ctExemptionStep:
+    label: Connecticut AGI, each part of which over the start takes the step off the personal exemption (Table A)
+    value: 1000
+    source: "[I] p. 19, Table A: $1,000 less for each $1,000, or part of it"
+  # Table B, the initial tax on Connecticut taxable income ([I] p. 20; CGS 12-700(a)(10)). Separate filers use the single
+  # brackets.
+  ctRatesSingle:
+    label: Connecticut tax rates, single or married filing separately (Table B)
+    source: "[I] p. 20, Table B: 2% to $10,000; 4.5% to $50,000; 5.5% to $100,000; 6% to $200,000; 6.5% to $250,000; 6.9% to $500,000; 6.99% over $500,000"
+    value:
+      - { upTo: 10000, rate: 2% }
+      - { upTo: 50000, rate: 4.5% }
+      - { upTo: 100000, rate: 5.5% }
+      - { upTo: 200000, rate: 6% }
+      - { upTo: 250000, rate: 6.5% }
+      - { upTo: 500000, rate: 6.9% }
+      - { rate: 6.99% }
+  ctRatesJoint:
+    label: Connecticut tax rates, married filing jointly or qualifying surviving spouse (Table B)
+    source: "[I] p. 20, Table B: 2% to $20,000; 4.5% to $100,000; 5.5% to $200,000; 6% to $400,000; 6.5% to $500,000; 6.9% to $1,000,000; 6.99% over $1,000,000"
+    value:
+      - { upTo: 20000, rate: 2% }
+      - { upTo: 100000, rate: 4.5% }
+      - { upTo: 200000, rate: 5.5% }
+      - { upTo: 400000, rate: 6% }
+      - { upTo: 500000, rate: 6.5% }
+      - { upTo: 1000000, rate: 6.9% }
+      - { rate: 6.99% }
+  ctRatesHoh:
+    label: Connecticut tax rates, head of household (Table B)
+    source: "[I] p. 20, Table B: 2% to $16,000; 4.5% to $80,000; 5.5% to $160,000; 6% to $320,000; 6.5% to $400,000; 6.9% to $800,000; 6.99% over $800,000"
+    value:
+      - { upTo: 16000, rate: 2% }
+      - { upTo: 80000, rate: 4.5% }
+      - { upTo: 160000, rate: 5.5% }
+      - { upTo: 320000, rate: 6% }
+      - { upTo: 400000, rate: 6.5% }
+      - { upTo: 800000, rate: 6.9% }
+      - { rate: 6.99% }
+  # Table C, the 2% tax rate phase-out add-back, on CT AGI ([I] p. 21): each step (or part) over the start adds its
+  # amount, up to the most.
+  ctAddBackFromSingle: { label: "CT AGI over which the add-back starts, single (Table C)", value: 56500, source: "[I] p. 21, Table C" }
+  ctAddBackFromJoint: { label: "CT AGI over which the add-back starts, married filing jointly or qualifying surviving spouse (Table C)", value: 100500, source: "[I] p. 21, Table C" }
+  ctAddBackFromSeparate: { label: "CT AGI over which the add-back starts, married filing separately (Table C)", value: 50250, source: "[I] p. 21, Table C" }
+  ctAddBackFromHoh: { label: "CT AGI over which the add-back starts, head of household (Table C)", value: 78500, source: "[I] p. 21, Table C" }
+  ctAddBackStepSingle: { label: "Each step of CT AGI over the start, single (Table C)", value: 5000, source: "[I] p. 21, Table C: $25 for each $5,000 or part" }
+  ctAddBackStepJoint: { label: "Each step of CT AGI over the start, married filing jointly or qualifying surviving spouse (Table C)", value: 5000, source: "[I] p. 21, Table C: $50 for each $5,000 or part" }
+  ctAddBackStepSeparate: { label: "Each step of CT AGI over the start, married filing separately (Table C)", value: 2500, source: "[I] p. 21, Table C: $25 for each $2,500 or part" }
+  ctAddBackStepHoh: { label: "Each step of CT AGI over the start, head of household (Table C)", value: 4000, source: "[I] p. 21, Table C: $40 for each $4,000 or part" }
+  ctAddBackEachSingle: { label: "The add-back for each step, single (Table C)", value: 25, source: "[I] p. 21, Table C" }
+  ctAddBackEachJoint: { label: "The add-back for each step, married filing jointly or qualifying surviving spouse (Table C)", value: 50, source: "[I] p. 21, Table C" }
+  ctAddBackEachSeparate: { label: "The add-back for each step, married filing separately (Table C)", value: 25, source: "[I] p. 21, Table C" }
+  ctAddBackEachHoh: { label: "The add-back for each step, head of household (Table C)", value: 40, source: "[I] p. 21, Table C" }
+  ctAddBackMaxSingle: { label: "The largest add-back, single (Table C)", value: 250, source: "[I] p. 21, Table C: $250 over $101,500" }
+  ctAddBackMaxJoint: { label: "The largest add-back, married filing jointly or qualifying surviving spouse (Table C)", value: 500, source: "[I] p. 21, Table C: $500 over $145,500" }
+  ctAddBackMaxSeparate: { label: "The largest add-back, married filing separately (Table C)", value: 250, source: "[I] p. 21, Table C: $250 over $72,750" }
+  ctAddBackMaxHoh: { label: "The largest add-back, head of household (Table C)", value: 400, source: "[I] p. 21, Table C: $400 over $114,500" }
+  # Table D, the recapture, on CT AGI ([I] p. 22): three phases, each adding its amount for each step (or part) over its
+  # start, up to its most. The column "Single or Married Filing Separately" serves both statuses.
+  ctRecapture1FromSingle: { label: "CT AGI over which the recapture's first phase starts, single or married filing separately (Table D)", value: 105000, source: "[I] p. 22, Table D" }
+  ctRecapture1FromJoint: { label: "CT AGI over which the recapture's first phase starts, married filing jointly or qualifying surviving spouse (Table D)", value: 210000, source: "[I] p. 22, Table D" }
+  ctRecapture1FromHoh: { label: "CT AGI over which the recapture's first phase starts, head of household (Table D)", value: 168000, source: "[I] p. 22, Table D" }
+  ctRecapture2FromSingle: { label: "CT AGI over which the recapture's second phase starts, single or married filing separately (Table D)", value: 200000, source: "[I] p. 22, Table D" }
+  ctRecapture2FromJoint: { label: "CT AGI over which the recapture's second phase starts, married filing jointly or qualifying surviving spouse (Table D)", value: 400000, source: "[I] p. 22, Table D" }
+  ctRecapture2FromHoh: { label: "CT AGI over which the recapture's second phase starts, head of household (Table D)", value: 320000, source: "[I] p. 22, Table D" }
+  ctRecapture3FromSingle: { label: "CT AGI over which the recapture's third phase starts, single or married filing separately (Table D)", value: 500000, source: "[I] p. 22, Table D" }
+  ctRecapture3FromJoint: { label: "CT AGI over which the recapture's third phase starts, married filing jointly or qualifying surviving spouse (Table D)", value: 1000000, source: "[I] p. 22, Table D" }
+  ctRecapture3FromHoh: { label: "CT AGI over which the recapture's third phase starts, head of household (Table D)", value: 800000, source: "[I] p. 22, Table D" }
+  ctRecaptureStepSingle: { label: "Each step of CT AGI in the recapture, single or married filing separately (Table D)", value: 5000, source: "[I] p. 22, Table D: each $5,000 or part" }
+  ctRecaptureStepJoint: { label: "Each step of CT AGI in the recapture, married filing jointly or qualifying surviving spouse (Table D)", value: 10000, source: "[I] p. 22, Table D: each $10,000 or part" }
+  ctRecaptureStepHoh: { label: "Each step of CT AGI in the recapture, head of household (Table D)", value: 8000, source: "[I] p. 22, Table D: each $8,000 or part" }
+  ctRecapture1EachSingle: { label: "The recapture's first phase for each step, single or married filing separately (Table D)", value: 25, source: "[I] p. 22, Table D" }
+  ctRecapture1EachJoint: { label: "The recapture's first phase for each step, married filing jointly or qualifying surviving spouse (Table D)", value: 50, source: "[I] p. 22, Table D" }
+  ctRecapture1EachHoh: { label: "The recapture's first phase for each step, head of household (Table D)", value: 40, source: "[I] p. 22, Table D" }
+  ctRecapture2EachSingle: { label: "The recapture's second phase for each step, single or married filing separately (Table D)", value: 90, source: "[I] p. 22, Table D" }
+  ctRecapture2EachJoint: { label: "The recapture's second phase for each step, married filing jointly or qualifying surviving spouse (Table D)", value: 180, source: "[I] p. 22, Table D" }
+  ctRecapture2EachHoh: { label: "The recapture's second phase for each step, head of household (Table D)", value: 140, source: "[I] p. 22, Table D" }
+  ctRecapture3EachSingle: { label: "The recapture's third phase for each step, single or married filing separately (Table D)", value: 50, source: "[I] p. 22, Table D" }
+  ctRecapture3EachJoint: { label: "The recapture's third phase for each step, married filing jointly or qualifying surviving spouse (Table D)", value: 100, source: "[I] p. 22, Table D" }
+  ctRecapture3EachHoh: { label: "The recapture's third phase for each step, head of household (Table D)", value: 80, source: "[I] p. 22, Table D" }
+  ctRecapture1MaxSingle: { label: "The recapture's first phase at most, single or married filing separately (Table D)", value: 250, source: "[I] p. 22, Table D: $250 from more than $150,000 to $200,000" }
+  ctRecapture1MaxJoint: { label: "The recapture's first phase at most, married filing jointly or qualifying surviving spouse (Table D)", value: 500, source: "[I] p. 22, Table D: $500 to $400,000" }
+  ctRecapture1MaxHoh: { label: "The recapture's first phase at most, head of household (Table D)", value: 400, source: "[I] p. 22, Table D: $400 to $320,000" }
+  ctRecapture2MaxSingle: { label: "The recapture's second phase at most, single or married filing separately (Table D)", value: 2700, source: "[I] p. 22, Table D: $2,950 in all, from more than $345,000 to $500,000" }
+  ctRecapture2MaxJoint: { label: "The recapture's second phase at most, married filing jointly or qualifying surviving spouse (Table D)", value: 5400, source: "[I] p. 22, Table D: $5,900 in all, from more than $690,000 to $1,000,000" }
+  ctRecapture2MaxHoh: { label: "The recapture's second phase at most, head of household (Table D)", value: 4200, source: "[I] p. 22, Table D: $4,600 in all, from more than $552,000 to $800,000" }
+  ctRecapture3MaxSingle: { label: "The recapture's third phase at most, single or married filing separately (Table D)", value: 450, source: "[I] p. 22, Table D: $3,400 in all, over $540,000" }
+  ctRecapture3MaxJoint: { label: "The recapture's third phase at most, married filing jointly or qualifying surviving spouse (Table D)", value: 900, source: "[I] p. 22, Table D: $6,800 in all, over $1,080,000" }
+  ctRecapture3MaxHoh: { label: "The recapture's third phase at most, head of household (Table D)", value: 720, source: "[I] p. 22, Table D: $5,320 in all, over $864,000" }
+  # Table E, the personal tax credit's decimal, on CT AGI ([I] p. 23): each row "more than the row above, less than or
+  # equal to" its amount; none over the last.
+  ctCreditSingle:
+    label: Connecticut personal tax credit decimal, single (Table E)
+    source: "[I] p. 23, Table E, Single: .75 over $15,000 to $18,800, down to .01 to $64,500, .00 over $64,500"
+    value:
+      - { upTo: 18800, rate: 0.75 }
+      - { upTo: 19300, rate: 0.70 }
+      - { upTo: 19800, rate: 0.65 }
+      - { upTo: 20300, rate: 0.60 }
+      - { upTo: 20800, rate: 0.55 }
+      - { upTo: 21300, rate: 0.50 }
+      - { upTo: 21800, rate: 0.45 }
+      - { upTo: 22300, rate: 0.40 }
+      - { upTo: 25000, rate: 0.35 }
+      - { upTo: 25500, rate: 0.30 }
+      - { upTo: 26000, rate: 0.25 }
+      - { upTo: 26500, rate: 0.20 }
+      - { upTo: 31300, rate: 0.15 }
+      - { upTo: 31800, rate: 0.14 }
+      - { upTo: 32300, rate: 0.13 }
+      - { upTo: 32800, rate: 0.12 }
+      - { upTo: 33300, rate: 0.11 }
+      - { upTo: 60000, rate: 0.10 }
+      - { upTo: 60500, rate: 0.09 }
+      - { upTo: 61000, rate: 0.08 }
+      - { upTo: 61500, rate: 0.07 }
+      - { upTo: 62000, rate: 0.06 }
+      - { upTo: 62500, rate: 0.05 }
+      - { upTo: 63000, rate: 0.04 }
+      - { upTo: 63500, rate: 0.03 }
+      - { upTo: 64000, rate: 0.02 }
+      - { upTo: 64500, rate: 0.01 }
+      - { rate: 0 }
+  ctCreditJoint:
+    label: Connecticut personal tax credit decimal, married filing jointly or qualifying surviving spouse (Table E)
+    source: "[I] p. 23, Table E, Married Filing Jointly / Qualifying Surviving Spouse: .75 over $24,000 to $30,000, down to .01 to $100,500, .00 over $100,500"
+    value:
+      - { upTo: 30000, rate: 0.75 }
+      - { upTo: 30500, rate: 0.70 }
+      - { upTo: 31000, rate: 0.65 }
+      - { upTo: 31500, rate: 0.60 }
+      - { upTo: 32000, rate: 0.55 }
+      - { upTo: 32500, rate: 0.50 }
+      - { upTo: 33000, rate: 0.45 }
+      - { upTo: 33500, rate: 0.40 }
+      - { upTo: 40000, rate: 0.35 }
+      - { upTo: 40500, rate: 0.30 }
+      - { upTo: 41000, rate: 0.25 }
+      - { upTo: 41500, rate: 0.20 }
+      - { upTo: 50000, rate: 0.15 }
+      - { upTo: 50500, rate: 0.14 }
+      - { upTo: 51000, rate: 0.13 }
+      - { upTo: 51500, rate: 0.12 }
+      - { upTo: 52000, rate: 0.11 }
+      - { upTo: 96000, rate: 0.10 }
+      - { upTo: 96500, rate: 0.09 }
+      - { upTo: 97000, rate: 0.08 }
+      - { upTo: 97500, rate: 0.07 }
+      - { upTo: 98000, rate: 0.06 }
+      - { upTo: 98500, rate: 0.05 }
+      - { upTo: 99000, rate: 0.04 }
+      - { upTo: 99500, rate: 0.03 }
+      - { upTo: 100000, rate: 0.02 }
+      - { upTo: 100500, rate: 0.01 }
+      - { rate: 0 }
+  ctCreditSeparate:
+    label: Connecticut personal tax credit decimal, married filing separately (Table E)
+    source: "[I] p. 23, Table E, Married Filing Separately: .75 over $12,000 to $15,000, down to .01 to $52,500, .00 over $52,500"
+    value:
+      - { upTo: 15000, rate: 0.75 }
+      - { upTo: 15500, rate: 0.70 }
+      - { upTo: 16000, rate: 0.65 }
+      - { upTo: 16500, rate: 0.60 }
+      - { upTo: 17000, rate: 0.55 }
+      - { upTo: 17500, rate: 0.50 }
+      - { upTo: 18000, rate: 0.45 }
+      - { upTo: 18500, rate: 0.40 }
+      - { upTo: 20000, rate: 0.35 }
+      - { upTo: 20500, rate: 0.30 }
+      - { upTo: 21000, rate: 0.25 }
+      - { upTo: 21500, rate: 0.20 }
+      - { upTo: 25000, rate: 0.15 }
+      - { upTo: 25500, rate: 0.14 }
+      - { upTo: 26000, rate: 0.13 }
+      - { upTo: 26500, rate: 0.12 }
+      - { upTo: 27000, rate: 0.11 }
+      - { upTo: 48000, rate: 0.10 }
+      - { upTo: 48500, rate: 0.09 }
+      - { upTo: 49000, rate: 0.08 }
+      - { upTo: 49500, rate: 0.07 }
+      - { upTo: 50000, rate: 0.06 }
+      - { upTo: 50500, rate: 0.05 }
+      - { upTo: 51000, rate: 0.04 }
+      - { upTo: 51500, rate: 0.03 }
+      - { upTo: 52000, rate: 0.02 }
+      - { upTo: 52500, rate: 0.01 }
+      - { rate: 0 }
+  ctCreditHoh:
+    label: Connecticut personal tax credit decimal, head of household (Table E)
+    source: "[I] p. 23, Table E, Head of Household: .75 over $19,000 to $24,000, down to .01 to $78,500, .00 over $78,500"
+    value:
+      - { upTo: 24000, rate: 0.75 }
+      - { upTo: 24500, rate: 0.70 }
+      - { upTo: 25000, rate: 0.65 }
+      - { upTo: 25500, rate: 0.60 }
+      - { upTo: 26000, rate: 0.55 }
+      - { upTo: 26500, rate: 0.50 }
+      - { upTo: 27000, rate: 0.45 }
+      - { upTo: 27500, rate: 0.40 }
+      - { upTo: 34000, rate: 0.35 }
+      - { upTo: 34500, rate: 0.30 }
+      - { upTo: 35000, rate: 0.25 }
+      - { upTo: 35500, rate: 0.20 }
+      - { upTo: 44000, rate: 0.15 }
+      - { upTo: 44500, rate: 0.14 }
+      - { upTo: 45000, rate: 0.13 }
+      - { upTo: 45500, rate: 0.12 }
+      - { upTo: 46000, rate: 0.11 }
+      - { upTo: 74000, rate: 0.10 }
+      - { upTo: 74500, rate: 0.09 }
+      - { upTo: 75000, rate: 0.08 }
+      - { upTo: 75500, rate: 0.07 }
+      - { upTo: 76000, rate: 0.06 }
+      - { upTo: 76500, rate: 0.05 }
+      - { upTo: 77000, rate: 0.04 }
+      - { upTo: 77500, rate: 0.03 }
+      - { upTo: 78000, rate: 0.02 }
+      - { upTo: 78500, rate: 0.01 }
+      - { rate: 0 }
+  # The Tax Tables ([TT]; [I] p. 2): to $102,000 of CT AGI, in rows $50 wide ("more than / less than or equal to"), each
+  # the Tax Calculation Schedule at the row's middle, rounded once (all 7,200 cells; SUG-9749 §5).
+  ctTableMax:
+    label: Largest Connecticut AGI of the Tax Tables
+    value: 102000
+    source: "[I] p. 2, line 6: \"If your Connecticut adjusted gross income is less than or equal to $102,000, you may use the Tax Tables\"; [TT]"
+  ctTableRow:
+    label: Width of a row of the Connecticut Tax Tables
+    value: 50
+    source: "[TT]: rows $50 wide, \"More Than / Less Than or Equal To\""
+  # Schedule 1, line 41: the Social Security Benefit Adjustment ([I] pp. 8-9, 24; CGS 12-701(a)(20)(B)(x)).
+  ctSsFullBelow:
+    label: Federal AGI under which all taxable social security is subtracted, single or married filing separately
+    value: 75000
+    source: "[I] p. 8, line 41: \"single or married filing separately and the amount reported on Form CT-1040, Line 1, is less than $75,000\"; CGS 12-701(a)(20)(B)(x)(III)"
+  ctSsFullBelowJoint:
+    label: Federal AGI under which all taxable social security is subtracted, married filing jointly, qualifying surviving spouse or head of household
+    value: 100000
+    source: "[I] p. 8, line 41: \"married filing jointly, qualifying surviving spouse, or head of household and ... less than $100,000\""
+  ctSsShare:
+    label: Share of the benefits (or of the income over the federal base) that stays taxable over the threshold
+    value: 0.25
+    source: "[I] p. 24, Social Security Benefit Adjustment Worksheet, line D: 25% of line C; CGS 12-701(a)(20)(B)(x)(IV)"
+  # Schedule 1, line 48b: the Pension and Annuity Phase-Out Table, on federal AGI ([I] p. 25; CGS 12-701(a)(20)(B)(xxi),
+  # (xxii), (xxviii), (xxix)). Each row "from ... to" a whole-dollar amount.
+  ctPension:
+    label: Connecticut pension and annuity subtraction decimal, single, married filing separately or head of household
+    source: "[I] p. 25, Pension and Annuity Phase-Out Table: 1 to $74,999; .85 to $77,499; .70 to $79,999; .55 to $82,499; .40 to $84,999; .25 to $87,499; .10 to $89,999; .05 to $94,999; .025 to $99,999; 0 from $100,000"
+    value:
+      - { upTo: 74999, rate: 1 }
+      - { upTo: 77499, rate: 0.85 }
+      - { upTo: 79999, rate: 0.70 }
+      - { upTo: 82499, rate: 0.55 }
+      - { upTo: 84999, rate: 0.40 }
+      - { upTo: 87499, rate: 0.25 }
+      - { upTo: 89999, rate: 0.10 }
+      - { upTo: 94999, rate: 0.05 }
+      - { upTo: 99999, rate: 0.025 }
+      - { rate: 0 }
+  ctPensionJoint:
+    label: Connecticut pension and annuity subtraction decimal, married filing jointly
+    source: "[I] p. 25, Pension and Annuity Phase-Out Table: 1 to $99,999; .85 to $104,999; .70 to $109,999; .55 to $114,999; .40 to $119,999; .25 to $124,999; .10 to $129,999; .05 to $139,999; .025 to $149,999; 0 from $150,000"
+    value:
+      - { upTo: 99999, rate: 1 }
+      - { upTo: 104999, rate: 0.85 }
+      - { upTo: 109999, rate: 0.70 }
+      - { upTo: 114999, rate: 0.55 }
+      - { upTo: 119999, rate: 0.40 }
+      - { upTo: 124999, rate: 0.25 }
+      - { upTo: 129999, rate: 0.10 }
+      - { upTo: 139999, rate: 0.05 }
+      - { upTo: 149999, rate: 0.025 }
+      - { rate: 0 }
+  ctPensionWorksheetFrom:
+    label: Federal AGI from which the Pension and Annuity Worksheet is completed, single, married filing separately or head of household
+    value: 75000
+    source: "[I] p. 24, Pension and Annuity Worksheet: \"Is the amount on Form CT-1040, Line 1, $75,000 or more ($100,000 or more for married filing jointly)?\""
+  ctPensionWorksheetFromJoint:
+    label: Federal AGI from which the Pension and Annuity Worksheet is completed, married filing jointly
+    value: 100000
+    source: "[I] p. 24, Pension and Annuity Worksheet"
+  ctTeachersShare:
+    label: Share of Connecticut Teachers' Retirement System income subtracted (Schedule 1, line 45)
+    value: 0.50
+    source: "[I] p. 9, line 45: 50% of the income received from the Connecticut Teachers' Retirement System; CGS 12-701(a)(20)(B)(xx)"
+  ctTeachersInPension:
+    label: Pension decimal at or over which the teachers' retirement stays in line 48b, which then subtracts more
+    value: 0.50
+    source: "[I] p. 10: retired teachers claim either subtraction, \"Connecticut law does not allow a double benefit\": line 45's 50% against line 48b's decimal (SUG-9749 §3.5)"
+  ctPlanMax:
+    label: Largest CHET or ABLE subtraction, single, married filing separately or head of household
+    value: 5000
+    source: "[I] pp. 9-10, lines 48 and 48d: up to $5,000; CGS 12-701(a)(20)(B)(xvii), (xxvii)"
+  ctPlanMaxJoint:
+    label: Largest CHET or ABLE subtraction, married filing jointly or qualifying surviving spouse
+    value: 10000
+    source: "[I] pp. 9-10, lines 48 and 48d: up to $10,000 for married filing jointly or qualifying surviving spouse"
+  # Schedule 3, the property tax credit ([I] pp. 14-15, 27; CGS 12-704c).
+  ctPtcMax:
+    label: Largest Connecticut property tax credit (Schedule 3, line 64)
+    value: 300
+    source: "[F] p. 4, Schedule 3, line 64: \"Maximum property tax credit allowed\", $300; [I] p. 14"
+  ctPtcRate:
+    label: Property tax credit decimal for each step of CT AGI over the start (Property Tax Credit Table)
+    value: 0.15
+    source: "[I] p. 27, Property Tax Credit Table: .15 for each step, up to 1.00"
+  ctPtcFromSingle: { label: "CT AGI over which the property tax credit falls, single", value: 49500, source: "[I] p. 27, Property Tax Credit Table: 0 up to $49,500, 1.00 over $109,500" }
+  ctPtcFromJoint: { label: "CT AGI over which the property tax credit falls, married filing jointly or qualifying surviving spouse", value: 70500, source: "[I] p. 27, Property Tax Credit Table: 0 up to $70,500, 1.00 over $130,500" }
+  ctPtcFromSeparate: { label: "CT AGI over which the property tax credit falls, married filing separately", value: 35250, source: "[I] p. 27, Property Tax Credit Table: 0 up to $35,250, 1.00 over $65,250" }
+  ctPtcFromHoh: { label: "CT AGI over which the property tax credit falls, head of household", value: 54500, source: "[I] p. 27, Property Tax Credit Table: 0 up to $54,500, 1.00 over $114,500" }
+  ctPtcStep:
+    label: Each step of CT AGI in the Property Tax Credit Table, but married filing separately
+    value: 10000
+    source: "[I] p. 27, Property Tax Credit Table: $10,000 rows"
+  ctPtcStepSeparate:
+    label: Each step of CT AGI in the Property Tax Credit Table, married filing separately
+    value: 5000
+    source: "[I] p. 27, Property Tax Credit Table: $5,000 rows"
+  # Schedule CT-EITC ([I] pp. 3, 16-17; [EITC]; CGS 12-704e).
+  ctEitcRate:
+    label: Connecticut earned income tax credit, as a share of the federal earned income credit
+    value: 0.40
+    source: "[EITC] line 9: .40; CGS 12-704e(a)(3): forty per cent for taxable years commencing on or after January 1, 2023"
+  ctEitcChild:
+    label: Connecticut earned income tax credit's amount with a qualifying child
+    value: 250
+    source: "[EITC] line 15a; CGS 12-704e(b): an additional two hundred fifty dollars with at least one qualifying child (PA 25-168 § 371)"
+  ctEitcInvestmentMax:
+    label: Largest investment income for the Connecticut earned income tax credit
+    value: 12200
+    source: "[I] p. 16: \"You cannot claim the CT EITC if your investment income is more than $12,200\"; [EITC] line 2"
+  ctUnderpaidNote:
+    label: Tax less withholding from which interest on underpaid estimated tax may be owed (Form CT-2210)
+    value: 1000
+    source: "[I] p. 5, line 29: \"If Line 14 minus Line 18 and Line 20c is $1,000 or more, you may owe interest\""

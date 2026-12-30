@@ -274,17 +274,22 @@ describe("the worksheet's answers on a Canadian return", () => {
 });
 
 describe("the worksheet's answers across the rules", () => {
-  /** Every golden case's input, by its folder. */
-  function goldenCases(): { name: string; country: "ca" | "us"; year: number; input: EngineInput }[] {
-    return goldenFolders().flatMap((folder) => {
-      const [country, year] = folder.split("-") as ["ca" | "us", string];
-      return everyCase(folder).map(({ name, golden }) => ({ name: `${folder}/${name}.json`, country, year: Number(year), input: golden.input }));
-    });
-  }
+  /** Each folder of golden cases with its year's rules, loaded once here before any test runs, and its cases' inputs. */
+  const folders = goldenFolders().map((folder) => {
+    const [country, year] = folder.split("-") as ["ca" | "us", string];
+    return { folder, rules: rulesFor(country, Number(year))!, cases: everyCase(folder).map(({ name, golden }) => ({ name, input: golden.input })) };
+  });
+
+  /** A couple on one US return: the person preparing's, as the spouse has none of their own to print. */
+  const filesJointly = (rules: NonNullable<ReturnType<typeof rulesFor>>, input: EngineInput) =>
+    rules.country === "us" && input.family.maritalStatus === "married" && input.family.filingStatus === "joint" && input.people.length === 2;
+  /** The people of a case with a return of their own: not a joint return's spouse, left out before anything is worked out. */
+  const ownReturns = (rules: NonNullable<ReturnType<typeof rulesFor>>, input: EngineInput) =>
+    input.people.filter((person) => !(filesJointly(rules, input) && person.role === "spouse"));
 
   /** What printing a golden case's return takes: the input printedReturn needs, and whether the app would print it. */
   function printing(rules: NonNullable<ReturnType<typeof rulesFor>>, input: EngineInput, person: EngineInput["people"][number], decided: Evaluation) {
-    const jointly = rules.country === "us" && input.family.maritalStatus === "married" && input.family.filingStatus === "joint" && input.people.length === 2;
+    const jointly = filesJointly(rules, input);
     const result = decided.result();
     const own = result.people.find((each) => each.personId === person.id)!;
     const other = result.people.find((each) => each.personId !== person.id);
@@ -309,73 +314,103 @@ describe("the worksheet's answers across the rules", () => {
   }
   const listedIn = (worksheet: ReturnType<ReturnType<typeof printing>["print"]>) => worksheet.sections.filter((section) => ANSWERS.test(section.heading)).map((section) => section.rows);
 
-  it("lists, on each golden case's return that prints, every answer of the people on it that its printing read, and no other", () => {
-    // What a return's printing reads, seen as an evaluation that has worked out nothing else works each value out: not
-    // from the worksheet's own filter, so an answer the filter leaves out (or lists unread) shows up. The worksheet's walk
-    // of what was read (reading().answers) isn't counted: it reaches only values the printing worked out, so a value the
-    // walk works out itself is one the printing never read, which fails the check.
+  /**
+   * Checks the answers listed on each return of a golden case that prints. What a return's printing reads, seen as an
+   * evaluation that has worked out nothing else works each value out: not from the worksheet's own filter, so an answer
+   * the filter leaves out (or lists unread) shows up. The worksheet's walk of what was read (reading().answers) isn't
+   * counted: it reaches only values the printing worked out, so a value the walk works out itself is one the printing
+   * never read, which fails the check. Evaluation.prototype is patched for this case only, and the file's tests run one
+   * after another.
+   */
+  function checkListed(rules: NonNullable<ReturnType<typeof rulesFor>>, name: string, input: EngineInput) {
     const prototype = Evaluation.prototype as unknown as { compute(this: Evaluation, key: string): unknown; reading: Evaluation["reading"] };
     const { compute, reading } = prototype;
     const reads = new WeakMap<Evaluation, Set<string>>();
     const walked = new WeakMap<Evaluation, Set<string>>();
     let walking = false;
-    prototype.compute = function (this: Evaluation, key: string) {
-      const into = walking ? walked : reads;
-      if (!into.has(this)) into.set(this, new Set());
-      into.get(this)!.add(key);
-      return compute.call(this, key);
-    };
-    prototype.reading = function (this: Evaluation) {
-      const read = reading.call(this);
-      return {
-        ...read,
-        answers: (personId: string) => {
-          walking = true;
-          try {
-            return read.answers(personId);
-          } finally {
-            walking = false;
-          }
-        },
-      };
-    };
-    let printed = 0;
-    let joint = 0;
     try {
-      for (const { name, country, year, input } of goldenCases()) {
-        const rules = rulesFor(country, year)!;
-        for (const person of input.people) {
-          // The year with the app's decisions made, as printReturn works it out.
-          const decided = decide(rules, input);
-          const { jointly, prints, people, print } = printing(rules, input, person, decided);
-          // A joint return is the person preparing's: the spouse has none to print.
-          if ((jointly && person.role === "spouse") || !prints) continue;
-          const fresh = new Evaluation(rules, decided.input);
-          const listed = listedIn(print(fresh));
-          printed += 1;
-          if (jointly) joint += 1;
-          const seen = reads.get(fresh)!;
-          expect([...(walked.get(fresh) ?? [])], `${name}, ${person.id}: worked out by the worksheet's walk, not its printing`).toEqual([]);
-          // Each person's answers that the printing read: never an identifying number's (Question.identifier), and never
-          // a best decision's, which is the app's choice (decide sets a stored one aside).
-          const expected = people.map((each) =>
-            [...rules.questions.values()]
-              .filter((question) => seen.has(`${each.personId}:answer.${question.id}`) && question.id in each.answers && !question.identifier && !question.best)
-              .map((question) => answerRow(rules, question, each.answers[question.id]!)),
-          );
-          expect(listed, `${name}, ${person.id}`).toEqual(expected);
-          // printReturn prints on the evaluation it worked the year's returns out on, both of a couple's: the same answers.
-          expect(listedIn(print(decided)), `${name}, ${person.id}, after the year's result`).toEqual(expected);
-        }
+      prototype.compute = function (this: Evaluation, key: string) {
+        const into = walking ? walked : reads;
+        if (!into.has(this)) into.set(this, new Set());
+        into.get(this)!.add(key);
+        return compute.call(this, key);
+      };
+      prototype.reading = function (this: Evaluation) {
+        const read = reading.call(this);
+        return {
+          ...read,
+          answers: (personId: string) => {
+            walking = true;
+            try {
+              return read.answers(personId);
+            } finally {
+              walking = false;
+            }
+          },
+        };
+      };
+      for (const person of ownReturns(rules, input)) {
+        // The year with the app's decisions made, as printReturn works it out for each return it prints.
+        const decided = decide(rules, input);
+        const { prints, people, print } = printing(rules, input, person, decided);
+        if (!prints) continue;
+        const fresh = new Evaluation(rules, decided.input);
+        const listed = listedIn(print(fresh));
+        const seen = reads.get(fresh)!;
+        expect([...(walked.get(fresh) ?? [])], `${name}, ${person.id}: worked out by the worksheet's walk, not its printing`).toEqual([]);
+        // Each person's answers that the printing read: never an identifying number's (Question.identifier), and never a
+        // best decision's, which is the app's choice (decide sets a stored one aside).
+        const expected = people.map((each) =>
+          [...rules.questions.values()]
+            .filter((question) => seen.has(`${each.personId}:answer.${question.id}`) && question.id in each.answers && !question.identifier && !question.best)
+            .map((question) => answerRow(rules, question, each.answers[question.id]!)),
+        );
+        expect(listed, `${name}, ${person.id}`).toEqual(expected);
+        // printReturn prints on the evaluation it worked the year's returns out on, both of a couple's: the same answers.
+        expect(listedIn(print(decided)), `${name}, ${person.id}, after the year's result`).toEqual(expected);
       }
     } finally {
       prototype.compute = compute;
       prototype.reading = reading;
     }
-    // Every folder has returns that print, joint ones included.
+  }
+
+  // A test for each golden case, so that no test grows with the number of states.
+  for (const { folder, rules, cases } of folders) {
+    describe(`golden cases ${folder}: each return that prints lists every answer of the people on it that its printing read, and no other`, () => {
+      for (const { name, input } of cases) it(`${name}.json`, () => checkListed(rules, `${folder}/${name}.json`, input));
+    });
+  }
+
+  it("has returns that print in every folder, joint ones in each of the United States', over 300 of them and over 20 joint", () => {
+    // The tests above pass a return that doesn't print: these keep them from passing on none. Whether a return prints is
+    // worked out as they work it out, without printing it, and only until each count is reached, so that this test
+    // doesn't grow with the number of states either.
+    const returns = folders.flatMap(({ folder, rules, cases }) =>
+      cases.flatMap(({ input }) => ownReturns(rules, input).map((person) => ({ folder, rules, input, person, joint: filesJointly(rules, input) }))),
+    );
+    const known = new Map<(typeof returns)[number], boolean>();
+    let printed = 0;
+    let joint = 0;
+    const prints = (each: (typeof returns)[number]) => {
+      if (!known.has(each)) {
+        const yes = printing(each.rules, each.input, each.person, decide(each.rules, each.input)).prints;
+        known.set(each, yes);
+        if (yes) printed += 1;
+        if (yes && each.joint) joint += 1;
+      }
+      return known.get(each)!;
+    };
+    for (const { folder, rules } of folders) {
+      const own = returns.filter((each) => each.folder === folder);
+      expect(own.some(prints), `${folder}: a return that prints`).toBe(true);
+      if (rules.country === "us") expect(own.some((each) => each.joint && prints(each)), `${folder}: a joint return that prints`).toBe(true);
+    }
+    for (const each of returns) if (each.joint && joint <= 20) prints(each);
+    for (const each of returns) if (printed <= 300) prints(each);
     expect(printed).toBeGreaterThan(300);
     expect(joint).toBeGreaterThan(20);
-  }, 120_000);
+  });
 
   it("leaves off a spouse's worksheet their answer that only the other return reads", () => {
     // 2026's forms aren't out, so nothing on Jordan's return reads the tuition Jordan transfers: only Casey's return

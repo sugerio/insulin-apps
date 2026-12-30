@@ -8,7 +8,7 @@
 // The limits mirror the platform's: at most 2,000 stored files of 1 MiB each and
 // 10 MiB in total, text files only, one npm package with an exact, registry-only
 // lockfile, and only the D1 binding and static assets at runtime. An app may declare
-// more files and bytes, up to 3,000 and 25 MiB (`insulin.storage`, readStorage in
+// more files and bytes, up to 3,000 and 40 MiB (`insulin.storage`, readStorage in
 // list-apps.mjs). One that stores more than 2,000 files or 10 MiB can't be copied into
 // the Insulin console until its AppBuilder allows as much.
 //

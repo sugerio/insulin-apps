@@ -605,7 +605,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The eight below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -637,6 +637,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
   // its entries are written by hand on them.
   { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
+  // [SPEC25] p. 4, the Division of Taxation's Form Specifications, Tax Year 2025: "Software developers must comply with
+  // the required specifications within this document for each form to be considered approved for use. ... Failure to
+  // follow the specifications may result in completed tax forms submitted by the public, being rejected by the Rhode
+  // Island Division of Taxation. If a 2D layout is available for a form, software developers must support the 2D
+  // barcode" (SUG-11024 §9.1, SUG-12291).
+  { name: "Rhode Island Division of Taxation", host: "tax.ri.gov", state: "RI", entry: "typed" },
   // The Tax Commission's Substitute Tax Forms Guide: "You must have Tax Commission approval before you may release
   // substitute forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer,
   // preparer and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a

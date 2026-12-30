@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // New York's IT-196 lines 6, 8 and 41 and California's Schedule CA (540) line 6, column C (SUG-9144, Fix D of incident
 // SUG-9136; Figures SUG-9138 §D8 to §D10b): subtraction F for long-term care premiums (Worksheet 1), the STAR credit and
@@ -13,7 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const rules = rulesFor("us", 2026)!;
 const golden = (name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`us-2026/${name}`);
 const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
   const theirs = { ...input.answers[person], ...answers };
   for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];
@@ -69,7 +68,7 @@ describe("New York's IT-196 and California's Schedule CA for state itemized dedu
     // deduction, is still deducted when the other's $12,000 makes them itemize, so the spouse's STAR credit is asked and
     // taken off.
     const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", itemizedNotTaken: "no", foreignRealEstateTax: "0" };
-    const separate = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-tuition-separate-both-here.json"), "utf8")) as { input: EngineInput }).input);
+    const separate = goldenInput("us-2026/ny-tuition-separate-both-here");
     separate.answers.p1 = { ...separate.answers.p1!, ...items, itemRealEstateTax: "12000", nyPropertyTaxCredits: "0" };
     separate.answers.p2 = { ...separate.answers.p2!, ...items, itemRealEstateTax: "6000", nyPropertyTaxCredits: "700" };
     expect(line(separate, "NYS.itemizedAtMost", "p2")).toBe("6000");

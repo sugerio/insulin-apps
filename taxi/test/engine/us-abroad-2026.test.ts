@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2026 US return of SUG-8929 (incident SUG-8926, E3 to E5; figures SUG-8927), whose rules 2026 shares with 2025:
 // when the credit without Form 1116 is refused and who is asked about other foreign income, who is asked about U.S.
@@ -12,7 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // is needed. The amounts are in the golden cases of test/golden/us-2026/ this file starts from.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const result = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((person) => person.personId === personId)!;
 const value = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 const answered = (input: EngineInput, personId: string, answers: Record<string, string | boolean>) => {

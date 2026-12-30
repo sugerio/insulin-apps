@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { nySlipsReturn2026 } from "../support/ny-slips.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 
 // New York's 2026 forms (rules/us/2026/states/ny/forms.yaml, SUG-9200, part A): the nine the Tax Department has posted
 // for 2026, each placed by npm run form-layout on its own 2026 fill-in PDF and pinned by its SHA-256 (fetched on
@@ -16,8 +15,7 @@ import { nySlipsReturn2026 } from "../support/ny-slips.ts";
 // golden cases' (test/golden/us-2026/), or the figures named beside a case built here; people and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const golden = (file: string): EngineInput => structuredClone((JSON.parse(readFileSync(resolve(GOLDEN, `${file}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (file: string): EngineInput => goldenInput(`us-2026/${file}`);
 const NINE = ["IT196", "IT225", "IT213", "IT215", "IT216", "IT270", "IT272", "IT2", "IT1099R"];
 const NEW_YORK = "New York State Department of Taxation and Finance";
 const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
@@ -75,7 +73,7 @@ describe("New York's 2026 forms", () => {
   });
 
   it("leave only Form IT-201 named among New York's forms not out yet, once, on every 2026 New York golden case", () => {
-    const cases = readdirSync(GOLDEN).filter((file) => file.startsWith("ny-") && file.endsWith(".json"));
+    const cases = goldenNames("us-2026").filter((name) => name.startsWith("ny-")).map((name) => `${name}.json`);
     expect(cases.length).toBeGreaterThan(50);
     const printed = new Set<string>();
     for (const file of cases) {

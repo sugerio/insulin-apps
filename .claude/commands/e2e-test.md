@@ -327,13 +327,21 @@ PR needs it.
 **Checks after the deploy** (`$D/manual-checks.md`). There is no staging: a merge to `main` becomes a release, and
 `release.yml` deploys it to production within minutes of its checks passing (`deploy-release.yml`). For each change
 the run didn't cover (anything without `E2E-covered ✅` and a confirmed pass), write a case for a person to check
-once the Release run for the merge has deployed: `MT01`…, the change it covers, why it's manual, preconditions,
-numbered steps on the production address (`https://insulinapps.com/`, `https://<app>.insulinapps.com/`), one
-result to observe, and `- [ ] Pass · [ ] Fail · Notes:`. A CI/CD change's checks name the workflow runs to watch
-and what each must show. On production, the checks only read, or use records the tester creates for the check and
-removes afterwards; a check that would e-mail someone, change someone's records or store a credential says "an
-admin decides". List the changes the run did cover first, for a spot check only. End with a tally that matches the
-ledger's.
+once a release that carries the merge has deployed it: `MT01`…, the change it covers, why it's manual, preconditions,
+numbered steps on the production address (`https://insulinapps.com/`, `https://<app>.insulinapps.com/`), one result
+to observe, and `- [ ] Pass · [ ] Fail · Notes:`. A CI/CD change's checks name the workflow runs to watch and what
+each must show. A merge's checks run in the workflow runs its push to `main` starts on the merge commit (event
+`push`): CI's, and Gateway's (`Gateway tests`) and each app's (`app / <app> checks`) when the merge changes a path
+that workflow watches; a case about them names that workflow's push run. A Release run only numbers, publishes and
+deploys, and runs none of these checks; several may follow one merge, some deploying nothing, and one that numbers
+several merges deploys only the newest. So a case about the deploy names the release that carries the merge (the
+GitHub Release that lists its pull request) and a successful `deploy / Deploy <app> <tag>` job of that release or a
+later one, in a Release run or a Deploy run by hand; for the gateway, `deploy / Deploy gateway` in a run whose
+summary says it deploys such a release. A release holds back an app whose latest check didn't pass, which gets no
+such job until a later deploy finds it passing, and while the gateway's doesn't, it deploys nothing. On production,
+the checks only read, or use records the tester creates for the check and removes afterwards; a check that would
+e-mail someone, change someone's records or store a credential says "an admin decides". List the changes the run did
+cover first, for a spot check only. End with a tally that matches the ledger's.
 
 **On the PR.** Post the checks as one comment, which later runs update in place while nobody has edited it. Its
 marker carries a hash of the text as posted; once a tester ticks a box or writes a note, the text no longer

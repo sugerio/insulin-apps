@@ -214,10 +214,13 @@ lines:
     formula: "line.NESI.17"
     source: "[SCH] Schedule I line 19: lines 17 and 18 (18 refused, R-NE2)"
   # The obligations Schedule I asks the person to name (lines 1a, 2a and 17a), and the territories' on the statement for
-  # line 1: the worksheet's notes (states.NE.notes, tax check SUG-12818, N2).
+  # line 1: the worksheet's notes (states.NE.notes, tax check SUG-12818, N2). Only on a Schedule I Taxi prints (lines 12
+  # or 13 not 0, forms.yaml): with only Nebraska's own bonds, lines 1 and 2 cancel and there is no Schedule I to write on.
   NE.listObligations:
     label: Schedule I lists obligations on lines 1a, 2a or 17a (1 for yes)
-    formula: "if(line.NE.prepared == 1 and (line.NESI.1 > 0 or line.NESI.17 > 0), 1, 0)"
+    formula: >-
+      if(line.NE.prepared == 1 and (line.NE1040.12 != 0 or line.NE1040.13 != 0) and (line.NESI.1 > 0 or line.NESI.17 > 0),
+      1, 0)
     source: >-
       [BOOK] pp. 21-22: "List the name of each state or local obligation exempt from federal tax on line 1a", "each
       federally tax exempt bond issued by a Nebraska state or local government subdivision on line 2a", "List the types of

@@ -329,6 +329,19 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       expect(toDo(new Evaluation(rules, golden("ne-single-wages-interest")))).toEqual([nebraska.toDo.alone]);
     });
 
+    it("asks for the obligations' names only on a Schedule I it prints", () => {
+      const territoryNote = nebraska.notes.find((each) => each.line === "NE.territoryStatement")!.text;
+      // All $3,000 from Nebraska's own bonds: lines 1 and 2 are $3,000, and with nothing else to adjust (Form 1040N lines
+      // 12 and 13 at 0) Schedule I isn't printed, so there are no lines 1a and 2a to write on.
+      const own = golden("ne-territory-bond-interest", { p1: { neExemptBondInterest: "3000", neExemptBondInterestTerritories: "0" } });
+      expect(lines(own, ["NESI.1", "NESI.2", "NE1040.12", "NE1040.13"])).toEqual(["3000", "3000", "0", "0"]);
+      expect(toDo(new Evaluation(rules, own))).toEqual([nebraska.toDo.alone]);
+      // With a territory's bonds too, only the statement, attached to Form 1040N.
+      const both = golden("ne-territory-bond-interest", { p1: { neExemptBondInterest: "1200", neExemptBondInterestTerritories: "1800" } });
+      expect(lines(both, ["NESI.1", "NESI.2", "NE1040.12", "NE1040.13"])).toEqual(["1200", "1200", "0", "0"]);
+      expect(toDo(new Evaluation(rules, both))).toEqual([nebraska.toDo.alone, territoryNote]);
+    });
+
     it("names a territory's taxable bond interest among the subtractions R-NE2 refuses", () => {
       expect(rules.questions.get("neOtherSubtractions")!.ask).toContain("taxable interest on bonds of a U.S. territory");
       expect(unhandled(golden("ne-single-wages-interest", { p1: { neOtherSubtractions: true } }))[0]).toContain("taxable interest on bonds of a U.S. territory (line 17)");

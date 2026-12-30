@@ -602,13 +602,13 @@
 }
 },
 "wa-cgt-joint-spouse-elsewhere":{
-"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: long-term gains of $250,000 (his) and $60,000 (hers), $310,000 on line 15. Washington counts each spouse's gains from sales made while Washington was their home, which Taxi can't tell apart: it doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
+"about":"Married filing jointly, he lived in Washington and she in Florida on December 31: long-term gains of $250,000 (his) and $60,000 (hers), $310,000 on line 15. Washington counts each spouse's gains from sales made while Washington was their home, which Taxi can't tell apart: it doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Jon Park","role":"self","birthDate":"1963-01-15","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Eve Park","role":"spouse","birthDate":"1967-07-20","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Eve Park","role":"spouse","birthDate":"1967-07-20","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
@@ -698,13 +698,13 @@
 }
 },
 "wa-cgt-joint-spouse-elsewhere-loss":{
-"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the tax is possible (WA.mayOwe 1): Taxi doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
+"about":"Married filing jointly, he lived in Washington and she in Florida on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the tax is possible (WA.mayOwe 1): Taxi doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Kai Lee","role":"self","birthDate":"1969-10-10","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Ana Lee","role":"spouse","birthDate":"1970-12-12","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Ana Lee","role":"spouse","birthDate":"1970-12-12","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
@@ -3424,13 +3424,13 @@
 }
 },
 "wa-return-joint-spouse-elsewhere-not-worked-out":{
-"about":"Married filing jointly, one spouse in Washington and the other in Oregon on December 31, with a $400,000 long-term gain: Washington counts each spouse's sales made while Washington was their home, which Taxi can't tell apart (WA.notWorkedOut 1), and nothing is asked. Taxi doesn't work out the Washington return, and only it stops: the federal return prints, WA.notWorkedOut says why, every Washington amount is 0 and no note shows one (Taxi Lead, SUG-11032 Q2)",
+"about":"Married filing jointly, one spouse in Washington and the other in Florida on December 31, with a $400,000 long-term gain: Washington counts each spouse's sales made while Washington was their home, which Taxi can't tell apart (WA.notWorkedOut 1), and nothing is asked. Taxi doesn't work out the Washington return, and only it stops: the federal return prints, WA.notWorkedOut says why, every Washington amount is 0 and no note shows one (Taxi Lead, SUG-11032 Q2)",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Aaron Whitfield","role":"self","birthDate":"1979-04-04","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Bea Whitfield","role":"spouse","birthDate":"1980-08-08","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Bea Whitfield","role":"spouse","birthDate":"1980-08-08","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{

@@ -174,12 +174,16 @@ lines:
     source: "Worksheet NS428, line 58080: for people born in {year-65} or earlier, ${param.nsAgeAmountMax} less {param.nsAgeAmountRate%} of net income over ${param.nsAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base, the $874 and the maximum are prorated, and then the net income is subtracted,
   # not prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  NS428.13:
-    label: Nova Scotia spouse or common-law partner amount
+  NS.spouseProrated:
+    label: Nova Scotia spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
       - max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits))), 0), 2)
     source: "NS428 lines 11 to 13: ${param.nsSpouseBase} less whichever is more, ${param.nsSpouseIncomeFloor} or their net income"
+  NS428.13:
+    label: Nova Scotia spouse or common-law partner amount
+    formula: "min(line.NS.spouseProrated, min(param.nsSpouseMax, max(0, param.nsSpouseBase - max(param.nsSpouseIncomeFloor, line.HH.spouseWorldIncome))))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (or ${param.nsSpouseIncomeFloor}, whichever is more), up to the maximum (Income Tax Act (Nova Scotia), s. 23(2))"
   NS428.16:
     label: Nova Scotia amount for an eligible dependant
     formula: >-

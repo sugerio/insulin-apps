@@ -1,7 +1,11 @@
-# A test state on the 2026 US rules
+# Test states on the 2026 US rules
 
-Test fixtures for test/engine/state-machinery.test.ts, not tax rules: Zephyr (`ZZ`), a fictional state whose folder the
-test copies into a scratch copy of `rules/us/2026/states/zz/`, as a real state's rules go (taxi/AGENTS.md), with `ZZ`
-added to the state codes of the slips' state boxes and to Wisconsin's reciprocity agreements there. Its return reads the
-shared state machinery (`rules/us/2026/state-returns.yaml`): its withholding, and the refusals it adds to its tax. Every
-figure, form, agency and address here is invented, and its form isn't out, so Finish names it by its agency.
+Test fixtures for test/engine/state-machinery.test.ts, not tax rules: Zephyr (`ZZ`) and Yarrow (`YY`), fictional states
+whose folders the test copies into a scratch copy of `rules/us/2026/states/zz/` and `yy/`, as a real state's rules go
+(taxi/AGENTS.md), with `ZZ` and `YY` added to the state codes of the slips' state boxes, `ZZ` to Wisconsin's reciprocity
+agreements there, and each to `other-states.yaml` as a state that taxes a nonresident's wages, Yarrow with an agreement
+that leaves an Illinois resident's wages to Illinois. Their returns read the shared state machinery
+(`rules/us/2026/state-returns.yaml`): its withholding, and the refusals each adds to its tax. Zephyr prepares a
+resident's return only, as every real state does today; Yarrow a nonresident's too (`kinds`), so one person's two state
+returns are worked out side by side, each from its own state's boxes. Every figure, form, agency and address here is
+invented, and their forms aren't out, so Finish names each by its agency.

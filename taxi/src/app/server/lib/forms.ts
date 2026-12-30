@@ -437,15 +437,14 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
     return spec ? [{ text: spec.title, ...(effect ? { amount: `saves ${money(Dec.from(effect))}` } : {}) }] : [];
   });
 
-  // Every line the return reads that has an amount, in the rules' order: the forms', the schedules' and worksheets'.
-  const lines: WorksheetRow[] = evaluation
-    .linesOf(input.personId)
-    .map((id) => rules.lines.get(id)!)
-    .flatMap((each) => {
-      const value = line(each.id);
-      if (value === null || value.isZero()) return [];
-      return [{ text: `${each.id}  ${each.label}`, amount: money(value), notes: [`= ${each.text}`, ...(each.source ? [each.source] : [])] }];
-    });
+  // Every line the return reads that has an amount, in the rules' order: the forms', the schedules' and worksheets'. A
+  // shared state line is there once for each state's return it is read for, its label naming the state (`linesOf`).
+  const lines: WorksheetRow[] = evaluation.linesOf(input.personId).flatMap((id) => {
+    const value = line(id);
+    if (value === null || value.isZero()) return [];
+    const each = evaluation.describe(input.personId, id);
+    return [{ text: `${id.split("@")[0]}  ${each.label}`, amount: money(value), notes: [`= ${each.formula}`, ...(each.source ? [each.source] : [])] }];
+  });
 
   // The answers this return's printing read, and no other, once its lines, forms and notes are all worked out: one kept
   // on the year that nothing here read (another state's or province's, one behind a condition that is no, or one only

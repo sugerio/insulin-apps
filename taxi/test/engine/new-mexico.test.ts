@@ -704,6 +704,48 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(lineOf(interest, "RC.11")).toBe("201");
   });
 
+  it("refuses a rebate the losses netted in a Form 1099-B summary could change (R-NM9), and works out one they can't", () => {
+    const words = "counts the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net";
+    // A single filer and one box D summary: line 9 is at least the summary's gain and at most its proceeds (tax check
+    // SUG-12973 D1).
+    const summary = (pay: string, proceeds: string, basis: string): EngineInput => {
+      const input = wages("nm-low-income", pay);
+      return {
+        ...input,
+        answers: { p1: { ...input.answers.p1, hasBrokerSales: true } },
+        slips: [...input.slips, { id: "p1-b-d", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "D", "1D": proceeds, "1E": basis } }],
+      };
+    };
+    // $20,000 of wages, $10,000 of proceeds and $9,000 of basis: line 13 $21,000 ($94) to $30,000 ($47).
+    const refused = summary("20000", "10000", "9000");
+    expect(lineOf(refused, "RC.13")).toBe("21000");
+    expect(lineOf(refused, "NMR.rebate")).toBe("94");
+    expect(lineOf(refused, "NMR.rebateMost")).toBe("47");
+    const reasons = unhandled(refused).filter((reason) => reason.includes(words));
+    expect(reasons).toHaveLength(1);
+    expect(blockers(refused).p1).toContain(reasons[0]);
+    expect(lineOf(refused, "RC.14")).toBeNull();
+    // $2,000 of wages, $300 of proceeds and $200 of basis: $2,100 to $2,300, $260 either way.
+    const computed = summary("2000", "300", "200");
+    expect(lineOf(computed, "NMR.gainMore")).toBe("200");
+    expect(unhandled(computed).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(computed, "RC.14")).toBe("260");
+    // Rounded once, as line 9 is: $0.98 of proceeds and $0.49 of basis at $36,000 of wages make line 13 $36,001 at most.
+    const edge = summary("36000", "0.98", "0.49");
+    expect(lineOf(edge, "RC.13")).toBe("36000");
+    expect(lineOf(edge, "NMR.rc13Most")).toBe("36001");
+    expect(unhandled(edge).filter((reason) => reason.includes(words))).toHaveLength(1);
+    // The spouse's summary on a joint return counts too: $22,000 ($94) to $31,000 ($47).
+    const joint = golden("nm-joint-rebate-spouse-inmate", { p2: { hasBrokerSales: true } });
+    joint.slips = [...joint.slips, { id: "p2-b-d", person: "p2", type: "B", issuer: "Big Broker", boxes: { CAT: "D", "1D": "10000", "1E": "9000" } }];
+    expect(unhandled(joint).filter((reason) => reason.includes(words))).toHaveLength(1);
+    // Someone who can be claimed gets no rebate either way: nothing to refuse.
+    const claimable = summary("20000", "10000", "9000");
+    claimable.answers.p1 = { ...claimable.answers.p1, canBeClaimed: true, claimerRefundOnly: false };
+    expect(unhandled(claimable).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(claimable, "RC.14")).toBe("0");
+  });
+
   it("refuses what every state's return refuses, in New Mexico's words", () => {
     const partYear = golden("nm-single", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in New Mexico all of 2026: you file Form PIT-1 with Schedule PIT-B, which Taxi doesn't prepare"]);

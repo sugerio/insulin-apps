@@ -1,6 +1,6 @@
 # What Taxi's 2026 PIT-1 refuses (Figures, SUG-11018 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# New Mexico's own, R-NM1 to R-NM8. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
+# New Mexico's own, R-NM1 to R-NM9. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
 # 18) adds them, and so do PIT-RC lines 14, 23 and 25 and PIT-1 line 25, so lines 18 to 42 and PIT-RC 14 to 26 aren't
 # worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. A married couple not
 # filing jointly is refused by the federal return first (SCOPE.communityProperty: New Mexico is a community property
@@ -12,7 +12,7 @@ lines:
     formula: >-
       if(line.NMR.return == 0, 0, line.ST.scope + line.NMSCOPE.additions + line.NMSCOPE.deductions + line.NMSCOPE.credits
       + line.NMSCOPE.centenarian + line.NMSCOPE.wftcTakeBack + line.NMSCOPE.rebate + line.NMSCOPE.claimable
-      + line.NMSCOPE.canadaTax)
+      + line.NMSCOPE.canadaTax + line.NMSCOPE.gains)
   NMSCOPE.additions:
     label: Another New Mexico addition (Schedule PIT-ADJ, lines 2 to 5; R-NM1)
     formula: >-
@@ -93,3 +93,13 @@ lines:
       or (spouse.line.US.livedAbroad == 1 and spouse.line.US.ownPassiveTax > 0)))),
       unsupported("Canada taxed wages for work done in Canada, or interest or dividends in a year you lived outside the United States: New Mexico may credit a Canadian province's tax on that income (Form PIT-1, line 20, the credit for taxes paid to another state, which counts a Canadian province), which Taxi doesn't work out, so it doesn't prepare your New Mexico Form PIT-1"), 0)
     source: "7-2-2(U); 7-2-13(A) [ITA] pp. 10, 41; [I25] p. PIT-1-28, line 20; Canada–US tax treaty, Articles X and XI"
+  # R-NM9 (tax check SUG-12973 D1): PIT-RC line 9 counts each sale's gain without its losses, but a Form 1099-B in Taxi is
+  # a summary whose losing sales already lower its gain. Where counting each summary's whole proceeds as gain
+  # (NMR.rebateMost) would give another rebate than the summaries' gains (NMR.rebate), Taxi can't tell which is right, so
+  # it refuses, as Louisiana's LASCOPE.federal does for the same summaries. A product limitation, not in SUG-11018 §8.
+  NMSCOPE.gains:
+    label: A rebate the losses netted in a Form 1099-B summary could change (Schedule PIT-RC, line 9; R-NM9)
+    formula: >-
+      if(line.NMR.gainMore > 0 and line.NMR.rebateMost != line.NMR.rebate,
+      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 9) counts the gain of each sale on your Forms 1099-B, not reduced by the losses their summaries net, so Taxi can't tell which rebate you get: it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "[RC25] p. RC-4, line 9; 7-2-2(L); 3.3.1.10(B) NMAC; tax check SUG-12973 D1"

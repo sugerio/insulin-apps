@@ -107,12 +107,14 @@ lines:
       or count(B.box1D) + if(line.NMR.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
       if(line.US.claimable == 1,
       if(line.US.unearnedIncome > param.dependentMinimum or line.US.earnedIncome > param.standardSingle
-      or line.NMR.grossIncome > max(param.dependentMinimum, line.US.earnedIncome + param.dependentEarnedAdd), 1, 0),
+      or line.NMR.grossIncome > max(param.dependentMinimum,
+      min(line.US.earnedIncome, param.standardSingle - param.dependentEarnedAdd) + param.dependentEarnedAdd), 1, 0),
       if(line.NMR.grossIncome >= line.NMR.chartA, 1, 0))))))
     source: >-
       [I1040] pp. 12-14: Chart A; Chart B for someone who can be claimed (unearned income over $1,350, earned income over
-      $16,100, or gross income over the larger of $1,350 and earned income plus $450); Chart C (net earnings from
-      self-employment of $400 or more, a tax on Schedule 2 or the alternative minimum tax, an HSA distribution)
+      $16,100, or gross income over the larger of $1,350 and earned income up to $15,650 plus $450, as Kansas's); Chart C
+      (net earnings from self-employment of $400 or more, a tax on Schedule 2 or the alternative minimum tax, an HSA
+      distribution)
   NMR.centenarian:
     label: An unmarried person 100 or older who isn't a dependant (1 for yes)
     formula: "if(line.NMR.return == 1 and line.NMR.joint == 0 and line.NMR.ownClaimable == 0 and person.ageDayBefore >= param.nmCentenarianAge, 1, 0)"
@@ -506,6 +508,17 @@ lines:
   NMR.gainsKnown:
     label: Gross capital gains on the forms, both spouses' on a joint return
     formula: "if(line.NMR.return == 1, line.NMR.ownGrossGains + if(line.NMR.joint == 1, spouse.line.NMR.ownGrossGains, 0), 0)"
+  # A Form 1099-B is a summary of a part of Form 8949 (box A or D), whose losing sales already lower its gain: its sales
+  # gain at least max(0, proceeds - basis), which line 9 counts, and at most its proceeds (a basis is never below 0), so
+  # line 9 may hide up to min(proceeds, basis) more of each summary. NMSCOPE.gains refuses where that could change the
+  # rebate (tax check SUG-12973 D1, Louisiana's LAR.saleGainMore).
+  NMR.ownGainMore:
+    label: Gain this person's 1099-B summaries could hold beyond what line 9 counts of them, at most
+    formula: 'sumMinWhere(B.box1D, B.box1E, B.boxCAT, "A", "B", "D", "E")'
+    source: "[RC25] p. RC-4, line 9: \"Do not reduce them by capital losses\"; 3.3.1.10(B) NMAC; tax check SUG-12973 D1"
+  NMR.gainMore:
+    label: Gain the 1099-B summaries on the return could hold beyond line 9, at most (both spouses' on a joint return)
+    formula: "if(line.NMR.return == 1, line.NMR.ownGainMore + if(line.NMR.joint == 1, spouse.line.NMR.ownGainMore, 0), 0)"
   NMR.incomeKnown:
     label: Modified gross income the federal return holds
     formula: >-
@@ -587,6 +600,22 @@ lines:
       if(line.RC.13a == 3, step(param.nmRebate3, line.RC.13), if(line.RC.13a == 4, step(param.nmRebate4, line.RC.13),
       if(line.RC.13a == 5, step(param.nmRebate5, line.RC.13), step(param.nmRebate6, line.RC.13)))))))
     source: "7-2-14(D), (F); [RC25] p. RC-5, Table 1: by modified gross income (line 13) and exemptions (line 13a, six or more in the last column)"
+  # The rebate with each 1099-B summary's whole proceeds counted as gain on line 9 (NMR.gainMore): where it isn't NMR.rebate,
+  # NMSCOPE.gains refuses (R-NM9).
+  NMR.rc13Most:
+    label: PIT-RC line 13 with each 1099-B summary's whole proceeds counted as gain on line 9
+    formula: >-
+      line.RC.13 - line.RC.9 + round(line.NMR.gainsKnown + line.NMR.gainMore
+      + if(line.NMR.rebateAsked == 1, answer.nmExcludedGain, 0), 0)
+    source: "[RC25] p. RC-4, line 9, rounded once as RC.9 is; tax check SUG-12973 D1"
+  NMR.rebateMost:
+    label: Low income comprehensive tax rebate with each 1099-B summary's whole proceeds counted as gain
+    formula: >-
+      if(line.NMR.rebateAsked == 0 or line.NMR.householdOut == 1 or line.RC.13a == 0 or line.NMR.rc13Most > param.nmRebateLimit, 0,
+      if(line.RC.13a == 1, step(param.nmRebate1, line.NMR.rc13Most), if(line.RC.13a == 2, step(param.nmRebate2, line.NMR.rc13Most),
+      if(line.RC.13a == 3, step(param.nmRebate3, line.NMR.rc13Most), if(line.RC.13a == 4, step(param.nmRebate4, line.NMR.rc13Most),
+      if(line.RC.13a == 5, step(param.nmRebate5, line.NMR.rc13Most), step(param.nmRebate6, line.NMR.rc13Most)))))))
+    source: "7-2-14(D), (F); [RC25] p. RC-5, Table 1, as NMR.rebate; tax check SUG-12973 D1"
   # Lines 14, 23 and 25, like the tax, add the refusals: a return Taxi doesn't prepare isn't worked out from line 18 on.
   RC.14:
     label: "PIT-RC, line 14: low income comprehensive tax rebate"

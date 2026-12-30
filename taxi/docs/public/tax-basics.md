@@ -1084,7 +1084,8 @@ Departments of Revenue's forms or the Rhode Island Division of Taxation's, the W
   rebates, the child day care credit, the business-related credits or the credit for tax paid to another state or a
   Canadian province, or a joint return where only the spouse preparing it was away or an inmate for that long and the
   other spouse may still qualify for the rebate, or where only the spouse preparing it can be claimed as a dependant and
-  the other spouse may still qualify for the rebate, a credit or the teachers' deduction, and says so. Until the Department publishes the 2026 PIT-1,
+  the other spouse may still qualify for the rebate, a credit or the teachers' deduction, or a rebate the losing sales in
+  a Form 1099-B's summary could change, and says so. Until the Department publishes the 2026 PIT-1,
   its schedules and its tax rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the
   published rates.
 - **West Virginia's Form IT-140.**

@@ -146,8 +146,11 @@ export const profile: DocTopic = {
             For a person who moved, each spouse amount (the spouse or common-law partner amount, the Canada caregiver amount for the spouse,
             and the province's or territory's) is then limited to what a full-year resident of Canada could claim, which takes the spouse's
             net world income for the whole year (Income Tax Act, s. 118.91): a spouse who earned more outside the person's days in Canada
-            can bring it down, to nothing. Where a limit lowers an amount, Finish and the worksheet say so, and Schedule 5 and the Form 428
-            show a full-year resident's working wherever the rows can still add up.
+            can bring it down, to nothing. Each amount has its own limit, as the CRA says, so for a spouse with an infirmity the Canada
+            caregiver amount for the spouse (line 30425, and British Columbia's caregiver amount for a spouse) can go down, even to nothing,
+            when the spouse earned nothing outside those days: it is what the caregiver amount adds over the spouse amount, and a full-year
+            resident's spouse amount, not prorated, can take up more of it. Where a limit lowers an amount, Finish and the worksheet say so,
+            and Schedule 5 and the Form 428 show a full-year resident's working wherever the rows can still add up.
           </p>
         </>
       ),

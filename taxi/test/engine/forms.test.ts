@@ -437,9 +437,13 @@ describe("2025 forms", () => {
     expect(notesOf(rules, new Evaluation(rules, inside), "p1", "finish").join("\n")).toContain(
       "reduces. On Schedule 5, line 30425 is less than its line 3 minus line 4: it is the Canada caregiver amount a full-year resident could claim",
     );
-    // Line 30425 limited to nothing: page 4 isn't printed, so the note says only the first sentence.
+    // Line 30425 limited to nothing, with line 30300 as it was: page 4 isn't printed, so the note doesn't name its rows,
+    // and says why line 30425 is nothing.
     const none = notesOf(rules, new Evaluation(rules, newcomer("5000", { spouseIncomeWhileResident: "5000", spouseInfirm: true })), "p1", "finish").join("\n");
     expect([none.includes("could claim (Income Tax Act, s. 118.91)"), none.includes("On Schedule 5")]).toEqual([true, false]);
+    expect(none).toContain("reduces. Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it");
+    // Both limited (their $25,000 for the year), line 30425 to 3,798: neither sentence about line 30425 alone.
+    expect(notesOf(rules, new Evaluation(rules, infirm), "p1", "finish").join("\n")).not.toMatch(/On Schedule 5|Line 30425, the/);
   });
 
   it("prints every row of a provincial Schedule 2 that its transfer counts, so the rows add up to it", () => {

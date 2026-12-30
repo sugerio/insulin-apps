@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formsNotOut, printBlockers } from "#shared";
+import { formsNotOut, notesOf, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { isOpen, openYears, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
@@ -352,5 +352,52 @@ describe("the logging tax credits, inherited from 2025 (SUG-8384)", () => {
     const source = rules.lines.get("BC428.80")!.source!;
     expect(source).toContain("a return that answers Yes to the logging tax question is refused (SCOPE.logging)");
     expect(source).not.toContain("isn't handled");
+  });
+});
+
+describe("a part-year resident's spouse amounts for 2026, each limited to a full-year resident's on its own (ITA 118.91; SUG-11634)", () => {
+  // Nadia arrived in Alberta for the last 183 days of 2026, with no income before. Her spouse has an infirmity, and their
+  // return isn't prepared here: $8,000 for the year, all of it on her days.
+  const input: EngineInput = {
+    year: 2026,
+    people: [{ id: "p1", name: "Nadia Haddad", role: "self", birthDate: "1988-04-12", province: "AB", residentAllYear: false }],
+    family: { maritalStatus: "married", dependants: [] },
+    answers: { p1: { daysResident: "183", nonResidentIncome: "0", nonResidentCanadianIncome: "0", spouseNetIncome: "8000", spouseIncomeWhileResident: "8000", spouseInfirm: true } },
+    slips: [{ id: "s1", person: "p1", type: "T4", issuer: "Chinook Survey Services", boxes: { 14: "46000", 22: "5000" } }],
+  };
+  const line = (evaluation: Evaluation, id: string) => evaluation.line("p1", id).value?.toString();
+
+  it("limit line 30425 to nothing where a full-year resident's spouse amount already covers it, though the spouse earned nothing outside the days in Canada", () => {
+    const evaluation = new Evaluation(rules, input);
+    // Line 30300: $16,452 and $2,740 for 183 days, 9,622.29, less the $8,000, is 1,622.29, under a full-year resident's
+    // 11,192, so it stays.
+    expect(["S5.3", "SP.prorated", "CAP.30300", "T1.30300"].map((id) => line(evaluation, id))).toEqual(["9622.29", "1622.29", "11192", "1622.29"]);
+    // Line 30425 for her days: min($8,773 → 4,398.52, $29,374 → 14,727.24 less $8,000), less 1,622.29, is 2,776.23. A
+    // full-year resident's is nothing: $8,773 less their 11,192 of line 30300 (Taxi Lead's decision on SUG-11634: each
+    // credit is limited on its own, as the CRA says).
+    expect(["SP.careProrated", "CAP.30425", "T1.30425"].map((id) => line(evaluation, id))).toEqual(["2776.23", "0", "0"]);
+    // Alberta's spouse amount, $22,769 → 11,415.69 less $8,000, is under a full-year resident's 14,769, so it stays.
+    expect(["AB.spouseProrated", "AB428.20"].map((id) => line(evaluation, id))).toEqual(["3415.69", "3415.69"]);
+    // Finish says why line 30425 is nothing.
+    expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).toContain(
+      "could claim (Income Tax Act, s. 118.91), which your spouse's or partner's net world income for all of 2026 reduces. Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it",
+    );
+  });
+
+  it("say only the first sentence where the spouse's net world income for the year, not a spouse amount, takes line 30425", () => {
+    // $12,000 on her days, $35,000 for the year: no spouse amount either way. Line 30425 for her days is min(4,398.52,
+    // 14,727.24 less $12,000), 2,727.24; a full-year resident's is nothing, as $35,000 is more than $29,374.
+    const evaluation = new Evaluation(rules, { ...input, answers: { p1: { ...input.answers.p1, spouseNetIncome: "35000", spouseIncomeWhileResident: "12000" } } });
+    expect(["SP.prorated", "CAP.30300", "T1.30300", "SP.careProrated", "CAP.30425", "T1.30425"].map((id) => line(evaluation, id))).toEqual(["0", "0", "0", "2727.24", "0", "0"]);
+    const notes = notesOf(rules, evaluation, "p1", "finish").join("\n");
+    expect(notes).toContain("could claim (Income Tax Act, s. 118.91), which your spouse's or partner's net world income for all of 2026 reduces");
+    expect(notes).not.toContain("Line 30425, the");
+  });
+
+  it("leave both lines as worked out for the days in Canada when the spouse has no infirmity", () => {
+    const evaluation = new Evaluation(rules, { ...input, answers: { p1: { ...input.answers.p1, spouseInfirm: false } } });
+    // $16,452 for 183 days, 8,248.54, less the $8,000; a full-year resident's is 8,452.
+    expect(["SP.prorated", "CAP.30300", "T1.30300", "T1.30425"].map((id) => line(evaluation, id))).toEqual(["248.54", "8452", "248.54", "0"]);
+    expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).not.toContain("full-year resident");
   });
 });

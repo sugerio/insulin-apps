@@ -3602,7 +3602,9 @@ notes:
   # A part-year resident's spouse amounts, each limited to what a full-year resident could claim (ITA 118.91;
   # federal.yaml CAP.30300 and CAP.30425, each province's spouse amount and British Columbia's caregiver amount for a
   # spouse): said where a limit lowered one, as Schedule 5 and the Form 428 then print a full-year resident's working
-  # (Figures SUG-11591 §3). Yukon's lines 58120 and 58170 are lines 30300 and 30425.
+  # (Figures SUG-11591 §3). Yukon's lines 58120 and 58170 are lines 30300 and 30425. Each line has its own limit, so
+  # line 30425 can fall to nothing with line 30300 as it was, even with a spouse who earned nothing outside your days in
+  # Canada: a full-year resident's line 30300 already covers it (Taxi Lead's decision on SUG-11634).
   SPOUSECAP:
     text: "Your spouse or common-law partner amounts are limited to what a full-year resident of Canada could claim (Income Tax Act, s. 118.91), which your spouse's or partner's net world income for all of {year} reduces"
     applies: >-
@@ -3623,6 +3625,10 @@ notes:
     more:
       - when: "line.SP.care < line.SP.careProrated and line.SP.amount == line.SP.prorated and line.T1.30425 > 0"
         text: "On Schedule 5, line 30425 is less than its line 3 minus line 4: it is the Canada caregiver amount a full-year resident could claim"
+      # Only with a full-year resident's line 30300 above nothing: line 30425 is then nothing because that amount is at
+      # least the caregiver amount. With it at nothing, their net world income for the year took the caregiver amount.
+      - when: "line.SP.care < line.SP.careProrated and line.SP.amount == line.SP.prorated and line.T1.30425 == 0 and line.CAP.30300 > 0"
+        text: "Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it"
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

@@ -86,6 +86,14 @@ hash they were reviewed against (see [Commands](#commands)).
   `{ userId, organizationId, appId, role, email, name }` (e-mail and name may be null), or `null`. The app has no login
   of its own: no sessions, cookies or passwords. Console user ids are opaque strings of 3–80 characters; a request with
   an id outside that bound has no identity.
+- **The signed-in address is folded once.** `resolveCurrentIdentity` (`src/app/server/lib/identity.ts`) trims and
+  lower-cases the e-mail address in JavaScript, and that one value is the request's: holder matching, the self-dealing
+  guard, `/api/me`'s `ownStakeholderIds`, signing, a holder's tax id, the address audit rows record, the mail that
+  names the person and an Esign envelope's sender. Stored addresses are lower-cased in JavaScript too, so every SQL match compares two folded
+  addresses; SQLite's `lower()` folds ASCII only, so on its own it would miss `IDA@BÜCHER.TEST` against
+  `ida@bücher.test`. The Insulin Apps gateway already sends the address lower-cased; another sender, such as the
+  Insulin console, may not. Nothing else is done to it (no punycode, no Unicode normalization), and an address of spaces
+  alone is no address.
 - **What the hosting platform adds** is read by `readPlatformGrant` in `src/app/server/lib/identity.ts`, which with
   `isScheduleTick` there is the only code that reads identity headers directly. A request marked
   `x-suger-access-via: schedule` (the platform's tick) has no identity on any route, not even the preview's. `x-suger-app-permissions` (space-separated permission keys) narrows the role:

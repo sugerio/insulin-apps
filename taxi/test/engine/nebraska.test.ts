@@ -391,6 +391,36 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
     expect(at("29000.40")).toEqual(["29000", "0.42", "0.43", "387"]);
   });
 
+  describe("Form 2441N's column (C), each person's expenses in whole dollars (tax check SUG-13019, R-1)", () => {
+    /** A golden case with two children in care, each with these expenses and, with Part III, this much of a dependent care account's pay. */
+    const twoInCare = (name: string, careExpenses: string, careAccountPaid?: string): EngineInput => {
+      const input = golden(name);
+      const child = input.family.dependants[0]!;
+      const answers = { ...child.answers, careExpenses, ...(careAccountPaid ? { careAccountPaid } : {}) };
+      const dependants = ["Ana", "Ben"].map((each, index) => ({ ...child, id: `d${index + 1}`, name: `${each} Vega`, birthDate: `202${index + 1}-03-03`, answers }));
+      return { ...input, family: { ...input.family, dependants } };
+    };
+
+    it("adds the rounded amounts on line 3, not the total of the cents", () => {
+      // ne-care-agi-22000 with $1,000.50 for each of two children: $1,001 each in column (C), line 3 $2,002 and line 10
+      // 2,002 x .46 = $921; the federal line 3, $2,001, would give $920.
+      const two = twoInCare("ne-care-agi-22000", "1000.50");
+      expect(lines(two, ["F2441.3", "NE.careExpenses", "NE2441N.3", "NE2441N.6", "NE2441N.8", "NE2441N.10", "NE2441N.11", "NE1040.42"])).toEqual(["2001", "2002", "2002", "2002", "0.46", "921", "921", "921"]);
+      expect(two.family.dependants.map((each) => new Evaluation(rules, two).line(each.id, "DEP.neCareExpenses").value?.toString())).toEqual(["1001", "1001"]);
+      // Up to the $6,000 limit for two or more persons.
+      expect(lines(twoInCare("ne-care-agi-22000", "3500.50"), ["NE2441N.3", "NE2441N.6"])).toEqual(["6000", "6000"]);
+    });
+
+    it("adds them without the benefits on Part III's line 32, and enters line 33 on line 3", () => {
+      // ne-care-agi-22001 with $2,000.50 for each of two children and $1,000 of benefits, all excluded, $500 paid for each:
+      // $1,501 each in column (C), line 32 $3,002 (the federal line 30, $3,001), line 33 the smaller of it and line 31's
+      // $5,000, on line 3; line 10 3,002 x .46 = $1,381 and line 11 1,381 x .90 = $1,243.
+      const input = twoInCare("ne-care-agi-22001", "2000.50", "500");
+      const benefits = { ...input, slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)) };
+      expect(lines(benefits, ["US.carePartIII", "F2441.30", "NE.careExpenses", "NE2441N.3", "NE2441N.6", "NE2441N.10", "NE2441N.11"])).toEqual(["1", "3001", "3002", "3002", "3002", "1381", "1243"]);
+    });
+  });
+
   it("tells a couple filing jointly to enter a parcel's tax and a Form 7203 credit once, as lines 45 and 48 add both spouses' answers", () => {
     const [both] = lines(golden("ne-joint-children"), ["NE1040.45"]);
     expect(lines(golden("ne-joint-children", { p2: { nePropertyTaxCredit: "300" } }), ["NE1040.45"])).toEqual([String(Number(both) + 300)]);
@@ -416,8 +446,11 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       for (const each of ["high school district code", "certificate number of your Form 7203", "Form PTC", "Social Security"]) expect(text).toContain(each);
     }
     expect(nebraska.disclosures).toContain("Nebraska Form 3, the Individual Use Tax Return");
-    // Form 2441N's Parts I and II, with the refundable care credit only.
+    // Form 2441N's Parts I and II, with the refundable care credit only: from the care entered in Taxi, as the federal Form
+    // 2441 prints only with a federal credit or Part III (tax check SUG-13019, O8-1).
     const note = nebraska.notes.find((each) => each.line === "NE.careRefundable")!.text;
+    for (const each of ["\"Tax-Exempt\"", "the total paid to them in 2026, with what your employer paid them for you", "Yes when Taxi filled in Part III", "the care you entered for them in Taxi or, when Taxi filled in Part III, their amount in column (d)"]) expect(note).toContain(each);
+    expect(note).not.toContain("as on your federal Form 2441");
     expect(toDo(new Evaluation(rules, golden("ne-care-agi-22000")))).toContain(note);
     expect(toDo(new Evaluation(rules, golden("ne-care-agi-29001")))).not.toContain(note);
   });

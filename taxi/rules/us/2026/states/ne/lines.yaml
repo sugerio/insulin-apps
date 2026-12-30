@@ -7,9 +7,10 @@
 # Tax credits. It reads these federal lines: F1040.11a (line 5), US.boxes, US.claimable, US.standard, US.itemizes, SA.17
 # and SA.5a (lines 2a to 10), S8812.4 and S8812.6 (line 4c), F1040.2a, INT.box3, INT.box8 and DIV.box12 (Schedule I
 # lines 1, 2 and 17), F1040.6b (Schedule I line 34), US.ownPensionTaxable (Schedule I lines 35 and 41), S2.8 (line 16),
-# F1040.16, F6251.11 and S2.8 (the worksheet), S3.2, F2441.2, F2441.6, US.careExpenses and US.careUnmarried (line 23 and
-# Form 2441N), F1040.27a and US.eicChildren (line 44), the state boxes of Forms W-2 and 1099 (ST.ownWithheld, lines 36
-# and 37), DEP.dependent and US.claimsDependants (line 48), and the answer canBeClaimed (line 4).
+# F1040.16, F6251.11 and S2.8 (the worksheet), S3.2, F2441.2, F2441.4 to F2441.6, F2441.27, F2441.29, US.careExpenses,
+# US.careUnmarried, US.carePartIII and DEP.careNetExpenses (line 23 and Form 2441N), F1040.27a and US.eicChildren (line
+# 44), the state boxes of Forms W-2 and 1099 (ST.ownWithheld, lines 36 and 37), DEP.dependent and US.claimsDependants
+# (line 48), and the answer canBeClaimed (line 4).
 #
 # Who holds which line: Form 1040N is on the return's filer, the person preparing's on a joint return (NE.return), and
 # each line that totals the couple's own amounts adds the spouse's there. Every line is in whole dollars ([BOOK] p. 4:
@@ -351,15 +352,41 @@ lines:
     label: "Form 1040N, line 40: estimated payments, a {lastYear} overpayment applied and extension payments"
     formula: "if(line.NE.prepared == 1, round(answer.neEstimatedPayments + if(line.NE.joint == 1, spouse.answer.neEstimatedPayments, 0), 0), 0)"
     source: "[BOOK] p. 16, line 40"
-  # Form 2441N, the refundable child and dependent care credit, federal AGI $29,000 or less ([2441N]): lines 6, 8, 9, 10
-  # and 11 (line 7 is Form 1040N line 5).
+  # Form 2441N, the refundable child and dependent care credit, federal AGI $29,000 or less ([2441N]): column (C) of line
+  # 2 and lines 3, 6, 8, 9, 10 and 11 (line 7 is Form 1040N line 5; with Part III, line 32 is column (C)'s total and line
+  # 33 is line 3).
   NE.careRefundable:
     label: The refundable Nebraska child and dependent care credit is claimed (1 for yes)
     formula: "if(line.NE.care == 1 and line.NE1040.5 <= param.neCareAgi, 1, 0)"
+  # Column (C) of line 2 is each person's expenses in whole dollars, and lines 3 and 32 add them, so the total of the
+  # federal Form 2441's column (d), in cents, isn't rounded instead (tax check SUG-13019, R-1).
+  DEP.neCareExpenses:
+    each: dependant
+    label: "Form 2441N, line 2, column (C): the qualified expenses for this qualifying person, in whole dollars"
+    formula: "if(return.line.NE.careRefundable == 1, round(line.DEP.careNetExpenses, 0), 0)"
+    source: >-
+      [2441N] p. 3, line 2: "In column (C), enter the qualified expenses you incurred and paid in {year} for the person
+      listed in column (A)"; line 32: "Do not include in Column (C) any benefits shown on line 30"; in whole dollars,
+      [BOOK] p. 4 (the federal Form 2441's line 2, column (d), DEP.careNetExpenses)
+  NE.careExpenses:
+    label: "Form 2441N, column (C)'s total: each qualifying person's expenses in whole dollars (lines 3 and 32)"
+    formula: "if(line.NE.careRefundable == 1, sum(dependants.DEP.neCareExpenses), 0)"
+    source: "[2441N] line 3: \"Add the amounts in Column (C) of line 2\"; line 32: \"Then, add the amounts in Column (C) and enter the total here\""
+  NE2441N.3:
+    label: "Form 2441N, line 3: the qualified expenses, up to $3,000 ($6,000 for two or more persons), or with Part III line 33"
+    formula: >-
+      if(line.NE.careRefundable == 1, if(line.US.carePartIII == 1, min(round(line.F2441.29, 0), line.NE.careExpenses),
+      min(line.NE.careExpenses, line.F2441.27)), 0)
+    source: >-
+      [2441N] line 3: "Do not enter more than $3,000 for one qualifying person, or $6,000 for two or more persons. If you
+      completed Part III, enter the amount from line 33" (the federal Form 2441's line 27); line 33: "Enter the smaller
+      of line 31 or 32. Also, enter this amount on line 3", line 31 the federal Form 2441's line 29
   NE2441N.6:
-    label: "Form 2441N, line 6: the smallest of the expenses and the earned incomes (federal Form 2441, line 6)"
-    formula: "if(line.NE.careRefundable == 1, round(line.F2441.6, 0), 0)"
-    source: "[2441N] line 6"
+    label: "Form 2441N, line 6: the smallest of lines 3, 4 and 5 (the earned incomes of the federal Form 2441's lines 4 and 5)"
+    formula: >-
+      if(line.NE.careRefundable == 1, if(line.NE2441N.3 == 0, 0,
+      max(0, min(line.NE2441N.3, round(line.F2441.4, 0), round(line.F2441.5, 0)))), 0)
+    source: "[2441N] line 6: \"Enter the smallest of line 3, 4, or 5\""
   NE2441N.8:
     label: "Form 2441N, line 8: the federal decimal"
     formula: "if(line.NE.careRefundable == 1, step(param.neCareFederalDecimal, line.NE1040.5), 0)"

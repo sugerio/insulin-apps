@@ -282,9 +282,15 @@ describe("Nebraska's forms as drawn", () => {
   });
 
   it("prints Form 2441N page 2, Part III, with dependent care benefits, its lines those of the federal Form 2441 two lines on", async () => {
-    // $1,000 of dependent care benefits in box 10 of the W-2.
+    // $1,000 of dependent care benefits in box 10 of the W-2, all of it paid for the child's care: the return waits for
+    // that answer, as Form 2441N's column (C) is each person's care without their share of the benefits (R-1).
     const input = golden("ne-care-agi-22001");
-    const benefits = { ...input, slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)) };
+    const child = input.family.dependants[0]!;
+    const benefits: EngineInput = {
+      ...input,
+      family: { ...input.family, dependants: [{ ...child, answers: { ...child.answers, careAccountPaid: "1000" } }] },
+      slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
+    };
     const evaluation = new Evaluation(rules, benefits);
     expect(evaluation.line("p1", "US.carePartIII").value?.toString()).toBe("1");
     const { forms, pages } = await drawn(benefits);
@@ -300,6 +306,30 @@ describe("Nebraska's forms as drawn", () => {
     expect([page2("27"), page2("28")]).toEqual([["1,000"], ["0"]]);
     expect(row(pages, "NE2441N", "6")).toEqual(["2,000"]);
     expect(page2("24")).toEqual(["0"]);
+    // Lines 31 to 33: the $3,000 limit less the benefits, the care without them, the smaller on line 3.
+    expect([page2("31"), page2("32"), page2("33"), row(pages, "NE2441N", "3")]).toEqual([["2,000"], ["3,000"], ["2,000"], ["2,000"]]);
+    // Unanswered, the return waits for it: no Form 2441N.
+    const unanswered = { ...benefits, family: input.family };
+    expect(new Evaluation(rules, unanswered).line("p1", "NE1040.42").value).toBeNull();
+  });
+
+  it("prints Form 2441N's lines 3, 32 and 33 as column (C)'s total, each person's expenses in whole dollars (tax check SUG-13019, R-1)", async () => {
+    // Two children with $2,000.50 of care each and $1,000 of benefits, $500 paid for each: $1,501 each in column (C).
+    const input = golden("ne-care-agi-22001");
+    const child = input.family.dependants[0]!;
+    const answers = { ...child.answers, careExpenses: "2000.50", careAccountPaid: "500" };
+    const two: EngineInput = {
+      ...input,
+      family: { ...input.family, dependants: ["Ana", "Ben"].map((name, index) => ({ ...child, id: `d${index + 1}`, name: `${name} Vega`, birthDate: `202${index + 1}-03-03`, answers })) },
+      slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
+    };
+    const { pages } = await drawn(two);
+    const page2 = (id: string) => {
+      const place = rules.forms.get("NE2441N")!.fields.find((field) => field.key === id)!;
+      return pages.NE2441N![1]!.filter((each) => Math.abs(each.y - place.y) < 1 && each.x < place.x && each.x + each.width <= place.x + 1).map((each) => each.text);
+    };
+    expect([page2("31"), page2("32"), page2("33")]).toEqual([["5,000"], ["3,002"], ["3,002"]]);
+    expect([row(pages, "NE2441N", "3"), row(pages, "NE2441N", "6"), row(pages, "NE2441N", "11"), row(pages, "NE1040N", "42")]).toEqual([["3,002"], ["3,002"], ["1,243"], ["1,243"]]);
   });
 
   it("prints Form PTC page 1 with the community college property tax credit, and the voucher with an amount due", async () => {
@@ -375,7 +405,8 @@ describe("Nebraska's statements, as the worksheet prints them", () => {
 
   it("lists Form 2441N's fourth qualifying person for its statement", async () => {
     // ne-care-agi-22000 with four children in care: three on Form 2441N's line 2, the fourth on a statement (the federal
-    // Form 2441 isn't printed: with no federal tax, there is no federal credit).
+    // Form 2441 isn't printed: with no federal tax, there is no federal credit, so neither the note nor column (C)'s
+    // heading sends the person to it; tax check SUG-13019, O8-1).
     const input = read("ne-care-agi-22000").input;
     const child = input.family.dependants[0]!;
     const four: EngineInput = {
@@ -389,8 +420,8 @@ describe("Nebraska's statements, as the worksheet prints them", () => {
     const rows = toFill(sheet);
     const statement = rows.find((row) => row.text === "A statement with your other qualifying persons, attached to Form 2441N")!;
     expect(statement.notes).toEqual([
-      expect.stringMatching(/^Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying expenses, as on your federal Form 2441\. .*put your name and Social Security number on it\./),
-      "Dee Vega: (A) first name: Dee; (A) last name: Vega; (B) Social Security number: fill in yourself; (C) qualified expenses, in whole dollars, as on your federal Form 2441's line 2, column (d): fill in yourself",
+      expect.stringMatching(/^Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying expenses\. On a statement .*put your name and Social Security number on it\./),
+      "Dee Vega: (A) first name: Dee; (A) last name: Vega; (B) Social Security number: fill in yourself; (C) qualified expenses incurred and paid in 2026 for them, in whole dollars: the care you entered for them in Taxi or, when Taxi filled in Form 2441N's Part III, their column (d) on your federal Form 2441's statement: fill in yourself",
     ]);
   });
 });

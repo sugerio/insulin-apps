@@ -83,14 +83,19 @@ states:
         tax year, and direct deposit (line 65) if you want it; then sign Form 1040N (both of you) and attach a copy of
         your federal return and its schedules, your W-2s and any 1099 that shows Nebraska tax withheld.
     # What only some returns have left (SUG-11019 §9): Form 2441N's care providers, its benefits question and its
-    # qualifying persons, as on the federal Form 2441 ([2441N] p. 3; tax check SUG-12818, N1); the obligations Schedule I
+    # qualifying persons ([2441N] pp. 1 and 3; tax checks SUG-12818, N1, and SUG-13019, O8-1); the obligations Schedule I
     # asks the person to name, and the territories' on the statement for line 1 ([BOOK] pp. 21-22; N2 and the addendum).
     notes:
       - line: NE.careRefundable
         text: >-
-          Nebraska: on Form 2441N, write your care providers and answer whether you received dependent care benefits (Part
-          I: Yes when your federal Form 2441 has a Part III), and each qualifying person's Social Security number and
-          qualified expenses (Part II, columns B and C, in whole dollars), as on your federal Form 2441's lines 1 and 2.
+          Nebraska: on Form 2441N, complete Part I for each care provider: their name and address, their identifying
+          number (a Social Security number for a person, an EIN otherwise, or "Tax-Exempt" for a tax-exempt organization)
+          and the total paid to them in {year}, with what your employer paid them for you, without subtracting any
+          reimbursement. Answer whether you received dependent care benefits: Yes when Taxi filled in Part III, on page 2.
+          In Part II, write each qualifying person's Social Security number (column B) and, in whole dollars, the
+          qualified expenses incurred and paid in {year} for them (column C): the care you entered for them in Taxi or,
+          when Taxi filled in Part III, their amount in column (d) of your federal Form 2441's line 2 (or its statement),
+          which leaves out their share of the benefits.
       - line: NE.listObligations
         text: >-
           Nebraska: on Schedule I, write the name and the amount of each obligation whose interest is on line 1 (lines 1a

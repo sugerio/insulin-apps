@@ -125,9 +125,9 @@ forms:
       "41": line.NESI.41
       "49": line.NESI.49
   # Form 2441N, the refundable child and dependent care credit, when line 42 has it (federal AGI $29,000 or less): page 1;
-  # page 2 (Part III, dependent care benefits) when the federal Form 2441 has its Part III, its lines 14 to 33 those of
-  # federal lines 12 to 31; its instructions (pages 3 to 5) never. Part I's care providers stay for the person, as on
-  # the federal form.
+  # page 2 (Part III, dependent care benefits) when the federal Form 2441 has its Part III, its lines 14 to 31 those of
+  # federal lines 12 to 29 and lines 32 and 33 column (C)'s total and line 3; its instructions (pages 3 to 5) never.
+  # Part I's care providers stay for the person, as on the federal form.
   NE2441N:
     title: Form 2441N, Nebraska Child and Dependent Care Expenses
     url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_2441n.pdf
@@ -138,8 +138,9 @@ forms:
     fields:
       names: { text: returnNames }
       names2: { text: returnNames, when: "line.US.carePartIII == 1" }
-      # The federal Form 2441's lines, in whole dollars as Form 2441N asks ([BOOK] p. 4).
-      "3": "round(line.F2441.3, 0)"
+      # Line 3 adds column (C), each person's expenses in whole dollars (NE2441N.3); lines 4 and 5 are the federal Form
+      # 2441's, in whole dollars as Form 2441N asks ([BOOK] p. 4).
+      "3": line.NE2441N.3
       "4": { value: "round(line.F2441.4, 0)", when: "line.US.paidForCare == 1" }
       "5": { value: "round(line.F2441.5, 0)", when: "line.US.paidForCare == 1" }
       "6": line.NE2441N.6
@@ -153,7 +154,7 @@ forms:
       "10": line.NE2441N.10
       "11": line.NE2441N.11
       # Part III, as the federal Form 2441's: no benefits from a sole proprietorship or partnership (line 24), none
-      # deductible (26).
+      # deductible (26). Line 32 adds column (C), as line 3 does, and line 33 is the smaller of lines 31 and 32.
       "14": { value: "round(line.F2441.12, 0)", when: "line.US.carePartIII == 1", zero: true }
       "15": { value: "round(line.F2441.13, 0)", when: "line.US.carePartIII == 1", zero: true }
       "16": { value: "round(line.F2441.14, 0)", when: "line.US.carePartIII == 1", zero: true }
@@ -172,13 +173,13 @@ forms:
       "29": { value: "round(line.F2441.27, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1" }
       "30": { value: "round(line.F2441.25, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
       "31": { value: "round(line.F2441.29, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-      "32": { value: "round(line.F2441.30, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-      "33": { value: "round(line.F2441.31, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "32": { value: "line.NE.careExpenses", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "33": { value: "line.NE2441N.3", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
     # Part II, the qualifying persons, as the federal Form 2441's line 2: three on the form, in its order, and with more,
     # "attach a statement to your return with the required information. Be sure to put your name and SSN on the
     # statement" ([2441N] p. 3, line 2; tax check SUG-12818, N1): the worksheet lists the others for it. Each one's Social
-    # Security number and expenses (columns B and C) stay for the person, from the federal Form 2441's line 2
-    # (NE.careRefundable's note).
+    # Security number and expenses (columns B and C) stay for the person: their expenses are DEP.careNetExpenses in whole
+    # dollars (DEP.neCareExpenses), which lines 3 and 32 add (NE.careRefundable's note; tax check SUG-13019, O8-1).
     dependants:
       when: "line.US.paidForCare == 1"
       which: "line.DEP.careQualifies == 1"
@@ -191,14 +192,13 @@ forms:
         title: A statement with your other qualifying persons, attached to Form 2441N
         note: >-
           Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying
-          expenses, as on your federal Form 2441. On a statement attached to your return, give the same information for
-          each of the others, below, and put your name and Social Security number on it. The credit Taxi worked out
-          already counts them.
+          expenses. On a statement attached to your return, give the same information for each of the others, below, and
+          put your name and Social Security number on it. The credit Taxi worked out already counts them.
         columns:
           - { heading: "(A) first name", field: firstName }
           - { heading: "(A) last name", field: lastName }
           - { heading: "(B) Social Security number" }
-          - { heading: "(C) qualified expenses, in whole dollars, as on your federal Form 2441's line 2, column (d)" }
+          - { heading: "(C) qualified expenses incurred and paid in {year} for them, in whole dollars: the care you entered for them in Taxi or, when Taxi filled in Form 2441N's Part III, their column (d) on your federal Form 2441's statement" }
   # Form PTC, the community college property tax credit, when line 45 has it: page 1, lines 1 and 2a (the total the
   # person entered); Part B's parcels stay for the person. Its instructions (pages 2 and 3) never print.
   NEPTC:

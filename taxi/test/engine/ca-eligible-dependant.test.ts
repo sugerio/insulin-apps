@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
 // claimed if its conditions held together at any time in the year (ITA 118(1)(b)), for one dependant (118(4)(a)), not
@@ -13,7 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // dependant's age, relationship and infirmity decide the rest. The golden cases of ca-2026 hold the amounts; this file
 // checks which questions are asked, and the refusals. Fictional people.
 
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`${name}`);
 
 const NEW_QUESTIONS = ["maritalChangeInYear", "eligibleDependantInYear", "eligibleDependantSupport"];
 const DEPENDANT_QUESTIONS = ["eligibleDependant", "spouseEligibleDependant", "eligibleDependantRelation", "eligibleDependantInfirm"];

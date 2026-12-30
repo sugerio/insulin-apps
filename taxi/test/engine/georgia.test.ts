@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -8,15 +6,15 @@ import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Georgia's 2026 Form 500 (rules/us/2026/states/ga/, SUG-7137; figures SUG-7129): what it refuses, each refusal stopping
 // the printing; Form 500 named by its agency while Taxi lists no Georgia form; and which questions it asks of whom. The
-// amounts are the golden cases' (test/golden/us-2026/ga-*.json); these start from them.
+// amounts are the golden cases' (us-2026/ga-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
 const georgia = rules.states.find((state) => state.code === "GA")!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */

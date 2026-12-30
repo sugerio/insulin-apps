@@ -6,6 +6,7 @@ import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput as readGolden } from "../support/golden.ts";
 
 // The 2025 US federal rules against the IRS's own numbers: every row of the 2025 Tax Table, and what the return says
 // it doesn't handle instead of giving a wrong amount.
@@ -13,7 +14,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const rules = rulesFor("us", 2025)!;
 const table = JSON.parse(readFileSync(resolve(import.meta.dirname, "us-2025-tax-table.json"), "utf8")) as { rows: number[][] };
 /** A golden case's input (test/golden/us-2025/), to change one fact of it. */
-const goldenInput = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const goldenInput = (name: string) => readGolden(`us-2025/${name}`);
 
 /** One adult with one W-2; `taxable` is reached through wages less the $15,750 standard deduction. */
 function oneW2(options: {

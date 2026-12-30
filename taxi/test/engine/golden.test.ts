@@ -1,27 +1,18 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { goldenText } from "../../scripts/rules-source.ts";
+import { GOLDEN_ROOT, planGoldenFolder, readGoldenFolder } from "../../scripts/rules-source.ts";
+import { goldenCases, goldenFolders } from "../support/golden.ts";
 import { stateAlwaysZero } from "../support/state-fixtures.ts";
 
-// Golden cases: an input and the expected lines, one JSON file each under test/golden/<country>-<year>/. A new
-// year or a new case adds files here, not test code. Every expected line must match to the cent, and be complete, and
-// every line of the rules must be non-zero in at least one golden case, so no line goes untested. Each file is stored
-// in the golden form (`goldenText`, scripts/rules-source.ts), which `npm run golden` writes. A case of something the
-// app doesn't prepare (`refused`) gives each return's messages, and its expected lines may be null: not worked out.
-
-const ROOT = resolve(import.meta.dirname, "../golden");
-
-interface Golden {
-  about: string;
-  input: { year: number; family?: { dependants?: { id: string }[] } };
-  expected: Record<string, Record<string, string | null>>;
-  /** What each return says this app doesn't prepare (unsupported() reasons): it isn't printed. */
-  refused?: Record<string, string[]>;
-}
+// Golden cases: an input and the expected lines, under test/golden/<country>-<year>/, packed one file per group (the
+// first segment of a case's name: us-2026/ny), each person's answers stored against the pack's base
+// (taxi/AGENTS.md, "Golden cases"). A new year or a new case adds a case, not test code: a loose file, which
+// `npm run golden` packs. Every expected line must match to the cent, and be complete, and every line of the rules must
+// be non-zero in at least one golden case, so no line goes untested. A case of something the app doesn't prepare
+// (`refused`) gives each return's messages, and its expected lines may be null: not worked out.
 
 /**
  * Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. A state's
@@ -246,19 +237,14 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   },
 };
 
-for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+for (const folder of goldenFolders()) {
   const [country, year] = folder.split("-") as [Country, string];
   const rules = rulesFor(country, Number(year))!;
-  const goldens = readdirSync(join(ROOT, folder))
-    .filter((name) => name.endsWith(".json"))
-    .map((file) => {
-      const text = readFileSync(join(ROOT, folder, file), "utf8");
-      return { file, text, golden: JSON.parse(text) as Golden };
-    });
+  const goldens = goldenCases(folder);
 
   describe(`golden cases ${folder}`, () => {
-    for (const { file, golden } of goldens) {
-      it(`${file}: ${golden.about}`, () => {
+    for (const { name, golden } of goldens) {
+      it(`${name}.json: ${golden.about}`, () => {
         const evaluation = new Evaluation(rules, golden.input);
         for (const [personId, lines] of Object.entries(golden.expected)) {
           const actual = Object.fromEntries(Object.keys(lines).map((id) => [id, evaluation.line(personId, id).value?.toString() ?? null]));
@@ -275,8 +261,13 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
       });
     }
 
-    it("are stored in the golden form (run npm run golden)", () => {
-      for (const { file, text, golden } of goldens) expect(text, file).toBe(goldenText(golden));
+    it("are packed, each pack in the golden form (run npm run golden)", () => {
+      const dir = join(GOLDEN_ROOT, folder);
+      const loose = [...readGoldenFolder(dir).loose.values()].map(({ file }) => file);
+      expect(loose, `loose cases in test/golden/${folder}/: run npm run golden to pack them`).toEqual([]);
+      const plan = planGoldenFolder(dir);
+      expect(plan.problems).toEqual([]);
+      expect([...plan.write, ...plan.remove], `packs in test/golden/${folder}/ not in the golden form: run npm run golden`).toEqual([]);
     });
 
     it("make every line non-zero in at least one golden case", () => {
@@ -286,6 +277,9 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
         // An adult's lines on each return; a line worked out for each dependant, on each dependant.
         const dependants = (golden.input.family?.dependants ?? []).map((dependant) => dependant.id);
         for (const [id, line] of rules.lines) {
+          // A line already covered, or excused (ALWAYS_ZERO, NOT_YET), is skipped: working out every line of every case took
+          // us-2026 past this test's minute on CI once it held most states' lines.
+          if (covered.has(id) || id in ALWAYS_ZERO || NOT_YET[folder]?.lines.test(id)) continue;
           const owners = line.each === "dependant" ? dependants : Object.keys(golden.expected);
           if (owners.some((owner) => !(evaluation.line(owner, id).value?.isZero() ?? true))) covered.add(id);
         }

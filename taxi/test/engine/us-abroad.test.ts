@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // A U.S. citizen living in Canada (rules/us/2025/foreign.yaml): their Canadian income on the federal return in US
 // dollars, no state return, the earned income credit only with a main home in the United States, and a spouse who
@@ -350,7 +349,7 @@ describe("Form 1116 for Canadian tax", () => {
 });
 
 describe("Form 2555, the foreign earned income exclusion", () => {
-  const feie = () => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")) as { input: EngineInput }).input;
+  const feie = () => goldenInput("us-2025/abroad-feie-hoh");
   const changed = (answers: Record<string, string | boolean>) => {
     const input = feie();
     input.answers.p1 = { ...input.answers.p1, ...answers };

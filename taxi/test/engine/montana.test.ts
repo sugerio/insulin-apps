@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -8,7 +6,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 import { listedOf } from "../support/state-list.ts";
 
 // Montana's 2026 Form 2 (rules/us/2026/states/mt/, SUG-12299; figures SUG-11025): what its golden cases don't show.
@@ -16,7 +14,7 @@ import { listedOf } from "../support/state-list.ts";
 // questions are asked only where they change the return, and of whom; its filing requirement's two tests; the amount
 // for the filing status and the subtraction at 65, by the federal return's status and each taxpayer's age; Form 2 and
 // Schedule I named as not out yet by the Montana Department of Revenue, and nothing of the Department's drawn on. The
-// amounts are the golden cases' (test/golden/us-2026/mt-*.json); these start from them.
+// amounts are the golden cases' (test/golden/us-2026/mt.json); these start from them.
 
 const rules = rulesFor("us", 2026)!;
 const montana = rules.states.find((state) => state.code === "MT")!;
@@ -25,7 +23,7 @@ type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input, with some of each adult's answers changed and its slips replaced or added to. */
 function golden(name: string, { answers = {}, slips, add = [] }: { answers?: Record<string, Answers>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
   for (const [personId, changes] of Object.entries(answers)) input.answers[personId] = { ...input.answers[personId], ...changes };
   input.slips = [...(slips ?? input.slips), ...add];
   return input;

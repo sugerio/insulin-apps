@@ -2,7 +2,7 @@
 # shared refusals every state's return makes (line.ST.scope: part-year residents and nonresidents, Form 511-NR; income
 # another state taxes, Form 511-TX; spouses filing jointly who lived in two states), and Oklahoma's own. Each says what
 # Taxi doesn't prepare, and stops the printing: Form 511's tax (line 14) adds them, so the not-required path can't skip
-# them, but R-OK6, which Schedule 511-D line 2 adds, and R-OK15, which Form 538-S line 15 adds (lines.yaml). Each
+# them, but R-OK6, which Schedule 511-D line 2 adds, and R-OK15 and R-OK16, which Form 538-S line 15 adds (lines.yaml). Each
 # question is per person, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
 # (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
@@ -114,6 +114,21 @@ lines:
       if(family.partnerInYear and spouse.person.ageDayBefore < 65, 0,
       unsupported("Married and not filing jointly, Form 538-S raises its sales tax relief credit's limit to ${param.okSalesTaxLimitHigh} of household income when your spouse is 65 or older by December 31, {year}, while Oklahoma's law (68 O.S. 5011) tests only your own age, and Taxi doesn't settle which applies (nor does it know your spouse's age when your spouse's return isn't in Taxi): Taxi doesn't prepare this Oklahoma return yet")), 0)
     source: "[S26] p. 3, Step 3, and Part 1; 68 O.S. 5011(C)(2) [5011]; tax re-check SUG-12577, question 1; Taxi Lead, 2026-12-29 (card 6cf3a853)"
+  # R-OK16 (the tax check's M2, SUG-12644; Chengjun Yuan, 2026-12-30, card b484eefa on SUG-12696): Form 538-S line 15
+  # counts every federal dependant (OK538S.C) and a claimed spouse on a return not filed jointly (OK538S.B), but 68 O.S.
+  # 5011(D)(3) leaves out the exemption of anyone who "resided outside of this state" for any part of the year, and Form
+  # 538-S p. 3 asks that dependants be residents of Oklahoma for the entire year. Taxi doesn't know which of them lived
+  # elsewhere, so it asks once per return, only where line 15 before it is above $0 (the credit, not barred) and counts
+  # such a person, and refuses a Yes. A joint return's spouse is a filer, whose residence the shared refusals settle
+  # (line.ST.scope). Not asked: a dependant's custody of the Department of Corrections or visa (the Docs say so).
+  OKSCOPE.elsewhere:
+    label: A dependant or a claimed spouse who lived outside Oklahoma, whose exemption Form 538-S doesn't count
+    formula: >-
+      if(line.OK538S.credit > 0 and line.OK538S.barred == 0
+      and line.OK538S.C + if(line.OKR.joint == 1, 0, line.OK538S.B) > 0,
+      if(answer.okClaimedLivedOutside,
+      unsupported("A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at some time in {year}, and Oklahoma's sales tax relief credit (Form 538-S) counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0), 0)
+    source: "68 O.S. 5011(D)(3) [5011]; [S26] p. 3: dependants \"Resident of Oklahoma for the entire year\"; tax check SUG-12644, M2; Chengjun Yuan, 2026-12-30 (SUG-12696, card b484eefa)"
   # R-OK12 and R-OK13, the special exemption for someone 65 or older (tax check SUG-12434, M1 and M2), which
   # OKR.specialAllowed adds (lines.yaml): read only for someone 65 or older. R-OK12: its AGI test leaves out the income
   # of a conversion to a Roth IRA, and Taxi doesn't hold the part of a distribution (code 2 or 7) that was converted, so

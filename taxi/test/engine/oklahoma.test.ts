@@ -8,10 +8,11 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { goldenInput } from "../support/golden.ts";
 
 // Oklahoma's 2026 resident return (rules/us/2026/states/ok/, SUG-12289, from SUG-11010's figures): what its golden
-// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK15) stops the printing, once, the
+// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK16) stops the printing, once, the
 // person's and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing
 // requirement and the spouses' rules hold; its questions are asked only where they change the return, Form 538-S's two
-// status answers (okDisabled, okSalesTaxBarred) only where they can change its line 15; its notes are said where they
+// status answers (okDisabled, okSalesTaxBarred) and whether someone it counts lived outside Oklahoma (okClaimedLivedOutside)
+// only where they can change its line 15; its notes are said where they
 // apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
 
 const rules = rulesFor("us", 2026)!;
@@ -84,6 +85,9 @@ const hohSpouse =
 // R-OK15: a married filer not filing jointly, whose spouse 65 or older Form 538-S and Oklahoma's law count differently.
 const spouse65 =
   "Married and not filing jointly, Form 538-S raises its sales tax relief credit's limit to $50,000 of household income when your spouse is 65 or older by December 31, 2026, while Oklahoma's law (68 O.S. 5011) tests only your own age, and Taxi doesn't settle which applies (nor does it know your spouse's age when your spouse's return isn't in Taxi): Taxi doesn't prepare this Oklahoma return yet";
+// R-OK16: a dependant, or a spouse claimed on a return not filed jointly, who lived outside Oklahoma in the year.
+const elsewhere =
+  "A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at some time in 2026, and Oklahoma's sales tax relief credit (Form 538-S) counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet";
 
 describe("Oklahoma's 2026 return (Form 511)", () => {
   it("is prepared beside the federal return for an Oklahoma resident, with its balance, and none for another state's", () => {
@@ -381,6 +385,72 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(unhandled(open)).toEqual([]);
     expect(rules.questions.get("okSalesTaxBarred")!.default).toBeUndefined();
     expect(rules.questions.get("okDisabled")!.default).toBeUndefined();
+  });
+
+  it("asks what bars the credit in Form 538-S's own words, a temporary visa among them, not a green card (M1, card b484eefa)", () => {
+    const question = rules.questions.get("okSalesTaxBarred")!;
+    expect(question.ask).toMatch(/, or lived in Oklahoma under a visa$/);
+    expect(question.ask).not.toMatch(/visitor|student/);
+    expect(question.help).toContain("a temporary visa (a visitor's, student's, exchange visitor's or work visa), not a permanent resident's green card");
+    // The same combined yes or no, with no default.
+    expect([question.type, question.default]).toEqual(["boolean", undefined]);
+  });
+
+  it("asks once per return whether a dependant or a claimed spouse lived outside Oklahoma, only where line 15 is above $0 and counts one, and refuses a Yes (R-OK16)", () => {
+    const outside = (input: EngineInput, personId = "p1") => asked(input, personId).includes("okClaimedLivedOutside");
+    // Line 15 above $0 with a dependant: a head of household with a child ($80), a family ($120), $50,000 of household
+    // income with a child ($80), and separated and filing separately with a child ($80).
+    for (const name of ["ok-hoh-care", "ok-eic-family", "ok-sales-tax-relief-household-50000", "ok-eic-separate-separated"]) {
+      expect(Number(lineOf(golden(name), "OK538S.C")), name).toBeGreaterThan(0);
+      expect(outside(golden(name)), name).toBe(true);
+    }
+    // Once per return: a joint return's person preparing, never the spouse filing with them, whose own residence the
+    // shared refusals settle (livedInStateAllYear).
+    expect([outside(golden("ok-joint-eic-one-earner")), outside(golden("ok-joint-eic-one-earner"), "p2")]).toEqual([true, false]);
+    // A joint return without a dependant counts the two filers only: not asked, though line 15 is above $0.
+    const jointLow = withWages("ok-joint-formula-95000", "8000");
+    expect([lineOf(jointLow, "OK538S.D"), lineOf(jointLow, "OK538S.C"), lineOf(jointLow, "OK538S.15")]).toEqual(["2", "0", "80"]);
+    expect(outside(jointLow)).toBe(false);
+    // No dependant and no claimed spouse, or no credit (over the limit), or the credit barred: not asked.
+    for (const name of ["ok-low-income", "ok-senior-blind", "ok-child-credit-agi-100000", "ok-joint-children", "ok-sales-tax-relief-household-50001"]) {
+      expect(outside(golden(name)), name).toBe(false);
+    }
+    const barred = golden("ok-hoh-care", { p1: { okSalesTaxBarred: true } });
+    expect([lineOf(barred, "OK538S.15"), outside(barred)]).toEqual(["0", false]);
+    // What bars the credit unanswered: line 15 before this answer isn't known yet, so it is asked first, alone.
+    const barredOpen = unanswered("ok-hoh-care", "okSalesTaxBarred");
+    expect([missing(barredOpen), outside(barredOpen)]).toEqual([["okSalesTaxBarred"], false]);
+    // Separate returns whose spouse's return is in Taxi: each claims only themselves (Form 538-S, B is 0), so neither is
+    // asked, though each has $40.
+    for (const id of ["p1", "p2"]) {
+      expect([lineOf(golden("ok-separate-low-income"), "OK538S.B", id), lineOf(golden("ok-separate-low-income"), "OK538S.15", id)], id).toEqual(["0", "40"]);
+      expect(outside(golden("ok-separate-low-income"), id), id).toBe(false);
+    }
+    // A married head of household claiming the spouse's exemption (okSpouseExemption) counts the spouse and two
+    // children: asked, though R-OK14 refuses the return anyway.
+    const hohSpouse = golden("ok-married-hoh-spouse-exemption");
+    expect([lineOf(hohSpouse, "OK538S.B"), lineOf(hohSpouse, "OK538S.C"), outside(hohSpouse)]).toEqual(["1", "2", true]);
+    // A spouse claimed on a separate return (okSpouseExemption: no income, no return), under the $20,000 limit.
+    const claimed = withWages("ok-separate-spouse-not-in-taxi", "12000", { p1: { okSpouseExemption: true, separateSpouseBoxes: false } });
+    expect([lineOf(claimed, "OK538S.B"), lineOf(claimed, "OK538S.C"), outside(claimed)]).toEqual(["1", "0", true]);
+    expect(lineOf(withWages("ok-separate-spouse-not-in-taxi", "12000", { p1: { okSpouseExemption: true, separateSpouseBoxes: false, okClaimedLivedOutside: false } }), "OK538S.15")).toBe("80");
+
+    // No: line 15 as the golden case says ($80, SUG-11010 §10).
+    expect(["OK538S.credit", "OK538S.15", "F511.25"].map((id) => lineOf(golden("ok-hoh-care"), id))).toEqual(["80", "80", "80"]);
+    // Yes: refused from line 15 on, once, and the return isn't printed; the lines before it are worked out.
+    const yes = golden("ok-hoh-care", { p1: { okClaimedLivedOutside: true } });
+    expect(unhandled(yes)).toEqual([elsewhere]);
+    expect(blockers(yes).p1).toContain(elsewhere);
+    expect(["OK538S.credit", "F511.14", "OK538S.15", "F511.25", "F511.38", "F511.42"].map((id) => lineOf(yes, id))).toEqual(["80", lineOf(golden("ok-hoh-care"), "F511.14"), null, null, null, null]);
+    const yesJoint = golden("ok-joint-eic-one-earner", { p1: { okClaimedLivedOutside: true } });
+    expect([unhandled(yesJoint), unhandled(yesJoint, "p2")]).toEqual([[elsewhere], []]);
+    // Unanswered, it is never No: line 15 and the balance wait for it, it is listed as needed, and nothing is refused.
+    const open = unanswered("ok-hoh-care", "okClaimedLivedOutside");
+    expect(["OK538S.credit", "OK538S.15", "F511.25", "F511.38"].map((id) => lineOf(open, id))).toEqual(["80", null, null, null]);
+    expect(missing(open)).toEqual(["okClaimedLivedOutside"]);
+    expect(unhandled(open)).toEqual([]);
+    expect(rules.questions.get("okClaimedLivedOutside")!.default).toBeUndefined();
+    expect(rules.questions.get("okClaimedLivedOutside")!.ask).toBe("A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at any time in 2026");
   });
 
   it("no longer refuses the credit a disability could give or what could bar it (R-OK9 and R-OK10)", () => {

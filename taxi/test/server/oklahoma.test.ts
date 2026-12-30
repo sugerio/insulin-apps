@@ -16,8 +16,9 @@ import { textsOf, type PageText } from "../support/pdf.ts";
 // and numbers in the exemption boxes); a refusal keeps the return from printing. Form 538-S's two status answers, which
 // Chengjun Yuan approved (okDisabled and okSalesTaxBarred: SUG-12240, card 89fa6a0a; SUG-12597), are asked only where
 // they can change its line 15, stored as yes or no and nothing else, in no log and no usage count, and what bars the
-// credit, unanswered, keeps the return from printing. The PDFs are stand-ins with OTC's page counts, each page saying
-// which it is: the official PDFs are never committed.
+// credit, unanswered, keeps the return from printing. So does whether a dependant or a claimed spouse lived outside
+// Oklahoma (okClaimedLivedOutside, R-OK16: SUG-12696, card b484eefa), asked and stored the same way, whose Yes refuses.
+// The PDFs are stand-ins with OTC's page counts, each page saying which it is: the official PDFs are never committed.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -140,6 +141,9 @@ function expectGolden(input: EngineInput, personId: string, expected: Record<str
 
 const DISABLED_ASK = "You have a physical disability constituting a substantial handicap to employment";
 const BARRED_ASK = "In 2026 you (or your spouse, on a joint return) received Temporary Assistance for Needy Families (TANF) for any month";
+const OUTSIDE_ASK = "A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at any time in 2026";
+const OUTSIDE_REFUSED =
+  "A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at some time in 2026, and Oklahoma's sales tax relief credit (Form 538-S) counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet";
 // The federal refusal of a spouse's boxes on line 12d on a separate return (rules/us/2025/screening.yaml).
 const SEPARATE_SPOUSE =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
@@ -391,6 +395,73 @@ describe("a 2026 Form 511 through the API", () => {
     expect(worksheet).toMatch(/OK538S\.barred +The sales tax relief credit isn't allowed/);
     expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /okDisabled|okSalesTaxBarred|TANF/.test(text))).toEqual([]);
     for (const spy of logged) spy.mockRestore();
+  });
+
+  it("asks whether a dependant lived outside Oklahoma only where line 15 counts one, stores the answer as yes or no only, and refuses a Yes (R-OK16)", async () => {
+    // A head of household with a child: $80 on line 15 (two exemptions), as the golden case says.
+    const golden = goldenOf("ok-hoh-care");
+    const { ids, year } = await enter(golden, (_input, answers) => {
+      delete answers.p1!.okClaimedLivedOutside;
+    });
+    const path = `/api/years/${year.key}`;
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    let estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    // Unanswered: asked, line 15 and the balance wait for it, nothing is refused, and the return doesn't print.
+    expect(self.questions).toContain("okClaimedLivedOutside");
+    expect(self.missing).toEqual([{ question: "okClaimedLivedOutside", ask: OUTSIDE_ASK }]);
+    expect(self.unhandled).toEqual([]);
+    let stored = new Evaluation(rules, estimate.input);
+    expect(["OK538S.credit", "OK538S.15", "F511.25", "F511.38"].map((id) => stored.line(ids.p1!, id).value?.toString() ?? null)).toEqual(["80", null, null, null]);
+    const waiting = await json<{ error: { code: string; message: string } }>(server.call("GET", `${path}/returns/${ids.p1}/forms`), 409);
+    expect(waiting.error.message).toMatch(/^The return isn't finished/);
+    expect(waiting.error.message).toContain(OUTSIDE_ASK);
+    // A value that isn't yes or no is refused, naming the answer.
+    const wrong = await server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okClaimedLivedOutside: "partly" } } });
+    expect(wrong.status).toBe(400);
+    expect(JSON.stringify(await wrong.json())).toContain("okClaimedLivedOutside");
+
+    // Yes, saved with the logs watched: refused from line 15 on, so the return doesn't print, and the usage report counts
+    // nothing of it.
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const counted = await usage();
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    let saved = await json<TaxYear>(server.call("PUT", `${path}/answers`, { body: { revision: year.revision, personId: ids.p1, answers: { okClaimedLivedOutside: true } } }));
+    estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ okClaimedLivedOutside: true, okSalesTaxBarred: false });
+    expect(await usage()).toBe(counted);
+    expect(counted).not.toMatch(/outside|okClaimed/i);
+    expect(self.missing).toEqual([]);
+    expect(self.unhandled).toEqual([OUTSIDE_REFUSED]);
+    stored = new Evaluation(rules, estimate.input);
+    expect(["OK538S.credit", "F511.14", "OK538S.15", "F511.25", "F511.38"].map((id) => stored.line(ids.p1!, id).value?.toString() ?? null)).toEqual(["80", golden.expected.p1!["F511.14"], null, null, null]);
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `${path}/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain(OUTSIDE_REFUSED);
+
+    // No: worked out as the golden case says, and printed with Form 538-S's $80.
+    saved = await json<TaxYear>(server.call("PUT", `${path}/answers`, { body: { revision: saved.revision, personId: ids.p1, answers: { okClaimedLivedOutside: false } } }));
+    expect(saved.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.unhandled).toEqual([]);
+    expectGolden(estimate.input, ids.p1!, golden.expected.p1!);
+    const pages = await printed(ids.p1!);
+    expect(sources(pages)).toEqual(expect.arrayContaining(["538-S p1", "538-S p2"]));
+    expect(["C", "D", "exemptions15", "15"].map((key) => at(pages, "OK538S", key))).toEqual([["1"], ["2"], ["2"], ["80"]]);
+    expect(at(pages, "F511", "25")).toEqual(["80"]);
+    expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /okClaimedLivedOutside|outside Oklahoma/.test(text))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
+
+    // Stored once, as the answer itself, in the answers table and nowhere else.
+    const tables = (await server.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()).results.map((each) => each.name);
+    const holding: string[] = [];
+    for (const table of tables) {
+      const rows = (await server.db.prepare(`SELECT * FROM "${table}"`).all<Record<string, unknown>>()).results;
+      for (const row of rows) if (/okClaimedLivedOutside/.test(JSON.stringify(row))) holding.push(`${table}.${String(row.question ?? row.id)}`);
+    }
+    expect(holding).toEqual(["answers.okClaimedLivedOutside"]);
   });
 
   it("writes a negative amount with a minus sign: a dependent student's line 13", async () => {

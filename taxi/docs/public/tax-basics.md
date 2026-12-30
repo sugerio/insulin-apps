@@ -1436,8 +1436,9 @@ $95,000. Its credits are the child care/child tax credit, at a federal AGI of $1
 federal credit for child and dependent care and 5% of the federal child tax credit (with the additional child tax
 credit); the earned income credit, 5% of the federal credit worked out under the 2020 federal rules (so none on a
 separate return or with investment income over $3,650), from your 2025 or your 2026 earned income, whichever gives
-more; and the sales tax relief credit (Form 538-S), $40 for each exemption, for a household whose gross income,
-counting everyone in it and income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older
+more; and the sales tax relief credit (Form 538-S), $40 for each exemption (a dependent's, or a spouse's claimed on a
+return not filed jointly, only if they lived in Oklahoma all year), for a household whose gross income, counting
+everyone in it and income that isn't taxed, is $20,000 or less ($50,000 with a dependent, someone 65 or older
 or a physical disability constituting a substantial handicap to employment). The last two are paid out beyond the tax.
 
 In Taxi, for 2026, a full-year Oklahoma resident gets Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where
@@ -1449,9 +1450,11 @@ bonds, CSRS, military and Oklahoma or federal government retirement, military pa
 estimated and extension payments, use tax, your spouse's exemption on a separate or head of household return, your
 household's other income for the sales tax relief credit, and your 2025 earned income and AGI for Form 511-EIC's 2025
 column. Where they can change the sales tax relief credit, it asks whether you have a physical disability constituting a
-substantial handicap to employment (which raises its limit) and whether something bars it (TANF, aid from the
-Department of Human Services all year, custody of the Department of Corrections, or a visitor or student visa); it
-works out neither the credit nor the balance until that last one is answered. It asks with a yes or no
+substantial handicap to employment (which raises its limit), whether something bars it (TANF, aid from the
+Department of Human Services all year, custody of the Department of Corrections, or living in Oklahoma under a visa: a
+temporary one, a visitor's, student's, exchange visitor's or work visa, not a green card) and, where the credit counts
+a dependent or a spouse claimed on a return not filed jointly, whether one of them lived outside Oklahoma at any time
+in 2026; it works out neither the credit nor the balance until those last two are answered. It asks with a yes or no
 about the subtractions, additions, adjustments and credits it doesn't work out. It doesn't prepare a part-year or
 nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income from property or a
 business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form 511-CR, the property
@@ -1468,7 +1471,11 @@ they can claim it; nor a married head of household's exemption for their spouse,
 spouse's special (65 or older) and blind exemptions; nor the sales tax relief credit of someone married who doesn't file
 jointly, under 65, with no dependent and no disability and household income over $20,000 and at most $50,000, whose
 spouse is 65 or older or has no return that Taxi prepares with theirs (so also some whose spouse is under 65): Form 538-S raises the limit to $50,000
-when the spouse is 65 or older, and Oklahoma's law tests only the filer's own age. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+when the spouse is 65 or older, and Oklahoma's law tests only the filer's own age. Nor the sales tax relief credit where a dependent, or a spouse claimed on a return not filed jointly, lived outside
+Oklahoma for part of the year: Form 538-S doesn't count their exemption, and Taxi doesn't yet work out the credit without
+it. Taxi doesn't ask whether a dependent was an inmate in the custody of the Department of Corrections or lived in
+Oklahoma under a visa, whose exemption Form 538-S doesn't count either: Taxi counts it.
+Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
 refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
 amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
 it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the

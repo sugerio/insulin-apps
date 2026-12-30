@@ -80,13 +80,17 @@ export function AuthCard({
         {children ? <CardContent className="flex flex-col gap-6">{children}</CardContent> : null}
       </Card>
       {below ? (
-        <div className="flex flex-col gap-2 text-center text-sm text-muted-foreground [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4">
-          {below}
-        </div>
+        <div className={cn("flex flex-col gap-2 text-center text-sm text-muted-foreground", proseLinks)}>{below}</div>
       ) : null}
     </Container>
   )
 }
 
-/** Running text with inline links: links are underlined, so they don't rely on colour alone. */
-export const proseLinks = "[&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4"
+/**
+ * Running text with inline links: links are underlined, so they don't rely on colour alone. A link styled as a button
+ * (`buttonVariants()`) in such text carries `data-slot="button"`, as shadcn's Button does, and these rules skip it:
+ * they are more specific than its own classes, and would give a primary button dark text on its dark background. An
+ * outline one there sets `text-foreground`, or it takes the text's muted colour.
+ */
+export const proseLinks =
+  "[&_a:not([data-slot=button])]:font-medium [&_a:not([data-slot=button])]:text-foreground [&_a:not([data-slot=button])]:underline [&_a:not([data-slot=button])]:underline-offset-4"

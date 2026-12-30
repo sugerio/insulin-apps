@@ -1,0 +1,467 @@
+# Rhode Island's 2026 Form RI-1040, with RI Schedules M, E, I and EIC, the Social Security Modification Worksheet, the
+# pension and annuity table of line 1r and the Standard Deduction and Exemption Worksheets (Figures SUG-11024 §1 to §7),
+# on the draft 2026 instructions' line numbers ([I26]). It reads these federal lines: F1040.11a (line 1), F1040.6b and
+# US.ownBenefits (Form SSA-1099 box 5, the Social Security worksheet), US.ownPensionTaxable (Form 1040 line 5b's
+# pensions and annuities, line 1r), Form 1099-INT box 3 and Form 1099-DIV box 1a (line 1a), US.ownExemptInterest (line
+# 2a's limit), S3.2 (Schedule I), F1040.27a (Schedule EIC), US.claimable and DEP.listed (Schedule E) and ST.ownWithheld
+# (line 14a); for the filing requirement, F1040.9, S1.3, US.basicStandard and US.ownEarned, and Colorado's other terms:
+# F1040.7a, F1040.8, F1040.17, F1040.23, US.feie, SD.6, SD.14, F8889.14a and Form 1099-B box 1d.
+#
+# Whose lines: the RI-1040 and its schedules are on the return's filer (RIR.return): the person preparing on a joint
+# RI-1040, which adds the spouse's amounts, and each spouse on separate ones. The spouse of a joint return has them at 0.
+# The RI-1040 is in dollars and cents (the 2D barcode layout: "No commas, no decimal point, must include cents", [2D25]):
+# the tax table's tax is in whole dollars, every other amount keeps its cents, each worked out to the cent.
+lines:
+  # The hooks the shared machinery reads (states.RI, state.yaml), and which return a line is on.
+  RIR.files:
+    label: A Rhode Island return is filed with this one (1 for yes)
+    formula: 'if(person.province == "RI" or (line.US.joint == 1 and spouse.person.province == "RI"), 1, 0)'
+    source: "[I26] p. I-1: Form RI-1040 is for a full-year resident (ST.scope refuses the rest, Form RI-1040NR)"
+  RIR.joint:
+    label: The RI-1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      44-30-51(b)(1), (2); [I26] pp. I-1 and I-2: "if two married individuals file a joint federal income tax return, they
+      also must file a joint Rhode Island income tax return", and separate federal returns make separate RI-1040s
+  RIR.return:
+    label: This person's RI-1040, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.RIR.files == 1 and (person.role == "self" or line.RIR.joint == 0), 1, 0)'
+  RIR.status:
+    label: Filing status on the RI-1040 (1 single, 2 married filing jointly, 3 married filing separately, 4 head of household, 5 qualifying widow(er))
+    formula: >-
+      if(line.RIR.return == 0, 0, if(line.US.joint == 1, 2, if(line.US.qss == 1, 5, if(line.US.separate == 1, 3,
+      if(line.US.hoh == 1, 4, 1)))))
+    source: "[I26] p. I-4, Filing status: \"Generally your filing status for Rhode Island income tax purposes is the same as for Federal\""
+  RIR.net:
+    label: Rhode Island refund, less the amount owed
+    formula: "line.RI1040.17 - line.RI1040.15c"
+
+  # The filing requirement (Figures §1; Taxi Lead's answer to Q3): required with a federal return, or with Rhode Island
+  # income (line 3) over the Rhode Island exemptions and standard deduction (lines 4 and 6). It changes only Finish's
+  # note, never an amount. The federal test is Colorado's (CO.required): gross income (Form 1040 line 9) at least the
+  # basic standard deduction with the 65-or-older amounts, married filing separately, Schedule 1 line 3 not 0, or what
+  # Taxi can't tell from gross income (a loss, a Form 1099-B sale, a carryover, the foreign earned income exclusion, a tax
+  # on Schedule 2, an HSA distribution); for someone who can be claimed, Chart B's test instead of gross income. Line 3 is
+  # read first, so a return refused before it isn't said to be required or not.
+  RIR.required:
+    label: Rhode Island requires this RI-1040 (1 for yes)
+    formula: >-
+      if(line.RIR.return == 0, 0, if(line.RI1040.3 > line.RI1040.4 + line.RI1040.6 or line.RIR.federalRequired == 1, 1, 0))
+    source: >-
+      44-30-51(a)(1); [I26] p. I-1, Who must file a return: "Every resident individual of Rhode Island who is required to
+      file a federal income tax return must file a Rhode Island individual income tax return (RI-1040)", and one who
+      isn't, "if his/her income for the taxable year is in excess of the sum of his/her Rhode Island personal exemptions
+      and applicable standard deduction"; under it, a return is filed to get back tax withheld or the earned income credit
+      ([I26] p. I-3)
+  RIR.federalRequired:
+    label: A federal return is required (1 for yes)
+    formula: >-
+      if(line.RIR.return == 0, 0,
+      if(line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.RIR.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.RIR.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.US.claimable == 1, line.RIR.dependentRequired, if(line.F1040.9 >= line.RIR.federalThreshold, 1, 0))))
+    source: >-
+      Instructions for Form 1040 (2026), Who Must File, Charts A to C, as Colorado's CO.required reads them: Chart A's gross
+      income (Form 1040 line 9) where it is clear, and required where Taxi can't tell (a separate return, business income,
+      a loss, a sale on Form 1099-B, a carryover, the foreign earned income exclusion, a tax on Schedule 2, an HSA
+      distribution); Chart B for someone who can be claimed (Taxi Lead's answer to Q3)
+  RIR.federalThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.RIR.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: "Instructions for Form 1040 (2026), Chart A: the basic standard deduction, with the additional amount for each spouse 65 or older"
+  RIR.earned:
+    label: Earned income on the return, for Chart B's test
+    formula: "if(line.RIR.return == 0, 0, line.US.ownEarned + if(line.US.joint == 1, spouse.line.US.ownEarned, 0))"
+  RIR.dependentRequired:
+    label: Someone who can be claimed must file a federal return (Chart B; 1 for yes)
+    formula: >-
+      if(line.F1040.9 - line.RIR.earned > param.dependentMinimum or line.RIR.earned > param.standardSingle
+      or line.F1040.9 > max(param.dependentMinimum, min(line.RIR.earned, param.standardSingle - param.dependentEarnedAdd) + param.dependentEarnedAdd), 1, 0)
+    source: >-
+      Instructions for Form 1040 (2026), Chart B (single dependents): unearned income over $1,350, earned income over
+      $16,100, or gross income over the larger of $1,350 or earned income (up to $15,650) plus $450
+
+  # RI-1040, line 1: federal adjusted gross income.
+  RI1040.1:
+    label: Federal adjusted gross income
+    formula: "if(line.RIR.return == 1, line.F1040.11a, 0)"
+    source: "[I26] p. I-4, line 1: \"Enter your federal adjusted gross income from Federal Form 1040 or Federal Form 1040-SR, line 11a\""
+
+  # RI Schedule M, decreasing modifications (lines 1a to 1x; Figures §3). The other subtractions (1b to 1e, 1g to 1p, 1s,
+  # 1t, 1v, 1w) are refused (riOtherSubtractions, RISCOPE.subtractions), and so is a CollegeBound Saver distribution in
+  # federal AGI (line 1f, apart from the contributions).
+  RI.ownUsDividends:
+    label: This person's fund dividends from U.S. government obligations (asked with ordinary dividends on a Form 1099-DIV, at most them)
+    formula: "if(line.RIR.files == 1 and sum(DIV.box1A) > 0, min(answer.riUsObligationDividends, sum(DIV.box1A)), 0)"
+  RISM.1a:
+    label: "RI Schedule M, line 1a: income from obligations of the United States"
+    formula: >-
+      if(line.RIR.return == 0, 0, sum(INT.box3) + line.RI.ownUsDividends
+      + if(line.RIR.joint == 1, sum(spouse.INT.box3) + spouse.line.RI.ownUsDividends, 0))
+    source: >-
+      44-30-12(c)(1); [I26] p. I-9, line 1a: interest on U.S. obligations (Form 1099-INT box 3: Treasury bills, notes and
+      bonds, savings bonds) and a fund's dividends it reports as from them; not Fannie Mae, Ginnie Mae or Freddie Mac.
+      Taxi takes no investment interest (Form 4952) to reduce it by
+  RI.own529:
+    label: This person's CollegeBound Saver contributions, with earlier ones not yet subtracted
+    formula: "if(line.RIR.files == 1, answer.ri529, 0)"
+  RISM.1f:
+    label: "RI Schedule M, line 1f: contributions to a Rhode Island CollegeBound Saver account"
+    formula: >-
+      if(line.RIR.return == 0, 0, min(line.RI.own529 + if(line.RIR.joint == 1, spouse.line.RI.own529, 0),
+      if(line.RIR.joint == 1, param.ri529CapJoint, param.ri529Cap), max(0, line.RI1040.1)))
+    source: >-
+      44-30-12(c)(4)(i); [I26] pp. I-4 and I-9, line 1f: up to $500, or $1,000 on a joint return, the contributions of
+      earlier years not yet subtracted carried forward, and not below $0 of federal AGI
+
+  # The Social Security Modification Worksheet (line 1q; [SSW25], with [ADV26-24]'s 2026 limits): taxable social security
+  # (Form 1040 line 6b) when someone on the return has reached full retirement age and federal AGI is less than the limit;
+  # with only one spouse of a joint return eligible, their share of the benefits (line 10, to four decimals).
+  RI.ownFullAge:
+    label: This person has reached full retirement age, born on or before January 1, {year-66} (1 for yes)
+    formula: "if(person.ageDayBefore >= param.riFullRetirementAge, 1, 0)"
+    source: "[I26] p. I-10, line 1r; [PUB26] p. 11, the full retirement age table and its January 1 rule"
+  RISS.6:
+    label: "Social Security Modification Worksheet, line 6: the federal AGI limit for the filing status"
+    formula: "if(line.RIR.return == 0, 0, if(line.US.jointRates == 1, param.riModLimitJoint, param.riModLimit))"
+    source: "[SSW25] lines 4 to 6; [ADV26-24] p. 4: $110,500 single, head of household or married filing separately, $138,100 joint or qualifying widow(er)"
+  RISS.eligible:
+    label: People on the return who have reached full retirement age
+    formula: "if(line.RIR.return == 0, 0, line.RI.ownFullAge + if(line.RIR.joint == 1, spouse.line.RI.ownFullAge, 0))"
+  RISS.benefits:
+    label: Net social security benefits on the return (Form SSA-1099, box 5)
+    formula: "if(line.RIR.return == 0, 0, line.US.ownBenefits + if(line.RIR.joint == 1, spouse.line.US.ownBenefits, 0))"
+  RISS.eligibleBenefits:
+    label: Net social security benefits of those on the return who have reached full retirement age
+    formula: >-
+      if(line.RIR.return == 0, 0, line.RI.ownFullAge * line.US.ownBenefits
+      + if(line.RIR.joint == 1, spouse.line.RI.ownFullAge * spouse.line.US.ownBenefits, 0))
+  RISS.12:
+    label: "Social Security Modification Worksheet, line 12: the eligible share of the taxable benefits"
+    formula: >-
+      if(line.RIR.return == 0 or line.RISS.eligible == 0 or line.RI1040.1 >= line.RISS.6 or line.F1040.6b <= 0, 0,
+      if(line.RISS.eligible == 1 + line.RIR.joint, 1, if(line.RISS.benefits <= 0, 0, round(line.RISS.eligibleBenefits / line.RISS.benefits, 4))))
+    source: >-
+      [SSW25] lines 1 to 12: eligible when someone was born on or before January 1, {year-66} and federal AGI is less than
+      the limit; 1.0000 when everyone on the return is eligible, otherwise the eligible person's benefits over all
+      benefits, to four decimals
+  RISM.1q:
+    label: "RI Schedule M, line 1q: modification for taxable social security income"
+    formula: "round(line.F1040.6b * line.RISS.12, 2)"
+    source: "44-30-12(c)(8)(i); [I26] p. I-10, line 1q; [SSW25] line 13: Form 1040 line 6b times line 12"
+
+  # The pension and annuity table of line 1r ([I26] p. I-10): each person born on or before January 1, 1960, at federal AGI
+  # less than or equal to the limit (Taxi Lead's answer to Q1: the instructions' test, rechecked on the final ones, open
+  # point 6), up to $50,000 of their taxable pensions and annuities (Form 1040 line 5b, not IRAs), less their military
+  # service pension on line 1u.
+  RI.ownMilitary:
+    label: This person's U.S. military service pension (asked with taxable pensions)
+    formula: "if(line.RIR.files == 1 and line.US.ownPensionTaxable > 0, min(answer.riMilitaryPension, line.US.ownPensionTaxable), 0)"
+    source: "44-30-12(c)(11); [I26] p. I-10, line 1u: the part of Form 1040 line 5b that is a military service pension (20 C.F.R. 212.2)"
+  RI.ownPensionBase:
+    label: This person's taxable pensions and annuities, less their military service pension
+    formula: "max(0, line.US.ownPensionTaxable - line.RI.ownMilitary)"
+    source: >-
+      44-30-12(c)(9)(i): taxable pension and annuity income included in federal AGI; [I26] p. I-10, line 1r: Form 1040
+      line 5b, not IRAs (line 4b); [PUB26] pp. 6, 7, 10: "All taxable distributions properly included on line 5b ...
+      qualify", a taxable code G amount too (Pub. 575, How to report); its "completed rollovers" (p. 4, note 2) are the
+      untaxed part, which line 5b leaves out (tax check SUG-12840); 44-30-12(c)(11)(iii): lines 1u and 1r together can't
+      be more than the military pension
+  RIPEN.3a:
+    label: "Line 1r's table, line 3a: your pensions and annuities subtracted"
+    formula: >-
+      if(line.RIR.return == 1 and line.RI.ownFullAge == 1 and line.RI1040.1 <= line.RISS.6,
+      min(line.RI.ownPensionBase, param.riPensionMax), 0)
+    source: "44-30-12(c)(9)(i); [I26] p. I-10, line 1r: \"Is your Federal AGI less than or equal to the amount listed below\", up to $50,000"
+  RIPEN.3b:
+    label: "Line 1r's table, line 3b: your spouse's pensions and annuities subtracted (joint return)"
+    formula: >-
+      if(line.RIR.return == 1 and line.RIR.joint == 1 and spouse.line.RI.ownFullAge == 1 and line.RI1040.1 <= line.RISS.6,
+      min(spouse.line.RI.ownPensionBase, param.riPensionMax), 0)
+    source: "[PUB26] p. 11: \"If only one spouse has reached full retirement age, the ... Modification applies only to that spouse's taxable pension and annuity income\""
+  RISM.1r:
+    label: "RI Schedule M, line 1r: modification for taxable pension and annuity income"
+    formula: "line.RIPEN.3a + line.RIPEN.3b"
+    source: "[I26] p. I-10, line 1r: the table's line 4, lines 3a and 3b added"
+  RISM.1u:
+    label: "RI Schedule M, line 1u: military service pension"
+    formula: "if(line.RIR.return == 0, 0, line.RI.ownMilitary + if(line.RIR.joint == 1, spouse.line.RI.ownMilitary, 0))"
+    source: "44-30-12(c)(11); [I26] pp. I-10 and I-11, line 1u: subtracted in full, at any age or income"
+  # The total, entered as a negative number; the other subtractions refused stop it here (scope.yaml).
+  RISM.1x:
+    label: "RI Schedule M, line 1x: total decreasing modifications"
+    formula: "0 - (line.RISM.1a + line.RISM.1f + line.RISM.1q + line.RISM.1r + line.RISM.1u) + line.RISCOPE.subtractions"
+    source: "[I26] p. I-11, line 1x: lines 1a to 1w added, \"Enter as a negative number\""
+
+  # RI Schedule M, increasing modifications (lines 2a to 2m): other states' bond interest (line 2a). The other additions
+  # (2b to 2k) are refused (riOtherAdditions, RISCOPE.additions).
+  RI.ownOtherStateInterest:
+    label: This person's interest from bonds of other states and their cities and authorities
+    formula: "if(line.RIR.files == 1 and line.US.ownExemptInterest > 0, min(answer.riOtherStateInterest, line.US.ownExemptInterest), 0)"
+    source: >-
+      44-30-12(b)(1), (b)(2); [I26] p. I-11, line 2a: interest on obligations of other states and their political
+      subdivisions, a fund's share included, not more than the tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV
+      box 12); not the U.S. territories' bonds, which aren't a state's (SUG-10842)
+  RISM.2a:
+    label: "RI Schedule M, line 2a: income from obligations of any state, or its political subdivisions, other than Rhode Island"
+    formula: "if(line.RIR.return == 0, 0, line.RI.ownOtherStateInterest + if(line.RIR.joint == 1, spouse.line.RI.ownOtherStateInterest, 0))"
+  RISM.2m:
+    label: "RI Schedule M, line 2m: total increasing modifications"
+    formula: "line.RISM.2a + line.RISCOPE.additions"
+    source: "[I26] p. I-11, line 2m: lines 2a to 2l added"
+  RISM.3:
+    label: "RI Schedule M, line 3: net modifications to federal AGI"
+    formula: "line.RISM.1x + line.RISM.2m"
+    source: "[I26] p. I-11, line 3: line 1x plus line 2m, to RI-1040 line 2"
+
+  # RI-1040, lines 2 to 7: Rhode Island income, the standard deduction and the exemptions, both reduced over $261,000 of
+  # modified federal AGI (the Standard Deduction and Exemption Worksheets; Figures §4).
+  RI1040.2:
+    label: Net modifications to federal AGI (RI Schedule M)
+    formula: "line.RISM.3"
+  RI1040.3:
+    label: Modified federal AGI
+    formula: "line.RI1040.1 + line.RI1040.2"
+  # The worksheets' decimal: 1 to $261,000, then 20% less for each $7,450 or part of it, none over $290,800.
+  RI.phaseOut:
+    label: The share of the standard deduction and the exemptions left after the phase-out (1, 0.8, 0.6, 0.4, 0.2 or 0)
+    formula: "if(line.RIR.return == 0, 0, step(param.riPhaseOut, line.RI1040.3))"
+    source: "44-30-2.6(c)(3)(B)(III), (D); [I26] p. I-5, lines 4 and 6; [W25], Standard Deduction and Exemption Worksheets, line 7"
+  RI.standard:
+    label: Rhode Island standard deduction for the filing status, before the phase-out
+    formula: >-
+      if(line.RIR.return == 0, 0, if(line.US.jointRates == 1, param.riStdJoint, if(line.US.hoh == 1, param.riStdHead, param.riStd)))
+    source: >-
+      44-30-2.6(c)(3)(B)(I); [I26] p. I-5, line 4: "Only the Rhode Island standard deduction shall be allowed", the same
+      for someone who can be claimed, with no amount for age or blindness (Figures §4)
+  RI1040.4:
+    label: Rhode Island standard deduction
+    formula: "round(line.RI.standard * line.RI.phaseOut, 2)"
+    source: "[I26] p. I-5, line 4; [W25], Standard Deduction Worksheet, line 8"
+  RI1040.5:
+    label: Modified federal AGI less the standard deduction
+    formula: "max(0, line.RI1040.3 - line.RI1040.4)"
+
+  # RI Schedule E, exemptions ([I26] p. I-8; Figures §2 and §4): yourself, your spouse on a joint return, or on a separate
+  # return with riSpouseExemption (Taxi Lead's answer to Q2), and each dependant the federal return claims with a number to
+  # write in column B (an SSN, an ITIN, a renewed one too, or an ATIN; not an ITIN applied for with Form W-7, Taxi Lead's
+  # answer to Q4). None when someone can claim you ("If someone else can claim you on their return, your exemption amount
+  # is zero"), who lists no dependants either.
+  RI.spouseSeparate:
+    label: Your spouse's exemption on a return that isn't joint (1 for yes)
+    formula: >-
+      if(line.RIR.return == 0 or line.RIR.joint == 1 or line.US.claimable == 1, 0, if(family.maritalStatus == "married",
+      if(family.partnerInYear, 0, if(line.US.separate == 1 or line.US.marriedHoh == 1, if(answer.riSpouseExemption, 1, 0), 0)), 0))
+    source: >-
+      44-30-2.6(c)(3)(C)(I), adopting 26 U.S.C. 151(b) as before P.L. 115-97; (C)(III)(2): the spouse's number on the
+      Rhode Island return; [F1040-17] line 6b and [P501-17] p. 11: married filing separately or head of household, the
+      spouse with no gross income, no return and nobody's dependent (Taxi Lead's answer to Q2)
+  RISE.3:
+    label: "RI Schedule E, line 3: yourself and your spouse"
+    formula: >-
+      if(line.RIR.return == 0 or line.US.claimable == 1, 0, 1 + line.RIR.joint + line.RI.spouseSeparate)
+    source: "[I26] p. I-8, lines 1a and 1b: \"If filing a joint return, also check the 'Spouse' checkbox\""
+  RI.depNumber:
+    each: dependant
+    label: A dependent with an SSN, an ITIN or an ATIN to write in column B of RI Schedule E (1 for yes)
+    formula: 'if(line.DEP.listed == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "applying", 0, 1)))'
+    source: >-
+      44-30-2.6(c)(3)(C)(III)(2): "the Taxpayer Identification Number must be provided on the Rhode Island tax return for
+      the purpose of claiming said exemption(s)"; [I26] p. I-8, column B
+  RI.depApplying:
+    each: dependant
+    label: A dependent left off RI Schedule E for an ITIN applied for with this return (1 for yes)
+    formula: "if(line.DEP.listed == 1 and line.RI.depNumber == 0, 1, 0)"
+  RISE.4:
+    label: "RI Schedule E, line 4: your dependents"
+    formula: "if(line.RIR.return == 0 or line.US.claimable == 1, 0, sum(dependants.RI.depNumber))"
+    source: "[I26] p. I-8, lines 2a to 4c: the dependents of the federal return (pages 17 to 22 of the IRS 1040 Instructions), each with a number"
+  RI.depPending:
+    label: Dependents the federal return claims who are left off RI Schedule E for an ITIN applied for
+    formula: "if(line.RIR.return == 0 or line.US.claimable == 1, 0, sum(dependants.RI.depApplying))"
+  RI.exemptions:
+    label: "RI Schedule E, line 5: total exemptions"
+    formula: "line.RISE.3 + line.RISE.4"
+  RI1040.6:
+    label: Exemptions
+    formula: "round(line.RI.exemptions * param.riExemption * line.RI.phaseOut, 2)"
+    source: "[I26] p. I-5, line 6: $5,250 times the number on RI Schedule E, line 5; [W25], Exemption Worksheet"
+  RI1040.7:
+    label: Rhode Island taxable income
+    formula: "max(0, line.RI1040.5 - line.RI1040.6)"
+
+  # RI-1040, line 8: the tax, from the tax table under $100,000 of taxable income and the Tax Computation Worksheet from
+  # $100,000 (Figures §5). The 2026 table isn't out: it is built as the 2025 one is, each $50 row taxed at its midpoint
+  # and rounded to whole dollars, the first row $0 (open point 1: rechecked on the 2026 table when posted).
+  RIR.tableRow:
+    label: Middle of the tax table's row for Rhode Island taxable income
+    formula: "floor(line.RI1040.7, 50) + 25"
+    source: "[TT25]: rows $50 wide, \"At least\" to \"But less than\", taxed at the row's midpoint"
+  RI1040.8:
+    label: Rhode Island income tax
+    formula: >-
+      if(line.RI1040.7 < 50, 0, if(line.RI1040.7 < param.riTableLimit, round(bracket(param.riRates, line.RIR.tableRow), 0),
+      round(bracket(param.riRates, line.RI1040.7), 2)))
+    source: >-
+      44-30-2.6(c)(3)(A); [I26] p. I-5, line 8: "Enter the RI income tax from the RI Tax Table or Computation Worksheet";
+      [I26] p. I-13, the worksheet: (a) times (b) less (d), to the cent; [TT25], the table in whole dollars
+
+  # RI Schedule I, the child and dependent care credit (lines 19 to 22; [I26] p. I-6): 25% of the federal credit, at most
+  # the tax.
+  RISI.19:
+    label: "RI Schedule I, line 19: Rhode Island income tax (RI-1040, line 8)"
+    formula: "line.RI1040.8"
+  RISI.20:
+    label: "RI Schedule I, line 20: federal credit for child and dependent care expenses (Schedule 3, line 2)"
+    formula: "if(line.RIR.return == 1, line.S3.2, 0)"
+  RISI.21:
+    label: "RI Schedule I, line 21: line 20 times 25%"
+    formula: "round(line.RISI.20 * param.riCareRate, 2)"
+  RISI.22:
+    label: "RI Schedule I, line 22: Rhode Island credit for child and dependent care (the smaller of lines 19 and 21)"
+    formula: "min(line.RISI.19, line.RISI.21)"
+
+  # RI-1040, lines 9a to 13b: the credits and the tax after them. Line 9b, the credit for tax paid to another state, holds
+  # the shared refusals (ST.scope), lines 9c and 10b the credits refused (R-RI3), line 11 the check-offs Taxi doesn't ask
+  # about (disclosures), and line 12b the individual mandate penalty (R-RI4).
+  RI1040.9a:
+    label: Rhode Island credit for child and dependent care (RI Schedule I, line 22)
+    formula: "line.RISI.22"
+  RI1040.9b:
+    label: "RI-1040, line 9b: credit for income taxes paid to other states (RI Schedule II)"
+    formula: "line.RISCOPE.shared"
+    source: "[I26] pp. I-6 and I-7, line 9b: refused by the shared machinery (state-returns.yaml, ST.scope)"
+  RI1040.9c:
+    label: "RI-1040, line 9c: other Rhode Island credits (RI Schedule CR)"
+    formula: "line.RISCOPE.credits"
+    source: "[I26] p. I-8, line 9c: refused (R-RI3)"
+  RI1040.9d:
+    label: Total Rhode Island credits
+    formula: "line.RI1040.9a + line.RI1040.9b + line.RI1040.9c"
+    source: "[I26] p. I-5, line 9d: lines 9a, 9b and 9c added"
+  RI1040.10a:
+    label: Rhode Island income tax after credits
+    formula: "max(0, line.RI1040.8 - line.RI1040.9d)"
+    source: "[I26] p. I-5, line 10a: line 8 less line 9d, \"If zero or less, enter zero\""
+  RI1040.10b:
+    label: "RI-1040, line 10b: recapture of prior year other Rhode Island credits"
+    formula: "line.RISCOPE.credits"
+    source: "[I26] p. I-5, line 10b: refused (R-RI3)"
+  RI1040.11:
+    label: "RI-1040, line 11: Rhode Island check-off contributions"
+    formula: "0"
+    source: "[I26] p. I-7, lines 30 to 38: optional, and not asked (state.yaml, disclosures)"
+  RI1040.12a:
+    label: Use tax (RI Schedule U)
+    formula: "if(line.RIR.return == 1, answer.riUseTax, 0)"
+    source: "[I26] pp. I-5, I-11 and I-12, line 12a: once for the return"
+  RI1040.12b:
+    label: "RI-1040, line 12b: individual mandate penalty"
+    formula: "line.RISCOPE.coverage"
+    source: "[I26] p. I-5, line 12b: with full-year coverage, the box beside it is ticked and the line is 0; otherwise refused (R-RI4)"
+  RI1040.13a:
+    label: Total Rhode Island tax, use tax and individual mandate penalty
+    formula: "line.RI1040.10a + line.RI1040.10b + line.RI1040.11 + line.RI1040.12a + line.RI1040.12b"
+    source: "[I26] p. I-5, line 13a: lines 10a, 10b, 11, 12a and 12b added"
+  RI1040.13b:
+    label: "RI-1040, line 13b: total tax (line 13a; an amended return's previous ones aren't Taxi's)"
+    formula: "line.RI1040.13a"
+
+  # RI-1040, lines 14a to 18: payments and the balance (Figures §7).
+  RI1040.14a:
+    label: Rhode Island income tax withheld (RI Schedule W)
+    formula: "if(line.RIR.return == 0, 0, line.ST.ownWithheld + if(line.RIR.joint == 1, spouse.line.ST.ownWithheld, 0))"
+    source: >-
+      [I26] p. I-5, line 14a: RI Schedule W line 16, the W-2s and 1099s whose state box is RI (state-returns.yaml); not
+      Rhode Island TDI, which a W-2 shows in box 14
+  RI.ownEstimated:
+    label: This person's Rhode Island estimated payments, with last year's overpayment applied
+    formula: "if(line.RIR.files == 1, answer.riEstimatedPayments, 0)"
+  RI1040.14b:
+    label: Estimated payments and the {lastYear} overpayment applied
+    formula: "if(line.RIR.return == 0, 0, line.RI.ownEstimated + if(line.RIR.joint == 1, spouse.line.RI.ownEstimated, 0))"
+    source: "[I26] p. I-6, line 14b"
+  RI1040.14c:
+    label: "RI-1040, line 14c: property tax relief credit (Form RI-1040H)"
+    formula: "line.RISCOPE.propertyTax"
+    source: "[I26] p. I-6, line 14c: refused when claimed (R-RI5)"
+  RIEIC.39:
+    label: "RI Schedule EIC, line 39: federal earned income credit (Form 1040, line 27a)"
+    formula: "if(line.RIR.return == 1, line.F1040.27a, 0)"
+    source: "[I26] p. I-7, line 39: \"Enter the amount of Federal Earned Income Credit from Federal Form 1040 or Federal Form 1040-SR, line 27a\" (open point 3)"
+  RIEIC.41:
+    label: "RI Schedule EIC, line 41: Rhode Island earned income credit (line 39 times 16%)"
+    formula: "round(line.RIEIC.39 * param.riEicRate, 2)"
+    source: "[I26] p. I-7, lines 40 and 41; 44-30-2.6(c)(2)(N)(1), (2)(ii): refundable in full"
+  RI1040.14d:
+    label: Rhode Island earned income credit (RI Schedule EIC, line 41)
+    formula: "line.RIEIC.41"
+  RI1040.14e:
+    label: "RI-1040, line 14e: residential lead paint credit (Form RI-6238)"
+    formula: "line.RISCOPE.credits"
+    source: "[I26] p. I-6, line 14e: refused (R-RI3)"
+  RI.ownExtension:
+    label: This person's other Rhode Island payments, with any made with Form RI-4868
+    formula: "if(line.RIR.files == 1, answer.riExtensionPayment, 0)"
+  RI1040.14f:
+    label: Other payments, with an extension payment (Form RI-4868)
+    formula: "if(line.RIR.return == 0, 0, line.RI.ownExtension + if(line.RIR.joint == 1, spouse.line.RI.ownExtension, 0))"
+    source: "[I26] p. I-6, line 14f: \"any other payments and any advance payments made with your application for an automatic extension of time to file (Form RI-4868)\""
+  RI1040.14g:
+    label: Total payments and refundable credits
+    formula: "line.RI1040.14a + line.RI1040.14b + line.RI1040.14c + line.RI1040.14d + line.RI1040.14e + line.RI1040.14f"
+    source: "[I26] p. I-6, line 14g: lines 14a to 14f added"
+  RI1040.14h:
+    label: "RI-1040, line 14h: previously issued overpayments (an amended return's)"
+    formula: "0"
+    source: "[I26] p. I-6, line 14h: amended returns only"
+  RI1040.14i:
+    label: Net payments and refundable credits
+    formula: "line.RI1040.14g - line.RI1040.14h"
+  RI1040.15a:
+    label: Balance due (line 13b less line 14i)
+    formula: "max(0, line.RI1040.13b - line.RI1040.14i)"
+  RI1040.15b:
+    label: "RI-1040, line 15b: underestimating interest (Form RI-2210 or RI-2210A)"
+    formula: "0"
+    source: "[I26] p. I-6, line 15b: not worked out, which the disclosures say"
+  RI1040.15c:
+    label: Total amount due
+    formula: "line.RI1040.15a + line.RI1040.15b"
+  RI1040.16:
+    label: Overpayment (line 14i less line 13b)
+    formula: "max(0, line.RI1040.14i - line.RI1040.13b)"
+  RI1040.18:
+    label: "RI-1040, line 18: overpayment applied to {nextYear} estimated tax"
+    formula: "0"
+    source: "[I26] p. I-7, line 18: not asked (state.yaml, disclosures)"
+  RI1040.17:
+    label: Refund
+    formula: "line.RI1040.16 - line.RI1040.18"
+    source: "[I26] p. I-7, line 17: line 16 less line 18"
+
+  # What the worksheet says only of some returns (state.yaml, notes).
+  RI.itinPending:
+    label: A dependent left off RI Schedule E for an ITIN applied for with this return, for the worksheet's note (1 for yes)
+    formula: "if(line.RIR.return == 1 and line.RI.depPending > 0, 1, 0)"
+  RI.spouseNumber:
+    label: Your spouse's exemption on a separate return, whose name and number you write on the RI-1040 (1 for yes)
+    formula: "line.RI.spouseSeparate"
+  RI.usInterest:
+    label: An RI Schedule M with U.S. obligation interest subtracted, whose source and amount you attach (1 for yes)
+    formula: "if(line.RISM.1a > 0, 1, 0)"
+    source: "[I26] p. I-9, line 1a: \"a schedule showing the source and amount of income claimed to be exempt\""
+  RI.extensionPaid:
+    label: A payment with Form RI-4868 or another payment on line 14f, whose copy you attach (1 for yes)
+    formula: "if(line.RI1040.14f > 0, 1, 0)"
+  RI.smallBalance:
+    label: A Rhode Island refund or amount due under $5 (1 for yes)
+    formula: >-
+      if(line.RIR.return == 1 and ((line.RI1040.17 > 0 and line.RI1040.17 < param.riSmallAmount)
+      or (line.RI1040.15c > 0 and line.RI1040.15c < param.riSmallAmount)), 1, 0)
+    source: "[I26] p. I-3"

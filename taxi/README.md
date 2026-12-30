@@ -168,7 +168,7 @@ npm ci
 npm run dev        # http://localhost:3000, as a stand-in owner
 npm test
 npm run typecheck
-npm run rules      # check the YAML, write the compiled JSON (not in git: dev, test, typecheck and build run it first)
+npm run rules      # check the YAML, write the compiled JSON in node_modules/.taxi-rules/ (dev, test, typecheck and build run it first)
 npm run golden     # after adding or changing a golden case: pack it (test/golden/<country>-<year>/<group>.json)
 npm run golden -- --show us-2026/ny-single-albany   # a golden case in full
 npm run rules:try -- ca-2025/single-employee-on

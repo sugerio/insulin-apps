@@ -10,8 +10,9 @@ import { goldenCase } from "../support/golden.ts";
 // Kentucky's 2026 Form 740 through the API (SUG-12265), the United States' 2026 being open: a couple filing jointly with
 // two children, from the golden case ky-fstc-joint-family-four, gets a combined Form 740 (Filing Status 2) with the
 // family size tax credit, worked out as the case says, and its PDF is the worksheet alone, naming Form 740 and its
-// schedules as not out yet by the Kentucky Department of Revenue, nothing of Kentucky's drawn; a person with military pay
-// is asked about the Kentucky National Guard credit, and the answer stored (SUG-12599); a refusal keeps it from printing.
+// schedules as not out yet by the Kentucky Department of Revenue, nothing of Kentucky's drawn; each person, with military
+// pay or without, is asked about the Kentucky National Guard credit, and the answer stored (SUG-12599); a refusal keeps it
+// from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -118,7 +119,7 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     expect(text).toContain("KY.fs2Line22 Line 22 on a combined Kentucky return (Filing Status 2), the tax after the family size tax credit");
   });
 
-  it("asks a person with military pay whether they were in the Kentucky National Guard, stores the answer and gives the $20 credit (SUG-12599)", async () => {
+  it("asks a person whether they were in the Kentucky National Guard, with military pay or without, stores the answer and gives the $20 credit (SUG-12599)", async () => {
     // ky-active-duty-pay: $30,000 of military pay subtracted (Schedule M line 13), a member of the Kentucky National Guard.
     const member = goldenOf("ky-active-duty-pay");
     const { ids, year } = await enter(undefined, member);
@@ -157,13 +158,48 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     expect(without).not.toContain("$20.00 KY740.17");
     expect(without).not.toContain("Schedule ITC, Individual Tax Credit Summary");
 
-    // No military pay: not asked.
-    const again = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: saved.revision, personId: ids.p1, answers: { kyActiveDutyPay: "0" } } }));
+    // No military pay: still asked, and a Yes still gives the $20 (KRS 141.020(3)(a)8 sets no pay test). Kentucky AGI
+    // $42,000 less $3,360 is $38,640; 3.5% is $1,352.40, $1,352; less $20, $1,332; $420 withheld, $912 owed.
+    const again = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: saved.revision, personId: ids.p1, answers: { kyActiveDutyPay: "0", kyNationalGuard: true } } }));
     expect(again.revision).toBeGreaterThan(saved.revision);
+    expect(again.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
     const none = await read();
-    expect(none.self.questions).toContain("kyActiveDutyPay");
-    expect(none.self.questions).not.toContain("kyNationalGuard");
-    expect(none.lines["KY740.9"]).toBe("42000");
+    expect(none.estimate.input.answers[ids.p1!]).toMatchObject({ kyActiveDutyPay: "0", kyNationalGuard: true });
+    expect(none.self.questions).toEqual(expect.arrayContaining(["kyActiveDutyPay", "kyNationalGuard"]));
+    expect([none.lines["KY740.9"], none.lines["KY740.12"], none.lines["KY740.19"], none.lines["KY740.36"], none.lines["KY740.41"]]).toEqual(["42000", "1352", "1332", "912", "0"]);
+    const unpaid = await worksheet(ids.p1!);
+    expect(unpaid).toContain("Yes You were a member of the Kentucky National Guard at the end of 2026");
+    expect(unpaid).toContain("$20.00 KY740.17 Personal tax credits (Schedule ITC, Section B)");
+  });
+
+  it("asks each spouse of a couple with no military pay, stores each answer, and gives a member's $20 in their own column (SUG-12599)", async () => {
+    // ky-joint-combined (Filing Status 2): the spouse's column $932 less $20 is $912, so line 19 is $3,944 ($3,964 with
+    // neither member) and the refund $256 ($236).
+    const couple = goldenOf("ky-joint-combined");
+    const { ids, year } = await enter(undefined, couple);
+    const read = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+      const person = (id: string) => estimate.result.people.find((each) => each.personId === ids[id])!;
+      return { estimate, self: person("p1"), spouse: person("p2"), lines: Object.fromEntries(person("p1").lines.map((line) => [line.id, line.value])) };
+    };
+    const before = await read();
+    expect(before.self.questions).toContain("kyNationalGuard");
+    expect(before.spouse.questions).toContain("kyNationalGuard");
+    for (const who of ["p1", "p2"]) expect(before.estimate.input.answers[ids[who]!], who).toMatchObject({ kyActiveDutyPay: "0", kyNationalGuard: false });
+    expect([before.lines["KY740.19"], before.lines["KY740.41"]]).toEqual([couple.expected.p1!["KY740.19"], couple.expected.p1!["KY740.41"]]);
+    expect([before.lines["KY740.19"], before.lines["KY740.41"]]).toEqual(["3964", "236"]);
+    expect(await worksheet(ids.p1!)).not.toContain("Schedule ITC, Individual Tax Credit Summary");
+
+    const saved = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p2, answers: { kyNationalGuard: true } } }));
+    expect(saved.revision).toBeGreaterThan(year.revision);
+    expect(saved.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const after = await read();
+    expect(after.estimate.input.answers[ids.p2!]).toMatchObject({ kyNationalGuard: true });
+    expect(after.estimate.input.answers[ids.p1!]).toMatchObject({ kyNationalGuard: false });
+    expect(after.self.unhandled).toEqual([]);
+    expect([after.lines["KY740.19"], after.lines["KY740.41"]]).toEqual(["3944", "256"]);
+    expect(after.self.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    expect(await worksheet(ids.p1!)).toContain("Kentucky Department of Revenue: Schedule ITC, Individual Tax Credit Summary");
   });
 
   it("isn't printed when it is refused: another Kentucky credit", async () => {

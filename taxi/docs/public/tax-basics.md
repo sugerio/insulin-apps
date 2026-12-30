@@ -1200,9 +1200,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   credit.
   In Taxi, for 2026, a full-year resident gets Form 740 with Schedules M, A, ITC and KW-2 where they apply: the 3.5% tax
   on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
-  itemized deductions, and the personal, family size and child care credits. Where you have military pay, Taxi asks
-  whether you were a member of the Kentucky National Guard at the end of the year, for its $20 credit; if you were a
-  member at the end of the year with no military pay that year, you can claim it on the form yourself. For a joint
+  itemized deductions, and the personal, family size and child care credits. Taxi asks whether you, and on a joint
+  return your spouse, were a member of the Kentucky National Guard at the end of the year, for its $20 credit. For a joint
   federal return where both of you have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out
   both Filing Status 3 and Filing Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
   return; a combined return puts each spouse's own income in their column. Filing separately while living with your

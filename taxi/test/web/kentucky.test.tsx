@@ -13,9 +13,11 @@ describe("Kentucky's Docs", () => {
     expect(page).toContain("Finish names Form 740 and its schedules by the Kentucky Department of Revenue.");
   });
 
-  it("say that Taxi asks a person with military pay about the Kentucky National Guard credit, and prepares the return (SUG-12599)", () => {
+  it("say that Taxi asks each person about the Kentucky National Guard credit, and prepares a return with military pay (SUG-12599)", () => {
     const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
     expect(basics).not.toContain("so it doesn't prepare a Kentucky return with military pay");
-    expect(basics).toContain("Where you have military pay, Taxi asks whether you were a member of the Kentucky National Guard at the end of the year, for its $20 credit; if you were a member at the end of the year with no military pay that year, you can claim it on the form yourself.");
+    expect(basics).toContain("Taxi asks whether you, and on a joint return your spouse, were a member of the Kentucky National Guard at the end of the year, for its $20 credit.");
+    expect(basics).not.toContain("Where you have military pay, Taxi asks");
+    expect(basics).not.toContain("you can claim it on the form yourself");
   });
 });

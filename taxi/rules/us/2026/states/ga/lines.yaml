@@ -23,10 +23,11 @@ lines:
     label: Georgia requires this Form 500 (1 for yes)
     # DOR's three tests: a federal filing requirement (here, income of at least the federal standard deduction, $5
     # filing separately, or self-employment tax), income Georgia taxes that the federal return doesn't (Schedule 1's additions),
-    # or Georgia adjusted gross income over the Georgia standard deduction.
+    # or Georgia adjusted gross income over the Georgia standard deduction. The federal test is the filing status's amount
+    # (US.standardOwn), not the zero a spouse who itemizes leaves (US.noStandard, SUG-10891).
     formula: >-
       if(line.GA500.10 > if(line.GA.joint == 1, param.gaStandardJoint, param.gaStandard) or line.GAS1.5 > 0
-      or (line.F1040.9 > 0 and line.F1040.9 >= line.US.standard) or (line.US.separate == 1 and line.F1040.9 >= 5)
+      or (line.F1040.9 > 0 and line.F1040.9 >= line.US.standardOwn) or (line.US.separate == 1 and line.F1040.9 >= 5)
       or line.SE.12 + if(line.GA.joint == 1, spouse.line.SE.12, 0) > 0, 1, 0)
     source: "O.C.G.A. 48-7-50(a)(1), (5); IT-511 (2025), p. 13, Full-year Residents: a federal return required, income Georgia taxes that the federal return doesn't, or income over the standard deduction"
 
@@ -285,13 +286,16 @@ lines:
   GA500.10:
     label: "Georgia adjusted gross income"
     formula: "line.GA500.8 + line.GA500.9"
+  GA.itemizes:
+    label: The Georgia return itemizes (1 for yes)
+    formula: "if(line.US.itemizes == 1 or (line.US.separate == 1 and line.US.noStandard == 1), 1, 0)"
   GA500.11:
     label: "Standard deduction"
-    formula: "if(line.US.itemizes == 1, 0, if(line.GA.joint == 1, param.gaStandardJoint, param.gaStandard))"
+    formula: "if(line.GA.itemizes == 1, 0, if(line.GA.joint == 1, param.gaStandardJoint, param.gaStandard))"
     source: "IT-511 (2025), pp. 16-17, Lines 11 and 12: the standard deduction when you take it on your federal return; no amount for 65 or older or blind"
   GA500.12a:
     label: "Federal itemized deductions"
-    formula: "if(line.US.itemizes == 1, round(line.F1040.12e, 0), 0)"
+    formula: "if(line.GA.itemizes == 1, round(if(line.US.itemizes == 1, line.F1040.12e, line.SA.17), 0), 0)"
     source: "IT-511 (2025), p. 17, Line 12: you itemize on your Georgia return when you itemize on your federal one, or when filing separately your spouse itemizes"
   # Line 12b takes out two things p. 17 names: other states' income taxes (DOR's formula), and the state and local taxes
   # deducted over Georgia's limit. Neither text says how the two combine where both apply, so GASCOPE.otherStateSalt
@@ -299,7 +303,7 @@ lines:
   # takes no investment interest (line 9).
   GA500.12b:
     label: "Less adjustments"
-    formula: "if(line.US.itemizes == 1, round(line.GA.otherStateIncomeTaxOff + line.GA.saltOverLimit, 0), 0)"
+    formula: "if(line.GA.itemizes == 1, round(line.GA.otherStateIncomeTaxOff + line.GA.saltOverLimit, 0), 0)"
     source: >-
       IT-511 (2026), p. 17, Line 12b, its two notes: income taxes other than Georgia's, and Georgia's limit of $10,000
       ($5,000 if married filing separately) on state and local taxes; investment interest on income Georgia doesn't tax is
@@ -310,7 +314,7 @@ lines:
   GA.otherStateIncomeTaxOff:
     label: Other states' income taxes taken out of the itemized deductions (DOR's formula)
     formula: >-
-      if(line.US.itemizes == 1 and line.SA.5d > 0, round(line.GA.otherStateIncome * min(line.SA.5d,
+      if(line.GA.itemizes == 1 and line.SA.5d > 0, round(line.GA.otherStateIncome * min(line.SA.5d,
       if(line.US.separate == 1, param.saltCap / 2, param.saltCap)) / line.SA.5d, 2), 0)
     source: >-
       IT-511 (2026), p. 17, Line 12b: "Other state income taxes divided by the total taxes on Line 5d of Schedule A
@@ -318,7 +322,7 @@ lines:
       (Taxi Lead, tax check SUG-11078 Q2)
   GA.saltOverLimit:
     label: State and local taxes Schedule A deducts over Georgia's limit
-    formula: "if(line.US.itemizes == 1, max(0, line.SA.5e - if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit)), 0)"
+    formula: "if(line.GA.itemizes == 1, max(0, line.SA.5e - if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit)), 0)"
     source: >-
       O.C.G.A. 48-7-27(b)(3) (HB 1437 (2022), from 2024): the section 164 deduction over $10,000 ($5,000 married filing
       separately), measured on Schedule A, line 5e (Taxi works out no sales taxes or line 6 taxes); IT-511 (2026), p. 17,
@@ -329,7 +333,7 @@ lines:
     formula: "line.GA500.12a - line.GA500.12b"
   GA500.13:
     label: "Line 10 less line 11 or line 12c"
-    formula: "line.GA500.10 - if(line.US.itemizes == 1, line.GA500.12c, line.GA500.11)"
+    formula: "line.GA500.10 - if(line.GA.itemizes == 1, line.GA500.12c, line.GA500.11)"
   GA500.14:
     label: "Dependent exemption"
     formula: "line.GA500.7c * param.gaDependent"

@@ -424,6 +424,8 @@ describe("the explanation of a line", () => {
     const shown = (name: RegExp) => within(keyLines).getAllByRole("button", { name }).map((button) => button.textContent);
     open(/^Standard deduction or itemized deductions/);
     open(/^Standard deduction with line 12d's boxes/);
+    // The standard deduction unless the spouse itemizes (IRC 63(c)(6)(A), SUG-10891), one level down.
+    open(/^Standard deduction with line 12d's boxes, unless the spouse itemizes/);
     // Its formula reads the marital status: before, every value but an answer was shown as money, and "single" threw.
     open(/^Filing status is Head of household \(1 for yes\)/);
     expect(shown(/^Marital status on December 31/)).toEqual(["Marital status on December 31single"]);

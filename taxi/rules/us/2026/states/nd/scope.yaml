@@ -1,0 +1,53 @@
+# What Taxi's 2026 Form ND-1 refuses (Figures, SUG-11027 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# North Dakota's own, R-ND1 to R-ND4, in that order. A Canadian employer's wages aren't refused (ST.scopeCanadianWages): no
+# North Dakota line reads a W-2's box 16, and they are in federal taxable income (line 1b) and in the marriage penalty
+# credit's qualified income (US.ownEarned), as the worksheet's "Form 1040 line 1z" counts them (tax check SUG-12980, L1). Each says what Taxi doesn't work out, and stops the printing: every line Form ND-1 and its
+# worksheets show adds them (lines.yaml), so a refused return shows no North Dakota line. A question is each person's
+# own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/north-dakota.test.ts checks each says so and stops the printing.
+# North Dakota credits income tax paid to another state, not to a country (57-38-30.3; the Office's page "Credit for
+# Income Tax Paid to Another State & Its Local Jurisdictions"), so it has no NDSCOPE.canadaTax (SUG-11455).
+#
+# R-ND3 and R-ND4 are interim refusals, product limitations Taxi Lead decided on 2026-12-29 (SUG-12240, card 867db34d Q2
+# and Q3) until the Office of State Tax Commissioner publishes its 2026 instructions: they read the marriage penalty
+# credit worksheet as worked out before the refusals (NDW, lines.yaml). When the instructions are out, the published
+# maximum replaces R-ND3 (worksheet line 13, and line 14 as the smaller of lines 12 and 13), and R-ND4 is lifted if their
+# worksheet follows the statute; otherwise the conflict goes to Chengjun Yuan (Figures §12.4, W1).
+lines:
+  NDSCOPE.return:
+    label: Situations Taxi's North Dakota return doesn't handle
+    formula: >-
+      if(line.ND.return == 0, 0, line.ST.scope + line.NDSCOPE.adjustments + line.NDSCOPE.credits
+      + line.NDSCOPE.creditMaximum + line.NDSCOPE.creditMilitary)
+  NDSCOPE.adjustments:
+    label: North Dakota's other additions and subtractions (R-ND1)
+    formula: >-
+      if(line.ND.asks == 1, if(answer.ndOtherAdjustments or (line.ND.joint == 1 and spouse.answer.ndOtherAdjustments),
+      unsupported("North Dakota's other additions and subtractions (Schedule ND-1SA: a lump-sum distribution on Form 4972, an S corporation taxed as a C corporation, the renaissance zone or new or expanding business exemption, the organ donor, stillborn child, workforce recruitment or employer-paid college expense deductions), the planned gift or endowment adjustment (Form ND-1, line 2) and an enrolled tribal member's reservation income (line 7) aren't worked out by Taxi"), 0), 0)
+    source: "[SA] lines 1, 2 and 4 to 10; [BK] p. 12, lines 2 and 7"
+  NDSCOPE.credits:
+    label: North Dakota's other credits (R-ND2)
+    formula: >-
+      if(line.ND.asks == 1, if(answer.ndOtherCredits or (line.ND.joint == 1 and spouse.answer.ndOtherCredits),
+      unsupported("North Dakota's other credits (Schedule ND-1TC, such as the family member care, planned gift, endowment fund, nonprofit private school, adoption, long-term care insurance, renaissance zone or angel investor credits, or a credit carried over from an earlier year) aren't worked out by Taxi"), 0), 0)
+    source: "[TC]; [ND1] line 23"
+  # R-ND3 (Figures §6.2): 2026's maximum credit isn't published, and can't be lower than 2025's $312, so a credit before
+  # it (worksheet line 12) of $312 or less is the credit whatever the maximum is; a larger one waits for the maximum.
+  NDSCOPE.creditMaximum:
+    label: A marriage penalty credit before the maximum over {lastYear}'s maximum, while {year}'s isn't published (R-ND3)
+    formula: >-
+      if(line.NDW.mp12 > param.ndMarriagePenaltyFloor,
+      unsupported("North Dakota hasn't published its {year} maximum marriage penalty credit yet (Form ND-1, line 22, in the Office of State Tax Commissioner's {year} instructions), so Taxi doesn't prepare a joint North Dakota return whose marriage penalty credit before that maximum is over ${param.ndMarriagePenaltyFloor}, {lastYear}'s maximum, until it does"), 0)
+    source: "[BK] p. 14, Marriage Penalty Credit Worksheet line 13 ($312 for 2025); N.D.C.C. 57-38-01.28(1); Taxi Lead, 2026-12-29 (SUG-12240, Q2)"
+  # R-ND4 (Figures §6.3): the 2025 worksheet counts what lines 9, 11 and 14 subtract in the qualified income, and wages
+  # excluded on Form 2555 (line 1z holds them), and 57-38-01.28(4)(a) leaves them out. A joint return with an amount on any
+  # of them is refused where a credit arises by either reading, the worksheet's line 12 or the statute's (NDW.statute), so
+  # neither reading is chosen. Form 2555 is read only where the worksheet starts (line 18 over the joint 0% band).
+  NDSCOPE.creditMilitary:
+    label: The marriage penalty credit with military pay or military or peace officer retirement subtracted, or wages excluded on Form 2555 (R-ND4)
+    formula: >-
+      if((line.NDW.mp12 > 0 or line.NDW.statute > 0)
+      and line.NDW.9 + line.NDW.11 + line.NDW.14 + line.F2555.42 + if(line.ND.joint == 1, spouse.line.F2555.42, 0) > 0,
+      unsupported("Taxi doesn't prepare a joint North Dakota return yet when military pay or military or peace officer retirement benefits are subtracted (Form ND-1, lines 9, 11 and 14), or wages are excluded on Form 2555, and a marriage penalty credit (line 22) may arise: the {lastYear} instructions' worksheet counts that income and the law (N.D.C.C. 57-38-01.28) leaves it out, and the {year} instructions aren't published yet"), 0)
+    source: "[BK] p. 15, the worksheet's line 3; N.D.C.C. 57-38-01.28(4)(a); Taxi Lead, 2026-12-29 (SUG-12240, Q3), and for Form 2555, 2026-12-30 (SUG-12962, L3)"

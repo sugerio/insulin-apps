@@ -182,18 +182,20 @@ lines:
 
   # The standard or itemized deduction (D-400 line 11; SUG-7128 §4).
   NC.ineligible:
-    label: Married filing separately, with no North Carolina standard deduction as your spouse itemizes (1 for yes)
-    # On separate returns both here, the federal returns itemize together or neither does (US.itemizes), and the two
-    # North Carolina returns too (NC.itemizes). With the spouse in this year as head of household, theirs is the choice
+    label: No North Carolina standard deduction, as your spouse itemizes (1 for yes)
+    # No federal standard deduction (US.noStandard), separate or, through a nonresident-alien spouse, head of household:
+    # none in North Carolina either (GS 105-153.5(a)(1); SUG-10891, tax check SUG-13002 M2). On separate returns both
+    # here, the federal returns itemize together or neither does (US.itemizes), and the two North Carolina returns too
+    # (NC.itemizes). With the spouse in this year as head of household, theirs is the choice
     # that counts: their federal one, then their D-400's, asked about when it isn't prepared here (NC.spouseHead). A
     # spouse with no North Carolina return here (not in this year, or living in another state) is asked about:
-    # federally (the federal question, or US.itemizes with the spouse in this year), then on a North Carolina return of
-    # their own, such as a nonresident's.
+    # federally (the federal question, or US.itemizes with the spouse in this year; US.noStandard, a nonresident-alien
+    # spouse's Form 1040-NR included, SUG-10891), then on a North Carolina return of their own, such as a nonresident's.
     formula: >-
-      if(line.US.separate == 0, 0, if(family.partnerInYear, if(line.NC.spouseHead == 1,
+      if(line.US.noStandard == 1, 1, if(line.US.separate == 0, 0, if(family.partnerInYear, if(line.NC.spouseHead == 1,
       if(spouse.line.US.itemizes == 1, 1, if(spouse.line.NC.files == 1, spouse.line.NC.headItemizes, if(answer.ncSpouseItemizes, 1, 0))),
       if(line.US.itemizes == 1, 1, if(line.NC.couple == 1, 0, if(answer.ncSpouseItemizes, 1, 0)))),
-      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(answer.ncSpouseItemizes, 1, 0))))
+      if(answer.ncSpouseItemizes, 1, 0))))
     source: >-
       GS 105-153.5(a)(1): no standard deduction for someone not eligible for the federal one, as a married person filing
       separately whose spouse itemizes (IRC 63(c)(6)(A)); NCDOR's chart (Schedule A (2025); D-401 (2025), p. 14; PTB

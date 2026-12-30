@@ -555,7 +555,8 @@
 "livedApartLastSixMonths":false,
 "careSpouseEarned":"0",
 "careBenefitsForfeited":"0",
-"careSpouseStudentOrDisabled":false
+"careSpouseStudentOrDisabled":false,
+"spouseItemizes":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -644,7 +645,8 @@
 "livedApartLastSixMonths":false,
 "careSpouseEarned":"20000",
 "careBenefitsForfeited":"0",
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"spouseItemizes":false
 }
 }
 },
@@ -746,7 +748,8 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "livedApartLastSixMonths":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"spouseItemizes":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }

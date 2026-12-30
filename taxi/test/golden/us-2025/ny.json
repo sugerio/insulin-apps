@@ -64,10 +64,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"7000","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"ny529":"7000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
 "absent":["registeredPartnerInCommunityState"]
 },
-"p2":{"differ":{"ny529":"5000"},"absent":["extensionPayment","hasMarketplace","registeredPartnerInCommunityState"]}
+"p2":{
+"differ":{"ny529":"5000","nyTuitionPaid":false},
+"absent":["extensionPayment","hasMarketplace","registeredPartnerInCommunityState"]
+}
 },
 "slips":[
 {
@@ -111,10 +114,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"8000","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"ny529":"8000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
 "absent":["registeredPartnerInCommunityState"]
 },
-"p2":{"absent":["extensionPayment","hasMarketplace","registeredPartnerInCommunityState"]}
+"p2":{
+"differ":{"nyTuitionPaid":false},
+"absent":["extensionPayment","hasMarketplace","registeredPartnerInCommunityState"]
+}
 },
 "slips":[
 {
@@ -167,7 +173,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"nyTuitionPaid":false
 }
 },
 "p2":{
@@ -177,7 +184,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"nyTuitionPaid":false
 }
 }
 },
@@ -210,7 +218,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1990-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"ny529":"7000"}}},
+"answers":{"p1":{"differ":{"ny529":"7000","nyTuitionPaid":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -419,7 +427,8 @@
 "citizenOrResident":true,
 "careExpenses":"4000",
 "cantCareForSelf":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -433,7 +442,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -490,7 +500,8 @@
 "careExpenses":"5000",
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -504,7 +515,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -574,7 +586,8 @@
 "careExpenses":"2500.75",
 "careAccountPaid":"1000.25",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -591,7 +604,8 @@
 "careExpenses":"1500.25",
 "careAccountPaid":"999.75",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -605,7 +619,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -674,7 +689,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"0",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -691,7 +707,8 @@
 "careExpenses":"1000",
 "careAccountPaid":"500",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -705,7 +722,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -770,7 +788,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"1500",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -784,7 +803,8 @@
 "careBenefitsCarriedOver":"1500",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -854,7 +874,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -871,7 +892,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -885,7 +907,8 @@
 "careBenefitsCarriedOver":"1000",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -956,7 +979,8 @@
 "careExpenses":"5000",
 "careAccountPaid":"3000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -973,7 +997,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"1000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -987,7 +1012,8 @@
 "careBenefitsCarriedOver":"1000",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 }
 }
 },
@@ -1048,7 +1074,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -1062,12 +1089,13 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"qualifyingChildOfOther":"no","nyTuitionPaid":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1164,7 +1192,8 @@
 "careExpenses":"8000",
 "careAccountPaid":"5000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -1181,12 +1210,13 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0"},
+"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -1273,7 +1303,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -1290,7 +1321,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -1307,7 +1339,8 @@
 "careExpenses":"4000",
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -1324,12 +1357,13 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0"},
+"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -1598,7 +1632,8 @@
 "citizenOrResident":true,
 "careExpenses":"3000",
 "cantCareForSelf":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -1613,7 +1648,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1694,7 +1730,8 @@
 "businessOtherExpenses":"0",
 "nyBusinessZone":"zone1",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"nyTuitionPaid":false
 },
 "absent":["inmateWages","nycLivingQuarters"]
 }
@@ -1800,7 +1837,8 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"nyGiftsTrustFund":"no"
+"nyGiftsTrustFund":"no",
+"nyTuitionPaid":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1924,7 +1962,8 @@
 "citizenOrResident":true,
 "careExpenses":"3000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -1938,7 +1977,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2072,7 +2112,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -2089,7 +2130,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"0",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -2105,7 +2147,8 @@
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
 "nyUnder4CareExpenses":"3000",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"nyTuitionPaid":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2190,7 +2233,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -2204,7 +2248,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ],
@@ -2212,11 +2257,11 @@
 },
 "answers":{
 "p1":{
-"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"nyLocality":"nyc"},
+"differ":{"nyLocality":"nyc","nyTuitionPaid":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","nycLivingQuarters","registeredPartnerInCommunityState"]
 }
 },
@@ -2351,12 +2396,13 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"nyTuitionPaid":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"qbiLossCarryforward":false},
+"differ":{"qbiLossCarryforward":false,"nyTuitionPaid":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -2476,12 +2522,13 @@
 "nomineeAmounts":false,
 "qualifiedCharitableDistribution":false,
 "rothConversion":false,
-"nyPensionQualifying":"30000"
+"nyPensionQualifying":"30000",
+"nyTuitionPaid":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"hasSocialSecurity":true},
+"differ":{"hasWages":false,"hasSocialSecurity":true,"nyTuitionPaid":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -2581,7 +2628,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1994-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"ny529":"3000","nySalesTax":"45","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"ny529":"3000","nySalesTax":"45","nomineeAmounts":false,"nyTuitionPaid":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2789,7 +2838,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "nyQualifyingAfter59":"6000",
-"rothConversion":false
+"rothConversion":false,
+"nyTuitionPaid":false
 }
 }
 },
@@ -2884,11 +2934,18 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasPension":true,"nyLocality":"nyc","indirectRollover":false,"iraBasis":false,"nyPensionQualifying":"12000"},
+"differ":{
+"hasPension":true,
+"nyLocality":"nyc",
+"indirectRollover":false,
+"iraBasis":false,
+"nyPensionQualifying":"12000",
+"nyTuitionPaid":false
+},
 "absent":["extensionPayment","hasMarketplace","nycLivingQuarters","registeredPartnerInCommunityState"]
 }
 },
@@ -3024,7 +3081,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sol Pike","role":"self","birthDate":"1988-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3075,7 +3132,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Rae Lind","role":"self","birthDate":"1985-05-05","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3134,7 +3191,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"nyPensionQualifying":"40000"
+"nyPensionQualifying":"40000",
+"nyTuitionPaid":false
 },
 "absent":["yonkersLivingQuarters"]
 }
@@ -3215,7 +3273,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Dee Walsh","role":"self","birthDate":"1985-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyLocality":"yonkers","nySalesTax":"20"},"absent":["yonkersLivingQuarters"]}},
+"answers":{
+"p1":{"differ":{"nyLocality":"yonkers","nySalesTax":"20","nyTuitionPaid":false},"absent":["yonkersLivingQuarters"]}
+},
 "slips":[
 {
 "id":"p1-w2-0",

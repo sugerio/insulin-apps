@@ -9,11 +9,12 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { goldenCase } from "../support/golden.ts";
 
 // Kentucky's 2026 resident return (rules/us/2026/states/ky/, SUG-12265, from SUG-11012's figures): what its golden cases
-// don't show. Each of Kentucky's refusals (R-KY1 to R-KY10, and the interim R-KY11) and the three every state's return
-// makes stop the printing, once per return, the person's and, on a joint return, the spouse's; a joint federal return
-// gets Filing Status 2 or 3, whichever has the smaller line 26 (on a tie, 3), and separate ones Filing Status 4; the
-// family size tax credit and the filing requirement hold at their edges; its questions are asked only where they change
-// the return; its forms are named by the Kentucky Department of Revenue while they aren't out, and none is drawn.
+// don't show. Each of Kentucky's refusals (R-KY1 to R-KY10) and the three every state's return makes stop the printing,
+// once per return, the person's and, on a joint return, the spouse's; a joint federal return gets Filing Status 2 or 3,
+// whichever has the smaller line 26 (on a tie, 3), and separate ones Filing Status 4; the family size tax credit and the
+// filing requirement hold at their edges; the Kentucky National Guard credit is each member's own; its questions are
+// asked only where they change the return; its forms are named by the Kentucky Department of Revenue while they aren't
+// out, and none is drawn.
 
 const rules = rulesFor("us", 2026)!;
 const kentucky = rules.states.find((state) => state.code === "KY")!;
@@ -412,7 +413,6 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     ["R-KY1", () => golden("ky-joint-combined"), "kyOtherAdditions", { kyOtherAdditions: true }, "You have a Kentucky addition to income Taxi doesn't work out"],
     ["R-KY2", () => golden("ky-joint-combined"), "kyOtherSubtractions", { kyOtherSubtractions: true }, "You have a Kentucky subtraction from income Taxi doesn't work out"],
     ["R-KY5", () => golden("ky-joint-combined"), "kyOtherCredits", { kyOtherCredits: true }, "You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare"],
-    ["R-KY11", () => golden("ky-joint-combined"), "kyActiveDutyPay", { kyActiveDutyPay: "1000" }, "Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of 2026"],
   ];
   for (const [id, base, question, yes, words] of refusals) {
     for (const who of ["p1", "p2"]) {
@@ -430,9 +430,8 @@ describe("Kentucky's 2026 return (Form 740)", () => {
   }
 
   it("says each refusal once, though both spouses answer Yes", () => {
-    const both = golden("ky-joint-combined", { p1: { kyOtherAdditions: true, kyActiveDutyPay: "100" }, p2: { kyOtherAdditions: true, kyActiveDutyPay: "100" } });
+    const both = golden("ky-joint-combined", { p1: { kyOtherAdditions: true }, p2: { kyOtherAdditions: true } });
     expect(unhandled(both).filter((reason) => reason.includes("Kentucky addition"))).toHaveLength(1);
-    expect(unhandled(both).filter((reason) => reason.includes("National Guard"))).toHaveLength(1);
   });
 
   it("refuses a pension over $31,110 with government retirement income (R-KY3), asked only over it", () => {
@@ -548,13 +547,88 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect(blockers(apart).p1!.join("\n")).toContain(words);
   });
 
-  it("refuses military pay of either spouse while it doesn't ask about the Guard credit (R-KY11), and nothing without it", () => {
-    const words = "Taxi doesn't prepare your Kentucky Form 740 when you have military pay";
-    expect(unhandled(golden("ky-joint-combined")).join("\n")).not.toContain(words);
-    expect(unhandled(golden("ky-active-duty-pay"))).toEqual([expect.stringContaining(words)]);
-    // Asked only with wages.
-    expect(asked(golden("ky-pension-over-31110"))).not.toContain("kyActiveDutyPay");
-    expect(asked(golden("ky-single-wages"))).toContain("kyActiveDutyPay");
+  // Schedule ITC, Section B's $20 credit for "a member of the Kentucky National Guard at the close of the taxable year"
+  // (KRS 141.020(3)(a)8; SUG-11012 §6), asked as kyNationalGuard, which Chengjun Yuan approved (card 89fa6a0a on
+  // SUG-12240, ky_guard), in place of the interim R-KY11 that refused every return with military pay (SUG-12599).
+  describe("gives the $20 credit to a member of the Kentucky National Guard (kyNationalGuard)", () => {
+    it("asked only of a person with military pay, and prepares a return with military pay", () => {
+      const member = golden("ky-active-duty-pay");
+      expect(asked(member)).toContain("kyNationalGuard");
+      expect(unhandled(member)).toEqual([]);
+      expect(blockers(member).p1!.join("\n")).not.toContain("military pay");
+      expect(lineOf(member, "KY740.12")).not.toBeNull();
+      expect(rules.lines.has("KYSCOPE.military")).toBe(false);
+      // Military pay is asked only with wages; without it the Guard isn't asked, and a Yes changes nothing.
+      expect(asked(golden("ky-pension-over-31110"))).not.toContain("kyActiveDutyPay");
+      expect(asked(golden("ky-single-wages"))).toContain("kyActiveDutyPay");
+      expect(asked(golden("ky-single-wages"))).not.toContain("kyNationalGuard");
+      expect(lineOf(golden("ky-single-wages", { p1: { kyNationalGuard: true } }), "KY740.17")).toBe("0");
+      // Military pay on the spouse's W-2s alone, on a joint return: asked of the spouse, not of the person preparing, and
+      // prepared once answered.
+      const spouse = golden("ky-joint-combined", { p2: { kyActiveDutyPay: "1000" } });
+      expect(asked(spouse, "p2")).toContain("kyNationalGuard");
+      expect(asked(spouse)).not.toContain("kyNationalGuard");
+      expect(unhandled(spouse)).toEqual([]);
+      expect(lineOf(golden("ky-joint-combined", { p2: { kyActiveDutyPay: "1000", kyNationalGuard: false } }), "KY740.12")).not.toBeNull();
+    });
+
+    it("Yes: $20 on line 17 and in Schedule ITC, Section B; No: the military pay still subtracted, with no credit", () => {
+      // ky-active-duty-pay: $12,000 of Kentucky AGI less $3,360 is $8,640; 3.5% is $302.40, $302; less $20, $282; $420
+      // withheld, a $138 refund. Without the credit: $302, a $118 refund.
+      const member = golden("ky-active-duty-pay");
+      expect([lineOf(member, "KYM.13"), lineOf(member, "KY740.17"), lineOf(member, "KYITC.B"), lineOf(member, "KY740.18"), lineOf(member, "KY740.41")]).toEqual(["30000", "20", "20", "282", "138"]);
+      const not = golden("ky-active-duty-pay", { p1: { kyNationalGuard: false } });
+      expect([lineOf(not, "KYM.13"), lineOf(not, "KY740.17"), lineOf(not, "KYITC.B"), lineOf(not, "KY740.18"), lineOf(not, "KY740.41")]).toEqual(["30000", "0", "0", "302", "118"]);
+      // Schedule ITC is among the forms Finish names because of the credit; without it, it isn't.
+      const forms = (input: EngineInput) => formsNotOut(rules, new Evaluation(rules, input), "p1").find((each) => each.agency === "Kentucky Department of Revenue")!.forms;
+      expect(forms(member)).toContain("Schedule ITC, Individual Tax Credit Summary");
+      expect(forms(not)).not.toContain("Schedule ITC, Individual Tax Credit Summary");
+    });
+
+    it("in the member's own column of a combined return (Filing Status 2)", () => {
+      // ky-joint-combined with $1,000 of the spouse's $30,000 of wages as military pay: Column A's Kentucky AGI $29,000
+      // less $3,360 is $25,640; 3.5% is $897.40, $897; less the spouse's $20, $877. Column B's is unchanged, $3,032: line
+      // 19 is $3,909. The joint return would owe more: $115,640 at 3.5% is $4,047.40, $4,047, less $20, $4,027.
+      const yes = golden("ky-joint-combined", { p2: { kyActiveDutyPay: "1000", kyNationalGuard: true } });
+      expect([lineOf(yes, "KY.status"), lineOf(yes, "KY740.17"), lineOf(yes, "KY740.17", "p2"), lineOf(yes, "KY740.18", "p2"), lineOf(yes, "KYITC.B")]).toEqual(["2", "0", "20", "877", "20"]);
+      expect([lineOf(yes, "KY.fs2Line19"), lineOf(yes, "KY.fs3Line19"), lineOf(yes, "KY740.19")]).toEqual(["3909", "4027", "3909"]);
+      const no = golden("ky-joint-combined", { p2: { kyActiveDutyPay: "1000", kyNationalGuard: false } });
+      expect([lineOf(no, "KY740.17", "p2"), lineOf(no, "KY740.18", "p2"), lineOf(no, "KY740.19")]).toEqual(["0", "897", "3929"]);
+    });
+
+    it("on a joint return (Filing Status 3), and on each separate return its own person's", () => {
+      // ky-joint-one-income is Filing Status 3 (the spouse has no income): the person preparing's credit is the return's.
+      const joint = golden("ky-joint-one-income", { p1: { kyActiveDutyPay: "1000", kyNationalGuard: true } });
+      expect([lineOf(joint, "KY.status"), lineOf(joint, "KY740.17"), lineOf(joint, "KYITC.B")]).toEqual(["3", "20", "20"]);
+      // The spouse with a $1,000 military W-2: their column's Kentucky AGI is 0, so still Filing Status 3, whose line 17
+      // adds the spouse's credit. Line 9 $52,000 less $3,360 is $48,640; 3.5% is $1,702.40, $1,702; less $20, $1,682.
+      // Both members, each with $1,000 of military pay: $47,640 at 3.5% is $1,667.40, $1,667; less $40, $1,627.
+      const guardSpouse = (answers: Record<string, Answers>) => {
+        const input = golden("ky-joint-one-income", { ...answers, p2: { hasWages: true, kyActiveDutyPay: "1000", ...answers.p2 } });
+        input.slips = [...input.slips, { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Example Guard Pay Office", boxes: { "1": "1000", "3": "1000", "5": "1000", "15": "KY", "16": "1000", "17": "0" } }];
+        return input;
+      };
+      const spouseOnly = guardSpouse({ p2: { kyNationalGuard: true } });
+      expect(asked(spouseOnly, "p2")).toContain("kyNationalGuard");
+      expect(asked(spouseOnly)).not.toContain("kyNationalGuard");
+      expect([lineOf(spouseOnly, "KY.status"), lineOf(spouseOnly, "KY740.9"), lineOf(spouseOnly, "KY740.17"), lineOf(spouseOnly, "KY740.17", "p2"), lineOf(spouseOnly, "KY740.19")]).toEqual(["3", "52000", "20", "0", "1682"]);
+      const twoMembers = guardSpouse({ p1: { kyActiveDutyPay: "1000", kyNationalGuard: true }, p2: { kyNationalGuard: true } });
+      expect([lineOf(twoMembers, "KY.status"), lineOf(twoMembers, "KY740.17"), lineOf(twoMembers, "KYITC.B"), lineOf(twoMembers, "KY740.19")]).toEqual(["3", "40", "40", "1627"]);
+      expect(lineOf(guardSpouse({ p2: { kyNationalGuard: false } }), "KY740.19")).toBe("1702");
+      // Filing Status 4: the spouse's own return asks them, and takes only their credit.
+      const separate = golden("ky-separate-low-income", { p2: { kyActiveDutyPay: "1000", kyNationalGuard: true } });
+      expect(asked(separate, "p2")).toContain("kyNationalGuard");
+      expect(asked(separate)).not.toContain("kyNationalGuard");
+      expect([lineOf(separate, "KY.status", "p2"), lineOf(separate, "KY740.17", "p2"), lineOf(separate, "KY740.17")]).toEqual(["4", "20", "0"]);
+    });
+
+    it("asks it in the form's words, and the military pay question no longer says Taxi refuses it", () => {
+      const question = rules.questions.get("kyNationalGuard")!;
+      expect(question.ask).toBe("You were a member of the Kentucky National Guard at the end of 2026");
+      expect(question.help).toContain("Schedule ITC, Section B");
+      expect(question.module).toBe("credits");
+      expect(rules.questions.get("kyActiveDutyPay")!.help).not.toContain("doesn't prepare");
+    });
   });
 
   it("refuses what every state's return refuses, in Kentucky's words", () => {
@@ -664,6 +738,8 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect(kentucky.mail).toContain('payable to "Kentucky State Treasurer"');
     expect(kentucky.mail).toContain("six months more to file, but not to pay");
     expect(kentucky.disclosures).toContain("local occupational license tax returns");
-    expect(kentucky.disclosures).toContain("Kentucky National Guard");
+    expect(kentucky.disclosures).not.toContain("doesn't prepare a Kentucky return with military pay");
+    // The Guard credit is asked only with military pay: a member without any is told to claim it.
+    expect(kentucky.disclosures).toContain("only where you have military pay: if you were a member at the end of 2026 with no military pay that year, you can claim it on the form yourself");
   });
 });

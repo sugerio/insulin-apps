@@ -10,8 +10,8 @@ import { goldenCase } from "../support/golden.ts";
 // Kentucky's 2026 Form 740 through the API (SUG-12265), the United States' 2026 being open: a couple filing jointly with
 // two children, from the golden case ky-fstc-joint-family-four, gets a combined Form 740 (Filing Status 2) with the
 // family size tax credit, worked out as the case says, and its PDF is the worksheet alone, naming Form 740 and its
-// schedules as not out yet by the Kentucky Department of Revenue, nothing of Kentucky's drawn; a refusal keeps it from
-// printing.
+// schedules as not out yet by the Kentucky Department of Revenue, nothing of Kentucky's drawn; a person with military pay
+// is asked about the Kentucky National Guard credit, and the answer stored (SUG-12599); a refusal keeps it from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -36,10 +36,14 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const golden = goldenCase("us-2026/ky-fstc-joint-family-four") as Golden;
+const goldenOf = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
+const family = goldenOf("ky-fstc-joint-family-four");
 
-/** The golden case's couple, their dependants, answers and slips, entered through the API, with the slips confirmed. */
-async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
+/** A golden case's people (the couple and their dependants by default), answers and slips, entered through the API, with the slips confirmed. */
+async function enter(
+  change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {},
+  golden: Golden = family,
+): Promise<{ ids: Record<string, string>; year: TaxYear }> {
   const { input } = golden;
   const ids: Record<string, string> = {};
   for (const each of input.people) {
@@ -55,8 +59,8 @@ async function enter(change: (answers: Record<string, Record<string, string | bo
     server.call("PUT", "/api/years/2026-us/personal-info", {
       body: {
         revision: year.revision,
-        maritalStatus: "married",
-        filingStatus: "joint",
+        maritalStatus: input.family.maritalStatus,
+        ...(input.family.maritalStatus === "married" ? { filingStatus: input.family.filingStatus } : {}),
         adults: input.people.map((each) => ({ personId: ids[each.id], province: "KY", residentAllYear: true })),
       },
     }),
@@ -94,7 +98,7 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
     for (const id of ["F1040.11a", "KY740.5", "KY740.9", "KY740.11", "KY740.12", "KY740.19", "KY740.21", "KY740.26", "KY740.28", "KY740.32", "KY740.41", "KY740.36"]) {
-      expect(lines[id], id).toBe(golden.expected.p1![id]);
+      expect(lines[id], id).toBe(family.expected.p1![id]);
     }
     expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("KY740"))).toEqual([]);
@@ -112,6 +116,54 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     expect(text).toContain("KY.fs2Line26 Line 26 on a combined Kentucky return (Filing Status 2), the tax after the child and dependent care credit");
     expect(text).toContain("KY.fs3Line22 Line 22 on a joint Kentucky return (Filing Status 3), the tax after the family size tax credit");
     expect(text).toContain("KY.fs2Line22 Line 22 on a combined Kentucky return (Filing Status 2), the tax after the family size tax credit");
+  });
+
+  it("asks a person with military pay whether they were in the Kentucky National Guard, stores the answer and gives the $20 credit (SUG-12599)", async () => {
+    // ky-active-duty-pay: $30,000 of military pay subtracted (Schedule M line 13), a member of the Kentucky National Guard.
+    const member = goldenOf("ky-active-duty-pay");
+    const { ids, year } = await enter(undefined, member);
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const read = async () => {
+      const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+      const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+      return { estimate, self, lines: Object.fromEntries(self.lines.map((line) => [line.id, line.value])) };
+    };
+    const yes = await read();
+    expect(yes.self.questions).toEqual(expect.arrayContaining(["kyActiveDutyPay", "kyNationalGuard"]));
+    expect(yes.estimate.input.answers[ids.p1!]).toMatchObject({ kyActiveDutyPay: "30000", kyNationalGuard: true });
+    expect(yes.self.unhandled).toEqual([]);
+    // The result lines: Kentucky AGI with the military pay subtracted, the tax, line 19 after the $20 credit, the refund.
+    for (const id of ["KY740.5", "KY740.9", "KY740.11", "KY740.12", "KY740.19", "KY740.26", "KY740.32", "KY740.41", "KY740.36"]) expect(yes.lines[id], id).toBe(member.expected.p1![id]);
+    expect([yes.lines["KY740.9"], yes.lines["KY740.19"], yes.lines["KY740.41"]]).toEqual(["12000", "282", "138"]);
+    expect(yes.self.lines.filter((line) => line.status !== "complete")).toEqual([]);
+    const text = await worksheet(ids.p1!);
+    expect(text).toContain("Kentucky Department of Revenue: Schedule ITC, Individual Tax Credit Summary");
+    // The worksheet: each answer before its question, each line's amount before its id.
+    expect(text).toContain("Yes You were a member of the Kentucky National Guard at the end of 2026");
+    expect(text).toContain("$30,000.00 KYM.13 Schedule M, line 13: active duty military pay");
+    expect(text).toContain("$20.00 KY740.17 Personal tax credits (Schedule ITC, Section B)");
+    expect(text).not.toContain("when you have military pay");
+    expect(text).not.toContain("so it doesn't prepare a Kentucky return with military pay");
+
+    // No: stored as such, the military pay still subtracted, no credit and no Schedule ITC.
+    const saved = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { kyNationalGuard: false } } }));
+    expect(saved.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const no = await read();
+    expect(no.estimate.input.answers[ids.p1!]).toMatchObject({ kyNationalGuard: false });
+    expect([no.lines["KY740.9"], no.lines["KY740.19"], no.lines["KY740.41"]]).toEqual(["12000", "302", "118"]);
+    const without = await worksheet(ids.p1!);
+    expect(without).toContain("No You were a member of the Kentucky National Guard at the end of 2026");
+    expect(without).toContain("$30,000.00 KYM.13 Schedule M, line 13: active duty military pay");
+    expect(without).not.toContain("$20.00 KY740.17");
+    expect(without).not.toContain("Schedule ITC, Individual Tax Credit Summary");
+
+    // No military pay: not asked.
+    const again = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: saved.revision, personId: ids.p1, answers: { kyActiveDutyPay: "0" } } }));
+    expect(again.revision).toBeGreaterThan(saved.revision);
+    const none = await read();
+    expect(none.self.questions).toContain("kyActiveDutyPay");
+    expect(none.self.questions).not.toContain("kyNationalGuard");
+    expect(none.lines["KY740.9"]).toBe("42000");
   });
 
   it("isn't printed when it is refused: another Kentucky credit", async () => {

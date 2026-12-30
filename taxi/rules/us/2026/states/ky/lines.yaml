@@ -61,14 +61,19 @@ lines:
     label: This person's active duty military pay in their W-2 wages
     formula: "if(line.KY.files == 1 and line.US.ownWages > 0, min(answer.kyActiveDutyPay, line.US.ownWages), 0)"
     source: "[I] p. 27, Schedule M line 13: \"All military pay received by members of the Armed Forces while on active duty can be excluded\"; [I] p. 10; KRS 141.019(1)(l)"
+  # The Guard's $20 is asked (kyNationalGuard) only of a person with military pay (KY.ownActiveDuty), as Chengjun Yuan
+  # approved it (card 89fa6a0a on SUG-12240), in place of the interim refusal of every return with military pay
+  # (SUG-12599).
   KY.ownCredits:
-    label: This person's personal tax credits (65 or older, blind)
+    label: This person's personal tax credits (65 or older, blind, Kentucky National Guard)
     formula: >-
-      if(line.KY.files == 0, 0, if(person.ageDayBefore >= 65, param.kyCredit65, 0) + if(answer.isBlind, param.kyCreditBlind, 0))
+      if(line.KY.files == 0, 0, if(person.ageDayBefore >= 65, param.kyCredit65, 0) + if(answer.isBlind, param.kyCreditBlind, 0)
+      + if(line.KY.ownActiveDuty > 0, if(answer.kyNationalGuard, param.kyCreditGuard, 0), 0))
     source: >-
-      KRS 141.020(3)(a)4 and 6; [ITC] Section B: $40 for having "attained the age of sixty-five (65) before the close of
-      the taxable year" (an age reached the day before the birthday, the federal meaning: born on or before January 1,
-      {year-64}), and $40 for being blind at the close of the year
+      KRS 141.020(3)(a)4, 6 and 8; [ITC] Section B: $40 for having "attained the age of sixty-five (65) before the close
+      of the taxable year" (an age reached the day before the birthday, the federal meaning: born on or before January 1,
+      {year-64}), $40 for being blind at the close of the year, and $20 for a member of the Kentucky National Guard at the
+      close of the year
   KY.ownWithheld:
     label: Kentucky income tax withheld on this person's forms, each in whole dollars
     formula: >-
@@ -456,7 +461,6 @@ lines:
     source: "[SchM] line 10; [I] p. 26; KRS 141.019(1)(e)"
   KYM.13:
     label: "Schedule M, line 13: active duty military pay"
-    # 0 on every return Taxi prepares while R-KY11 refuses military pay (scope.yaml).
     formula: "if(line.KY.combinedColumn == 1, round(line.KY.ownActiveDuty, 0), line.KY.wM13)"
     source: "[SchM] line 13; [I] p. 27; KRS 141.019(1)(l)"
   KYM.15:

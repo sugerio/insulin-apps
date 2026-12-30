@@ -5,9 +5,10 @@
 #
 # The amounts are for lines of Kentucky's own forms, approved by Taxi Lead under Chengjun Yuan's rule of 2026-12-28
 # (SUG-11544 Q4); the yes/no answers gate a refusal or a line (SUG-4212, SUG-9138; kyChildNotOnReturn, Taxi Lead on
-# SUG-12365). Kentucky National Guard membership, a status answer, isn't asked until Chengjun Yuan approves it: R-KY11
-# (scope.yaml) refuses a return with military pay instead. The federal livedApartAllYear (rules/us/2025/retirement.yaml)
-# is read too, on a joint return (R-KY10) and a married one that isn't (the family size, R-KY6).
+# SUG-12365). Kentucky National Guard membership, a status answer, is Chengjun Yuan's (card 89fa6a0a on SUG-12240,
+# ky_guard; SUG-12599): asked only of a person with military pay, for Schedule ITC's $20 credit. The federal
+# livedApartAllYear (rules/us/2025/retirement.yaml) is read too, on a joint return (R-KY10) and a married one that isn't
+# (the family size, R-KY6).
 questions:
   kyExemptInterest:
     type: money
@@ -31,9 +32,16 @@ questions:
       active duty, active duty for training (such as annual training) and inactive duty training (drills)
     help: >-
       Kentucky doesn't tax military pay for active duty, which for Kentucky includes active duty for training and inactive
-      duty training (drills) in the reserves and the National Guard (KRS 141.175; Schedule M, line 13), but Taxi doesn't
-      ask yet about the $20 credit Kentucky gives a member of the Kentucky National Guard (Schedule ITC, Section B), so it
-      doesn't prepare a Kentucky return with military pay. Enter 0 if none.
+      duty training (drills) in the reserves and the National Guard (KRS 141.175; Schedule M, line 13). Enter 0 if none.
+  # Read only where the person has military pay (KY.ownCredits): Schedule ITC, Section B's $20 credit.
+  kyNationalGuard:
+    type: boolean
+    module: credits
+    ask: You were a member of the Kentucky National Guard at the end of {year}
+    help: >-
+      Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of the year (Schedule ITC,
+      Section B). Membership in a federal reserve alone (such as the Army Reserve or the Air Force Reserve), or in another
+      state's National Guard, doesn't count. On a joint return, answer for yourself.
   kyGovernmentPension:
     type: boolean
     module: income

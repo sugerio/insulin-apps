@@ -86,7 +86,7 @@ questions:
     type: boolean
     module: about
     default: false
-    ask: You are a disabled veteran, with a 100% permanent service-connected disability
+    ask: You are a veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability
     help: >-
       Kansas allows ${param.ksExemptionEach} more for each disabled veteran on the return (Form K-40, page 1, the Disabled
       Veteran Personal Exemption allowance): honorably discharged, and certified by the U.S. Department of Veterans
@@ -103,18 +103,20 @@ questions:
       parent(s) of a child who is stillborn"), in the year its certificate of stillbirth is issued. On a joint return, for
       both of you; filing separately, only one of you claims each. Enter 0 if none.
   # Asked of a filer with a social security number, only where a Kansas credit would be more than 0 and the return's other
-  # numbers allow it (KSR.allYear); filing jointly, of the spouse only when the person preparing's was issued during the
-  # year, as one of them having had theirs all year is enough.
+  # numbers allow it (KSR.allYear); filing jointly, of the spouse only when the person preparing didn't have theirs all
+  # year, as one of them having had theirs all year is enough. It covers a number issued after the year too, which
+  # hasValidSSN counts when it was issued by the due date of the return.
   ksSsnIssuedInYear:
     type: boolean
     module: credits
     identifier: true
     default: false
-    ask: Your social security number was issued during {year}
+    ask: Your social security number was issued during or after {year}
     help: >-
       Kansas allows its credit for child and dependent care expenses and its earned income tax credit only to someone who
       had a social security number for all of {year}; filing jointly, one of you having had theirs all year is enough
-      (K.S.A. 79-32,265). Taxi doesn't ask for the number or when it was issued.
+      (K.S.A. 79-32,265). A number issued after {year}, before you file, wasn't had all year either: answer Yes. Taxi
+      doesn't ask for the number or when it was issued.
   ksSpouseSsn:
     type: boolean
     module: credits

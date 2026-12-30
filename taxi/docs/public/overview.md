@@ -349,7 +349,7 @@ couple) plus $2,320 for each dependant, each disabled veteran and each certifica
 5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
 (17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
 (filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
-issued during the year. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
+issued during the year or after it. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
 part-year or nonresident return, the credit for tax paid to another state, Kansas's other credits and less common
 Schedule S items, or the Homestead and property tax refunds. See
 [Tax basics](/docs/taxi/tax-basics#kansass-form-k-40-2026).

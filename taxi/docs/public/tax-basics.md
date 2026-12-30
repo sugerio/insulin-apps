@@ -1747,7 +1747,7 @@ $8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, mo
 which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
 personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
 allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant, each
-dependant born in the year, each disabled veteran (a 100% permanent service-connected disability) and each certificate
+dependant born in the year, each disabled veteran (receiving VA disability compensation at the 100% rate for a permanent service-connected disability) and each certificate
 of stillbirth issued in the year. It taxes the
 rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
 child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
@@ -1764,7 +1764,7 @@ they itemize on it; if they aren't required, yours takes whichever deducts more.
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
 spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
 each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
-in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether your social security number was issued during the year
+in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether your social security number was issued during the year or after it
 (filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
 all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions

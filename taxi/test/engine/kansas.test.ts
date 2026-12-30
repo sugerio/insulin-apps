@@ -67,7 +67,7 @@ const R_KS5_CASES = [
   "ks-filing-threshold-over", "ks-care-credit-limited", "ks-newborn-hoh", "ks-married-hoh", "ks-eic-separate-separated",
 ];
 const NOT_ALL_YEAR =
-  "Kansas allows no credit on this return: your social security number was issued during 2026 (filing jointly, both of yours were), and Kansas allows its credits only to someone who had theirs all year, or whose spouse filing jointly did (K.S.A. 79-32,265(b)). So Form K-40 claims neither the credit for child and dependent care expenses nor the earned income tax credit. Your federal credits aren't changed.";
+  "Kansas allows no credit on this return: your social security number was issued during or after 2026 (filing jointly, both of yours were), and Kansas allows its credits only to someone who had theirs all year, or whose spouse filing jointly did (K.S.A. 79-32,265(b)). So Form K-40 claims neither the credit for child and dependent care expenses nor the earned income tax credit. Your federal credits aren't changed.";
 /** What the worksheet says under Kansas's name of this return (its notes whose line is 1), as one text. */
 function worksheet(input: EngineInput, personId = "p1"): string {
   const evaluation = new Evaluation(rules, input);
@@ -354,7 +354,8 @@ describe("Kansas's 2026 Form K-40", () => {
       const stillbirths = rules.questions.get("ksStillbirths")!;
       expect([veteran.type, veteran.module, veteran.default]).toEqual(["boolean", "about", false]);
       expect([stillbirths.type, stillbirths.module, stillbirths.default]).toEqual(["count", "about", "0"]);
-      expect(veteran.ask).toMatch(/disabled veteran/);
+      // The statute's test is the rate the VA pays, which it pays below a 100% rating too (individual unemployability).
+      expect(veteran.ask).toBe("You are a veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability");
       expect(stillbirths.ask).toMatch(/stillb/);
     });
   });
@@ -412,8 +413,10 @@ describe("Kansas's 2026 Form K-40", () => {
       const swapped = changed("ks-joint-ssn-one-spouse-all-year", { answers: { p1: { ksSsnIssuedInYear: true }, p2: { ksSsnIssuedInYear: false } } });
       expect(kansasQuestions(swapped, "p2")).toContain("ksSsnIssuedInYear");
       // Its words are the statute's test, of a number the person has; it stores the Yes or No, never the number or a date.
+      // A number issued after the year, by the due date of the return, counts for hasValidSSN, so the question covers it too.
       const question = rules.questions.get("ksSsnIssuedInYear")!;
-      expect([question.type, question.identifier, question.default, question.ask]).toEqual(["boolean", true, false, "Your social security number was issued during 2026"]);
+      expect([question.type, question.identifier, question.default, question.ask]).toEqual(["boolean", true, false, "Your social security number was issued during or after 2026"]);
+      expect(question.help).toContain("A number issued after 2026, before you file, wasn't had all year either: answer Yes.");
     });
 
     it("allows the credits to someone who had their number all year, or filing jointly to a couple one of whom had it, and says why when it doesn't", () => {
@@ -423,7 +426,7 @@ describe("Kansas's 2026 Form K-40", () => {
       // The same person with it all year (ks-low-income's lines): $59 against the tax.
       const allYear = changed("ks-ssn-issued-in-year", { answers: { p1: { ksSsnIssuedInYear: false } } });
       expect(lines(allYear, ["KSR.credits", "K40.17", "K40.43", "KSR.notAllYear"])).toEqual(["1", "59", "93", "0"]);
-      expect(worksheet(allYear)).not.toContain("your social security number was issued during 2026");
+      expect(worksheet(allYear)).not.toContain("your social security number was issued during or after 2026");
       // Filing jointly, the spouse's number issued in 2026 and the person preparing's had all year: allowed.
       expect(lines(golden("ks-joint-ssn-one-spouse-all-year"), ["KSR.credits", "K40.17", "K40.22", "K40.43"])).toEqual(["1", "241", "447", "1147"]);
       // Both issued in 2026: none.

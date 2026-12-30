@@ -471,7 +471,7 @@ lines:
       has no such limit, is followed
   # The statute's other test, a number had for the whole year (ksSsnIssuedInYear, of someone who has one), asked only
   # where a credit would be more than 0 and the other numbers are given; filing jointly, the spouse's only when the person
-  # preparing's was issued during the year. Each test is an if() inside the one before, not an "and", which reads its
+  # preparing didn't have theirs all year. Each test is an if() inside the one before, not an "and", which reads its
   # right side while its left is still unanswered.
   KSR.ownSsnAllYear:
     label: This person had their social security number all of {year} (1 for yes)

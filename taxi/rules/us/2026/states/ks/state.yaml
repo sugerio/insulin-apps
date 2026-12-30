@@ -94,7 +94,7 @@ states:
           income tax credit. Your federal credits aren't changed.
       - line: KSR.notAllYear
         text: >-
-          Kansas allows no credit on this return: your social security number was issued during {year} (filing jointly,
+          Kansas allows no credit on this return: your social security number was issued during or after {year} (filing jointly,
           both of yours were), and Kansas allows its credits only to someone who had theirs all year, or whose spouse filing
           jointly did (K.S.A. 79-32,265(b)). So Form K-40 claims neither the credit for child and dependent care expenses nor
           the earned income tax credit. Your federal credits aren't changed.

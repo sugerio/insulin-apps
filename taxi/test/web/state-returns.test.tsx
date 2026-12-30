@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
 import { OWNER, type TestServer } from "../support/server.ts";
@@ -73,6 +73,59 @@ describe("Finish with two state returns (SUG-12311)", () => {
     expect(toAdd.textContent).toContain("Copy 2 of each Form W-2 that reports Yarrow wages: because your Forms W-2 show $900.00 of Yarrow tax withheld");
     expect(forms.textContent).not.toContain("nonresident return, ");
     expect(forms.textContent).not.toContain("Taxi doesn't prepare it");
+  });
+});
+
+/** Alex and Sam Okafor, married filing jointly in 2026, living in `states` on December 31, each with a W-2 of their own state's; with `yarrow`, Sam earns in Yarrow (Idaho's code) too. */
+async function seedCouple(server: TestServer, states: [string, string], yarrow = false): Promise<{ alex: Person; sam: Person }> {
+  const call = async <T,>(method: string, path: string, body: unknown) => {
+    const response = await server.call(method, path, { as: OWNER, body });
+    expect(response.status, `${method} ${path}`).toBeLessThan(300);
+    return (await response.json()) as T;
+  };
+  const alex = await call<Person>("POST", "/api/people", { name: "Alex Okafor", relationship: "self", birthDate: "1984-02-02" });
+  const sam = await call<Person>("POST", "/api/people", { name: "Sam Okafor", relationship: "spouse", birthDate: "1986-06-06" });
+  let year = await call<TaxYear>("POST", "/api/years", { year: 2026, country: "us", people: [alex.id, sam.id] });
+  year = await call<TaxYear>("PUT", "/api/years/2026-us/personal-info", {
+    revision: year.revision,
+    maritalStatus: "married",
+    filingStatus: "joint",
+    adults: [alex, sam].map((person, index) => ({ personId: person.id, province: states[index], residentAllYear: true })),
+  });
+  const boxes = (state: string, wages: string) => ({ 1: wages, 2: "3000", 4: "2480", 5: wages, 6: "580", 15: state, 16: wages, 17: "1200" });
+  year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: alex.id, type: "W2", issuer: "Example Works", boxes: boxes(states[0], "50000") });
+  year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: sam.id, type: "W2", issuer: "Example Works", boxes: boxes(states[1], "40000") });
+  if (yarrow) year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: sam.id, type: "W2", issuer: "Example Works", boxes: { 15: "ID", 16: "20000", 17: "900" } });
+  year = await call<TaxYear>("POST", "/api/years/2026-us/slips/confirm", { revision: year.revision });
+  for (const person of [alex, sam]) year = await call<TaxYear>("PUT", "/api/years/2026-us/answers", { revision: year.revision, personId: person.id, answers: ANSWERS });
+  return { alex, sam };
+}
+
+describe("Personal info with another state's return (SUG-12311)", () => {
+  it("says on each spouse's page of a joint return that Taxi prepares the couple's Yarrow return beside the federal one", async () => {
+    let couple: { alex: Person; sam: Person } | undefined;
+    const { router } = await renderApp("/returns", { seed: async (s) => void (couple = await seedCouple(s, ["MD", "MD"], true)) });
+    await screen.findByRole("heading", { name: "2026 US tax year" });
+    const both = "Taxi doesn't prepare your Maryland return: file it with other software. Taxi prepares your federal return and your Yarrow return.";
+    // Sam's own page of the joint return: the couple's Yarrow return is on the joint return, which Alex prepares.
+    await router.navigate(`/returns/2026-us/${couple!.sam.id}/personal`);
+    expect(await screen.findByText(both, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
+    // And Alex's.
+    await router.navigate(`/returns/2026-us/${couple!.alex.id}/personal`);
+    await screen.findByRole("button", { name: /^Return of Alex Okafor/ });
+    expect(await screen.findByText(both, {}, { timeout: 5000 })).toBeTruthy();
+  });
+
+  it("keeps the federal-only words for spouses in two states: the other spouse's own state's return isn't another state's", async () => {
+    // Alex in Maryland, Sam in Illinois, filing jointly (which the Illinois return refuses): Alex's Maryland return is
+    // still one Taxi doesn't prepare, beside the federal return only.
+    await renderApp("/returns/2026-us", { seed: async (s) => void (await seedCouple(s, ["MD", "IL"])) });
+    expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
+    // Once the estimate is in, which says which questions the return asks and which state returns it has.
+    expect(await screen.findByText("You have a social security number valid for employment", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText("Taxi prepares your federal return only. File your Maryland return with other software.")).toBeTruthy();
+    expect(screen.queryByText(/Taxi doesn't prepare your Maryland return/)).toBeNull();
   });
 });
 

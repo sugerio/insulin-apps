@@ -207,6 +207,18 @@ export function statesOf(rules: RuleSet, evaluation: Evaluation, personId: strin
 }
 
 /**
+ * The state returns of a person's return for a state none of its adults lived in on December 31 (a nonresident's,
+ * statesOf): with them Taxi prepares more than the federal return and the person's own state's. On a joint return of
+ * spouses who lived in two states, each one's own state's return is the return's, not another state's (and refused).
+ */
+export function elsewhereReturns(rules: RuleSet, evaluation: Evaluation, personId: string): StateReturn[] {
+  const spouse = evaluation.spouse(personId);
+  const joint = spouse !== undefined && evaluation.line(personId, "US.joint").value?.toString() === "1";
+  const homes = evaluation.input.people.filter((each) => each.id === personId || (joint && each.id === spouse)).map((each) => each.province);
+  return statesOf(rules, evaluation, personId).filter((state) => !homes.includes(state.code));
+}
+
+/**
  * A state return the return has that the state's filing requirement doesn't ask for (its `required` line is 0): it is
  * prepared and printed all the same, and filed to get back the tax withheld or a refundable credit. One that shows tax
  * due (its owing line is more than 0) is filed all the same, and the tax paid: the tax is owed whether or not the
@@ -238,7 +250,7 @@ export function stateJoint(state: StateReturn, joint: boolean, line: (id: string
  * What a W-2 with wages reported to another state than the person's on December 31 means for the return (figures,
  * SUG-4226 §5.1), for each state once: nothing when that state doesn't tax wages; a note when it is DC, or has an
  * agreement with the person's state, naming the form that gets its tax withheld back when there is some; nothing when
- * the return has that state's nonresident return, which Taxi prepares (statesOf), and Finish and the worksheet list as a
+ * the return has that state's nonresident return, which Taxi prepares (elsewhereReturns), and Finish and the worksheet list as a
  * return of its own; otherwise its nonresident return, named as a form the return may need, with what the person's own
  * state's return does about it.
  * On a joint return, the spouse's W-2s too, each with the spouse's own state. `replaced` are the people whose "no
@@ -260,12 +272,13 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
       ? { w2: "a W-2", may: "you may need", file: "you file", that: "you", qualify: "you qualify", employer: "your employer", give: "you give it", your: "Your", on: "" }
       : { w2: "a W-2 of your spouse's", may: "your spouse may need", file: "your spouse files", that: "your spouse", qualify: "they qualify", employer: "their employer", give: "they give it", your: "Your spouse's", on: "Your spouse's W-2: " };
     const w2s = evaluation.input.slips.filter((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] !== undefined && slip.boxes["15"] !== resident);
-    // A state whose return this return has (a nonresident's, statesOf: on a joint return, the spouse's too) is listed as
-    // one, with its own form, balance and mailing: nothing here says they may need it.
-    const prepared = new Set(statesOf(rules, evaluation, personId).map((each) => each.code));
+    // A state whose return this return has for a state none of its adults lived in (a nonresident's, elsewhereReturns: on
+    // a joint return, the spouse's too) is listed as one, with its own form, balance and mailing: nothing here says they
+    // may need it.
+    const elsewhere = new Set(elsewhereReturns(rules, evaluation, personId).map((each) => each.code));
     for (const code of [...new Set(w2s.map((slip) => slip.boxes["15"]!))]) {
       const state = rules.otherStates.get(code);
-      if (!state || state.wages === "none" || prepared.has(code)) continue;
+      if (!state || state.wages === "none" || elsewhere.has(code)) continue;
       const S = nameOf(code);
       const withheld = w2s.filter((slip) => slip.boxes["15"] === code).some((slip) => Number(slip.boxes["17"] ?? "0") > 0);
       if (state.wages === "dc") {

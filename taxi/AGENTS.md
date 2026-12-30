@@ -119,8 +119,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   (`ST.*`) is worked out for the return of the state whose line reads it (SUG-12310): a line of `states/<code>/` that
   reads `line.ST.x`, or `spouse.line.ST.x` on a joint return, gets that state's, its `state.code` and the person's kind of
   return there, `state.kind` (`resident`, `partYear`, `nonresident`, or `none`: `Evaluation.stateKind`), so one
-  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; anything
-  else reads them for the person's state on December 31, as does a person who files no return of that state (a
+  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; a form to
+  add of the folder that reads them is that state's too (`FormToAdd.state`), the amounts its words name included, but
+  for the `applies` of one for each dependant, worked out from the dependant's side; anything else reads them for the
+  person's state on December 31, as does a person who files no return of that state (a
   state's lines worked out for the other spouse). A kind a state doesn't prepare stays refused on the home state's
   return. The refusals are a part-year resident or nonresident (the question `livedInStateAllYear`), income another
   state taxes, and spouses filing jointly who lived in two states, each in a nonresident's words on a nonresident's

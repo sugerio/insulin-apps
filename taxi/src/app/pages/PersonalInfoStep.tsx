@@ -9,11 +9,11 @@ import {
   US_STATES,
   US_STATE_NAMES,
   canPrepare,
+  elsewhereReturns,
   isIssueOf,
   maritalStatusesFor,
   preparedStates,
   routes,
-  statesOf,
   type Country,
   type FilingStatus,
   type MaritalStatus,
@@ -248,7 +248,7 @@ function YearFacts({
 }) {
   const me = useMe();
   const { year } = useYear();
-  const { person: owner, members } = useReturn();
+  const { person: owner, owner: returnOwner, members } = useReturn();
   const editable = canPrepare(me);
   // A joint return asks about both spouses: the owner's fields keep their plain keys, a spouse's are prefixed with their id.
   const keyOf = (personId: string, key: string) => (personId === owner.id ? key : `${personId}:${key}`);
@@ -316,12 +316,13 @@ function YearFacts({
   // An amount can start from documents: an adult's (a 1098-T's payments for their own education expenses), or a
   // dependant's (the care a dependent care account paid, from box 10 of the W-2s).
   const evaluation = useMemo(() => (estimate.status === "ready" ? new Evaluation(rules, estimate.data.input) : null), [rules, estimate.status === "ready" ? estimate.data.input : null]);
-  // The states other than an adult's own on December 31 whose return this return has (a nonresident's, statesOf: on a joint
-  // return, both spouses'), by name, as the year was last worked out.
+  // The states whose return this return has for a state none of its adults lived in on December 31 (a nonresident's,
+  // elsewhereReturns), by name, as the year was last worked out. They are the return's, which the person preparing's side
+  // shows: a joint return's spouse has them too.
   const elsewhereOf = (personId: string): string[] => {
     const person = evaluation?.input.people.find((each) => each.id === personId);
-    if (!evaluation || !person || year.country !== "us" || !evaluation.input.people.some((each) => each.id === owner.id)) return [];
-    return [...new Set(statesOf(rules, evaluation, owner.id).filter((state) => state.code !== person.province).map((state) => state.name))];
+    if (!evaluation || !person || year.country !== "us" || !evaluation.input.people.some((each) => each.id === returnOwner.id)) return [];
+    return [...new Set(elsewhereReturns(rules, evaluation, returnOwner.id).map((state) => state.name))];
   };
   const suggestionOf = (question: (typeof about)[number], personId: string): string | null => {
     if (!question.suggest || !evaluation) return null;

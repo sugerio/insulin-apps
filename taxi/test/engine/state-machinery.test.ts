@@ -6,7 +6,7 @@ import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { parseFormula } from "../../src/app/shared/engine/formula.ts";
 import { STATE_WORDS, loadRuleSet, slipCode, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { agencyOf, formsNotOut, formsToAdd, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
+import { agencyOf, elsewhereReturns, formsNotOut, formsToAdd, notesOf, printBlockers, stateJoint, statesOf } from "../../src/app/shared/print.ts";
 import { combinedOutcome, outcomeLines } from "../../src/app/shared/engine/decide.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
@@ -642,6 +642,26 @@ describe("several state returns for one person: Finish, the worksheet, the estim
     expect(statesOf(unfiled, evaluation, "p1").map((state) => state.title)).toEqual(["Wren"]);
     expect(formsToAdd(unfiled, evaluation, "p1").map((each) => each.form)).toContain("YY's nonresident return");
   }, 60_000);
+
+  it("keeps the notes of a joint return of spouses in two states as before: a state one of them lives in isn't another state's return", () => {
+    // Robin in Illinois and Kai in Missouri, each with a W-2 from Illinois. The joint return has Illinois's return as
+    // Robin's own state's (refused, as the spouses lived in two states), which isn't Kai's nonresident return: Kai may
+    // still need that, as before.
+    const input = joint(["IL", "MO"], {
+      slips: [
+        w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "IL", "16": "60000", "17": "2500" }),
+        w2("w2", "p2", { "1": "40000", "2": "3000", "4": "2480", "5": "40000", "6": "580", "15": "IL", "16": "40000", "17": "1200" }),
+      ],
+    });
+    const evaluation = new Evaluation(rules, input);
+    expect(statesOf(rules, evaluation, "p1").map((state) => state.code)).toContain("IL");
+    expect(formsToAdd(rules, evaluation, "p1").map((each) => each.form)).toContain("Illinois's nonresident return, for your spouse");
+    expect(elsewhereReturns(rules, evaluation, "p1")).toEqual([]);
+    // A Wren resident's Yarrow nonresident return is one, on a joint return the spouse's too.
+    expect(elsewhereReturns(rules, new Evaluation(rules, commuter()), "p1").map((state) => state.title)).toEqual(["Yarrow nonresident"]);
+    const couple = joint(["WW", "WW"], { slips: [wrenW2("w1", "p1"), wrenW2("w2", "p2", "40000"), yarrowW2("w3", "p2")] });
+    expect(elsewhereReturns(rules, new Evaluation(rules, couple), "p1").map((state) => state.title)).toEqual(["Yarrow nonresident"]);
+  });
 
   it("works out a form to add of a state's folder for that state's return, the amounts it names too (FormToAdd.state)", () => {
     // Yarrow's form to add reads the shared withholding line: Yarrow's $900, not Wren's $1,600.

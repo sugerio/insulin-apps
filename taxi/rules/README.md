@@ -1,9 +1,10 @@
 # Taxi's tax rules
 
 All of Taxi's tax knowledge is here, as YAML: `rules/<country>/<year>/`, one folder per year (`ca/2025`, `us/2025`).
-`npm run rules` checks every folder and writes what the app ships, `src/app/shared/rules/<country>-<year>.json`; the
-format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.md` says what to run. The JSON isn't
-kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` first, so every checkout writes its own.
+`npm run rules` checks every folder and writes what the app ships, `node_modules/.taxi-rules/<country>-<year>.json`;
+the format of each file is in `src/app/shared/engine/compile.ts`, and `taxi/AGENTS.md` says what to run. The JSON is
+build output, outside the files the platform stores and git keeps: `npm run dev`, `typecheck`, `test` and `build` run
+`npm run rules` first, so every install writes its own.
 
 ## A year's folder
 
@@ -152,7 +153,7 @@ income from Canada reaches every state's return, through federal AGI or those wa
 paid to Canada or a Canadian province refuses it with a line of its own, `<ST>SCOPE.canadaTax` (Massachusetts's, North
 Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task decides.
 
-`npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
+`npm run rules` compiles each state's folder to a file of its own, `node_modules/.taxi-rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
 info's state picker, the balances, and the notes on Finish and the worksheet come from the year's `states`; a state
 without an entry keeps the "federal return only" note.

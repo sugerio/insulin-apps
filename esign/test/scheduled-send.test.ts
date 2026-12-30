@@ -563,20 +563,30 @@ test('two runs at once never send a draft twice', async () => {
 const leaseRow = (h: Awaited<ReturnType<typeof setup>>) => h.db.prepare("SELECT value FROM app_settings WHERE name = 'scheduled_lease'").first<{ value: string }>();
 
 test('two runs at once: one takes the run lease and does the work, the other returns without asking or sending', async () => {
-  const timing = { budgetMs: 3000, statusTimeoutMs: 500 };
-  const { h, asked, draft, statuses } = await slowPlatform({ 'org-a': { ms: 300, kind: 'member' } }, timing);
+  // The budget on a virtual clock, so that the three sends fit on any machine; the lease, on the wall clock, is read
+  // while the run waits for org-a's answer.
+  let reached!: () => void, release!: () => void;
+  const atQuestion = new Promise<void>((resolve) => { reached = resolve; });
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  const { h, asked, draft, statuses } = await slowPlatform({ 'org-a': { ms: 300, kind: 'member' } }, { ...REAL, clock: virtualClock() }, (org) => {
+    if (org !== 'org-a') return undefined;
+    reached();
+    return released;
+  });
   try {
     const ids = [await draft('org-a', 'a'), await draft('org-b', 'b'), await draft('org-c', 'c')];
     const started = Date.now();
-    // Read while the run waits for org-a's answer.
-    const held = sleep(100).then(() => leaseRow(h));
-    const runs = await Promise.all([h.tick(), h.tick()]);
+    const ticks = Promise.all([h.tick(), h.tick()]);
+    await atQuestion;
+    const held = await leaseRow(h);
+    release();
+    const runs = await ticks;
     assert.deepEqual(runs.map((run) => run.scheduledSent).sort(), [0, 3], 'one run sends all three, the other none');
     assert.deepEqual(runs.map((run) => run.scheduledFailed), [0, 0]);
     assert.deepEqual([...asked].sort(), ['org-a', 'org-b', 'org-c'], 'each asked about once: the other run asked nothing');
     assert.deepEqual(await statuses(ids), ['IN_PROGRESS', 'IN_PROGRESS', 'IN_PROGRESS']);
-    const lease = JSON.parse((await held)!.value) as { id: string; until: number };
-    assert.ok(lease.until > started + timing.budgetMs && lease.until <= Date.now() + timing.budgetMs + 20_000, `a little longer than the budget: ${lease.until - started} ms`);
+    const lease = JSON.parse(held!.value) as { id: string; until: number };
+    assert.ok(lease.until > started + REAL.budgetMs && lease.until <= Date.now() + REAL.budgetMs + 20_000, `a little longer than the budget: ${lease.until - started} ms`);
     assert.equal(await leaseRow(h), null, 'released at the end');
   } finally { await h.mf.dispose(); }
 });

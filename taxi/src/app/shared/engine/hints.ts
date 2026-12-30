@@ -1,5 +1,5 @@
 import { Dec } from "./decimal.ts";
-import { combinedOutcome, decide, whatIfInput } from "./decide.ts";
+import { combinedOutcome, decide, outcomeLines, whatIfInput } from "./decide.ts";
 import type { Evaluation, EngineInput } from "./evaluate.ts";
 import type { Hint, HintKind, RuleSet } from "./rules.ts";
 
@@ -8,8 +8,9 @@ import type { Hint, HintKind, RuleSet } from "./rules.ts";
 // balance owing, added up over both returns) is what the change is worth. A saving shows only when that is positive,
 // so a saving is never a guess. The year and each what-if are worked out with the app's best decisions made for them
 // (decide.ts), so filed separately, a couple itemizes or not as costs them less. A what-if counts each question with a
-// `whatIf` that has no answer as its `counts` answer (Schedule 3-A's lines 7 and 8 as No): where only its better answer
-// would save, a hint with `unanswered` words says that, with no amount, and nothing is kept as an answer.
+// `whatIf` that has no answer as its `counts` answer (Schedule 3-A's lines 7 and 8 as No), and a count it reads at each
+// of its values, keeping the least (leastOutcome): where only its better answer would save, a hint with `unanswered`
+// words says that, with no amount, and nothing is kept as an answer.
 
 /** Less than this is not worth a hint. */
 const SMALLEST_SAVING = Dec.of(1);
@@ -61,7 +62,7 @@ export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = r
       let words: { title: string; text: string } = hint;
       if ((changed.length > 0 || hint.filingStatus !== undefined) && before !== null) {
         const changedInput = withAnswers(hint.filingStatus === undefined ? input : refile(input, hint.filingStatus), changed);
-        const after = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput)));
+        const after = leastOutcome(rules, changedInput);
         effect = after === null ? null : after.sub(before);
         if (hint.unanswered && (effect === null || effect.lt(SMALLEST_SAVING))) {
           const atBest = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput, "atBest")));
@@ -84,6 +85,37 @@ export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = r
     }
   }
   return bestOfEachAllocation(rules, found);
+}
+
+/**
+ * A what-if's outcome, each question with a `whatIf` and no answer counted as its `counts` answer. A count the outcome
+ * then reads is also tried at each other whole number from its `counts` to its `atBest`, and the least outcome is kept:
+ * the outcome needn't rise or fall with a count (a larger pension split, with more of Form T1032's months, can cost an
+ * income-tested credit), so the saving holds for whichever answer is given. Null when any of them can't be worked out.
+ */
+function leastOutcome(rules: RuleSet, input: EngineInput): Dec | null {
+  const counted = whatIfInput(rules, input);
+  const evaluation = decide(rules, counted);
+  let least = combinedOutcome(rules, evaluation);
+  if (least === null) return null;
+  const tried = new Set<string>();
+  for (const person of evaluation.input.people) {
+    for (const read of (outcomeLines(rules, evaluation, person.id) ?? []).flatMap((id) => evaluation.answersRead(person.id, id))) {
+      const question = rules.questions.get(read.question);
+      if (question?.type !== "count" || question.whatIf === undefined || read.question in (input.answers[read.personId] ?? {})) continue;
+      const key = `${read.personId}:${read.question}`;
+      if (tried.has(key)) continue;
+      tried.add(key);
+      const [counts, atBest] = [Number(question.whatIf.counts), Number(question.whatIf.atBest)];
+      for (let value = Math.min(counts, atBest); value <= Math.max(counts, atBest); value++) {
+        if (String(value) === question.whatIf.counts) continue;
+        const outcome = combinedOutcome(rules, decide(rules, withAnswers(counted, [{ personId: read.personId, question: read.question, value: String(value) }])));
+        if (outcome === null) return null;
+        if (outcome.lt(least)) least = outcome;
+      }
+    }
+  }
+  return least;
 }
 
 /**

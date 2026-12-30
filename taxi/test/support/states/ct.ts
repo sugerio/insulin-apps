@@ -15,6 +15,7 @@ export default {
   docs: {
     returnForm: "Connecticut's Form CT-1040",
     printedDownload: "the list of Connecticut's entries for a Connecticut return",
+    listedByHandPossessive: "Connecticut's",
     canadaFromFederal: "Connecticut",
   },
   alwaysZero: {

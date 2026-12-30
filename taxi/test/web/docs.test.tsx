@@ -588,6 +588,18 @@ describe("the in-app Docs", () => {
     );
   });
 
+  // State returns: a state's forms print after the federal ones, and the listed states' are listed instead, to type into the
+  // agency's fill-in forms or, where its forms aren't fill-in forms (Connecticut's), to write by hand on them.
+  it("say in State returns that the listed states' entries are listed instead of printed, to type in or to write by hand", async () => {
+    const listed = `${docsList("listedPossessive")} are listed instead, to type in, and ${docsList("listedByHandPossessive")} to write by hand`;
+    expect(docsList("listedByHandPossessive")).toContain("Connecticut's");
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(`its forms print after the federal ones (${listed}), with where to mail them.`);
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain(`its forms print after the federal ones (${listed}, above), with where to mail them.`);
+  });
+
   // A married head of household and a spouse filing separately, both North Carolina returns here (tax check SUG-11041).
   const NC_HEAD_PAIR =
     "Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than $20,000 together: whether you share the limit isn't settled.";

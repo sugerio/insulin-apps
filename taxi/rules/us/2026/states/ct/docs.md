@@ -9,6 +9,9 @@ Connecticut's Form CT-1040
 @@ printedDownload order=980
 the list of Connecticut's entries for a Connecticut return
 
+@@ listedByHandPossessive
+Connecticut's
+
 @@ overview.paragraphs
 For 2026, Taxi prepares Connecticut's Form CT-1040 for a full-year Connecticut resident: Schedule 1's modifications
 (social security, pensions and IRAs, military and teachers' retirement, CHET and ABLE contributions, interest), the

@@ -32,6 +32,9 @@ export const DOCS_SLOTS = [
   "printedDownload",
   // "North Carolina's and Massachusetts's": the states whose entries Taxi lists for the agency's own fill-in forms.
   "listedPossessive",
+  // "Connecticut's": the states whose entries Taxi lists to write by hand on the agency's own forms, which aren't fill-in
+  // forms.
+  "listedByHandPossessive",
   // "North Carolina's and Massachusetts's": of those, the states whose 2026 forms aren't out, in how it works.
   "how-it-works.listedNotOut",
   // "Virginia's return (Form 760, …), Ohio's (Form IT 1040), …": the public overview's list.

@@ -11,7 +11,7 @@ import { STATES, type StateFixture } from "./state-fixtures.ts";
 /**
  * The sentence for an agency, by its name and its site: "the North Carolina Department of Revenue", "ncdor.gov"; and the
  * noun its forms are named by, the Department's unless said (Taxi Lead's change of 2026-12-29 on SUG-12290, so North
- * Carolina's and Massachusetts's words don't change).
+ * Carolina's and Massachusetts's words don't change; "Commission": the Utah State Tax Commission's).
  */
 export const listed = (agency: string, site: string, noun = "Department") =>
   `Until ${agency} says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the ${noun}'s own fill-in forms from ${site}, then print, sign and mail those forms, not Taxi's list.`;

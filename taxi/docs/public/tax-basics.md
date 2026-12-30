@@ -121,7 +121,8 @@ can. Someone required to pay support for the child generally can't claim it. Sch
 use to their spouse or partner.
 
 In Taxi, Credits asks each of you whether one of your children under 18 has an impairment. Once either of you says yes,
-Personal info asks about each dependant under 18 at the end of the year, once for both of you:
+Personal info asks about each dependant under 18 at the end of the year, once for both of you, on the return of the
+person preparing, where the dependants are:
 
 - whether they have such an impairment;
 - for a child with one that neither of you names for line 30400, who may claim it: they lived all year with you and

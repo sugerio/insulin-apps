@@ -695,7 +695,8 @@ questions:
     help: >-
       A child who, because of a physical or mental impairment, depends on others for personal needs much more than
       children of the same age. Your child includes your spouse's or partner's child, your child's spouse or partner, and
-      a child in your custody and control who is wholly dependent on you. You'll be asked which child on Personal info.
+      a child in your custody and control who is wholly dependent on you. Personal info then asks which child, on the return
+      of the person preparing, where your dependants are.
     default: false
   # The count line 30500 took before it was claimed for each child (SUG-12194). No line reads it, so it is never asked
   # and an answer given before is never counted: the questions about each child are asked instead, with no default, so

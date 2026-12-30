@@ -71,12 +71,14 @@ describe("line 30500, asked about each child on Personal info", () => {
       expect(line(after, people.ari, "T1.42000")).toMatchObject({ value: "2691.25", status: "complete" });
     });
 
-    // Blake's Personal info shows the same answers: they are Nico's, once for the couple.
+    // Blake's Personal info doesn't ask them again: they are Nico's, asked once for the couple on the Personal info of
+    // the person preparing, whose return lists the dependants. Wait for Blake's page first (the navigation renders in a
+    // transition, so Ari's page is still there at first), and for its answers, which the dependants' cards need too: Save
+    // is enabled once they are loaded.
     await router.navigate(`/returns/${KEY}/${people.blake.id}/personal`);
-    const theirs = (await screen.findByRole("heading", { name: "Dependant: Nico Novak" })).closest<HTMLElement>("[data-slot=card]")!;
-    const yes = within(await within(theirs).findByRole("radiogroup", { name: IMPAIRMENT })).getByRole("radio", { name: "Yes" });
-    expect(yes.getAttribute("aria-checked") ?? String((yes as HTMLInputElement).checked)).toBe("true");
-    expect(((await within(theirs).findByRole("combobox", { name: CLAIM })) as HTMLSelectElement).value).toBe("either");
+    await screen.findByRole("button", { name: "Return of Blake Novak: switch return" });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByRole("heading", { name: "Dependant: Nico Novak" })).toBeNull();
   });
 
   it("asks the gate on Credits without the number of children it asked before", async () => {
@@ -86,5 +88,9 @@ describe("line 30500, asked about each child on Personal info", () => {
     await router.navigate(`/returns/${KEY}/${people.ari.id}/credits`);
     expect(await screen.findByText(GATE)).toBeTruthy();
     expect(screen.queryByText("Number of children")).toBeNull();
+    // On the spouse's Credits too, the gate says where the questions about each child are asked.
+    await router.navigate(`/returns/${KEY}/${people.blake.id}/credits`);
+    await screen.findByRole("button", { name: "Return of Blake Novak: switch return" });
+    expect(await screen.findByText(/Personal info then asks which child, on the return of the person preparing, where your dependants are\./)).toBeTruthy();
   });
 });

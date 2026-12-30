@@ -182,7 +182,8 @@ export const taxBasics: DocTopic = {
           <InApp>
             <p>
               Credits asks each of you whether one of your children under 18 has an impairment. Once either of you says yes, Personal info asks
-              about each dependant under 18 at the end of the year, once for both of you: whether they have such an impairment; for a child with
+              about each dependant under 18 at the end of the year, once for both of you, on the return of the person preparing, where the
+              dependants are: whether they have such an impairment; for a child with
               one that neither of you names for line 30400, who may claim it (they lived all year with you and their other parent, you qualify,
               your spouse or partner qualifies, or neither of you); and whether whoever claims it is required to pay support for them, for a
               child claimed without line 30400 claimed for them, or for a child who lived with both parents when the one of you who claims made

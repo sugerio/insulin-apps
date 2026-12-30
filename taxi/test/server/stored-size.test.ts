@@ -11,10 +11,8 @@ import { describe, expect, it } from "vitest";
 // the pack's base) or to bring a new measured forecast.
 
 const APP_ROOT = resolve(import.meta.dirname, "../..");
-// Raised to the allowance on 2026-12-30 (Chengjun Yuan) until the golden packs (#237, SUG-12837) merge; then restore
-// 24 MiB and 2,900.
-const BUDGET_MIB = 25;
-const BUDGET_FILES = 3000;
+const BUDGET_MIB = 24;
+const BUDGET_FILES = 2900;
 // What the platform never stores, so never counts, as check-insulin-app.mjs skips it.
 const SKIPPED_DIRS = ["node_modules", ".output", ".nitro", ".wrangler", "dist", ".tanstack", ".git"];
 const SKIPPED_PATHS = [".suger/data", ".suger/runtime"];
@@ -60,11 +58,10 @@ describe("the files Taxi stores", () => {
     ).toBeLessThanOrEqual(BUDGET_FILES);
   });
 
-  it("keep the budget within the allowance Taxi declares, 25 MiB and 3,000 files", () => {
+  it("keep the budget under the allowance Taxi declares, 25 MiB and 3,000 files", () => {
     expect(allowance()).toEqual({ maxFiles: 3000, maxMiB: 25 });
-    // Equal while the budget is raised to the allowance (above); restore `toBeLessThan` with 24 MiB and 2,900.
-    expect(BUDGET_MIB).toBeLessThanOrEqual(allowance().maxMiB);
-    expect(BUDGET_FILES).toBeLessThanOrEqual(allowance().maxFiles);
+    expect(BUDGET_MIB).toBeLessThan(allowance().maxMiB);
+    expect(BUDGET_FILES).toBeLessThan(allowance().maxFiles);
   });
 
   it("are counted as check-insulin-app.mjs counts them", () => {

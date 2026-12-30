@@ -9,7 +9,8 @@ import { SKIPPED_DIRS, SKIPPED_PATHS, storedFiles } from "../support/stored-file
 // jurisdiction fits. The pull request checks and the release check that allowance with
 // .github/scripts/check-insulin-app.mjs. Taxi keeps to a budget below it, so the pull request that nears the allowance
 // fails here first, while there is still room to make the files smaller (taxi/AGENTS.md, "Where things live": the
-// stored form of the golden cases) or to bring a new measured forecast.
+// golden cases packed one file per group, each person's answers stored against the pack's base) or to bring a new
+// measured forecast.
 //
 // The compiled rule sets are build output, generated from rules/ into node_modules (scripts/rules-source.ts,
 // COMPILED_ROOT), so they are neither stored nor counted (SUG-12838): on main at 27651a0b that took 3.10 MiB in 26 files

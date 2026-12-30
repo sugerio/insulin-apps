@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // The logging tax credits on the 2025 and 2026 Canadian returns of a resident of British Columbia or Quebec
 // (federal.yaml SCOPE.logging, qc.yaml QC.scope, questions.yaml loggingTax): the federal logging tax credit (T1 row 133,
@@ -44,7 +43,7 @@ const OTHERS = ["NL", "PE", "NS", "NB", "ON", "MB", "SK", "AB", "YT", "NT", "NU"
 const T1_RESULTS = ["T1.15000", "T1.23600", "T1.26000", "T1.43500", "T1.48400", "T1.48500"];
 
 const golden = (year: Year, name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`ca-${year}/${name}`);
 
 /** Sets answers (null removes one). */
 function answer(input: EngineInput, personId: string, answers: Record<string, string | boolean | null>): EngineInput {
@@ -231,7 +230,7 @@ describe("a no isn't refused by this rule (SUG-8384 L1n and L3)", () => {
 
     it(`${year}: a no gives each golden case that is asked what it expects, to the cent`, () => {
       for (const name of ["shop-owner-bc", "oas-clawback-bc", "cpp-turned-70-self-employed-bc", "self-employed-qc", "qc-fed-self-employed", "forest-producer-qc"]) {
-        const file = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput; expected: { p1: Record<string, string> } };
+        const file = goldenCase<{ input: EngineInput; expected: { p1: Record<string, string> } }>(`ca-${year}/${name}`);
         expect(file.input.answers.p1![QUESTION], name).toBe(false);
         const evaluation = new Evaluation(rulesFor("ca", year)!, file.input);
         expect(personOf(evaluation).questions, name).toContain(QUESTION);

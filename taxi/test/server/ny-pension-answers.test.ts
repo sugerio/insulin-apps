@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { OWNER, startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // New York's line 29 answers (SUG-9141, Fix B of incident SUG-9136; Chengjun Yuan's approval of SUG-9138's Q4, with
 // conditions): an answer to the old question for someone who turned 59½ in the year (nyPensionAfter59) isn't read as the
@@ -25,9 +24,9 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 /** us-2026's ny-turned-59-in-2026.json: a New Yorker who turned 59½ in 2026, with a $15,000 IRA distribution, $6,000 of it after that day. */
-const CASE = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-turned-59-in-2026.json"), "utf8")) as {
+const CASE = goldenCase<{
   input: { people: { birthDate: string }[]; answers: { p1: Record<string, string | boolean> }; slips: { type: string; issuer: string; boxes: Record<string, string> }[] };
-};
+}>("us-2026/ny-turned-59-in-2026");
 
 describe("New York's line 29 answers", () => {
   it("ask the reworded question of a return with the old answer, which goes once it is answered; refuse what doesn't fit; and stay out of logs and usage", async () => {

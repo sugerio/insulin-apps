@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
@@ -8,6 +6,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { nySlipsReturn2026 } from "../support/ny-slips.ts";
 import { overlapsOf, textsOf } from "../support/pdf.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // New York's 2026 forms as printed (SUG-9200): the decimals of Form IT-216 and the codes of Forms IT-225 and IT-2, each
 // inside its own fill-in field on tax.ny.gov's 2026 PDF (form-layout.yaml's SHA-256). The fields, in PDF points from the
@@ -17,7 +16,7 @@ import { overlapsOf, textsOf } from "../support/pdf.ts";
 // 23 wide, from y 600. Blank pages stand in for the forms, so what Taxi draws is all there is to read.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (file: string): EngineInput => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${file}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (file: string): EngineInput => goldenInput(`us-2026/${file}`);
 
 /** Blank pages in the form's place. */
 async function blank(pages: number): Promise<Uint8Array> {

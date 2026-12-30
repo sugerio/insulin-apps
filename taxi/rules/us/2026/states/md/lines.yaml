@@ -81,8 +81,11 @@ lines:
       if(line.MD502.filingStatus == 3, param.mdFilingLevelSeparate,
       if(line.MD502.filingStatus == 4, if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelHoh65, param.mdFilingLevelHoh),
       if(line.MD502.filingStatus == 5, if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelQss65, param.mdFilingLevelQss),
-      if(person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelSingle65, param.mdFilingLevelSingle)))))
-    source: "[BK26] Instruction 1, Minimum Filing Level Tables 1 and 2 (\"If you or your spouse is 65 or over, use the MINIMUM FILING LEVEL TABLE 2\")"
+      if(line.MD502.filingStatus == 1 and person.ageDayBefore >= param.mdExemptionAge, param.mdFilingLevelSingle65, param.mdFilingLevelSingle)))))
+    source: >-
+      [BK26] Instruction 1, Minimum Filing Level Tables 1 and 2 ("If you or your spouse is 65 or over, use the MINIMUM
+      FILING LEVEL TABLE 2"); a dependent taxpayer files at $16,100 at any age, "including Maryland additions and
+      subtractions" (Instruction 7's chart)
   MDR.net:
     label: Maryland refund, less the amount owed
     formula: "line.MD502.51 - line.MD502.54"
@@ -267,12 +270,20 @@ lines:
       - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
       + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
     source: "[BK26] Worksheet 13D, line 1: each spouse's income in federal AGI"
+  # The joint student loan interest deduction (Schedule 1, line 21, worked out for the couple) is each spouse's by the
+  # interest each paid.
+  MDR.ownStudentLoan:
+    label: This person's part of the student loan interest deduction, on a joint return
+    formula: >-
+      if(line.MDR.joint == 0 or line.S1.21 == 0, 0,
+      line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan))
+    source: "[BK26] Worksheet 13D, line 1: each spouse's income in federal AGI, after their own adjustments"
   MDR.ownIncome:
     label: This person's own Maryland income for the two-income subtraction
     formula: >-
-      line.MDR.ownItems + line.MDR.ownBondInterest + line.MDR.ownPickup - line.MDR.ownPensionExclusion - line.MDR.ownUsObligation
-      - line.MDR.ownMilitary - line.MDR.ownPublicSafety - line.MDR.ownCollegeSavings - line.MDR.ownTeacherSupplies
-      - (line.MD502.9 + spouse.line.MD502.9) / 2
+      line.MDR.ownItems - line.MDR.ownStudentLoan + line.MDR.ownBondInterest + line.MDR.ownPickup - line.MDR.ownPensionExclusion
+      - line.MDR.ownUsObligation - line.MDR.ownMilitary - line.MDR.ownPublicSafety - line.MDR.ownCollegeSavings
+      - line.MDR.ownTeacherSupplies - (line.MD502.9 + spouse.line.MD502.9) / 2
     source: "[BK26] Worksheet 13D: each spouse's income, plus their Maryland additions, less their Maryland subtractions; joint care expenses split evenly"
   MD502.14:
     label: "Form 502, line 14: two-income subtraction"

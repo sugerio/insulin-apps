@@ -144,8 +144,9 @@ describe("Maryland's 2026 return (Form 502)", () => {
     // 65 or older, single: $18,150.
     const older = { ...under, people: under.people.map((each) => ({ ...each, birthDate: "1960-06-01" })) };
     expect(lineOf(older, "MDR.filingLevel")).toBe("18150");
-    // A dependent taxpayer: $16,100, with the negative line 18 of md-dependent-negative-line-18 (-$400) and no tax.
+    // A dependent taxpayer: $16,100 at any age, with the negative line 18 of md-dependent-negative-line-18 (-$400) and no tax.
     const dependent = golden("md-dependent-negative-line-18");
+    expect(lineOf({ ...dependent, people: dependent.people.map((each) => ({ ...each, birthDate: "1958-06-01" })) }, "MDR.filingLevel")).toBe("16100");
     expect(lineOf(dependent, "MD502.18")).toBe("-400");
     expect(lineOf(dependent, "MD502.20")).toBe("0");
     expect(lineOf(dependent, "MDR.required")).toBe("0");
@@ -219,6 +220,18 @@ describe("Maryland's 2026 return (Form 502)", () => {
     const older = golden("md-eic-no-child");
     older.people = older.people.map((each) => ({ ...each, birthDate: "1960-03-03" }));
     expect(lineOf(older, "MD502.22")).toBe("0");
+  });
+
+  it("takes the two-income subtraction from the lower earner's own Maryland income, after their own adjustments, at most $1,200", () => {
+    // md-joint-two-children-and-a-teen with the spouse's wages at $2,000 and $1,500 of student loan interest she paid:
+    // her own income is $2,000 less the $1,500 deduction, $500 (Worksheet 13D).
+    const input = wages("md-joint-two-children-and-a-teen", "p2", "2000", { p2: { hasStudentLoan: true, studentLoanInterest: "1500" } });
+    expect(lineOf(input, "S1.21")).toBe("1500");
+    expect(lineOf(input, "MDR.ownStudentLoan", "p2")).toBe("1500");
+    expect(lineOf(input, "MDR.ownStudentLoan")).toBe("0");
+    expect(lineOf(input, "MD502.14")).toBe("500");
+    // At $2,000 of wages with no deduction, $1,200 at most.
+    expect(lineOf(wages("md-joint-two-children-and-a-teen", "p2", "2000"), "MD502.14")).toBe("1200");
   });
 
   it("asks a question of its own only where it changes the return", () => {

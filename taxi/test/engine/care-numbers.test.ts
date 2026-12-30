@@ -1,19 +1,18 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // The care credit's shared rules after incident SUG-8918 (C1, C4 and C6; SUG-8922): the number each qualifying person
 // needs, a student spouse's 5 months and the under-13 test at the year's end, in what the golden cases don't show: the
 // notes on Finish, New York's number to come, an answer from before to the question the month counts replace, and the
-// January 1 birthday in 2025 too. The amounts are the golden cases' (test/golden/us-2026/care-*.json, ny-care-*.json,
+// January 1 birthday in 2025 too. The amounts are the golden cases' (us-2026/care-*, ny-care-*.json,
 // ny-nyc-hoh-care-*.json and ca-care-*.json, from SUG-9236, SUG-9806 and SUG-10862).
 
 const rules2025 = rulesFor("us", 2025)!;
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const line = (input: EngineInput, id: string, owner = "p1") => new Evaluation(rules, input).line(owner, id).value?.toString() ?? null;
 const finish = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "finish");
 const worksheet = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "worksheet");
@@ -145,7 +144,7 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
   it("give no New York credit for 2025 either while an ITIN is to come, nor without the filers' numbers, on 2025's IT-216", () => {
     // 2026 writes New York's numbers again for its line 1 (states/ny/), so 2025's own lines are taken a year back here.
     const back = (dependantTin: string) =>
-      withTin({ ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-care-child-atin.json"), "utf8").replaceAll('"livedInStateAllYear"', '"livedInNewYorkAllYear"')) as { input: EngineInput }).input, year: 2025 }, dependantTin);
+      withTin({ ...(JSON.parse(JSON.stringify(goldenCase("us-2026/ny-care-child-atin")).replaceAll('"livedInStateAllYear"', '"livedInNewYorkAllYear"')) as { input: EngineInput }).input, year: 2025 }, dependantTin);
     const line2025 = (input: EngineInput, id: string) => new Evaluation(rules2025, input).line("p1", id).value?.toString() ?? null;
     const finish2025 = (input: EngineInput) => care(notesOf(rules2025, new Evaluation(rules2025, input), "p1", "finish"));
     const unhandled2025 = (input: EngineInput) => new Evaluation(rules2025, input).result().people.find((person) => person.personId === "p1")!.unhandled;
@@ -229,7 +228,7 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
       return new Evaluation(ruleSet, input).result().people.find((person) => person.personId === "p2")!.questions;
     };
     expect(spouseAsked(golden("care-benefits-and-credit"))).not.toContain("paidForCare");
-    const newYork = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-joint-care-taxable-benefits.json"), "utf8")) as { input: EngineInput }).input);
+    const newYork = goldenInput("us-2025/ny-joint-care-taxable-benefits");
     expect(spouseAsked(newYork, rules2025)).not.toContain("paidForCare");
   });
 

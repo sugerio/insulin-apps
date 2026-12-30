@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
@@ -7,7 +5,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 import { listedOf } from "../support/state-list.ts";
 
 // Rhode Island's 2026 resident return (rules/us/2026/states/ri/, SUG-12291, from SUG-11024's figures): what its golden
@@ -26,7 +24,7 @@ type Boxes = Record<string, string>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 

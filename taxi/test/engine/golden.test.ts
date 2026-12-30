@@ -270,6 +270,7 @@ for (const folder of goldenFolders()) {
       expect([...plan.write, ...plan.remove], `packs in test/golden/${folder}/ not in the golden form: run npm run golden`).toEqual([]);
     });
 
+    // Every case's every line: us-2026's took 57 s of CI's 60 at 27651a0b, and each state adds its cases.
     it("make every line non-zero in at least one golden case", () => {
       const covered = new Set<string>();
       for (const { golden } of goldens) {
@@ -283,6 +284,6 @@ for (const folder of goldenFolders()) {
       }
       const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
       expect(uncovered).toEqual([]);
-    }, 60_000);
+    }, 180_000);
   });
 }

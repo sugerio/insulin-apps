@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput, type Explanation } from "../../src/app/shared/engine/evaluate.ts";
@@ -9,8 +9,9 @@ import { agencyOf, formsNotOut, notesOf, printBlockers, stateJoint, statesOf } f
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT, RULES_ROOT } from "../../scripts/rules-source.ts";
+import { RULES_ROOT } from "../../scripts/rules-source.ts";
 import { zephyrRules } from "../support/state-machinery.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // The shared state machinery of 2026 (rules/us/2026/state-returns.yaml, SUG-7132): a state's return beside the federal
 // one, its withholding from the person's own forms, the hooks its file fills in (its filing requirement, and whether a
@@ -317,13 +318,13 @@ describe("the shared state machinery for 2026", () => {
 });
 
 describe("Washington's capital gains excise tax (2026)", () => {
-  // SUG-7124's cases (test/golden/us-2026/wa-cgt-*.json), under the return Taxi works out since SUG-12268 (Figures:
+  // SUG-7124's cases (us-2026/wa-cgt-*), under the return Taxi works out since SUG-12268 (Figures:
   // SUG-11032): what Finish and the worksheet say of it, alike, after the worksheet's "Washington has no state income
   // tax return for wages and interest". On a joint return, only your side says it. The return's own cases, the order of
   // its questions and its list for My DOR are in test/engine/washington.test.ts.
   const rules = rulesFor("us", 2026)!;
   const notes = (name: string, personId = "p1") => {
-    const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+    const golden = goldenCase(`us-2026/${name}`) as { input: EngineInput };
     const evaluation = new Evaluation(rules, golden.input);
     const washington = (note: string) => note.includes("Washington");
     const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish").filter(washington), notesOf(rules, evaluation, personId, "worksheet").filter(washington)];
@@ -383,7 +384,7 @@ describe("Washington's capital gains excise tax (2026)", () => {
     expect(notes("wa-cgt-joint-both-wa-loss", "p2")).toEqual([]);
     expect(notes("wa-cgt-florida-not-washington")).toEqual([]);
     // No long-term gains or losses at all: nothing about it.
-    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/wa-cgt-single-below.json"), "utf8")) as { input: EngineInput };
+    const golden = goldenCase("us-2026/wa-cgt-single-below") as { input: EngineInput };
     const wagesOnly = { ...golden.input, answers: { p1: { ...golden.input.answers.p1, hasBrokerSales: false } }, slips: golden.input.slips.filter((slip) => slip.type === "W2") };
     expect(notesOf(rules, new Evaluation(rules, wagesOnly), "p1", "finish").filter((note) => note.includes("Washington"))).toEqual([]);
   });
@@ -392,7 +393,7 @@ describe("Washington's capital gains excise tax (2026)", () => {
 describe("a 2026 W-2's box 20 with another locality", () => {
   it("is New York City or Yonkers to New York's return only when it says so", () => {
     const rules = rulesFor("us", 2026)!;
-    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ny-single-albany.json"), "utf8")) as { input: EngineInput };
+    const golden = goldenCase("us-2026/ny-single-albany") as { input: EngineInput };
     const withLocality = (locality: string): EngineInput => ({
       ...golden.input,
       slips: golden.input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 18: "60000", 19: "700", 20: locality } } : slip)),
@@ -421,7 +422,7 @@ describe("a 2026 W-2's box 20 with another locality", () => {
 
   it("still works out a W-2 kept with a name its rules came to read as a code, and refuses a value not kept as Taxi keeps one", () => {
     const rules = rulesFor("us", 2026)!;
-    const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ny-single-albany.json"), "utf8")) as { input: EngineInput };
+    const golden = goldenCase("us-2026/ny-single-albany") as { input: EngineInput };
     const withLocality = (locality: string): EngineInput => ({
       ...golden.input,
       slips: golden.input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 18: "60000", 19: "700", 20: locality } } : slip)),
@@ -504,7 +505,7 @@ describe("wages from a Canadian employer on a 2026 state return", () => {
 
   /** A golden case with one person's W-2 replaced by the same wages from a Canadian employer, entered under Income from Canada. */
   const fromCanada = (file: string, personId: string): { before: EngineInput; after: EngineInput } => {
-    const before = (JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026", file), "utf8")) as { input: EngineInput }).input;
+    const before = goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
     const slip = before.slips.find((each) => each.person === personId && each.type === "W2")!;
     const answers = { ...before.answers, [personId]: { ...before.answers[personId], ...canadian, canadianWages: slip.boxes["1"]!, hasWages: false } };
     return { before, after: { ...before, answers, slips: before.slips.filter((each) => each !== slip) } };

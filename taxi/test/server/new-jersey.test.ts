@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -9,10 +8,10 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // New Jersey's 2026 NJ-1040 through the API (SUG-9752): a couple filing jointly in New Jersey with three children, from
 // the golden case nj-joint-children, is worked out as the case says, beside the federal return; a refusal keeps it from
@@ -43,7 +42,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/nj-joint-children.json"), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string>> };
+const golden = goldenCase("us-2026/nj-joint-children") as { input: EngineInput; expected: Record<string, Record<string, string>> };
 
 /** The golden case's couple, their answers and slips, entered through the API, with the slips confirmed. */
 async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
@@ -151,7 +150,7 @@ describe("a 2026 NJ-1040 through the API", () => {
 describe("New Jersey's schedules as drawn", () => {
   it("write each amount's dollars in its dollars box and its cents in the cents box, and NJ-BUS-2's 5b inside its parentheses", async () => {
     const rules = rulesFor("us", 2026)!;
-    const input = (JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/nj-self-employed.json"), "utf8")) as { input: EngineInput }).input;
+    const input = goldenInput("us-2026/nj-self-employed");
     const filled = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1")).filter((each) => each.form.id === "NJBUS1" || each.form.id === "NJBUS2");
     const blank = async () => {
       const doc = await PDFDocument.create();

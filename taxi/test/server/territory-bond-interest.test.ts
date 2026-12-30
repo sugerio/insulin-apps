@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -7,9 +6,9 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { openForTests } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Interest on U.S. territory bonds through the API (SUG-11276, incident SUG-10842: GA1, MA1; figures SUG-11273): a
 // Georgia and a Massachusetts resident with Puerto Rico bond interest, from the golden cases, are worked out as the cases
@@ -56,7 +55,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
 
 /** A single person's golden case entered through the API, with the slips confirmed (only those `keep` lets through). */
 async function enter(golden: Golden, keep: (slip: EngineInput["slips"][number]) => boolean = () => true): Promise<{ id: string; year: TaxYear }> {

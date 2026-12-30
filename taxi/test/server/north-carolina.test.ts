@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,10 +5,10 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { listedOf } from "../support/state-list.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // North Carolina's 2026 Form D-400 through the API (SUG-7136): a couple filing jointly in North Carolina with three
 // children, from the golden case nc-joint-children-at-120000, is worked out as the case says, its forms are named as not
@@ -39,7 +38,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/nc-joint-children-at-120000.json"), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string>> };
+const golden = goldenCase("us-2026/nc-joint-children-at-120000") as { input: EngineInput; expected: Record<string, Record<string, string>> };
 
 /** The golden case's family, their answers and slips, entered through the API, with the slips confirmed. */
 async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

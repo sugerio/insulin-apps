@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Georgia's 2026 Form 500 through the API (SUG-7137): a couple filing jointly in Georgia with three children and a baby
 // expected, from the golden case ga-joint-children-unborn, is worked out as the case says, and its worksheet names Form
@@ -36,7 +35,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ga-joint-children-unborn.json"), "utf8")) as {
+const golden = goldenCase("us-2026/ga-joint-children-unborn") as {
   input: EngineInput;
   expected: Record<string, Record<string, string>>;
 };

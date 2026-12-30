@@ -1,14 +1,12 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import { renderApp } from "./support.tsx";
+import { goldenCase } from "../support/golden.ts";
 
 // Finish for a 2026 Virginia return while a form of its year isn't out yet (SUG-10200): it says what Taxi leaves out of
 // Virginia's return, which can make its amounts too high, and none of its filing steps; once every form is out, it says
@@ -108,7 +106,7 @@ describe("Finish for a 2026 Virginia return", () => {
   });
 });
 
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
 function seedGolden(name: string): (server: TestServer) => Promise<void> {

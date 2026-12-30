@@ -1,21 +1,19 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Kansas's 2026 forms (rules/us/2026/states/ks/forms.yaml, SUG-12278): Form K-40 (Rev. 7-20-26), Schedule S (Rev.
 // 8-18-26) and Kansas Schedule A (Rev. 7-13-26), the Kansas Department of Revenue's own fill-in PDFs, each placed by npm
 // run form-layout on its own PDF and pinned by its SHA-256 (SUG-11014 §9). They print as Kansas asks (§9.1, item 4): a
 // negative amount unsigned with the minus box beside it shaded (K1), whole dollars before the "00" each box prints (K2),
 // names in capitals (K3), an X in each box (K4), and the exemptions' counts as numbers (K5). The amounts are the golden
-// cases' (test/golden/us-2026/ks-*.json, from SUG-11014).
+// cases' (us-2026/ks-*, from SUG-11014).
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const caseInput = (file: string): EngineInput => structuredClone(JSON.parse(readFileSync(resolve(GOLDEN, file), "utf8")).input);
+const caseInput = (file: string): EngineInput => goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
 const KANSAS_FORMS = ["K40", "KSSCHS", "KSSCHA"];
 
 /** The Kansas forms a person's PDF holds, with what goes on each. */

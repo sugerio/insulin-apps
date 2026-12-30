@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
 import type { Slip } from "#shared";
@@ -15,6 +15,7 @@ import { readStoredRules, rulesFromFiles, storeRules, storedContent } from "../.
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT, compileNamed, readChain, storedTexts } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // A form new in a year (`formsNotOut`, SUG-10546): a year's rules, or a state's folder, can name a form that is new in
 // that year and that Taxi doesn't print yet, with its title, its publisher's site and the returns it applies to. It has
@@ -271,7 +272,7 @@ describe("a state's form new in a year", () => {
 
 describe("2026's forms new in the year", () => {
   const rules = rulesFor("us", 2026)!;
-  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
   const SCHEDULE_3A = "Schedule 3-A (Form 1040), Federal Public Benefit";
   const IT225 = "Form IT-225, New York State Modifications";
   const NEW_YORK = "New York State Department of Taxation and Finance";

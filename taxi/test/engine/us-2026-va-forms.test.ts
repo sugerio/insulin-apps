@@ -1,21 +1,19 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 
 // Virginia's 2026 forms (rules/us/2026/states/va/forms.yaml, SUG-10759): Form 760 (Rev. 06/26), Schedule ADJ (Rev.
 // 11/26) and Virginia Schedule A (Rev. 10/26), each placed by npm run form-layout on its own PDF and pinned by its
 // SHA-256 (SUG-7126's figures, §9; checked again by SUG-10745, §1.2). They print as Virginia asks (SUG-10745 §1.5): a
 // negative amount unsigned with its LOSS box filled (V1), one digit per cell of each amount's comb with no comma (V2),
 // filled ovals (V3), whole dollars (V4), and the first four letters of each last name in capitals, one per box. The
-// amounts are the golden cases' (test/golden/us-2026/va-*.json, from SUG-7126); a case changed here says how.
+// amounts are the golden cases' (us-2026/va-*, from SUG-7126); a case changed here says how.
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const caseInput = (file: string): EngineInput => structuredClone(JSON.parse(readFileSync(resolve(GOLDEN, file), "utf8")).input);
+const caseInput = (file: string): EngineInput => goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
 const VIRGINIA_FORMS = ["F760", "VAADJ", "VASA"];
 
 /** The answers every Virginia return carries, for a federal case moved to Virginia. */
@@ -245,7 +243,7 @@ describe("a 2026 Virginia return printed", () => {
 
   it("prints each Virginia golden case's exemption boxes adding up to the totals beside them, and line 4 to its two age deductions", () => {
     let checked = 0;
-    for (const file of readdirSync(GOLDEN).filter((name) => /^va-.*\.json$/.test(name))) {
+    for (const file of goldenNames("us-2026").filter((name) => name.startsWith("va-")).map((name) => `${name}.json`)) {
       const input = caseInput(file);
       for (const person of new Evaluation(rules, input).result().people) {
         if (person.unhandled.length > 0) continue;
@@ -269,7 +267,7 @@ describe("a 2026 Virginia return printed", () => {
     // V4 (F5): every amount Virginia's forms print is rounded before it is written; a comb refuses cents rather than
     // round them (forms.ts), so a case whose forms fill is one whose comb amounts are whole.
     let printed = 0;
-    for (const file of readdirSync(GOLDEN).filter((name) => /^va-.*\.json$/.test(name))) {
+    for (const file of goldenNames("us-2026").filter((name) => name.startsWith("va-")).map((name) => `${name}.json`)) {
       const input = caseInput(file);
       const evaluation = new Evaluation(rules, input);
       for (const person of evaluation.result().people) {

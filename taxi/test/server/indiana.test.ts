@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -8,10 +6,10 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // Indiana's 2026 IT-40 through the API (SUG-11856): a couple filing jointly in Hamilton County with three children, from
 // the golden case in-joint-children-private-school, is worked out as the case says, beside the federal return; a refusal
@@ -41,7 +39,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/in-joint-children-private-school.json"), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string>> };
+const golden = goldenCase("us-2026/in-joint-children-private-school") as { input: EngineInput; expected: Record<string, Record<string, string>> };
 
 /** The golden case's couple, their answers and slips, entered through the API, with the slips confirmed. */
 async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
@@ -155,7 +153,7 @@ describe("Indiana's forms as drawn", () => {
   it("write a negative amount with a minus sign and no commas, and the county rate's digits", async () => {
     const rules = rulesFor("us", 2026)!;
     const draw = async (name: string) => {
-      const input = (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+      const input = goldenInput(`us-2026/${name}`);
       const filled = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1", { joint: input.family.filingStatus === "joint" })).filter(
         (each) => each.form.id === "IT40" || each.form.id === "CT40",
       );

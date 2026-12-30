@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2026 state returns of someone in a state all year with income from Canada (SUG-11455; figures SUG-11454 §4): each
 // state's own lines for the income no 1099 or W-2 shows (Georgia's retirement income exclusion, Massachusetts's line 3,
@@ -16,7 +15,7 @@ import { stateNotes } from "../../src/app/server/lib/forms.ts";
 // are fictional.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 /** The gate's Yes and the card, with nothing in it but `amounts`. */
 const card = (amounts: Record<string, string>) => ({
   hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,

@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Kansas's 2026 Form K-40 through the API (SUG-12278): golden cases entered as a person would, worked out as each case
 // says, and printed on the Kansas Department of Revenue's own forms: Form K-40's two pages, Schedule S's page 1 when line
@@ -50,7 +49,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const goldenOf = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const goldenOf = (name: string) => goldenCase(`us-2026/${name}`) as Golden;
 
 /** A golden case's people, answers and slips, entered through the API, with the slips confirmed. */
 async function enter(golden: Golden, change: (input: EngineInput, answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

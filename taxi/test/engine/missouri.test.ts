@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandList, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
@@ -10,7 +9,7 @@ import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.t
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Missouri's 2026 resident return (rules/us/2026/states/mo/, SUG-12187, from SUG-9745's figures): what its golden cases
 // don't show. Each of Missouri's own refusals (R-MO1 to R-MO8) stops the printing, the person's and, on a combined return,
@@ -24,7 +23,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 

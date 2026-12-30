@@ -1,10 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 
 // The IRS's 2026 forms (rules/us/2026/forms.yaml, SUG-8864): the eighteen that were final on irs.gov on 2026-12-28, each
 // placed by npm run form-layout on its own 2026 fill-in PDF and pinned by its SHA-256, with each amount in the row the
@@ -13,8 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // amounts are the golden cases' (test/golden/us-2026/); people and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2026");
-const golden = (file: string): EngineInput => structuredClone((JSON.parse(readFileSync(resolve(GOLDEN, `${file}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 const IRS = ["F1040", "S1", "S1A", "S2", "S3", "SC", "SCS", "SD", "SE", "SES", "F1116P", "F1116G", "F2441", "F6251", "F2555", "F2555S", "SEIC", "S8812", "F8863", "F8889", "F8889S", "F8959", "F8960"];
 const NOT_OUT = ["Schedule A (Form 1040), Itemized Deductions", "Form 8995, Qualified Business Income Deduction Simplified Computation", "Schedule 3-A (Form 1040), Federal Public Benefit"];
 
@@ -49,8 +47,8 @@ describe("the IRS's 2026 forms", () => {
 
   it("leave only Schedule A, Form 8995 and Schedule 3-A named as the IRS's forms not out yet, on every 2026 golden case", () => {
     const named = new Set<string>();
-    for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
-      const input = golden(file.replace(/\.json$/, ""));
+    for (const file of goldenNames("us-2026")) {
+      const input = golden(file);
       const evaluation = new Evaluation(rules, input);
       const irs = formsNotOut(rules, evaluation, "p1").find((each) => each.agency === "IRS")?.forms ?? [];
       expect(NOT_OUT, file).toEqual(expect.arrayContaining(irs));

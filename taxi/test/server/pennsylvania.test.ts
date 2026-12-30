@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,9 +5,9 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { openForTests } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase as readGolden } from "../support/golden.ts";
 
 // Pennsylvania's 2026 PA-40 through the API (SUG-7135), on a stack the switch opens the United States' 2026 on
 // (TAXI_TEST_OPEN_YEARS, lib/test-years.ts): a couple filing jointly in Pennsylvania, from the golden case pa-joint, is
@@ -22,7 +21,7 @@ afterEach(() => {
   openForTests([]);
 });
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Pennsylvania's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -43,7 +42,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const goldenCase = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const goldenCase = (name: string) => readGolden(`us-2026/${name}`) as Golden;
 const golden = goldenCase("pa-joint");
 
 /** The golden case's people (pa-joint's couple by default), their answers and slips, entered through the API, with the slips confirmed. */
@@ -97,7 +96,7 @@ describe("a 2026 PA-40 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("PA"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names the PA-40 by its agency, and sums the PA-40 up after the federal return.
+    // Pennsylvania's 2026 form isn't out: the worksheet names the PA-40 by its agency, and sums the PA-40 up after the federal return.
     expect(text).toContain("Forms not out yet Pennsylvania Department of Revenue: PA-40");
     // The IRS's 2026 forms the return uses are out and printed (SUG-8864).
     expect(text).not.toContain("IRS: Form 1040");

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { formsNotOut, printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { isOpen, openYears, rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Canada's 2026 rules (rules/ca/2026/, extending 2025): compiled and open, the Canada workers benefit refused where
 // a province's 2026 amounts aren't published, the personal support workers credit refused, and Prince Edward Island's
@@ -11,7 +12,7 @@ import { isOpen, openYears, rulesFor } from "../../src/app/shared/rules/index.ts
 
 const rules = rulesFor("ca", 2026)!;
 const GUARD = resolve(import.meta.dirname, "ca-2026-cwb-guard");
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string) => goldenInput(`ca-2026/${name}`);
 
 const SCHEDULE: Record<string, string> = { QC: "Quebec uses amounts the CRA hasn't published for 2026 yet (Schedule 5005-S6)", AB: "Alberta uses amounts the CRA hasn't published for 2026 yet (Schedule 5009-S6)", NU: "Nunavut uses amounts the CRA hasn't published for 2026 yet (Schedule 5014-S6)" };
 
@@ -299,7 +300,7 @@ describe("a business with a permanent establishment outside the province or terr
     const unanswered = new Evaluation(rules, withAnswer(null));
     expect(blockers(unanswered, withAnswer(null), "p1")).toContain(`Needed: ${ASK}.`);
     expect(formsNotOut(rules, unanswered, "p1").map((group) => group.agency)).toContain("CRA");
-    // Answered No, the return is its golden case's (test/golden/ca-2026/shop-owner-bc.json).
+    // Answered No, the return is its golden case's (ca-2026/shop-owner-bc).
     expect(new Evaluation(rules, withAnswer(false)).line("p1", "T1.48500").status).toBe("complete");
   });
 });
@@ -343,7 +344,7 @@ describe("the logging tax credits, inherited from 2025 (SUG-8384)", () => {
     expect(blockers(unanswered, withAnswer("shop-owner-bc", null), "p1")).toContain(`Needed: ${ASK}.`);
     expect(blockers(unanswered, withAnswer("shop-owner-bc", null), "p1").join(" ")).not.toContain(MESSAGE);
     expect(formsNotOut(rules, unanswered, "p1").map((group) => group.agency)).toContain("CRA");
-    // Answered No, the return is its golden case's (test/golden/ca-2026/shop-owner-bc.json).
+    // Answered No, the return is its golden case's (ca-2026/shop-owner-bc).
     expect(new Evaluation(rules, withAnswer("shop-owner-bc", false)).line("p1", "T1.48500").status).toBe("complete");
   });
 

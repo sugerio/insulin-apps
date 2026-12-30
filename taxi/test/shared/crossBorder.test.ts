@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fromCanadianReturn, fromUsReturn } from "../../src/app/shared/crossBorder.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Each return's foreign income answers, filled from the other country's return (the golden cases' inputs).
 
-const golden = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`${name}`) as { input: EngineInput };
 const answersOf = (filled: ReturnType<typeof fromCanadianReturn>) => filled?.answers;
 
 describe("the US return's income from Canada, from the Canadian return", () => {

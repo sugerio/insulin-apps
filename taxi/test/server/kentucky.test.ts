@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Kentucky's 2026 Form 740 through the API (SUG-12265), the United States' 2026 being open: a couple filing jointly with
 // two children, from the golden case ky-fstc-joint-family-four, gets a combined Form 740 (Filing Status 2) with the
@@ -18,7 +17,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Kentucky's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -39,7 +38,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/ky-fstc-joint-family-four.json"), "utf8")) as Golden;
+const golden = goldenCase("us-2026/ky-fstc-joint-family-four") as Golden;
 
 /** The golden case's couple, their dependants, answers and slips, entered through the API, with the slips confirmed. */
 async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {

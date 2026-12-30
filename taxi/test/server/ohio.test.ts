@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,9 +5,9 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { openForTests } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Ohio's 2026 IT 1040 through the API (SUG-9751), on a stack the switch opens the United States' 2026 on
 // (TAXI_TEST_OPEN_YEARS, lib/test-years.ts): a single Ohio resident, from the golden case oh-single-wages, is worked out
@@ -21,7 +20,7 @@ afterEach(() => {
   openForTests([]);
 });
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Ohio's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -41,7 +40,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/oh-single-wages.json"), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string>> };
+const golden = goldenCase("us-2026/oh-single-wages") as { input: EngineInput; expected: Record<string, Record<string, string>> };
 
 /** The golden case's person, their answers and slips, entered through the API, with the slips confirmed. */
 async function enter(): Promise<{ id: string; year: TaxYear }> {

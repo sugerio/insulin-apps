@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -9,6 +7,7 @@ import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase as readGolden } from "../support/golden.ts";
 
 // A 2026 US return printed, the United States' 2026 being open (rules/index.ts): none of its forms is out, so the PDF
 // is the worksheet alone, naming the forms not out yet by agency. Its answers ("Answers this return uses") leave out the
@@ -189,7 +188,7 @@ describe("a 2026 US return of someone living in Canada: Form 1116's statements a
       slips: { person: string; type: string; issuer: string; boxes: Record<string, string> }[];
     };
   };
-  const goldenCase = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as Case;
+  const goldenCase = (name: string) => readGolden(`us-2026/${name}`) as Case;
 
   /** The golden case's return, finished through the API, with `changed` answers for each of its people ("p1", "p2"). */
   async function abroad(name: string, changed: Record<string, Record<string, string | boolean>> = {}): Promise<Person[]> {

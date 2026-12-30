@@ -1,11 +1,11 @@
 {
-"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the tax is possible (WA.mayOwe 1): Taxi doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
+"about":"Married filing jointly, he lived in Washington and she in Florida on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington adds back a loss that isn't Washington's, so on his gain alone the tax is possible (WA.mayOwe 1): Taxi doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Kai Lee","role":"self","birthDate":"1969-10-10","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Ana Lee","role":"spouse","birthDate":"1970-12-12","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Ana Lee","role":"spouse","birthDate":"1970-12-12","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{

@@ -1,11 +1,11 @@
 {
-"about":"Married filing jointly, he lived in Washington and she in Oregon on December 31: long-term gains of $250,000 (his) and $60,000 (hers), $310,000 on line 15. Washington counts each spouse's gains from sales made while Washington was their home, which Taxi can't tell apart: it doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
+"about":"Married filing jointly, he lived in Washington and she in Florida on December 31: long-term gains of $250,000 (his) and $60,000 (hers), $310,000 on line 15. Washington counts each spouse's gains from sales made while Washington was their home, which Taxi can't tell apart: it doesn't work out the Washington return (WA.notWorkedOut 1), asks nothing, and the federal return prints",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Jon Park","role":"self","birthDate":"1963-01-15","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Eve Park","role":"spouse","birthDate":"1967-07-20","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Eve Park","role":"spouse","birthDate":"1967-07-20","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{

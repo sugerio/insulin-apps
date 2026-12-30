@@ -1,11 +1,11 @@
 {
-"about":"Married filing jointly, one spouse in Washington and the other in Oregon on December 31, with a $400,000 long-term gain: Washington counts each spouse's sales made while Washington was their home, which Taxi can't tell apart (WA.notWorkedOut 1), and nothing is asked. Taxi doesn't work out the Washington return, and only it stops: the federal return prints, WA.notWorkedOut says why, every Washington amount is 0 and no note shows one (Taxi Lead, SUG-11032 Q2)",
+"about":"Married filing jointly, one spouse in Washington and the other in Florida on December 31, with a $400,000 long-term gain: Washington counts each spouse's sales made while Washington was their home, which Taxi can't tell apart (WA.notWorkedOut 1), and nothing is asked. Taxi doesn't work out the Washington return, and only it stops: the federal return prints, WA.notWorkedOut says why, every Washington amount is 0 and no note shows one (Taxi Lead, SUG-11032 Q2)",
 "input":{
 "country":"us",
 "year":2026,
 "people":[
 {"id":"p1","name":"Aaron Whitfield","role":"self","birthDate":"1979-04-04","province":"WA","residentAllYear":true},
-{"id":"p2","name":"Bea Whitfield","role":"spouse","birthDate":"1980-08-08","province":"OR","residentAllYear":true}
+{"id":"p2","name":"Bea Whitfield","role":"spouse","birthDate":"1980-08-08","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{

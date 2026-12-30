@@ -649,6 +649,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Island Division of Taxation. If a 2D layout is available for a form, software developers must support the 2D
   // barcode" (SUG-11024 §9.1, SUG-12291).
   { name: "Rhode Island Division of Taxation", host: "tax.ri.gov", state: "RI", entry: "typed" },
+  // The Tax Commission's Substitute Tax Forms Guide: "You must have Tax Commission approval before you may release
+  // substitute forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer,
+  // preparer and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a
+  // $50 penalty for each non-compliant or unapproved form filed" (SUG-11013 §9.1; Build SUG-12267). Its forms are on
+  // files.tax.utah.gov, which onHost takes as a subdomain of tax.utah.gov.
+  { name: "Utah State Tax Commission", host: "tax.utah.gov", state: "UT", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

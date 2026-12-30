@@ -980,8 +980,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             Some of what Form 2441 takes Taxi doesn't work out yet, so it asks where the answer could change the return, and says so on a
-            Yes instead of printing it. Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived
-            with you or a W-2 has box 10, even if you paid for no care of the year itself. Care given in the year and paid for the next
+            Yes instead of printing it. Care given the year before and paid for in the year (line 9b) is asked whenever the return has a
+            dependant or a W-2 has box 10, even if you paid for no care of the year itself. Care given in the year and paid for the next
             isn't entered with each person's care, as it counts for the next year's credit; with dependent care benefits it still counts
             against them (line 16), so Credits asks whether you had any where that could exclude more. A plan whose yearly maximum is less
             than your box 10 and the grace period's benefits together makes line 21 that maximum: asked where the benefits excluded could

@@ -328,7 +328,7 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
-  Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived with you or a W-2
+  Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
   has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
   the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
   and whether your plan's maximum is less than box 10 and the grace period's benefits together (line 21) where the

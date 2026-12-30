@@ -147,9 +147,11 @@ describe("care given last year and paid for this year (ftb3506-G5)", () => {
     expect(asked(only)).toContain("priorYearCare");
     expect(asked(only)).not.toContain("householdEmployer");
     expect(unhandled(only)).toEqual(["Care given in 2025 and paid for in 2026 adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"]);
-    // No changes nothing; a return with no dependant who lived with you and no box 10 isn't asked.
+    // No changes nothing; a return with no dependant and no box 10 isn't asked.
     expect(unhandled(withAnswers(only, { priorYearCare: false }))).toEqual([]);
     expect(asked(golden("single-wages-interest"))).not.toContain("priorYearCare");
+    // A dependant who didn't live with you is enough: their care may still be paid with grace-period benefits (US.careAsked).
+    expect(asked(golden("al-hoh-parent-elsewhere"))).toContain("priorYearCare");
     expect(asked(in2025(only), "p1", rules2025)).toContain("priorYearCare");
   });
 });

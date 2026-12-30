@@ -356,7 +356,7 @@ describe("the in-app Docs", () => {
     expect(f8862).toContain("a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't offered then");
     expect(f8862).toContain("Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit");
     const care = section("Child and dependent care (Form 2441)");
-    expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived with you or a W-2 has box 10");
+    expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
     expect(care).toContain("A plan whose yearly maximum is less than your box 10 and the grace period's benefits together makes line 21 that maximum");
     expect(care).toContain("as a sole proprietor or a partner (lines 12, 22 and 24)");
     // The public docs say the same: the tax basics' Form 8862, and the overview's care and Credits questions.
@@ -364,7 +364,7 @@ describe("the in-app Docs", () => {
     expect(basics).toContain("**A credit the IRS disallowed before (Form 8862).**");
     expect(basics).toContain("a ban is refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with Part I and each credit's part");
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
-    expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived with you or a W-2 has box 10");
+    expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
     expect(overview).toContain("Credits also asks, for each of the earned income credit, the child tax credits (with the credit for other dependents) and the American opportunity credit the return claims,");
   });
 

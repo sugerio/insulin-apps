@@ -784,7 +784,7 @@ describe("the in-app Docs", () => {
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     for (const said of [text, overview]) {
-      expect(said).toMatch(/Credits asks each person whose W-2s have box 10 whether part of it is over their plan's exclusion and so already in their wages in box 1: Form 2441, line 12 leaves that part out, which Taxi doesn't work out, so it doesn't prepare such a return and says so/);
+      expect(said).toMatch(/Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so/);
     }
   });
 

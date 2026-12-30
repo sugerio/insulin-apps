@@ -196,12 +196,23 @@ describe("the 2025 US rules", () => {
       expect(unanswered.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlan"]);
       const refused = new Evaluation(rules, benefits(true));
       expect(refused.result().people[0]!.unhandled).toEqual([
-        "Part of your dependent care benefits in box 10 is over your plan's exclusion and is already in your wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet",
+        "Some or all of your dependent care benefits in box 10 are over your plan's exclusion and already in your wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet",
       ]);
       expect(refused.line("p1", "F2441.12").value).toBeNull();
       expect(line(benefits(false), "F2441.12")).toBe("5000");
       // Without box 10 it isn't asked.
       expect(new Evaluation(rules, withCare({ wages: "40000" })).result().people[0]!.questions).not.toContain("careBenefitsOverPlan");
+      // Filing jointly with box 10 on the spouse's W-2 only: the spouse is asked, and their Yes is refused on the joint
+      // return in words about them.
+      const joint = withCare({ wages: "50000", joint: true, dependants: 1, answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+      joint.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290", 10: "3000" } });
+      joint.answers.p2 = { ...joint.answers.p2, careBenefitsOverPlan: true };
+      const spouse = new Evaluation(rules, joint).result();
+      expect(spouse.people[0]!.questions).not.toContain("careBenefitsOverPlan");
+      expect(spouse.people[1]!.questions).toContain("careBenefitsOverPlan");
+      expect(spouse.people[0]!.unhandled).toEqual([
+        "Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion and already in their wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet",
+      ]);
     });
 
     it("give the credit filing separately only to someone treated as unmarried, and exclude $2,500 of benefits", () => {
@@ -240,8 +251,7 @@ describe("the 2025 US rules", () => {
     it("ask about care only when someone lived with you, and about each person only what decides", () => {
       const asked = (input: EngineInput) => new Evaluation(rules, input).result();
       expect(asked(oneW2({ taxable: "30000" })).people[0]!.questions).not.toContain("paidForCare");
-      // With box 10, once whether part of it is over the plan's exclusion is answered (line 12 waits for it).
-      expect(asked(oneW2({ taxable: "30000", box10: "1000", answers: { careBenefitsOverPlan: false } })).people[0]!.questions).toContain("paidForCare");
+      expect(asked(oneW2({ taxable: "30000", box10: "1000" })).people[0]!.questions).toContain("paidForCare");
       expect(asked(oneW2({ taxable: "30000", hoh: true })).people[0]!.questions).toContain("paidForCare");
       // Not paid for care: nothing more is asked.
       const none = asked(oneW2({ taxable: "30000", hoh: true }));

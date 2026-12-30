@@ -55,23 +55,24 @@ lines:
       for each $2,000 (or part of it) over, down to .35; then .01 less again for each $2,000 ($4,000 filing jointly), or
       part of it, over $75,000 ($150,000 jointly), down to .20 (IRC 21(a)(2)(B): "each $2,000 ($4,000 in the case of a
       joint return)")
-  # 2025's, quoting 2026's limit, with its refusal of part of box 10 over the plan's exclusion (careBenefitsOverPlan;
+  # 2025's, quoting 2026's limit, with its refusal of some or all of box 10 over the plan's exclusion (careBenefitsOverPlan;
   # incident SUG-13333, SUG-13371).
   US.ownCareBenefits:
     label: Dependent care benefits on this person's Forms W-2, box 10
     formula: >-
       if(sum(W2.box10) > param.careBenefitsMax,
       unsupported("Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
-      if(sum(W2.box10) > 0 and (line.US.joint == 0 or person.role == "self") and answer.careBenefitsOverPlan,
-      unsupported("Part of your dependent care benefits in box 10 is over your plan's exclusion and is already in your wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet"),
-      sum(W2.box10)))
-      + if(line.US.joint == 1 and person.role == "self" and sum(spouse.W2.box10) > 0 and sum(spouse.W2.box10) <= param.careBenefitsMax and spouse.answer.careBenefitsOverPlan,
-      unsupported("Part of your spouse's dependent care benefits in box 10 is over their plan's exclusion and is already in their wages in box 1: Form 2441, line 12 leaves that part out, which this app doesn't work out yet"), 0)
+      if(line.US.joint == 1 and person.role != "self", sum(W2.box10),
+      if(sum(W2.box10) > 0 and answer.careBenefitsOverPlan,
+      unsupported("Some or all of your dependent care benefits in box 10 are over your plan's exclusion and already in your wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet"),
+      sum(W2.box10))))
+      + if(line.US.joint == 1, if(person.role == "self" and sum(spouse.W2.box10) > 0 and sum(spouse.W2.box10) <= param.careBenefitsMax and spouse.answer.careBenefitsOverPlan,
+      unsupported("Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion and already in their wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet"), 0), 0)
     source: >-
       2026 Instructions for Form 2441, line 12: box 10 of Form W-2, but "don't include amounts reported in box 10 that
       exceed your plan's exclusion and are therefore reported as wages in box 1 of Form(s) W-2"; General Instructions for
       Forms W-2 and W-3 (2026), box 10: "Include any amounts over your plan's exclusion in boxes 1, 3, and 5"; Pub. 503
-      (2026), Statement for employee. Box 10 over the law's limit, and part of box 10 over the plan's exclusion
+      (2026), Statement for employee. Box 10 over the law's limit, and some or all of box 10 over the plan's exclusion
       (careBenefitsOverPlan), are refused
   # 2025's, with a source that quotes 2026's figures, and 2025's citizen test (DEP.citizenTest).
   DEP.careDependant:

@@ -100,7 +100,8 @@
 "canadianInterest":"0",
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorYearCare":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -158,7 +159,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseNonresidentAlien":true,"livedApartLastSixMonths":false}}},
+"answers":{"p1":{"differ":{"spouseNonresidentAlien":true,"livedApartLastSixMonths":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -214,7 +215,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer"},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -285,7 +286,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -353,7 +354,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"paidHalfOfHome":false,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer"},
+"differ":{
+"canBeClaimed":true,
+"paidHalfOfHome":false,
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false
+},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -423,7 +430,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -491,6 +498,7 @@
 },
 "answers":{
 "p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -582,7 +590,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -635,7 +643,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -693,7 +701,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -747,7 +755,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":false,"separateSpouseBoxes":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":false,"separateSpouseBoxes":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -802,7 +812,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -855,7 +865,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -915,7 +925,16 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseNonresidentAlien":true,"livedApartLastSixMonths":false,"separateSpouseBoxes":false}}},
+"answers":{
+"p1":{
+"differ":{
+"spouseNonresidentAlien":true,
+"livedApartLastSixMonths":false,
+"separateSpouseBoxes":false,
+"priorYearCare":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -967,7 +986,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1026,7 +1045,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1083,7 +1102,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"separateSpouseBoxes":false}}},
+"answers":{"p1":{"differ":{"separateSpouseBoxes":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1137,7 +1156,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1193,7 +1212,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"livedApartLastSixMonths":false,"separateSpouseBoxes":false}}},
+"answers":{
+"p1":{
+"differ":{"livedApartLastSixMonths":false,"separateSpouseBoxes":false,"priorYearCare":false,"priorDisallowedCtc":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1270,7 +1293,8 @@
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
 "hasCanadianIncome":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"priorYearCare":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -1323,7 +1347,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseNonresidentAlien":true}}},
+"answers":{"p1":{"differ":{"spouseNonresidentAlien":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1380,7 +1404,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseNonresidentAlien":true}}},
+"answers":{"p1":{"differ":{"spouseNonresidentAlien":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1438,6 +1462,7 @@
 },
 "answers":{
 "p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -1541,6 +1566,7 @@
 },
 "answers":{
 "p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",

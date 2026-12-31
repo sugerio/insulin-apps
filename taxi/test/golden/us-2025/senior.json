@@ -101,7 +101,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"1961-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -138,7 +138,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"1961-01-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

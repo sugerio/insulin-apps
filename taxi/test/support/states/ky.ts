@@ -33,7 +33,6 @@ export default {
     "KYSCOPE.mortgageInsurance": "mortgage insurance premiums reduced by the federal phase-out (R-KY8): zero, or says so",
     "KYSCOPE.itemizedLimit": "the federal 37% bracket limit on itemized deductions (R-KY9): zero, or says so",
     "KYSCOPE.apart": "spouses on a joint federal return who lived apart all year (R-KY10): zero, or says so",
-    "KYSCOPE.military": "military pay while Taxi doesn't ask about the Kentucky National Guard credit (interim R-KY11): zero, or says so (ky-active-duty-pay.json)",
     "KY.loanNote": "a combined return dividing a student loan interest deduction: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.restNote": "a combined return halving federal AGI that is neither spouse's own item: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.sepItemize": "spouses both filing Filing Status 4 here who itemize together: no golden case has one (test/engine/kentucky.test.ts)",

@@ -159,6 +159,11 @@ describe("crediting instead of excluding in 2026, with Form 6251 line 7 at most 
     const { wantsPublicBenefit: _wants, publicBenefitEligible: _eligible, ...answers } = unanswered.answers.p1!;
     unanswered.answers.p1 = answers;
     expect(findHints(rules, unanswered).some((hint) => hint.id === "foreignCredit")).toBe(false);
+    // Credited, the return claims the additional child tax credit, so it asks whether the IRS disallowed it before
+    // (SUG-8979): without that answer the what-if isn't worked out, and nothing is said, as with Schedule 3-A's.
+    const noHistory = golden("abroad-feie-hoh-crediting-saves");
+    delete noHistory.answers.p1!.priorDisallowedCtc;
+    expect(findHints(rules, noHistory).some((hint) => hint.id === "foreignCredit")).toBe(false);
   });
 
   it("shows on the joint return what crediting the spouse's tax instead saves", () => {

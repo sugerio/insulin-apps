@@ -1,0 +1,214 @@
+# Form 8862, Information To Claim Certain Credits After Disallowance, and the 2- and 10-year bans: the audit's kids-G5 and
+# cared-G14 (SUG-8913), as Taxi Tax Analyst's audit SUG-9518 (`figures`, revision 322a806d; "§" is its sections) and
+# hand-over SUG-11435 rescoped them (SUG-8979). The rules are 2026's (2026 extends them): "i8862" is the Instructions for
+# Form 8862 (Rev. December 2026, draft of November 10, 2026), "Pub. 596" Publication 596 (2026), "i1040" the 2026
+# Instructions for Form 1040 (draft of November 24, 2026), "i1040s8" the 2026 Instructions for Schedule 8812 and
+# "i8863" the 2026 Instructions for Form 8863 (draft). Recheck the drafts' pages on the final editions.
+#
+# Form 8862 and each ban cover only the credit that was disallowed (§ 1), in three groups: the earned income credit; the
+# child tax credit, the additional child tax credit and the credit for other dependents (the 2021 refundable child tax
+# credit with them); and the American opportunity credit. Each person is asked, for each group the return claims and no
+# other, the raw fact: reduced or disallowed for an earlier year, other than for a math or clerical error, final before
+# they file (§§ 4, 5). That answer stays raw, with no exception in it, so that California's FTB 3514 line 1a can read the
+# earned income credit's (§ 8; SUG-11447, SUG-11448). After a yes, a short choice, the first that applies: a ban the IRS
+# has told them of refuses (§ 7); the credit allowed again since after Form 8862 or other documents (§ 2), or for the
+# earned income credit claimed without a qualifying child, a child the only reason before (§ 3), names no form; none of
+# these names Form 8862 with the group's part. The lifetime learning credit asks nothing: the AOTC's ban leaves it open
+# (§ 6). On a joint return each spouse answers for themselves; either spouse's history counts, a disallowance or ban from
+# before the marriage included, and an unanswered question that applies is required like any other (§ 10; Chengjun Yuan,
+# 2026-12-28, SUG-11435). Leaving a banned credit off instead of refusing isn't built (§ 7).
+#
+# Every answer here is a yes/no or a short choice, asked only where it names Form 8862 or gates a refusal, and stores no
+# amount (Taxi Lead's approval on SUG-11435, under the owner's rule of SUG-4212 and SUG-9138). Stored only as the answers:
+# never copied to another field, a document or a table, never logged, never in the usage report or AI reading.
+
+questions:
+  # The raw fact for the earned income credit, asked where the return claims it (US.eicHistory): Form 1040, line 27a.
+  priorDisallowedEic:
+    type: boolean
+    module: credits
+    ask: >-
+      The IRS reduced or disallowed your earned income credit for a year after 1996, for a reason other than a math or
+      clerical error, and its decision was final before you file
+    help: &disallowedHelp >-
+      It counts if, for example, a child you claimed wasn't your qualifying child, your income was reported wrong, or the
+      credit wasn't allowed after an audit. It doesn't count if the IRS only fixed your arithmetic, or reduced it for a
+      missing or wrong social security number: those are math or clerical errors. A credit denied only because Form 8862
+      was missing isn't a new disallowance, but the earlier one it followed still counts. Final means, for example, that
+      the 90 days to petition the Tax Court after a notice of deficiency ended with no petition. A notice whose 90 days
+      aren't over when you file doesn't count yet. Filing jointly, each of you answers for your own credit, on a return
+      before your marriage too.
+  # After a yes, with a qualifying child for the credit (US.eicWithChild): no "the child was the only reason",
+  # which is for a credit claimed without one (i8862 p. 2; § 3). A child without a valid SSN on Schedule EIC makes the
+  # credit self-only but is a qualifying child: Form 8862 is named (C5c; Chengjun Yuan, SUG-11435).
+  priorDisallowedEicNow:
+    type: choice
+    module: credits
+    parent: priorDisallowedEic
+    askedWhen: { line: US.eicWithChild }
+    ask: The first of these that applies to your earned income credit now
+    options: [ban, allowedSince, none]
+    optionLabels: &nowLabels
+      ban: "The IRS has told you that you can't claim it for {year} (a 2- or 10-year ban)"
+      allowedSince: "Allowed again after Form 8862 (or other documents), and not reduced or disallowed since but for a math or clerical error"
+      none: "None of these: Form 8862 goes with this return"
+    help: &banHelp >-
+      A ban follows a final decision that a claim was due to reckless or intentional disregard of the rules (2 years) or
+      to fraud (10 years); the IRS's notice, such as a CP79A, names the years you can't claim the credit. Allowed again:
+      after that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been
+      reduced or disallowed again since, other than for a math or clerical error.
+  # After a yes, with no qualifying child for the credit (US.eicSelfOnly).
+  priorDisallowedEicNowNoChild:
+    type: choice
+    module: credits
+    parent: priorDisallowedEic
+    askedWhen: { line: US.eicSelfOnly }
+    ask: The first of these that applies to your earned income credit now
+    options: [ban, allowedSince, childOnly, none]
+    optionLabels:
+      ban: "The IRS has told you that you can't claim it for {year} (a 2- or 10-year ban)"
+      allowedSince: "Allowed again after Form 8862 (or other documents), and not reduced or disallowed since but for a math or clerical error"
+      childOnly: The only reason was that a child on your Schedule EIC wasn't your qualifying child
+      none: "None of these: Form 8862 goes with this return"
+    help: *banHelp
+  # The raw fact for the child tax credit, the additional child tax credit and the credit for other dependents, asked
+  # where the return claims any of them (US.ctcHistory): Form 1040, line 19 or 28.
+  priorDisallowedCtc:
+    type: boolean
+    module: credits
+    ask: >-
+      The IRS reduced or disallowed your child tax credit, additional child tax credit or credit for other dependents for
+      a year after 2015, for a reason other than a math or clerical error, and its decision was final before you file
+    help: >-
+      Including the refundable child tax credit of 2021. It counts if, for example, a child you claimed wasn't your
+      qualifying child, your income was reported wrong, or the credit wasn't allowed after an audit. It doesn't count if
+      the IRS only fixed your arithmetic, or reduced it for a missing or wrong social security number: those are math or
+      clerical errors. A credit denied only because Form 8862 was missing isn't a new disallowance, but the earlier one it
+      followed still counts. Final means, for example, that the 90 days to petition the Tax Court after a notice of
+      deficiency ended with no petition. A notice whose 90 days aren't over when you file doesn't count yet. Filing
+      jointly, each of you answers for your own credit, on a return before your marriage too.
+  priorDisallowedCtcNow:
+    type: choice
+    module: credits
+    parent: priorDisallowedCtc
+    ask: The first of these that applies to your child tax credit and credit for other dependents now
+    options: [ban, allowedSince, none]
+    optionLabels: *nowLabels
+    help: *banHelp
+  # The raw fact for the American opportunity credit, asked where the return claims it (US.aotcHistory): Form 8863, line 7,
+  # the credit before its refundable split, for any student on the return.
+  priorDisallowedAotc:
+    type: boolean
+    module: credits
+    ask: >-
+      The IRS reduced or disallowed your American opportunity credit for a year after 2015, for a reason other than a math
+      or clerical error, and its decision was final before you file
+    help: >-
+      Only the American opportunity credit: a lifetime learning credit reduced or disallowed doesn't count. It counts if,
+      for example, a student didn't qualify, the expenses weren't qualified, or the credit wasn't allowed after an audit.
+      It doesn't count if the IRS only fixed your arithmetic, or reduced it for a missing or wrong social security number:
+      those are math or clerical errors. A credit denied only because Form 8862 was missing isn't a new disallowance, but
+      the earlier one it followed still counts. Final means, for example, that the 90 days to petition the Tax Court after
+      a notice of deficiency ended with no petition. A notice whose 90 days aren't over when you file doesn't count yet.
+      Filing jointly, each of you answers for your own credit, on a return before your marriage too.
+  priorDisallowedAotcNow:
+    type: choice
+    module: credits
+    parent: priorDisallowedAotc
+    ask: The first of these that applies to your American opportunity credit now
+    options: [ban, allowedSince, none]
+    optionLabels: *nowLabels
+    help: >-
+      A ban follows a final decision that a claim was due to reckless or intentional disregard of the rules (2 years) or
+      to fraud (10 years); the IRS's notice names the years you can't claim the credit. A ban on the American opportunity
+      credit doesn't stop the lifetime learning credit. Allowed again: after that decision you filed Form 8862 (or other
+      documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a
+      math or clerical error.
+
+lines:
+  # Each person's own history, from their side: 0 names nothing, 1 names Form 8862 (its group's part), 2 is a ban. Read only
+  # where the return claims the group (US.f8862Eic and SCOPE.creditHistory, below), so a yes left from before changes
+  # nothing where it no longer applies.
+  # Whether the return's earned income credit has a qualifying child: on a joint return the person preparing's line, as
+  # the children are claimed on their side, so each spouse is offered the same choice.
+  US.eicWithChild:
+    label: The return's earned income credit has a qualifying child, with or without a valid SSN (1 for yes)
+    formula: 'if(person.role == "self" or line.US.joint == 0, line.US.eicHasQualifyingChild, spouse.line.US.eicHasQualifyingChild)'
+    source: >-
+      i8862 p. 2, Exceptions: "You are claiming the EIC without a qualifying child"; a child who meets the conditions to
+      be your qualifying child, even one without a valid SSN, is one (i1040 line 27a, Step 3, question 1; Pub. 596 p. 3)
+  US.eicSelfOnly:
+    label: The return's earned income credit has no qualifying child (1 for yes)
+    formula: "if(line.US.eicWithChild == 1, 0, 1)"
+    source: >-
+      i8862 p. 2, Exceptions: "You are claiming the EIC without a qualifying child"; a child who meets the conditions to
+      be your qualifying child, even one without a valid SSN, is one (i1040 line 27a, Step 3, question 1; Pub. 596 p. 3)
+  US.eicHistory:
+    label: Your earned income credit reduced or disallowed before (1 names Form 8862, 2 is a ban)
+    formula: >-
+      if(answer.priorDisallowedEic, if(line.US.eicWithChild == 1,
+      if(answer.priorDisallowedEicNow == "ban", 2, if(answer.priorDisallowedEicNow == "none", 1, 0)),
+      if(answer.priorDisallowedEicNowNoChild == "ban", 2, if(answer.priorDisallowedEicNowNoChild == "none", 1, 0))), 0)
+    source: >-
+      i8862 pp. 1-3 (Purpose of Form; Exceptions; "Do not file Form 8862 for the 2 years after ... or 10 years after");
+      Pub. 596 pp. 21-22, Exceptions 1 and 2 and Examples 1 to 5; i1040 p. 47 (line 27a); IRC 32(k)
+  US.ctcHistory:
+    label: Your child tax credit or credit for other dependents reduced or disallowed before (1 names Form 8862, 2 is a ban)
+    formula: >-
+      if(answer.priorDisallowedCtc, if(answer.priorDisallowedCtcNow == "ban", 2, if(answer.priorDisallowedCtcNow == "none", 1, 0)), 0)
+    source: >-
+      i8862 pp. 1-3: the CTC, the refundable CTC of 2021, the ACTC and the ODC are one group; i1040 p. 42 (line 19)
+      and p. 65 (line 28); i1040s8 p. 2, Improper Claims; IRC 24(g)
+  US.aotcHistory:
+    label: Your American opportunity credit reduced or disallowed before (1 names Form 8862, 2 is a ban)
+    formula: >-
+      if(answer.priorDisallowedAotc, if(answer.priorDisallowedAotcNow == "ban", 2, if(answer.priorDisallowedAotcNow == "none", 1, 0)), 0)
+    source: "i8862 pp. 1-3; i8863 pp. 1 and 3 (Form 8862 may be required; the Caution on the 2- and 10-year bans); IRC 25A(b)(4)"
+
+  # The parts of Form 8862 the return needs: you, and your spouse on a joint return, for each group the return claims.
+  US.f8862Eic:
+    label: Form 8862, Part II, for the earned income credit (1 for yes)
+    formula: >-
+      if(line.F1040.27a == 0, 0, if(line.US.eicHistory == 1, 1,
+      if(line.US.joint == 1, if(spouse.line.US.eicHistory == 1, 1, 0), 0)))
+    source: "i8862 p. 3, line 2 and Part II; i1040 p. 47 (line 27a): with the EIC claimed on line 27a"
+  US.f8862Ctc:
+    label: Form 8862, Part III, for the child tax credit, the additional child tax credit or the credit for other dependents (1 for yes)
+    formula: >-
+      if(line.F1040.19 == 0 and line.F1040.28 == 0, 0, if(line.US.ctcHistory == 1, 1,
+      if(line.US.joint == 1, if(spouse.line.US.ctcHistory == 1, 1, 0), 0)))
+    source: "i8862 p. 3, line 2 and Part III; i1040 pp. 42 (line 19) and 65 (line 28)"
+  US.f8862Aotc:
+    label: Form 8862, Part IV, for the American opportunity credit (1 for yes)
+    formula: >-
+      if(line.F8863.7 == 0, 0, if(line.US.aotcHistory == 1, 1,
+      if(line.US.joint == 1, if(spouse.line.US.aotcHistory == 1, 1, 0), 0)))
+    source: "i8862 p. 3, line 2 and Part IV; i8863 p. 1: with the American opportunity credit on Form 8863, line 7"
+  # The return's: on a joint return the person preparing's, as the spouse has no return of their own to work it out from.
+  US.f8862:
+    label: Form 8862 goes with the return (1 for yes)
+    formula: 'if(person.role == "self" or line.US.joint == 0, if(line.US.f8862Eic + line.US.f8862Ctc + line.US.f8862Aotc > 0, 1, 0), 0)'
+    source: "Form 8862 (Rev. December 2025): one form, \"Name(s) shown on return\", with Part I and a part for each credit claimed"
+
+  # A ban the IRS told you or your spouse of, for a credit the return claims: refused (§ 7), naming the group and the
+  # spouse whose it is. Read from the return's side (the person preparing's on a joint return, where the spouse's own
+  # answers are read from here), so the spouse's side never works the joint credits out again.
+  SCOPE.creditHistory:
+    label: A credit claimed during a ban
+    formula: >-
+      if(person.role == "self" or line.US.joint == 0,
+      if(line.F1040.27a == 0, 0,
+      if(line.US.eicHistory == 2, unsupported("The IRS has told you that you can't claim the earned income credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.eicHistory == 2, unsupported("The IRS has told your spouse that they can't claim the earned income credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If your spouse disagrees with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0), 0))
+      + if(line.F1040.19 == 0 and line.F1040.28 == 0, 0,
+      if(line.US.ctcHistory == 2, unsupported("The IRS has told you that you can't claim the child tax credit, the additional child tax credit or the credit for other dependents for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ctcHistory == 2, unsupported("The IRS has told your spouse that they can't claim the child tax credit, the additional child tax credit or the credit for other dependents for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If your spouse disagrees with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0), 0))
+      + if(line.F8863.7 == 0, 0,
+      if(line.US.aotcHistory == 2, unsupported("The IRS has told you that you can't claim the American opportunity credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. The ban doesn't stop the lifetime learning credit, which you can choose for the student instead if its own conditions are met. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.aotcHistory == 2, unsupported("The IRS has told your spouse that they can't claim the American opportunity credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. The ban doesn't stop the lifetime learning credit, which you can choose for the student instead if its own conditions are met. If your spouse disagrees with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0), 0)), 0)
+    source: >-
+      i8862 p. 2: "the final determination means that you cannot take the credit(s). However, if you disagree with the
+      final determination, and want to appeal the imposition of the 2- or 10-year disallowance period (sometimes called a
+      ban), you should file Form 8862"; "You must mail this tax return to the IRS because we will reject an e-filed return
+      that attempts to claim a credit during a ban period". The AOTC's ban leaves the lifetime learning credit (IRC
+      25A(b)(4)(A)(i), 25A(c)(2)(A); SUG-9518 § 6)

@@ -67,7 +67,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -125,7 +125,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -184,7 +184,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -223,7 +223,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -280,7 +280,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"applying"}}},
+"answers":{
+"p1":{
+"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"applying","priorYearCare":false,"priorDisallowedCtc":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -328,7 +332,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"none"}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"none","priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

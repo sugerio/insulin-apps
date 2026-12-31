@@ -79,7 +79,7 @@
 ]
 },
 "answers":{
-"p1":{},
+"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}},
 "p2":{
 "differ":{"hasInterest":false,"hasWages":false},
 "absent":[
@@ -156,7 +156,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -216,7 +216,16 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"livedApartLastSixMonths":false,"spouseNonresidentAlien":true}}},
+"answers":{
+"p1":{
+"differ":{
+"livedApartLastSixMonths":false,
+"spouseNonresidentAlien":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

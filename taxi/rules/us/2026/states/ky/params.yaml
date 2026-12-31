@@ -25,6 +25,10 @@ params:
     label: Kentucky personal tax credit for being blind
     value: 40
     source: "KRS 141.020(3)(a)6; [ITC] Section B"
+  kyCreditGuard:
+    label: Kentucky personal tax credit for a member of the Kentucky National Guard
+    value: 20
+    source: "KRS 141.020(3)(a)8: \"An additional twenty dollars ($20) credit shall be allowed if the taxpayer is a member of the Kentucky National Guard at the close of the taxable year\"; [ITC] Section B; [I] p. 12, line 17"
   kyCareRate:
     label: Kentucky child and dependent care credit, as a share of the federal credit
     value: 0.20

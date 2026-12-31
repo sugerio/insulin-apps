@@ -157,6 +157,33 @@ return prints the number of children.
 Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay
 support for (the exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
 
+## An adult relative with an impairment, and Manitoba's family tax benefit
+
+The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult
+child or grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who
+depends on you because of an impairment. A relative other than a child or grandchild must have been resident in Canada
+at some time in the year. Each province and territory has its own amount for them.
+
+In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net
+income, up to $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax
+credit (line 15 of Form MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428,
+by you or your spouse or partner: none once the dependant's net income reaches $8,720. A spouse or partner who lived in
+another province or territory on December 31 files no Form MB428, so neither their infirm dependant nor the dependants
+whose disability amount they claim (line 7 of Schedule MB428-A, line 14 of Form MB479) are counted there. When you both
+lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the
+higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.
+A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment, or on line 9 as a
+child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+
+In Taxi, Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner
+also supports them, only one of you names them: Taxi doesn't split the claim between you. For a Manitoba return that
+claims line 58200, Personal info then asks about each dependant who turned 18 in the year and is counted on line 9 (not
+the one claimed as an eligible dependant on line 58160), once for both of you, on the return of the person preparing:
+whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount
+above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that
+relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return isn't worked out until it is
+answered.
+
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
@@ -1811,9 +1838,15 @@ to attach are among the worksheet's steps for filing, once FTB's forms are out. 
 return say what is left to write by hand on California's forms: the year your spouse died on line 5, for a qualifying
 surviving spouse; a dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line
 2's five columns for each qualifying person (their name, number, date of birth, your custody and the care's cost) and
-the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e
-with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
-goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, line 1b, and lines 18a to 18e with
+business income; and, when your HSA earned something, that a gain or loss from selling investments inside it goes on
+Schedule D (540) and Schedule CA's line 7a rather than line 2b. FTB 3514's line 1a, whether the IRS has disallowed your
+federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you,
+or your spouse on a joint return, answered Yes to the federal question about the earned income credit (Form 8862's).
+Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't asked without the
+federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your answer is
+Yes: whether the IRS ever disallowed your federal earned income credit, in whole or in part, for any year and any
+reason, a math or clerical error included. A question left unanswered is one the return waits for.
 
 On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on
 **Credits** only where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a

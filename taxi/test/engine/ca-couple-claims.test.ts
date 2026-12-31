@@ -172,19 +172,35 @@ describe("medical expenses moved to the spouse's return (line 33099)", () => {
       expect(offered(() => {})).toEqual([]);
     });
 
-    it(`says a spouse's expenses entered on this return count only from the marriage or the partnership (${year})`, () => {
-      // Typed in on the claimant's own return, they never move, so medicalBeforeUnion is never asked of them.
+    it(`says a spouse's expenses entered on this return count only if incurred during the marriage or the partnership (${year})`, () => {
+      // Typed in on the claimant's own return, they never move, so medicalBeforeUnion is never asked of them. Folio
+      // S1-F1-C1 ¶1.10 tests when the expense was incurred, and a spouse's child from another relationship is the
+      // claimant's child only through the spouse (ITA 252(1)(c)); tax check SUG-13463, M2.
       const help = rulesFor("ca", year)!.questions.get("medicalExpenses")!.help!;
-      expect(help).toContain("Your spouse's or partner's count only from when you were married or living common-law (Income Tax Folio S1-F1-C1, ¶1.10)");
-      expect(help).toContain("when their return is prepared here too, enter theirs on it");
+      expect(help).toContain(
+        "Your spouse's or partner's expenses, and those of their children from another relationship, count only if incurred while you were married or living common-law (Income Tax Folio S1-F1-C1, ¶1.10)",
+      );
+      expect(help).toContain("when their return is prepared here too, enter them on it");
+      expect(help).not.toContain("from when you were married");
     });
 
     it(`gives the 24 months around a death to the expenses of the person who died, on any return that claims them (${year})`, () => {
-      // Folio S1-F1-C1 ¶1.9: "where the person in respect of whom the expenses were paid died in the year", so a
-      // surviving spouse's return gets them for the spouse or a child who died, not only the final return.
+      // ITA 118.2(1) B(d): expenses "in respect of a person (including the individual) who died in the taxation year",
+      // so a surviving spouse's or parent's return gets them for a spouse or child who died, not only the final return
+      // (tax check SUG-13463, M1).
       const help = rulesFor("ca", year)!.questions.get("medicalExpenses")!.help!;
-      expect(help).toContain(`For someone who died in ${year}, such as a spouse, partner or child, those paid for them in any 24-month period`);
+      expect(help).toContain(
+        `If your spouse, partner or child died in ${year}, you can claim their expenses paid in any 24-month period that includes the day of death, unless claimed for another year or on another return, such as their final return (Income Tax Act 118.2(1)).`,
+      );
       expect(help).not.toContain("The final return of a spouse or partner who died");
+    });
+
+    it(`says whose expenses line 33099 takes and that no one else may have claimed them (${year})`, () => {
+      // ITA 118.2(1) B: children under 18 at the end of the year (adults are line 33199's, otherDependantMedical);
+      // B(c): not claimed by any other taxpayer for any year (tax check SUG-13463, O1 and O2).
+      const help = rulesFor("ca", year)!.questions.get("medicalExpenses")!.help!;
+      expect(help).toContain(`For you, your spouse or your children under 18 at the end of ${year}, paid in any 12-month period that ends in ${year}`);
+      expect(help).toContain("not claimed for an earlier year or by anyone else");
     });
   }
 });

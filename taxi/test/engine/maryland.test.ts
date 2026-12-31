@@ -65,6 +65,26 @@ const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules,
 const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
 const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 
+/** A Schedule C with only its gross income asked: no expenses, nothing else. */
+const SELF_EMPLOYED: Answers = {
+  hasSelfEmployment: true,
+  businessExtras: "none",
+  businessAdvertising: "0",
+  businessCar: "0",
+  businessContractLabor: "0",
+  businessInsurance: "0",
+  businessProfessional: "0",
+  businessOffice: "0",
+  businessRent: "0",
+  businessSupplies: "0",
+  businessTravel: "0",
+  businessMeals: "0",
+  businessUtilities: "0",
+  businessOtherExpenses: "0",
+  qbiLossCarryforward: false,
+  notaryFees: false,
+};
+
 /** Form 502's lines a refused return doesn't show: every one from Maryland AGI on (Figures §8). */
 const SHOWN = ["MD502.16", "MD502.18", "MD502.20", "MD502.21a", "MD502.21", "MD502.28", "MD502.29", "MD502.34", "MD502.35", "MD502.51", "MD502.54"];
 
@@ -77,6 +97,8 @@ const R_MD5 =
   "Some of your capital gain is from a sale Maryland's additional 2% tax leaves out (Form 502CG, lines 2 to 7), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 const R_MD6 =
   "Your spouse had no income in 2026: Maryland may let you claim your spouse's exemption (Form 502, filing status 2, for a spouse who had no income), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
+const R_MD8 =
+  "Only some of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A) takes only those payments, which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 const R_MD7 =
   "A Form W-2 shows local income tax withheld in box 19: a Maryland employer withholds the county or Baltimore City tax with the state tax in box 17, so box 19 is taken as another place's tax, which Maryland may credit (Form 502CR, Part A) and Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 
@@ -132,6 +154,17 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(golden("md-eic-no-child", { p1: { mdCounty: "02" } }), "MD502.30")).toBe("179");
   });
 
+  it("takes Anne Arundel's first table row, $0 to $50, at its middle: $1 of local tax for $1 to $49 of taxable net income, none at $0", () => {
+    // md-anne-arundel-under-50: the dependent taxpayer's $3,420 less $3,400 is $20, in the row $0 to $50, taxed at $25:
+    // 2.70% of $25 = $0.675, so $1, where the state table's first row is $0.
+    const twenty = golden("md-anne-arundel-under-50");
+    expect(lineOf(twenty, "MD502.20")).toBe("20");
+    expect(lineOf(twenty, "MD502.21a")).toBe("0");
+    expect(lineOf(twenty, "MD502.29")).toBe("1");
+    // At $0 of taxable net income there is no local tax (Instruction 19: "at least $1").
+    expect(lineOf(golden("md-dependent-negative-line-18", { p1: { mdCounty: "02" } }), "MD502.29")).toBe("0");
+  });
+
   it("asks the filing requirement at Maryland's minimum filing level, and says when Maryland doesn't require the return", () => {
     // Single, under 65: $16,100. $15,979 of wages and $120 of interest are $16,099 of gross income; $15,980 is $16,100.
     // (At these wages the federal earned income credit asks whether the person is someone else's qualifying child.)
@@ -185,7 +218,7 @@ describe("Maryland's 2026 return (Form 502)", () => {
     // md-care-one-child's head of household with $20,000 of wages and a $30,000 county pension, totally disabled: the
     // pension exclusion leaves Maryland a small tax, under the care credit worked on the federal credit allowed.
     const disabled = (pension: string, wagesAmount: string) => {
-      const input = wages("md-care-one-child", "p1", wagesAmount, { p1: { hasPension: true, mdTotallyDisabled: true } });
+      const input = wages("md-care-one-child", "p1", wagesAmount, { p1: { hasPension: true, mdTotallyDisabled: true, mdPensionPlan: "all" } });
       return { ...input, slips: [...input.slips, { id: "p1-r-9", person: "p1", type: "R", issuer: "County Pension Plan", boxes: { "1": pension, "2A": pension, "7A": "7" } }] };
     };
     const low = disabled("30000", "20000");
@@ -207,6 +240,20 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(at("40000")).toBe("0.304");
     expect(at("115700")).toBe("0.1824");
     expect(at("115701")).toBe("0");
+  });
+
+  it("fills line 1b with Worksheet 18B line 2 where the poverty level credit is the only credit that uses it", () => {
+    // md-poverty-level-credit's worker, 70, with $2,000 of self-employment profit as well: no earned income credit, so line
+    // 1b is the $12,000 of wages and the $2,000 of profit (Worksheet 18B line 2), not the federal earned income that takes
+    // off half the self-employment tax.
+    const input = golden("md-poverty-level-credit", { p1: { ...SELF_EMPLOYED, businessIncome: "2000" } });
+    expect(lineOf(input, "MD502.22")).toBe("0");
+    expect(lineOf(input, "MD502.23")).toBe("700");
+    expect(lineOf(input, "US.earnedIncome")).toBe("13858.7");
+    expect(lineOf(input, "MD502.1b")).toBe("14000");
+    // With an earned income credit, line 1b is the federal earned income (Instruction 11).
+    expect(lineOf(golden("md-self-employed-parent-eic"), "US.earnedIncome")).toBe("16728.34");
+    expect(lineOf(golden("md-self-employed-parent-eic"), "MD502.1b")).toBe("16728");
   });
 
   it("gives the earned income credit to a worker under 25 without a qualifying child, whom the federal credit's age test leaves out", () => {
@@ -372,6 +419,52 @@ describe("Maryland's 2026 return (Form 502)", () => {
       expect(blockers(input).p1).toContain(R_MD7);
       for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
     }
+  });
+
+  it("takes the pension exclusion only for an employer retirement plan's payments, asked only where it gives an amount, and refuses some (R-MD8)", () => {
+    // md-pension-exclusion's $18,000 county pension, at 71: the whole pension when all of it is from an employer's plan;
+    // none from an annuity bought from an insurance company or a Keogh plan; only some of it is refused.
+    const plan = (answer: string) => golden("md-pension-exclusion", { p1: { mdPensionPlan: answer } });
+    expect(asked(plan("all"))).toContain("mdPensionPlan");
+    expect(lineOf(plan("all"), "MD502.10a")).toBe("18000");
+    expect(lineOf(plan("none"), "MD502.10a")).toBe("0");
+    expect(Number(lineOf(plan("none"), "MD502.16")) - Number(lineOf(plan("all"), "MD502.16"))).toBe(18000);
+    expect(unhandled(plan("some"))).toEqual([R_MD8]);
+    expect(blockers(plan("some")).p1).toContain(R_MD8);
+    for (const line of SHOWN) expect(lineOf(plan("some"), line), line).toBeNull();
+    // Not asked under 65 without a total disability, nor where social security leaves no exclusion ($40,600 or more).
+    const young = golden("md-pension-exclusion", { p1: { mdTotallyDisabled: false } });
+    young.people = young.people.map((each) => ({ ...each, birthDate: "1970-05-15" }));
+    expect(asked(young)).toContain("mdTotallyDisabled");
+    expect(asked(young)).not.toContain("mdPensionPlan");
+    expect(lineOf(young, "MD502.10a")).toBe("0");
+    const disabled = golden("md-pension-exclusion", { p1: { mdTotallyDisabled: true } });
+    disabled.people = young.people;
+    expect(asked(disabled)).toContain("mdPensionPlan");
+    expect(lineOf(disabled, "MD502.10a")).toBe("18000");
+    const benefits = golden("md-pension-exclusion");
+    benefits.slips = benefits.slips.map((slip) => (slip.type === "SSA" ? { ...slip, boxes: { ...slip.boxes, "3": "41000", "5": "41000" } } : slip));
+    expect(lineOf(benefits, "MDR.ownPensionMax")).toBe("0");
+    expect(asked(benefits)).not.toContain("mdPensionPlan");
+    // Nor where military retirement (code u) takes the whole pension: the question is about what is left after it.
+    const military = golden("md-military-retirement");
+    military.people = military.people.map((each) => ({ ...each, birthDate: "1955-08-08" }));
+    military.slips = military.slips.map((slip) => (slip.type === "R" ? { ...slip, boxes: { ...slip.boxes, "1": "20000", "2A": "20000" } } : slip));
+    expect(lineOf(military, "MD502SU.u")).toBe("20000");
+    expect(asked(military)).not.toContain("mdPensionPlan");
+    expect(lineOf(military, "MD502.10a")).toBe("0");
+    // On a joint return, the spouse's own pension asks the spouse, whose "some" refuses the return.
+    const joint = (answer: string): EngineInput => {
+      const input = golden("md-joint-two-children-and-a-teen", { p2: { hasPension: true, mdTotallyDisabled: false, mdPensionPlan: answer } });
+      input.people = input.people.map((each) => (each.id === "p2" ? { ...each, birthDate: "1958-02-02" } : each));
+      input.slips.push({ id: "p2-r-0", person: "p2", type: "R", issuer: "State Retirement Agency", boxes: { "1": "12000", "2A": "12000", "7A": "7" } });
+      return input;
+    };
+    expect(asked(joint("all"), "p2")).toContain("mdPensionPlan");
+    expect(asked(joint("all"))).not.toContain("mdPensionPlan");
+    expect(lineOf(joint("all"), "MD502.10a")).toBe("12000");
+    expect(lineOf(joint("none"), "MD502.10a")).toBe("0");
+    expect(unhandled(joint("some"))).toEqual([R_MD8]);
   });
 
   it("refuses a joint return of spouses in two Maryland counties or taxing areas (R-MD4), once, and stops the printing", () => {

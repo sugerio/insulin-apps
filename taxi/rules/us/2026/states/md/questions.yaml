@@ -135,6 +135,26 @@ questions:
       Maryland's pension exclusion is for someone 65 or older, or totally disabled, or whose spouse is totally disabled
       (Form 502, line 10a; Form 502R). If you claim it this way, attach a physician's certification of the disability to
       your Form 502, or a statement that one was sent with an earlier return.
+  # Line 10a: only an employee retirement system's payments (Instruction 13, line 10a; Form 502R, Part 4). A short choice,
+  # each person's own, asked only where the exclusion would otherwise be more than 0; "some" is refused (R-MD8). For Taxi
+  # Lead's approval under SUG-4212 / SUG-9138's rule (SUG-13422).
+  mdPensionPlan:
+    type: choice
+    module: income
+    ask: >-
+      Your taxable pensions and annuities (Forms 1099-R, not from an IRA), leaving out the military and public safety
+      retirement income you entered, that are from an employer's retirement plan
+    help: >-
+      Maryland's pension exclusion (Form 502, line 10a) is only for payments from an employee retirement system: an
+      employer's pension, 401(k), 403(b) or 457(b) plan, the Thrift Savings Plan, or a government retirement system.
+      Payments from an annuity you bought from an insurance company, a Keogh (HR-10) plan, an ineligible deferred
+      compensation plan (457(f)) or a foreign plan don't qualify. Leave out the military and public safety retirement
+      income you entered: Maryland subtracts it on its own (Form 502SU, codes u and v). Ask the payer if you aren't sure.
+    options: ["all", "some", "none"]
+    optionLabels:
+      all: All of them are
+      some: Some of them are
+      none: None of them are
   mdEstimatedPayments:
     type: money
     module: credits

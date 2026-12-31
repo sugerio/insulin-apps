@@ -103,8 +103,12 @@ lines:
   MD502.1b:
     label: "Form 502, line 1b: earned income"
     formula: >-
-      if(line.MDR.return == 1 and (line.F1040.27a > 0 or line.MD502.22 > 0 or line.MD502.23 > 0), round(line.US.earnedIncome, 0), 0)
-    source: "[BK26] Instruction 11: \"your earned income used to calculate your federal earned income credit (EIC), Maryland earned income credit, or poverty level credit\""
+      if(line.MDR.return == 1 and (line.F1040.27a > 0 or line.MD502.22 > 0), round(line.US.earnedIncome, 0),
+      if(line.MDR.return == 1 and line.MD502.23 > 0, line.MDR.povertyEarned, 0))
+    source: >-
+      [BK26] Instruction 11: "your earned income used to calculate your federal earned income credit (EIC), Maryland
+      earned income credit, or poverty level credit"; Worksheet 18B line 2, entered on line 1b "if Line 1b is currently
+      blank", where only the poverty level credit uses it
   MD502.1c:
     label: "Form 502, line 1c: capital gain or loss"
     formula: "if(line.MDR.return == 1, round(line.F1040.7a, 0), 0)"
@@ -167,7 +171,9 @@ lines:
       round(min(line.F2441.6, if(line.F2441.2 >= 2, param.mdCareMaxTwo, param.mdCareMaxOne)), 0), 0)
     source: "[BK26] Instruction 13, line 9: the smaller of federal Form 2441 line 6 and $3,000 ($6,000 for two or more qualifying persons)"
   # Line 10a, the pension exclusion, is each person's (Worksheet 13A, a column each): 65 or older, or totally disabled or
-  # with a totally disabled spouse (mdTotallyDisabled, asked only of someone under 65 with such a pension).
+  # with a totally disabled spouse (mdTotallyDisabled, asked only of someone under 65 with such a pension), and only for
+  # an employee retirement system's payments (mdPensionPlan, asked only of someone it would then give an exclusion; Taxi's
+  # type R also holds a commercial annuity or a Keogh plan, which don't qualify).
   MDR.ownPensionBase:
     label: This person's taxable pension from an employee retirement system, less military and public safety retirement subtracted
     formula: >-
@@ -176,15 +182,24 @@ lines:
       [BK26] Instruction 13, line 10a, Worksheet 13A: taxable pensions and annuities from an employee retirement system
       (Form 1099-R, not an IRA, SEP or Roth: Taxi's type R, not RIRA; not a rollover, code G or H), less the military and
       public safety retirement subtracted on Form 502SU (codes u and v)
+  MDR.ownPensionQualifies:
+    label: This person is 65 or older or totally disabled, with a pension the exclusion can take (1 for yes)
+    formula: >-
+      if(line.MDR.ownPensionBase <= 0 or line.MDR.ownPensionMax <= 0, 0, if(person.ageDayBefore >= param.mdPensionAge, 1,
+      if(line.MDR.asks == 1, if(answer.mdTotallyDisabled, 1, 0), 0)))
+    source: >-
+      [BK26] Instruction 13, line 10a; Tax-General 10-209: 65 or older on the last day of the year, or totally disabled, or
+      with a totally disabled spouse
   MDR.ownPensionExclusion:
     label: This person's Maryland pension exclusion
     formula: >-
-      if(line.MDR.ownPensionBase <= 0, 0, if(person.ageDayBefore >= param.mdPensionAge, line.MDR.ownPensionMax,
-      if(line.MDR.asks == 1, if(answer.mdTotallyDisabled, line.MDR.ownPensionMax, 0), 0)))
+      if(line.MDR.ownPensionQualifies == 0, 0, if(line.MDR.asks == 0, line.MDR.ownPensionMax,
+      if(answer.mdPensionPlan == "all", line.MDR.ownPensionMax, 0)))
     source: >-
-      [BK26] Instruction 13, line 10a, Worksheet 13A (line 2, $40,600); Tax-General 10-209: 65 or older on the last day of
-      the year, or totally disabled, or with a totally disabled spouse; the maximum less the social security and railroad
-      retirement benefits received (Form SSA-1099 box 5)
+      [BK26] Instruction 13, line 10a, Worksheet 13A (line 2, $40,600); Tax-General 10-209: "a pension, annuity, or
+      endowment from an 'employee retirement system' qualified under Sections 401(a), 403 or 457(b)" ("a Keogh plan, an
+      ineligible deferred compensation plan or foreign retirement income does not qualify"); the maximum less the social
+      security and railroad retirement benefits received (Form SSA-1099 box 5)
   MDR.ownPensionMax:
     label: This person's pension exclusion, if they qualify
     formula: "min(line.MDR.ownPensionBase, max(0, param.mdPensionMax - sum(SSA.box5)))"
@@ -446,12 +461,13 @@ lines:
     source: "[F502-26] line 20: line 18 less line 19; 0 when negative (a reading, Figures §12.2), printed blank"
 
   # Lines 20a to 21: the tax (Figures §5). Below $100,000 of taxable net income it is the tax table's, as the Comptroller
-  # builds it: rows $50 wide (but $0-$50, $50-$75 and $75-$100), each the schedule at the row's middle, rounded to
-  # the dollar, the first row $0 (all 1,935 rows of the 2026 table are). From $100,000, Worksheet 17A on the income itself.
+  # builds it: rows $50 wide (but $50-$75 and $75-$100), each the schedule at the row's middle, rounded to the dollar,
+  # the state table's first row $0 (all 1,935 rows of the 2026 table are). From $100,000, Worksheet 17A on the income
+  # itself. Anne Arundel's table has the same rows, its first $1 (the tax check of PR #263, SUG-13376).
   MDR.tableMiddle:
     label: Middle of the tax table's row for taxable net income
-    formula: "if(line.MD502.20 < 100, floor(line.MD502.20, 25) + 12.5, floor(line.MD502.20, 50) + 25)"
-    source: "[BK26] pp. 26-32, the 2026 tax table: rows 0-50, 50-75, 75-100, then $50 rows (Figures §5.2)"
+    formula: "if(line.MD502.20 < 50, 25, if(line.MD502.20 < 100, floor(line.MD502.20, 25) + 12.5, floor(line.MD502.20, 50) + 25))"
+    source: "[BK26] pp. 26-32, the 2026 tax table, and p. 34, Anne Arundel's: rows 0-50, 50-75, 75-100, then $50 rows (Figures §5.2)"
   MDR.taxBase:
     label: Amount the tax schedule is worked on, the table row's middle below $100,000
     formula: "if(line.MD502.20 < param.mdTableLimit, line.MDR.tableMiddle, line.MD502.20)"
@@ -639,12 +655,13 @@ lines:
   MD502.29:
     label: Local tax
     formula: >-
-      if(line.MDR.return == 0, 0, if(line.MDR.countyCode == 2, if(line.MD502.20 < 50, 0,
+      if(line.MDR.return == 0, 0, if(line.MDR.countyCode == 2, if(line.MD502.20 <= 0, 0,
       round(bracket(if(line.MDR.jointFigures == 1, param.mdAnneArundelJoint, param.mdAnneArundelSingle), line.MDR.taxBase), 0)),
       round(line.MD502.20 * line.MDR.localRate, 0)))
     source: >-
       [BK26] Instruction 19, Worksheet 19A: taxable net income times the rate; Anne Arundel's own tax table under $100,000
-      (its rows by the same midpoint rule, 578 rows checked) and Worksheet 19D from $100,000
+      (its rows by the same midpoint rule, 1,999 rows checked; its first, $0 to $50, is $1, and its brackets start at $1)
+      and Worksheet 19D from $100,000
   MD502.30:
     label: "Form 502, line 30: local earned income credit"
     formula: "if(line.MD502.22 > 0, round(line.MDR.eicBase * param.mdLocalEicTimes * line.MDR.localRate, 0), 0)"

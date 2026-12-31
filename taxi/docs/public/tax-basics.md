@@ -1535,7 +1535,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   A full-year Maryland resident files Form 502 with the Comptroller of Maryland, by the same April 15 deadline, with the
   federal filing status; someone another person can claim as a dependant files as a dependent taxpayer. Maryland starts
   from your federal adjusted gross income, adds other states' bond interest and a state retirement pickup, and subtracts
-  child care expenses, its pension exclusion (65 or older, or totally disabled: up to $40,600 less social security),
+  child care expenses, its pension exclusion (an employer retirement plan's payments at 65 or older, or totally disabled:
+  up to $40,600 less social security),
   taxable social security, U.S. obligation interest, military and public safety retirement, Maryland 529 contributions,
   teachers' classroom supplies and, filing jointly, up to $1,200 for two incomes. It takes the standard deduction ($3,400,
   or $6,850 filing jointly, as head of household or as a surviving spouse), or itemized deductions less state and local
@@ -1550,8 +1551,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   and the county or Baltimore City tax at the rate of where you lived on December 31. It works out the Maryland earned
   income, poverty level, senior, child and dependent care, and child tax credits. It doesn't prepare part-year or
   nonresident returns (Form 505), a joint return of spouses who lived in different Maryland counties, business credits,
-  a return with another place's local tax withheld (box 19 of a W-2), or the additions, subtractions and credits it asks
-  you about and doesn't handle, and says so. It also adds nothing on
+  a return with another place's local tax withheld (box 19 of a W-2), pensions only some of which are from an employer's
+  retirement plan, or the additions, subtractions and credits it asks you about and doesn't handle, and says so. It also
+  adds nothing on
   the voluntary contribution lines. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, Finish names them
   as not out yet, and the worksheet holds their lines.
 - **Vermont's Form IN-111.**

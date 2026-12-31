@@ -1,6 +1,6 @@
 # What Taxi's 2026 Form 502 refuses (Figures, SUG-9747 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Maryland's own, R-MD1 to R-MD7. Each says what Taxi doesn't work out, and stops the printing: Maryland AGI (line 16)
+# Maryland's own, R-MD1 to R-MD8. Each says what Taxi doesn't work out, and stops the printing: Maryland AGI (line 16)
 # adds them, so lines 16 to 54 aren't worked out. A question is each person's own, and on a joint return either spouse's
 # Yes refuses; the joint return's question, which the person preparing answers. Hints and the golden cases leave them at
 # 0 (test/support/states/md.ts, alwaysZero); test/engine/maryland.test.ts checks each says so and stops the printing.
@@ -9,7 +9,8 @@ lines:
     label: Situations Taxi's Maryland return doesn't handle
     formula: >-
       if(line.MDR.return == 0, 0, line.ST.scope + line.MDSCOPE.additions + line.MDSCOPE.subtractions + line.MDSCOPE.credits
-      + line.MDSCOPE.jointArea + line.MDSCOPE.capitalGain + line.MDSCOPE.spouseNoIncome + line.MDSCOPE.otherLocalTax)
+      + line.MDSCOPE.jointArea + line.MDSCOPE.capitalGain + line.MDSCOPE.spouseNoIncome + line.MDSCOPE.otherLocalTax
+      + line.MDSCOPE.pensionPlan)
   MDSCOPE.additions:
     label: Another Maryland addition (Form 502, line 4 or 5; R-MD1)
     formula: >-
@@ -60,3 +61,13 @@ lines:
       if(line.MDR.asks == 1, if(sum(W2.box19) > 0 or (line.MDR.joint == 1 and sum(spouse.W2.box19) > 0),
       unsupported("A Form W-2 shows local income tax withheld in box 19: a Maryland employer withholds the county or Baltimore City tax with the state tax in box 17, so box 19 is taken as another place's tax, which Maryland may credit (Form 502CR, Part A) and Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
     source: "[BK26] Instruction 21, line 42; 2026 Employer Withholding Guide, Form W-2; [CR26] Part A"
+  # Pensions only some of which are from an employee retirement system (R-MD8): asked only of someone the pension exclusion
+  # would otherwise give an amount (MDR.ownPensionQualifies); Worksheet 13A takes only the qualifying payments, and Taxi
+  # doesn't ask their amount.
+  MDSCOPE.pensionPlan:
+    label: Pensions and annuities only some of which are from an employer's retirement plan (Form 502, line 10a; R-MD8)
+    formula: >-
+      if(line.MDR.asks == 1, if((line.MDR.ownPensionQualifies == 1 and answer.mdPensionPlan == "some")
+      or (line.MDR.joint == 1 and spouse.line.MDR.ownPensionQualifies == 1 and spouse.answer.mdPensionPlan == "some"),
+      unsupported("Only some of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A) takes only those payments, which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+    source: "[BK26] Instruction 13, line 10a, Worksheet 13A; Form 502R, Part 4"

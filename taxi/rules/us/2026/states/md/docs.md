@@ -48,7 +48,8 @@ Maryland
   A full-year Maryland resident files Form 502 with the Comptroller of Maryland, by the same April 15 deadline, with the
   federal filing status; someone another person can claim as a dependant files as a dependent taxpayer. Maryland starts
   from your federal adjusted gross income, adds other states' bond interest and a state retirement pickup, and subtracts
-  child care expenses, its pension exclusion (65 or older, or totally disabled: up to $40,600 less social security),
+  child care expenses, its pension exclusion (an employer retirement plan's payments at 65 or older, or totally disabled:
+  up to $40,600 less social security),
   taxable social security, U.S. obligation interest, military and public safety retirement, Maryland 529 contributions,
   teachers' classroom supplies and, filing jointly, up to $1,200 for two incomes. It takes the standard deduction ($3,400,
   or $6,850 filing jointly, as head of household or as a surviving spouse), or itemized deductions less state and local
@@ -63,8 +64,9 @@ Maryland
   and the county or Baltimore City tax at the rate of where you lived on December 31. It works out the Maryland earned
   income, poverty level, senior, child and dependent care, and child tax credits. It doesn't prepare part-year or
   nonresident returns (Form 505), a joint return of spouses who lived in different Maryland counties, business credits,
-  a return with another place's local tax withheld (box 19 of a W-2), or the additions, subtractions and credits it asks
-  you about and doesn't handle, and says so. It also adds nothing on
+  a return with another place's local tax withheld (box 19 of a W-2), pensions only some of which are from an employer's
+  retirement plan, or the additions, subtractions and credits it asks you about and doesn't handle, and says so. It also
+  adds nothing on
   the voluntary contribution lines. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, Finish names them
   as not out yet, and the worksheet holds their lines.
 
@@ -89,8 +91,8 @@ the Comptroller of Maryland,
 A full-year Maryland resident files Form 502 with the Comptroller of Maryland, by the same April 15 deadline, with the federal
 filing status: a joint federal return is one joint Form 502, and someone another person can claim as a dependant files as a
 dependent taxpayer. Maryland starts from your federal adjusted gross income, adds other states' bond interest and a state
-retirement pickup, and subtracts child care expenses, its pension exclusion (65 or older, or totally disabled: up to $40,600 less
-social security), taxable social security, U.S. obligation interest, military and public safety retirement, Maryland 529
+retirement pickup, and subtracts child care expenses, its pension exclusion (an employer retirement plan's payments at 65 or older,
+or totally disabled: up to $40,600 less social security), taxable social security, U.S. obligation interest, military and public safety retirement, Maryland 529
 contributions, teachers' classroom supplies and, filing jointly, up to $1,200 for two incomes. It takes the standard deduction
 ($3,400, or $6,850 filing jointly, as head of household or as a surviving spouse), or itemized deductions less state and local
 income taxes for someone who itemized federally, and $3,200 for each exemption (less as income rises), and taxes the rest at 2%
@@ -107,8 +109,9 @@ level, senior, child and dependent care, and child tax credits, the earned incom
 or under 25, as Maryland allows. It asks, on Personal info, Income, Deductions and Credits, what your Maryland return needs and
 what it can't work out: it asks for your county, never your address, and you write the 4-digit political subdivision code on
 Form 502 yourself. It doesn't prepare part-year or nonresident returns (Form 505), a joint return of spouses who lived in
-different Maryland counties, business credits, a return with another place's local tax withheld (box 19 of a W-2), or the
-additions, subtractions and credits it asks you about and doesn't handle: the return says so, and isn't printed. It also adds
+different Maryland counties, business credits, a return with another place's local tax withheld (box 19 of a W-2), pensions
+only some of which are from an employer's retirement plan, or the additions, subtractions and credits it asks you about and
+doesn't handle: the return says so, and isn't printed. It also adds
 nothing on the voluntary contribution lines. A resident's income from Canada is taxed from the federal return, and Maryland gives
 no credit for Canada's tax. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, **Finish** names them as not out
 yet, and the worksheet holds their lines.

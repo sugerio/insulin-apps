@@ -203,7 +203,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"ancestor"
 }
 }
 ]
@@ -410,8 +411,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]

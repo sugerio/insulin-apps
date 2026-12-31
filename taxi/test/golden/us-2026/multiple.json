@@ -65,7 +65,8 @@
 "multipleSupport":true,
 "citizenOrResident":true,
 "filedJointReturn":false,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -98,6 +99,59 @@
 "p1":[
 "A dependant claimed under a multiple support agreement goes on Form 1040 with Form 2120 attached, which this app doesn't work out yet: see their card on Personal info"
 ]
+}
+},
+"multiple-support-stepgrandparent":{
+"about":"2026, SUG-13924: as multiple-support-refused, with the filer's step-grandmother (their stepfather's mother), 76, living elsewhere, instead of their mother. A multiple support agreement only takes someone each of its signers could claim but for the support test (IRC 152(d)(3)(B)); she isn't listed and didn't live with them, so no one can: not a dependent and nothing refused: single, tax $5,023 (Tax Table $43,900-$43,950). Taxi at 8c373eee refused the return (SCOPE.multipleSupport)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Riley Moss","role":"self","birthDate":"1980-08-08","province":"FL","residentAllYear":true}],
+"family":{
+"maritalStatus":"single",
+"dependants":[
+{
+"id":"d1",
+"name":"June Moss",
+"birthDate":"1950-02-02",
+"answers":{
+"relationship":"parent",
+"monthsWithYou":"0",
+"grossIncome":"3000",
+"supportedByYou":false,
+"multipleSupport":true,
+"citizenOrResident":true,
+"filedJointReturn":false,
+"hasSSN":true,
+"parentKind":"other"
+}
+}
+]
+},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Lakeside Clinic",
+"boxes":{"1":"60000","2":"6000","4":"3720","5":"60000","6":"870"}
+}
+]
+},
+"expected":{
+"p1":{
+"US.single":"1",
+"F1040.11a":"60000",
+"F1040.12e":"16100",
+"F1040.15":"43900",
+"F1040.16":"5023",
+"F1040.19":"0",
+"F1040.24":"5023",
+"F1040.33":"6000",
+"F1040.34":"977",
+"F1040.37":"0"
+}
 }
 }
 }

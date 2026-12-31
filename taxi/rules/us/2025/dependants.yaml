@@ -52,13 +52,15 @@ questions:
     dependant: true
     ask: Their relationship to you
     help: >-
-      Filing jointly, their relationship to you or to your spouse. A relationship by marriage, such as a stepchild or an
-      in-law, stays after a death or a divorce.
+      Filing jointly, their relationship to you or to your spouse; on any other return, to you. A relationship by
+      marriage, such as a stepchild or an in-law, stays after a death or a divorce. A foster child is one placed with
+      you by an authorized placement agency or by a court's judgment, decree or order. Someone who is only your foster
+      brother or sister isn't your brother or sister.
     options: [child, foster, sibling, descendant, parent, relative, none]
     optionLabels:
-      child: Son, daughter, stepchild or adopted child
-      foster: Foster child placed with you
-      sibling: Brother, sister, half or step sibling
+      child: Son, daughter, stepchild or adopted child (a child lawfully placed with you for legal adoption too)
+      foster: Foster child placed with you by an authorized placement agency or a court
+      sibling: Brother, sister, half brother, half sister, stepbrother or stepsister
       descendant: Grandchild, niece, nephew, or another descendant of you or of a brother, sister, stepbrother or stepsister
       parent: Parent, grandparent or stepparent
       relative: Another relative (aunt, uncle, in-law, cousin…)
@@ -221,23 +223,44 @@ questions:
       lets you file as head of household.
     options: [grandchild, nieceNephew, other]
     optionLabels:
-      grandchild: Your grandchild or great-grandchild, or a stepchild's or foster child's child
+      grandchild: Your grandchild or great-grandchild, or another descendant of you, your stepchild or your foster child
       nieceNephew: A son or daughter of your brother, sister, half brother or half sister
-      other: A grandchild of your brother or sister, or a child or grandchild of your stepbrother or stepsister
-  # Head of household through a parent who lived with you half the year or less (Test 1; figures, SUG-8915 §A4.4):
-  # asked only of a qualifying relative who is a `parent` (a parent, grandparent or stepparent) with 6 months or less,
-  # when the filing status reaches them (DEP.hohParent).
-  fatherOrMother:
-    type: boolean
+      other: >-
+        A grandchild of your brother or sister, or a child or grandchild of your stepbrother or stepsister, or a further
+        descendant of them
+  # Which of the people `parent` holds the Code lists as relatives who don't have to live with you (26 USC §152(d)(2)(C)
+  # and (D); figures, SUG-13924 §1 and §3, incident SUG-8991 H2): a step-grandparent, either way round, and a foster
+  # parent aren't, and must live with you all year as members of your household ((H)), never letting you file as head
+  # of household (§2(b)(3)(B)(i)). Asked only where it decides (DEP.relatedListed, read last): on the qualifying
+  # relative's path once their other tests pass, and so for head of household, on the care credit's support path and
+  # under a multiple support agreement. Head of household's Test 1 is for your father or mother only (§2(b)(1)(B);
+  # Reg. §1.2-2(b)(4): one who legally adopted you included), so DEP.hohParent reads it too, in place of the yes/no
+  # fatherOrMother it replaces, whose stored answers are no longer read. A stored `parent` from before asks it then;
+  # until it is answered the dependant is never read as related as listed.
+  parentKind:
+    type: choice
     module: about
     dependant: true
-    ask: Your father or mother, by birth or adoption
+    ask: How they are related to you
     help: >-
-      Answer no for a grandparent, stepparent or foster parent. Head of household through a parent who lived with you
-      half of {year} or less is only for your father or mother; anyone else must have lived with you more than half of
-      {year} (time away at school, in hospital or on vacation counts as time with you). For someone who died in {year},
-      these halves are of the part of {year} they were alive: if your home was theirs more than half of that time,
-      change the months they lived with you to 7, or to 12 if it was theirs all of that time.
+      A step-grandparent is a parent of your stepfather or stepmother, or a stepfather or stepmother of your father or
+      mother; a foster parent is someone you were placed with as a foster child by an authorized placement agency or a
+      court. Filing jointly, they can be related this way to your spouse instead; on any other return only how they are
+      related to you counts, so your spouse's grandparent or stepparent is another relationship. If more than one
+      relationship applies, choose one of the first three that fits; if they are your in-law, choose Another relative
+      for their relationship to you instead. If none of the first three fits, they are your dependent only if they lived
+      with you all of {year} as a member of your household, and they can't let you file as head of household. Head of
+      household through someone who lived with you half of {year} or less is only for your father or mother; anyone
+      else must have lived with you more than half of {year} (time away at school, in hospital or on vacation counts as
+      time with you). For someone who died in {year}, these halves are of the part of {year} they were alive: if your
+      home was theirs more than half of that time, change the months they lived with you to 7, or to 12 if it was theirs
+      all of that time.
+    options: [fatherMother, ancestor, stepparent, other]
+    optionLabels:
+      fatherMother: Your father or mother, by birth or adoption
+      ancestor: Your grandparent, great-grandparent or other direct ancestor, by birth or adoption
+      stepparent: Your stepfather or stepmother
+      other: Another relationship, such as a step-grandparent or a foster parent
   paidHalfOfParentHome:
     type: boolean
     module: about
@@ -705,22 +728,26 @@ lines:
       taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
       tax withheld or estimated tax paid), gross income under $5,200, and you paid over half of their support; Step 4,
       question 2: a U.S. citizen, U.S. resident alien, U.S. national, or a resident of Canada or Mexico
-  # Pub. 501's "Relatives who don't have to live with you" (26 USC §152(d)(2)(A) to (G); figures, SUG-8992 §2.2 and §2.5):
-  # a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife (relativeKind `other`), and a sibling's
-  # grandchild or a stepsibling's child or grandchild (descendantKind `other`) aren't, and must live with you all year as
-  # members of your household ((H)). The follow-up is read last, so it is asked only where it decides; an unanswered one
-  # is missing, never "listed".
+  # Pub. 501's "Relatives who don't have to live with you" (26 USC §152(d)(2)(A) to (G); figures, SUG-8992 §2.2 and
+  # §2.5, and SUG-13924 §1): a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife (relativeKind
+  # `other`), a sibling's grandchild or a stepsibling's child or grandchild (descendantKind `other`), and a
+  # step-grandparent or a foster parent (parentKind `other`) aren't, and must live with you all year as members of your
+  # household ((H)). The follow-up is read last, so it is asked only where it decides; an unanswered one is missing,
+  # never "listed".
   DEP.relatedListed:
     each: dependant
     label: Related to you as a relative who doesn't have to live with you (1 for yes)
     formula: >-
       if(dependant.answer.relationship == "none", 0, if(dependant.answer.relationship == "relative",
       if(dependant.answer.relativeKind == "other", 0, 1), if(dependant.answer.relationship == "descendant",
-      if(dependant.answer.descendantKind == "other", 0, 1), 1)))
+      if(dependant.answer.descendantKind == "other", 0, 1), if(dependant.answer.relationship == "parent",
+      if(dependant.answer.parentKind == "other", 0, 1), 1))))
     source: >-
       26 USC §152(d)(2)(A) to (H) and §152(f)(4); Pub. 501, Relatives who don't have to live with you; Instructions,
       Step 4: "Father, mother, or an ancestor or sibling of either of them (for example, your grandmother, grandfather,
-      aunt, or uncle)", and a son or daughter of a brother or sister
+      aunt, or uncle)", and a son or daughter of a brother or sister; 26 USC §152(d)(2)(C), (D); Pub. 501, Relatives
+      who don't have to live with you: "Your father, mother, grandparent, or other direct ancestor, but not foster
+      parent"; Reg. §1.152-2(c)(1): a legally adopted child is a child by blood
   DEP.relatedOrAllYear:
     each: dependant
     label: Related to you as listed, or lived with you all year (1 for yes)
@@ -873,17 +900,19 @@ lines:
       that rule. Pub. 501, Table 4: an unmarried qualifying child whether or not they meet the citizen or resident test,
       and never a relative who is your qualifying relative only because they lived with you all year as a member of your
       household. 26 USC §2(b)(1)(A), §2(b)(3)(B)(i), §151(e)
-  # Test 1: your father or mother (by birth or adoption; not a grandparent or stepparent, who must live with you), your
-  # qualifying relative, who lived with you 6 months or less in a home that was their main home all year, whose cost you
-  # paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the year). They must be your
-  # dependent, with a number (decision O4), so not when someone can claim you (figures, SUG-8917 §4.1).
+  # Test 1: your father or mother (parentKind `fatherMother`, by birth or adoption; not a grandparent or stepparent,
+  # who must live with you: figures, SUG-13924 §3.3), your qualifying relative, who lived with you 6 months or less in a
+  # home that was their main home all year, whose cost you paid over half of (figures, SUG-8915 §A4.3; a home that
+  # moved counts as one, over the year). They must be your dependent, with a number (decision O4), so not when someone
+  # can claim you (figures, SUG-8917 §4.1).
   DEP.hohParent:
     each: dependant
     label: Your father or mother who lets you file as head of household without living with you (1 for yes)
     formula: >-
       if(return.line.US.claimsDependants == 0, 0,
       if(line.DEP.qualifyingRelative == 1 and dependant.answer.relationship == "parent" and line.DEP.monthsWithYou < 7,
-      if(dependant.answer.fatherOrMother, if(dependant.answer.paidHalfOfParentHome, line.DEP.hasTin, 0), 0), 0))
+      if(dependant.answer.parentKind == "fatherMother", if(dependant.answer.paidHalfOfParentHome, line.DEP.hasTin, 0),
+      0), 0))
     source: >-
       Instructions, Head of Household, Test 1: you paid over half the cost of keeping up a home that was the main home
       for all of {year} of your parent whom you can claim as a dependent; your parent didn't have to live with you. 26

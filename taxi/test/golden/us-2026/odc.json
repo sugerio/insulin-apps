@@ -297,7 +297,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"applying"
+"dependantTin":"applying",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -357,7 +358,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"applying"
+"dependantTin":"applying",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -462,7 +464,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"late"
+"dependantTin":"late",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -522,7 +525,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"renewing"
+"dependantTin":"renewing",
+"parentKind":"fatherMother"
 }
 }
 ]

@@ -144,11 +144,12 @@ export const usTaxBasics: DocTopic = {
             you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). "Related" means the relatives the IRS lists as not
             having to live with you: your child, stepchild or foster child and their descendants, a brother or sister (half or step included),
-            a parent, grandparent or other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your
-            father or mother, and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or
-            great-uncle, an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a
-            stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and
-            as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
+            your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of
+            your brother or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+            spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
+            wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a step-grandparent (a parent of
+            your stepparent, or a stepparent of your parent) or a foster parent is your qualifying relative only if they lived with you all year
+            as a member of your household, and as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
             totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
@@ -179,8 +180,9 @@ export const usTaxBasics: DocTopic = {
             divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
           </p>
           <InApp>
-            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
-            over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
+            Personal info asks how a parent, grandparent or stepparent is related to you, where it decides (your father or mother, a grandparent
+            or other ancestor, your stepfather or stepmother, or another relationship such as a step-grandparent or a foster parent), and about
+            your father or mother who lived with you half the year or less, whether you paid over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
             qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
             under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
@@ -206,6 +208,16 @@ export const usTaxBasics: DocTopic = {
             also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
             say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't
+            have to live with you: as your dependent after living with you less than all year, and as making you head of household, even after
+            living with you all year; for the credit for child care, such a person who can't care for themselves counted without living with
+            you all year too. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed with a parent,
+            grandparent or stepparent as a dependant, answer the new question on their card (how they are related to you) and print it again:
+            the filing status, the credit for other dependents, the credit for child care and the refund or amount owed can change, and so can
+            the state returns that count your federal dependents. If you already mailed it, a return already filed is corrected with Form
+            1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the

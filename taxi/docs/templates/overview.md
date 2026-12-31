@@ -576,10 +576,11 @@ credit for child care, the credit for other dependents or, for 2025, the America
 Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
-A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
-is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
-wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
-never makes you head of household.
+A relative who is an aunt, uncle, in-law, cousin or other relative, a grandchild, niece, nephew or other descendant, or a
+parent, grandparent or stepparent, is asked how they are related where it decides: a cousin, a great-aunt or
+great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild who isn't your qualifying child, a
+step-grandparent or a foster parent is a dependent only after living with you all year, and never makes you head of
+household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -617,6 +618,16 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with a step-grandparent or a foster parent as a dependant.** Taxi used to count a
+step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to
+live with you: as your dependent after living with you less than all year, and as making you head of household, even
+after living with you all year; for the credit for child care, such a person who can't care for themselves counted
+without living with you all year too. Such a return claimed too much. If you printed a 2025 or 2026 US return before
+this changed with a parent, grandparent or stepparent as a dependant, answer the new question on their card (how they
+are related to you) and print it again: the filing status, the credit for other dependents, the credit for child care
+and the refund or amount owed can change, and so can the state returns that count your federal dependents. If you
+already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
 year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit

@@ -356,12 +356,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
-  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
-  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
-  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
-  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
-  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
-  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), your father or mother, a
+  grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of your brother
+  or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+  spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's
+  husband or wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a
+  step-grandparent (a parent of your stepparent, or a stepparent of your parent) or a foster parent is your qualifying
+  relative only if they lived with you all year as a member of your household, and as your qualifying relative never
+  makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one

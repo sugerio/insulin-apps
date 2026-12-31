@@ -4295,7 +4295,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]

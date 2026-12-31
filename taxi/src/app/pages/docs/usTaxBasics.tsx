@@ -226,7 +226,8 @@ export const usTaxBasics: DocTopic = {
             person who can claim you (each of them, if more than one can) needn't file a return and files none, or files only to get back tax
             withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or the credit for other dependents for
             them, head of household through a qualifying relative or a parent, and the credits for child care and education that need a
-            dependent, and your state return's exemptions and credits for dependents follow. Your standard deduction is still the one for
+            dependent, and, where your state follows the federal dependents, your state return's exemptions and credits for dependents
+            follow. Your standard deduction is still the one for
             someone who can be claimed (line 12a stays checked). Filing jointly, a couple someone can claim claims no one.
           </p>
           <InApp>
@@ -930,7 +931,8 @@ export const usTaxBasics: DocTopic = {
             so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
             other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
             the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
-            themselves doesn't. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
+            themselves doesn't, unless the person who can claim you needn't file and files none, or one only to get back tax withheld or
+            estimated tax paid. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
             year is 13 all of it and isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age).
           </p>
           <p>

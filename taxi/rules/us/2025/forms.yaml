@@ -2147,12 +2147,14 @@ notes:
     worksheet: false
     each: dependant
     when: "line.US.claimsDependants == 1"
+  # TINNONE to TINNONECTC and TINNONECARE read US.claimsDependants through an if, not an `and`: while the gate waits for
+  # claimerRefundOnly, an `and` would read its right side too and ask a dependant's own tests before it.
   TINNONE:
     text: >-
       If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and not (line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0)'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and not if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0, false)'
     worksheet: false
   TINNONEODC:
     text: >-
@@ -2160,7 +2162,7 @@ notes:
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the credit for other
       dependents
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0, false) and not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
     worksheet: false
   TINNONECTC:
     text: >-
@@ -2168,7 +2170,7 @@ notes:
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the child tax credit or
       the credit for other dependents
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0, false)'
     worksheet: false
   TINNONESPOUSE:
     text: >-
@@ -2266,7 +2268,7 @@ notes:
       count, and they don't count toward the limit of ${param.careLimitTwo} for two or more qualifying persons. Once
       they have a number, or their ITIN is renewed, the credit can count them on an amended return (Form 1040-X)
     applies: >-
-      if(line.DEP.careEligible == 1 and not (return.line.US.claimsDependants == 1 and line.DEP.dependent == 1),
+      if(line.DEP.careEligible == 1 and not if(return.line.US.claimsDependants == 1, line.DEP.dependent == 1, false),
       if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none" or dependant.answer.dependantTin == "applying"
       or dependant.answer.dependantTin == "renewing"), false)
     worksheet: false

@@ -404,8 +404,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   unless the person who can claim you (each of them, if more than one can) needn't file a return and files none, or
   files only to get back tax withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or
   the credit for other dependents for them, head of household through a qualifying relative or a parent, and the credits
-  for child care and education that need a dependent, and your state return's exemptions and credits for dependents
-  follow. Your standard deduction is still the one for someone who can be claimed (line 12a stays checked). Filing
+  for child care and education that need a dependent, and, where your state follows the federal dependents, your state
+  return's exemptions and credits for dependents follow. Your standard deduction is still the one for someone who can be
+  claimed (line 12a stays checked). Filing
   jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
   file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
   or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.

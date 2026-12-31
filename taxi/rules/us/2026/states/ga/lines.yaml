@@ -445,7 +445,7 @@ lines:
     source: "O.C.G.A. 48-7-29.27(c)(1) and (2): a court order that awards this credit, or the custodial parent's written declaration that assigns it"
   GA.childCreditAssigned:
     label: A child's other parent assigned this return the qualifying child credit (IND-CR 215; 1 for yes)
-    formula: "if(line.US.claimsDependants == 1 and sum(dependants.GA.youngChildAssigned) > 0, 1, 0)"
+    formula: "if(line.US.claimsDependants == 1, if(sum(dependants.GA.youngChildAssigned) > 0, 1, 0), 0)"
   GACR.215:
     label: "IND-CR 215: qualifying child credit"
     formula: "if(line.US.claimsDependants == 1, param.gaChildCredit * sum(dependants.GA.youngChild), 0)"

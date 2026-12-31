@@ -326,7 +326,8 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is
   checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
-  as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
+  as someone else's dependent; a child under 13 who can care for themselves isn't one then, unless the person who can
+  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
   Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
   has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
@@ -634,8 +635,8 @@ doesn't prepare.
 **A US return printed earlier by someone who can be claimed as a dependent, with a dependant.** Taxi used to let no one
 who can be claimed as a dependent claim a dependant, even when the person who can claim them needn't file and files no
 return, or one only to get back tax withheld or estimated tax paid. Such a return claimed too little: the child tax
-credit, the credit for other dependents, head of household, the care and education credits for a dependant, and the
-state return's exemptions and credits for dependents. If you printed a 2025 or 2026 US return before this changed and
+credit, the credit for other dependents, head of household, the care and education credits for a dependant, and, where
+the state follows the federal dependents, the state return's exemptions and credits for dependents. If you printed a 2025 or 2026 US return before this changed and
 someone can claim you, answer the new question on Personal info and print it again. If you already mailed it, a return
 already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 

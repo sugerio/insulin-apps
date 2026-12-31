@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { goldenInput } from "../support/golden.ts";
+import { goldenCases, goldenInput } from "../support/golden.ts";
 
 // The Dependents exception for someone who can be claimed (incident SUG-9532; figures SUG-11293, revision 2, on
 // SUG-9533's): they claim dependants when the person who can claim them needn't file and files nothing or only to get
@@ -81,4 +81,34 @@ describe("a filer who can be claimed, and their dependants (incident SUG-9532)",
     expect(asked(unclaimable)).not.toContain("claimerRefundOnly");
     expect(line(unclaimable, "US.claimsDependants")).toBe("1");
   });
+
+  it("asks none of a dependant's own questions while it is unanswered that a No wouldn't, on any golden return", () => {
+    // A condition that tests the gate and then a dependant's line with `and` or `or` reads that line while the gate is
+    // missing (engine/evaluate.ts), and so asks the dependant's own tests beside claimerRefundOnly: the care credit's
+    // note on a missing number, the notes for a filer with no number, Utah's at-home parent credit, and lines such as
+    // DEP.listed that the gate leaves missing. Each golden return with a dependant, not filed jointly, is made one whose
+    // filer can be claimed: what it asks of a dependant before the answer, a No asks too.
+    const early: string[] = [];
+    for (const year of [2025, 2026]) {
+      const yearRules = rulesFor("us", year)!;
+      for (const { name, golden } of goldenCases(`us-${year}`)) {
+        const { input } = golden;
+        if (!input.family.dependants?.length || (input.family.maritalStatus === "married" && input.family.filingStatus === "joint")) continue;
+        const dependants = (claimerRefundOnly?: boolean) => {
+          const each = structuredClone(input);
+          each.answers.p1 = { ...each.answers.p1, canBeClaimed: true };
+          delete each.answers.p1.claimerRefundOnly;
+          if (claimerRefundOnly !== undefined) each.answers.p1.claimerRefundOnly = claimerRefundOnly;
+          return new Evaluation(yearRules, each).result().dependants;
+        };
+        const no = dependants(false);
+        for (const dependant of dependants()) {
+          const asked = no.find((each) => each.dependantId === dependant.dependantId)?.questions ?? [];
+          const extra = dependant.questions.filter((id) => !asked.includes(id));
+          if (extra.length > 0) early.push(`us-${year}/${name} ${dependant.dependantId}: ${extra.join(", ")}`);
+        }
+      }
+    }
+    expect(early).toEqual([]);
+  }, 120_000);
 });

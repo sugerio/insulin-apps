@@ -56,7 +56,7 @@ lines:
       or (line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0) or line.S8812.8 > 0 or line.F8863.7 + line.F8863.18 > 0
       or line.US.hsaPartI == 1 or line.F8889.14a > 0 or line.F8995.15 > 0 or line.F8959.18 > 0 or line.F8959.24 > 0
       or line.F8960.17 > 0 or line.US.ownIraNondeductible > 0 or line.US.spouseIraNondeductible > 0 or line.US.ownRothConversion == 1
-      or line.US.foreignAssets8938 > 0 or (line.US.claimsDependants == 1 and sum(dependants.DEP.form8332) > 0)
+      or line.US.foreignAssets8938 > 0 or if(line.US.claimsDependants == 1, sum(dependants.DEP.form8332) > 0, false)
       or line.S3A.2 > 0 or (line.US.joint == 1 and (spouse.line.SC.31 > 0 or spouse.line.SE.6 > 0 or spouse.line.F2555.45 > 0
       or spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0 or spouse.line.US.ownRothConversion == 1)), 1, 0)
     source: >-
@@ -81,7 +81,7 @@ lines:
     source: "Form 540 Booklet, line 10: each dependent's relationship to you; Form 540, line 10, has room for three"
   CAL.relationshipByHand:
     label: A dependent on Form 540 line 10 who isn't your child or foster child (1 for yes)
-    formula: "if(line.US.claimsDependants == 1 and sum(dependants.DEP.caRelationshipByHand) > 0, 1, 0)"
+    formula: "if(line.US.claimsDependants == 1, if(sum(dependants.DEP.caRelationshipByHand) > 0, 1, 0), 0)"
     source: "Form 540 Booklet, line 10"
   # FTB 3506 and FTB 3514 are printed as forms.yaml's F3506 and F3514 say (2025's, not out for 2026 yet).
   CAL.form3506:

@@ -350,7 +350,7 @@ lines:
     each: dependant
     label: Iowa tuition and textbook credit for this dependant
     formula: >-
-      if(return.line.IA.return == 1 and return.line.US.claimsDependants == 1 and line.DEP.dependent == 1,
+      if(return.line.IA.return == 1 and if(return.line.US.claimsDependants == 1, line.DEP.dependent == 1, false),
       if(dependant.age >= param.iaTuitionAgeFrom and dependant.age <= param.iaTuitionAgeTo,
       min(param.iaTuitionMax, dependant.answer.iaTuition) * param.iaTuitionRate, 0), 0)
     source: "[EXP26] Tuition and Textbook Credit for Dependents K-12; Iowa Code 422.12(1)(e), (f), (2)(b)"

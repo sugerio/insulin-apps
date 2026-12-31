@@ -128,7 +128,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
     // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json; New York's DEP.nyCareAtin, which
-    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts.
+    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts, and DEP.nyCareLate (a
+    // number issued late, refused as it may be an ATIN; SUG-9810) for both years in us-tin-due-date.test.ts.
     // Form 8862 and the bans (SUG-8979): non-zero in us-2026's f8862-*.json and *-ban-*.json; 2025's are tested a year back
     // in us-credit-history.test.ts.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
@@ -192,6 +193,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.careNewbornNoTin",
       "US.careDeemedMonths",
       "DEP.nyCareAtin",
+      "DEP.nyCareLate",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
       "US.ownRothConversion",

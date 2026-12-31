@@ -161,7 +161,7 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(twenty, "MD502.20")).toBe("20");
     expect(lineOf(twenty, "MD502.21a")).toBe("0");
     expect(lineOf(twenty, "MD502.29")).toBe("1");
-    for (const [amount, income] of [["3401", "1"], ["3449", "49"]]) {
+    for (const [amount, income] of [["3401", "1"], ["3449", "49"]] as const) {
       const input = wages("md-anne-arundel-under-50", "p1", amount);
       expect(lineOf(input, "MD502.20"), amount).toBe(income);
       expect(lineOf(input, "MD502.29"), amount).toBe("1");

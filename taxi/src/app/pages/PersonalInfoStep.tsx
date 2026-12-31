@@ -9,6 +9,7 @@ import {
   US_STATES,
   US_STATE_NAMES,
   canPrepare,
+  elsewhereReturns,
   isIssueOf,
   maritalStatusesFor,
   preparedStates,
@@ -247,7 +248,7 @@ function YearFacts({
 }) {
   const me = useMe();
   const { year } = useYear();
-  const { person: owner, members } = useReturn();
+  const { person: owner, owner: returnOwner, members } = useReturn();
   const editable = canPrepare(me);
   // A joint return asks about both spouses: the owner's fields keep their plain keys, a spouse's are prefixed with their id.
   const keyOf = (personId: string, key: string) => (personId === owner.id ? key : `${personId}:${key}`);
@@ -315,6 +316,14 @@ function YearFacts({
   // An amount can start from documents: an adult's (a 1098-T's payments for their own education expenses), or a
   // dependant's (the care a dependent care account paid, from box 10 of the W-2s).
   const evaluation = useMemo(() => (estimate.status === "ready" ? new Evaluation(rules, estimate.data.input) : null), [rules, estimate.status === "ready" ? estimate.data.input : null]);
+  // The states whose return this return has for a state none of its adults lived in on December 31 (a nonresident's,
+  // elsewhereReturns), by name, as the year was last worked out. They are the return's, which the person preparing's side
+  // shows: a joint return's spouse has them too.
+  const elsewhereOf = (personId: string): string[] => {
+    const person = evaluation?.input.people.find((each) => each.id === personId);
+    if (!evaluation || !person || year.country !== "us" || !evaluation.input.people.some((each) => each.id === returnOwner.id)) return [];
+    return [...new Set(elsewhereReturns(rules, evaluation, returnOwner.id).map((state) => state.name))];
+  };
   const suggestionOf = (question: (typeof about)[number], personId: string): string | null => {
     if (!question.suggest || !evaluation) return null;
     if (!year.adults.some((adult) => adult.personId === personId) && !yearDependants.some((each) => each.id === personId)) return null;
@@ -560,6 +569,7 @@ function YearFacts({
         country={year.country}
         taxYear={year.year}
         prepared={prepared}
+        elsewhere={elsewhereOf(owner.id)}
         title={others.length > 0 ? `Where you lived: ${owner.name}` : undefined}
         draft={factsOf(owner.id)}
         editable={!locked}
@@ -579,6 +589,7 @@ function YearFacts({
           country={year.country}
           taxYear={year.year}
           prepared={prepared}
+          elsewhere={elsewhereOf(member.id)}
           title={`Where you lived: ${member.name}`}
           draft={factsOf(member.id)}
           editable={!locked}
@@ -682,12 +693,15 @@ function YearFacts({
 /**
  * The province (or, on a US return, the state) and residency, then `children`: the questions for someone who didn't live
  * in Canada all year, or a US return's questions about the person. A state whose return the year doesn't prepare
- * (`prepared`, from the year's rules) gets the federal return only, and says so.
+ * (`prepared`, from the year's rules) gets the federal return only, and says so; but for someone Taxi prepares another
+ * state's return for (`elsewhere`: a nonresident's, by the state's name, as the year was last worked out), it says that
+ * Taxi doesn't prepare their own state's.
  */
 function AdultCard({
   country,
   taxYear,
   prepared,
+  elsewhere = [],
   title,
   draft,
   editable,
@@ -697,6 +711,7 @@ function AdultCard({
   country: Country;
   taxYear: number;
   prepared: readonly UsState[];
+  elsewhere?: readonly string[];
   title?: string;
   draft: AdultDraft;
   editable: boolean;
@@ -781,7 +796,9 @@ function AdultCard({
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
                   ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.${(NO_INCOME_TAX_BUT[state]?.from ?? Infinity) <= taxYear ? ` ${NO_INCOME_TAX_BUT[state]!.text}` : ""}`
-                  : `Taxi prepares your federal return only. File your ${US_STATE_NAMES[state]} return with other software.`}
+                  : elsewhere.length > 0
+                    ? `Taxi doesn't prepare your ${US_STATE_NAMES[state]} return: file it with other software. Taxi prepares your federal return and your ${elsewhere.join(" and ")} ${elsewhere.length > 1 ? "returns" : "return"}.`
+                    : `Taxi prepares your federal return only. File your ${US_STATE_NAMES[state]} return with other software.`}
               </p>
             ) : null}
           </div>

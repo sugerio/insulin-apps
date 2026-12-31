@@ -1296,7 +1296,15 @@ export const usTaxBasics: DocTopic = {
             states agree not to tax each other's residents' wages, with conditions, and DC taxes no nonresident's wages: their tax withheld
             is got back on their own form.
           </p>
-          <InApp>for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each spouse's own state counts.</InApp>
+          <InApp>
+            for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you
+            may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each
+            spouse's own state counts. Once Taxi prepares a state's nonresident return (none yet), you may get more than one state return:
+            Finish lists each with its own refund or amount owed, its form and what Taxi leaves out of it, the worksheet each one's lines, notes
+            and where to mail it, and the download prints each, in place of the note that you may need it. One state's filing can hold two
+            returns as well (New Jersey's resident return for the months you lived there, with its nonresident return for the rest), each then
+            with its own refund or amount owed, form and mailing address, once Taxi prepares them.
+          </InApp>
         </>
       ),
     },

@@ -221,15 +221,15 @@ forms:
     # renumbering): each row below is the 2026 line, from the line of 2025's schedule that has the same amount.
     fields:
       names: { text: returnNames }
-      # Part I: modified AGI (no income from Puerto Rico or abroad)
+      # Part I: modified AGI (no income from Puerto Rico)
       "1": line.F1040.11a
       # Foreign earned income excluded on Form 2555, line 45 (no housing exclusion, line 50; SUG-8913 s1a23-G8).
       2b: line.US.excludedForeign
       2e: line.US.excludedForeign
       "3": line.S1A.3
       # Part II: qualified tips. Line 4 lists each employer and line 6 each business, and Taxi asks only their totals,
-      # so their rows stay for the person (note S1ATABLES) and the totals go on lines 5 and 7. Each part's rows are
-      # written only when it has something.
+      # so their rows stay for the person (notes S1ATIPS and S1ABUSINESSTIPS) and the totals go on lines 5 and 7. Each
+      # part's rows are written only when it has something.
       "5": line.S1A.4c
       "7": line.S1A.5
       "8": line.S1A.6
@@ -240,8 +240,8 @@ forms:
       "13": { count: "floor(line.S1A.10, 1000) / 1000", when: *tips }
       "14": { value: line.S1A.12, when: *tips }
       "15": line.S1A.13
-      # Part III: qualified overtime compensation on Forms W-2 (line 16's employers, for the person: S1ATABLES; none on
-      # a Form 1099, line 18)
+      # Part III: qualified overtime compensation on Forms W-2 (line 16's employers, for the person: note S1AOVERTIME;
+      # none on a Form 1099, line 18)
       "17": line.S1A.14c
       "20": line.S1A.14c
       "21": line.S1A.15
@@ -400,7 +400,7 @@ forms:
       4a: line.SE.4a
       4c: line.SE.4a
       "6": line.SE.6
-      # Line 7, $176,100, is printed on the form.
+      # Line 7, $184,500, is printed on the form.
       8a: line.SE.8a
       8d: line.SE.8a
       "9": line.SE.9

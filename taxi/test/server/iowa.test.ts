@@ -106,7 +106,12 @@ async function printed(personId: string): Promise<PageText[][]> {
 const sources = (pages: PageText[][]) => pages.map((texts) => texts.find((text) => text.text.startsWith("Source page"))?.text.replace("Source page ", "p") ?? "worksheet");
 
 /** The printed pages from the IA 1040's first: the IRS's 2026 forms the return uses print before it (SUG-8864). */
-const fromIowa = (pages: PageText[][]) => pages.slice(sources(pages).indexOf("p1"));
+const fromIowa = (pages: PageText[][]) => {
+  // Without its first page, slice(-1) would read the last page as the IA 1040's.
+  const first = sources(pages).indexOf("p1");
+  expect(first, "the IA 1040's first page is printed").toBeGreaterThanOrEqual(0);
+  return pages.slice(first);
+};
 
 /** The texts written on a page at about a baseline, left to right. */
 const onLine = (texts: PageText[], y: number) => texts.filter((text) => Math.abs(text.y - y) < 1.5).sort((a, b) => a.x - b.x).map((text) => text.text);

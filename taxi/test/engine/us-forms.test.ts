@@ -408,6 +408,7 @@ describe("2025 US forms", () => {
     // With an ITIN applied for on Form W-7, the same son is listed.
     const applying = golden("hoh-married-lived-apart-no-number").input;
     applying.family.dependants[0]!.answers!.dependantTin = "applying";
+    applying.answers.p1 = { ...applying.answers.p1, w7Mailed: "onTime" };
     expect(at(formOf(print(applying), "F1040"), "firstName@1")).toBe(applying.family.dependants[0]!.name.split(" ")[0]);
   });
 

@@ -8,7 +8,7 @@ lines:
     label: Situations Taxi's Kansas return doesn't handle
     formula: >-
       if(line.KSR.return == 1, line.ST.scope + line.KSSCOPE.additions + line.KSSCOPE.subtractions + line.KSSCOPE.credits
-      + line.KSSCOPE.publicBenefit + line.KSSCOPE.ssnYear + line.KSSCOPE.canadaTax + line.KSSCOPE.notRequired, 0)
+      + line.KSSCOPE.publicBenefit + line.KSSCOPE.canadaTax + line.KSSCOPE.notRequired, 0)
   # R-KS1: Schedule S's other additions.
   KSSCOPE.additions:
     label: Other Kansas additions to income (Schedule S, lines A3 to A8)
@@ -49,17 +49,6 @@ lines:
       if(line.KSR.credits == 1 and line.F1040.27a > 0 and line.F1040.32b > 0,
       unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Kansas hasn't said whether its earned income tax credit (17% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Kansas return yet"), 0)
     source: "K.S.A. 79-32,205(a); SUG-11014 §8, R-KS4 (no source requires it)"
-  # R-KS5, until Chengjun Yuan decides whether Taxi may ask when a social security number was issued (SUG-12278): K.S.A.
-  # 79-32,265(b) allows no credit to someone whose number wasn't theirs for the whole year, unless filing jointly with a
-  # spouse who had theirs all year. Every other test of KSR.credits passed and a credit would be over 0 (line 14, or the
-  # earned income tax credit), so Taxi can't tell; R-KS4 refuses first where it applies.
-  KSSCOPE.ssnYear:
-    label: A Kansas credit that needs a social security number had all year, which Taxi doesn't ask yet
-    formula: >-
-      if(line.KSR.credits == 1, if(line.F1040.27a > 0 and line.F1040.32b > 0, 0,
-      if(min(line.KSR.careFull, line.KSR.tax) > 0 or round(line.F1040.27a * param.ksEitcRate, 0) > 0,
-      unsupported("Kansas allows its credits only to someone whose social security number wasn't issued during {year} (filing jointly, one of you having had theirs all year is enough: K.S.A. 79-32,265), and Taxi doesn't ask about that yet, so it doesn't prepare your Kansas Form K-40 with its credit for child and dependent care expenses or its earned income tax credit"), 0)), 0)
-    source: "K.S.A. 79-32,265(b): \"any individual who has not been issued a valid social security number for the entire taxable year in which such credit is claimed\"; [FAQ]"
   # R-KS6, until Chengjun Yuan answers on SUG-12482 (Q1) whether Kansas's filing requirement decides its tax: K.S.A.
   # 79-3220(a)(1) says someone it doesn't require to file "shall not be liable for any tax", while the booklet's test is
   # Kansas AGI ([IP26] p. 3). Where KSR.required is 0 and the form's tax isn't, which only Kansas additions lifting

@@ -66,7 +66,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorYearCare":false,"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -150,7 +150,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

@@ -1,4 +1,4 @@
-import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, type Province, type Slip, type TaxYear, type UsState } from "#shared";
+import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, statesOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { AUTHORIZED_SOFTWARE, byHandList, byHandSheets, listOf, listedBy } from "../../shared/engine/by-hand.ts";
 import { decide } from "../../shared/engine/decide.ts";
@@ -42,7 +42,8 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
  * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov, the Arizona
  * Department of Revenue on azdor.gov, the Kansas Department of Revenue on ksrevenue.gov, the Wisconsin Department of
  * Revenue on revenue.wi.gov, the Indiana Department of Revenue on forms.in.gov, the Iowa Department of Revenue on
- * revenue.iowa.gov, the Oklahoma Tax Commission on oklahoma.gov.
+ * revenue.iowa.gov, the Nebraska Department of Revenue on revenue.nebraska.gov, the Oklahoma Tax Commission on
+ * oklahoma.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -57,6 +58,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host === "revenue.wi.gov" || host.endsWith(".revenue.wi.gov")) return { name: "the Wisconsin Department of Revenue", site: "revenue.wi.gov" };
   if (host === "forms.in.gov") return { name: "the Indiana Department of Revenue", site: "forms.in.gov" };
   if (host.endsWith("revenue.iowa.gov")) return { name: "the Iowa Department of Revenue", site: "revenue.iowa.gov" };
+  if (host === "revenue.nebraska.gov" || host.endsWith(".revenue.nebraska.gov")) return { name: "the Nebraska Department of Revenue", site: "revenue.nebraska.gov" };
   if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
@@ -395,8 +397,14 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
           otherForms,
           tooLong,
           joint: input.joint,
-          state: evaluation.input.people.find((each) => each.id === input.personId)?.province ?? null,
-          spouseState: input.joint ? (evaluation.input.people.find((each) => each.id !== input.personId)?.province ?? null) : null,
+          adults: evaluation.input.people
+            .filter((each) => each.id === input.personId || input.joint)
+            .sort((a, b) => Number(b.id === input.personId) - Number(a.id === input.personId))
+            .map((each) => ({
+              who: each.id === input.personId ? ("self" as const) : ("spouse" as const),
+              province: each.province,
+              returns: statesOf(rules, evaluation, input.personId).map((state) => state.code),
+            })),
           replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
           mail: mailOf(rules, evaluation, input.personId),
           lists,
@@ -620,8 +628,10 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state, and the list of what to type into its agency's fill-in forms (or to write
  * by hand on them, Connecticut's) for a state whose forms Taxi lists (`lists`); for another state, that its return is
- * filed elsewhere; and the result, from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
- * worksheet shows instead of the intro's filing steps while a form isn't out.
+ * filed elsewhere; and the result, from the rules' result lines. Each state return of the person's is said apart, a
+ * nonresident's beside their own state's, and each of a state's returns when its filing holds more than one (rules.ts
+ * StateReturn.title). `stateSections` are each state return's notes on this return under its name, which the worksheet
+ * shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(
   rules: RuleSet,
@@ -632,15 +642,17 @@ function usWorksheet(
     otherForms,
     tooLong,
     joint,
-    state,
-    spouseState,
+    adults,
     replaced,
     mail,
     lists,
   }: WorksheetText & {
     joint: boolean;
-    state: string | null;
-    spouseState: string | null;
+    /**
+     * The person, and their spouse on a joint return: where each lived on December 31 (a state, ABROAD, or null when not
+     * said), and the states whose return this return has for them (statesOf), their own state's or another's.
+     */
+    adults: { who: "self" | "spouse"; province: string | null; returns: string[] }[];
     replaced: ("self" | "spouse")[];
     mail: string | null;
     /** A listed state's forms, which Taxi lists for the person to type into its agency's fill-in forms, or write by hand on them. */
@@ -668,7 +680,7 @@ function usWorksheet(
       ...each.worksheet.map((id) => ({ text: stateNamed(id), amount: money(line(id) ?? Dec.ZERO) })),
     );
   }
-  const abroad = state === OUTSIDE_US;
+  const abroad = adults[0]!.province === OUTSIDE_US;
   const due = formatDate(filingDeadline("us", rules.year));
   const otherState = [
     ...(abroad
@@ -676,22 +688,25 @@ function usWorksheet(
           `You lived outside the United States on December 31: there is no state return. Living outside the United States on ${due}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(rules.year))} to file and pay (attach a statement saying so); interest on tax owed still runs from ${due}. Working in the United States, the return is due ${due}.`,
         ]
       : []),
-    // Each spouse's own state on a joint return, unless Taxi prepares its return, or the nonresident return of a state a
-    // W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one.
-    ...[
-      { who: "self" as const, province: state },
-      ...(joint && spouseState !== state ? [{ who: "spouse" as const, province: spouseState }] : []),
-    ].flatMap(({ who, province }) =>
-      province === null || !(province in US_STATE_NAMES) || rules.states.some((each) => each.code === province) || replaced.includes(who)
-        ? []
-        : [
-            NO_INCOME_TAX_STATES.includes(province as UsState)
-              ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
-              : who === "self"
-                ? `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
-                : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
-          ],
-    ),
+    // Each spouse's own state on a joint return, unless Taxi prepares its return for them, or the nonresident return of a
+    // state a W-2 shows wages in takes its place (otherStateWages). Spouses in the same state have one. Someone Taxi
+    // prepares another state's return for (a nonresident's) gets more than the federal return, so it says only that Taxi
+    // doesn't prepare their own state's.
+    ...adults
+      .filter(({ who, province }) => who === "self" || (joint && province !== adults[0]!.province))
+      .flatMap(({ who, province, returns }) =>
+        province === null || !(province in US_STATE_NAMES) || returns.includes(province) || replaced.includes(who)
+          ? []
+          : [
+              NO_INCOME_TAX_STATES.includes(province as UsState)
+                ? `${US_STATE_NAMES[province as UsState]} has no state income tax return for wages and interest.`
+                : who === "self"
+                  ? returns.length > 0
+                    ? `Taxi doesn't prepare your ${US_STATE_NAMES[province as UsState]} return: file it with other software.`
+                    : `Taxi prepares your federal return only: file your ${US_STATE_NAMES[province as UsState]} return with other software.`
+                  : `Taxi doesn't prepare your spouse's ${US_STATE_NAMES[province as UsState]} return: file it with other software.`,
+            ],
+      ),
   ];
   return {
     intro: [
@@ -720,7 +735,7 @@ function usWorksheet(
     result,
     stateSections: states.flatMap((each) => {
       const rows = stateNotes(each, line).map((text) => ({ text }));
-      return rows.length > 0 ? [{ heading: `Notes on the ${each.name} return`, rows }] : [];
+      return rows.length > 0 ? [{ heading: `Notes on the ${each.title} return`, rows }] : [];
     }),
   };
 }

@@ -61,12 +61,16 @@ questions:
     help: >-
       Day care, a babysitter, before- or after-school care or a day camp in {year}, so you (and your spouse, filing
       jointly) could work or look for work. Not overnight camp, summer school or tutoring, school from kindergarten up,
-      or care by your spouse, the child's parent, your dependant or your child under 19 (Form 2441).
+      or care by your spouse, the child's parent, your dependant or your child under 19 (Form 2441). Care given in
+      {lastYear} that you paid for in {year} is asked apart, even with no care in {year}.
   householdEmployer:
     type: boolean
     module: about
     ask: You paid a household employee, such as a nanny, $2,800 or more in {year}, or $1,000 or more in a calendar quarter of {lastYear} or {year}
     help: Someone who works in your home and does the work the way you tell them. You may owe household employment taxes on Schedule H.
+  # Asked whenever the return may have care (US.careAsked), not only once you paid for care in {year}: care given in
+  # {lastYear} and paid for in {year}, with none in {year}, goes on line 9b too (California audit gap ftb3506-G5,
+  # SUG-9131; SUG-8979). Yes is refused (SCOPE.care).
   priorYearCare:
     type: boolean
     module: about
@@ -165,7 +169,9 @@ questions:
       regularly spend at least 8 hours a day in your home. Not food or clothing, unless it is a small part of the care
       and its cost can't be separated from it; school from kindergarten up, summer school, tutoring or overnight camp;
       transportation, unless the care provider takes them to or from the care; child support; care paid back to you by
-      a state social service agency; or an expense you also deduct as a medical expense.
+      a state social service agency; or an expense you also deduct as a medical expense. Care given in {year} that you
+      pay for in {nextYear} isn't entered here, as it counts for the credit in {nextYear}; with dependent care benefits it
+      still counts against them for {year} (Form 2441, line 16), which Credits asks about.
   # Asked for each qualifying person with care when Part III applies (box 10 benefits or a grace-period carryover): no
   # slip says whose care the account paid. Form 2441's line 2 column (d) and New York's line 3 column C leave it out.
   careAccountPaid:
@@ -242,6 +248,44 @@ questions:
     ask: Dependent care benefits you lost or carried forward to {nextYear}
     help: Money in a dependent care account for {year} that you didn't use, because you had no care expenses for it (Form 2441, line 14).
     default: 0
+  # What Form 2441's Part III asks that Taxi doesn't take (the audit's cared-G10 (a) to (c), SUG-8913; SUG-8979), each a
+  # yes or no that is refused (SCOPE.care), asked only where its answer can change the return. Stored only as these
+  # answers: never copied to another field, a document or a table, never logged, and never in the usage report.
+  # (a) A plan's maximum below the benefits: box 10 stays within the plan's limit, so it can change line 21 only when
+  # the benefits excluded with the law's limit (line 25) are more than box 10, through a grace-period carryover. That
+  # holds because careBenefitsOverPlan refuses box 10 with any part over the plan's exclusion (which the employer also
+  # put in box 1, and line 12 leaves out; SUG-13371): the two questions ask different things, and both stay.
+  carePlanLimitLower:
+    type: boolean
+    module: credits
+    ask: >-
+      Your dependent care plan allows less than your {year} benefits (box 10 of your W-2s) and the {lastYear} benefits
+      used in {year}'s grace period together
+    help: >-
+      A plan's yearly maximum can be lower than the law's. If your employer's plan allows $4,000, say, Form 2441, line 21
+      is $4,000, even with more than that in box 10 and the grace period together. Your employer or the plan's documents
+      say its maximum. Filing jointly, your plan or your spouse's.
+  # (b) Care given in {year} and paid for in {nextYear}: line 16 counts it (2441 instructions, line 16: "It doesn't matter
+  # when the expenses were paid"), the credit of {year} doesn't. Asked where line 16, as the care entered, is what limits
+  # the benefits excluded (lines 17 and 20), so more of it would exclude more.
+  careNextYearPaid:
+    type: boolean
+    module: credits
+    ask: Some of the care given in {year} is paid for in {nextYear}
+    help: >-
+      Such as December day care paid in January. It isn't in the care entered for each person, as it counts for the credit
+      in {nextYear}. Form 2441, line 16 takes the care given in {year} whenever it is paid, so your {year} dependent care
+      benefits can be excluded against it.
+  # (c) Benefits from your own sole proprietorship or partnership: Form 2441, lines 12, 22 and 24 (line 22 is printed No).
+  # Asked of a person with a business of their own (Schedule C) where the return may have care; a partner's come with
+  # partnership income, which Other income refuses.
+  careOwnBusinessBenefits:
+    type: boolean
+    module: credits
+    ask: You received dependent care benefits from a plan of your own business, as a sole proprietor or a partner
+    help: >-
+      Benefits that your own sole proprietorship's or partnership's dependent care plan paid for care. They go on Form
+      2441, lines 12 and 22, and part may be deductible on line 24. A partner's are in box 13 of their Schedule K-1, code O.
 
 lines:
   # Who is a qualifying person, for each dependant: a qualifying child you can claim who was under 13 when cared for,
@@ -303,7 +347,7 @@ lines:
     formula: >-
       if(line.DEP.relatedChild == 1 and line.DEP.ageTest == 1 and not dependant.answer.paidOwnSupport and line.DEP.citizenTest == 1, 1,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
-      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, 1, 0)))
+      if(dependant.answer.supportedByYou and line.DEP.citizenTest == 1, line.DEP.relatedOrAllYear, 0)))
     source: >-
       2441 instructions, Qualifying Person(s), 3: a dependent, or one but for a gross income of $5,200 or more or a joint
       return; a dependent meets the citizen test as a U.S. citizen, national or resident alien, or a resident of Canada
@@ -631,13 +675,15 @@ lines:
     source: >-
       Form 2441, line 21: $5,000; $2,500 filing separately with the spouse's earned income on line 19, which is a
       separate return by a married individual (26 USC §129(a)(2)(A)), married filing separately or a married head of
-      household, not treated as unmarried under §21(e)(4) (§129(a)(2)(C)). A plan with a lower limit isn't asked about
+      household, not treated as unmarried under §21(e)(4) (§129(a)(2)(C)). Not more than the plan's maximum (2441
+      instructions, line 21), which isn't asked: a plan that allows less than the benefits is refused (carePlanLimitLower)
   F2441.25:
     label: Excluded benefits
     formula: "if(line.F2441.15 == 0, 0, min(line.F2441.20, line.F2441.21))"
     source: >-
-      Form 2441, lines 22 to 25: no benefits from a sole proprietorship or partnership (line 22 is 0), so none are
-      deductible (line 24). With no benefits, the earned income of lines 18 and 19 isn't needed
+      Form 2441, lines 22 to 25: no benefits from a sole proprietorship or partnership (line 22 is 0; benefits from your
+      own are refused, careOwnBusinessBenefits), so none are deductible (line 24). With no benefits, the earned income of
+      lines 18 and 19 isn't needed
   F2441.26:
     label: Taxable benefits
     formula: "max(0, line.F2441.15 - line.F2441.25)"
@@ -706,16 +752,32 @@ lines:
     formula: "line.S3.1 + line.S3.2 + line.S3.3"
     source: "Schedule 3, line 8: lines 1 (investments.yaml), 2 and 3 (education.yaml); no other nonrefundable credit is worked out by this app"
 
-  # Asked as soon as you say you paid for care, with the care for each person.
+  # A household employee is asked as soon as you say you paid for care, with the care for each person; care given in
+  # {lastYear} and paid for in {year} whenever the return may have care (ftb3506-G5); and the Part III questions of
+  # cared-G10 where each can change the return (the questions say where). 2026's copy (rules/us/2026/care.yaml) is the same.
   SCOPE.care:
     label: Care this app doesn't handle yet
     formula: >-
       if(line.US.paidForCare == 0, 0,
-      if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
-      + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
-      + if(sum(dependants.DEP.careAccountOver) > 0,
+      if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0))
+      + if(line.US.careAsked == 0, 0,
+      if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0))
+      + if(line.US.paidForCare == 0, 0, if(sum(dependants.DEP.careAccountOver) > 0,
       unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
+      + if(line.US.careAsked == 0, 0,
+      if(answer.hasSelfEmployment, if(answer.careOwnBusinessBenefits,
+      unsupported("Dependent care benefits from your own sole proprietorship or partnership go on Form 2441, lines 12, 22 and 24, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasSelfEmployment, if(spouse.answer.careOwnBusinessBenefits,
+      unsupported("Dependent care benefits from your spouse's own sole proprietorship or partnership go on Form 2441, lines 12, 22 and 24, which this app doesn't work out yet"), 0), 0), 0))
+      + if(line.US.carePartIII == 0, 0,
+      if(line.F2441.25 > line.F2441.12, if(answer.carePlanLimitLower,
+      unsupported("Your dependent care plan allows less than your {year} dependent care benefits and the {lastYear} benefits used in its grace period together: Form 2441, line 21 is then the plan's maximum, which this app doesn't ask for or work out yet"), 0), 0)
+      + if(line.F2441.16 < line.F2441.15 and line.F2441.16 < min(line.F2441.18, line.F2441.19, line.F2441.21), if(answer.careNextYearPaid,
+      unsupported("Care given in {year} and paid for in {nextYear} counts against your {year} dependent care benefits on Form 2441, line 16, but not for the {year} credit, which this app doesn't work out apart yet"), 0), 0))
     source: >-
       Instructions for Schedule H (2025), lines A to C: cash wages of $2,800 to one employee, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
-      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies
+      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies. 2441
+      instructions, line 12 and lines 22 to 24 (benefits from your own sole proprietorship or partnership), line 21 ("don't
+      enter more than the maximum amount allowed under your dependent care plan") and line 16 ("It doesn't matter when
+      the expenses were paid"); the audit's cared-G10, SUG-8913

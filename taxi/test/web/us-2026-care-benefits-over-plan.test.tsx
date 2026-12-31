@@ -46,7 +46,11 @@ async function seed(server: TestServer, box10: boolean) {
   year = await call<TaxYear>("PUT", `/api/years/${key}/answers`, {
     revision: year.revision,
     personId: nora.id,
-    answers: { hasWages: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: true, paidHalfOfHome: true, qualifyingChildOfOther: "no", wantsPublicBenefit: "no" },
+    answers: {
+      ...{ hasWages: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: true, paidHalfOfHome: true, qualifyingChildOfOther: "no", wantsPublicBenefit: "no" },
+      // Asked only once the credits can be worked out, which waits for this question with box 10.
+      ...{ priorDisallowedEic: false, priorDisallowedCtc: false },
+    },
   });
   // The rest as the engine assumes them, and no to the questions with no usual answer, but this one.
   for (let round = 0; round < 4; round += 1) {

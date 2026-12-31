@@ -1,0 +1,119 @@
+# What Arkansas's return asks a full-year resident, beyond the federal return's questions (SUG-11016 §13). Each is asked
+# only where a line reads it, so only of an Arkansas resident, and only where it changes the return. On a joint federal
+# return each spouse answers for themselves: the amounts and yes/no answers about a person's own money, and the deaf box.
+#
+# The amounts are for lines of Arkansas's own form, approved by Taxi Lead under Chengjun Yuan's rule of 2026-12-28
+# (SUG-11544 Q4); the yes/no answers gate a refusal (SUG-4212, SUG-9138); the deaf box, a status answer the form itself
+# asks, Chengjun Yuan approved on SUG-12240 (card 3f5aa97b, option ar_deaf). Each stores only the answer, and none is
+# logged or counted in the usage report.
+questions:
+  arExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Forms 1099-INT box 8 and 1099-DIV box 12), the part from
+      Arkansas's own bonds or its local governments', or from Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa
+      or the Northern Mariana Islands
+    help: >-
+      Arkansas taxes the interest on other states' bonds and their local governments' (Form AR1000F, lines 10 and 11), but
+      not on Arkansas's, or on bonds of U.S. possessions: Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and
+      the Northern Mariana Islands. A fund's year-end statement gives its Arkansas and possessions share. Enter 0 if all of
+      it is from other states' bonds.
+  arFundUsInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your ordinary dividends from mutual funds (Forms 1099-DIV box 1a), the part from interest on U.S. government
+      obligations
+    help: >-
+      Arkansas doesn't tax interest from U.S. government securities paid to you through a mutual fund (Form AR1000F, line
+      11). A fund's year-end statement gives its U.S. government share. Enter 0 if none.
+  arActiveDutyPay:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your W-2 wages, your pay for active duty as a member of the U.S. Armed Forces, their reserves or the National
+      Guard
+    help: >-
+      Arkansas doesn't tax active-duty military pay, which for Arkansas includes the National Guard and the reserves (Form
+      AR1000F, line 9). Enter 0 if none.
+  arMilitaryRetirement:
+    type: boolean
+    module: income
+    ask: Your pension income includes military retirement pay
+    help: >-
+      Arkansas exempts military retirement pay (Form AR1000F, line 17), and someone who takes that exemption can't take
+      the $6,000 exemption of other retirement income too, which Taxi doesn't work out: answer Yes and it says so. On a
+      joint return, answer for yourself.
+  arDeaf:
+    type: boolean
+    module: credits
+    ask: You were deaf on December 31, {year}
+    help: >-
+      Form AR1000F, line 7A, gives a $29 credit to a taxpayer who is deaf: a hearing loss of 86 decibels or worse in the
+      better ear. On a joint return, answer for yourself.
+  arSpouseShareIncome:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of the interest, dividends and capital gains on your forms, the part that belongs to your spouse
+    help: >-
+      From an account you hold jointly, half, unless you own it in other shares. Taxi puts it in your spouse's column of
+      an Arkansas return filed separately on the same return (Filing Status 4). Enter 0 if all of it is yours.
+  arSpouseItemizes:
+    type: boolean
+    module: deductions
+    ask: Your spouse itemizes deductions on their {year} Arkansas return
+    help: >-
+      Married and filing separately, if one of you itemizes on an Arkansas return the other must itemize too, and Arkansas
+      divides the itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi can't do without your
+      spouse's return: answer Yes and it says so.
+  arEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Arkansas estimated tax you paid for {year}, with any paid in January {nextYear} and your {lastYear} overpayment
+      applied to {year}
+    help: Form AR1000F, line 40. On a joint return, enter only your own payments. Enter 0 if none.
+  arExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Arkansas tax you paid with an extension request for {year} (Form AR1055-IT)
+    help: Form AR1000F, line 41. On a joint return, enter only your own payment. Enter 0 if none.
+  arOtherIncome:
+    type: boolean
+    module: income
+    ask: >-
+      You have other Arkansas income or a depreciation difference (Form AR-OI), such as gambling winnings, cancelled
+      debt, a scholarship or a net operating loss
+    help: >-
+      Form AR1000F, line 22, which Taxi doesn't work out: answer Yes and it says so. On a joint return, answer for
+      yourself.
+  arOtherAdjustments:
+    type: boolean
+    module: deductions
+    ask: >-
+      You claim another Arkansas adjustment to income (Form AR1000ADJ), such as the Texarkana exemption, tuition savings,
+      alimony paid, teachers' classroom expenses or an ABLE account
+    help: >-
+      The adjustments of Form AR1000ADJ that Taxi doesn't work out: the Texarkana exemption, tuition savings, a medical
+      savings account, an intergenerational trust, moving expenses, alimony paid, support of a person with disabilities,
+      organ donation, military reserve expenses, reforestation, teachers' classroom expenses and an ABLE account. Your
+      traditional IRA, HSA and student loan interest deductions are taken already. Answer Yes and it says so. On a joint
+      return, answer for yourself.
+  arOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You claim another Arkansas credit (Form AR1000TC, or the early childhood program credit), or average a lump-sum
+      distribution (Form AR1000TD)
+    help: >-
+      Such as the political contribution, adoption, phenylketonuria, stillborn child or developmental disabilities
+      credits, or a business credit. Taxi doesn't work them out: answer Yes and it says so. On a joint return, answer for
+      yourself.

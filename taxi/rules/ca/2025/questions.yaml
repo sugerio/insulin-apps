@@ -1053,8 +1053,29 @@ questions:
     module: credits
     receipts: MEDICAL
     ask: Medical expenses
-    help: For you, your spouse or your children. Uploaded receipts are added; enter what isn't on one. Either spouse can claim the family's medical expenses; it usually saves more on the lower income.
+    help: >-
+      For you, your spouse or your children under 18 at the end of {year}, paid in any 12-month period that ends in
+      {year}, and not claimed for an earlier year or by anyone else. Your spouse's or partner's expenses, and those of
+      their children from another relationship, count only if incurred while you were married or living common-law
+      (Income Tax Folio S1-F1-C1, ¶1.10); when their return is prepared here too, enter them on it. If your spouse,
+      partner or child died in {year}, you can claim their expenses paid in any 24-month period that includes the day
+      of death, unless claimed for another year or on another return, such as their final return (Income Tax Act
+      118.2(1)). Uploaded receipts are added; enter what isn't on one. Either spouse can claim the family's medical
+      expenses; it usually saves more on the lower income.
     default: 0
+  # Asked only of a return whose medical expenses the spouse's return claims (T1.33099, claimSpouseMedical): expenses
+  # incurred before the marriage or the common-law partnership stay on the patient's return (Folio S1-F1-C1 ¶1.10;
+  # SUG-11563, approved by Taxi Lead). No counts until it is answered, as an estimate, so the hint can offer the move.
+  medicalBeforeUnion:
+    type: boolean
+    module: credits
+    ask: Some of these medical expenses are from before you and your spouse or partner married or started living common-law
+    help: >-
+      Your spouse's or partner's return claims the medical expenses on this return (line 33099). Expenses incurred
+      before you married or started living common-law, also earlier in {year}, can't move to their return (Income Tax
+      Folio S1-F1-C1, ¶1.10). They stay on this return: with Yes, all of this return's medical expenses are claimed here,
+      on line 33099, as this app doesn't split them.
+    default: false
   physicalActivityFees:
     type: money
     module: credits
@@ -1100,7 +1121,12 @@ questions:
     type: money
     module: credits
     ask: Fertility or surrogacy treatment expenses
-    help: Fertility treatment, fertility preservation or surrogacy costs paid in {year}, not covered by insurance, also entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what they paid.
+    help: >-
+      Fertility treatment, fertility preservation or surrogacy costs paid in {year}, not covered by insurance, also
+      entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own
+      rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what
+      they paid. In Ontario, not expenses for your spouse or partner to conceive a child if you weren't living together
+      as spouses or partners on December 31, {year} (Ontario Taxation Act, 2007, 103.0.7(4)).
     default: 0
   childFitnessFees:
     type: money

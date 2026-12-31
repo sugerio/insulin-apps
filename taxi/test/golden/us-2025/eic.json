@@ -91,7 +91,10 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -216,7 +219,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Kai Moss","role":"self","birthDate":"1999-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"paidHalfOfHome":false,"claimerRefundOnly":true}}},
+"answers":{
+"p1":{"differ":{"canBeClaimed":true,"paidHalfOfHome":false,"claimerRefundOnly":true,"priorDisallowedEic":false}}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Diner","boxes":{"1":"4000","2":"0","4":"248","5":"4000","6":"58"}}
 ]
@@ -265,7 +270,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"qualifyingChildOfOther":"taxpayer","paidHalfOfHome":false,"claimerRefundOnly":false}
+"differ":{
+"canBeClaimed":true,
+"qualifyingChildOfOther":"taxpayer",
+"paidHalfOfHome":false,
+"claimerRefundOnly":false,
+"priorYearCare":false
+}
 }
 },
 "slips":[
@@ -362,7 +373,16 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"hasDividends":true,"paidHalfOfHome":true,"nomineeAmounts":false},"absent":["qualifyingChildOfOther"]}
+"p1":{
+"differ":{
+"hasDividends":true,
+"paidHalfOfHome":true,
+"nomineeAmounts":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
+},
+"absent":["qualifyingChildOfOther"]
+}
 },
 "slips":[
 {
@@ -440,7 +460,12 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin"},"absent":["qualifyingChildOfOther"]}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false},
+"absent":["qualifyingChildOfOther"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -501,7 +526,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -561,7 +586,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -625,11 +652,19 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nomineeAmounts":false},
+"differ":{
+"hasInterest":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nomineeAmounts":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
+},
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
 "p2":{
-"differ":{"hasWages":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -694,7 +729,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Rae Lopez","role":"self","birthDate":"1995-04-04","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -747,7 +782,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"2001-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -789,7 +824,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Jo Park","role":"self","birthDate":"1985-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -863,7 +898,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -932,11 +967,16 @@
 },
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"priorYearCare":false,
+"priorDisallowedEic":false
+},
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
 "p2":{
-"differ":{"hasWages":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false},
 "absent":[
 "extensionPayment",
 "hasMarketplace",
@@ -1004,7 +1044,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1076,7 +1118,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"priorYearCare":false,"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1148,7 +1190,10 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"paidHalfOfHome":false
+"paidHalfOfHome":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "p2":{
@@ -1285,7 +1330,9 @@
 "livedApartLastSixMonths":false,
 "legalSeparationApart":false,
 "paidHalfOfHome":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "p2":{
@@ -1389,7 +1436,9 @@
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":true,
 "livedApartAllYear":true,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -1464,7 +1513,10 @@
 "livedApartLastSixMonths":false,
 "legalSeparationApart":true,
 "paidHalfOfHome":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "p2":{
@@ -1570,7 +1622,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

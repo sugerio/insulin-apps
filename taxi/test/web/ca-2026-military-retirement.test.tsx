@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, SlipList, TaxYear } from "#shared";
 import { OWNER, type TestServer } from "../support/server.ts";
-import { renderApp } from "./support.tsx";
+import { clickWhenEnabled, renderApp } from "./support.tsx";
 
 // A Form 1099-R's box CA5B on the slip's page (rules/us/2026/retirement.yaml, `asked`): what it pays, a choice for
 // California's exclusion of uniformed services retired pay and Survivor Benefit Plan annuities (Schedule CA (540), line 5,
@@ -49,10 +49,16 @@ async function seed(server: TestServer, state = "CA"): Promise<void> {
   await call("POST", `/api/years/${key}/slips/confirm`, { revision: year.revision });
 }
 
-/** The 1099-R's form on Confirm. */
+/**
+ * The 1099-R's form on Confirm. After a save, its Edit stays drawn but disabled until the page has loaded the slips again
+ * (ConfirmStep's `busy`; the server having the slip doesn't mean the page has it yet). Here the slip, confirmed by `seed`
+ * and unconfirmed again by the save, then moves up and its row is drawn anew: a click on the button found meanwhile opens
+ * nothing. So it is found again until enabled.
+ */
 async function editForm(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole("button", { name: `Edit R from ${PAYER}` }));
-  return screen.getByRole("form", { name: `Edit R from ${PAYER}` });
+  const name = `Edit R from ${PAYER}`;
+  await clickWhenEnabled(() => screen.getByRole("button", { name }));
+  return screen.findByRole("form", { name });
 }
 
 describe("a Form 1099-R's choice of what it pays, for California's exclusion of military retired pay", () => {

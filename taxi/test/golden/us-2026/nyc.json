@@ -76,7 +76,8 @@
 "careExpenses":"2800",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -657,7 +658,8 @@
 "careExpenses":"2900",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]

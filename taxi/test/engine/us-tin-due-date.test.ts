@@ -45,7 +45,8 @@ describe("a number issued, or applied for, after the due date", () => {
     expect(line(qss, "US.qss")).toBe("1");
     // California's dependent exemption credit: the number on the return.
     expect(line(golden("us-2026/ca-dependant-itin-issued-late"), "F540.10box")).toBe("1");
-    // New York's care credit, IT-216 column E: an ITIN the IRS has issued, whenever; not one applied for.
+    // New York's care credit, IT-216 column E: an ITIN the IRS has issued, whenever; not one applied for. (A qualifying
+    // person's number issued late is refused all the same, as it may be an ATIN: below.)
     for (const name of ["us-2025/ny-nyc-hoh-care", "us-2026/ny-care-credit-over-750000-child-itin-applying"]) {
       const ny = (dependantTin: string) => line(withDependant(withAnswers(golden(name), "p1", { w7Mailed: "onTime" }), { hasSSN: false, dependantTin }), "DEP.nyCareNumber", "d1");
       expect([ny("late"), ny("applying")], name).toEqual(["1", "0"]);
@@ -89,6 +90,41 @@ describe("a number issued, or applied for, after the due date", () => {
       expect(["F8863.7", "F8863.8"].map((id) => line(golden(name), id)), name).toEqual(["2500", "1000"]);
       // The lifetime learning credit for the same spouse's courses too (US.ownLlc31's 2026 override): 20% of $4,000.
       expect(line(withAnswers(golden(name), "p2", { educationCredit: "llc" }), "F8863.18"), name).toBe("800");
+    }
+  });
+
+  it("refuses New York's care credit for a qualifying person whose number was issued late, as it may be an ATIN, in 2025 and 2026", () => {
+    // `late` is a social security number, an ITIN or an ATIN, and Form IT-216 doesn't name the ATIN, which Taxi refuses
+    // (DEP.nyCareAtin): an ATIN issued late passed as a number New York takes. ny-care-child-atin's household, Ivo's
+    // number changed; 2025's lines taken a year back, as in care-numbers.test.ts.
+    const LATE =
+      "A qualifying person for the care credit has a number issued after the return's due date, and Taxi doesn't ask whether it is an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then";
+    const ny2026 = (dependantTin: string) => withDependant(golden("us-2026/ny-care-child-atin"), { hasSSN: false, dependantTin });
+    const ny2025 = (dependantTin: string) => {
+      const input = structuredClone(goldenInput("us-2026/ny-care-child-atin"));
+      for (const answers of Object.values(input.answers)) {
+        if ("livedInStateAllYear" in answers) {
+          answers.livedInNewYorkAllYear = answers.livedInStateAllYear!;
+          delete answers.livedInStateAllYear;
+        }
+      }
+      return withDependant({ ...input, year: 2025 }, { hasSSN: false, dependantTin });
+    };
+    const unhandled = (input: EngineInput) => evaluate(input).result().people.find((person) => person.personId === "p1")!.unhandled;
+    // With another qualifying person whose ITIN is applied for, Finish doesn't say the credit waits only for that ITIN.
+    const withApplying = (input: EngineInput) => {
+      const ivo = input.family.dependants[0]!;
+      input.family.dependants.push({ ...structuredClone(ivo), id: "d2", name: "Ada Quill", answers: { ...ivo.answers, dependantTin: "applying" } });
+      return input;
+    };
+    const pending = (input: EngineInput) => finish(input).filter((note) => note.startsWith("New York's credit for child and dependent care needs"));
+    for (const [year, ny] of [["2026", ny2026], ["2025", ny2025]] as const) {
+      expect(line(ny("itin"), "IT216.14"), year).not.toBeNull();
+      expect(line(ny("late"), "IT216.14"), year).toBeNull();
+      expect(unhandled(ny("late")), year).toEqual([LATE]);
+      expect(pending(withApplying(ny("itin"))), year).toHaveLength(1);
+      expect(unhandled(withApplying(ny("late"))), year).toEqual([LATE]);
+      expect(pending(withApplying(ny("late"))), year).toEqual([]);
     }
   });
 

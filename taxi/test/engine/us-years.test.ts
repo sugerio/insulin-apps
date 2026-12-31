@@ -273,7 +273,7 @@ describe("the year in the US rule texts", () => {
         ...["NYS.careLimit", "DEP.nyCareExpenses"],
         // Fix B's numbers for New York's care credit on line 1's qualifying individuals, not federal line 2's (incident
         // SUG-8918; Tax Law 606(c-2)(4))
-        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "NYS.careNumbers"],
+        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "DEP.nyCareLate", "NYS.careNumbers"],
       ].sort(),
     );
   });

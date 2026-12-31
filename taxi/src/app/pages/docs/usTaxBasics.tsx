@@ -943,7 +943,8 @@ export const usTaxBasics: DocTopic = {
             waits for. Taxi reads Tax Law 606(c-2)(2)(B), which takes the federal definition of a dependent, as counting on line 1 a
             qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the Tax
             Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. Taxi doesn't
-            work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
+            work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after
+            the due date, which may be one. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
             once the ITIN is issued. With dependent care benefits then, or when a spouse's months as a full-time student were partly only at a night
@@ -1446,7 +1447,8 @@ export const usTaxBasics: DocTopic = {
             relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
             child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
             and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 (Finish says how
-            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
+            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN, or with a
+            number issued after the due date, which may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
             and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a
             U.S. resident alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name
             only a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is applied for.

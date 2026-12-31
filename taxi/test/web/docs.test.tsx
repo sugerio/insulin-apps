@@ -347,7 +347,13 @@ describe("the in-app Docs", () => {
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(later);
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1 });
-    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toMatch(later);
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(later);
+    // New York's care credit refuses a qualifying person's number issued late, as it may be an ATIN, in 2025 and 2026.
+    expect(page).toMatch(/Taxi doesn't work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after the due date, which may be one\./);
+    const ny2026 = /and isn't worked out for someone with an ATIN, or with a number issued after the due date, which may be one\./;
+    expect(page).toMatch(ny2026);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(ny2026);
   });
 
   it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {

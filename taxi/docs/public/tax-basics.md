@@ -1734,11 +1734,12 @@ dependent as a qualifying relative, for someone who can't care for themselves an
 care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
 renewed. As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with
 Form W-7 for a qualifying individual on its line 1 (Finish says how to claim it once the number comes, where that is all
-the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as
-the filers, don't change it, and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting
-a qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the
-Tax Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. California's FTB 3506
-leaves out a dependent whose ITIN is applied for.
+the credit waits for), and isn't worked out for someone with an ATIN, or with a number issued after the due date, which
+may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it, and Taxi reads Tax Law
+606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a U.S. resident
+alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name only
+a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is
+applied for.
 
 Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
 Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than

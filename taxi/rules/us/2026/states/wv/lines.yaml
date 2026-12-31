@@ -69,7 +69,7 @@ lines:
     source: "§11-21-12(c)(9) ([C12]); §11-21-9(a) ([C9]); 26 CFR 1.151-1(c)(2): an age is attained the day before the birthday"
   # A widow or widower whose spouse died in one of the two years before (the federal answers: spouseDiedIn2023Or2024,
   # which 2026 asks as 2024 or 2025), not remarried: box (d)'s extra exemption (§11-21-16(c)), and line 48 the year after
-  # the death, which Taxi doesn't ask the year for yet (R-WV6, scope.yaml).
+  # the death (wvSurvivingSpouse asks which year).
   WV.recentWidow:
     label: Your spouse died in one of the two years before this one, and you haven't remarried (1 for yes)
     formula: 'if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024, 1, 0)), 0)'
@@ -256,16 +256,33 @@ lines:
   WV.shareB:
     label: Column B's share of federal adjusted gross income
     formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.WV140.1 - line.WV.shareA)"
-  # Line 47, the senior citizen or disability deduction, for each person 65 or older (SUG-11021 §3.2): (c) the person's
-  # income, at most $8,000; (d) their lines 29 to 34; (c) less (d), not below 0. Someone under 65 certified permanently
-  # and totally disabled qualifies too, which Taxi doesn't ask yet (R-WV5 refuses the returns it could change).
+  # Line 47, the senior citizen or disability deduction, for each person 65 or older, and each person under 65 whom a
+  # physician certified as permanently and totally disabled (SUG-11021 §3.2): (c) the person's income, at most $8,000;
+  # (d) their lines 29 to 34; (c) less (d), not below 0. Someone under 65 is asked (wvDisabled) only where line 47 would
+  # be over 0 for them, their (c) over their (d) (Chengjun Yuan's card 89fa6a0a on SUG-12240).
+  WV.disabledA:
+    label: Column A's person is under 65 and certified permanently and totally disabled, with income for line 47 (1 for yes)
+    formula: >-
+      if(line.WV.return == 0 or line.WV.senior == 1, 0,
+      if(min(param.wvSeniorModification, line.WV.shareA) - line.WV.sub29to34A > 0, if(answer.wvDisabled, 1, 0), 0))
+    source: >-
+      §11-21-12(c)(9) ([C12]); [BK] p. 21: "An individual, regardless of age, who was certified by a physician as being
+      permanently and totally disabled during the taxable year"; Schedule H ([BK] p. 13)
+  WV.disabledB:
+    label: Column B's person (your spouse) is under 65 and certified permanently and totally disabled, with income for line 47 (1 for yes)
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 0 or spouse.line.WV.senior == 1, 0,
+      if(min(param.wvSeniorModification, line.WV.shareB) - line.WV.sub29to34B > 0, if(spouse.answer.wvDisabled, 1, 0), 0))
+    source: "§11-21-12(c)(9) ([C12]); [BK] pp. 13, 21, 27: \"ONLY THE INCOME OF THE SPOUSE WHO MEETS THE ELIGIBILITY REQUIREMENTS QUALIFIES\""
   WVM.47cA:
     label: "Schedule M, line 47(c): income, not over $8,000 (column A)"
-    formula: "if(line.WV.return == 0, 0, if(line.WV.senior == 1, max(0, min(param.wvSeniorModification, line.WV.shareA)), 0))"
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.WV.senior == 1 or line.WV.disabledA == 1,
+      max(0, min(param.wvSeniorModification, line.WV.shareA)), 0))
     source: "§11-21-12(c)(9) ([C12]); [BK] pp. 27-28: \"Income not included in lines 35 to 46 (NOT TO EXCEED $8000)\", and the worked example"
   WVM.47dA:
     label: "Schedule M, line 47(d): lines 29 to 34 (column A)"
-    formula: "if(line.WV.return == 0, 0, if(line.WV.senior == 1, line.WV.sub29to34A, 0))"
+    formula: "if(line.WV.return == 0, 0, if(line.WV.senior == 1 or line.WV.disabledA == 1, line.WV.sub29to34A, 0))"
     source: "[BK] pp. 27-28: \"Add lines 29 through 34\""
   WVM.47A:
     label: "Schedule M, line 47: senior citizen or disability deduction (column A)"
@@ -275,20 +292,22 @@ lines:
     label: "Schedule M, line 47(c): income, not over $8,000 (column B, your spouse)"
     formula: >-
       if(line.WV.return == 0 or line.WV.joint == 0, 0,
-      if(spouse.line.WV.senior == 1, max(0, min(param.wvSeniorModification, line.WV.shareB)), 0))
+      if(spouse.line.WV.senior == 1 or line.WV.disabledB == 1, max(0, min(param.wvSeniorModification, line.WV.shareB)), 0))
     source: "§11-21-12(c)(9) ([C12]); [BK] pp. 27-28: \"ONLY THE INCOME OF THE SPOUSE WHO MEETS THE ELIGIBILITY REQUIREMENTS QUALIFIES\""
   WVM.47dB:
     label: "Schedule M, line 47(d): lines 29 to 34 (column B, your spouse)"
-    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, if(spouse.line.WV.senior == 1, line.WV.sub29to34B, 0))"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, if(spouse.line.WV.senior == 1 or line.WV.disabledB == 1, line.WV.sub29to34B, 0))"
   WVM.47B:
     label: "Schedule M, line 47: senior citizen or disability deduction (column B, your spouse)"
     formula: "max(0, line.WVM.47cB - line.WVM.47dB)"
-  # Line 48, the surviving spouse deduction, the year after the death of a spouse who was 65 or older or disabled
-  # (§11-21-12(c)(10)): an unmarried filer's only. Taxi doesn't ask the year of the death yet, nor the spouse's age or
-  # disability (Chengjun Yuan's decision, SUG-12240): a return it would be over 0 on is refused (R-WV6, WV.survivorCould),
-  # so it is 0 on every return Taxi prepares.
+  # Line 48, the surviving spouse deduction, the year after the death of a spouse who was 65 or older or certified
+  # permanently and totally disabled (§11-21-12(c)(10)): an unmarried filer's only, who hasn't remarried. What it would be
+  # (WV.survivorCould) comes first, so only where it is over 0 is the year of the death asked (wvSurvivingSpouse: the
+  # federal answers already say 2024 or 2025), and, once the year is last year, whether the spouse was 65 or older or
+  # disabled (wvSpouseWasSenior): nested ifs, as an "and" goes on past an answer still missing. Chengjun Yuan's card
+  # 89fa6a0a on SUG-12240.
   WV.survivorCould:
-    label: The surviving spouse deduction, were your spouse 65 or older and died last year (Schedule M, line 48)
+    label: The surviving spouse deduction, were it the year after the death of a spouse 65 or older or disabled (Schedule M, line 48)
     formula: >-
       if(line.WV.return == 0 or line.WV.joint == 1 or line.WV.recentWidow == 0, 0,
       max(0, min(param.wvSeniorModification, line.WV.shareA) - line.WV.sub29to34A - line.WVM.47A))
@@ -297,10 +316,14 @@ lines:
       year of the spouse's death"; "The combined total of Line 49 and 50 can not exceed $8,000" (lines 47 and 48)
   WVM.48A:
     label: "Schedule M, line 48: surviving spouse deduction"
-    formula: "0"
+    formula: >-
+      if(line.WV.survivorCould > 0, if(answer.wvSurvivingSpouse == "lastYear", if(answer.wvSpouseWasSenior,
+      line.WV.survivorCould, 0), 0), 0)
     source: >-
-      §11-21-12(c)(10) ([C12]); [BK] p. 28: 0 on every return Taxi prepares, as it refuses one where the deduction may be
-      over 0 (R-WV6) until it asks the year of the death
+      §11-21-12(c)(10) ([C12]); [BK] p. 28: "a one-time subtraction from his/her income of up to $8,000 for the taxable
+      year following the year of the spouse's death" when "The decedent was 65 years of age or older OR was certified as
+      permanently and totally disabled prior to his death" and "The surviving spouse did not remarry before the end of the
+      taxable year"
   WVM.49A:
     label: "Schedule M, line 49: total subtractions (column A)"
     formula: "line.WV.sub29to34A + line.WVM.47A + line.WVM.48A"
@@ -572,8 +595,11 @@ lines:
 
   # What some returns have left to do (states.WV.notes, state.yaml), each 1 on the return it is said on.
   WV.seniorNote:
-    label: This West Virginia return takes the senior citizen deduction's income on Schedule M, line 47 (1 for yes)
-    formula: "if(line.WVM.47cA + line.WVM.47cB > 0, 1, 0)"
+    label: This West Virginia return takes the senior citizen deduction's income on Schedule M, line 47, for someone 65 or older (1 for yes)
+    formula: "if((line.WVM.47cA > 0 and line.WV.disabledA == 0) or (line.WVM.47cB > 0 and line.WV.disabledB == 0), 1, 0)"
+  WV.disabledNote:
+    label: This West Virginia return takes the disability deduction's income on Schedule M, line 47, for someone under 65 (1 for yes)
+    formula: "if(line.WV.disabledA + line.WV.disabledB > 0, 1, 0)"
   WV.careNote:
     label: This West Virginia return claims the child and dependent care credit (1 for yes)
     formula: "if(line.WVRECAP.18 > 0, 1, 0)"

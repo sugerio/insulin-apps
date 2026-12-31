@@ -107,7 +107,9 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`) and of
   what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
-  for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
+  for this return), the credit for tax paid to another state its own lines work out (`credits: wages`: New Jersey's
+  Schedule NJ-COJ) and the hook another state's credit reads its tax by (`creditTax`, `creditIncome`, read with
+  `otherStateTax`: SUG-12312, `rules/README.md`), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
   `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to. Its
   filing can hold more than one return (`returns`: New Jersey's NJ-1040NR beside its NJ-1040), each with a name its
   balance has and its own form, result lines, balance, outcome line and mailing (rules.ts StateReturn.title): Finish,

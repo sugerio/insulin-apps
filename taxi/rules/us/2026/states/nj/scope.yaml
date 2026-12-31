@@ -9,7 +9,8 @@ lines:
     formula: >-
       if(line.NJ.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
       + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit
-      + line.NJSCOPE.eitcSeparated + line.NJSCOPE.hohSameHome, 0)
+      + line.NJSCOPE.eitcSeparated + line.NJSCOPE.hohSameHome + line.NJSCOPE.coj1 + line.NJSCOPE.coj2 + line.NJSCOPE.coj3
+      + line.NJSCOPE.coj4 + line.NJSCOPE.coj7 + line.NJSCOPE.cojWages + line.NJSCOPE.w2Lines, 0)
   NJSCOPE.partner:
     label: A civil union couple, or a registered domestic partner claimed
     formula: >-

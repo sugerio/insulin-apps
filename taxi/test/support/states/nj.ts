@@ -31,5 +31,13 @@ export default {
     "NJSCOPE.publicBenefit": "the NJEITC with a federal public benefit paid back on Schedule 3-A (nj-public-benefit.json): zero, or says so",
     "NJSCOPE.eitcSeparated": "the NJEITC of a married person not filing jointly after a separation agreement without six months apart: zero, or says so",
     "NJSCOPE.hohSameHome": "a married head of household's property tax deduction or credit in a home kept with their spouse: zero, or says so",
+    // Schedule NJ-COJ's refusals (rules/us/2026/states/nj/coj.yaml; SUG-12312, figures SUG-13783 §11).
+    "NJSCOPE.coj1": "telecommuting in New Jersey for an employer outside it, Schedule NJ-COJ line 10 (nj-coj-telecommute-refused.json): zero, or says so",
+    "NJSCOPE.coj2": "wages taxed by two or more other states (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    "NJSCOPE.coj3": "income other than wages taxed by the other state (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    "NJSCOPE.coj4": "a local income tax on a W-2 for a place other than New York City or Yonkers (nj-coj-local-tax-refused.json): zero, or says so",
+    "NJSCOPE.coj7": "Yonkers tax on wages other than the New York wages (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    "NJSCOPE.cojWages": "another state's tax withheld with no wages reported to it, on Schedule NJ-COJ (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    "NJSCOPE.w2Lines": "a W-2 of two or more state lines, none New Jersey's (test/engine/new-jersey-coj.test.ts): zero, or says so",
   },
 } satisfies StateFixture;

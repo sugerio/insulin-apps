@@ -45,7 +45,16 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 - its entry under `states`, by its code in capitals (`states.IL`), which only its folder may declare: its `name`
   (`Illinois`); `files`, the line that is 1 when a return has the state's return; its `form` (`Form IL-1040`) and its
   `partYearForm`, the part-year and nonresident form Taxi refuses; its `credit`, the form its return claims the credit
-  for tax paid to another state on, which Taxi refuses; its `agency` and `site`, who publishes its forms and where,
+  for tax paid to another state on, which Taxi refuses unless the entry says `credits: wages`: its own lines then work
+  out that credit for wages another state taxed (New Jersey's Schedule NJ-COJ, `states/nj/coj.yaml`), and the shared
+  refusals leave those wages to them (`state.credits`); the hook another state's credit for tax paid to this one reads,
+  `creditTax` and `creditIncome`, named together: the line of the tax that counts (after the state's credits, before
+  its payments, reading its refusals: never a refund or a balance) and of the income it is on, lines of its own folder
+  (the compiler checks each). A credit reads them with `otherStateTax(code, entry)` and `otherStateIncome(code,
+  entry)` on the person's return of that state when Taxi prepares it and doesn't refuse it, and otherwise the entry,
+  an answer the credit's form asks, never a 0 assumed; two returns whose credits read each other's tax are refused.
+  `creditState` and `creditStates` give the other states a credit is for, and `sumFormsWhere` counts a W-2 read as
+  two slips once (`rules.ts` FUNCTIONS); its `agency` and `site`, who publishes its forms and where,
   so Finish names its form as not out yet by them until the year's folder has it; its hooks, lines of its own that
   the shared machinery reads: `joint`, 1 when its return of a couple is a joint one (without it, as the federal return
   is filed), and `required`, 1 when its filing requirement asks for the return (where it is 0, Finish says so); the

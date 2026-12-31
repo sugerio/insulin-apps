@@ -305,9 +305,10 @@ describe("New Jersey's 2026 NJ-1040", () => {
         "Your federal return pays back part of your refundable credits as a federal public benefit (Schedule 3-A). New Jersey's instructions don't say whether its earned income tax credit (NJ-1040 line 58) is 40% of the federal credit before or after that payback, so Taxi doesn't prepare this return: you may still be owed the New Jersey credit",
       ],
       [
-        "a W-2 for New York, in the shared words naming Schedule NJ-COJ",
-        changed("nj-single", { slips: golden("nj-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)) }),
-        "A form shows wages, or state tax withheld, for a state other than New Jersey, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule NJ-COJ) on your New Jersey return, or what New Jersey's reciprocity agreements with other states change",
+        // A W-2 for New York gets Schedule NJ-COJ (test/engine/new-jersey-coj.test.ts); one that names no state stays refused.
+        "a W-2 that names no state, in the shared words naming Schedule NJ-COJ",
+        changed("nj-single", { slips: golden("nj-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => box !== "15")) } : slip)) }),
+        "A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than New Jersey on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi works out the credit for tax paid to another state (Schedule NJ-COJ) on your New Jersey return only for wages another state taxed",
       ],
       [
         "a part-year resident, in the shared words naming the NJ-1040NR",

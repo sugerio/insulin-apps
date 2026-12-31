@@ -36,6 +36,8 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 of return there that Taxi prepares, "resident", "partYear", "nonresident" or "none"
 //                                 (STATE_KINDS). A shared state line is worked out for the return of each state whose
 //                                 line reads it, and read anywhere else, for the person's state on December 31
+//   state.credits                 there too: "wages" when the state's own return works out the credit for tax another
+//                                 state charged on wages (its entry's `credits`), "none" otherwise
 //   spouse.<any of the above but param>   the same, for the spouse
 //   dependants.<line>             a line with `each: dependant`, worked out for each dependant claimed on this return
 //                                 (a list: sum, count, max, min)
@@ -1017,6 +1019,17 @@ export interface StateReturn {
   required?: string;
   /** The kinds of return Taxi prepares of the state (STATE_KINDS): its entry's, or `resident` alone. */
   kinds: StateKind[];
+  /**
+   * The credit for tax another state charged that its own return works out (`credits`, read as state.credits): `wages`,
+   * on the wages another state taxed, which the shared refusals (state-returns.yaml ST.scopeOtherState) leave to it.
+   */
+  credits?: "wages";
+  /**
+   * The hook another state's credit for tax paid to this state reads (otherStateTax, otherStateIncome) on a person's
+   * return of this state that Taxi prepares: `tax`, the line of the tax that counts (after the state's own credits and
+   * before its payments: never a refund or a balance), and `income`, the line of the income that tax is on.
+   */
+  creditHook?: { tax: string; income: string };
   result: string[];
   balance: { refund: string; owing: string };
   outcome?: string;
@@ -1248,6 +1261,9 @@ export const compiledRulesSchema = z.strictObject({
         agency: z.string().optional(),
         site: z.string().optional(),
         kinds: z.array(z.enum(STATE_KINDS)).min(1).optional(),
+        credits: z.literal("wages").optional(),
+        creditTax: z.string().optional(),
+        creditIncome: z.string().optional(),
         ...compiledReturn,
         /** Its other returns (StateReturn.title): New Jersey's NJ-1040NR beside its NJ-1040. */
         returns: z.array(z.strictObject({ name: z.string(), ...compiledReturn })).min(1).optional(),
@@ -1598,7 +1614,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const byCode = Object.entries(compiled.states ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const states: StateReturn[] = byCode.flatMap(([code, state]) => {
     const entry = `states.${code}`;
-    const { returns = [], name, partYearForm, credit, agency, site, kinds, ...own } = state;
+    const { returns = [], name, partYearForm, credit, agency, site, kinds, credits, creditTax, creditIncome, ...own } = state;
+    if ((creditTax === undefined) !== (creditIncome === undefined)) fail(entry, "Name its creditTax and its creditIncome together: the hook another state's credit reads");
     const shared = {
       code,
       name: text(entry, name),
@@ -1607,6 +1624,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(agency === undefined ? {} : { agency }),
       ...(site === undefined ? {} : { site }),
       kinds: kinds ?? ["resident"],
+      ...(credits === undefined ? {} : { credits }),
+      ...(creditTax === undefined || creditIncome === undefined ? {} : { creditHook: { tax: creditTax, income: creditIncome } }),
     };
     const returnOf = (each: typeof own, title: string): StateReturn => {
       const { resultWhen: _resultWhen, outcome, disclosures, notes, ...rest } = each;
@@ -2016,6 +2035,29 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
         ? "number"
         : "takes return.dependants.<line>, in a line for each dependant",
   },
+  // sumFormsWhere(W2.box16, W2.box15, "NJ"): each form once, where one form is a slip with a box numbered below the
+  // code box and the slips of the same type and issuer that hold none (a W-2 with two state lines is two slips, the
+  // federal boxes on the first: year.yaml's reading notes), each joined to the nearest such slip before it, or after it
+  // when none is before: the amount on the form's line whose code box holds one of the codes, or, on a form with no
+  // such line, on its first line. So the same wages reported to two states count once. countFormsWithout(...) the
+  // forms of more than one line none of which holds one of the codes, whose amount isn't known from one line. A code ""
+  // is a code box left blank.
+  sumFormsWhere: { args: [3, 40], check: whereCheck },
+  countFormsWithout: { args: [3, 40], check: whereCheck },
+  // The hook through which a state's credit for tax paid to another state reads that state's tax (rules.ts
+  // StateReturn.creditHook): otherStateTax(state.other, answer.njCojTax) is the line the other state's entry names as
+  // its tax that counts (`creditTax`), worked out on the person's return of that state when Taxi prepares one
+  // (state.kind there isn't "none"), and otherwise the entry, an answer the credit's form asks: never a 0 assumed for it.
+  // otherStateIncome(code, entry) the same for the income that tax is on (`creditIncome`). In a state's own lines only.
+  otherStateTax: { args: [2, 2], check: (types) => (types[0] === "string" && types[1] === "number" ? "number" : "takes the other state's code and the entry the credit's form asks for its tax") },
+  otherStateIncome: { args: [2, 2], check: (types) => (types[0] === "string" && types[1] === "number" ? "number" : "takes the other state's code and the entry the credit's form asks for the income it taxed") },
+  // creditState(W2.box16, W2.box17, W2.box15), in a state's own lines: the first state in code order, other than the
+  // return's, whose code the slips' code box holds with an amount other than 0 in either amount box (its wages or its tax
+  // withheld), of those that tax a resident of the return's state there (other-states.yaml: `wages: taxed`, and no
+  // agreement leaving them to the return's state), or "" for none; creditStates(...) how many such states there are.
+  // The states a resident's credit for tax paid to another state is for.
+  creditState: { args: [3, 3], check: (types, args) => (codeOf(types, args) ? "string" : "takes two slip boxes of amounts and a code box of the same slip type and side") },
+  creditStates: { args: [3, 3], check: (types, args) => (codeOf(types, args) ? "number" : "takes two slip boxes of amounts and a code box of the same slip type and side") },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -2025,22 +2067,32 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 
+/** The functions worked out for the state of a return, read only in a state's own lines (Line.state). */
+export const STATE_FUNCTIONS = ["otherStateTax", "otherStateIncome", "creditState", "creditStates"];
+
 /** The functions that read a code box, each with the place of its code box: amount boxes' slips, kept by the code their code box holds. */
 const WHERE = new Map([
   ["sumWhere", 1],
+  ["sumFormsWhere", 1],
+  ["countFormsWithout", 1],
   ["countWhere", 1],
   ["sumRoundedWhere", 1],
   ["sumMinWhere", 2],
 ]);
 
+/** Two slip boxes of amounts and a code box of the same slip type and side (creditState, creditStates). */
+function codeOf(types: Type[], args: Formula[]): boolean {
+  return whereCheck([...types, "string"], [...args, { kind: "string", value: "", column: 0 }], 2) === "number";
+}
+
 /** `amounts` slip boxes of amounts, then a code box of the same slip type and side, then the codes. */
 function whereCheck(types: Type[], args: Formula[], amounts = 1): Type | string {
   const boxes = args.slice(0, amounts);
   const code = args[amounts];
-  const usage = `takes ${amounts === 1 ? "a slip box" : "two slip boxes"} of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)`;
+  const usage = `takes ${amounts === 1 ? "a slip box" : "two slip boxes"} of amounts, a code box of the same slip type, then the codes in quotes or as texts (person.province, creditState(…))`;
   if (types.slice(0, amounts).some((type) => type !== "list") || types[amounts] !== "codes" || code?.kind !== "ref") return usage;
   if (boxes.some((box) => box.kind !== "ref")) return usage;
-  if (args.slice(amounts + 1).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + amounts + 1] === "string")))) return usage;
+  if (args.slice(amounts + 1).some((arg, index) => !(arg.kind === "string" || types[index + amounts + 1] === "string"))) return usage;
   const slipOf = (path: string[]) => (path[0] === "spouse" ? path.slice(1, 2).concat("spouse") : path.slice(0, 1)).join(".");
   return boxes.every((box) => slipOf((box as Extract<Formula, { kind: "ref" }>).path) === slipOf(code.path)) ? "number" : usage;
 }
@@ -2207,6 +2259,22 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     // The kinds of return it prepares, each once; a nonresident's is found from the wages reported to the state.
     if (new Set(state.kinds).size !== state.kinds.length) fail(entry, `Its kinds name a kind twice: ${state.kinds.join(", ")}`);
+    // The hook another state's credit reads (otherStateTax, otherStateIncome): lines of its own return, the tax that
+    // counts never a refund or a balance, so neither line is one of the year's balances or outcome lines, nor reads one.
+    if (state.creditHook !== undefined) {
+      const ends = new Set([...ruleSet.balances.flatMap((each) => [each.refund, each.owing]), ...(ruleSet.outcome === undefined ? [] : [ruleSet.outcome]), ...ruleSet.states.flatMap((each) => (each.outcome === undefined ? [] : [each.outcome]))]);
+      for (const id of [state.creditHook.tax, state.creditHook.income]) {
+        const line = ruleSet.lines.get(id) ?? fail(entry, `No line ${id}: its creditTax and creditIncome name lines of its own return`);
+        if (isSharedStateLine(id) || line.each === "dependant") fail(entry, `${id}: its creditTax and creditIncome name lines of its own return, not a shared state line or a dependant's`);
+        const end = [...linesReached(id)].find((each) => ends.has(each));
+        if (end !== undefined) fail(entry, `${id} is or reads ${end}, a refund, a balance or an outcome: the hook names the tax another state's credit counts, after the state's credits and before its payments`);
+      }
+      // A return Taxi refuses gives no tax another state's credit counts (evaluate.ts otherState): the line reads the
+      // state's refusals, as every state's return reads the shared ones (ST.scope) through its scope line.
+      if (ruleSet.lines.has("ST.scope") && !linesReached(state.creditHook.tax).has("ST.scope")) {
+        fail(entry, `${state.creditHook.tax} doesn't read the state's refusals (ST.scope, through its scope line): a return Taxi refuses gives no tax for another state's credit`);
+      }
+    }
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
       // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return: not directly, nor
@@ -2476,6 +2544,8 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
     case "call": {
       const fn = FUNCTIONS[formula.name];
       if (!fn) return fail(`No function ${formula.name}; the functions are ${FUNCTION_NAMES.join(", ")}`, formula.column);
+      // Another state's tax, and the states a credit is for, are read for a state's return: by a line of a state's folder.
+      if (STATE_FUNCTIONS.includes(formula.name) && !forState) fail(`${formula.name}: only a line of a state's folder reads it, for its own state's credit`, formula.column);
       const [low, high] = fn.args;
       if (formula.args.length < low || formula.args.length > high) {
         fail(`${formula.name} takes ${low === high ? low : `${low} to ${high}`} values`, formula.column);
@@ -2488,8 +2558,9 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
         const path = (formula.args[at] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;
         const codes = ruleSet.slips.get(slipId!)!.codes[boxRef!.slice(3)]!;
+        // "" is a code box left blank (a W-2 that names no state).
         for (const arg of formula.args.slice(at + 1).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
-          if (!codes.includes(arg.value)) fail(`${formula.name}: ${slipId} box ${boxRef!.slice(3)} holds ${codes.join(", ")}, not ${arg.value}`, formula.column);
+          if (arg.value !== "" && !codes.includes(arg.value)) fail(`${formula.name}: ${slipId} box ${boxRef!.slice(3)} holds ${codes.join(", ")}, not ${arg.value}`, formula.column);
         }
       }
       return type as Type;
@@ -2600,8 +2671,8 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       // The state of the return a line is worked out for: known in a state's own lines and forms to add, and the shared
       // state lines, only.
       if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
-      if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
-      return fail(`${name}: the state of a return has code and kind`);
+      if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind" || rest[0] === "credits")) return "string";
+      return fail(`${name}: the state of a return has code, kind and credits`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);
@@ -2620,6 +2691,7 @@ function checkChoice(ruleSet: RuleSet, ref: Formula, other: Formula, fail: (mess
   // A kind of state return is one of STATE_KINDS, or none.
   const kinds: string[] = [...STATE_KINDS, "none"];
   if (path.join(".") === "state.kind" && !kinds.includes(other.value)) fail(`"${other.value}" isn't a kind of state return: ${kinds.join(", ")}`);
+  if (path.join(".") === "state.credits" && !["wages", "none"].includes(other.value)) fail(`"${other.value}" isn't a credit a state's return works out: wages, none`);
   const question = path[0] === "answer" ? ruleSet.questions.get(path[1] ?? "") : undefined;
   if (question?.options && !question.options.includes(other.value)) {
     fail(`"${other.value}" isn't an option of ${question.id}: ${question.options.join(", ")}`);

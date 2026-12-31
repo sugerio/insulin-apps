@@ -729,6 +729,29 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
     covered: { field: "Group1#1", label: "Group1" },
   },
+  // Schedule NJ-COJ (schedulenjcoj.pdf; SUG-12312): each amount one box in whole dollars, by the boxes' places (their
+  // names don't say their line: line 7's column A is "8" and line 8's is "7"); line 3's percentage; column A's lines left
+  // and B's right; line 10's No (the right of its two ovals; Yes is refused).
+  NJCOJ: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    "1": { field: "1", label: "1", amount: true },
+    "2": { field: "2", label: "2", amount: true },
+    "3": { field: "Max Allowable Credit", label: "Max Allowable Credit", amount: true },
+    "4A": { field: "4", label: "4", amount: true },
+    "4B": { field: "4_2", label: "4_2", amount: true },
+    "5a": { field: "5a", label: "5a", amount: true },
+    "5A": { field: "5", label: "5", amount: true },
+    "6A": { field: "6", label: "6", amount: true },
+    "6B": { field: " 0 6", label: "_6.", amount: true },
+    "7A": { field: "8", label: "8", amount: true },
+    "7B": { field: " 0 7", label: "_7.", amount: true },
+    "8A": { field: "7", label: "7", amount: true },
+    "8B": { field: " 0 8", label: "_8.", amount: true },
+    "9a": { field: "9a", label: "9a", amount: true },
+    "9A": { field: "9", label: "9", amount: true },
+    "9B": { field: " 0 9", label: "_9.", amount: true },
+    telecommuteNo: { field: "Group1#1", label: "Group1" },
+  },
   // Iowa's Form IA 1040 (revenue.iowa.gov): each field is named by its line and words ("2 Federal taxable income"; some
   // tooltips misname theirs: Schedule 1's "1A Interest" says "1 Interest"), and each amount has its dollars in one box
   // and its cents in a small one just right of it, "<the same name> (cents)" (`cents`), so every place is named here,

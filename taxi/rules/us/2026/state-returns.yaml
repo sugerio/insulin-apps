@@ -49,6 +49,15 @@ lines:
   ST.ownOtherStateTax:
     label: State income tax withheld on this person's forms for a state other than the return's, or for no state named
     formula: "line.ST.ownStateTax - line.ST.ownWithheld"
+  # For a state whose own return credits the wages another state taxed (its entry's `credits: wages`, state.credits):
+  # what ST.scopeOtherState still refuses there, a W-2 that names no state, and state tax withheld on a Form 1099 for
+  # another state, on income other than wages.
+  ST.ownUnnamedState:
+    label: Wages or state income tax withheld on this person's Forms W-2 for no state named (box 15 left blank)
+    formula: 'sumWhere(W2.box16, W2.box15, "") + sumWhere(W2.box17, W2.box15, "")'
+  ST.ownOtherStateFormTax:
+    label: State income tax withheld on this person's Forms 1099 for a state other than the return's, or for no state named
+    formula: "line.ST.ownOtherStateTax - (sum(W2.box17) - sumWhere(W2.box17, W2.box15, state.code))"
 
   # Whether the return of the state is a nonresident's: the person's own kind of return there (state.kind), or, on a joint
   # federal return of a couple who lived in one state, the spouse's, so a couple's return of a state where only the
@@ -94,14 +103,22 @@ lines:
     label: Wages, or state tax withheld, on a form for another state or for no state named
     # Checked only once the couple lived in one state, as ST.scopeResidency: each spouse's own state is then the return's
     # (ST.scopeSpouse refuses the rest, whose forms for the return's state would read as another state's). A
-    # nonresident's return takes only its own state's wages, so another state's are none of its business.
+    # nonresident's return takes only its own state's wages, so another state's are none of its business. A state whose
+    # own return credits the wages another state taxed (state.credits, New Jersey's Schedule NJ-COJ: SUG-12312) works
+    # those out itself, and refuses what it doesn't take by name: only a W-2 that names no state and a Form 1099's tax for
+    # another state are refused here.
     formula: >-
       if(line.US.joint == 1 and spouse.person.province != person.province, 0,
       if(line.ST.nonresident == 1, 0,
+      if(state.credits == "wages",
+      if(line.ST.ownUnnamedState + line.ST.ownOtherStateFormTax > 0,
+      unsupported("A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than {state} on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi works out {stateCredit} on your {state} return only for wages another state taxed"), 0)
+      + if(line.US.joint == 1, if(spouse.line.ST.ownUnnamedState + spouse.line.ST.ownOtherStateFormTax > 0,
+      unsupported("A form of your spouse's shows wages or state tax withheld for no state named, or state tax withheld for a state other than {state} on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi works out {stateCredit} on your {state} return only for wages another state taxed"), 0), 0),
       if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0,
       unsupported("A form shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0)
       + if(line.US.joint == 1, if(spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax > 0,
-      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0)))
+      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0))))
     source: >-
       Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
       return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence

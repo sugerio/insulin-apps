@@ -1,0 +1,267 @@
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { loadRuleSet, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
+import { compileRules } from "../../src/app/shared/engine/compile.ts";
+import { readChain } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
+
+// New Jersey's Schedule NJ-COJ for a full-year resident whose wages another state taxed, the hook through which a state's
+// credit reads another state's tax, and the New Jersey–Pennsylvania agreement (rules/us/2026/states/nj/coj.yaml; Build
+// SUG-12312, figures SUG-13783 §4 to §6 and §11). The golden cases (us-2026 nj-coj-*) hold the figures' lines to the cent;
+// these tests hold what each rule changes, each failing without it.
+
+const rules = rulesFor("us", 2026)!;
+const compiled = compiledRulesFor("us", 2026)!;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
+type InputSlip = EngineInput["slips"][number];
+
+/** A golden case's input with some answers changed (by person; null removes one) and its slips replaced or added to. */
+function changed(name: string, { answers = {}, slips, add = [] }: { answers?: Record<string, Record<string, string | boolean | null>>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
+  const input = golden(name);
+  for (const [personId, changes] of Object.entries(answers)) {
+    const next = { ...input.answers[personId] } as Record<string, string | boolean>;
+    for (const [id, value] of Object.entries(changes)) {
+      if (value === null) delete next[id];
+      else next[id] = value;
+    }
+    input.answers[personId] = next;
+  }
+  input.slips = [...(slips ?? input.slips), ...add];
+  return input;
+}
+
+const line = (input: EngineInput, id: string, personId = "p1", set: RuleSet = rules) => new Evaluation(set, input).line(personId, id).value?.toString() ?? null;
+const person = (input: EngineInput, personId = "p1", set: RuleSet = rules) => new Evaluation(set, input).result().people.find((each) => each.personId === personId)!;
+const w2 = (id: string, boxes: Record<string, string>, issuer = "Hudson Ledger Co."): InputSlip => ({ id, person: "p1", type: "W2", issuer, boxes });
+
+/** What stands between the return and its printing (Finish's "Before you file"). */
+function blockers(input: EngineInput, personId = "p1"): string[] {
+  const result = new Evaluation(rules, input).result();
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1,
+  }));
+  const year = { rules: rules as RuleSet, issues: [], answers: input.answers, slips };
+  const own = result.people.find((each) => each.personId === personId)!;
+  const other = result.people.find((each) => each.personId !== personId);
+  return printBlockers(year, own, other ? { name: "Spouse", result: other, joint: input.family.filingStatus === "joint" } : undefined).map((blocker) => blocker.text);
+}
+
+describe("New Jersey's Schedule NJ-COJ (2026)", () => {
+  it("takes the lesser of the limit and the other state's tax: the limit binds, and doesn't", () => {
+    // Pair A: New Jersey allows $3,549 of New York's $4,273 (line 8 under box 9a).
+    const binds = golden("nj-coj-pair-ny-commuter");
+    expect([line(binds, "NJCOJ.8B"), line(binds, "NJCOJ.9a"), line(binds, "NJ1040.44")]).toEqual(["3549", "4273", "3549"]);
+    // $3,000,000 of New York wages: New York's 9.65% is under New Jersey's 10.75%, so the credit is New York's tax.
+    const free = golden("nj-coj-ny-limit-not-binding");
+    expect([line(free, "NJCOJ.8B"), line(free, "NJCOJ.9a"), line(free, "NJ1040.44"), line(free, "NJ1040.45")]).toEqual(["289466", "288728", "288728", "738"]);
+    // Line 3 to seven decimals, half up: 90,000 / 90,200 = 0.99778270…, and 10,000 / 2,560,000 = 0.00390625 exactly, an
+    // eighth decimal 5, rounds up to 0.0039063 (half even would give 0.0039062).
+    expect(line(binds, "NJCOJ.3")).toBe("0.9977827");
+    const free2 = golden("nj-coj-ny-limit-not-binding");
+    const tie = changed("nj-coj-ny-limit-not-binding", {
+      answers: { p1: { njCojIncome: "10000" } },
+      slips: free2.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, ...(slip.boxes["1"] ? { "1": "2560000", "5": "2560000" } : {}), "16": "2560000" } })),
+    });
+    expect([line(tie, "NJCOJ.2"), line(tie, "NJCOJ.3")]).toEqual(["2560000", "0.0039063"]);
+  });
+
+  it("chooses the property tax deduction or the credit by Worksheet I, from the tax after the credit in each column", () => {
+    // Worksheet H alone would take the deduction ($277 saved, over $50); after the credit the deduction saves $1, so the
+    // $50 credit (line 56) and column B.
+    const input = golden("nj-coj-pair-ny-commuter");
+    expect(line(input, "NJWSH.7")).toBe("277");
+    expect([line(input, "NJWSI.4"), line(input, "NJ1040.41"), line(input, "NJ1040.56"), line(input, "NJ1040.44")]).toEqual(["1", "0", "50", "3549"]);
+    // The joint case's deduction saves $151 after the credit: column A, line 41 and line 44 from it.
+    const joint = golden("nj-coj-ny-limit-binds-joint");
+    expect([line(joint, "NJWSI.4"), line(joint, "NJ1040.41"), line(joint, "NJ1040.44"), line(joint, "NJ1040.56")]).toEqual(["151", "9000", "1512", "0"]);
+  });
+
+  it("asks the other state's tax and income where Taxi doesn't prepare its return, and waits for them: never a 0 assumed", () => {
+    const input = golden("nj-coj-de-asked");
+    expect(person(input).questions.filter((id) => id.startsWith("njCoj") || id === "njTelecommuteNJ")).toEqual(["njCojIncome", "njCojTax", "njTelecommuteNJ"]);
+    const unanswered = changed("nj-coj-de-asked", { answers: { p1: { njCojTax: null } } });
+    expect(person(unanswered).missing.map((each) => each.question)).toContain("njCojTax");
+    expect([line(unanswered, "NJCOJ.9a"), line(unanswered, "NJ1040.44"), line(unanswered, "NJ1040.79")]).toEqual([null, null, null]);
+    // Without another state's wages nothing is asked.
+    const home = changed("nj-coj-de-asked", { slips: [w2("p1-w2-0", { "1": "70000", "2": "7000", "15": "NJ", "16": "70000", "17": "0" })] });
+    expect(person(home).questions.filter((id) => id.startsWith("njCoj") || id === "njTelecommuteNJ")).toEqual([]);
+    expect(line(home, "NJ1040.44")).toBe("0");
+  });
+
+  it("counts the same wages on a W-2's two state lines once, and takes a W-2's one state line when it names no New Jersey", () => {
+    const input = golden("nj-coj-pair-ny-commuter");
+    expect([line(input, "F1040.1a"), line(input, "NJ1040.15")]).toEqual(["90000", "90000"]);
+    // The same W-2 with its New York line only: New Jersey still taxes the wages.
+    const nyOnly = changed("nj-coj-pair-ny-commuter", { slips: input.slips.filter((slip) => slip.id !== "p1-w2-1") });
+    expect([line(nyOnly, "NJ1040.15"), line(nyOnly, "NJ1040.44")]).toEqual(["90000", "3549"]);
+    // Two W-2s of one employer, each with its federal boxes, are two W-2s.
+    const two = changed("nj-coj-de-asked", {
+      slips: [w2("a", { "1": "30000", "15": "NJ", "16": "30000" }, "Brandywine Mills"), w2("b", { "1": "40000", "15": "NJ", "16": "40000" }, "Brandywine Mills")],
+    });
+    expect(line(two, "NJ1040.15")).toBe("70000");
+  });
+
+  it("taxes a resident's Pennsylvania compensation with no credit, and names Pennsylvania's refund on Finish", () => {
+    const input = golden("nj-coj-pa-wages-reciprocity");
+    expect([line(input, "NJ1040.15"), line(input, "NJCOJ.states"), line(input, "NJ1040.44"), line(input, "NJ1040.79")]).toEqual(["60000", "0", "0", "1769"]);
+    expect(person(input).questions).not.toContain("njCojTax");
+    expect(person(input).unhandled).toEqual([]);
+    expect(notesOf(rules, new Evaluation(rules, input), "p1", "finish").join("\n")).toContain("To get back Pennsylvania tax withheld on them (box 17), you file Pennsylvania's Form PA-40");
+  });
+
+  it("is one schedule for spouses with wages in the same state, and refuses two states", () => {
+    const joint = golden("nj-coj-ny-limit-binds-joint");
+    const both = changed("nj-coj-ny-limit-binds-joint", { slips: joint.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)) });
+    expect(line(both, "NJCOJ.states")).toBe("1");
+    const two = changed("nj-coj-pair-ny-commuter", { add: [w2("p1-w2-2", { "1": "5000", "15": "DE", "16": "5000", "17": "200" }, "Brandywine Mills")] });
+    const reason = "Your forms show wages for more than one other state: New Jersey's credit then takes a Schedule NJ-COJ for each (with the Multiple Jurisdictions code on the NJ-1040, line 44), which Taxi doesn't prepare";
+    expect(person(two).unhandled).toContain(reason);
+    expect(blockers(two)).toContain(reason);
+    expect(line(two, "NJ1040.79")).toBeNull();
+  });
+
+  it("refuses, and stops the printing: other income the other state taxed, Yonkers on other wages, and a W-2 that names no state", () => {
+    const more = changed("nj-coj-de-asked", { answers: { p1: { njCojIncome: "71000" } } });
+    expect(blockers(more)).toContain("Another state taxed more of your income than your wages there: Taxi works out Schedule NJ-COJ only for wages another state taxed");
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const yonkers = (wages: string) => changed("nj-coj-pair-ny-commuter", { slips: pair.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "18": wages, "19": "300", "20": "YONKERS" } } : slip)) });
+    const differs = "Taxi can't establish that New York and Yonkers taxed the same wages, so it can't tell whether their taxes share one Schedule NJ-COJ or take one each, and it doesn't prepare your New Jersey return";
+    expect(blockers(yonkers("50000"))).toContain(differs);
+    expect(person(yonkers("90000")).unhandled).toEqual([]);
+    const unnamed = changed("nj-coj-de-asked", { slips: [w2("p1-w2-0", { "1": "70000", "2": "7000", "16": "70000", "17": "500" }, "Brandywine Mills")] });
+    expect(blockers(unnamed).some((text) => text.startsWith("A form shows wages or state tax withheld for no state named"))).toBe(true);
+    expect(line(unnamed, "NJ1040.79")).toBeNull();
+  });
+
+  it("prints Schedule NJ-COJ with the NJ-1040, line 3 as the form's percentage and column A only with the property tax benefit", () => {
+    const filled = (input: EngineInput) => {
+      const forms = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1", { joint: input.family.filingStatus === "joint" }));
+      return Object.fromEntries(forms.filter((form) => form.form.id === "NJCOJ" || form.form.id === "NJ1040").map((form) => [form.form.id, Object.fromEntries(form.amounts.map((each) => [each.key, Number(each.value.toString())]))]));
+    };
+    const pair = filled(golden("nj-coj-pair-ny-commuter"));
+    expect(pair.NJ1040!["44"]).toBe(3549);
+    expect([pair.NJCOJ!["1"], pair.NJCOJ!["3"], pair.NJCOJ!["5A"], pair.NJCOJ!["7A"], pair.NJCOJ!["8A"], pair.NJCOJ!["9B"]]).toEqual([90000, 99.77827, 4320, 3280, 3273, 3549]);
+    const asked = filled(golden("nj-coj-de-asked"));
+    expect([asked.NJCOJ!["4A"], asked.NJCOJ!["7A"], asked.NJCOJ!["4B"], asked.NJCOJ!["9a"]]).toEqual([undefined, undefined, 70000, 3250]);
+    // Without another state's wages there's no schedule.
+    expect(filled(golden("nj-coj-pa-wages-reciprocity")).NJCOJ).toBeUndefined();
+    // The other state's return is kept, not enclosed; the jurisdiction's code is written by hand.
+    expect(formsToAdd(rules, new Evaluation(rules, golden("nj-coj-de-asked")), "p1").map((each) => each.form)).toContain("A copy of the other state's return Schedule NJ-COJ credits, kept with your records");
+  });
+});
+
+describe("the hook through which a state's credit reads another state's tax (rules.ts StateReturn.creditHook)", () => {
+  const load = (change: (rules: CompiledRules) => CompiledRules) => loadRuleSet(change(structuredClone(compiled)));
+  /** The year's rules with Delaware preparing a nonresident's return and naming its hook (PITRES.33, its tax after credits). */
+  const withDelaware = (de: Partial<NonNullable<CompiledRules["states"]>[string]> = {}, more: (rules: CompiledRules) => CompiledRules = (rules) => rules) =>
+    load((rules) => more({ ...rules, states: { ...rules.states, DE: { ...rules.states!.DE!, kinds: ["resident", "nonresident"], creditTax: "PITRES.33", creditIncome: "PITRES.23", ...de } } }));
+
+  it("reads the line the other state names, on the person's return there, and then asks nothing", () => {
+    const set = withDelaware();
+    // The entries aren't answered: with the other state's return, none is asked or missing.
+    const input = changed("nj-coj-de-asked", { answers: { p1: { njCojIncome: null, njCojTax: null } } });
+    expect(person(input, "p1", set).missing.map((each) => each.question).filter((id) => id.startsWith("njCoj"))).toEqual([]);
+    const evaluation = new Evaluation(set, input);
+    expect(evaluation.stateReturns("p1").map((each) => `${each.code} ${each.kind}`)).toEqual(["DE nonresident", "NJ resident"]);
+    const tax = evaluation.line("p1", "PITRES.33").value;
+    expect(tax).not.toBeNull();
+    expect(evaluation.line("p1", "NJCOJ.9a").value!.toString()).toBe(tax!.roundTo(0, "HALF_UP").toString());
+    expect(evaluation.answersRead("p1", "NJCOJ.9a").map((each) => each.question)).not.toContain("njCojTax");
+    expect(evaluation.answersRead("p1", "NJCOJ.taxedIncome").map((each) => each.question)).not.toContain("njCojIncome");
+    // Without its return there (no nonresident kind), the entries are asked again.
+    expect(person(input, "p1", withDelaware({ kinds: ["resident"] })).missing.map((each) => each.question)).toEqual(expect.arrayContaining(["njCojIncome", "njCojTax"]));
+  });
+
+  it("asks the entries when Taxi refuses the other state's return, as when it doesn't prepare it", () => {
+    const set = withDelaware({}, (rules) => ({
+      ...rules,
+      lines: { ...rules.lines, "PITRES.33": { ...rules.lines["PITRES.33"]!, formula: 'if(line.DESCOPE.return == 0, unsupported("A test refusal"), 0)', state: "DE" } },
+    }));
+    const input = golden("nj-coj-de-asked");
+    expect(line(input, "NJCOJ.9a", "p1", set)).toBe("3250");
+    expect(new Evaluation(set, input).answersRead("p1", "NJCOJ.9a").map((each) => each.question)).toContain("njCojTax");
+  });
+
+  it("refuses two returns whose credits read each other's tax, naming both states", () => {
+    const set = withDelaware({}, (rules) => ({
+      ...rules,
+      states: { ...rules.states, NJ: { ...rules.states!.NJ!, creditTax: "NJ1040.54", creditIncome: "NJ1040.29" } },
+      lines: { ...rules.lines, "PITRES.33": { ...rules.lines["PITRES.33"]!, formula: 'otherStateTax("NJ", 0) + line.DESCOPE.return', state: "DE" } },
+    }));
+    const input = golden("nj-coj-de-asked");
+    expect(line(input, "NJ1040.44", "p1", set)).toBeNull();
+    expect(person(input, "p1", set).unhandled).toContain(
+      "Your Delaware return and your New Jersey return each credit the tax of the other, so each waits on the other: Taxi doesn't work out which comes first, and doesn't prepare them",
+    );
+  });
+
+  it("is checked when the rules load: both lines named, lines of the return, and never a refund or a balance", () => {
+    const ca = compiled.states!.CA!;
+    const withCa = (fields: Record<string, unknown>) => () => load((rules) => ({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, ...fields } } }));
+    expect(withCa({ creditTax: "F540.64", creditIncome: "F540.17" })).not.toThrow();
+    expect(withCa({ creditTax: "F540.64" })).toThrow("states.CA: Name its creditTax and its creditIncome together");
+    expect(withCa({ creditTax: "CA.typo", creditIncome: "F540.17" })).toThrow("states.CA: No line CA.typo");
+    expect(withCa({ creditTax: ca.balance.refund, creditIncome: "F540.17" })).toThrow(`states.CA: ${ca.balance.refund} is or reads ${ca.balance.refund}, a refund, a balance or an outcome`);
+    expect(withCa({ creditTax: "ST.ownWages", creditIncome: "F540.17" })).toThrow("not a shared state line");
+    expect(withCa({ creditTax: "F540.17", creditIncome: "F540.17" })).toThrow("states.CA: F540.17 doesn't read the state's refusals");
+    // The compiler checks they are lines of the state's own folder: not another state's, nor the federal return's.
+    const chain = readChain("us-2026");
+    const file = chain.at(-1)!.files.find((each) => (each.data as { states?: Record<string, unknown> }).states?.NJ !== undefined)!;
+    const states = (file.data as { states: Record<string, Record<string, unknown>> }).states;
+    states.NJ = { ...states.NJ, creditTax: "F1040.24", creditIncome: "NJ1040.29" };
+    expect(() => compileRules(chain, () => "test")).toThrow("F1040.24 isn't a line of states/nj/: its creditTax and creditIncome name lines of its own return");
+    // Only a state's own lines read another state's tax.
+    expect(() => load((rules) => ({ ...rules, lines: { ...rules.lines, "F1040.1z": { ...rules.lines["F1040.1z"]!, formula: 'otherStateTax("NY", 0)' } } }))).toThrow(
+      "otherStateTax: only a line of a state's folder reads it, for its own state's credit",
+    );
+  });
+});
+
+describe("Finish for a New Jersey resident with wages another state taxed", () => {
+  it("names the other state's nonresident return, and says the NJ-1040 credits its tax on Schedule NJ-COJ", () => {
+    const toAdd = formsToAdd(rules, new Evaluation(rules, golden("nj-coj-pair-ny-commuter")), "p1");
+    const ny = toAdd.find((each) => each.form === "New York's nonresident return")!;
+    expect(ny.why).toContain("Your New Jersey return includes these wages, with its credit for tax paid to New York on Schedule NJ-COJ");
+  });
+});
+
+describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13783 §3.1, §11)", () => {
+  const blocked = (input: EngineInput, start: string) => blockers(input).some((text) => text.startsWith(start));
+
+  it("refuses a W-2 of two state lines neither New Jersey's, which doesn't say which box 16 New Jersey taxes", () => {
+    const input = changed("nj-coj-pair-ny-commuter", {
+      slips: [w2("a", { "1": "90000", "2": "9000", "15": "NY", "16": "90000", "17": "4400" }), w2("b", { "15": "PA", "16": "85000", "17": "0" })],
+    });
+    expect(blocked(input, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+    expect(line(input, "NJ1040.79")).toBeNull();
+  });
+
+  it("refuses another state's tax withheld with no wages for it", () => {
+    const input = changed("nj-coj-de-asked", {
+      slips: [w2("a", { "1": "70000", "2": "7000", "15": "NJ", "16": "70000" }, "Brandywine Mills"), w2("b", { "15": "DE", "17": "3100" }, "Brandywine Mills")],
+    });
+    expect(line(input, "NJCOJ.states")).toBe("1");
+    expect(blocked(input, "A W-2 shows another state's income tax withheld (box 17) with no wages for that state (box 16)")).toBe(true);
+  });
+
+  it("joins a W-2's second state line to its own W-2 whatever the order of the slips", () => {
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const [ny, nj, int] = pair.slips as [InputSlip, InputSlip, InputSlip];
+    const other = w2("other", { "1": "1000", "15": "NJ", "16": "1000" }, "Garden State Diner");
+    // Another employer's W-2 between them, or the New Jersey line first: each W-2's wages count once.
+    for (const slips of [[ny, other, nj, int], [nj, ny, other, int], [other, nj, ny, int]]) {
+      expect(line(changed("nj-coj-pair-ny-commuter", { slips }), "NJ1040.15")).toBe("91000");
+    }
+  });
+
+  it("refuses Yonkers tax whose wages (box 18) aren't the New York wages, box 18 left blank included", () => {
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const yonkers = (boxes: Record<string, string>) => changed("nj-coj-pair-ny-commuter", { slips: pair.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, ...boxes } } : slip)) });
+    expect(blocked(yonkers({ "19": "300", "20": "YONKERS" }), "Taxi can't establish that New York and Yonkers taxed the same wages")).toBe(true);
+  });
+});

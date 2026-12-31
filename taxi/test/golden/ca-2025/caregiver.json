@@ -90,15 +90,19 @@
 "family":{
 "maritalStatus":"married",
 "dependants":[
-{"id":"d1","name":"Kai Ashe","birthDate":"2014-03-03"},
-{"id":"d2","name":"Lee Ashe","birthDate":"2018-09-09"},
-{"id":"d3","name":"Noor Ashe","birthDate":"2024-12-01"}
+{
+"id":"d1",
+"name":"Kai Ashe",
+"birthDate":"2014-03-03",
+"answers":{"childImpairment":true,"childImpairmentClaim":"either"}
+},
+{"id":"d2","name":"Lee Ashe","birthDate":"2018-09-09","answers":{"childImpairment":false}},
+{"id":"d3","name":"Noor Ashe","birthDate":"2024-12-01","answers":{"childImpairment":false}}
 ]
 },
 "answers":{
 "p1":{
 "differ":{
-"infirmChildren":"1",
 "disabledChildren":"1",
 "disabledChildCare":"4500",
 "disabledAdults":"0",

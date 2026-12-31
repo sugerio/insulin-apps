@@ -2730,7 +2730,9 @@
 "itemCashGifts":"25000",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["coBondInterest","coCollegeInvestMore","coRetirementOther"]
 }

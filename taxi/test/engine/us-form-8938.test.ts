@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Form 8938 (SUG-11456; the audit SUG-9517's M5 and O2), in the rules 2026 shares with 2025: every adult is asked, by the
 // threshold that applies (Instructions for Form 8938 (Rev. 12-2026), p. 4): living in the United States, $50,000 or
@@ -12,7 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // golden cases of test/golden/us-2026/ this file starts from.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 const result = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((person) => person.personId === personId)!;
 const value = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 const answered = (input: EngineInput, personId: string, answers: Record<string, string | boolean>) => {

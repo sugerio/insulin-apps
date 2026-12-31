@@ -71,8 +71,8 @@ params:
     source: "K.S.A. 79-32,121(a)(1); Form K-40 (2026), page 1: \"Enter $18,320\""
     value: 18320
   ksExemptionEach:
-    label: Kansas additional exemption, for head of household, each dependant and each dependant born in the year
-    source: "K.S.A. 79-32,121(a)(3), (4), (b); [N25-07]; Form K-40 (2026), page 1: \"X $2,320\""
+    label: Kansas additional exemption, for head of household, each dependant, each dependant born in the year, each stillbirth and each disabled veteran
+    source: "K.S.A. 79-32,121(a)(3), (4), (b); [N25-07]; Form K-40 (2026), page 1: \"X $2,320\", on each of those lines"
     value: 2320
   ksMedicalFloor:
     label: Share of federal adjusted gross income Kansas Schedule A's medical expenses are reduced by

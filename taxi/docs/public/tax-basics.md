@@ -328,7 +328,13 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   or sister, or a descendant of one, who lived with you more than half the year and meets the age test: under 19 at the
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
-  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
+  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
+  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
+  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
+  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
+  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -674,11 +680,18 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   return for three years in a row expires, and is renewed with Form W-7 sent with the return. The credit for other
   dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for the
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
-  due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
-  number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
-  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
-  lifetime learning credit only the student's, issued by the return's due date in the same way.
+  due date (with extensions); an ITIN or ATIN applied for by then counts once the IRS issues it, and one applied for
+  with Form W-7 sent with the return is applied for on the day the return is mailed. The child tax credit needs a
+  social security number valid for work for the child and for you; filing jointly, one of you is enough, and the other
+  needs a social security number or an ITIN issued (or applied for) by the due date in the same way. For 2025, the
+  American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly) and a
+  social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's,
+  issued by the return's due date in the same way; for the lifetime learning credit that is the Instructions for Form
+  8863's rule, while the Internal Revenue Code asks only that the student's number be on the return. A social security
+  number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still
+  counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits,
+  even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them, such
+  as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed
@@ -1602,18 +1615,18 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   $1,000 for each qualifying child 6 or younger (with or without a Social Security number), its earned income credit
   (38% of the federal one, or 100% without a qualifying child) and $250 for a veteran.
   In Taxi, for 2026, a full-year resident gets Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
-  with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont
-  return with federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year
-  or nonresident return (Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule
-  IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension exclusions, a
-  civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
-  Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed
-  apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't fill in the Department's forms,
-  as the Department certifies the software that prints them. Until the Vermont Department of Taxes says whether its
-  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
-  fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
-  yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
-  Department of Taxes.
+  with every item above. Taxi asks about a discharge record only on a return with federal adjusted gross income under
+  $30,000, where the veteran tax credit can apply, and asks someone who isn't married on their federal return whether
+  they're in a civil union. It doesn't prepare a part-year or nonresident return (Schedule IN-113), the credit for tax
+  paid to another state or a Canadian province (Schedule IN-117), Schedule IN-119's credits, the 40% capital gains
+  exclusion, military and government pension exclusions, a civil union's return, the earned income credit worked out on
+  a pro forma federal return for someone without a Social Security number, or the homestead declaration, property tax
+  credit and renter credit, which are claimed apart; and it doesn't ask about the voluntary contributions on line 24.
+  Taxi doesn't fill in the Department's forms, as the Department certifies the software that prints them. Until the
+  Vermont Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet (the Department expects them in January 2027): Finish names Form
+  IN-111 and its schedules by the Vermont Department of Taxes.
 - **Arkansas's Form AR1000F.**
   A full-year Arkansas resident files Form AR1000F with the Arkansas Department of Finance and Administration by April 15 when
   their gross income is at least $15,083 (single), $21,446 (head of household or qualifying surviving spouse; $25,563 with two
@@ -1777,11 +1790,12 @@ dependent as a qualifying relative, for someone who can't care for themselves an
 care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
 renewed. As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with
 Form W-7 for a qualifying individual on its line 1 (Finish says how to claim it once the number comes, where that is all
-the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as
-the filers, don't change it, and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting
-a qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the
-Tax Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. California's FTB 3506
-leaves out a dependent whose ITIN is applied for.
+the credit waits for), and isn't worked out for someone with an ATIN, or with a number issued after the due date, which
+may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it, and Taxi reads Tax Law
+606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a U.S. resident
+alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name only
+a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is
+applied for.
 
 Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
 Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than
@@ -2169,25 +2183,27 @@ contributions for each beneficiary ($6,000 filing jointly). Kansas then takes it
 $8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or Kansas Schedule A,
 which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
 personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
-allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant, each
+dependant born in the year, each disabled veteran (honorably discharged, receiving VA disability compensation at the 100% rate for a permanent service-connected disability) and each certificate
+of stillbirth issued in the year. It taxes the
 rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
 child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
 beyond the tax; both need a social security number for you, your spouse and each dependant, yours had all year (filing
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
 Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
 they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
-spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
-Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
-and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
-return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
-service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
+each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
+in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether your social security number was issued during the year or after it
+(filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
+all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
 and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
 Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to

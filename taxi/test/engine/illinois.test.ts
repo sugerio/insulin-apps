@@ -180,6 +180,8 @@ describe("Illinois's 2026 IL-1040", () => {
       const dependant = input.family.dependants[0]!;
       dependant.birthDate = "2015-01-01";
       dependant.answers = { ...dependant.answers, ...answers };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (answers.dependantTin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return [line(input, "IL1040.29"), line(input, "IL1040.30")];
     };
     expect(child({})).toEqual(["686", "274"]);

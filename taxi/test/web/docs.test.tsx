@@ -335,6 +335,40 @@ describe("the in-app Docs", () => {
     expect(states).not.toMatch(/still 2025's/);
   });
 
+  it("say a sibling's grandchild who is your qualifying child needs no year with you, in the app and in the public docs (SUG-9810)", async () => {
+    // A descendant of a brother or sister can be a qualifying child (IRC 152(c)(2)(B)): only as a qualifying relative must
+    // they live with you all year (us-2026/hoh-sibling-grandchild), so neither page says such a return claimed too much.
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
+    expect(overview).toContain("an aunt's or uncle's husband or wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year");
+    expect(overview).not.toMatch(/or a sibling's grandchild is a dependent only after living with you all year/);
+    // Head of household was given through such a relative who lived with you 7 months or more, all year included.
+    const earlier = /it counted a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived with you all year\./;
+    expect(overview).toMatch(earlier);
+    const relative = /a grandchild of your brother or sister, or a child or grandchild of a stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(relative);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(earlier);
+    expect(page).toMatch(relative);
+  });
+
+  it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
+    // An ITIN or ATIN applied for by the due date counts once issued (Instructions for Form 1040, p. 22), so the sentence
+    // on a number issued later names the numbers that don't, as the "Issued after the return's due date" answer does.
+    const later = /A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits, even on an amended return\./;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(later);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(later);
+    // New York's care credit refuses a qualifying person's number issued late, as it may be an ATIN, in 2025 and 2026.
+    expect(page).toMatch(/Taxi doesn't work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after the due date, which may be one\./);
+    const ny2026 = /and isn't worked out for someone with an ATIN, or with a number issued after the due date, which may be one\./;
+    expect(page).toMatch(ny2026);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(ny2026);
+  });
+
   it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {
     // The 2026 federal care credit works out as 2025's: the numbers, a student spouse's 5 months and the January 1 birthday.
     const federal = [

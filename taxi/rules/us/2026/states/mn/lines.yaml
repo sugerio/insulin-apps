@@ -397,21 +397,21 @@ lines:
 
   # Schedule M1DQC's children (SUG-9743 §6.3): the child tax credit's qualifying child (under 18) and the working
   # family credit's qualifying older child, by the federal earned income credit's qualifying child tests without the
-  # support test, with an SSN, ITIN or ATIN.
+  # support test, with an SSN, ITIN or ATIN issued by the due date, or applied for by then: the federal credits' timed
+  # number (DEP.tinInTime: not one issued later, nor an ITIN applied for with a return mailed late; SUG-9810).
   DEP.mnNumber:
     each: dependant
-    label: Has an SSN, ITIN or ATIN, issued or applied for, for Schedule M1DQC (1 for yes)
-    formula: >-
-      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
-      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "atin", 1, 0))
-    source: "[M1DQC] p. 2: an SSN, ITIN or ATIN issued or applied for by the due date"
+    label: Has an SSN, ITIN or ATIN, issued or applied for by the due date, for Schedule M1DQC (1 for yes)
+    formula: "line.DEP.tinInTime"
+    source: '[M1DQC] p. 3, step 2: "an SSN, ITIN, or ATIN issued or applied for on or before the due date of your return (including extensions)"'
+  # The number is read last (DEP.mnQualifyingChild, DEP.mnOlderChild), so the mailing is asked only where it decides.
   DEP.mnChildTests:
     each: dependant
-    label: Meets Schedule M1DQC's tests but age (1 for yes)
-    formula: "if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and not dependant.answer.filedJointReturn, line.DEP.mnNumber, 0)"
+    label: Meets Schedule M1DQC's tests but age and number (1 for yes)
+    formula: "if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and not dependant.answer.filedJointReturn, 1, 0)"
     source: >-
       [M1DQC] pp. 2-3: your son, daughter, stepchild, foster child, sibling or a descendant of one, who lived with you more
-      than half of {year}, files no joint return, with an SSN, ITIN or ATIN; no support test
+      than half of {year}, files no joint return, with an SSN, ITIN or ATIN (DEP.mnNumber); no support test
   DEP.mnAge:
     label: Age at the end of {year}, reached the day before the birthday
     each: dependant
@@ -419,15 +419,16 @@ lines:
   DEP.mnQualifyingChild:
     each: dependant
     label: A qualifying child for Minnesota's child tax credit (1 for yes)
-    formula: "if(line.DEP.mnChildTests == 1 and line.DEP.mnAge < param.mnChildAge, 1, 0)"
+    formula: "if(line.DEP.mnChildTests == 1 and line.DEP.mnAge < param.mnChildAge, line.DEP.mnNumber, 0)"
     source: "[M1DQC] p. 2, row 11: under 18 at the end of {year}"
   DEP.mnOlderChild:
     each: dependant
     label: A qualifying older child for Minnesota's working family credit (1 for yes)
     formula: >-
-      if(line.DEP.mnChildTests == 0 or line.DEP.mnQualifyingChild == 1, 0,
+      if(line.DEP.mnChildTests == 0 or line.DEP.mnAge < param.mnChildAge, 0,
       if(dependant.youngerThanYou == 1 and (line.DEP.mnAge < param.mnOlderChildAge
-      or (line.DEP.mnAge < param.mnOlderStudentAge and dependant.answer.fullTimeStudent)), 1, if(dependant.answer.disabled, 1, 0)))
+      or (line.DEP.mnAge < param.mnOlderStudentAge and dependant.answer.fullTimeStudent)), line.DEP.mnNumber,
+      if(dependant.answer.disabled, line.DEP.mnNumber, 0)))
     source: "[M1DQC] p. 3, row 12 and step 5: permanently and totally disabled, or younger than you (or your spouse) and under 19, or under 24 and a full-time student"
 
   # Line 15 and Schedule M1ED: K-12 education (SUG-9743 §3.4.3).

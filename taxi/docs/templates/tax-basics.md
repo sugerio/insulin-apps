@@ -328,7 +328,13 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   or sister, or a descendant of one, who lived with you more than half the year and meets the age test: under 19 at the
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
-  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
+  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
+  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
+  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
+  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
+  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -674,11 +680,18 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   return for three years in a row expires, and is renewed with Form W-7 sent with the return. The credit for other
   dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for the
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
-  due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
-  number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
-  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
-  lifetime learning credit only the student's, issued by the return's due date in the same way.
+  due date (with extensions); an ITIN or ATIN applied for by then counts once the IRS issues it, and one applied for
+  with Form W-7 sent with the return is applied for on the day the return is mailed. The child tax credit needs a
+  social security number valid for work for the child and for you; filing jointly, one of you is enough, and the other
+  needs a social security number or an ITIN issued (or applied for) by the due date in the same way. For 2025, the
+  American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly) and a
+  social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's,
+  issued by the return's due date in the same way; for the lifetime learning credit that is the Instructions for Form
+  8863's rule, while the Internal Revenue Code asks only that the student's number be on the return. A social security
+  number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still
+  counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits,
+  even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them, such
+  as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed
@@ -839,11 +852,12 @@ dependent as a qualifying relative, for someone who can't care for themselves an
 care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
 renewed. As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with
 Form W-7 for a qualifying individual on its line 1 (Finish says how to claim it once the number comes, where that is all
-the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as
-the filers, don't change it, and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting
-a qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the
-Tax Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. California's FTB 3506
-leaves out a dependent whose ITIN is applied for.
+the credit waits for), and isn't worked out for someone with an ATIN, or with a number issued after the due date, which
+may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it, and Taxi reads Tax Law
+606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a U.S. resident
+alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name only
+a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is
+applied for.
 
 Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
 Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than

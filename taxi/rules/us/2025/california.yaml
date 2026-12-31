@@ -564,7 +564,8 @@ lines:
     label: Counted for California's dependent exemption credit, Form 540 line 10 (1 for yes)
     formula: >-
       if(line.DEP.dependent == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
       R&TC 17054(d)(2)(A)(ii): no dependent exemption credit for someone unless their identifying number (IRC 6109: an
       SSN, an ITIN or an ATIN, Treas. Reg. 301.6109-1(a)(1)(i)) is on the return; Booklet, line 10: each dependent's SSN
@@ -1199,7 +1200,9 @@ lines:
     source: >-
       3514 Booklet, line 7: "The child must have a valid SSN or ITIN": an SSN "without regard to whether it was issued for
       employment", an ITIN "that is not expired or revoked"; "An Adoption Taxpayer Identification Number (ATIN) cannot be
-      used to claim a qualifying child for the EITC and YCTC"
+      used to claim a qualifying child for the EITC and YCTC"; "if a child did not have an SSN or federal ITIN by the
+      due date of your {year} return (including extensions)", the child doesn't count: one issued later (dependantTin
+      `late`) doesn't (figures, SUG-9811 §3.3)
   # A child FTB 3514 would count once they get a number: an ITIN applied for with this return, or, with an ATIN, an SSN
   # or ITIN (line 7: "If your child has an ATIN and later gets a valid SSN or a valid federal ITIN, you may be able to
   # file an amended return"). The notes CAEITCW7 and CAEITCW7DEP read it, and CALSCOPE.youngChild through
@@ -1278,7 +1281,9 @@ lines:
     formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
     source: >-
       3514 Booklet, line 7, Valid SSN ("without regard to whether it was issued for employment") and Valid ITIN ("not
-      expired or revoked"); General Information: "Any valid SSN can be used, not only those that are valid for work"
+      expired or revoked"); General Information: "Any valid SSN can be used, not only those that are valid for work";
+      line 7: "If you did not have an SSN or federal ITIN by the due date of your {year} return (including extensions),
+      you cannot claim the EITC": one issued later (tin `late`) doesn't count (figures, SUG-9811 §3.3)
   CAL.eitcNumbers:
     label: You, and your spouse filing jointly, each have a valid SSN or ITIN (1 for yes)
     formula: "if(line.CAL.ownEitcNumber == 0, 0, if(line.US.joint == 1, spouse.line.CAL.ownEitcNumber, 1))"

@@ -2,9 +2,11 @@
 # only where a line reads it, so only of a Vermont resident, and most only when they matter: the bond interest with
 # tax-exempt interest, the U.S. obligations with interest or dividends beyond box 3 (1099-INT box 1, 1099-DIV box 1a),
 # the retirement community's fees with Schedule A medical expenses over Form IN-111 line 6, the work outside Vermont with
-# self-employment earnings, the 40% exclusion with a net capital gain.
-# The estimated payments and the use tax are asked of the return's filer (the person preparing, for both of you, on a
-# joint return); the rest of each spouse. Kept out of logs and usage counts like every answer (the PR's ## Data).
+# self-employment earnings, the 40% exclusion with a net capital gain, a veteran's record under $30,000 of federal AGI,
+# a civil union of a filer not married federally.
+# The estimated payments, the use tax and the civil union are asked of the return's filer (the person preparing, for
+# both of you, on a joint return); the rest of each spouse. Kept out of logs and usage counts like every answer (the
+# PR's ## Data).
 questions:
   # Vermont adds back only other states' and their localities' obligations (32 V.S.A. 5811(21)(A)(i), (ii); IN-112 lines 1
   # to 3), so U.S. territory bonds are left beside Vermont's (SUG-10842, SUG-11276; as ncBondInterest asks).
@@ -65,6 +67,34 @@ questions:
       Use tax is due on things bought online, by mail, by phone or out of state without Vermont's 6% sales tax (Form
       IN-111, line 22). The IN-111 booklet's Use Tax Worksheet works it out, or its Estimated Use Tax Table by income.
       Enter 0 if you owe none: you then tick line 22's box to certify it. On a joint return, answer for both of you.
+  # The two status answers Chengjun Yuan approved (SUG-12240, card 89fa6a0a; SUG-12600), each in the words of the
+  # Department's instructions, with no default: an unanswered one is never taken as No, so what it changes waits for it.
+  # The veteran tax credit's (lines.yaml, VT.veterans): each spouse's own, asked only on a return with federal AGI under
+  # $30,000, where the credit can be more than $0 (I112 (2025), p. 5; 32 V.S.A. 5830g(b)).
+  vtVeteran:
+    type: boolean
+    module: credits
+    ask: You have a discharge record or other record of separation from active duty that verifies service in the uniformed services
+    help: >-
+      Vermont's veteran tax credit (Schedule IN-112, Part II, lines 8 to 12) is ${param.vtVeteranCredit} for each veteran
+      on a return with federal adjusted gross income of ${param.vtVeteranStart} or less, and less above it, down to none
+      at ${param.vtVeteranAgi}: Taxi asks only when your federal adjusted gross income is under ${param.vtVeteranAgi}.
+      Answer for yourself; on a joint return, your spouse answers for themselves.
+  # A civil union's (scope.yaml, R-VT6): the filer's, asked only of someone federal law doesn't treat as married
+  # (32 V.S.A. 5812; I111 (2025), p. 6, Filing Status). Like the federal partnership questions, never listed on the
+  # worksheet (identifier). It is answered for the date federal law tests a marriage on, as 5812 applies it: the year's
+  # end, or the day the partner died (IRC 7703(a)(1); tax check SUG-13375 §3).
+  vtCivilUnion:
+    type: boolean
+    module: about
+    identifier: true
+    ask: You're a party to a civil union that federal law doesn't treat as a marriage
+    help: >-
+      Answer for December 31, {year}, or, if your partner died during {year}, for the day they died. Yes means you held
+      a valid civil union certificate on that day, from Vermont or another state's or country's equivalent. For a civil
+      union, Vermont requires its partners to file Form IN-111 as a married couple, jointly or separately, from federal
+      income tax information recomputed as if they were married, which Taxi doesn't prepare. Taxi asks to know whether
+      it can prepare your Vermont return.
   # The refusals' questions (scope.yaml, R-VT1 to R-VT4): each spouse's own, default No.
   vtOtherSubtractions:
     type: boolean
@@ -99,9 +129,8 @@ questions:
       contributions to the Vermont Higher Education Investment Plan (529); a charitable housing, affordable housing,
       research, historic rehabilitation, facade or code improvement credit, or one for selling a mobile home park; a
       credit carried over; a Vermont credit claimed before that you must pay back; or Vermont tax withheld when you sold
-      Vermont real estate (Form RW-171). Not Vermont's child and dependent care, child tax or earned income credits, or
-      the charitable contribution credit: Taxi works them out. Nor the veteran tax credit: Taxi doesn't ask about it yet,
-      so it doesn't prepare a Vermont return with federal adjusted gross income under $30,000.
+      Vermont real estate (Form RW-171). Not Vermont's child and dependent care, child tax, earned income or veteran
+      credits, or the charitable contribution credit: Taxi works them out.
   vtGainsExclusion:
     type: boolean
     module: income

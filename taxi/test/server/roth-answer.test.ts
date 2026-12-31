@@ -40,7 +40,7 @@ describe("the Roth IRA answer", () => {
     expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["hasRothContribution"]);
     expect([line(estimate, "F1040.24").status, line(estimate, "F1040.34").value]).toEqual(["missing", null]);
     expect(year.returns[0]!.steps).toMatchObject({ income: "done", deductions: "todo", credits: "done", confirm: "done", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${alex.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${alex.id}/forms`)).status).toBe(409);
 
     // Answered No, the return is finished, with the same lines as before the question was asked.
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: alex.id, answers: { hasRothContribution: false } } }));

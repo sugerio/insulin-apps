@@ -1,0 +1,479 @@
+# Nebraska's 2026 Form 1040N, Schedule I, Form 2441N and the Federal Tax Liability Worksheet (SUG-11019 §3 to §7), on
+# the 2026 forms' line numbers. The return starts from federal adjusted gross income (line 5), takes Nebraska's standard
+# deduction or a federal itemizer's deductions less state and local income taxes (lines 6 to 10), adds and subtracts
+# Schedule I (lines 12 and 13), taxes the rest on the 2026 Tax Calculation Schedule (line 15) with 29.6% of the federal
+# tax on early distributions (line 16), takes the personal exemption and care credits (lines 18 and 23), limits the tax
+# to the federal tax (line 35), then the refundable care, earned income, community college property tax and Child Care
+# Tax credits. It reads these federal lines: F1040.11a (line 5), US.boxes, US.claimable, US.standard, US.itemizes, SA.17
+# and SA.5a (lines 2a to 10), S8812.4 and S8812.6 (line 4c), F1040.2a, INT.box3, INT.box8 and DIV.box12 (Schedule I
+# lines 1, 2 and 17), F1040.6b (Schedule I line 34), US.ownPensionTaxable (Schedule I lines 35 and 41), S2.8 (line 16),
+# F1040.16, F6251.11 and S2.8 (the worksheet), S3.2, F2441.2, F2441.4 to F2441.6, F2441.27, F2441.29, US.careExpenses,
+# US.careUnmarried, US.carePartIII and DEP.careNetExpenses (line 23 and Form 2441N), F1040.27a and US.eicChildren (line
+# 44), the state boxes of Forms W-2 and 1099 (ST.ownWithheld, lines 36 and 37), DEP.dependent and US.claimsDependants
+# (line 48), and the answer canBeClaimed (line 4).
+#
+# Who holds which line: Form 1040N is on the return's filer, the person preparing's on a joint return (NE.return), and
+# each line that totals the couple's own amounts adds the spouse's there. Every line is in whole dollars ([BOOK] p. 4:
+# "Enter All Amounts as Whole Dollars ... Round any amount from 50 cents to 99 cents to the next higher dollar"): each one
+# that takes a federal amount or sums slips or answers is rounded once, half a dollar up and a loss on its size, and each
+# multiplication once, at its line (SUG-11019 §5, Rounding).
+#
+# Every line of Form 1040N, its schedules and the worksheet reads NE.prepared, which adds Nebraska's refusals
+# (NESCOPE.return, scope.yaml): a return Taxi refuses works out none of them, and its printing stops. The helpers that sum
+# one person's own amounts (NE.own*, DEP.neYoungChild) don't: a joint return reads the spouse's through them, and each is
+# read only by a line that does.
+lines:
+  # The hooks the shared machinery reads (states.NE, state.yaml).
+  NE.files:
+    label: A Nebraska return is filed with this one (1 for yes)
+    formula: 'if(person.province == "NE" or (line.US.joint == 1 and spouse.person.province == "NE"), 1, 0)'
+    source: "[BOOK] p. 8, Who Must File: Form 1040N is a full-year resident's (ST.scope refuses a part-year resident's or nonresident's, Schedule III)"
+  NE.joint:
+    label: Form 1040N is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[BOOK] p. 10, line 1: \"Your Nebraska filing status is the same as your federal filing status\""
+  NE.return:
+    label: This person's Form 1040N, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.NE.files == 1 and (person.role == "self" or line.NE.joint == 0), 1, 0)'
+  NE.prepared:
+    label: This person's Form 1040N, which Taxi works out (1 for yes)
+    formula: "if(line.NE.return == 1, 1 + line.NESCOPE.return, 0)"
+    source: "scope.yaml: a refusal leaves every line of the return unworked, and stops the printing"
+  NE.net:
+    label: Nebraska refund, less the amount owed
+    formula: "line.NE1040.64 - line.NE1040.60"
+  # Nebraska's filing requirement is a note, not a gate (SUG-11019 §1): Finish says Nebraska doesn't ask for the return
+  # when it has no Nebraska tax (line 35), the federal return reports no tax before credits (Form 1040 line 16 and
+  # Schedule 2 lines 2 and 5, the worksheet's line 3), and the net Nebraska adjustments are under $5,000.
+  NE.required:
+    label: Nebraska requires this Form 1040N (1 for yes)
+    formula: >-
+      if(line.NE.prepared == 1, if(line.NE1040.35 == 0 and line.NEFTL.3 == 0
+      and line.NEFTL.1 < param.neFederalTaxLimitAdjustments, 0, 1), 0)
+    source: >-
+      [BOOK] p. 8, Who Must File: a resident who "Is required to file a federal individual income tax return reporting a
+      federal tax liability before credits; or Has $5,000 or more of net Nebraska adjustments to federal AGI"
+
+  # Lines 2a, 2b and 4: the boxes and the personal exemptions.
+  NE.boxes:
+    label: "Form 1040N, line 2a: boxes for 65 or older and blind"
+    formula: "if(line.NE.prepared == 1, line.US.boxes, 0)"
+    source: "[1040N] line 2a: you and your spouse, 65 or older (born before January 2, {year-64}) or blind; Neb. Rev. Stat. 77-2716.01(3)(a): \"each additional amount allowed on the federal return\""
+  NE.claimable:
+    label: "Form 1040N, line 2b: someone can claim you or your spouse as a dependent (1 for yes)"
+    formula: "if(line.NE.prepared == 1, line.US.claimable, 0)"
+    source: "[1040N] line 2b"
+  NE1040.4a:
+    label: "Form 1040N, line 4a: your personal exemption"
+    formula: "if(line.NE.prepared == 1, if(answer.canBeClaimed, 0, 1), 0)"
+    source: >-
+      [1040N] line 4a: 1 unless "someone can claim you as a dependent"; Neb. Rev. Stat. 77-2716.01(1)(b): none for an
+      individual who can be claimed, whether claimed or not (SUG-11019 §10, Checks)
+  NE1040.4b:
+    label: "Form 1040N, line 4b: your spouse's personal exemption, filing jointly"
+    formula: "if(line.NE.prepared == 1 and line.NE.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), 0)"
+    source: "[1040N] line 4b; Neb. Rev. Stat. 77-2716.01(1)(b): \"plus two for a married filing jointly return or plus one for any other return\""
+  NE1040.4c:
+    label: "Form 1040N, line 4c: dependents who qualify for the child tax credit or the credit for other dependents"
+    formula: "if(line.NE.prepared == 1, line.S8812.4 + line.S8812.6, 0)"
+    source: "[BOOK] p. 11, line 4c: \"dependents that qualify for the child tax credit or dependent tax credit\" (Schedule 8812 lines 4 and 6)"
+  NE1040.4:
+    label: "Form 1040N, line 4: total personal exemptions"
+    formula: "line.NE1040.4a + line.NE1040.4b + line.NE1040.4c"
+
+  # Lines 5 to 14: Nebraska taxable income. A result line (states.NE's result) has a plain label: the worksheet adds the
+  # form and the line (server/lib/forms.ts).
+  NE1040.5:
+    label: Federal adjusted gross income
+    formula: "if(line.NE.prepared == 1, round(line.F1040.11a, 0), 0)"
+    source: "[1040N] line 5: Form 1040 line 11a; \"Do not leave line 5 blank\"; Neb. Rev. Stat. 77-2714.01(1)"
+  NE.chart:
+    label: Nebraska standard deduction from the chart, for the filing status and line 2a's boxes
+    formula: >-
+      if(line.NE.prepared == 1, if(line.US.joint == 1 or line.US.qss == 1,
+      param.neStandardJoint + line.US.boxes * param.neStandardExtraMarried,
+      if(line.US.hoh == 1, param.neStandardHead + line.US.boxes * param.neStandardExtraUnmarried,
+      if(line.US.separate == 1, param.neStandardSeparate + line.US.boxes * param.neStandardExtraMarried,
+      param.neStandardSingle + line.US.boxes * param.neStandardExtraUnmarried))), 0)
+    source: >-
+      [BOOK] p. 11, Nebraska Standard Deduction Chart: the federal filing status's (a married head of household takes head
+      of household's, SUG-11019 §2), Neb. Rev. Stat. 77-2716.01(3)(a)
+  NE1040.6:
+    label: "Form 1040N, line 6: Nebraska standard deduction"
+    formula: "if(line.NE.prepared == 1, if(line.US.claimable == 1, min(round(line.US.standard, 0), line.NE.chart), line.NE.chart), 0)"
+    source: >-
+      [BOOK] p. 11: with line 2b checked, "your standard deduction is the smaller of the federal standard deduction allowed
+      on line 12e ... or the Nebraska standard deduction from the following chart"; Neb. Rev. Stat. 77-2716.01(3)(a). With
+      no federal standard deduction, as the spouse itemizes (US.noStandard), DOR's forms: the chart for someone who can't
+      be claimed, and $0 for someone who can ([BOOK] p. 11; DOR guidance 8-364, Rev. 3-2023, p. 6: "a taxpayer required
+      to itemize deductions under the federal rules for married, filing separately returns" may use "the larger of the
+      itemized deductions or the Nebraska standard deduction"), not 77-2716.01(3)(a)'s "the smaller of the federal standard
+      deduction actually allowed" read as $0 for anyone who doesn't itemize federally (Chengjun Yuan's decision, 2026-12-31,
+      tax check SUG-13299)
+  NE1040.7:
+    label: "Form 1040N, line 7: federal itemized deductions (Schedule A, line 18)"
+    formula: "if(line.NE.prepared == 1, if(line.US.itemizes == 1, round(line.SA.17, 0), 0), 0)"
+    source: "[1040N] line 7; [BOOK] p. 12: for a federal itemizer only; SA.17 is Taxi's line for {year}'s Schedule A line 18"
+  NE1040.8:
+    label: "Form 1040N, line 8: state and local income taxes (Schedule A, line 5a)"
+    formula: "if(line.NE.prepared == 1, if(line.US.itemizes == 1, round(line.SA.5a, 0), 0), 0)"
+    source: >-
+      [BOOK] p. 12, line 8: Schedule A line 5a "even if the total amount of state and local taxes was limited"; Neb. Rev.
+      Stat. 77-2716.01(4): "before any federal disallowance". Taxi's line 5a holds income taxes only (no sales tax election)
+  NE1040.9:
+    label: "Form 1040N, line 9: Nebraska itemized deductions, negative if they are"
+    formula: "line.NE1040.7 - line.NE1040.8"
+  NE1040.10:
+    label: "Form 1040N, line 10: the larger of lines 6 and 9"
+    formula: "if(line.NE.prepared == 1, if(line.US.itemizes == 1, max(line.NE1040.6, line.NE1040.9), line.NE1040.6), 0)"
+    source: >-
+      [BOOK] p. 11: "If you use the standard deduction on the federal return, you must use the Nebraska standard
+      deduction", and "All taxpayers that claimed itemized deductions ... are allowed the larger of the Nebraska standard
+      deduction or federal itemized deductions", a spouse's itemizing on their own return included (DOR guidance 8-364,
+      Rev. 3-2023, p. 6; tax check SUG-13299); Neb. Rev. Stat. 77-2716.01(4)
+  NE1040.11:
+    label: "Form 1040N, line 11: line 5 less line 10, negative if it is"
+    formula: "line.NE1040.5 - line.NE1040.10"
+  NE1040.12:
+    label: "Form 1040N, line 12: adjustments increasing federal AGI (Schedule I, line 15)"
+    formula: "line.NESI.15"
+  NE1040.13:
+    label: "Form 1040N, line 13: adjustments decreasing federal AGI (Schedule I, line 49)"
+    formula: "line.NESI.49"
+  NE1040.14:
+    label: Nebraska taxable income
+    formula: "max(0, line.NE1040.11 + line.NE1040.12 - line.NE1040.13)"
+    source: "[1040N] line 14: lines 11 and 12 less line 13; \"If less than -0-, enter -0-\""
+
+  # Schedule I, Part A (additions): lines 4 to 14 are refused (R-NE1, scope.yaml) and not defined. Lines 1 to 3 add the
+  # interest on the District of Columbia's and other states' bonds: line 1 the interest exempt from federal tax (Form
+  # 1040 line 2a), Nebraska's own bonds' included, line 2 Nebraska's, line 3 the rest. A U.S. territory's bonds are no
+  # state's, so Nebraska doesn't add their interest (Neb. Rev. Stat. 77-2716(1)(c)), and federal law exempts it from state
+  # tax too: it is left off line 1, as Taxi Lead decided (option A, 2026-12-30, tax check SUG-12818's addendum), with a
+  # statement that says why (formsToAdd, state.yaml). Each person answers their own two parts, and parts over their own
+  # tax-exempt interest are refused (NESCOPE.bonds, scope.yaml).
+  NE.ownExemptInterest:
+    label: This person's interest and dividends exempt from federal tax (Form 1099-INT box 8, Form 1099-DIV box 12)
+    formula: "sum(INT.box8) + sum(DIV.box12)"
+  NE.ownNebraskaBonds:
+    label: This person's tax-exempt interest from bonds of Nebraska
+    formula: "if(line.NE.ownExemptInterest > 0, answer.neExemptBondInterest, 0)"
+    source: >-
+      [SCH] Schedule I line 2: "Exempt interest income from Nebraska obligations"; [BOOK] p. 21: "each federally tax exempt
+      bond issued by a Nebraska state or local government subdivision"; Neb. Rev. Stat. 77-2716(1)(c), (d): only the
+      District of Columbia's and other states' obligations are added
+  NE.ownTerritoryBonds:
+    label: This person's tax-exempt interest from bonds of a U.S. territory
+    formula: "if(line.NE.ownExemptInterest > 0, answer.neExemptBondInterestTerritories, 0)"
+    source: >-
+      Neb. Rev. Stat. 77-2716(1)(c), (d): Nebraska adds interest on obligations of "the District of Columbia, other states
+      of the United States, or their political subdivisions", which (1)(a)(i) keeps apart from "the United States and its
+      territories and possessions"; 48 U.S.C. 745 (Puerto Rico), 1423a (Guam), 1403 (the U.S. Virgin Islands), 1670(b)
+      (American Samoa) and the Covenant with the Northern Mariana Islands § 607(a) (48 U.S.C. 1801 note) exempt it from
+      state tax (tax check SUG-12818, addendum)
+  NE.bondPartsOver:
+    label: This person's Nebraska and territory parts add up to more than their own tax-exempt interest (1 for yes)
+    formula: >-
+      if(line.NE.ownExemptInterest > 0, if(answer.neExemptBondInterest + answer.neExemptBondInterestTerritories
+      > line.NE.ownExemptInterest, 1, 0), 0)
+    source: "Checked in cents, before any rounding: an entry error, refused by NESCOPE.bonds (tax check SUG-12818, addendum)"
+  NE.territoryInterest:
+    label: Interest on U.S. territory obligations left off Schedule I, line 1
+    formula: >-
+      if(line.NE.prepared == 1, min(line.F1040.2a, line.NE.ownTerritoryBonds
+      + if(line.NE.joint == 1, spouse.line.NE.ownTerritoryBonds, 0)), 0)
+    source: >-
+      Tax check SUG-12818, addendum: the territories' parts, the spouse's too on a joint return, in cents and at most Form
+      1040 line 2a, as the statement for line 1 gives them (formsToAdd, state.yaml)
+  NE.exemptInterestLessTerritories:
+    label: "Nebraska Schedule I, line 1, before it is rounded: Form 1040 line 2a less the territories' part"
+    formula: "line.F1040.2a - line.NE.territoryInterest"
+    source: "Tax check SUG-12818, addendum: line 1 is rounded once, from its cents, and the statement shows both"
+  NESI.1:
+    label: "Nebraska Schedule I, line 1: interest and dividends from state and local obligations exempt from federal tax"
+    formula: "if(line.NE.prepared == 1, round(line.NE.exemptInterestLessTerritories, 0), 0)"
+    source: >-
+      [SCH] Schedule I line 1; [BOOK] p. 21: "List the name of each state or local obligation exempt from federal tax",
+      funds' exempt-interest dividends included; Neb. Rev. Stat. 77-2716(1)(c), (d): no territory's obligations (option A)
+  NESI.2:
+    label: "Nebraska Schedule I, line 2: the part from Nebraska obligations"
+    formula: >-
+      if(line.NE.prepared == 1, min(line.NESI.1, round(line.NE.ownNebraskaBonds
+      + if(line.NE.joint == 1, spouse.line.NE.ownNebraskaBonds, 0), 0)), 0)
+    source: >-
+      [SCH] Schedule I line 2: "Nebraska obligations"; [BOOK] p. 21; Neb. Rev. Stat. 77-2716(1)(c), (d). At most line 1:
+      NESCOPE.bonds refuses parts over a person's own tax-exempt interest, so the cap is only a guard
+  NESI.3:
+    label: "Nebraska Schedule I, line 3: line 1 less line 2"
+    formula: "line.NESI.1 - line.NESI.2"
+  NESI.15:
+    label: "Nebraska Schedule I, line 15: total adjustments increasing federal AGI"
+    formula: "line.NESI.3"
+    source: "[SCH] Schedule I line 15: lines 3 to 14 (4 to 14 refused, R-NE1)"
+
+  # Schedule I, Part B (subtractions): lines 16, 18, 20, 21, 23 to 33, 36 to 40 and 42 to 48 are refused (R-NE2) or have
+  # nothing in Taxi's federal return (16: a state income tax refund; 20: railroad retirement), and are not defined.
+  NE.ownUsInterest:
+    label: This person's interest on U.S. savings bonds and Treasury obligations (Form 1099-INT, box 3)
+    formula: "sum(INT.box3)"
+  NESI.17:
+    label: "Nebraska Schedule I, line 17: interest from U.S. government obligations"
+    formula: "if(line.NE.prepared == 1, round(line.NE.ownUsInterest + if(line.NE.joint == 1, spouse.line.NE.ownUsInterest, 0), 0), 0)"
+    source: "[SCH] Schedule I line 17; Neb. Rev. Stat. 77-2716(1)(a); a fund's U.S. government interest (line 18) is refused (R-NE2)"
+  NESI.19:
+    label: "Nebraska Schedule I, line 19: U.S. government obligations, total"
+    formula: "line.NESI.17"
+    source: "[SCH] Schedule I line 19: lines 17 and 18 (18 refused, R-NE2)"
+  # The obligations Schedule I asks the person to name (lines 1a, 2a and 17a), and the territories' on the statement for
+  # line 1: the worksheet's notes (states.NE.notes, tax check SUG-12818, N2). Only on a Schedule I Taxi prints (lines 12
+  # or 13 not 0, forms.yaml): with only Nebraska's own bonds, lines 1 and 2 cancel and there is no Schedule I to write on.
+  NE.listObligations:
+    label: Schedule I lists obligations on lines 1a, 2a or 17a (1 for yes)
+    formula: >-
+      if(line.NE.prepared == 1 and (line.NE1040.12 != 0 or line.NE1040.13 != 0) and (line.NESI.1 > 0 or line.NESI.17 > 0),
+      1, 0)
+    source: >-
+      [BOOK] pp. 21-22: "List the name of each state or local obligation exempt from federal tax on line 1a", "each
+      federally tax exempt bond issued by a Nebraska state or local government subdivision on line 2a", "List the types of
+      obligations on line 17a"
+  NE.territoryStatement:
+    label: The statement for Schedule I, line 1 names territory obligations (1 for yes)
+    formula: "if(line.NE.territoryInterest > 0, 1, 0)"
+  NE.ownCollegeSavings:
+    label: This person's NEST contributions
+    formula: "answer.neCollegeSavings"
+  NESI.22:
+    label: "Nebraska Schedule I, line 22: Nebraska college savings (NEST) contributions"
+    formula: >-
+      if(line.NE.prepared == 1, min(if(line.US.separate == 1, param.neCollegeSavingsMaxSeparate, param.neCollegeSavingsMax),
+      round(line.NE.ownCollegeSavings + if(line.NE.joint == 1, spouse.line.NE.ownCollegeSavings, 0), 0)), 0)
+    source: "[BOOK] p. 23, line 22: \"up to a maximum of $10,000 ($5,000 if married, filing separately)\"; Neb. Rev. Stat. 77-2716(8)(b)"
+  NESI.34:
+    label: "Nebraska Schedule I, line 34: social security benefits included in federal AGI"
+    formula: "if(line.NE.prepared == 1, round(line.F1040.6b, 0), 0)"
+    source: "[BOOK] p. 25, line 34: \"cannot exceed the amount shown on line 6b\" of Form 1040; Neb. Rev. Stat. 77-2716(14)(a)(iv): one hundred percent from 2024"
+  # Lines 35 and 41: asked of someone with a taxable pension on Form 1099-R; the military retirement pay first, then the
+  # CSRS annuity out of what is left.
+  NE.ownMilitary:
+    label: This person's military retirement pay in federal AGI
+    formula: "if(line.US.ownPensionTaxable > 0, min(line.US.ownPensionTaxable, answer.neMilitaryRetirement), 0)"
+    source: "[BOOK] p. 25, line 35: military retirement pay \"to the extent included in federal AGI\"; Neb. Rev. Stat. 77-2716(15)(b)"
+  NE.ownCsrs:
+    label: This person's Civil Service Retirement System annuity in federal AGI
+    formula: "if(line.US.ownPensionTaxable > 0, min(line.US.ownPensionTaxable - line.NE.ownMilitary, answer.neCsrsAnnuity), 0)"
+    source: "[BOOK] p. 26, line 41: CSRS annuities \"earned for being employed by the federal government\", not FERS; Neb. Rev. Stat. 77-2716(20)"
+  NESI.35:
+    label: "Nebraska Schedule I, line 35: military retirement pay"
+    formula: "if(line.NE.prepared == 1, round(line.NE.ownMilitary + if(line.NE.joint == 1, spouse.line.NE.ownMilitary, 0), 0), 0)"
+  NESI.41:
+    label: "Nebraska Schedule I, line 41: Civil Service Retirement System annuities"
+    formula: "if(line.NE.prepared == 1, round(line.NE.ownCsrs + if(line.NE.joint == 1, spouse.line.NE.ownCsrs, 0), 0), 0)"
+  NESI.49:
+    label: "Nebraska Schedule I, line 49: total adjustments decreasing federal AGI"
+    formula: "line.NESI.19 + line.NESI.22 + line.NESI.34 + line.NESI.35 + line.NESI.41"
+    source: "[SCH] Schedule I line 49: lines 16 and 19 to 48"
+
+  # Lines 15 to 17: the tax.
+  NE1040.15:
+    label: Nebraska income tax
+    formula: >-
+      if(line.NE.prepared == 1, round(if(line.US.joint == 1 or line.US.qss == 1, bracket(param.neBracketsJoint, line.NE1040.14),
+      if(line.US.hoh == 1, bracket(param.neBracketsHead, line.NE1040.14), bracket(param.neBracketsSingle, line.NE1040.14))), 0), 0)
+    source: "[1040N] line 15; [TCS]: the schedule for the federal filing status (a married head of household takes head of household's, SUG-11019 §2)"
+  NE1040.16b:
+    label: "Form 1040N, line 16b: federal tax on early distributions"
+    formula: "if(line.NE.prepared == 1, round(line.S2.8, 0), 0)"
+    source: "[1040N] line 16b: \"Federal tax on early distributions\" (Schedule 2, line 5); line 16a (Form 4972) is outside Taxi's federal return"
+  NE1040.16c:
+    label: "Form 1040N, line 16c: lines 16a and 16b"
+    formula: "line.NE1040.16b"
+  NE1040.16:
+    label: "Form 1040N, line 16: Nebraska tax on lump-sum and early distributions"
+    formula: "round(line.NE1040.16c * param.neOtherTaxRate, 0)"
+    source: "[1040N] line 16: 29.6% of line 16c; Neb. Rev. Stat. 77-2715.03(6)"
+  NE1040.17:
+    label: "Form 1040N, line 17: total Nebraska tax"
+    formula: "line.NE1040.15 + line.NE1040.16"
+
+  # Lines 18 to 34: the nonrefundable credits. Lines 19 (Schedule II), 20 (the elderly or disabled credit: Taxi doesn't
+  # prepare Schedule R), 21, 22 and 24 to 33 (R-NE3) are not defined.
+  NE1040.18:
+    label: "Form 1040N, line 18: personal exemption credit"
+    formula: "line.NE1040.4 * param.nePersonalCredit"
+  # Lines 23 and 42: the federal credit allowed, by federal AGI.
+  NE.care:
+    label: The federal child and dependent care credit is allowed (1 for yes)
+    formula: >-
+      if(line.NE.prepared == 1, if(line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
+      and line.F2441.6 > 0, 1, 0), 0)
+    source: "[2441N] line 6: the federal Form 2441 line 6; married filing separately as Form 2441 allows it (IRC 21(e)(4))"
+  NE1040.23:
+    label: "Form 1040N, line 23: child and dependent care credit, federal AGI over $29,000"
+    formula: "if(line.NE.prepared == 1, if(line.NE1040.5 > param.neCareAgi, round(line.S3.2 * param.neCareRate, 0), 0), 0)"
+    source: "[BOOK] p. 13, line 23: \"Multiply the amount on line 2 of Schedule 3, Federal Form 1040 by 25%\"; Neb. Rev. Stat. 77-2715.07(2)(a)"
+  NE1040.34:
+    label: "Form 1040N, line 34: total nonrefundable credits"
+    formula: "line.NE1040.18 + line.NE1040.23"
+
+  # Line 35 and the Federal Tax Liability Worksheet ([BOOK] p. 15). The three lines are worked out on every return, for
+  # Taxi's worksheet; the booklet's worksheet stops at line 1 when it is $5,000 or more, and at line 2 when it is 0 or less.
+  NEFTL.1:
+    label: "Federal Tax Liability Worksheet, line 1: net Nebraska adjustments (line 12 less line 13), negative if they are"
+    formula: "line.NE1040.12 - line.NE1040.13"
+    source: "[BOOK] p. 15, line 1: \"If the amount on line 1 is $5,000 or more Stop\""
+  NEFTL.2:
+    label: "Federal Tax Liability Worksheet, line 2: line 17 less line 34, negative if it is"
+    formula: "line.NE1040.17 - line.NE1040.34"
+    source: "[BOOK] p. 15, line 2"
+  NEFTL.3:
+    label: "Federal Tax Liability Worksheet, line 3: federal tax before credits"
+    formula: "if(line.NE.prepared == 1, round(line.F1040.16, 0) + round(line.F6251.11, 0) + round(line.S2.8, 0), 0)"
+    source: >-
+      [BOOK] p. 15, line 3: Form 1040 line 16, Schedule 2 line 2 (the alternative minimum tax) and line 5 (the additional
+      tax on IRAs); Taxi's Schedule 2 has nothing on lines 1a to 1y
+  NE.federalTaxUsed:
+    label: "Form 1040N, line 35: the federal tax limits the Nebraska tax (the box, 1 for yes)"
+    formula: >-
+      if(line.NEFTL.1 < param.neFederalTaxLimitAdjustments and line.NEFTL.2 > 0 and line.NEFTL.3 < line.NEFTL.2, 1, 0)
+    source: "[1040N] line 35: \"If entering federal tax, check box\"; [BOOK] p. 15"
+  NE1040.35:
+    label: Nebraska tax after nonrefundable credits
+    formula: >-
+      if(line.NEFTL.1 >= param.neFederalTaxLimitAdjustments, max(0, line.NEFTL.2),
+      if(line.NE.federalTaxUsed == 1, line.NEFTL.3, max(0, line.NEFTL.2)))
+    source: "[1040N] line 35: line 17 less line 34, at most the federal tax (Federal Tax Liability Worksheet, [BOOK] p. 15)"
+
+  # Lines 36 to 54: payments and refundable credits. Lines 38 and 39 (K-1N), 41 and 43 (Form 3800N, R-NE3), 46 and 47
+  # (R-NE3), 49 to 51 (R-NE3), 52 (the adoption credit: Taxi doesn't prepare Form 8839) and 53 are not defined.
+  NE.ownW2Withheld:
+    label: Nebraska income tax withheld on this person's Forms W-2 (box 17)
+    formula: "sumWhere(W2.box17, W2.box15, person.province)"
+  NE1040.36:
+    label: "Form 1040N, line 36: Nebraska income tax withheld on Forms W-2"
+    formula: "if(line.NE.prepared == 1, round(line.NE.ownW2Withheld + if(line.NE.joint == 1, spouse.line.NE.ownW2Withheld, 0), 0), 0)"
+    source: "[BOOK] p. 15, line 36: the Nebraska income tax withheld on Forms W-2 (\"Do not use state wages\")"
+  NE1040.37:
+    label: "Form 1040N, line 37: Nebraska income tax withheld on Forms 1099"
+    formula: >-
+      if(line.NE.prepared == 1, round(line.ST.ownWithheld - line.NE.ownW2Withheld
+      + if(line.NE.joint == 1, spouse.line.ST.ownWithheld - spouse.line.NE.ownW2Withheld, 0), 0), 0)
+    source: "[BOOK] p. 15, line 37: Forms W-2G, 1099-R, 1099-MISC, 1099-NEC and the like, for Nebraska"
+  NE1040.40:
+    label: "Form 1040N, line 40: estimated payments, a {lastYear} overpayment applied and extension payments"
+    formula: "if(line.NE.prepared == 1, round(answer.neEstimatedPayments + if(line.NE.joint == 1, spouse.answer.neEstimatedPayments, 0), 0), 0)"
+    source: "[BOOK] p. 16, line 40"
+  # Form 2441N, the refundable child and dependent care credit, federal AGI $29,000 or less ([2441N]): column (C) of line
+  # 2 and lines 3, 6, 8, 9, 10 and 11 (line 7 is Form 1040N line 5; with Part III, line 32 is column (C)'s total and line
+  # 33 is line 3).
+  NE.careRefundable:
+    label: The refundable Nebraska child and dependent care credit is claimed (1 for yes)
+    formula: "if(line.NE.care == 1 and line.NE1040.5 <= param.neCareAgi, 1, 0)"
+  # Column (C) of line 2 is each person's expenses in whole dollars, and lines 3 and 32 add them, so the total of the
+  # federal Form 2441's column (d), in cents, isn't rounded instead (tax check SUG-13019, R-1).
+  DEP.neCareExpenses:
+    each: dependant
+    label: "Form 2441N, line 2, column (C): the qualified expenses for this qualifying person, in whole dollars"
+    formula: "if(return.line.NE.careRefundable == 1, round(line.DEP.careNetExpenses, 0), 0)"
+    source: >-
+      [2441N] p. 3, line 2: "In column (C), enter the qualified expenses you incurred and paid in {year} for the person
+      listed in column (A)"; line 32: "Do not include in Column (C) any benefits shown on line 30"; in whole dollars,
+      [BOOK] p. 4 (the federal Form 2441's line 2, column (d), DEP.careNetExpenses)
+  NE.careExpenses:
+    label: "Form 2441N, column (C)'s total: each qualifying person's expenses in whole dollars (lines 3 and 32)"
+    formula: "if(line.NE.careRefundable == 1, sum(dependants.DEP.neCareExpenses), 0)"
+    source: "[2441N] line 3: \"Add the amounts in Column (C) of line 2\"; line 32: \"Then, add the amounts in Column (C) and enter the total here\""
+  NE2441N.3:
+    label: "Form 2441N, line 3: the qualified expenses, up to $3,000 ($6,000 for two or more persons), or with Part III line 33"
+    formula: >-
+      if(line.NE.careRefundable == 1, if(line.US.carePartIII == 1, min(round(line.F2441.29, 0), line.NE.careExpenses),
+      min(line.NE.careExpenses, line.F2441.27)), 0)
+    source: >-
+      [2441N] line 3: "Do not enter more than $3,000 for one qualifying person, or $6,000 for two or more persons. If you
+      completed Part III, enter the amount from line 33" (the federal Form 2441's line 27); line 33: "Enter the smaller
+      of line 31 or 32. Also, enter this amount on line 3", line 31 the federal Form 2441's line 29
+  NE2441N.6:
+    label: "Form 2441N, line 6: the smallest of lines 3, 4 and 5 (the earned incomes of the federal Form 2441's lines 4 and 5)"
+    formula: >-
+      if(line.NE.careRefundable == 1, if(line.NE2441N.3 == 0, 0,
+      max(0, min(line.NE2441N.3, round(line.F2441.4, 0), round(line.F2441.5, 0)))), 0)
+    source: "[2441N] line 6: \"Enter the smallest of line 3, 4, or 5\""
+  NE2441N.8:
+    label: "Form 2441N, line 8: the federal decimal"
+    formula: "if(line.NE.careRefundable == 1, step(param.neCareFederalDecimal, line.NE1040.5), 0)"
+    source: >-
+      [2441N] line 8: "the federal decimal amount shown below that applies to the dollar amount on line 7", Form 1040N line
+      5 in whole dollars (tax check SUG-12818, M1)
+  NE2441N.9:
+    label: "Form 2441N, line 9: the state decimal"
+    formula: "if(line.NE.careRefundable == 1, step(param.neCareDecimal, line.NE1040.5), 0)"
+    source: "[2441N] line 9; Neb. Rev. Stat. 77-2715.07(2)(b)"
+  NE2441N.10:
+    label: "Form 2441N, line 10: line 6 times line 8"
+    formula: "round(line.NE2441N.6 * line.NE2441N.8, 0)"
+  NE2441N.11:
+    label: "Form 2441N, line 11: line 10 times line 9"
+    formula: "round(line.NE2441N.10 * line.NE2441N.9, 0)"
+    source: "[2441N] line 11: \"whether or not the federal credit was limited by the federal tax liability\"; Neb. Rev. Stat. 77-2715.07(2)(b)"
+  NE1040.42:
+    label: "Form 1040N, line 42: refundable child and dependent care credit (Form 2441N, line 11)"
+    formula: "line.NE2441N.11"
+  NE.eicChildren:
+    label: "Form 1040N, line 44, box 97: qualifying children for the federal earned income credit"
+    formula: "if(line.NE.prepared == 1, if(line.F1040.27a > 0, line.US.eicChildren, 0), 0)"
+    source: "[1040N] line 44, box 97; [BOOK] pp. 16-17"
+  NE.eicFederal:
+    label: "Form 1040N, line 44, box 98: the federal earned income credit"
+    formula: "if(line.NE.prepared == 1, round(line.F1040.27a, 0), 0)"
+    source: "[1040N] line 44, box 98"
+  NE1040.44:
+    label: "Form 1040N, line 44: Nebraska earned income credit"
+    formula: "round(line.NE.eicFederal * param.neEitcRate, 0)"
+    source: "[1040N] line 44: 10% of the federal credit; Neb. Rev. Stat. 77-2715.07(2)(e)"
+  NE1040.45:
+    label: "Form 1040N, line 45: community college property tax credit (Form PTC, line 1)"
+    formula: "if(line.NE.prepared == 1, round(answer.nePropertyTaxCredit + if(line.NE.joint == 1, spouse.answer.nePropertyTaxCredit, 0), 0), 0)"
+    source: "[PTC] lines 1 and 2a: the qualified community college property taxes paid in {year}; Neb. Rev. Stat. 77-2715.07(8)"
+  # Line 48: asked only with a federal dependant five or under on December 31 and federal AGI at most $150,000 (Taxi
+  # Lead's condition, SUG-11019 §12): both tests come before the answer. On a separate return each spouse counts only the
+  # dependants their own return claims, so the spouse without the child isn't asked.
+  DEP.neYoungChild:
+    each: dependant
+    label: A federal dependant five or under on December 31, for the Child Care Tax Credit (1 for yes)
+    formula: "if(dependant.age < param.neChildCareChildAge, line.DEP.dependent, 0)"
+    source: "[7203I] p. 1: the parent \"must claim the child as a dependent for federal income tax purposes\"; Neb. Rev. Stat. 77-7202(1), (5)"
+  NE.youngChildren:
+    label: Federal dependants five or under on December 31 this return claims
+    formula: "if(line.NE.prepared == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.neYoungChild), 0)"
+  NE1040.48:
+    label: "Form 1040N, line 48: Child Care Tax Credit (Form 7203)"
+    formula: >-
+      if(line.NE.prepared == 1, if(line.NE.youngChildren > 0 and line.NE1040.5 <= param.neChildCareCreditAgi,
+      round(answer.neChildCareTaxCredit + if(line.NE.joint == 1, spouse.answer.neChildCareTaxCredit, 0), 0), 0), 0)
+    source: "[BOOK] p. 17, line 48; [7203I] pp. 1-2; Neb. Rev. Stat. 77-7203(2), (3)"
+  NE1040.54:
+    label: Nebraska payments and refundable credits
+    formula: >-
+      line.NE1040.36 + line.NE1040.37 + line.NE1040.40 + line.NE1040.42 + line.NE1040.44 + line.NE1040.45 + line.NE1040.48
+    source: "[1040N] line 54: lines 36 to 53"
+
+  # Lines 55 to 64: the balance. Line 55 (an amended return), 57 (the underpayment penalty, Form 2210N), 59 (use tax,
+  # Form 3: printed 0), 62 (applied to {nextYear}) and 63 (the Wildlife Conservation Fund) are not defined.
+  NE1040.56:
+    label: "Form 1040N, line 56: total payments and credits"
+    formula: "line.NE1040.54"
+    source: "[1040N] line 56: line 54 less line 55, an amended return's"
+  NE1040.58:
+    label: "Form 1040N, line 58: total"
+    formula: "line.NE1040.35"
+    source: "[1040N] line 58: lines 35 and 57; the underpayment penalty (57, Form 2210N) is left to the Department, which bills it"
+  NE1040.60:
+    label: Balance due
+    formula: "max(0, line.NE1040.58 - line.NE1040.56)"
+    source: "[1040N] line 60: lines 58 and 59 less line 56; \"A balance due of less than $2 need not be paid\" ([BOOK] p. 19)"
+  NE1040.61:
+    label: "Form 1040N, line 61: overpayment"
+    formula: "max(0, line.NE1040.56 - line.NE1040.58)"
+  NE1040.64:
+    label: Refund
+    formula: "line.NE1040.61"
+    source: "[1040N] line 64: line 61 less lines 62 and 63 (left to the person); \"Amounts less than $2 will not be refunded\" ([BOOK] p. 20)"

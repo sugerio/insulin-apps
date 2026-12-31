@@ -27,8 +27,9 @@ hints:
     text: >-
       Medical expenses count only above 3% of the claimant's net income (or $2,834, if less), so they usually save
       more on the return with the lower income. Your spouse's or partner's medical expenses are then claimed on this
-      return and left off theirs.
-    when: "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical"
+      return and left off theirs. Expenses from before you were married or living common-law can't move: their return
+      then asks whether any are, and keeps them all there if so.
+    when: "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical and not spouse.answer.medicalBeforeUnion"
     change:
       answer.claimSpouseMedical: "true"
       spouse.answer.claimSpouseMedical: "false"

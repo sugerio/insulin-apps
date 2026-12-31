@@ -806,7 +806,8 @@ questions:
       Asked on one of your returns, for both of you (Form T2222, Step 2): only one person in a home claims the
       additional residency amount for a day. In separate homes, such as for work in two communities, each of you claims
       for your own home, both amounts when no one else there claims the basic amount. Some days together and some
-      apart, or one home on different days, isn't worked out by this app yet.
+      apart, or one home on different days, isn't worked out by this app yet. Then check "Others in your home claiming
+      it" on both of your returns: count anyone else, not each other.
     options: [same, separate, some]
     optionLabels:
       same: We lived together, in one home, on every day either of us counts

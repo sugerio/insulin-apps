@@ -192,6 +192,15 @@ describe("the northern residents deduction in a couple's home (Form T2222)", () 
     // The first saying someone else claims settles it: the other isn't asked.
     expect(evaluate(northern).asked("p2")).not.toContain("northernHome");
   });
+
+  it("has the couple check the others in the home on both returns, where an answer saved before may have counted each other", () => {
+    // northernHome wasn't read for a couple both prepared here before, and its help didn't say not to count each other:
+    // the question asked anew for the couple sends them back to it, on both returns.
+    for (const year of [2025, 2026] as const) {
+      const help = rulesFor("ca", year)!.questions.get("northernSpouseHome")!.help!;
+      expect(help, String(year)).toContain(`check "Others in your home claiming it" on both of your returns`);
+    }
+  });
 });
 
 describe("child care's supporting person (Form T778, page 1)", () => {

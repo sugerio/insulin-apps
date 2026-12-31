@@ -9,14 +9,14 @@ import { formatDate } from "../../lib/format.ts";
 import { settingsLinks, usePlatformAccount } from "../../lib/platform.ts";
 import { DismissButton, Modal } from "../Dialog.tsx";
 import { useStagedUpload } from "../DocumentUpload.tsx";
-import { Banner } from "../Feedback.tsx";
+import { Badge, Banner } from "../Feedback.tsx";
 import { FlowProblemBanner } from "../FlowParts.tsx";
-import { DateField, SelectField, TextField } from "../Form.tsx";
+import { DateField, SelectField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
 import { usePii } from "../Pii.tsx";
 import { useToast } from "../Toast.tsx";
 import { securityLinkIntent } from "./DocumentDialogs.tsx";
-import { EsignEditorDialog, templateNameOf } from "./EsignBoxes.tsx";
+import { EsignEditorDialog, freeTemplateName, SaveTemplateDialog, templateNameOf } from "./EsignBoxes.tsx";
 import { InvitationsResult, InviteDialog, invitable } from "./InviteDialogs.tsx";
 
 // Sending one document for signature (docs/architecture.md, E-signature): it is uploaded, its boxes are placed, and it is
@@ -24,22 +24,22 @@ import { InvitationsResult, InviteDialog, invitable } from "./InviteDialogs.tsx"
 
 const UNAVAILABLE = "Esign can't be reached right now, so nothing was sent. Try again in a few minutes.";
 
-export type Pending = "pending_holder" | "pending_company" | "pending_both";
+type Pending = "pending_holder" | "pending_company" | "pending_both";
 type Parties = api.EsignPacket["parties"];
 
 const WAITING: Record<Pending, Parties> = { pending_both: ["holder", "company"], pending_holder: ["holder"], pending_company: ["company"] };
 
 /** Who signs, in order, the holder first. */
-export function whoSigns(parties: Parties): string {
+function whoSigns(parties: Parties): string {
   if (parties.length > 1) return "The holder signs first, then the company signatory countersigns.";
   return parties[0] === "holder" ? "The holder signs." : "The company signatory signs.";
 }
-export const WHO_SIGNS: Record<Pending, string> = {
+const WHO_SIGNS: Record<Pending, string> = {
   pending_both: whoSigns(WAITING.pending_both), pending_holder: whoSigns(WAITING.pending_holder), pending_company: whoSigns(WAITING.pending_company),
 };
 
 /** Whose boxes a send leaves out, as the security doesn't wait for them; the editor offers both signers, for a template. */
-export const LEFT_OUT: Record<Pending, string> = {
+const LEFT_OUT: Record<Pending, string> = {
   pending_both: "",
   pending_holder: "The company signatory isn't asked this time: boxes placed for them are left out of this send, and kept only in a template.",
   pending_company: "The holder isn't asked this time: boxes placed for them are left out of this send, and kept only in a template.",
@@ -48,23 +48,48 @@ export const LEFT_OUT: Record<Pending, string> = {
 /** Whom the grant waited for when its packet was prepared, which may be after this page was read. */
 const awaited = ({ waiting }: api.EsignPacket): Pending => (waiting.length > 1 ? "pending_both" : waiting[0] === "holder" ? "pending_holder" : "pending_company");
 
-/** What the packet's missing boxes mean for the send, a sentence each; none when every signer has a signature and a date box. Anyone with a box of any kind is asked. */
-export function missingBoxes(packet: api.EsignPacket, security: Pick<api.Security, "displayId">, signers: api.EsignSigners): string[] {
-  const name = (party: Parties[number]) => (party === "holder" ? signers.holder.name : "The company signatory");
+/** A box a signer is missing: on which document (`id`; "" for all of them), whose, which, and what sending without it means. */
+interface MissingBox { id: string; on: string; who: string; missing: string; means: string }
+
+/**
+ * The packet's missing boxes; none when each signer has a signature box, and a date box on every document they sign.
+ * Anyone with a box of any kind is asked.
+ */
+function missingBoxes(packet: api.EsignPacket, security: Pick<api.Security, "displayId">, signers: api.EsignSigners): MissingBox[] {
+  const name = (party: Parties[number]) => (party === "holder" ? signers.holder.name : "Company signatory");
+  const several = packet.documents.length > 1;
+  const all = several ? "All documents" : packet.documents[0]?.filename ?? "Document";
   if (packet.signaturePage) {
-    return [`No box was placed for a signer. Cap Table adds a signature page at the end of the document, where ${packet.parties.length > 1 ? `${signers.holder.name} and the company signatory sign and date` : `${packet.parties[0] === "holder" ? signers.holder.name : "the company signatory"} signs and dates`} it.`];
+    return packet.parties.map((party) => ({
+      id: "", on: all, who: name(party), missing: "No boxes",
+      means: `Cap Table adds a signature page at the end of the ${several ? "last document" : "document"}, to sign and date.`,
+    }));
   }
-  const notes: string[] = [];
+  const notes: MissingBox[] = [];
   for (const party of packet.waiting) {
-    if (!packet.parties.includes(party)) notes.push(`${name(party)} has no box, so they won't be asked or e-mailed. ${security.displayId} is marked executed without them, once every box placed is filled in.`);
-    else if (packet.summary[party].signatures === 0) notes.push(`${name(party)} has no signature box. They're still e-mailed to fill in their other boxes, but the document won't show their signature, and ${security.displayId} is marked executed without it.`);
-    else if (packet.summary[party].dates === 0) notes.push(`${name(party)} has no date box. Cap Table still records the day they sign, but the document won't show it beside the signature.`);
+    const who = name(party);
+    if (!packet.parties.includes(party)) {
+      notes.push({ id: "", on: all, who, missing: "No boxes", means: `They won't be asked or e-mailed. ${security.displayId} is marked executed without them, once every box placed is filled in.` });
+      continue;
+    }
+    if (packet.summary[party].signatures === 0) {
+      notes.push({ id: "", on: all, who, missing: "No signature box", means: `They're still e-mailed to fill in their other boxes, but their signature won't show, and ${security.displayId} is marked executed without it.` });
+      continue;
+    }
+    for (const { documentId: id, filename, summary } of packet.documents) {
+      const has = summary[party];
+      if (has.signatures === 0 && has.dates + has.titles + has.texts > 0) notes.push({ id, on: filename, who, missing: "No signature box", means: "Their signature won't show on that document, only their other boxes." });
+      if (has.signatures > 0 && has.dates === 0) notes.push({ id, on: filename, who, missing: "No date box", means: "Cap Table still records the day they sign, but the document won't show it." });
+    }
   }
   return notes;
 }
 
-/** Asks before sending with boxes missing. */
-export function ConfirmSend({ notes, busy, onBack, onSend }: { notes: readonly string[]; busy: boolean; onBack: () => void; onSend: () => void }) {
+/** Asks before sending with boxes missing: who misses what on each document, then what each means, said once. */
+function ConfirmSend({ notes, busy, onBack, onSend }: { notes: readonly MissingBox[]; busy: boolean; onBack: () => void; onSend: () => void }) {
+  // By document, not by name: two may have the same file name.
+  const documents = new Map(notes.map((note) => [note.id, note.on]));
+  const meanings = notes.filter((note, index) => notes.findIndex((other) => other.missing === note.missing && other.means === note.means) === index);
   return (
     <Modal title="Send with boxes missing?" onClose={onBack} dismissible={!busy} footer={
       <>
@@ -72,7 +97,23 @@ export function ConfirmSend({ notes, busy, onBack, onSend }: { notes: readonly s
         <Button type="button" onClick={onSend} disabled={busy}>{busy ? "Sending…" : "Send anyway"}</Button>
       </>
     }>
-      <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
+      <div className="flex flex-col gap-4 text-sm [overflow-wrap:anywhere]">
+        {[...documents].map(([id, on]) => (
+          <section key={id} aria-label={on} className="rounded-lg border">
+            <h3 className="border-b px-3 py-2 font-semibold">{on}</h3>
+            <ul className="flex flex-col gap-2 px-3 py-2.5">
+              {notes.filter((note) => note.id === id).map((note) => (
+                <li key={`${note.who} ${note.missing}`} className="flex items-center justify-between gap-3">
+                  <span>{note.who}</span> <Badge tone="amber">{note.missing}</Badge>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <div className="flex flex-col gap-1 text-muted-foreground">
+          {meanings.map((note) => <p key={note.missing + note.means}><b className="font-medium text-foreground">{note.missing}:</b> {note.means}</p>)}
+        </div>
+      </div>
     </Modal>
   );
 }
@@ -81,7 +122,7 @@ export function ConfirmSend({ notes, busy, onBack, onSend }: { notes: readonly s
  * Who signs and by when: chosen already where there is one choice. `fields` draws the choices of those who sign, with a
  * warning about anyone never seen in Cap Table, where they sign.
  */
-export function useSigners({ signers, stakeholder, onChange, onInvite }: { signers: api.EsignSigners; stakeholder: api.StakeholderDetail; onChange?: () => void; onInvite: () => void }) {
+function useSigners({ signers, stakeholder, onChange, onInvite }: { signers: api.EsignSigners; stakeholder: api.StakeholderDetail; onChange?: () => void; onInvite: () => void }) {
   const { today } = useWorkspace();
   const pii = usePii();
   const platform = usePlatformAccount();
@@ -181,6 +222,8 @@ export function useSigners({ signers, stakeholder, onChange, onInvite }: { signe
 }
 
 export interface Chosen { id: string; filename: string }
+/** A document that goes with the send, and the session that placed its boxes. */
+interface Boxed extends Chosen { sessionId: string; otherHolder?: boolean }
 
 /** Uploads a PDF to the security as soon as it is chosen, linked to it as its agreement. */
 function UploadToSend({ security, onUploading, onStored }: { security: api.SecurityDetail; onUploading: (uploading: boolean) => void; onStored: (document: Chosen) => void }) {
@@ -243,49 +286,16 @@ function UploadToSend({ security, onUploading, onStored }: { security: api.Secur
   );
 }
 
-/** Names the template the boxes just placed are kept as. */
-function NameTemplate({ filename, note, onSave, onClose }: { filename: string; note: string; onSave: (name: string, idempotencyKey: string) => Promise<void>; onClose: () => void }) {
-  const [name, setName] = useState(templateNameOf(filename));
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // One key per name: trying again after an answer that got lost finds the template it made.
-  const [key, setKey] = useState(newIdempotencyKey);
-  const save = async () => {
-    if (!name.trim()) {
-      setProblem("Name the template.");
-      return;
-    }
-    setBusy(true);
-    setProblem(null);
-    try {
-      await onSave(name.trim(), key);
-    } catch (error) {
-      setProblem(esignProblemText(error, "Esign can't be reached right now, so nothing was saved. Try again in a few minutes."));
-      setBusy(false);
-    }
-  };
-  return (
-    <Modal title="Save these boxes as a template" onClose={onClose} dismissible={!busy} footer={
-      <>
-        <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>
-        <Button type="button" onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save template"}</Button>
-      </>
-    }>
-      <p className="text-sm text-muted-foreground">{note}</p>
-      <TextField label="Template name" value={name} onChange={(value) => { setName(value); setKey(newIdempotencyKey()); }} required />
-      {problem ? <p className="text-sm text-destructive" role="alert">{problem}</p> : null}
-    </Modal>
-  );
-}
-
 /**
- * One document: upload it, or choose a template (the document it was made on, with its boxes) or a document attached
- * already. Each opens the same screen, where the boxes are placed or moved, the signers checked, and it is sent.
+ * A document: upload it, or choose a template (the document it was made on, with its boxes) or a document attached
+ * already. Each opens the same screen, where the boxes are placed or moved, the signers checked, and it is sent. Send
+ * asks first whether another document goes too: a security has one agreement out at a time, which executes it once
+ * signed, so all its documents go together, in the order they were added.
  */
-export function SendDocument({ security, signers, stakeholder, templates, documents, reloadStakeholder, onStored, onTemplate, onSeveral, onClose, onDone }: {
+export function SendDocument({ security, signers, stakeholder, templates, documents, reloadStakeholder, onStored, onTemplate, onClose, onDone }: {
   security: api.SecurityDetail; signers: api.EsignSigners; stakeholder: api.StakeholderDetail; templates: readonly api.EsignTemplate[];
   documents: readonly (Chosen & { uploaded: boolean })[]; reloadStakeholder: () => void;
-  onStored: (document: Chosen) => void; onTemplate: (template: api.EsignTemplate, keptFrom: string | null) => void; onSeveral: () => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void;
+  onStored: (document: Chosen) => void; onTemplate: (template: api.EsignTemplate, keptFrom: string | null, replaced: string | null) => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void;
 }) {
   const { orgId, href } = useWorkspace();
   const toast = useToast();
@@ -298,8 +308,16 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
   const [document, setDocument] = useState<(Chosen & { otherHolder?: boolean }) | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
   const [inviting, setInviting] = useState<true | api.StakeholderInvitations | null>(null);
-  // What is about to be sent: asked about while boxes are missing, and kept after a send that failed, to try it again.
-  const [ready, setReady] = useState<{ packet: api.EsignPacket; key: string; notes: string[]; body: api.SendForSignatureRequest; error?: unknown } | null>(null);
+  // The documents that already go with this send, with the session that placed each one's boxes.
+  const [others, setOthers] = useState<Boxed[]>([]);
+  // The one of them whose boxes are open again, to change.
+  const [editing, setEditing] = useState<Boxed | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  // What is about to be sent: asked about, first for another document (`adding` is the one just boxed), then while boxes
+  // are missing; and kept after a send that failed, to try it again.
+  const [ready, setReady] = useState<{
+    packet: api.EsignPacket; key: string; notes: MissingBox[]; body: api.SendForSignatureRequest; adding: Boxed | null; error?: unknown;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const people = useSigners({ signers, stakeholder, onInvite: () => setInviting(true) });
 
@@ -316,53 +334,70 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
     }
   };
 
-  /** Prepares the document as it is now, asks about missing boxes, and sends it. Answers what is still to fill in. */
-  const prepareAndSend = async (entry: { templateId: string | null; sessionId?: string }): Promise<string | void> => {
-    const packet = await apiRequest(api.routes.prepareEsignPacket, {
-      params: { orgId }, body: { securityId: security.id, documents: [{ documentId: document!.id, ...entry }] }, idempotencyKey: newIdempotencyKey(),
-    });
+  /** Sends, or asks first while boxes are missing. */
+  const proceed = async (next: NonNullable<typeof ready>) => {
+    if (next.notes.length > 0) setReady(next);
+    else await send(next);
+  };
+
+  const preparePacket = (going: readonly Boxed[]) => apiRequest(api.routes.prepareEsignPacket, {
+    params: { orgId },
+    body: { securityId: security.id, documents: going.map((entry) => ({ documentId: entry.id, templateId: null, sessionId: entry.sessionId })) },
+    idempotencyKey: newIdempotencyKey(),
+  });
+
+  /**
+   * Prepares the documents as they are now, with `adding` the one just boxed, if any; then asks whether another goes too
+   * and about missing boxes, and sends them. Answers what is still to fill in.
+   */
+  const prepareAndSend = async (adding: Boxed | null): Promise<string | void> => {
+    if (adding && others.some((entry) => entry.id === adding.id)) return `${adding.filename} already goes with this send: go back and choose another document.`;
+    const going = adding ? [...others, adding] : others;
+    const packet = await preparePacket(going);
     const now = awaited(packet);
     if (now !== pending) {
       setPending(now);
       return `${security.displayId} changed since this opened, so nothing was sent. ${WHO_SIGNS[now]} Check the boxes and who signs, then send it again.`;
     }
     if (!people.check(packet.parties)) return "Fill in who signs and by when, above.";
-    const next = { packet, key: newIdempotencyKey(), notes: missingBoxes(packet, security, signers), body: { packetId: packet.id, ...people.body(packet.parties) } };
-    if (next.notes.length > 0) setReady(next);
-    else await send(next);
+    const next = { packet, key: newIdempotencyKey(), notes: missingBoxes(packet, security, signers), body: { packetId: packet.id, ...people.body(packet.parties) }, adding };
+    if (adding && going.length < api.ESIGN_MAX_PACKET_DOCUMENTS) setReady(next);
+    else await proceed({ ...next, adding: null });
+  };
+
+  /** Sends what was added, without another document. */
+  const sendOthers = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      setProblem(await prepareAndSend(null) ?? null);
+    } catch (error) {
+      setProblem(esignProblemText(error, UNAVAILABLE));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const title = `Send ${security.displayId} for signature`;
-  if (document === null && template === null) {
-    const usable = templates.filter((entry) => entry.editable);
-    return (
-      <Modal title={title} onClose={onClose} footer={<DismissButton onClick={onClose}>Cancel</DismissButton>}>
-        <UploadToSend security={security} onUploading={setUploading} onStored={(stored) => {
-          onStored(stored);
-          setDocument(stored);
-        }} />
-        {usable.length ? (
-          <div className="flex flex-col items-start gap-1">
-            <SelectField label="Or use a template" className="w-full" value="" placeholder="Choose a template" disabled={uploading}
-              onChange={(id) => setTemplate(usable.find((entry) => entry.id === id) ?? null)}
-              options={usable.map((entry) => [entry.id, `${entry.name} (${entry.pageCount} ${entry.pageCount === 1 ? "page" : "pages"})`] as const)} />
-            <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={href("company#signing-templates")}>Manage templates</Link></Button>
-          </div>
-        ) : null}
-        {documents.length ? (
-          <SelectField label="Or a document already here" value="" placeholder="Choose a document" disabled={uploading}
-            onChange={(id) => setDocument(documents.find((entry) => entry.id === id) ?? null)}
-            options={documents.map((entry) => [entry.id, entry.filename] as const)} />
-        ) : null}
-        <div><Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onSeveral} disabled={uploading}>Send several documents together</Button></div>
-      </Modal>
-    );
-  }
-
   const uploadedHere = template === null && documents.some((entry) => entry.uploaded && entry.id === document?.id);
   const back = () => {
     setDocument(null);
     setTemplate(null);
+    setEditing(null);
+  };
+  /** Keeps the boxes changed on a document that goes already, once Cap Table takes them: a refusal leaves the editor open. */
+  const keepEdited = async (entry: Boxed) => {
+    const going = others.map((other) => (other.id === entry.id ? entry : other));
+    await preparePacket(going);
+    setOthers(going);
+    setProblem(null);
+    back();
+  };
+  const addAnother = (entry: Boxed) => {
+    setOthers((current) => [...current, entry]);
+    setReady(null);
+    setProblem(null);
+    back();
   };
   const codes = ready?.error === undefined ? [] : violationCodes(ready.error);
   // Withdrawn, changed since, or its key another request's: only a new send can go.
@@ -378,36 +413,110 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
         }>
           <Banner kind="danger">{esignProblemText(ready.error, UNAVAILABLE)}</Banner>
         </Modal>
+      ) : ready?.adding ? (
+        <Modal title="Send another document for signature?" onClose={() => setReady(null)} dismissible={!busy} footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setReady(null)} disabled={busy}>Go back</Button>
+            <Button type="button" variant="outline" onClick={() => addAnother(ready.adding!)} disabled={busy}>Add another document</Button>
+            <Button type="button" onClick={() => void proceed({ ...ready, adding: null })} disabled={busy}>{busy ? "Sending…" : "No, send now"}</Button>
+          </>
+        }>
+          <p className="text-sm text-muted-foreground">Nothing is sent yet. Documents for {security.displayId} go together: each signer gets one e-mail and signs them all at once. Once this is sent, no other can go until it is signed or voided.</p>
+          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
+            {ready.packet.documents.map((entry) => <li key={entry.documentId} className="[overflow-wrap:anywhere]">{entry.filename}{entry.boxed ? null : <span className="text-muted-foreground"> · no boxes</span>}</li>)}
+          </ol>
+        </Modal>
       ) : ready && ready.notes.length > 0 ? <ConfirmSend notes={ready.notes} busy={busy} onBack={() => setReady(null)} onSend={() => void send(ready)} /> : null}
       {naming !== null && document !== null ? (
-        <NameTemplate filename={document.filename} note={uploadedHere
-          ? `The file is kept only as this template, not in ${security.displayId}'s documents. Nothing is sent yet.`
-          : "Use it for documents of the same form, with as many pages. Nothing is sent yet."} onClose={() => setNaming(null)} onSave={async (name, idempotencyKey) => {
-          const saved = await apiRequest(api.routes.createEsignTemplate, {
-            params: { orgId }, body: { sessionId: naming, name, ...(uploadedHere ? { onlyTemplate: true } : {}) }, idempotencyKey,
-          });
-          toast({ message: `Template ${saved.name} saved` });
-          // Back to where the templates are listed, this one among them.
-          onTemplate(saved, uploadedHere ? document.id : null);
-          setNaming(null);
-          back();
-        }} />
+        <SaveTemplateDialog
+          sessionId={naming} from={template ?? undefined} onlyTemplate={uploadedHere}
+          initialName={template ? freeTemplateName(template.name, templates) : templateNameOf(document.filename)}
+          note={uploadedHere
+            ? `The file is kept only as this template, not in ${security.displayId}'s documents. Nothing is sent yet.`
+            : "Sending the template opens this document with its boxes in place. Nothing is sent yet."}
+          onClose={() => setNaming(null)}
+          onSaved={(saved, replaced) => {
+            toast({ message: `Template ${saved.name} saved` });
+            // Back to where the templates are listed, this one among them.
+            onTemplate(saved, uploadedHere ? document.id : null, replaced);
+            setNaming(null);
+            back();
+          }}
+        />
       ) : null}
       {inviting === true ? <InviteDialog candidates={[stakeholder]} onClose={() => setInviting(null)} onDone={(result) => { reloadStakeholder(); setInviting(result); }} />
         : inviting !== null ? <InvitationsResult result={inviting} onClose={() => setInviting(null)} /> : null}
     </>
   );
 
+  if (document === null && template === null) {
+    const usable = templates.filter((entry) => entry.editable);
+    const choices = documents.filter((entry) => !others.some((other) => other.id === entry.id));
+    return (
+      <>
+        <Modal title={title} onClose={onClose} dismissible={!busy} footer={
+          <>
+            <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>
+            {others.length ? <Button type="button" onClick={() => void sendOthers()} disabled={busy || uploading}>{busy ? "Sending…" : "Send without another"}</Button> : null}
+          </>
+        }>
+          {others.length ? (
+            <section aria-label="Going together" className="rounded-md border p-3 text-sm">
+              <p className="text-muted-foreground">Going together, in this order. Add the next one below.</p>
+              <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5">
+                {others.map((entry) => (
+                  <li key={entry.id} className="[overflow-wrap:anywhere]">
+                    {entry.filename}{" "}
+                    <Button type="button" variant="link" size="sm" className="h-auto p-0" aria-label={`Edit ${entry.filename}`} disabled={busy || uploading}
+                      onClick={() => { setEditing(entry); setDocument(entry); }}>Edit</Button>{" · "}
+                    <Button type="button" variant="link" size="sm" className="h-auto p-0" aria-label={`Remove ${entry.filename}`} disabled={busy}
+                      onClick={() => { setProblem(null); setOthers((current) => current.filter((other) => other.id !== entry.id)); }}>Remove</Button>
+                  </li>
+                ))}
+              </ol>
+              {problem ? (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-destructive" role="alert">{problem}</p>
+                  {people.fields(waiting, busy)}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+          <UploadToSend security={security} onUploading={setUploading} onStored={(stored) => {
+            onStored(stored);
+            setDocument(stored);
+          }} />
+          {usable.length ? (
+            <div className="flex flex-col items-start gap-1">
+              <SelectField label="Or use a template" className="w-full" value="" placeholder="Choose a template" disabled={uploading || busy}
+                onChange={(id) => setTemplate(usable.find((entry) => entry.id === id) ?? null)}
+                options={usable.map((entry) => [entry.id, `${entry.name} (${entry.pageCount} ${entry.pageCount === 1 ? "page" : "pages"})`] as const)} />
+              <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={href("company#signing-templates")}>Manage templates</Link></Button>
+            </div>
+          ) : null}
+          {choices.length ? (
+            <SelectField label="Or a document already here" value="" placeholder="Choose a document" disabled={uploading || busy}
+              onChange={(id) => setDocument(choices.find((entry) => entry.id === id) ?? null)}
+              options={choices.map((entry) => [entry.id, entry.filename] as const)} />
+          ) : null}
+        </Modal>
+        {asides}
+      </>
+    );
+  }
+
   return (
     <>
       <EsignEditorDialog
         key={template?.id ?? document?.id}
         title={title}
-        description={template
-          ? <>The boxes of {template.name} are in place{document ? <> on {document.filename}</> : null}: send it as it is, or move them for this send. The template isn't changed. {WHO_SIGNS[pending]} {LEFT_OUT[pending]}</>
+        description={editing
+          ? <>Move, add or remove boxes on {editing.filename}. Nothing is sent yet. {WHO_SIGNS[pending]} {LEFT_OUT[pending]}</>
+          : template
+          ? <>The boxes of {template.name} are in place{document ? <> on {document.filename}</> : null}: send it as it is, or move them for this send. The template changes only if you save it. {WHO_SIGNS[pending]} {LEFT_OUT[pending]}</>
           : <>Drag a signature and a date box onto {document?.filename} for each signer. {WHO_SIGNS[pending]} {LEFT_OUT[pending]}</>}
         openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, {
-          params: { orgId }, body: { ...(template ? { templateId: template.id } : { documentId: document!.id }), securityId: security.id }, idempotencyKey,
+          params: { orgId }, body: { ...(template ? { templateId: template.id } : { documentId: document!.id }), securityId: security.id, ...(editing ? { sessionId: editing.sessionId } : {}) }, idempotencyKey,
         })}
         onOpened={(opened) => { if (template && opened.document) setDocument(opened.document); }}
         above={(saving) => (
@@ -421,10 +530,10 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
           </>
         )}
         draft
-        saveLabel="Send"
-        savingLabel="Sending…"
-        onSaved={(sessionId) => prepareAndSend({ templateId: null, sessionId })}
-        secondary={{ label: "Save template", onSaved: async (sessionId) => { setNaming(sessionId); } }}
+        saveLabel={editing ? "Save boxes" : "Send"}
+        savingLabel={editing ? "Saving…" : "Sending…"}
+        onSaved={(sessionId) => (editing ? keepEdited({ ...editing, sessionId }) : prepareAndSend({ ...document!, sessionId }))}
+        secondary={editing ? undefined : { label: "Save template", onSaved: async (sessionId) => { setNaming(sessionId); } }}
         onBack={back}
         onClose={onClose}
       />

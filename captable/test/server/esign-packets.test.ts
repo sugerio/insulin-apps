@@ -70,8 +70,8 @@ describe('preparing a packet', () => {
     expect(packet).toEqual({
       id: expect.any(String), securityId: l.id('OPT-2'), parties: ['holder', 'company'],
       documents: [
-        { documentId: summary, filename: 'Plan summary.pdf', templateId: null, templateName: null, boxed: false, firstPage: 1, pageCount: 1 },
-        { documentId: notice, filename: 'Notice of grant.pdf', templateId: template.id, templateName: 'Notice of grant', boxed: true, firstPage: 2, pageCount: 2 },
+        { documentId: summary, filename: 'Plan summary.pdf', templateId: null, templateName: null, boxed: false, summary: { holder: { signatures: 0, dates: 0, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: [] }, firstPage: 1, pageCount: 1 },
+        { documentId: notice, filename: 'Notice of grant.pdf', templateId: template.id, templateName: 'Notice of grant', boxed: true, summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] }, firstPage: 2, pageCount: 2 },
       ],
       pageCount: 3, byteSize: expect.any(Number),
       summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] },
@@ -357,7 +357,7 @@ describe('boxes placed for one send', () => {
     const { l, esign, notice, place } = await uploaded()
     const { sessionId, saved } = await place(FIELDS)
     const packet = await prepared(l, esign, [{ documentId: notice, templateId: null, sessionId }])
-    expect(packet.documents).toEqual([{ documentId: notice, filename: 'Uploaded notice.pdf', templateId: null, templateName: null, boxed: true, firstPage: 1, pageCount: 2 }])
+    expect(packet.documents).toEqual([{ documentId: notice, filename: 'Uploaded notice.pdf', templateId: null, templateName: null, boxed: true, summary: packet.summary, firstPage: 1, pageCount: 2 }])
     expect(packet.summary).toEqual({ holder: { signatures: 1, dates: 1, titles: 0, texts: 1 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ['holder.name'] })
     expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates').first('n')).toBe(0)
     const audit = await l.db.prepare("SELECT details FROM audit_events WHERE action = 'esign.packet_prepared'").first<{ details: string }>()
@@ -440,6 +440,13 @@ describe('boxes placed for one send', () => {
     esign.save(session.sessionId, FIELDS.filter((field) => field.role === 'company'))
     const packet = await prepared(l, esign, [{ documentId: form, templateId: null, sessionId: session.sessionId }])
     expect([packet.parties, packet.documents[0]!.filename, packet.pageCount]).toEqual([['company'], 'Standard notice.pdf', 3])
+    // Those boxes open again on that document, to change; without the caller's own session on it, it isn't the grant's.
+    const edit = (documentId: string, sessionId?: string) => call(l, esign.env(), 'POST', '/esign/editor-sessions', l.rw, { documentId, securityId: l.id('OPT-2'), ...(sessionId ? { sessionId } : {}) })
+    const again = await json<api.EsignEditorSession>(await edit(form, session.sessionId), 201)
+    expect(esign.sessions.get(again.sessionId)!.request.sourceTemplateId).toBeTruthy()
+    for (const refused of [await edit(form), await edit(form, 'no-such-session'), await edit(other, session.sessionId)]) {
+      expect((await refusal(refused))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+    }
     const kept = await l.db.prepare('SELECT version, json_array_length(fields) AS boxes FROM esign_templates WHERE id = ?').bind(template.id).first()
     expect(kept).toEqual({ version: 1, boxes: template.boxes.length })
 
@@ -499,7 +506,7 @@ describe('boxes placed for one send', () => {
     const listed = async () => (await json<api.SecurityDetail>(await call(l, esign.env(), 'GET', `/securities/${l.id('OPT-2')}`, l.rw), 200)).documents.some((document) => document.id === notice)
     const keep = async (body: object = { onlyTemplate: true }) => {
       const { sessionId } = await place(FIELDS)
-      const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId, name: 'Notice', ...body }, crypto.randomUUID()), 201)
+      const template = await json<api.EsignTemplate>(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId, name: `Notice ${sessionId}`, ...body }, crypto.randomUUID()), 201)
       return { template, user: (await uploader.bind(sessionId).first<{ id: string }>())!.id }
     }
     // Someone else's upload stays, as does one kept without asking.
@@ -666,7 +673,11 @@ describe('reviewing a packet\'s boxes', () => {
     const reviewed = await json<api.EsignPacket>(await review(l, esign, packet.id, { version: 1, sessionId: session.sessionId }), 200)
     expect(reviewed).toEqual({
       ...packet, reviewed: true, version: 2,
-      documents: packet.documents.map((document) => ({ ...document, boxed: true })),
+      // Each document counts the boxes now on its own pages.
+      documents: packet.documents.map((document, index) => {
+        const [none, one] = [{ signatures: 0, dates: 0, titles: 0, texts: 0 }, { signatures: 1, dates: 1, titles: 0, texts: 0 }]
+        return { ...document, boxed: true, summary: index === 0 ? { holder: one, company: none, prefill: [] } : { holder: none, company: one, prefill: [] } }
+      }),
       summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: [] },
     })
     expect(await l.db.prepare('SELECT esign_template_id FROM esign_packets WHERE id = ?').bind(packet.id).first()).toEqual({ esign_template_id: reviewedTemplate })

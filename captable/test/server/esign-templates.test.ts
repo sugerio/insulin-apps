@@ -134,6 +134,113 @@ describe('signing templates', () => {
     expect((await keep(after.sessionId)).status).toBe(201)
   })
 
+  it('refuses a name another template in use has, whatever its case, and frees it once that one is archived', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const documentId = await addFile(l, await pdf(2))
+    const first = await newTemplate(l, esign, documentId)
+    const other = await newTemplate(l, esign, documentId, FIELDS, 'Exercise notice')
+    const patch = (id: string, body: Record<string, unknown>) => call(l, esign.env(), 'PATCH', `/esign/templates/${id}`, l.rw, body)
+    const taken = [422, 'invariant_violation', ['ESIGN_TEMPLATE_NAME_TAKEN'], 'Another signing template is named notice of GRANT: choose another name']
+
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, FIELDS)
+    const save = (name: string) => call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name })
+    expect(await refusal(await save(' notice of GRANT '))).toEqual(taken)
+    expect(await refusal(await patch(other.id, { version: 1, name: 'notice of GRANT' }))).toEqual(taken)
+    // Its own name, in another case, is its to take.
+    expect(await json(await patch(first.id, { version: 1, name: 'Notice of Grant' }), 200)).toMatchObject({ name: 'Notice of Grant', version: 2 })
+
+    // An archived template holds no name; restored, it needs one that is free. The refused session still has its boxes.
+    await json(await patch(first.id, { version: 2, archived: true }), 200)
+    await json(await save('Notice of grant'), 201)
+    expect((await refusal(await patch(first.id, { version: 3, archived: false }))).slice(0, 3)).toEqual(taken.slice(0, 3))
+    expect(await json(await patch(first.id, { version: 3, archived: false, name: 'Notice of grant (2)' }), 200)).toMatchObject({ name: 'Notice of grant (2)', archivedAt: null, version: 4 })
+    expect((await audits(l)).at(-1)).toMatchObject({ action: 'esign.template_restored', renamed: true, archived: false })
+  })
+
+  it('keeps nothing when someone else takes the name between the check and the save', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const documentId = await addFile(l, await pdf(2))
+    const other = await newTemplate(l, esign, documentId, FIELDS, 'Other')
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, FIELDS)
+    // The other template takes the name once this save's own check has passed, right before its batch.
+    let saving = false
+    const db = new Proxy(l.db, {
+      get(target, property) {
+        if (property === 'prepare') {
+          return (sql: string) => {
+            saving ||= /INSERT INTO esign_templates/.test(sql)
+            return target.prepare(sql)
+          }
+        }
+        if (property === 'batch') {
+          return async (statements: D1PreparedStatement[]) => {
+            if (saving) await target.prepare("UPDATE esign_templates SET name = 'NOTICE', version = version + 1 WHERE id = ? AND name = 'Other'").bind(other.id).run()
+            return target.batch(statements)
+          }
+        }
+        const value = Reflect.get(target, property) as unknown
+        return typeof value === 'function' ? value.bind(target) as unknown : value
+      },
+    })
+    const raced = await call({ ...l, db }, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Notice' })
+    expect([raced.status, await raced.json()]).toMatchObject([409, { error: { reason: 'state_changed' } }])
+    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates').first('n')).toBe(1)
+  })
+
+  it('replaces a template by one with its name, archiving it, only as the person saw it', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const documentId = await addFile(l, await pdf(2))
+    const first = await newTemplate(l, esign, documentId)
+    const other = await newTemplate(l, esign, documentId, FIELDS, 'Exercise notice')
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, FIELDS.slice(1, 5))
+    const save = (replace: { id: string; version: number }, name = 'Notice of grant') => call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name, replace })
+
+    const stale = await save({ id: first.id, version: 2 })
+    expect([stale.status, await stale.json()]).toMatchObject([409, { error: { reason: 'stale_version' } }])
+    expect((await save({ id: other.id, version: 1 })).status).toBe(400)
+    expect((await save({ id: crypto.randomUUID(), version: 1 })).status).toBe(404)
+    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates WHERE archived_at IS NULL').first('n')).toBe(2)
+
+    const next = await json<api.EsignTemplate>(await save({ id: first.id, version: 1 }), 201)
+    expect(next).toMatchObject({ name: 'Notice of grant', version: 1, summary: { prefill: [] } })
+    expect(next.id).not.toBe(first.id)
+    const { items } = await json<api.EsignTemplateList>(await call(l, esign.env(), 'GET', '/esign/templates?includeArchived=true'), 200)
+    expect(items.find((item) => item.id === first.id)).toMatchObject({ archivedAt: l.clock.time, version: 2, boxes: first.boxes })
+    expect((await audits(l)).slice(-2)).toMatchObject([
+      { action: 'esign.template_replaced', replacedBy: next.id, archived: true }, { action: 'esign.template_saved', replaces: first.id },
+    ])
+    // Archived meanwhile: there is nothing to replace any more.
+    const again = await openEditor(l, esign, { documentId })
+    esign.save(again.sessionId, FIELDS)
+    expect((await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: again.sessionId, name: 'Notice of grant', replace: { id: first.id, version: 2 } })).status).toBe(409)
+  })
+
+  it('still updates, replaces and archives templates that shared a name before names were checked', async () => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const documentId = await addFile(l, await pdf(2))
+    const first = await newTemplate(l, esign, documentId)
+    const twin = await newTemplate(l, esign, documentId, FIELDS, 'Twin')
+    await l.db.prepare("UPDATE esign_templates SET name = 'Notice of grant', version = 2 WHERE id = ?").bind(twin.id).run()
+    const moved = await openEditor(l, esign, { templateId: first.id })
+    esign.save(moved.sessionId, FIELDS)
+    await json(await call(l, esign.env(), 'PATCH', `/esign/templates/${first.id}`, l.rw, { version: 1, sessionId: moved.sessionId }), 200)
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, FIELDS)
+    await json(await call(l, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Notice of grant', replace: { id: first.id, version: 2 } }), 201)
+    await json(await call(l, esign.env(), 'PATCH', `/esign/templates/${twin.id}`, l.rw, { version: 2, archived: true }), 200)
+  })
+
   it('moves a template\'s boxes in the editor, renames, archives and restores it, each moving its version', async () => {
     const l = await ledgerHarness()
     const esign = new FakeEsign()

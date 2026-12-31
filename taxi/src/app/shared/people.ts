@@ -128,11 +128,14 @@ export const US_STATE_NAMES: Record<UsState, string> = {
   VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
 /**
- * The states whose return this app prepares with a US year's federal one, from the year's rules (rules.ts `states`:
- * for 2025, California's Form 540 and New York's Form IT-201): every other state gets the federal return only.
+ * The states whose return this app prepares with a US year's federal one for someone living there on December 31, from
+ * the year's rules (rules.ts `states`: for 2025, California's Form 540 and New York's Form IT-201), each once, though a
+ * state's filing may hold more than one return: every other state gets the federal return only. A state whose entry
+ * prepares no resident's return (its `kinds`) is one of those.
  */
 export function preparedStates(rules: Pick<RuleSet, "states"> | undefined): UsState[] {
-  return (rules?.states ?? []).flatMap((state) => (US_STATES.includes(state.code as UsState) ? [state.code as UsState] : []));
+  const codes = (rules?.states ?? []).filter((state) => state.kinds.includes("resident")).map((state) => state.code);
+  return [...new Set(codes)].flatMap((code) => (US_STATES.includes(code as UsState) ? [code as UsState] : []));
 }
 /**
  * The states with no income tax return for wages and interest in 2025 (New Hampshire's tax on interest and dividends

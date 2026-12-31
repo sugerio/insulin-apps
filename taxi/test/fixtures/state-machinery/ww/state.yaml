@@ -1,0 +1,49 @@
+# Wren, a fictional state (../README.md), beside Zephyr and Yarrow: its Form WW-1 taxes a resident's federal AGI less the
+# wages a Form W-2 reports to another state or to none, at a flat rate, so it takes another state's wages without a
+# credit and refuses neither them nor the tax withheld on them. Taxi prepares a resident's return only; a married couple
+# files it as their federal return is filed. A Wren resident who earns in Yarrow gets two state returns that print.
+states:
+  WW:
+    name: Wren
+    files: WW.files
+    form: Form WW-1
+    partYearForm: Form WW-1PY
+    agency: Wren Revenue Office
+    site: revenue.wren.example.test
+    joint: WW.joint
+    result: [WW.tax, WW.payments, WW.refund, WW.owing]
+    resultWhen:
+      WW.tax: &wrenReturn 'line.WW.files == 1 and (person.role == "self" or line.WW.joint == 0)'
+      WW.payments: *wrenReturn
+      WW.refund: *wrenReturn
+      WW.owing: *wrenReturn
+    balance: { refund: WW.refund, owing: WW.owing }
+    outcome: WW.net
+    worksheet: [WW.base, WW.tax, WW.payments]
+    finish: After them comes Wren's Form WW-1; sign it and mail it to the Wren Revenue Office.
+    toDo:
+      alone: "Wren: Form WW-1 comes after the federal forms. Still to do by hand: your parish; then sign it."
+      joint: "Wren: Form WW-1 comes after the federal forms. Still to do by hand: your parish; then sign it (both of you)."
+    mail: Mail Form WW-1 to the Wren Revenue Office, PO Box 500, Wren City WW 00005 (an invented address).
+params:
+  wrenRate: { label: Wren rate, value: 3%, source: "Synthetic: a test fixture" }
+lines:
+  WW.files:
+    label: A Wren return is filed with this one (1 for yes)
+    formula: 'if(state.kind == "resident" or (line.US.joint == 1 and spouse.state.kind == "resident"), 1, 0)'
+  WW.joint: { label: Wren's return is a joint one (1 for yes), formula: "line.US.joint" }
+  WW.scope: { label: What Wren's return doesn't handle, formula: "line.ST.scopeSpouse + line.ST.scopeResidency" }
+  WW.base:
+    label: What Wren taxes, federal AGI less the wages reported to another state or to none
+    formula: >-
+      if(line.WW.files == 1, max(0, line.F1040.11a - line.ST.ownOtherStateWages
+      - if(line.WW.joint == 1, spouse.line.ST.ownOtherStateWages, 0)), 0)
+  WW.tax:
+    label: Wren tax
+    formula: "if(line.WW.files == 1, round(line.WW.base * param.wrenRate, 0) + line.WW.scope, 0)"
+  WW.payments:
+    label: Wren tax withheld
+    formula: "if(line.WW.files == 1, line.ST.ownWithheld + if(line.WW.joint == 1, spouse.line.ST.ownWithheld, 0), 0)"
+  WW.refund: { label: Wren refund, formula: "max(0, line.WW.payments - line.WW.tax)" }
+  WW.owing: { label: Wren amount owed, formula: "max(0, line.WW.tax - line.WW.payments)" }
+  WW.net: { label: Wren refund less the amount owed, formula: "line.WW.refund - line.WW.owing" }

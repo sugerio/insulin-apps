@@ -158,9 +158,12 @@ describe('signing templates', () => {
     expect((await refusal(await patch(first.id, { version: 3, archived: false }))).slice(0, 3)).toEqual(taken.slice(0, 3))
     expect(await json(await patch(first.id, { version: 3, archived: false, name: 'Notice of grant (2)' }), 200)).toMatchObject({ name: 'Notice of grant (2)', archivedAt: null, version: 4 })
     expect((await audits(l)).at(-1)).toMatchObject({ action: 'esign.template_restored', renamed: true, archived: false })
+    // In use already, a new name is a rename, not a restore.
+    await json(await patch(first.id, { version: 4, archived: false, name: 'Notice, renamed' }), 200)
+    expect((await audits(l)).at(-1)).toMatchObject({ action: 'esign.template_saved', renamed: true, archived: false })
   })
 
-  it('keeps nothing when someone else takes the name between the check and the save', async () => {
+  it.each(['a new name', 'a rename', 'a replacement'])('keeps nothing of %s when someone else changes the templates between the check and the save', async (kind) => {
     const l = await ledgerHarness()
     const esign = new FakeEsign()
     await connect(l, esign)
@@ -168,19 +171,22 @@ describe('signing templates', () => {
     const other = await newTemplate(l, esign, documentId, FIELDS, 'Other')
     const session = await openEditor(l, esign, { documentId })
     esign.save(session.sessionId, FIELDS)
-    // The other template takes the name once this save's own check has passed, right before its batch.
+    const third = await newTemplate(l, esign, documentId, FIELDS, 'Third')
+    // Once this save's own check has passed, right before its batch: another takes the name, or replaces the same one.
+    const meanwhile = kind === 'a replacement' ? 'UPDATE esign_templates SET archived_at = 1, version = version + 1 WHERE id = ? AND version = 1'
+      : "UPDATE esign_templates SET name = 'NOTICE', version = version + 1 WHERE id = ? AND name = 'Other'"
     let saving = false
     const db = new Proxy(l.db, {
       get(target, property) {
         if (property === 'prepare') {
           return (sql: string) => {
-            saving ||= /INSERT INTO esign_templates/.test(sql)
+            saving ||= /(INSERT INTO|UPDATE) esign_templates/.test(sql)
             return target.prepare(sql)
           }
         }
         if (property === 'batch') {
           return async (statements: D1PreparedStatement[]) => {
-            if (saving) await target.prepare("UPDATE esign_templates SET name = 'NOTICE', version = version + 1 WHERE id = ? AND name = 'Other'").bind(other.id).run()
+            if (saving) await target.prepare(meanwhile).bind(other.id).run()
             return target.batch(statements)
           }
         }
@@ -188,9 +194,33 @@ describe('signing templates', () => {
         return typeof value === 'function' ? value.bind(target) as unknown : value
       },
     })
-    const raced = await call({ ...l, db }, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, name: 'Notice' })
+    const raced = kind === 'a rename' ? await call({ ...l, db }, esign.env(), 'PATCH', `/esign/templates/${third.id}`, l.rw, { version: 1, name: 'Notice' })
+      : await call({ ...l, db }, esign.env(), 'POST', '/esign/templates', l.rw, { sessionId: session.sessionId, ...(kind === 'a replacement' ? { name: 'Other', replace: { id: other.id, version: 1 } } : { name: 'Notice' }) })
     expect([raced.status, await raced.json()]).toMatchObject([409, { error: { reason: 'state_changed' } }])
-    expect(await l.db.prepare('SELECT COUNT(*) AS n FROM esign_templates').first('n')).toBe(1)
+    expect((await l.db.prepare('SELECT name FROM esign_templates ORDER BY name').all()).results).toEqual([{ name: kind === 'a replacement' ? 'Other' : 'NOTICE' }, { name: 'Third' }])
+  })
+
+  it.each(['a new name', 'a replacement'])('answers a retry that overlaps the save of %s as that save', async (kind) => {
+    const l = await ledgerHarness()
+    const esign = new FakeEsign()
+    await connect(l, esign)
+    const documentId = await addFile(l, await pdf(2))
+    const first = await newTemplate(l, esign, documentId)
+    const session = await openEditor(l, esign, { documentId })
+    esign.save(session.sessionId, FIELDS)
+    const body = { sessionId: session.sessionId, ...(kind === 'a new name' ? { name: 'Exercise notice' } : { name: first.name, replace: { id: first.id, version: 1 } }) }
+    const save = (env = esign.env()) => call(l, env, 'POST', '/esign/templates', l.rw, body, 'one-save-twice')
+    // The answer to the first was lost; it lands while the retry waits for Esign.
+    let landed: Response | null = null
+    const retry = await save(esign.env({
+      ESIGN_FETCH: async (input: string, init?: RequestInit) => {
+        const answer = await esign.fetch(input, init)
+        if (landed === null && input.includes(session.sessionId)) landed = await save()
+        return answer
+      },
+    }))
+    expect(landed!.status).toBe(201)
+    expect([retry.status, await retry.json()]).toEqual([201, await landed!.json()])
   })
 
   it('replaces a template by one with its name, archiving it, only as the person saw it', async () => {

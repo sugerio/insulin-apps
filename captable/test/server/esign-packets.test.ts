@@ -450,6 +450,16 @@ describe('boxes placed for one send', () => {
     const kept = await l.db.prepare('SELECT version, json_array_length(fields) AS boxes FROM esign_templates WHERE id = ?').bind(template.id).first()
     expect(kept).toEqual({ version: 1, boxes: template.boxes.length })
 
+    // Its boxes too old to open again, the document is named, to be added again; another person's session names nothing.
+    const said = async (response: Response) => (await response.json() as { error: { violations: { message: string }[] } }).error.violations[0]!.message
+    const theirs = () => call(l, esign.env(), 'POST', '/esign/editor-sessions', l.sa, { documentId: form, securityId: l.id('OPT-2'), sessionId: session.sessionId })
+    expect(await said(await theirs())).toBe('Choose documents attached to the grant or to its plan')
+    const start = l.clock.time
+    l.clock.time += 2 * 3_600_000 + 1
+    expect(await said(await edit(form, session.sessionId))).toMatch(/^Standard notice\.pdf can't go with this grant any more: .* Remove it, then choose it again or another document$/)
+    expect(await said(await edit(form, 'no-such-session'))).toBe('Choose documents attached to the grant or to its plan')
+    l.clock.time = start
+
     // Its document archived, the template still opens on it; the template archived, neither does.
     await l.db.prepare('UPDATE documents SET archived_at = ?, version = version + 1 WHERE id = ?').bind(l.clock.time, form).run()
     const later = await json<api.EsignEditorSession>(await open(), 201)
@@ -459,6 +469,7 @@ describe('boxes placed for one send', () => {
     await json(await call(l, esign.env(), 'PATCH', `/esign/templates/${template.id}`, l.rw, { version: 1, archived: true }), 200)
     expect((await refusal(await open()))[2]).toEqual(['ESIGN_TEMPLATE_NOT_EDITABLE'])
     expect((await refusal(await prepare(l, esign, [{ documentId: form, templateId: null, sessionId: later.sessionId }])))[2]).toEqual(['ESIGN_DOCUMENT_NOT_LINKED'])
+    expect(await said(await prepare(l, esign, [{ documentId: form, templateId: null, sessionId: later.sessionId }]))).toContain('Standard notice.pdf')
   })
 
   it('opens a template for one send only while the grant waits for signatures, never on one\'s own holdings, and on the grant\'s own copy', async () => {

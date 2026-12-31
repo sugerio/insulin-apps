@@ -780,6 +780,22 @@ describe("signing templates", () => {
     expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([{ version: 2, archived: false }, { version: 2, name: "Notice of grant (2)", archived: false }]);
   }, 60_000);
 
+  it("leaves a dialog opened meanwhile alone when a restore needs another name", async () => {
+    const old = { ...TEMPLATE, id: uuid(25, 3), archivedAt: Date.UTC(2026, 9, 3), editable: false, version: 2 };
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    const patch = mock(api.routes.patchEsignTemplate, async () => {
+      await held;
+      return refused([{ code: "ESIGN_TEMPLATE_NAME_TAKEN", message: "Another signing template is named Notice of grant: choose another name" }]);
+    });
+    renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE, old] }), patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Restore Notice of grant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rename Notice of grant" }));
+    await act(async () => { answer(); await held; });
+    expect(await screen.findByText("Another signing template is named Notice of grant: choose another name")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Rename Notice of grant" })).toBeTruthy();
+  }, 60_000);
+
   it("renames, archives and restores a template", async () => {
     const state = { current: { esignReady: true, items: [TEMPLATE] } as api.EsignTemplateList };
     const patch = mock(api.routes.patchEsignTemplate, (request: MockRequest) => {

@@ -17,7 +17,7 @@ import {
   type EditorSessionRow, type PacketDocumentRow, type PacketRow, type TemplateRow,
 } from '../lib/esign/templates.ts'
 import { ApiError, notFound, readJson } from '../lib/http.ts'
-import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
+import { commitIdempotent, prepareIdempotency, recoverIdempotency } from '../lib/idempotency.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
 import { audit, esignConnectionFor, esignFailure, grantOf, MISSING_PARTIES, refuseOwnDocument, refuseSelfDealing, seedOf, violation } from './esign-common.ts'
 import { viewerOf } from './reads.ts'
@@ -53,8 +53,9 @@ interface DocumentFile { id: string; filename: string; sha256: string; bytes: Ui
  * detached) to the grant or to its plan, or (`orTemplates`, boxes a person placed on it for this send) one a template in
  * use was made on, archived or not. Never one only app admins open: a template, a packet's review and the signed copies
  * show its pages to all the company's staff. Others don't learn it exists.
+ * `sessionId` is the session its boxes were placed in: refused, a document the person placed them on is named.
  */
-async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, attachedTo?: { securityId: string; stockPlanId: string | null }, orTemplates = false): Promise<DocumentFile> {
+async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, attachedTo?: { securityId: string; stockPlanId: string | null }, orTemplates = false, sessionId?: string): Promise<DocumentFile> {
   const db = c.env.DB
   const row = await db.prepare(
     `SELECT id, filename, content_type, byte_size, sha256, ${STAFF_HIDDEN_DOCUMENT_SQL} AS hidden FROM documents d WHERE org_id = ?1 AND id = ?2
@@ -64,6 +65,12 @@ async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, atta
   ).bind(orgId, documentId, attachedTo?.securityId ?? null, attachedTo?.stockPlanId ?? null, orTemplates ? 1 : 0)
     .first<{ id: string; filename: string; content_type: string; byte_size: number; sha256: string; hidden: number }>()
   if (!row) {
+    const session = attachedTo && sessionId !== undefined ? await editorSessionRow(db, orgId, sessionId) : null
+    const placedOn = session === null || session.created_by !== c.get('auth').user.id || session.document_id !== documentId ? null
+      : await db.prepare(`SELECT filename FROM documents d WHERE org_id = ? AND id = ? AND NOT ${STAFF_HIDDEN_DOCUMENT_SQL}`).bind(orgId, documentId).first<string>('filename')
+    if (placedOn !== null) {
+      violation('ESIGN_DOCUMENT_NOT_LINKED', `${placedOn} can't go with this grant any more: it was detached or archived, or its template or the boxes placed on it can't be used now. Remove it, then choose it again or another document`)
+    }
     if (attachedTo) violation('ESIGN_DOCUMENT_NOT_LINKED', 'Choose documents attached to the grant or to its plan')
     throw notFound('Document not found')
   }
@@ -226,7 +233,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
       // boxes placed on it takes too (POST …/esign/packets).
       const before = input.sessionId === undefined ? null : await editorSessionRow(db, orgId, input.sessionId)
       const own = ownSession(c, deps, before, 'new_template', connection.version, input.documentId) && before.used_at === null ? before : null
-      const document = await pdfOf(c, orgId, input.documentId, attachedTo, own !== null)
+      const document = await pdfOf(c, orgId, input.documentId, attachedTo, own !== null, input.sessionId)
       let pageCount: number
       try {
         pageCount = await pdfPageCount(document.bytes)
@@ -320,58 +327,61 @@ export function esignTemplateRoutes(deps: AppDeps) {
     const orgId = c.req.param('orgId')!
     const mutation = await prepareIdempotency(c, orgId, 'POST /api/orgs/:orgId/esign/templates', input)
     if (mutation.replay) return mutation.replay
-    const connection = await esignConnectionFor(c, deps)
-    const db = c.env.DB
-    const { session, esignTemplateId, boxes } = await savedBoxes(c, deps, input.sessionId, 'new_template', connection)
-    const now = deps.now()
-    const userId = c.get('auth').user.id
-    let replaced: TemplateRow | null = null
-    if (input.replace) {
-      replaced = await templateRow(db, orgId, input.replace.id)
-      if (!replaced) throw notFound('Template not found')
-      if (replaced.version !== input.replace.version || replaced.archived_at !== null) throw staleTemplate()
-      if (api.templateNameKey(replaced.name) !== api.templateNameKey(input.name)) throw new ApiError('validation_failed', 'A template replaces only the one with its name')
-    }
-    const row: TemplateRow = {
-      id: crypto.randomUUID(), org_id: orgId, name: input.name, fields: templateFields(boxes), page_count: session.page_count,
-      source_sha256: session.source_sha256, esign_template_id: esignTemplateId, created_by: userId, created_at: now,
-      updated_by: userId, updated_at: now, archived_at: null, version: 1,
-    }
-    if (!replaced) await refuseTakenName(db, orgId, row.name, row.id)
-    // Uploaded only to make this template: it leaves the grant's documents, and the template finds it archived. Only the
-    // person's own upload, on one record at most, and never one relied on, published or sent.
-    const onlyHere = input.onlyTemplate !== true ? null : await db.prepare(`SELECT d.id, d.version FROM documents d WHERE ${ONLY_TEMPLATE_SQL}`)
-      .bind(orgId, session.document_id, userId).first<{ id: string; version: number }>()
-    if (onlyHere) await refuseOwnDocument(c, deps, onlyHere.id)
-    const [body] = await templatesJson(db, [row], c.get('org').pii)
-    try {
-      const replay = await commitIdempotent(db, mutation, [
-        ...useSession(c, session, now),
-        ...(onlyHere ? [
-          // Still so: a link or a send since doesn't bump the document's version.
-          db.prepare(`INSERT INTO batch_assertions (ok) SELECT EXISTS (SELECT 1 FROM documents d WHERE ${ONLY_TEMPLATE_SQL})`).bind(orgId, onlyHere.id, userId),
-          db.prepare('UPDATE documents SET archived_at = ?1, updated_at = ?1, version = ?2 + 1 WHERE org_id = ?3 AND id = ?4').bind(now, onlyHere.version, orgId, onlyHere.id),
-          audit(c, now, 'document.update', onlyHere.id, { changedFields: ['archived'], summary: 'Kept only as a signing template' }, 'document'),
-        ] : []),
-        ...(replaced ? [
-          db.prepare('UPDATE esign_templates SET archived_at = ?1, updated_by = ?2, updated_at = ?1, version = version + 1 WHERE org_id = ?3 AND id = ?4 AND version = ?5 AND archived_at IS NULL')
-            .bind(now, userId, orgId, replaced.id, replaced.version),
-          db.prepare('INSERT INTO batch_assertions (ok) VALUES (changes() = 1)'),
-          audit(c, now, 'esign.template_replaced', replaced.id, { replacedBy: row.id, archived: true, summary: 'Signing template replaced by one with its name' }),
-        ] : [nameStillFree(db, orgId, row.name, row.id)]),
-        db.prepare(
-          `INSERT INTO esign_templates
-           (id, org_id, name, fields, page_count, source_sha256, esign_template_id, created_by, created_at, updated_by, updated_at, version)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-        ).bind(row.id, orgId, row.name, row.fields, row.page_count, row.source_sha256, row.esign_template_id, userId, now, userId, now),
-        audit(c, now, 'esign.template_saved', row.id, {
-          documentId: session.document_id, pages: row.page_count, boxes: boxes.length, summary: 'Signing template saved', ...(replaced ? { replaces: replaced.id } : {}),
-        }),
-      ], 201, body, now)
-      return replay ?? c.json(body, 201)
-    } catch (error) {
-      return conflictOn(error)
-    }
+    // A same-key save that landed while this one waited for Esign answers it: its name is taken by its own template.
+    return recoverIdempotency(c.env.DB, mutation, async () => {
+      const connection = await esignConnectionFor(c, deps)
+      const db = c.env.DB
+      const { session, esignTemplateId, boxes } = await savedBoxes(c, deps, input.sessionId, 'new_template', connection)
+      const now = deps.now()
+      const userId = c.get('auth').user.id
+      let replaced: TemplateRow | null = null
+      if (input.replace) {
+        replaced = await templateRow(db, orgId, input.replace.id)
+        if (!replaced) throw notFound('Template not found')
+        if (replaced.version !== input.replace.version || replaced.archived_at !== null) throw staleTemplate()
+        if (api.templateNameKey(replaced.name) !== api.templateNameKey(input.name)) throw new ApiError('validation_failed', 'A template replaces only the one with its name')
+      }
+      const row: TemplateRow = {
+        id: crypto.randomUUID(), org_id: orgId, name: input.name, fields: templateFields(boxes), page_count: session.page_count,
+        source_sha256: session.source_sha256, esign_template_id: esignTemplateId, created_by: userId, created_at: now,
+        updated_by: userId, updated_at: now, archived_at: null, version: 1,
+      }
+      if (!replaced) await refuseTakenName(db, orgId, row.name, row.id)
+      // Uploaded only to make this template: it leaves the grant's documents, and the template finds it archived. Only the
+      // person's own upload, on one record at most, and never one relied on, published or sent.
+      const onlyHere = input.onlyTemplate !== true ? null : await db.prepare(`SELECT d.id, d.version FROM documents d WHERE ${ONLY_TEMPLATE_SQL}`)
+        .bind(orgId, session.document_id, userId).first<{ id: string; version: number }>()
+      if (onlyHere) await refuseOwnDocument(c, deps, onlyHere.id)
+      const [body] = await templatesJson(db, [row], c.get('org').pii)
+      try {
+        const replay = await commitIdempotent(db, mutation, [
+          ...useSession(c, session, now),
+          ...(onlyHere ? [
+            // Still so: a link or a send since doesn't bump the document's version.
+            db.prepare(`INSERT INTO batch_assertions (ok) SELECT EXISTS (SELECT 1 FROM documents d WHERE ${ONLY_TEMPLATE_SQL})`).bind(orgId, onlyHere.id, userId),
+            db.prepare('UPDATE documents SET archived_at = ?1, updated_at = ?1, version = ?2 + 1 WHERE org_id = ?3 AND id = ?4').bind(now, onlyHere.version, orgId, onlyHere.id),
+            audit(c, now, 'document.update', onlyHere.id, { changedFields: ['archived'], summary: 'Kept only as a signing template' }, 'document'),
+          ] : []),
+          ...(replaced ? [
+            db.prepare('UPDATE esign_templates SET archived_at = ?1, updated_by = ?2, updated_at = ?1, version = version + 1 WHERE org_id = ?3 AND id = ?4 AND version = ?5 AND archived_at IS NULL')
+              .bind(now, userId, orgId, replaced.id, replaced.version),
+            db.prepare('INSERT INTO batch_assertions (ok) VALUES (changes() = 1)'),
+            audit(c, now, 'esign.template_replaced', replaced.id, { replacedBy: row.id, archived: true, summary: 'Signing template replaced by one with its name' }),
+          ] : [nameStillFree(db, orgId, row.name, row.id)]),
+          db.prepare(
+            `INSERT INTO esign_templates
+             (id, org_id, name, fields, page_count, source_sha256, esign_template_id, created_by, created_at, updated_by, updated_at, version)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+          ).bind(row.id, orgId, row.name, row.fields, row.page_count, row.source_sha256, row.esign_template_id, userId, now, userId, now),
+          audit(c, now, 'esign.template_saved', row.id, {
+            documentId: session.document_id, pages: row.page_count, boxes: boxes.length, summary: 'Signing template saved', ...(replaced ? { replaces: replaced.id } : {}),
+          }),
+        ], 201, body, now)
+        return replay ?? c.json(body, 201)
+      } catch (error) {
+        return conflictOn(error)
+      }
+    })
   })
 
   // Rename a template, keep the boxes moved in an editor opened on it, or archive (or restore) it.
@@ -399,7 +409,9 @@ export function esignTemplateRoutes(deps: AppDeps) {
     const now = deps.now()
     next.updated_at = now
     if (input.archived !== undefined) next.archived_at = input.archived ? row.archived_at ?? now : null
-    const action = input.sessionId !== undefined || input.archived === undefined ? 'esign.template_saved'
+    // A name given to a template neither archived nor restored by this change is a rename, whatever `archived` says.
+    const moved = input.archived !== undefined && (input.name === undefined || input.archived !== (row.archived_at !== null))
+    const action = input.sessionId !== undefined || !moved ? 'esign.template_saved'
       : next.archived_at !== null ? 'esign.template_archived' : 'esign.template_restored'
     if (takesName) statements.push(nameStillFree(db, orgId, next.name, row.id))
     statements.push(
@@ -442,7 +454,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
     // The documents: PDFs attached to the grant or to its plan (or, with boxes placed for this send, one a template was
     // made on), each with a template of this company or none.
     const chosen: DocumentFile[] = []
-    for (const entry of input.documents) chosen.push(await pdfOf(c, orgId, entry.documentId, { securityId: detail.id, stockPlanId: detail.stockPlanId }, entry.sessionId !== undefined))
+    for (const entry of input.documents) chosen.push(await pdfOf(c, orgId, entry.documentId, { securityId: detail.id, stockPlanId: detail.stockPlanId }, entry.sessionId !== undefined, entry.sessionId))
     const templateIds = input.documents.map((entry) => entry.templateId).filter((id): id is string => id !== null)
     const templates = new Map(templateIds.length === 0 ? [] : (await db.prepare(
       'SELECT * FROM esign_templates WHERE org_id = ? AND archived_at IS NULL AND id IN (SELECT value FROM json_each(?))',

@@ -19,8 +19,8 @@ import { securityLinkIntent } from "./DocumentDialogs.tsx";
 import { EsignEditorDialog, freeTemplateName, SaveTemplateDialog, templateNameOf } from "./EsignBoxes.tsx";
 import { InvitationsResult, InviteDialog, invitable } from "./InviteDialogs.tsx";
 
-// Sending one document for signature (docs/architecture.md, E-signature): it is uploaded, its boxes are placed, and it is
-// sent, from one screen. A missing box never blocks the send: Cap Table says what it means and asks first.
+// Sending for signature (docs/architecture.md, E-signature): a document is uploaded, its boxes are placed, and it is sent,
+// from one screen, alone or with others added the same way. A missing box never blocks the send: Cap Table says what it means and asks first.
 
 const UNAVAILABLE = "Esign can't be reached right now, so nothing was sent. Try again in a few minutes.";
 
@@ -122,7 +122,7 @@ function ConfirmSend({ notes, busy, onBack, onSend }: { notes: readonly MissingB
  * Who signs and by when: chosen already where there is one choice. `fields` draws the choices of those who sign, with a
  * warning about anyone never seen in Cap Table, where they sign.
  */
-function useSigners({ signers, stakeholder, onChange, onInvite }: { signers: api.EsignSigners; stakeholder: api.StakeholderDetail; onChange?: () => void; onInvite: () => void }) {
+function useSigners({ signers, stakeholder, onInvite }: { signers: api.EsignSigners; stakeholder: api.StakeholderDetail; onInvite: () => void }) {
   const { today } = useWorkspace();
   const pii = usePii();
   const platform = usePlatformAccount();
@@ -135,7 +135,6 @@ function useSigners({ signers, stakeholder, onChange, onInvite }: { signers: api
   const change = (field: string, apply: () => void) => {
     apply();
     setErrors((current) => ({ ...current, [field]: undefined }));
-    onChange?.();
   };
   const check = (parties: Parties): boolean => {
     const found: Record<string, string> = {};
@@ -226,7 +225,7 @@ export interface Chosen { id: string; filename: string }
 interface Boxed extends Chosen { sessionId: string; otherHolder?: boolean }
 
 /** Uploads a PDF to the security as soon as it is chosen, linked to it as its agreement. */
-function UploadToSend({ security, onUploading, onStored }: { security: api.SecurityDetail; onUploading: (uploading: boolean) => void; onStored: (document: Chosen) => void }) {
+function UploadToSend({ security, disabled, onUploading, onStored }: { security: api.SecurityDetail; disabled: boolean; onUploading: (uploading: boolean) => void; onStored: (document: Chosen) => void }) {
   const intent = securityLinkIntent(security);
   const { input, staged, reading, refusal, flow, choose, discard } = useStagedUpload({
     kind: intent.defaultKind ?? "GRANT_AGREEMENT", link: { target: intent.target, role: intent.defaultRole, label: intent.label }, onChange: () => undefined,
@@ -258,20 +257,20 @@ function UploadToSend({ security, onUploading, onStored }: { security: api.Secur
         onDrop={(event) => {
           event.preventDefault();
           const file = event.dataTransfer.files[0];
-          if (file && staged === null && !reading) pick(file);
+          if (file && staged === null && !reading && !disabled) pick(file);
         }}>
         {staged ? <p className="text-sm [overflow-wrap:anywhere]">{staged.filename}</p> : null}
         {working ? <p className="text-sm text-muted-foreground" role="status">Uploading…</p> : staged ? (
           <>
-            <FlowProblemBanner problem={flow.problem} onRetry={flow.phase === "edit" ? () => { sent.current = null; void flow.review(); } : () => void flow.commit()} onCheck={flow.canCheck ? () => void flow.check() : undefined} busy={flow.busy} />
-            {!flow.unsettled ? <Button type="button" variant="ghost" size="sm" onClick={discard}>Choose another file</Button> : null}
+            <FlowProblemBanner problem={flow.problem} onRetry={flow.phase === "edit" ? () => { sent.current = null; void flow.review(); } : () => void flow.commit()} onCheck={flow.canCheck ? () => void flow.check() : undefined} busy={flow.busy || disabled} />
+            {!flow.unsettled ? <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={discard}>Choose another file</Button> : null}
           </>
         ) : (
           <>
             <Button asChild>
-              <label className="cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+              <label className="cursor-pointer has-disabled:pointer-events-none has-disabled:opacity-50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                 <UploadIcon aria-hidden="true" /> Upload document
-                <input ref={input} type="file" className="sr-only" accept=".pdf,application/pdf" onChange={(event) => {
+                <input ref={input} type="file" className="sr-only" disabled={disabled} accept=".pdf,application/pdf" onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) pick(file);
                 }} />
@@ -359,7 +358,7 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
       setPending(now);
       return `${security.displayId} changed since this opened, so nothing was sent. ${WHO_SIGNS[now]} Check the boxes and who signs, then send it again.`;
     }
-    if (!people.check(packet.parties)) return "Fill in who signs and by when, above.";
+    if (!people.check(packet.parties)) return adding ? "Fill in who signs and by when, above." : "Fill in who signs and by when.";
     const next = { packet, key: newIdempotencyKey(), notes: missingBoxes(packet, security, signers), body: { packetId: packet.id, ...people.body(packet.parties) }, adding };
     if (adding && going.length < api.ESIGN_MAX_PACKET_DOCUMENTS) setReady(next);
     else await proceed({ ...next, adding: null });
@@ -385,11 +384,13 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
     setTemplate(null);
     setEditing(null);
   };
-  /** Keeps the boxes changed on a document that goes already, once Cap Table takes them: a refusal leaves the editor open. */
+  /**
+   * Keeps the boxes changed on a document that goes already, once Cap Table takes them: a refusal leaves the editor open.
+   * Only that document is asked about, so that one whose boxes are too old doesn't stop another's from being placed again.
+   */
   const keepEdited = async (entry: Boxed) => {
-    const going = others.map((other) => (other.id === entry.id ? entry : other));
-    await preparePacket(going);
-    setOthers(going);
+    await preparePacket([entry]);
+    setOthers((current) => current.map((other) => (other.id === entry.id ? entry : other)));
     setProblem(null);
     back();
   };
@@ -421,9 +422,9 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
             <Button type="button" onClick={() => void proceed({ ...ready, adding: null })} disabled={busy}>{busy ? "Sending…" : "No, send now"}</Button>
           </>
         }>
-          <p className="text-sm text-muted-foreground">Nothing is sent yet. Documents for {security.displayId} go together: each signer gets one e-mail and signs them all at once. Once this is sent, no other can go until it is signed or voided.</p>
+          <p className="text-sm text-muted-foreground">Nothing is sent yet. Documents for {security.displayId} go together: each signer gets one e-mail and signs them all at once. Add every document now: once they sign, {security.displayId} is marked executed and no more can be sent for it. Before that, only by voiding this and sending again.</p>
           <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
-            {ready.packet.documents.map((entry) => <li key={entry.documentId} className="[overflow-wrap:anywhere]">{entry.filename}{entry.boxed ? null : <span className="text-muted-foreground"> · no boxes</span>}</li>)}
+            {ready.packet.documents.map((entry) => <li key={entry.documentId} className="[overflow-wrap:anywhere]">{entry.filename}{entry.boxed && !ready.packet.signaturePage ? null : <span className="text-muted-foreground"> · no boxes</span>}</li>)}
           </ol>
         </Modal>
       ) : ready && ready.notes.length > 0 ? <ConfirmSend notes={ready.notes} busy={busy} onBack={() => setReady(null)} onSend={() => void send(ready)} /> : null}
@@ -482,7 +483,7 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
               ) : null}
             </section>
           ) : null}
-          <UploadToSend security={security} onUploading={setUploading} onStored={(stored) => {
+          <UploadToSend security={security} disabled={busy} onUploading={setUploading} onStored={(stored) => {
             onStored(stored);
             setDocument(stored);
           }} />
@@ -531,7 +532,7 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
         )}
         draft
         saveLabel={editing ? "Save boxes" : "Send"}
-        savingLabel={editing ? "Saving…" : "Sending…"}
+        savingLabel={editing ? "Saving…" : "Preparing…"}
         onSaved={(sessionId) => (editing ? keepEdited({ ...editing, sessionId }) : prepareAndSend({ ...document!, sessionId }))}
         secondary={editing ? undefined : { label: "Save template", onSaved: async (sessionId) => { setNaming(sessionId); } }}
         onBack={back}

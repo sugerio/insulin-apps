@@ -440,6 +440,8 @@ export function SigningTemplatesSection() {
   const templates = useResource((signal) => apiRequest(api.routes.listEsignTemplates, { params: { orgId }, query: showArchived ? { includeArchived: "true" } : {}, signal }), [orgId, showArchived]);
   const [dialog, setDialog] = useState<TemplateDialog | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const dialogOpen = useRef(false);
+  dialogOpen.current = dialog !== null;
   const close = () => setDialog(null);
   const ready = templates.data?.esignReady ?? false;
   const notReady = "Turn e-signature on first: an app admin connects it under E-signature";
@@ -451,7 +453,8 @@ export function SigningTemplatesSection() {
       templates.reload();
     } catch (error) {
       const holder = !archived && violationCodes(error).includes("ESIGN_TEMPLATE_NAME_TAKEN") ? await nameHolder(orgId, template.name).catch(() => null) : null;
-      if (holder) setDialog({ kind: "restore", template, name: holder.free });
+      // Never in place of a dialog opened meanwhile: the page says it instead.
+      if (holder && !dialogOpen.current) setDialog({ kind: "restore", template, name: holder.free });
       else setProblem(problemText(error));
     }
   };

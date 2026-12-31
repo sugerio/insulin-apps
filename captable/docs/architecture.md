@@ -830,7 +830,8 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   leaves out boxes of whoever the grant doesn't wait for), and names that session in the packet's document
   (`sessionId`) instead of a template. **Send** there saves and prepares, then asks whether another
   document goes too, as a security has one envelope out at a time and is executed once it is signed: another is added
-  from the first screen, and each change prepares a new packet of them all, in the order added. Then it asks about missing
+  from the first screen, and Send prepares a new packet of them all, in the order added (changing one's boxes prepares only that
+  one, to check them). Then it asks about missing
   boxes, and sends; **Save template** keeps the
   boxes as a template, which uses the session, and goes back to the dialog's first screen, where the
   templates are listed. Choosing a template there opens the editor with `templateId` and `securityId`: a copy of its

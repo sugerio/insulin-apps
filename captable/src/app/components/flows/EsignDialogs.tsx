@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -47,7 +47,11 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
     (signal) => (plan === null ? Promise.resolve({ items: [], nextCursor: null }) : apiRequest(api.routes.listDocuments, { params: { orgId }, query: { targetType: "stock_plan", targetId: plan, limit: 100 }, signal })),
     [orgId, plan],
   );
-  const loaded = allOf(signers, stakeholder, templates, planDocuments);
+  // As last loaded: a reload that fails after an invitation must not lose the documents added and their boxes.
+  const lastHolder = useRef<api.StakeholderDetail>(undefined);
+  if (stakeholder.data) lastHolder.current = stakeholder.data;
+  const holder = stakeholder.data ?? lastHolder.current;
+  const loaded = allOf(signers, { ...stakeholder, data: holder }, templates, planDocuments);
   if (!loaded.data) {
     return (
       <Modal title={`Send ${security.displayId} for signature`} onClose={onClose} footer={<DismissButton onClick={onClose}>Close</DismissButton>}>
@@ -66,7 +70,7 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
   ].filter((entry, index, all) => all.findIndex((other) => other.id === entry.id) === index && !kept.includes(entry.id));
   return (
     <SendDocument
-      security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={active} reloadStakeholder={stakeholder.reload}
+      security={security} signers={signers.data!} stakeholder={holder!} templates={active} reloadStakeholder={stakeholder.reload}
       documents={documents}
       onStored={(document) => {
         setUploaded((current) => [...current, document]);

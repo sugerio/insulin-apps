@@ -527,7 +527,7 @@ for each signer, titles and text if the form asks, and pre-filled boxes Cap Tabl
 holder's name or the number of options or shares), name the template and press **Save template**. No box is required,
 for any signer. **Update** opens the editor again to move, add or remove
 boxes; documents already sent keep the boxes they were sent with. Two templates in use can't have the same name,
-whatever its capitals. If you save under a name already taken, Cap Table says who last updated that template and when:
+whatever its capitals (A to Z). If you save under a name already taken, Cap Table says who last updated that template and when:
 **Replace it** puts the new one in its place and archives the old one, or save under another name. Archive a template
 you no longer use; **Show archived templates** lists it, to restore it, under another name if its own was taken. The
 editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.

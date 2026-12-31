@@ -217,10 +217,11 @@ signatures opens it straight away.
    signed in at that address is named: invite them first (**Invite to Cap Table** for the holder; the platform's People
    page for a signatory).
 3. **Send.** Cap Table asks whether another document goes too, before anything is sent. **No, send now** sends this one.
-   **Add another document** goes back to the first screen to upload or choose the next (up to 10), listing those going
-   together; **Edit** opens one's boxes again, **Remove** takes it out, and **Send without another** sends them. A document left without boxes goes along
-   for the signers to read. They go as one agreement, in the order you added them, so add them all now: once sent, no
-   other can go for this security until it is signed or voided.
+   **Add another document** goes back to the first screen to upload or choose the next (up to 10; the tenth is sent
+   without asking for another), listing those going together; **Edit** opens one's boxes again, **Remove** takes it
+   out, and **Send without another** sends them. A document left without boxes goes along for the signers to read.
+   They go as one agreement, in the order you added them, so add them all now: once they sign, the security is
+   marked executed and no more can be sent for it. To add one before that, void the agreement and send them all again.
 4. **The signers sign.** The holder signs first, then the company signatory. Each is e-mailed when it's their turn, and signs in Cap
    Table, signed in at that address: Esign e-mails them a code to confirm it's them.
 
@@ -233,6 +234,8 @@ sends; **Send anyway** sends:
   their signature, and the security is marked executed without it.
 - **A signer has signed already:** boxes placed for them are left out of this send, and kept only in a template.
 - **Nobody has a box:** Cap Table adds a signature page at the end, where everyone signs and dates.
+- **A signer has a signature box on one document, but only other boxes on another:** they fill those in, and that other
+  document won't show their signature. The security is still executed as signed by them.
 - **A signer has no date box:** the day they sign is recorded, but not shown beside the signature.
 
 **Save template** keeps the document with its boxes to send again, and sends nothing. A file you just uploaded is
@@ -564,7 +567,7 @@ certificate is current again. While the records are frozen, no new certificate i
   holder's name or the number of options or shares), name the template and press **Save template**. No box is required,
   for any signer. **Update** opens the editor again to move, add or remove
   boxes; documents already sent keep the boxes they were sent with. Two templates in use can't have the same name,
-  whatever its capitals. If you save under a name already taken, Cap Table says who last updated that template and when:
+  whatever its capitals (A to Z). If you save under a name already taken, Cap Table says who last updated that template and when:
   **Replace it** puts the new one in its place and archives the old one, or save under another name. Archive a template
   you no longer use; **Show archived templates** lists it, to restore it, under another name if its own was taken. The
   editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.

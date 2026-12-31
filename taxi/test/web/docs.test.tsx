@@ -340,6 +340,16 @@ describe("the in-app Docs", () => {
     expect(page).toMatch(relative);
   });
 
+  it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
+    // An ITIN or ATIN applied for by the due date counts once issued (Instructions for Form 1040, p. 22), so the sentence
+    // on a number issued later names the numbers that don't, as the "Issued after the return's due date" answer does.
+    const later = /A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits, even on an amended return\./;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(later);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toMatch(later);
+  });
+
   it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {
     // The 2026 federal care credit works out as 2025's: the numbers, a student spouse's 5 months and the January 1 birthday.
     const federal = [

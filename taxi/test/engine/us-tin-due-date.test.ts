@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
@@ -89,6 +90,22 @@ describe("a number issued, or applied for, after the due date", () => {
       // The lifetime learning credit for the same spouse's courses too (US.ownLlc31's 2026 override): 20% of $4,000.
       expect(line(withAnswers(golden(name), "p2", { educationCredit: "llc" }), "F8863.18"), name).toBe("800");
     }
+  });
+
+  it("lists on Nebraska's Form 1040N line 4c only the dependants the line counts", () => {
+    // Line 4c counts Schedule 8812 lines 4 and 6: the child of ne-filer-without-ssn, with the filer's ITIN, unless it was
+    // issued late or applied for with a Form W-7 mailed late. The names beside the count follow it.
+    const line4c = (answers: Record<string, string | boolean>) => {
+      const input = withAnswers(golden("us-2026/ne-filer-without-ssn"), "p1", answers);
+      const evaluation = evaluate(input);
+      const form = fillForms(rules[2026], evaluation, "p1", personalFacts(evaluation.input, "p1")).find((each) => each.form.id === "NE1040N")!;
+      const name = form.marks.find((each) => each.key === "firstName@1");
+      return [line(input, "NE1040.4c"), name === undefined || name.kind === "tick" ? null : name.text];
+    };
+    expect(line4c({})).toEqual(["1", "Lia"]);
+    expect(line4c({ tin: "applying", w7Mailed: "onTime" })).toEqual(["1", "Lia"]);
+    expect(line4c({ tin: "late" })).toEqual(["0", null]);
+    expect(line4c({ tin: "applying", w7Mailed: "late" })).toEqual(["0", null]);
   });
 
   it("asks when the return is mailed only where a credit that needs the number by the due date rests on an ITIN applied for", () => {

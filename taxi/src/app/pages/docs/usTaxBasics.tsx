@@ -1184,11 +1184,11 @@ export const usTaxBasics: DocTopic = {
             number or an ITIN for you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student,
             and the lifetime learning credit only the student's, issued by the return's due date in the same way; for the lifetime learning
             credit that is the Instructions for Form 8863's rule, while the Internal Revenue Code asks only that the student's number be on
-            the return. A number issued later still goes on the return, and still counts for head of household, a qualifying surviving
-            spouse and the credit for child care, but not for those credits, even on an amended return. The IRS issues a dependant's ITIN
-            only for a tax benefit the return claims for them, such as head of household, a qualifying surviving spouse, or the credits for
-            child care or for other dependents. If someone can claim you as a dependent, you claim no one, so your return counts no
-            dependant's education expenses.
+            the return. A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on
+            the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for
+            those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them,
+            such as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents. If someone can
+            claim you as a dependent, you claim no one, so your return counts no dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number

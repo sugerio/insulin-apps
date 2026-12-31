@@ -673,11 +673,11 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly) and a
   social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's,
   issued by the return's due date in the same way; for the lifetime learning credit that is the Instructions for Form
-  8863's rule, while the Internal Revenue Code asks only that the student's number be on the return. A number issued
-  later still goes on the return, and still counts for head of household, a qualifying surviving spouse and the credit
-  for child care, but not for those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax
-  benefit the return claims for them, such as head of household, a qualifying surviving spouse, or the credits for child
-  care or for other dependents.
+  8863's rule, while the Internal Revenue Code asks only that the student's number be on the return. A social security
+  number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still
+  counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits,
+  even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them, such
+  as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed

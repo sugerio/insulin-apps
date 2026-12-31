@@ -91,10 +91,12 @@ describe("child care's supporting person on Deductions", () => {
     fireEvent.change(select(OTHER)!, { target: { value: "no" } });
     await clickWhenEnabled(pageSave);
     await waitFor(async () => expect((await estimateOf(server)).input.answers[couple.self.id]).toMatchObject({ childCareLivedTogether: "no", childCareOtherSupporter: "no" }));
-    // The two answers differ (Sam's is still the default): no supporting person, each claims their own.
+    // The two answers differ (Sam's is still the default, Yes): both returns are refused until they agree.
     const differ = await estimateOf(server);
-    expect(line(differ, couple.self, "T1.23600")?.value).toBe("59375");
-    expect(line(differ, couple.spouse, "T1.23600")?.value).toBe("33675");
+    for (const person of [couple.self, couple.spouse]) {
+      expect(line(differ, person, "T1.23600")?.value ?? null, person.name).toBeNull();
+      expect(differ.result.people.find((each) => each.personId === person.id)!.unhandled.join(" "), person.name).toContain("Your two returns answer differently");
+    }
 
     await router.navigate(`/returns/${KEY}/${couple.spouse.id}/deductions`);
     await screen.findByRole("button", { name: "Return of Sam Tremblay: switch return" });

@@ -215,16 +215,25 @@ describe("child care's supporting person (Form T778, page 1)", () => {
       expect(together.value("p2", "ON479A.supporting")).toBe(together.value("p1", "ON479A.4"));
     });
 
-    it(`takes no supporting person when the two returns' answers differ (${year})`, () => {
+    it(`refuses both returns when the two returns' answers differ, until they agree (${year})`, () => {
+      // One of the two answers is wrong, and either way of reading them can give a deduction the truth denies: taking no
+      // supporting person lets the higher income deduct what it paid, taking one lets the lower income deduct both.
+      const refusal = `Your two returns answer differently whether you and your spouse or partner lived together at some time in ${year} and again in the first 60 days of ${year + 1} (Form T778, page 1). Give the same answer on both`;
       for (const [alex, sam] of [["yes", "no"], ["no", "yes"]]) {
         const differ = evaluate(apart, (input) => {
           answer(input, "p1", { childCareLivedTogether: alex! });
           answer(input, "p2", { childCareLivedTogether: sam! });
         }, year);
-        expect([differ.value("p1", "CC.supporting"), differ.value("p2", "CC.supporting")], `${alex}, ${sam}`).toEqual(["0", "0"]);
-        expect([differ.value("p1", "T1.21400"), differ.value("p2", "T1.21400")], `${alex}, ${sam}`).toEqual(["6000", "2000"]);
-        expect([differ.value("p1", "ON479A.supporting"), differ.value("p2", "ON479A.supporting")], `${alex}, ${sam}`).toEqual(["0", "0"]);
+        for (const personId of ["p1", "p2"]) {
+          expect(differ.notes(personId), `${alex}, ${sam}: ${personId}`).toContain(refusal);
+          expect(differ.value(personId, "T1.21400"), `${alex}, ${sam}: ${personId}`).toBeNull();
+        }
       }
+      // A return not answered yet takes Yes as an estimate, so against the other's No it is refused until it is answered.
+      const unanswered = evaluate(apart, (input) => unanswer(input, "p1", "childCareLivedTogether"), year);
+      expect(unanswered.estimated("p1")).toContain("childCareLivedTogether");
+      expect(unanswered.notes("p1")).toContain(refusal);
+      expect(unanswered.notes("p2")).toContain(refusal);
     });
 
     it(`keeps the sharing when child care is entered on one return only, which alone is asked (${year})`, () => {

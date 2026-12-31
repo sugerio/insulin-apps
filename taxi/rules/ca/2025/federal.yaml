@@ -1249,9 +1249,12 @@ lines:
   CC.supporting:
     label: Your spouse or partner is a supporting person of the child (1 for yes)
     formula: >-
+      if(line.HH.partner == 1 and line.SPOUSES.together == 1 and answer.hasChildCare and spouse.answer.hasChildCare
+      and answer.childCareLivedTogether != spouse.answer.childCareLivedTogether,
+      unsupported("Your two returns answer differently whether you and your spouse or partner lived together at some time in {year} and again in the first 60 days of {nextYear} (Form T778, page 1). Give the same answer on both"),
       if(line.HH.partner == 1 and (not answer.hasChildCare or answer.childCareLivedTogether == "yes")
-      and not (line.SPOUSES.together == 1 and spouse.answer.hasChildCare and spouse.answer.childCareLivedTogether == "no"), 1, 0)
-    source: "ITA 63(3), supporting person: your spouse or common-law partner, if they lived with you at some time in the year and at some time in the 60 days after it (Form T778, page 1). Asked on each return that entered child care; two answers that differ take none"
+      and not (line.SPOUSES.together == 1 and spouse.answer.hasChildCare and spouse.answer.childCareLivedTogether == "no"), 1, 0))
+    source: "ITA 63(3), supporting person: your spouse or common-law partner, if they lived with you at some time in the year and at some time in the 60 days after it (Form T778, page 1). Asked on each return that entered child care; two answers that differ are refused, as one of them is wrong and either reading can give a deduction the other denies"
   CC.expenses:
     label: Child care expenses paid
     formula: "line.CC.ownExpenses + if(line.SPOUSES.together == 1 and line.CC.supporting == 1, spouse.line.CC.ownExpenses, 0)"

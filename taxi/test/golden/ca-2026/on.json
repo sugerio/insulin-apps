@@ -389,7 +389,7 @@
 }
 },
 "on-child-care-separated-no-supporting-person":{
-"about":"Alex and Sam, Ontario, married on December 31 but living apart since November 1, 2026, because of a breakdown, and not together in the first 60 days of 2027: neither is a supporting person of the child (ITA 63(3)), so each claims the child care they paid, and Ontario's CARE credit uses each one's own income (ON Taxation Act 103.0.2). Synthetic data.",
+"about":"Alex and Sam, Ontario, married on December 31 but living apart since November 1, 2026, while Sam worked in another city (an involuntary separation, so still married), and not together in the first 60 days of 2027: neither is a supporting person of the child (ITA 63(3)), so each claims the child care they paid, and Ontario's CARE credit uses each one's own income (ON Taxation Act 103.0.2). Synthetic data.",
 "input":{
 "year":2026,
 "people":[

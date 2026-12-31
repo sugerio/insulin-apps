@@ -64,17 +64,17 @@ territory doesn't share them. Count at most the limit for each child: Taxi check
 
 Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income.
 Your spouse or common-law partner is one only if you lived together at some time in the year and again at some time in
-the first 60 days of the next (Income Tax Act 63(3)): apart all that time, each of you claims only what you paid while
-the child lived with you. Someone else who lived with you then can be a supporting person too: the child's other parent,
-a spouse or partner you had separated from (also one you lived with again), or someone who claims an amount for the
-child. A couple who lived apart at the end of the year, for 90 days or more because the relationship broke down, were
-separated on December 31, even if they got back together in the first 60 days of the next. Ontario's CARE credit adds a
-supporting person's income only if they lived in Ontario on December 31. Deductions asks each return that enters child
-care whether you and your spouse or partner lived together then. Until you answer, Taxi takes Yes, as an estimate; if
-your two returns answer differently, it takes No. It also asks whether anyone else who lived with you then is a
-supporting person: child care shared with them isn't worked out yet, so Taxi says so and doesn't print the return. A
-spouse whose return isn't prepared here is taken as living in Ontario for the CARE credit, which can make it too low if
-they lived elsewhere on December 31.
+the first 60 days of the next (Income Tax Act 63(3)). If you didn't (apart all of the year, or all of the first 60 days
+of the next), each of you claims only what you paid while the child lived with you. Someone else who lived with you then
+can be a supporting person too: the child's other parent, a spouse or partner you had separated from (also one you lived
+with again), or someone who claims an amount for the child. A couple who lived apart at the end of the year, for 90 days
+or more because the relationship broke down, were separated on December 31, even if they got back together in the first
+60 days of the next. Ontario's CARE credit adds a supporting person's income only if they lived in Ontario on December
+31. Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until
+you answer, Taxi takes Yes, as an estimate; if your two returns answer differently, Taxi says so and doesn't print them
+until they agree. It also asks whether anyone else who lived with you then is a supporting person: child care shared
+with them isn't worked out yet, so Taxi says so and doesn't print the return. A spouse whose return isn't prepared here
+is taken as living in Ontario for the CARE credit, which can make it too low if they lived elsewhere on December 31.
 
 The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional
 amount for the days you kept and lived in a home there. Only one person in a home claims the additional amount, and only

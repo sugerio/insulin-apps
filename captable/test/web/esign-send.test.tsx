@@ -376,6 +376,49 @@ describe("uploading a document, placing its boxes and sending it", () => {
     await waitFor(() => expect(values()).toEqual(["", theirs.id, other.id]));
   }, 60_000);
 
+  it("offers a template whose save answers after an earlier read of the list", async () => {
+    const [first, second] = [{ ...TEMPLATES.items[0]!, id: uuid(71, 45) }, { ...TEMPLATES.items[0]!, id: uuid(71, 46), name: "Plan" }];
+    const gate = () => { let open!: () => void; const wait = new Promise<void>((resolve) => { open = resolve; }); return { open, wait }; };
+    const [slowRead, slowSave] = [gate(), gate()];
+    let saves = 0;
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({
+      signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false },
+      templates: async () => {
+        if (saves === 0) return TEMPLATES;
+        // The read after the first save is slow; the one after the second fails.
+        if (mocks.callsTo(api.routes.createEsignTemplate).length === 2 && saves === 2) return new Response("{}", { status: 503 });
+        await slowRead.wait;
+        return { ...TEMPLATES, items: [first] };
+      },
+      keep: async () => {
+        if (mocks.callsTo(api.routes.createEsignTemplate).length === 1) {
+          saves = 1;
+          return first;
+        }
+        await slowSave.wait;
+        saves = 2;
+        return second;
+      },
+    }), { role: "admin_rw" });
+    const values = () => [...(screen.getByLabelText("Or use a template") as HTMLSelectElement).options].map((option) => option.value);
+    const settle = (open: () => void) => act(async () => { open(); await new Promise((resolve) => setTimeout(resolve, 100)); });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    await saveBoxes("Save template", SEND);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save these boxes as a template" })).getByRole("button", { name: "Update template" }));
+    await waitFor(() => expect(values()).toEqual(["", first.id]));
+    fireEvent.change(screen.getByLabelText("Or use a template"), { target: { value: first.id } });
+    await saveBoxes("Save template", SEND);
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    fireEvent.change(within(naming).getByLabelText("Save as"), { target: { value: "new" } });
+    fireEvent.change(within(naming).getByLabelText(/^Template name/), { target: { value: "Plan" } });
+    fireEvent.click(within(naming).getByRole("button", { name: "Save template" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.createEsignTemplate)).toHaveLength(2));
+    await settle(slowRead.open);
+    await settle(slowSave.open);
+    expect(values()).toEqual(["", first.id, second.id]);
+  }, 60_000);
+
   it("keeps the files added, and offers the template saved, when the templates can't be read again", async () => {
     const last = { ...TEMPLATES.items[0]!, id: uuid(71, 44) };
     let answer: (() => void) | undefined;

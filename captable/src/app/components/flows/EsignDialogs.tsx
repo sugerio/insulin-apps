@@ -83,7 +83,7 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
         onUploaded();
       }}
       onTemplate={(template, keptFrom, replaced) => {
-        setSaved((current) => [...current, { template, replaced, since: listed }]);
+        setSaved((current) => [...current, { template, replaced, since: lastTemplates.current }]);
         templates.reload();
         if (keptFrom === null) return;
         setKept((current) => [...current, keptFrom]);

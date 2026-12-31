@@ -102,17 +102,27 @@ params:
 
 questions:
   # Asked about you (Personal info)
+  # Who paid doesn't matter (incident SUG-12294, G1; figures, SUG-12295 §1): what anyone else pays the school for a
+  # student counts as paid by the student, and so by whoever claims them (Treas. Reg. 1.25A-5(a), (b)(1)), and a 529 or
+  # Coverdell payout isn't subtracted, as long as the credit and the payout don't use the same expenses (Pub. 970, ch. 7).
   paidForEducation:
     type: boolean
     module: about
-    ask: You paid for college or other higher education in {year}, for yourself or for a dependant
+    ask: >-
+      Tuition or fees for college or other higher education were paid in {year}, for your own courses or a dependant's,
+      by you or by anyone else
     help: >-
-      Tuition and required fees for a university, college, vocational school or other school after high school that
-      can take part in federal student aid. A Form 1098-T from the school shows what it received. It can give you the
-      American opportunity credit or the lifetime learning credit (Form 8863). Married, you take them only on a joint
-      return, or as head of household when you lived apart from your spouse with your child, and only if your spouse
-      wasn't a nonresident alien at any time in {year} (unless you chose to treat them as a resident on a joint return).
-      Each dependant's expenses are asked under their name.
+      Tuition and required fees for a university, college, vocational school or other school after high school that can
+      take part in federal student aid, whatever the student's age. Count what anyone paid: you, your spouse, the
+      student, or someone who paid the school directly, such as a grandparent or a parent who doesn't claim the student.
+      It counts too if it was paid with a loan or from a 529 plan or Coverdell account. A Form 1098-T from the school
+      shows what it received. It can give you the American opportunity credit or the lifetime learning credit (Form
+      8863). Married, you take them only on a joint return, or as head of household when you lived apart from your
+      spouse with your child, and only if your spouse wasn't a nonresident alien at any time in {year} (unless you chose
+      to treat them as a resident on a joint return). On a joint return, each of you answers for your own courses, and
+      either of you for your dependants. If someone claims you as a dependent, only they can take the credit for your
+      courses. Tuition you paid for someone you don't claim, such as a grandchild, isn't yours to count: it counts on
+      the return that claims them, or on their own. Each dependant's expenses are asked under their name.
     default: false
   # The expenses are asked before the credit is chosen, so the help says what each credit counts: the 8863 instructions'
   # Qualified Education Expenses (books for the lifetime learning credit only if paid to the school, p. 4), Adjusted
@@ -124,19 +134,34 @@ questions:
   educationExpenses:
     type: money
     module: about
-    ask: Your own qualified education expenses in {year}
+    ask: Qualified education expenses paid in {year} for your own courses, whoever paid them
     help: >-
-      Tuition and the fees you had to pay the school to enroll or attend, that you paid in {year} for your own courses,
-      less tax-free scholarships, grants and employer education aid, and less refunds of these expenses received in
-      {year}, or after it but before you file. Books, supplies and equipment your courses need count for the American
-      opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to
-      the school to enroll or attend. Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that
-      refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in {year}
-      of what it was paid in {year}, box 5 is the scholarships and grants the school handled, and box 10 is what an
-      insurer refunded, so don't take those off again. Not room and board, insurance, medical expenses or
-      transportation. Either credit needs a Form 1098-T from the school for {year}, unless the school doesn't have to
-      send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what
-      it needed: then keep proof of your enrollment and of what you paid. Enter 0 if you weren't a student.
+      Tuition and the fees you had to pay the school to enroll or attend, paid in {year} for your own courses. That
+      includes what you paid; on a joint return, what your spouse paid; and what anyone else paid the school directly
+      for you, such as a parent or grandparent, which counts as paid by you as no one claims you. On a joint return,
+      what one of you paid for the other's courses goes with the student's answers. Count what was paid with a loan,
+      gifts or savings. Subtract the tax-free scholarships and grants (Pell grants included), tax-free employer
+      education aid (not included in wages), veterans' education benefits and other tax-free education aid (not gifts or
+      inheritances) for these courses, and refunds of these expenses, received in {year}, or after it but before you
+      file. Don't subtract what a 529 plan or Coverdell education savings account paid out: expenses paid with it count.
+      But the same expenses can't count here and also keep that payout tax free. If the account paid out more in {year}
+      than the expenses it may pay for (these, as entered here, and others such as room and board while the student was
+      enrolled at least half-time; a 529 plan and a Coverdell account that both paid out share them), less the expenses
+      the credit uses (${param.aotcMaxExpenses} at most for the American opportunity credit; for the lifetime learning
+      credit, what it counts of the ${param.llcMaxExpenses} for the return), part of its earnings is taxable, generally
+      to the student (to a 529 plan's owner if it paid the owner). The 10% additional tax doesn't apply to the part
+      taxable only because of the credit (Pub. 970, chapters 6 and 7). You may enter less here instead. If that part is
+      taxable to you, answer Other income on Income. Books, supplies and equipment your courses need count for the
+      American opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay
+      them to the school to enroll or attend. Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer
+      that refunded tuition sends its own Form 1098-T, with box 10): box 1 is what the school received from anyone,
+      already less what it refunded in {year} of what it was paid in {year}, box 5 is the scholarships and grants the
+      school handled, and box 10 is what an insurer refunded, so don't take those off again. If box 1 differs from what
+      was paid in {year}, count what was paid. Not room and board, insurance, medical expenses or transportation, and
+      not expenses you deduct elsewhere, such as a business expense. Either credit needs a Form 1098-T from the school
+      for {year}, unless the school doesn't have to send one, or didn't send it though you asked for it after its
+      deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what was
+      paid. Enter 0 if you weren't a student.
     suggest: US.tuitionStatements
   educationCredit:
     type: choice
@@ -149,9 +174,11 @@ questions:
     help: &aotcConditions >-
       The American opportunity credit is larger and partly refundable, but all of these must be true: the courses lead
       to a degree or other recognized credential; the student was enrolled at least half-time for at least one academic
-      period that began in {year}; the student hadn't completed the first 4 years of college before {year}; the credit
-      wasn't claimed for the student for 4 earlier years; and the student has no felony drug conviction. Otherwise,
-      the lifetime learning credit counts any course at an eligible school, even one to improve job skills.
+      period that began in {year}, or in the first 3 months of {nextYear} if the expenses were paid in {year}; the
+      student hadn't completed the first 4 years of college before {year}; the credit wasn't claimed for the student for
+      4 earlier years; and the student has no felony drug conviction. Otherwise, the lifetime learning credit counts any
+      course at an eligible school, even one to improve job skills, but a sports, games or hobby course, or a noncredit
+      course, only as part of a degree program or to get or improve job skills.
   parentAlive:
     type: boolean
     module: about
@@ -182,19 +209,34 @@ questions:
     type: money
     module: about
     dependant: true
-    ask: Qualified education expenses you paid for them in {year}
+    ask: Qualified education expenses paid in {year} for their courses, by you, by them or by anyone else
     help: >-
-      Tuition and the fees they had to pay the school to enroll or attend, paid in {year} by you or by them, less
-      tax-free scholarships, grants and employer education aid, and less refunds of these expenses received in {year},
-      or after it but before you file. Books, supplies and equipment their courses need count for the American
+      Tuition and the fees they had to pay the school to enroll or attend, paid in {year}, whatever their age. That
+      includes what you (or your spouse, on a joint return) paid, what they paid, and what anyone else paid the school
+      directly for them, such as a grandparent or their other parent. You claim them, so all of it counts as paid by
+      you, even what they paid from their own earnings, gifts or savings. Count what was paid with a loan. Subtract the
+      tax-free scholarships and grants (Pell grants included), tax-free employer education aid (not included in wages),
+      veterans' education benefits and other tax-free education aid (not gifts or inheritances) for these courses, and
+      refunds of these expenses, received in {year}, or after it but before you file. Don't subtract what a 529 plan or
+      Coverdell education savings account paid out: expenses paid with it count. But the same expenses can't count here
+      and also keep that payout tax free. If the account paid out more in {year} than the expenses it may pay for
+      (these, as entered here, and others such as room and board while the student was enrolled at least half-time; a
+      529 plan and a Coverdell account that both paid out share them), less the expenses the credit uses
+      (${param.aotcMaxExpenses} at most for the American opportunity credit; for the lifetime learning credit, what it
+      counts of the ${param.llcMaxExpenses} for the return), part of its earnings is taxable, generally to the student
+      (to a 529 plan's owner if it paid the owner). The 10% additional tax doesn't apply to the part taxable only
+      because of the credit (Pub. 970, chapters 6 and 7). You may enter less here instead. A part taxable to them goes
+      on their own return, not yours. Books, supplies and equipment their courses need count for the American
       opportunity credit wherever they were bought, but for the lifetime learning credit only if they had to be paid to
       the school to enroll or attend. Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that
-      refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in {year}
-      of what it was paid in {year}, box 5 is the scholarships and grants the school handled, and box 10 is what an
-      insurer refunded, so don't take those off again. Not room and board. Either credit needs a Form 1098-T from the
-      school for {year}, unless the school doesn't have to send one, or didn't send it though you or they asked for it
-      after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and
-      of what was paid. Enter 0 if they weren't a student after high school.
+      refunded tuition sends its own Form 1098-T, with box 10). Box 1 is what the school received from anyone, already
+      less what it refunded in {year} of what it was paid in {year}; box 5 is the scholarships and grants the school
+      handled; box 10 is what an insurer refunded. So don't take those off again. If box 1 differs from what was paid in
+      {year}, count what was paid. Not room and board. Either credit needs a Form 1098-T from the school for {year}:
+      theirs counts as yours. The exceptions: the school doesn't have to send one; or it didn't send it though you or
+      they asked for it after its deadline and before you file, and helped it get what it needed. Then keep proof of
+      their enrollment and of what was paid. Enter 0 if they took no college or other higher education courses: a
+      younger child taking college courses counts.
   studentCredit:
     type: choice
     module: about
@@ -342,13 +384,18 @@ lines:
   DEP.studentExpenses:
     each: dependant
     label: Adjusted qualified education expenses for this dependant
-    formula: "if(return.line.US.claimsDependants == 0, 0, if(dependant.age < 14, 0, if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0)))"
+    formula: >-
+      if(return.line.US.claimsDependants == 0, 0, if(dependant.age < 14, if(return.line.US.educationAsked == 0, 0,
+      if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0)), if(line.DEP.dependent == 1, dependant.answer.studentExpenses, 0)))
     source: >-
-      8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you or by the
-      dependent; if a student isn't claimed as a dependent on another person's return, only the student can claim the
-      credit. Someone who can be claimed as a dependent claims no one (Publication 501, Dependent Taxpayer Test), so
-      their return counts no dependant's expenses. They aren't asked for a child under 14 at the end of {year}: Taxi's
-      own shortcut, not a test of the credits, as a child that young isn't likely to be in college
+      8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you, by the
+      dependent or by anyone else on their behalf, all treated as paid by you (Treas. Reg. 1.25A-5(a), (b)(1)); if a
+      student isn't claimed as a dependent on another person's return, only the student can claim the credit. Neither
+      credit sets an age (Form 8863, Part III; Treas. Reg. 1.25A-1 to 1.25A-5). For a child under 14 at the end of
+      {year} the expenses are asked only once you, or your spouse filing jointly, said tuition was paid for someone
+      (US.educationAsked): Taxi's own shortcut, not a test of the credits, so that a family that paid none isn't asked
+      about each young child. Someone who can be claimed as a dependent claims no one (Publication 501, Dependent
+      Taxpayer Test), so their return counts no dependant's expenses
   DEP.aotcStudent:
     each: dependant
     label: This dependant takes the American opportunity credit (1 for yes)

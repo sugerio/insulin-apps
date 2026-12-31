@@ -286,7 +286,7 @@ describe("a joint return in the browser", () => {
     await router.navigate(`/returns/2025/${couple!.sam.id}/personal`);
     await screen.findByRole("button", { name: "Return of Sam Rivera: switch return" });
     expect(router.state.location.pathname).toBe(`/returns/2025-us/${couple!.sam.id}/personal`);
-    for (const ask of ["Someone can claim you as a dependent", "You are blind", "You paid for college or other higher education in 2025, for yourself or for a dependant", "You lived outside the United States for part of 2025"]) {
+    for (const ask of ["Someone can claim you as a dependent", "You are blind", "Tuition or fees for college or other higher education were paid in 2025, for your own courses or a dependant's, by you or by anyone else", "You lived outside the United States for part of 2025"]) {
       fireEvent.click(within(await screen.findByRole("radiogroup", { name: ask })).getByRole("radio", { name: "No" }));
     }
     fireEvent.click(within(await screen.findByRole("radiogroup", { name: "You have a social security number valid for employment" })).getByRole("radio", { name: "Yes" }));
@@ -530,7 +530,7 @@ describe("US forms that start an amount", () => {
     });
     await screen.findByText("United States. File by April 15, 2026.");
     await router.navigate(`/returns/2025/${alexId}/personal`);
-    const expenses = (await screen.findByRole("textbox", { name: "Your own qualified education expenses in 2025" })) as HTMLInputElement;
+    const expenses = (await screen.findByRole("textbox", { name: "Qualified education expenses paid in 2025 for your own courses, whoever paid them" })) as HTMLInputElement;
     expect(expenses.value).toBe("");
     expect(screen.getByText(/From your documents: \$4,500\.00/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Use $4,500.00" }));

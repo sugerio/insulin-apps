@@ -747,11 +747,17 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   fewer than 5 months, none. Each spouse is asked the months as a full-time student and the months unable to care for
   themselves, apart; a spouse who couldn't care for themselves is a qualifying person on line 2, which Taxi doesn't list
   yet, and says so.
-- The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
-  student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
-  these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, less boxes 5 and 10,
-  an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its
-  scholarships and grants, and an insurer's refunds: don't take those off again), and choose the credit. Books, supplies
+- The education credits (Form 8863), for you, your spouse filing jointly, or a dependant you claim, at any age (a
+  dependant under 14 is asked once you, or your spouse filing jointly, say tuition was paid for someone). A student's
+  expenses count whoever paid them: what you, your spouse, the student or anyone else (a grandparent, or a parent who
+  doesn't claim the student) paid the school counts on the return that claims the student, or on the student's own when
+  no one claims them, and someone else's payment gives that payer no credit. You enter each student's tuition and the
+  fees they had to pay the school, less tax-free scholarships, grants and other tax-free education aid and less refunds
+  of these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, what the school
+  received from anyone, less boxes 5 and 10, an insurer's being its own form, already leaves out the school's refunds in
+  the year of that year's payments, its scholarships and grants, and an insurer's refunds: don't take those off again),
+  and choose the credit. What a 529 plan or Coverdell account paid out isn't subtracted: the same expenses can't count
+  for the credit and also keep the payout tax free, and the help says when part of a payout becomes taxable. Books, supplies
   and equipment for the courses count for the American opportunity credit wherever they were bought, and for the
   lifetime learning credit only if they had to be paid to the school: the expenses are asked before the credit is
   chosen, so the help says both. Either credit needs a Form 1098-T from the school, unless it doesn't have to send one,
@@ -1007,6 +1013,14 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with tuition someone else paid, or a student under 14.** Taxi's education questions used
+to ask only about what you, your spouse or the student paid, and never asked about a dependant under 14. Tuition a
+grandparent, a parent who doesn't claim the student or anyone else paid the school counts too, and neither credit sets
+an age, so such a return may have claimed too little. If you printed a 2025 or 2026 US return before this changed and someone
+else paid tuition for you or a dependant you claim, or a dependant under 14 took college courses, answer the education
+questions on Personal info again and print it again: Form 8863, Schedule 3 line 3, Form 1040 line 29 and the refund can
+be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
 year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit

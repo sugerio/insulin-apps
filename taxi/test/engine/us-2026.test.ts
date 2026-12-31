@@ -858,34 +858,47 @@ describe("the 2026 care, education and HSA questions", () => {
 
   it("ask for education expenses with each credit's rule for books, less refunds, and name the Form 1098-T either credit needs", () => {
     const own = help(rules, "educationExpenses");
-    expect(own).toContain("Tuition and the fees you had to pay the school to enroll or attend, that you paid in 2026 for your own courses");
-    expect(own).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
+    expect(own).toContain("Tuition and the fees you had to pay the school to enroll or attend, paid in 2026 for your own courses");
+    expect(own).toContain("and refunds of these expenses, received in 2026, or after it but before you file");
     expect(own).toContain(
       "Books, supplies and equipment your courses need count for the American opportunity credit wherever you bought them, but for the lifetime learning credit only if you had to pay them to the school to enroll or attend",
     );
     expect(own).toContain(
-      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what you paid",
+      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of your enrollment and of what was paid",
     );
     // Box 1 of Form 1098-T is already less the school's refunds in the year of that year's payments, box 5 is the
     // scholarships the school handled, and box 10 is an insurer's refunds, on the insurer's own Form 1098-T: the amount
     // offered from the 1098-T (US.tuitionStatements) takes them off, so taking them off again would count them twice.
     expect(own).toContain(
-      "Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
+      "Start from box 1 of your Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is what the school received from anyone, already less what it refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
     );
     expect(own).not.toContain("course materials the school requires");
     const theirs = help(rules, "studentExpenses");
-    expect(theirs).toContain("Tuition and the fees they had to pay the school to enroll or attend, paid in 2026 by you or by them");
-    expect(theirs).toContain("and less refunds of these expenses received in 2026, or after it but before you file");
+    expect(theirs).toContain("Tuition and the fees they had to pay the school to enroll or attend, paid in 2026, whatever their age");
+    expect(theirs).toContain("and refunds of these expenses, received in 2026, or after it but before you file");
     expect(theirs).toContain(
       "Books, supplies and equipment their courses need count for the American opportunity credit wherever they were bought, but for the lifetime learning credit only if they had to be paid to the school to enroll or attend",
     );
     expect(theirs).toContain(
-      "Either credit needs a Form 1098-T from the school for 2026, unless the school doesn't have to send one, or didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed: then keep proof of their enrollment and of what was paid",
+      "Either credit needs a Form 1098-T from the school for 2026: theirs counts as yours. The exceptions: the school doesn't have to send one; or it didn't send it though you or they asked for it after its deadline and before you file, and helped it get what it needed. Then keep proof of their enrollment and of what was paid",
     );
     expect(theirs).toContain(
-      "Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10): box 1 is already less what the school refunded in 2026 of what it was paid in 2026, box 5 is the scholarships and grants the school handled, and box 10 is what an insurer refunded, so don't take those off again",
+      "Start from box 1 of their Forms 1098-T, less boxes 5 and 10 (an insurer that refunded tuition sends its own Form 1098-T, with box 10). Box 1 is what the school received from anyone, already less what it refunded in 2026 of what it was paid in 2026; box 5 is the scholarships and grants the school handled; box 10 is what an insurer refunded. So don't take those off again",
     );
     expect(theirs).not.toContain("course materials the school requires");
+    // Whoever paid the school counts, and a 529 or Coverdell payout isn't subtracted (incident SUG-12294, G1; SUG-12296).
+    expect(own).toContain("what anyone else paid the school directly for you, such as a parent or grandparent, which counts as paid by you as no one claims you");
+    expect(theirs).toContain("what anyone else paid the school directly for them, such as a grandparent or their other parent. You claim them, so all of it counts as paid by you");
+    for (const text of [own, theirs]) {
+      expect(text).toContain("Don't subtract what a 529 plan or Coverdell education savings account paid out: expenses paid with it count.");
+      expect(text).toContain("less the expenses the credit uses ($4,000 at most for the American opportunity credit; for the lifetime learning credit, what it counts of the $10,000 for the return)");
+    }
+    expect(rules.questions.get("paidForEducation")!.ask).toBe(
+      "Tuition or fees for college or other higher education were paid in 2026, for your own courses or a dependant's, by you or by anyone else",
+    );
+    expect(help(rules, "paidForEducation")).toContain("such as a grandparent or a parent who doesn't claim the student");
+    expect(help(rules, "hasOtherIncome")).toContain("the taxable part of a 529 plan or Coverdell education savings account distribution (Form 1099-Q; Schedule 1, line 8z)");
+    expect(help(rules, "educationCredit")).toContain("or in the first 3 months of 2027 if the expenses were paid in 2026");
     // The expenses are asked before the credit is chosen, so both rules are said there, and the choice comes after.
     const about = [...rules.questions.values()].filter((question) => question.module === "about").map((question) => question.id);
     expect(about).toEqual(expect.arrayContaining(["educationExpenses", "educationCredit", "studentExpenses", "studentCredit"]));

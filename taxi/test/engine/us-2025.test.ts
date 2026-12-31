@@ -742,8 +742,10 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
   });
 
   it("takes the education credits after the care credit and before the child tax credit", () => {
-    // Head of household with a child of 10 and $25,000 of taxable income: more tax than the credit.
+    // Head of household with a child of 10 and $25,000 of taxable income: more tax than the credit. The child is asked
+    // their expenses too, as tuition was paid for someone, and has none.
     const input = oneW2({ taxable: "25000", hoh: true, answers: course("4000", "aotc") });
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, studentExpenses: "0" };
     const [tax, education, limit] = lines(input, ["F1040.18", "S3.3", "S8812.13"]);
     expect(education).toBe("1500");
     expect(limit).toBe(Dec.from(tax!).sub(Dec.from("1500")).toString());
@@ -759,7 +761,7 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(lines(couple, ["SLW.1", "SLW.7", "S1.21"])).toEqual(["2500", "0.333", "1667.5"]);
   });
 
-  it("asks the expenses only after the yes, the credit once there are some, and a dependant's from 14 on their card", () => {
+  it("asks the expenses only after the yes, the credit once there are some, and a dependant's on their card", () => {
     const questions = (answers: Record<string, string | boolean>) => evaluation(oneW2({ wages: "40000", answers })).result().people[0]!.questions;
     expect(questions({})).toEqual(expect.arrayContaining(["paidForEducation", "hasStudentLoan"]));
     expect(questions({})).not.toContain("educationExpenses");
@@ -768,13 +770,63 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(questions({ paidForEducation: true, educationExpenses: "500" })).toContain("educationCredit");
     expect(questions({ hasStudentLoan: true })).toContain("studentLoanInterest");
     expect([rules.questions.get("paidForEducation")!.module, rules.questions.get("hasStudentLoan")!.module]).toEqual(["about", "deductions"]);
-    // A child of 10 isn't asked; a child of 19 is.
+    // A child of 10 is asked once you said tuition was paid, as Form 8863 sets no age (SUG-12296); a child of 19 is.
     const family = oneW2({ wages: "40000", hoh: true, answers: { paidForEducation: true, educationExpenses: "0" } });
     const dependantQuestions = (input: EngineInput) => evaluation(input).result().dependants[0]!.questions;
-    expect(dependantQuestions(family)).not.toContain("studentExpenses");
+    expect(dependantQuestions(family)).toContain("studentExpenses");
     family.family.dependants[0]!.birthDate = "2006-01-01";
     family.family.dependants[0]!.answers = { ...family.family.dependants[0]!.answers, fullTimeStudent: true };
     expect(dependantQuestions(family)).toContain("studentExpenses");
+  });
+
+  // Neither credit sets an age (Form 8863, Part III; Treas. Reg. 1.25A-1 to 1.25A-5): a dependant under 14 is asked their
+  // expenses once you, or your spouse filing jointly, said tuition was paid for someone, and what was paid counts. A
+  // family that said No is asked nothing for a young child (incident SUG-12294, G2; SUG-12296).
+  it("asks a dependant under 14 their expenses once tuition was paid for someone, and counts them, but not after a No", () => {
+    const dependant = (input: EngineInput) => evaluation(input).result().dependants[0]!;
+    // A No: a child of 10 isn't asked, and nothing is missing.
+    const no = oneW2({ wages: "40000", hoh: true });
+    expect(dependant(no).questions).not.toContain("studentExpenses");
+    expect(dependant(no).missing).toEqual([]);
+    // A Yes: asked, and unanswered it's missing, so the return waits for it, as for a dependant from 14.
+    const yesAnswers = { paidForEducation: true, educationExpenses: "0" };
+    const yes = oneW2({ wages: "40000", hoh: true, answers: yesAnswers });
+    expect(dependant(yes).missing.map((item) => item.question)).toEqual(["studentExpenses"]);
+    // Your spouse's Yes on a joint return is enough.
+    const spouse = oneW2({ wages: "40000", joint: true, dependants: 1, spouseAnswers: { paidForEducation: true, educationExpenses: "0" } });
+    expect(dependant(spouse).questions).toContain("studentExpenses");
+    // $3,000 of college courses for the child of 10: the lifetime learning credit, 20% of it.
+    yes.family.dependants[0]!.answers = { ...yes.family.dependants[0]!.answers, studentExpenses: "3000", studentCredit: "llc" };
+    expect(lines(yes, ["F8863.10", "F8863.11", "F8863.18", "S3.3"])).toEqual(["3000", "3000", "600", "600"]);
+    // In New York, that child is then asked New York's tuition straight away, as for any student with federal expenses
+    // (IT-272, DEP.nyTuition).
+    const york = structuredClone(yes);
+    york.people[0]!.province = "NY";
+    expect(dependant(york).questions).toEqual(expect.arrayContaining(["studentExpenses", "nyStudentTuition"]));
+    expect(dependant(york).questions).not.toContain("nyStudentTuitionPaid");
+    // After a No, an amount entered before stops counting.
+    const stale = oneW2({ wages: "40000", hoh: true });
+    stale.family.dependants[0]!.answers = { ...yes.family.dependants[0]!.answers };
+    expect(dependant(stale).questions).not.toContain("studentExpenses");
+    expect(lines(stale, ["F8863.10", "F8863.18", "S3.3"])).toEqual(["0", "0", "0"]);
+    // The federal lines read the expenses only after a Yes, so on either side of 14 a child is asked after a Yes and
+    // not after a No.
+    const asked = (birthDate: string, answers: Record<string, string | boolean> = {}) => {
+      const input = oneW2({ wages: "40000", hoh: true, answers });
+      input.family.dependants[0]!.birthDate = birthDate;
+      return dependant(input).questions.includes("studentExpenses");
+    };
+    expect([asked("2011-12-31"), asked("2012-01-02")]).toEqual([false, false]);
+    expect([asked("2011-12-31", yesAnswers), asked("2012-01-02", yesAnswers)]).toEqual([true, true]);
+    // A child released to their other parent, and the dependants of a filer someone can claim, aren't asked or counted.
+    const released = oneW2({ wages: "40000", hoh: true, answers: yesAnswers });
+    released.family.dependants[0]!.answers = { ...yes.family.dependants[0]!.answers, releasedToOther: true };
+    expect(evaluation(released).result().dependants.flatMap((each) => each.questions)).not.toContain("studentExpenses");
+    expect(line(released, "F8863.10")).toBe("0");
+    const claimable = oneW2({ wages: "40000", hoh: true, answers: { ...yesAnswers, canBeClaimed: true, claimedAsDependent: false, claimerRefundOnly: false } });
+    claimable.family.dependants[0]!.answers = { ...yes.family.dependants[0]!.answers };
+    expect(evaluation(claimable).result().dependants.flatMap((each) => each.questions)).not.toContain("studentExpenses");
+    expect(line(claimable, "F8863.10")).toBe("0");
   });
   it("adds each Form 1098-E to the student loan interest, and says so when one is added without the interest", () => {
     const withForm = (answers: Record<string, string | boolean>, boxes: Record<string, string>) => {

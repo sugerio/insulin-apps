@@ -528,7 +528,12 @@ export const usTaxBasics: DocTopic = {
               8995 applies, and a Yes is said on the return.
             </li>
             <li>
-              <b>Form 1098-T:</b> tuition a college was paid for a student. It starts the education expenses: the credit counts only some of them.
+              <b>Form 1098-T:</b> tuition a college was paid for a student, in the student's name: box 1 is what it received from anyone, a
+              grandparent's or another parent's payment included. It starts the education expenses: the credit counts only some of them. What
+              anyone pays the school for a student counts as paid by the student, so on the return that claims them (their Form 1098-T counts
+              as that return's), or on the student's own when no one claims them, and a dependant is asked at any age (one under 14 once you
+              say tuition was paid for someone). A 529 plan's or Coverdell account's payout isn't subtracted, but the same expenses can't count
+              for the credit and also keep the payout tax free.
               Either education credit needs one, unless the school doesn't have to send it, or didn't though it was asked for it after its deadline
               and before you file, and given what it needed (then keep proof of the enrollment and of what was paid). The expenses are tuition and
               the fees the student had to pay the school, less tax-free scholarships, grants and refunds (box 1 of the Forms 1098-T, less boxes 5
@@ -553,6 +558,13 @@ export const usTaxBasics: DocTopic = {
             return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
             doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
             line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
+          <InApp>
+            the education questions used to ask only about what you, your spouse or the student paid, and never asked about a dependant under
+            14. If you printed a 2025 or 2026 US return before this changed and someone else paid tuition for you or a dependant you claim, or
+            a dependant under 14 took college courses, answer the education questions on Personal info again and print it again: Form 8863,
+            Schedule 3 line 3, Form 1040 line 29 and the refund can be higher. A return already filed is corrected with Form 1040-X, which Taxi
+            doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to leave box 2a of a Form 1099-R with code G off Form 1040 lines 4b and 5b, so a direct rollover to a Roth IRA, an

@@ -11555,7 +11555,7 @@
 }
 },
 "ny-tuition-dependant-under-14":{
-"about":"New York, head of household, $70,000 of wages, a daughter of 13 taking undergraduate courses at a Regents-approved community college, whose $1,500 of tuition she paid: IT-272 sets no age (Tax Law 606(t)(2)(B)), so the New York question is asked whatever the age; line 3 is 1,500, under $5,000, so line 5 is the lesser of it and $200 (line 4): 200; the Empire State child credit is $500 (IT-213 (2026), line 4). Federal lines aren't listed: the federal education amount isn't asked under 14 (DEP.studentExpenses)",
+"about":"New York, head of household, $70,000 of wages, a daughter of 13 taking undergraduate courses at a Regents-approved community college, whose $1,500 of tuition she paid: IT-272 sets no age (Tax Law 606(t)(2)(B)), so the New York question is asked whatever the age; line 3 is 1,500, under $5,000, so line 5 is the lesser of it and $200 (line 4): 200; the Empire State child credit is $500 (IT-213 (2026), line 4). Federal lines aren't listed: paidForEducation is No, so the federal education amount isn't asked for a child under 14 (DEP.studentExpenses)",
 "input":{
 "country":"us",
 "year":2026,

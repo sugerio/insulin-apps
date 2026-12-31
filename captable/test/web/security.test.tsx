@@ -70,6 +70,8 @@ describe("option detail", () => {
       expect(list.className).toMatch(/(^| )relative( |$)/);
       // The keyboard can reach and scroll it.
       expect(list.tabIndex).toBe(0);
+      // Tab scrolls an item into view short of the list's edge, so the edge doesn't clip the item's focus ring.
+      expect(list.className).toMatch(/(^| )scroll-py-1( |$)/);
     }
   });
 

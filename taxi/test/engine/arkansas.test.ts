@@ -209,6 +209,17 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(worksheetNotes(retiree)).toContain("Taxi didn't take your exclusion of active-duty military pay (line 9) or your $6,000 retirement exemption");
   });
 
+  it("keeps the Regular Tax Table and the $6,000 where they owe less than a Low Income Tax Table, and says so", () => {
+    // A $17,000 pension and $120 of interest: within the single table's limit, but the $6,000 exemption owes less.
+    const pension = golden("ar-single-wages", { p1: { hasWages: false, hasPension: true, arMilitaryRetirement: false } });
+    pension.slips = pension.slips
+      .filter((slip) => slip.type !== "W2")
+      .concat([{ id: "p1-r", person: "p1", type: "R", issuer: "Fabrikam Pension Plan", boxes: { "1": "17000", "2A": "17000", "7A": "7", "14": "0", "15": "AR" } }]);
+    expect([lineOf(pension, "AR.lowQualifies"), lineOf(pension, "AR.table"), lineOf(pension, "AR1000F.18A")]).toEqual(["1", "2", "11000"]);
+    expect(Number(lineOf(pension, "AR.regularLine38"))).toBeLessThan(Number(lineOf(pension, "AR.lowIncomeLine38")));
+    expect(worksheetNotes(pension)).toContain("Taxi used Arkansas's Regular Tax Table (line 26), as your net tax on it is less than on the Low Income Tax Table");
+  });
+
   it("takes an Arkansas extension payment on line 41", () => {
     const base = golden("ar-single-wages");
     const paid = golden("ar-single-wages", { p1: { arExtensionPayment: "250" } });

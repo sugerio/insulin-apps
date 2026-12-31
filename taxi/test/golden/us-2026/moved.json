@@ -58,7 +58,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasBrokerSales":true,"brokerBasisCorrection":false,"brokerSalesWhileAbroad":false},
+"differ":{
+"hasBrokerSales":true,
+"brokerBasisCorrection":false,
+"brokerSalesWhileAbroad":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["usHomeHalfYear","wantsPublicBenefit"]
 }
 },
@@ -103,7 +108,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasBrokerSales":true,"brokerBasisCorrection":false,"brokerSalesWhileAbroad":true},
+"differ":{
+"hasBrokerSales":true,
+"brokerBasisCorrection":false,
+"brokerSalesWhileAbroad":true,
+"hasForeignAssets8938Us":false
+},
 "absent":["usHomeHalfYear","wantsPublicBenefit"]
 }
 },
@@ -152,7 +162,8 @@
 "businessOtherExpenses":"250",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"selfEmploymentWhileAbroad":false
+"selfEmploymentWhileAbroad":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther","usHomeHalfYear","wantsPublicBenefit"]
 }
@@ -234,9 +245,9 @@
 "canadianWagesWorkInUs":"no",
 "w2WagesWorkInCanada":"0",
 "claimForeignExclusion":false,
-"hasForeignAssets8938":false,
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["wantsPublicBenefit"]
 }
@@ -329,7 +340,8 @@
 "hasForeignAssets8938":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -395,7 +407,8 @@
 "publicBenefitEligible":"yes",
 "hasForeignAssets8938":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -461,7 +474,8 @@
 "publicBenefitEligible":"yes",
 "hasForeignAssets8938":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -528,7 +542,8 @@
 "hasForeignAssets8938":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -585,7 +600,8 @@
 "foreignBonaFide":true,
 "foreignPresence330":true,
 "usGovernmentPay":false,
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["usHomeHalfYear","wantsPublicBenefit"]
 }
@@ -642,7 +658,8 @@
 "publicBenefitEligible":"yes",
 "hasForeignAssets8938":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -686,7 +703,7 @@
 {"id":"p1","name":"Morgan Ellis","role":"self","birthDate":"1990-05-10","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"publicBenefitEligible":"yes","hasForeignAssets8938":false}}},
+"answers":{"p1":{"differ":{"publicBenefitEligible":"yes","hasForeignAssets8938":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -742,11 +759,11 @@
 "canadianWagesWorkInUs":"no",
 "w2WagesWorkInCanada":"0",
 "claimForeignExclusion":true,
-"hasForeignAssets8938":false,
 "foreignBonaFide":false,
 "foreignPresence330":false,
 "usGovernmentPay":false,
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["wantsPublicBenefit"]
 }
@@ -767,6 +784,47 @@
 "A qualifying period of only part of 2026 prorates the foreign earned income exclusion by its days (Form 2555, lines 38 and 39), which this app doesn't work out"
 ]
 }
+},
+"moved-to-us-form-8938":{
+"about":"Synthetic (SUG-9517 M5): as M3, Sam Fortin, U.S. citizen, single, who lived and worked in Ontario until August 31, 2026 and moved to Florida on September 1, with Canadian bank, RRSP and TFSA accounts worth US$320,000 on December 31, 2026. Living in the United States on December 31 and unmarried, Form 8938 is required above $50,000 on the last day of the year or $75,000 at any time (Instructions for Form 8938 (Rev. 12-2026), p.4, Taxpayers living in the United States); Rev. Proc. 2020-17's exemption for Canadian retirement plans doesn't affect it. Form 8938 is named with Schedule B Part III and the FBAR (Taxi at 14a6c1b never asked about Form 8938 of someone in a state)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Sam Fortin","role":"self","birthDate":"1986-09-09","province":"FL","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"hasForeignAccounts":true,
+"hasCanadianIncome":true,
+"hasForeignIncomeOrFunds":true,
+"canadianWages":"40000",
+"canadianWagesTax":"5600",
+"canadianInterest":"0",
+"canadianDividends":"0",
+"canadianQualifiedDividends":"0",
+"canadianInvestmentTax":"0",
+"canadianWagesWorkInUs":"no",
+"w2WagesWorkInCanada":"0",
+"claimForeignExclusion":false,
+"foreignLossAccount":false,
+"exclusionEarlierYear":false,
+"hasForeignAssets8938Us":true
+},
+"absent":["wantsPublicBenefit"]
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Sunshine Logistics",
+"boxes":{"1":"20000","2":"1800","4":"1240.00","5":"20000","6":"290.00","15":"FL","16":"20000","17":"0"}
+}
+]
+},
+"expected":{"p1":{"US.foreignAccounts":"1","US.foreignAssets8938":"1","F1040.11a":"60000","F1040.34":"125.83"}}
 },
 "moved-to-us-foster-child-placed-after-move":{
 "about":"Synthetic (SUG-11452, M2's placement rule): U.S. citizen, single, 32, who lived in Canada with no income until August 31, 2026 and moved to Texas on September 1 (main home in the United States 122 days); a foster child (8, U.S. citizen, SSN) was placed with them by a state agency on October 1, 2026 and lived with them in Texas since. A child placed for foster care in the year is treated as having lived with you in the United States for more than half of it when they did for more than half of the time since (draft 2026 Instructions for Form 1040, line 27a, Exception to time lived with you, p. 47; Pub. 596 (2026), Residency test): 3 months since, entered as 7 (Schedule EIC (2026) line 6: more than half of the year but less than 7 months), so she is a qualifying child. W-2 $18,000, nothing withheld: head of household, one-child earned income credit $4,427, additional child tax credit $1,700, refund $6,127",
@@ -804,7 +862,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -846,7 +905,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"publicBenefitEligible":"yes","priorDisallowedEic":false},
+"differ":{"publicBenefitEligible":"yes","priorDisallowedEic":false,"hasForeignAssets8938Us":false},
 "absent":[
 "hasCanadianIncome",
 "hasCanadianFunds",
@@ -911,7 +970,8 @@
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["usHomeHalfYear"]
 },
@@ -962,7 +1022,8 @@
 "hasWages":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"livedAbroadPartYear":false},"absent":["extensionPayment","usHomeHalfYear","wantsPublicBenefit"]}
@@ -1011,7 +1072,8 @@
 "livedAbroadPartYear":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["usHomeHalfYear"]
 },
@@ -1080,7 +1142,8 @@
 "hasForeignAssets8938":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1146,7 +1209,8 @@
 "hasForeignAssets8938":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1184,7 +1248,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"usHomeHalfYear":true,"publicBenefitEligible":"yes","hasForeignAssets8938":false,"priorDisallowedEic":false}
+"differ":{
+"usHomeHalfYear":true,
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938":false,
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1239,7 +1309,8 @@
 "businessOtherExpenses":"250",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"selfEmploymentWhileAbroad":true
+"selfEmploymentWhileAbroad":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther","usHomeHalfYear","wantsPublicBenefit"]
 }

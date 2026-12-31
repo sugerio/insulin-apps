@@ -82,14 +82,14 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":false,
 "earlierMarriageInCommunityState":false,
 "coveredByPlan":true,
 "nomineeAmounts":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasForeignIncomeOrFunds","livedAbroadPartYear"]
 }
@@ -172,7 +172,6 @@
 "canadianInterest":"200",
 "canadianDividends":"500",
 "canadianQualifiedDividends":"400",
-"hasForeignAssets8938":false,
 "canadianWagesTax":"3500",
 "canadianInvestmentTax":"100",
 "claimForeignExclusion":false,
@@ -191,7 +190,8 @@
 "foreignLossAccount":false,
 "exclusionEarlierYear":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","hasForeignIncomeOrFunds","livedAbroadPartYear"]
 }
@@ -240,7 +240,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":false,
 "earlierMarriageInCommunityState":false,
@@ -254,7 +253,8 @@
 "foreignBonaFide":true,
 "usGovernmentPay":false,
 "separateSpouseBoxes":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["livedApartLastSixMonths","hasForeignIncomeOrFunds","livedAbroadPartYear"]
 }
@@ -322,7 +322,8 @@
 "spouseNonresidentAlien":false,
 "livedApartLastSixMonths":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -390,7 +391,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -472,7 +474,8 @@
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -543,7 +546,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseItemizes":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"spouseItemizes":false,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -619,7 +624,8 @@
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -695,7 +701,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -750,7 +756,8 @@
 "itemCashGifts":"800",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidHalfOfHome","spouseNonresidentAlien","livedApartLastSixMonths"]
 }
@@ -806,7 +813,8 @@
 "itemCashGifts":"800",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidHalfOfHome","spouseNonresidentAlien","livedApartLastSixMonths"]
 }

@@ -157,6 +157,33 @@ return prints the number of children.
 Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay
 support for (the exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
 
+## An adult relative with an impairment, and Manitoba's family tax benefit
+
+The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult
+child or grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who
+depends on you because of an impairment. A relative other than a child or grandchild must have been resident in Canada
+at some time in the year. Each province and territory has its own amount for them.
+
+In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net
+income, up to $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax
+credit (line 15 of Form MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428,
+by you or your spouse or partner: none once the dependant's net income reaches $8,720. A spouse or partner who lived in
+another province or territory on December 31 files no Form MB428, so neither their infirm dependant nor the dependants
+whose disability amount they claim (line 7 of Schedule MB428-A, line 14 of Form MB479) are counted there. When you both
+lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the
+higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.
+A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment, or on line 9 as a
+child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+
+In Taxi, Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner
+also supports them, only one of you names them: Taxi doesn't split the claim between you. For a Manitoba return that
+claims line 58200, Personal info then asks about each dependant who turned 18 in the year and is counted on line 9 (not
+the one claimed as an eligible dependant on line 58160), once for both of you, on the return of the person preparing:
+whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount
+above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that
+relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return isn't worked out until it is
+answered.
+
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the

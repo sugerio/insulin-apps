@@ -68,10 +68,12 @@ Arkansas's
   apply: every item above, and the tax table that owes the least, giving up the retirement and active-duty pay exclusions for
   a Low Income Tax Table where that owes no more. For a joint federal return Taxi works out both Filing Status 2 and Filing
   Status 4 and prepares the one that owes less (the joint return when they are the same); Filing Status 4 puts each spouse's
-  own income in their column. It doesn't prepare a part-year or nonresident return (Form AR1000NR), the credit for tax paid to
-  another state, military retirement, other Arkansas income (Form AR-OI), the adjustments of AR1000ADJ besides those above, a
-  traditional IRA deduction reduced on Arkansas's own chart, separate returns where a spouse itemizes, the early childhood or
-  business credits, lump-sum averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
+  own income in their column. Finish says when Arkansas doesn't require the return: Taxi prepares it all the same, for you to
+  file to get back Arkansas tax withheld, or to pay the tax it shows. It doesn't prepare a part-year or nonresident return
+  (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form AR-OI), the
+  adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate returns
+  where a spouse itemizes, a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
+  averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
   applied to next year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210)
   to you. Taxi doesn't fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the
   Arkansas Department of Finance and Administration says whether its rules for tax software let Taxi fill in its forms, Taxi
@@ -129,7 +131,9 @@ In Taxi: For a full-year Arkansas resident, Taxi prepares Form AR1000F with AR10
 they apply: every item above, and the tax table that owes the least, giving up the retirement and active-duty pay exclusions for a
 Low Income Tax Table where that owes no more; the worksheet says which table it used. For a joint federal return it works out both
 Filing Status 2 and Filing Status 4 and prepares the one that owes less (the joint return when they are the same), and the
-worksheet says which was prepared; Filing Status 4 puts each spouse's own income in their column. It doesn't prepare a part-year
+worksheet says which was prepared; Filing Status 4 puts each spouse's own income in their column. Finish says when Arkansas doesn't
+require the return: Taxi prepares it all the same, for you to file to get back Arkansas tax withheld, or to pay the tax it shows.
+It doesn't prepare a part-year
 or nonresident return (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form
 AR-OI), the adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate
 returns where a spouse itemizes, income from Canada, a rollover or conversion to a Roth account, the early childhood or business

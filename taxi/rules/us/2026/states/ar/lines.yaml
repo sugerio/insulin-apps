@@ -828,10 +828,14 @@ lines:
       if(line.AR.baseStatus == 1, param.arFileSingle, if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6,
       if(line.AR.dependants >= 2, param.arFileHoh2, param.arFileHoh1), if(line.AR.baseStatus == 5, param.arFileSeparate,
       if(line.AR.dependants >= 2, param.arFileJoint2, param.arFileJoint1))))
-  AR.mayNotFileNote:
-    label: The worksheet says Arkansas's filing requirement may not ask for this return (1 for yes)
-    formula: "if(line.AR.return == 1 and line.AR.grossIncome < line.AR.threshold, 1, 0)"
-    source: "[I], Who must file: \"you must file a return to claim any refund due\""
+  # The filing requirement (states.AR.required): under it, Finish and the worksheet say the return isn't required, and that
+  # Taxi prepared it to get the withholding back or to pay the tax due (print.ts notRequired; Taxi Lead, card 346b9790).
+  AR.required:
+    label: Arkansas requires this Form AR1000F (1 for yes)
+    formula: "if(line.AR.return == 0, 0, if(line.AR.grossIncome < line.AR.threshold, 0, 1))"
+    source: >-
+      [I], Who must file a tax return: gross income at or over the threshold for the filing status and dependants; "you must
+      file a return to claim any refund due"
   AR.lowNote:
     label: The worksheet says Taxi used a Low Income Tax Table (1 for yes)
     formula: "line.AR.low"

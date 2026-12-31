@@ -13,10 +13,12 @@
 # interest; Form 8889 line 13; Schedule 2 line 8; Form 2441 lines 4 to 6; Form 1040 lines 7a and 11a; and the federal
 # filing status and dependants.
 #
-# The Arkansas Department of Finance and Administration (DFA) posted its 2026 forms on 2026-12-30 (SUG-11016 §9), with
-# 2025's line numbers, which every line here follows. This build doesn't list them yet: Finish names them as not out yet
-# (formsNotOut, below), as Taxi Lead had it on SUG-12605 (2026-12-31), until the build that lists them (forms.yaml and
-# their measured layouts) replaces formsNotOut.
+# The Arkansas Department of Finance and Administration (DFA) posted its 2026 forms on 2026-12-30 (SUG-11016 §9 gives
+# their URLs and SHA-256), with 2025's line numbers, which every line here follows. They are out, but this build doesn't
+# list them yet: that needs forms.yaml and a measured layout for each of the seven. Until the listing build replaces
+# formsNotOut (below), Finish names them as not out yet, which in Taxi means not out or not measured yet (compile.ts), as
+# Taxi Lead decided on SUG-12605 (card 346b9790, 2026-12-31). No one files from Taxi sooner either way: every 2026 US
+# return says it isn't ready to file until Taxi prints the IRS's 2026 forms (SUG-8864).
 #
 # Taxi doesn't fill in Arkansas's forms (SUG-11016 §9.1; Chengjun Yuan's rule of 2026-12-26 on SUG-10770, card c2f39cee).
 # DFA's Regulation 1991-12 says substitute forms that are "computer produced, computer programmed" "must be pre-approved
@@ -45,6 +47,10 @@ states:
     # {stateAgreements} is empty: Arkansas has no reciprocal agreement on wages (SUG-11016 §8); the Texarkana exemption is
     # R-AR2's.
     joint: AR.joint
+    # Gross income under the threshold (SUG-11016 §1): Finish and the worksheet say the filing requirement doesn't ask for
+    # the return, prepared all the same to get the withholding back, or to pay any tax due (print.ts notRequired). Taxi
+    # Lead's decision (card 346b9790 on SUG-12605) puts this shared sentence in place of §1's own.
+    required: AR.required
     # Arkansas AGI, net taxable income, the tax, total tax, the personal tax credits, total credits, net tax, payments and
     # the balance (SUG-11016 §7), on the return of an Arkansas resident (the person preparing's on a joint federal return).
     result: [AR1000F.25, AR1000F.28, AR1000F.29, AR1000F.33, AR1000F.34, AR1000F.37, AR1000F.38, AR1000F.44, AR1000F.50, AR1000F.51]
@@ -143,8 +149,6 @@ states:
           Your Arkansas net tax is ${param.arPenaltyTax} or more and your withholding and estimated payments are under
           {param.arPenaltyPaid%} of it, so the Department may charge a penalty for underestimating your tax (Form AR2210),
           which Taxi doesn't work out.
-      - line: AR.mayNotFileNote
-        text: You may not have to file an Arkansas return, but you get your Arkansas withholding back only by filing one.
     # [I], Where to mail your return, and lines 50 and 51: the two addresses, the due date, the extension and the check.
     mail: >-
       Mail Form AR1000F by April 15, {nextYear}: with a refund, to Arkansas State Income Tax, P.O. Box 1000, Little Rock,

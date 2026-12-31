@@ -77,10 +77,11 @@ lines:
       + if(line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, unsupported("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
       + if(line.AR.joint == 1, if(spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0, unsupported("Your spouse's interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
     source: "[I], lines 8, 10 and 11; SUG-11016 doesn't say how Arkansas counts income from Canada"
-  # R-AR9: a rollover or conversion to a Roth account, taxed federally, which the figures don't say how Arkansas counts.
+  # R-AR9: a taxable rollover (Form 1099-R code G) or a conversion to a Roth account, which the figures don't say how
+  # Arkansas counts. Its message names no federal tax: a conversion can be wholly non-taxable (Taxi Lead, card 346b9790).
   ARSCOPE.rothConversion:
-    label: A taxable rollover or conversion to a Roth account
+    label: A taxable rollover, or a conversion, to a Roth account
     formula: >-
-      if(line.US.ownRothRolloverTaxable > 0 or line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account, which is taxed federally: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
-      + if(line.AR.joint == 1, if(spouse.line.US.ownRothRolloverTaxable > 0 or spouse.line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account, which is taxed federally: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+      if(line.US.ownRothRolloverTaxable > 0 or line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownRothRolloverTaxable > 0 or spouse.line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
     source: "[I], lines 16 to 18; SUG-11016 doesn't say how Arkansas counts a Roth conversion"

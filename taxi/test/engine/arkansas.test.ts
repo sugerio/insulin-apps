@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { formsNotOut, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
@@ -421,7 +421,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect([...rules.forms.values()].filter((form) => new URL(form.url).hostname.endsWith("dfa.arkansas.gov")).map((form) => form.id)).toEqual([]);
   });
 
-  it("says its notes where they apply: the debt set-off, the penalty and the filing requirement", () => {
+  it("says its notes where they apply: the debt set-off and the penalty", () => {
     expect(worksheetNotes(golden("ar-joint-separately-same-return"))).toContain("the other's part of a joint refund can be kept from it only if you both file Filing Status 5");
     expect(worksheetNotes(golden("ar-single-wages"))).not.toContain("Filing Status 5");
     // Net tax of $1,000 or more, with withholding under 90% of it: the penalty.
@@ -429,10 +429,51 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(Number(lineOf(owing, "AR1000F.38"))).toBeGreaterThanOrEqual(1000);
     expect(worksheetNotes(owing)).toContain("may charge a penalty for underestimating your tax (Form AR2210)");
     expect(worksheetNotes(golden("ar-over-100000"))).not.toContain("Form AR2210");
-    // Gross income under the filing threshold: Arkansas may not ask for the return.
-    const low = withBoxes(golden("ar-single-wages"), "p1", "W2", { "1": "9000", "3": "9000", "5": "9000", "16": "9000", "17": "200" });
-    expect(worksheetNotes(low)).toContain("You may not have to file an Arkansas return, but you get your Arkansas withholding back only by filing one.");
-    expect(worksheetNotes(golden("ar-single-wages"))).not.toContain("You may not have to file");
+  });
+
+  // The filing requirement (SUG-11016 §1) is the `required` hook, not a gate: under it, Finish and the worksheet say so with
+  // the shared sentences (print.ts notRequired), and the return is prepared all the same (Taxi Lead, card 346b9790).
+  describe("says when Arkansas doesn't require the return, and prepares it all the same", () => {
+    const required = (input: EngineInput) => lineOf(input, "AR.required");
+    const notes = (input: EngineInput, where: "finish" | "worksheet" = "finish") => notesOf(rules, new Evaluation(rules, input), "p1", where);
+    const wages = (input: EngineInput, amount: string, withheld = "0") =>
+      withBoxes(input, "p1", "W2", { "1": amount, "3": amount, "5": amount, "16": amount, "17": withheld, "2": "0", "4": "0", "6": "0" });
+    const refund =
+      "Arkansas's filing requirement doesn't ask you to file Form AR1000F for 2026: Taxi prepared it all the same. File it to get back Arkansas tax withheld, or a refundable Arkansas credit, on it";
+
+    it("under $15,083 of gross income for a single filer, and requires it at $15,083", () => {
+      // $120 of interest besides the wages.
+      expect(required(wages(golden("ar-single-wages"), "14962"))).toBe("0");
+      expect(required(wages(golden("ar-single-wages"), "14963"))).toBe("1");
+      expect(required(golden("ar-single-wages"))).toBe("1");
+      // A head of household with two dependants: under $25,563.
+      expect(required(wages(golden("ar-hoh-two-children"), "25562"))).toBe("0");
+      expect(required(wages(golden("ar-hoh-two-children"), "25563"))).toBe("1");
+    });
+
+    it("with a refund: file it to get the withholding back, on Finish and the worksheet", () => {
+      const low = wages(golden("ar-single-wages"), "9000", "200");
+      expect(lineOf(low, "AR1000F.50")).toBe("200");
+      expect(notes(low)).toContain(refund);
+      expect(notes(low, "worksheet")).toContain(refund);
+      // Said once, by the shared sentence alone.
+      expect(worksheetNotes(low)).not.toContain("You may not have to file");
+      expect(notes(golden("ar-single-wages")).join("\n")).not.toContain("filing requirement");
+    });
+
+    it("with tax due (10% of the federal tax on an early distribution): file it and pay", () => {
+      // $3,000 of wages with nothing withheld and a $12,000 early IRA distribution: $15,000 of gross income, under $15,083,
+      // and line 32 is more than the credits.
+      const early = withBoxes(wages(golden("ar-early-distribution"), "3000"), "p1", "RIRA", { "1": "12000", "2A": "12000", "4": "0", "14": "0" });
+      expect(required(early)).toBe("0");
+      expect(lineOf(early, "AR1000F.32")).toBe("120");
+      const owing = lineOf(early, "AR1000F.51")!;
+      expect(Number(owing)).toBeGreaterThan(0);
+      const due = notes(early).find((note) => note.startsWith("Arkansas's filing requirement"));
+      expect(due).toContain("but your return shows");
+      expect(due).toContain("of Arkansas tax due (line 51), which you owe all the same: file Form AR1000F and pay it by its due date");
+      expect(notes(early)).not.toContain(refund);
+    });
   });
 
   it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {

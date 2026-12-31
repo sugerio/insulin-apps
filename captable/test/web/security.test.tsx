@@ -66,6 +66,8 @@ describe("option detail", () => {
     expect(screen.getByRole("button", { name: "Upload a document for OPT-1" })).toBeTruthy();
     for (const list of [activity, attachments]) {
       expect(list.className).toMatch(/max-h-80.*overflow-y-auto/);
+      // Positioned, so that the hidden "of <file>" text stays inside it instead of adding blank space under the page.
+      expect(list.className).toMatch(/(^| )relative( |$)/);
       // The keyboard can reach and scroll it.
       expect(list.tabIndex).toBe(0);
     }

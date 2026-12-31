@@ -280,6 +280,21 @@ lines:
     label: "Filing Status 4: this person's column, tax with Form AR3"
     formula: >-
       if(line.AR.c28item <= 0, 0, if(line.AR.c28item > param.arTableLimit, round(param.arTableAnchor + param.arTopRate * (line.AR.c28item - param.arTableLimit), 0), round(if(line.AR.c28itemRow <= param.arBracketsTop, bracket(param.arBrackets, line.AR.c28itemRow), bracket(param.arUpperBrackets, line.AR.c28itemRow) - max(0, param.arAdjustmentFirst - param.arAdjustmentStep * floor(line.AR.c28itemRow - param.arBracketsTop - 1, 100) / 100)), 0)))
+  AR.c28:
+    label: "Filing Status 4: this person's column's net taxable income, with the columns' deduction"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(if(person.role == "self", line.AR.fs4Itemizes, spouse.line.AR.fs4Itemizes) == 1,
+      line.AR.c28item, line.AR.c28std))
+  AR.c29:
+    label: "Filing Status 4: this person's column's tax"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(if(person.role == "self", line.AR.fs4Itemizes, spouse.line.AR.fs4Itemizes) == 1,
+      line.AR.c29item, line.AR.c29std))
+  AR.cQualified:
+    label: "Filing Status 4: the additional tax credit for qualified individuals on this person's column's line 28"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(line.AR.c28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.c28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.c28, 100) / 100)))
+    source: '[I], AR1000TC line 6 worksheet, Filing Status 4: "Find your net taxable income in the table below. Enter corresponding credit for each spouse"'
 
   # The return as one column (R): Filing Status 2 on a joint federal return (both spouses' income), and 1, 3, 5 or 6.
   AR.w8:
@@ -404,6 +419,17 @@ lines:
     label: "One column: Form AR3 is the deduction (1 for yes)"
     formula: "if(line.AR.itemizable == 1 and line.AR.wItem > line.AR.wStandard, 1, 0)"
     source: "[I], line 27: \"enter the larger of your itemized deductions ... or your Standard Deduction\""
+  AR.w28:
+    label: "One column: net taxable income, with the larger deduction"
+    formula: "if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std)"
+  AR.w29:
+    label: "One column: tax from the Regular Tax Table"
+    formula: "if(line.AR.wItemizes == 1, line.AR.w29item, line.AR.w29std)"
+  AR.wQualified:
+    label: "One column: the additional tax credit for qualified individuals on line 28, for one taxpayer"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.w28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.w28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.w28, 100) / 100)))
+    source: "Ark. Code 26-51-501(a)(6); [I], AR1000TC line 6 worksheet and table: Filing Status 2 doubles it"
   AR.fs4Agi:
     label: "Filing Status 4: line 25 of both columns"
     formula: 'if(line.AR.return == 1 and line.AR.joint == 1, line.AR.c25 + spouse.line.AR.c25, 0)'
@@ -473,9 +499,8 @@ lines:
   AR.fs2Line38:
     label: Line 38 on a joint Arkansas return (Filing Status 2) with the Regular Tax Table
     formula: >-
-      if(line.AR.return == 0 or line.AR.joint == 0, 0, max(0, if(line.AR.wItemizes == 1, line.AR.w29item, line.AR.w29std)
-      + line.AR1000F.32 - (line.AR.boxesRegular * param.arCredit + line.AR.credits
-      + 2 * if(if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std) <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std) > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std), 100) / 100)))))
+      if(line.AR.return == 0 or line.AR.joint == 0, 0, max(0, line.AR.w29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + 2 * line.AR.wQualified)))
     source: "[I], Married couples choosing the best filing status; AR1000TC line 6: on Filing Status 2, the joint line 28's credit doubled"
   AR.fs4Possible:
     label: Filing Status 4 is open, neither column's total income being below zero (1 for yes)
@@ -484,17 +509,14 @@ lines:
   AR.fs4Line38:
     label: Line 38 on an Arkansas return filed separately on the same return (Filing Status 4)
     formula: >-
-      if(line.AR.fs4Possible == 0, 0, max(0, if(line.AR.fs4Itemizes == 1, line.AR.c29item + spouse.line.AR.c29item,
-      line.AR.c29std + spouse.line.AR.c29std) + line.AR1000F.32 - (line.AR.boxesRegular * param.arCredit + line.AR.credits
-      + if(line.AR.fs4Itemizes == 1, if(line.AR.c28item <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.c28item > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.c28item, 100) / 100)) + if(spouse.line.AR.c28item <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(spouse.line.AR.c28item > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - spouse.line.AR.c28item, 100) / 100)),
-      if(line.AR.c28std <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.c28std > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.c28std, 100) / 100)) + if(spouse.line.AR.c28std <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(spouse.line.AR.c28std > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - spouse.line.AR.c28std, 100) / 100))))))
+      if(line.AR.fs4Possible == 0, 0, max(0, line.AR.c29 + spouse.line.AR.c29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + line.AR.cQualified + spouse.line.AR.cQualified)))
     source: "[I], Box 4: \"Figure your tax separately and then add your taxes together\"; AR1000TC line 6 for each spouse's line 28"
   AR.wLine38:
     label: Line 38 of a return of one column with the Regular Tax Table (Filing Status 1, 3, 5 or 6)
     formula: >-
-      if(line.AR.return == 0 or line.AR.joint == 1, 0, max(0, if(line.AR.wItemizes == 1, line.AR.w29item, line.AR.w29std)
-      + line.AR1000F.32 - (line.AR.boxesRegular * param.arCredit + line.AR.credits
-      + if(if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std) <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std) > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std), 100) / 100)))))
+      if(line.AR.return == 0 or line.AR.joint == 1, 0, max(0, line.AR.w29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + line.AR.wQualified)))
   AR.regularStatus:
     label: "The filing status of the regular return: on a joint federal return, 4 when it owes less than 2"
     formula: >-
@@ -548,11 +570,16 @@ lines:
       step(param.arLowTableHoh1, line.AR.l25)), if(line.AR.dependants >= 2, step(param.arLowTableJoint2, line.AR.l25),
       step(param.arLowTableJoint1, line.AR.l25)))))
     source: '[I], Low Income Tax Tables, rule 5: "Find your Adjusted Gross Income from line 25 ... in the appropriate table below"'
+  AR.lQualified:
+    label: "Low Income Tax Table: the additional tax credit for qualified individuals on line 25, for one taxpayer"
+    formula: >-
+      if(line.AR.lowQualifies == 0, 0, if(line.AR.l25 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.l25 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.l25, 100) / 100)))
+    source: "[I], line 28 is line 25 on a Low Income Tax Table; AR1000TC line 6 worksheet"
   AR.lowIncomeLine38:
     label: Line 38 with a Low Income Tax Table (0 when the return can't use one)
     formula: >-
       if(line.AR.lowQualifies == 0, 0, max(0, line.AR.lowTax + line.AR1000F.32 - (line.AR.boxesLow * param.arCredit + line.AR.credits
-      + if(line.AR.joint == 1, 2, 1) * if(line.AR.l25 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.l25 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.l25, 100) / 100)))))
+      + if(line.AR.joint == 1, 2, 1) * line.AR.lQualified)))
   AR.table:
     label: "The tax table Taxi uses (line 26): 1 a Low Income Tax Table, 2 the standard deduction, 3 itemized deductions"
     formula: >-
@@ -648,9 +675,7 @@ lines:
   AR1000F.27:
     label: Standard deduction or itemized deductions (Form AR3)
     formula: >-
-      if(line.AR.column == 1, if(person.role == "self", if(line.AR.itemizes == 1, line.AR.cDed, line.AR.c25 - line.AR.c28std),
-      if(spouse.line.AR.itemizes == 1, line.AR.cDed, line.AR.c25 - line.AR.c28std)),
-      if(line.AR.return == 0 or line.AR.low == 1, 0, if(line.AR.itemizes == 1, line.AR.wItem, line.AR.w25 - line.AR.w28std)))
+      if(line.AR.column == 1, line.AR.c25 - line.AR.c28, if(line.AR.return == 0 or line.AR.low == 1, 0, line.AR.w25 - line.AR.w28))
     source: "[I], line 27: 0 on a Low Income Tax Table (\"The Standard Deduction is already built into the table\")"
   AR1000F.28:
     label: Net taxable income
@@ -658,9 +683,7 @@ lines:
   AR1000F.29:
     label: Tax from the tax table
     formula: >-
-      if(line.AR.column == 1, if(person.role == "self", if(line.AR.itemizes == 1, line.AR.c29item, line.AR.c29std),
-      if(spouse.line.AR.itemizes == 1, line.AR.c29item, line.AR.c29std)),
-      if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.lowTax, if(line.AR.itemizes == 1, line.AR.w29item, line.AR.w29std))))
+      if(line.AR.column == 1, line.AR.c29, if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.lowTax, line.AR.w29)))
     source: "[I], line 29: the Regular Tax Table on line 28, or a Low Income Tax Table on line 25"
   AR1000F.30:
     label: Combined tax (columns A and B, line 29)
@@ -703,9 +726,8 @@ lines:
   AR1000TC.6:
     label: "AR1000TC, line 6: additional tax credit for qualified individuals"
     formula: >-
-      if(line.AR.return == 0, 0, if(line.AR.low == 1, if(line.AR.joint == 1, 2, 1) * if(line.AR.l25 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.l25 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.l25, 100) / 100)),
-      if(line.AR.status == 4, if(line.AR1000F.28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR1000F.28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR1000F.28, 100) / 100)) + if(spouse.line.AR1000F.28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(spouse.line.AR1000F.28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - spouse.line.AR1000F.28, 100) / 100)),
-      if(line.AR.joint == 1, 2, 1) * if(line.AR1000F.28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR1000F.28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR1000F.28, 100) / 100)))))
+      if(line.AR.return == 0, 0, if(line.AR.low == 1, if(line.AR.joint == 1, 2, 1) * line.AR.lQualified,
+      if(line.AR.status == 4, line.AR.cQualified + spouse.line.AR.cQualified, if(line.AR.joint == 1, 2, 1) * line.AR.wQualified)))
     source: "Ark. Code 26-51-501(a)(6); [I], AR1000TC line 6 worksheet: on Filing Status 2 the joint line 28's credit doubled; on Filing Status 4 each spouse's line 28"
   AR1000F.36:
     label: Other credits (AR1000TC)

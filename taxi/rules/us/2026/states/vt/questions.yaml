@@ -82,14 +82,16 @@ questions:
       Answer for yourself; on a joint return, your spouse answers for themselves.
   # A civil union's (scope.yaml, R-VT6): the filer's, asked only of someone federal law doesn't treat as married
   # (32 V.S.A. 5812; I111 (2025), p. 6, Filing Status). Like the federal partnership questions, never listed on the
-  # worksheet (identifier).
+  # worksheet (identifier). It is answered for the date federal law tests a marriage on, as 5812 applies it: the year's
+  # end, or the day the partner died (IRC 7703(a)(1); tax check SUG-13375 §3).
   vtCivilUnion:
     type: boolean
     module: about
     identifier: true
     ask: You're a party to a civil union that federal law doesn't treat as a marriage
     help: >-
-      You hold a valid civil union certificate, from Vermont or another state's or country's equivalent. For a civil
+      Answer for December 31, {year}, or, if your partner died during {year}, for the day they died. Yes means you held
+      a valid civil union certificate on that day, from Vermont or another state's or country's equivalent. For a civil
       union, Vermont requires its partners to file Form IN-111 as a married couple, jointly or separately, from federal
       income tax information recomputed as if they were married, which Taxi doesn't prepare. Taxi asks to know whether
       it can prepare your Vermont return.

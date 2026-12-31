@@ -386,6 +386,8 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     expect(missing(open)).toEqual(["vtCivilUnion"]);
     expect(lineOf(open, "VT111.8")).toBeNull();
     expect(rules.questions.get("vtCivilUnion")!.default).toBeUndefined();
+    // The date it is answered for is the federal one, as 5812 applies it (IRC 7703(a)(1); tax check SUG-13375 §3).
+    expect(rules.questions.get("vtCivilUnion")!.help).toMatch(/^Answer for December 31, 2026, or, if your partner died during 2026, for the day they died\. /);
     // Head of household and a qualifying surviving spouse are asked too; a married couple, jointly, separately or a head
     // of household living apart, is asked of neither spouse.
     for (const name of ["vt-hoh-two-children", "vt-qss"]) expect(asked(golden(name)), name).toContain("vtCivilUnion");

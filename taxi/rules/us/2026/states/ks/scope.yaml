@@ -1,14 +1,14 @@
 # What Taxi's 2026 Form K-40 refuses (SUG-11014 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
 # Kansas's own. Each says which form or credit Taxi doesn't prepare, and stops the printing: Form K-40's tax (line 8) adds
-# them, so a return Kansas may not require still has them. Each question is per person, and on a joint return either
+# them, so a return Kansas doesn't require still has them. Each question is per person, and on a joint return either
 # spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
   KSSCOPE.return:
     label: Situations Taxi's Kansas return doesn't handle
     formula: >-
       if(line.KSR.return == 1, line.ST.scope + line.KSSCOPE.additions + line.KSSCOPE.subtractions + line.KSSCOPE.credits
-      + line.KSSCOPE.publicBenefit + line.KSSCOPE.canadaTax + line.KSSCOPE.notRequired, 0)
+      + line.KSSCOPE.publicBenefit + line.KSSCOPE.canadaTax + line.KSSCOPE.requirement, 0)
   # R-KS1: Schedule S's other additions.
   KSSCOPE.additions:
     label: Other Kansas additions to income (Schedule S, lines A3 to A8)
@@ -49,14 +49,37 @@ lines:
       if(line.KSR.credits == 1 and line.F1040.27a > 0 and line.F1040.32b > 0,
       unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Kansas hasn't said whether its earned income tax credit (17% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Kansas return yet"), 0)
     source: "K.S.A. 79-32,205(a); SUG-11014 §8, R-KS4 (no source requires it)"
-  # R-KS6, until Chengjun Yuan answers on SUG-12482 (Q1) whether Kansas's filing requirement decides its tax: K.S.A.
-  # 79-3220(a)(1) says someone it doesn't require to file "shall not be liable for any tax", while the booklet's test is
-  # Kansas AGI ([IP26] p. 3). Where KSR.required is 0 and the form's tax isn't, which only Kansas additions lifting
-  # Kansas AGI over the threshold bring about (Schedule S, lines A1 and A2), the return is refused rather than printed
-  # with a tax the statute may not impose (Taxi Lead, SUG-12482, as SUG-12466 recommends).
-  KSSCOPE.notRequired:
-    label: Kansas tax on a Form K-40 that Kansas doesn't require
+  # R-KS7, in place of interim R-KS6 (SUG-12740 §2.5): where Taxi's facts and answers can't tell whether Kansas requires
+  # the return, which decides whether its tax is due (K.S.A. 79-3220(a)(1); KSR.required), only where it could change
+  # line 8 (KSR.stake), in this order: a joint return with someone who can be claimed as a dependant, whom Chart B's rows
+  # don't settle (tax check SUG-12158 S2); sales on 1099-B summaries, whose gross income counts each sale's gain before
+  # the losses the summary nets, only where Kansas's test or the federal one could be met with each summary's whole
+  # proceeds counted as gain (KSR.grossMost; SUG-12158 S1); and, where neither refuses, a main home sold at a gain section
+  # 121 excludes, which counts (26 U.S.C. 6012(c); SUG-12158 M1), asked as ksExcludedHomeSale. Every other return Kansas
+  # doesn't require is worked out, its line 8 at 0 (K40.8).
+  KSSCOPE.requirement:
+    label: Whether Kansas requires the return can't be told from what Taxi knows
     formula: >-
-      if(line.KSR.required == 0 and line.KSR.tax > 0,
-      unsupported("Kansas doesn't require your Form K-40 for {year}, and its law says someone it doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)), while the form's own arithmetic shows tax: Taxi doesn't prepare this Kansas return yet"), 0)
-    source: "K.S.A. 79-3220(a)(1): \"all individuals not required to file a Kansas income tax return hereunder shall not be liable for any tax imposed pursuant to such act\"; [IP26] p. 3; SUG-12482 Q1"
+      if(line.KSR.return == 0 or line.KSR.required == 1 or line.KSR.stake == 0, 0,
+      if(line.KSR.joint == 1 and line.US.claimable == 1,
+      unsupported("Filing jointly with someone who can be claimed as a dependent, whether a federal return is required, and with it whether Kansas requires your Form K-40 and whether you owe Kansas tax (K.S.A. 79-3220(a)(1)), isn't worked out by Taxi: Taxi doesn't prepare this Kansas return yet"),
+      if(line.KSR.saleGainMore > 0 and (line.KSR.grossMost > line.KSR.threshold
+      or if(line.US.separate == 1, if(answer.canBeClaimed,
+      line.KSR.unearned + line.KSR.saleGainMore > param.dependentMinimum + line.US.ownBoxes * param.additionalMarried
+      or (line.KSR.grossMost >= param.ksChartASeparate and line.KSR.spouseItemizesFederal == 1)
+      or line.KSR.grossMost > max(param.dependentMinimum, min(line.US.dependentEarned, param.standardSeparate - param.dependentEarnedAdd)
+      + param.dependentEarnedAdd) + line.US.ownBoxes * param.additionalMarried,
+      line.KSR.grossMost >= param.ksChartASeparate),
+      if(line.KSR.joint == 1, line.KSR.grossMost >= line.KSR.chartA
+      or (line.KSR.grossMost >= param.ksChartASeparate and answer.ksJointApartAtYearEnd),
+      if(answer.canBeClaimed,
+      line.KSR.unearned + line.KSR.saleGainMore > param.dependentMinimum + line.US.ownBoxes * param.additionalUnmarried
+      or line.KSR.grossMost > max(param.dependentMinimum, min(line.US.dependentEarned, param.standardSingle - param.dependentEarnedAdd)
+      + param.dependentEarnedAdd) + line.US.ownBoxes * param.additionalUnmarried,
+      line.KSR.grossMost >= line.KSR.chartA)))),
+      unsupported("Whether Kansas requires your Form K-40, and with it whether you owe Kansas tax (K.S.A. 79-3220(a)(1)), counts the gain of each sale on your 1099-Bs, not reduced by the losses their summaries net, so Taxi can't tell: Taxi doesn't prepare this Kansas return yet"),
+      if(answer.ksExcludedHomeSale,
+      unsupported("Whether a federal return is required, and with it whether Kansas requires your Form K-40 and whether you owe Kansas tax (K.S.A. 79-3220(a)(1)), counts the gain on the sale of your main home even when you exclude it, so Taxi can't tell: Taxi doesn't prepare this Kansas return yet"), 0))))
+    source: >-
+      K.S.A. 79-3220(a)(1); [I1040] pp. 12-13, Charts A and B (gross income counts each gain, not reduced by losses, and a
+      main home's excluded gain); 26 U.S.C. 6012(a)(1)(A), (c); SUG-12740 §2.5

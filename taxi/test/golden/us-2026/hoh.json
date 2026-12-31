@@ -98,7 +98,8 @@
 "canadianQualifiedDividends":"0",
 "livedApartLastSixMonths":false,
 "exclusionEarlierYear":false,
-"spouseItemizes":false
+"spouseItemizes":false,
+"priorYearCare":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -149,7 +150,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer"}}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -203,7 +208,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -288,7 +293,9 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -347,7 +354,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -438,7 +445,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorYearCare":false,"priorDisallowedCtc":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

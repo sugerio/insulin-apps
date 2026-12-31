@@ -39,6 +39,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.kiddie": "the kiddie tax: zero, or says so",
   "SCOPE.care": "a household employee (Schedule H), or 2024 care paid in 2025: zero, or says so",
   "DEP.careAccountOver": "care a dependent care account paid for someone, more than their care: zero, or SCOPE.care says so (test/engine/care-account.test.ts)",
+  "SCOPE.creditHistory": "a credit claimed during a ban the IRS told you or your spouse of: zero, or says so (us-2026 eic-ban-refused.json, ctc-ban-eic-claimed-refused.json, aotc-ban-refused.json, eic-fraud-ban-refused.json, joint-spouse-ctc-ban-refused.json)",
   "SCOPE.otherIncome": "other income (unemployment, rent and the like): zero, or says so",
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",
   "SCOPE.retirement": "Forms 1099-R this app doesn't work out: zero, or says so",
@@ -128,6 +129,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
     // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json; New York's DEP.nyCareAtin, which
     // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts.
+    // Form 8862 and the bans (SUG-8979): non-zero in us-2026's f8862-*.json and *-ban-*.json; 2025's are tested a year back
+    // in us-credit-history.test.ts.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
@@ -178,6 +181,13 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
       "SCA.4C",
+      "US.eicHistory",
+      "US.ctcHistory",
+      "US.aotcHistory",
+      "US.f8862Eic",
+      "US.f8862Ctc",
+      "US.f8862Aotc",
+      "US.f8862",
       "DEP.careNoTin",
       "DEP.careNewbornNoTin",
       "US.careDeemedMonths",

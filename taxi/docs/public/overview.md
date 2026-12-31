@@ -710,6 +710,12 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
+  has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
+  the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
+  and whether your plan's maximum is less than box 10 and the grace period's benefits together (line 21) where the
+  benefits excluded could be more than box 10; someone with a business of their own is asked whether they received
+  benefits from its own plan (lines 12, 22 and 24). A Yes to any of them is said on the return, which isn't printed.
   Married and filing separately, or married as head of household, without living apart from your spouse all of the last
   6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
   their U.S. gross income) and $2,500 (a spouse who was a full-time student or couldn't care for themselves counts as
@@ -929,7 +935,12 @@ interest, gifts carried over from an earlier year, a casualty or theft loss, or 
 qualified disaster loss added to the standard deduction included), and with car loan interest that another car's could
 raise, whether you also paid interest on a loan for another car that qualifies; and Credits, whether you owe another tax listed on
 Schedule 2. A Yes to any of them keeps the return from printing
-until Taxi works it out. A W-2 with wages
+until Taxi works it out. Credits also asks, for each of the earned income credit, the child tax credits (with the credit
+for other dependents) and the American opportunity credit the return claims, whether the IRS reduced or disallowed it
+for an earlier year, other than for a math or clerical error, by a decision final before you file; after a yes, a ban
+the IRS has told you of keeps the return from printing, and otherwise Finish names Form 8862 with that credit's part,
+unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
+math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN

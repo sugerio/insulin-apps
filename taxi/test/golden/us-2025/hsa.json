@@ -57,7 +57,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hsaDistributed":"yes","hsaDistributions":"2400"},
+"differ":{"hsaDistributed":"yes","hsaDistributions":"2400","hasForeignAssets8938Us":false},
 "absent":["hsaCoverage","hsaAllYear","hsaAgreedSplit"]
 }
 },
@@ -110,7 +110,8 @@
 "hsaAgreedSplit":true,
 "hsaFamilyShare":"6000",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -168,7 +169,8 @@
 "hsaContributions":"3500",
 "hsaCoverage":"family",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -218,7 +220,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Pat Reyes","role":"self","birthDate":"1985-03-03","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasHsa":false},"absent":["hsaNonMedical","hsaAgreedSplit"]}},
+"answers":{"p1":{"differ":{"hasHsa":false,"hasForeignAssets8938Us":false},"absent":["hsaNonMedical","hsaAgreedSplit"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -267,7 +269,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -275,7 +278,8 @@
 "hsaContributions":"3000",
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -332,7 +336,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Opal Reed","role":"self","birthDate":"1967-06-15","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hsaContributions":"4000"},"absent":["hsaNonMedical","hsaAgreedSplit"]}},
+"answers":{
+"p1":{"differ":{"hsaContributions":"4000","hasForeignAssets8938Us":false},"absent":["hsaNonMedical","hsaAgreedSplit"]}
+},
 "slips":[
 {
 "id":"p1-w2-0",

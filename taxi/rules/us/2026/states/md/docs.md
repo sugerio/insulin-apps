@@ -63,7 +63,8 @@ Maryland
   and the county or Baltimore City tax at the rate of where you lived on December 31. It works out the Maryland earned
   income, poverty level, senior, child and dependent care, and child tax credits. It doesn't prepare part-year or
   nonresident returns (Form 505), a joint return of spouses who lived in different Maryland counties, business credits,
-  or the additions, subtractions and credits it asks you about and doesn't handle, and says so. It also adds nothing on
+  a return with another place's local tax withheld (box 19 of a W-2), or the additions, subtractions and credits it asks
+  you about and doesn't handle, and says so. It also adds nothing on
   the voluntary contribution lines. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, Finish names them
   as not out yet, and the worksheet holds their lines.
 
@@ -106,7 +107,8 @@ level, senior, child and dependent care, and child tax credits, the earned incom
 or under 25, as Maryland allows. It asks, on Personal info, Income, Deductions and Credits, what your Maryland return needs and
 what it can't work out: it asks for your county, never your address, and you write the 4-digit political subdivision code on
 Form 502 yourself. It doesn't prepare part-year or nonresident returns (Form 505), a joint return of spouses who lived in
-different Maryland counties, business credits, or the additions, subtractions and credits it asks you about and doesn't handle:
-the return says so, and isn't printed. It also adds nothing on the voluntary contribution lines. A resident's income from Canada
-is taxed from the federal return, and Maryland gives no credit for Canada's tax. Until Taxi lays out the Comptroller's 2026 Form
-502 and its forms, **Finish** names them as not out yet, and the worksheet holds their lines.
+different Maryland counties, business credits, a return with another place's local tax withheld (box 19 of a W-2), or the
+additions, subtractions and credits it asks you about and doesn't handle: the return says so, and isn't printed. It also adds
+nothing on the voluntary contribution lines. A resident's income from Canada is taxed from the federal return, and Maryland gives
+no credit for Canada's tax. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, **Finish** names them as not out
+yet, and the worksheet holds their lines.

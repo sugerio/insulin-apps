@@ -77,6 +77,8 @@ const R_MD5 =
   "Some of your capital gain is from a sale Maryland's additional 2% tax leaves out (Form 502CG, lines 2 to 7), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 const R_MD6 =
   "Your spouse had no income in 2026: Maryland may let you claim your spouse's exemption (Form 502, filing status 2, for a spouse who had no income), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
+const R_MD7 =
+  "A Form W-2 shows local income tax withheld in box 19: a Maryland employer withholds the county or Baltimore City tax with the state tax in box 17, so box 19 is taken as another place's tax, which Maryland may credit (Form 502CR, Part A) and Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 
 describe("Maryland's 2026 return (Form 502)", () => {
   it("is prepared beside the federal return for a Maryland resident, with its balance, and none for another state's", () => {
@@ -353,6 +355,24 @@ describe("Maryland's 2026 return (Form 502)", () => {
       });
     }
   }
+
+  it("counts only box 17 of a Maryland Form W-2 on line 42, and refuses local tax withheld in box 19 (R-MD7), the spouse's too, once", () => {
+    // A Maryland employer withholds the state and local tax as one amount in box 17; box 19 is another place's tax, such
+    // as a Pennsylvania locality's, which Form 502CR Part A may credit (the tax check, SUG-13376).
+    const boxes = (personId: string, box19: string): EngineInput => {
+      const input = golden("md-joint-two-children-and-a-teen");
+      return { ...input, slips: input.slips.map((slip) => (slip.type === "W2" && slip.person === personId ? { ...slip, boxes: { ...slip.boxes, "19": box19, "20": "EXAMPLE TWP" } } : slip)) };
+    };
+    const plain = golden("md-joint-two-children-and-a-teen");
+    expect(lineOf(boxes("p1", "0"), "MD502.42")).toBe(lineOf(plain, "MD502.42"));
+    for (const personId of ["p1", "p2"]) {
+      const input = boxes(personId, "300");
+      expect(unhandled(input), personId).toEqual([R_MD7]);
+      expect(lineOf(input, "MD502.42"), personId).toBe(lineOf(plain, "MD502.42"));
+      expect(blockers(input).p1).toContain(R_MD7);
+      for (const line of SHOWN) expect(lineOf(input, line), line).toBeNull();
+    }
+  });
 
   it("refuses a joint return of spouses in two Maryland counties or taxing areas (R-MD4), once, and stops the printing", () => {
     const input = golden("md-joint-two-subdivisions-refused");

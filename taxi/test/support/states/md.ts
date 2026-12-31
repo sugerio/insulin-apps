@@ -25,6 +25,7 @@ export default {
     "MDSCOPE.credits": "another Maryland credit (Form 502CR or 500CR): zero, or says so (md-other-credits-refused.json)",
     "MDSCOPE.jointArea": "spouses filing jointly who lived in different Maryland counties or taxing areas: zero, or says so (md-joint-two-subdivisions-refused.json)",
     "MDSCOPE.capitalGain": "a capital gain Maryland's additional 2% tax leaves out (Form 502CG, lines 2 to 7): zero, or says so (md-capital-gain-excluded-refused.json)",
+    "MDSCOPE.otherLocalTax": "local tax withheld in box 19 of a Form W-2, another place's: zero, or says so (test/engine/maryland.test.ts)",
     "MDSCOPE.spouseNoIncome": "a separate return whose spouse had no income (Form 502, filing status 2's \"spouse had no income\"): zero, or says so (test/engine/maryland.test.ts)",
     "MD502.4": "a lump-sum distribution (Form 4972): the federal return doesn't prepare Form 4972",
     "MD502.5": "Maryland's other additions: refused (R-MD1)",

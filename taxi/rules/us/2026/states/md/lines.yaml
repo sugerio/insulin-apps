@@ -10,7 +10,7 @@
 # US.ownExemptInterest), F1040.4b, F1040.5b, F1040.6b, F1040.7a, F1040.9, F1040.27a, US.earnedIncome, US.eicInvestment,
 # US.eicSSN, US.eicTableEarned, US.eicTableAGI (with the federal credit's other tests), S1.3, S3.2, SA.17, SA.5a, SA.5e,
 # F2441.2, F2441.6, the own-items lines of Virginia's VA.ownItems, Form 1099-INT box 3, Form 1099-R box 2a, Form
-# SSA-1099 box 5, DEP.listed, and ST.ownWithheld with Form W-2 boxes 15 and 19 (line 42).
+# SSA-1099 box 5, DEP.listed, and ST.ownWithheld (line 42), with Form W-2 box 19 (R-MD7).
 #
 # Whose lines: Form 502 is on the return's filer (MDR.return): the person preparing on a joint return, which adds the
 # spouse's amounts, and each spouse on separate ones. Every amount is in whole dollars ([BK26] "Completing the return":
@@ -672,10 +672,12 @@ lines:
     source: "[F502-26] line 41: lines 35 to 40; the contributions (lines 36 to 40) aren't asked (state.yaml, disclosures)"
 
   # Lines 42 to 54: payments and the balance (Figures §7). Lines 43, 50 and 52 are 0 in Taxi's scope.
+  # A Maryland employer withholds the state and local tax as one amount in box 17 of Form W-2; box 19 is another place's
+  # local tax, refused (MDSCOPE.otherLocalTax, R-MD7; the tax check, SUG-13376).
   MDR.ownWithheld:
     label: Maryland and local tax withheld on this person's forms
-    formula: 'if(line.MDR.files == 0, 0, line.ST.ownWithheld + sumWhere(W2.box19, W2.box15, "MD"))'
-    source: "[BK26] Instruction 21, line 42: \"the amounts identified as Maryland and local tax withheld\" on Forms W-2 (boxes 17 and 19 where box 15 is MD) and 1099"
+    formula: "if(line.MDR.files == 0, 0, line.ST.ownWithheld)"
+    source: "[BK26] Instruction 21, line 42: \"only the amounts identified as Maryland state and local tax withheld\" on Forms W-2 (box 17 where box 15 is MD) and 1099; the 2026 Employer Withholding Guide: state and local tax \"as one amount in box 17\""
   MD502.42:
     label: "Form 502, line 42: Maryland and local tax withheld"
     formula: "if(line.MDR.return == 1, round(line.MDR.ownWithheld + if(line.MDR.joint == 1, spouse.line.MDR.ownWithheld, 0), 0), 0)"

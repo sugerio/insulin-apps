@@ -1,0 +1,78 @@
+# What Taxi's 2026 Form AR1000F refuses (SUG-11016 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Arkansas's own, R-AR1 to R-AR6, with two the figures leave open (R-AR7 and R-AR8, refused rather than guessed: Taxi
+# Lead's Virginia checklist on SUG-11002). Each says which form or credit Taxi doesn't prepare, and stops the printing:
+# the filer's combined tax (line 30) adds them. Each question is per person; on a joint federal return either spouse's
+# Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO).
+lines:
+  ARSCOPE.return:
+    label: Situations Taxi's Arkansas return doesn't handle
+    formula: >-
+      if(line.AR.return == 1, line.ST.scope + line.ARSCOPE.otherIncome + line.ARSCOPE.adjustments + line.ARSCOPE.credits
+      + line.ARSCOPE.ira + line.ARSCOPE.military + line.ARSCOPE.separateItemized + line.ARSCOPE.canada
+      + line.ARSCOPE.rothConversion, 0)
+  # R-AR1
+  ARSCOPE.otherIncome:
+    label: Arkansas other income or a depreciation difference (Form AR-OI, line 22)
+    formula: >-
+      if(answer.arOtherIncome, unsupported("You have Arkansas other income or a depreciation difference Taxi doesn't work out (Form AR-OI, line 22), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherIncome, unsupported("You have Arkansas other income or a depreciation difference Taxi doesn't work out (Form AR-OI, line 22), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], line 22: gambling winnings, cancelled debt, a net operating loss, scholarships, depreciation differences (Form AR-OI)"
+  # R-AR2
+  ARSCOPE.adjustments:
+    label: Other Arkansas adjustments (Form AR1000ADJ)
+    formula: >-
+      if(answer.arOtherAdjustments, unsupported("You claim an Arkansas adjustment Taxi doesn't work out (Form AR1000ADJ: the Texarkana exemption, tuition savings, an MSA, an intergenerational trust, moving expenses, alimony paid, support of a person with disabilities, organ donation, military reserve expenses, reforestation, teachers' classroom expenses or an ABLE account), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherAdjustments, unsupported("You claim an Arkansas adjustment Taxi doesn't work out (Form AR1000ADJ: the Texarkana exemption, tuition savings, an MSA, an intergenerational trust, moving expenses, alimony paid, support of a person with disabilities, organ donation, military reserve expenses, reforestation, teachers' classroom expenses or an ABLE account), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[ADJ], lines 1, 2, 4, 7, 8 and 12 to 18"
+  # R-AR3
+  ARSCOPE.credits:
+    label: Other Arkansas credits (Form AR1000TC, the early childhood program credit) or lump-sum averaging (AR1000TD)
+    formula: >-
+      if(answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[TC]; [I], lines 31 and 43"
+  # R-AR4: a traditional IRA deduction of someone covered by a workplace plan, or whose spouse is, which Arkansas reduces
+  # on its own chart by Arkansas income.
+  ARSCOPE.ira:
+    label: A traditional IRA deduction Arkansas reduces on its own chart
+    formula: >-
+      if(line.US.ownIraContribution > 0, if(line.US.iraPhasedOut == 1, unsupported("Your traditional IRA deduction is reduced on Arkansas's own chart, by your Arkansas income, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownIraContribution > 0, if(spouse.line.US.iraPhasedOut == 1, unsupported("Your traditional IRA deduction is reduced on Arkansas's own chart, by your Arkansas income, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0), 0)
+    source: "[ADJ], line 3; [I], IRA phase-out chart: on Arkansas AGI, for someone covered by a workplace plan or whose spouse is"
+  # R-AR5: asked only of someone with pension income.
+  ARSCOPE.military:
+    label: Military retirement pay (line 17)
+    formula: >-
+      if(line.AR.ownRetirement > 0, if(answer.arMilitaryRetirement, unsupported("You received military retirement pay: Arkansas exempts it on line 17 and limits your $6,000 retirement exemption by it (A.C.A. 26-51-307(f)), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+      + if(line.AR.joint == 1, if(spouse.line.AR.ownRetirement > 0, if(spouse.answer.arMilitaryRetirement, unsupported("You received military retirement pay: Arkansas exempts it on line 17 and limits your $6,000 retirement exemption by it (A.C.A. 26-51-307(f)), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0), 0)
+    source: "[I], lines 17 and 18: \"Retirees cannot claim both the military retirement exemption and the $6,000 exemption\" (A.C.A. 26-51-307(f))"
+  # R-AR6: separate returns where either spouse itemizes. With the spouse's return elsewhere, their choice is asked where
+  # the person's own Form AR3 wouldn't itemize; with both returns here, AR3 would be divided by both incomes, which the
+  # figures leave open (Taxi refuses it too).
+  ARSCOPE.separateItemized:
+    label: Separate returns of spouses where one itemizes
+    formula: >-
+      if(line.AR.baseStatus == 5, if(line.AR.wItem > param.arStandard, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"),
+      if(family.partnerInYear and spouse.line.AR.return == 1, if(spouse.line.AR.wItem > param.arStandard, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0),
+      if(answer.arSpouseItemizes, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))), 0)
+    source: >-
+      [I], line 27: "If you are filing status 4 or 5 and one spouse itemizes, then both spouses must itemize"; Ark. Code
+      26-51-430(a)(2); [AR3], lines 31 to 35
+  # R-AR7: income from Canada, which Arkansas's lines take from the Forms W-2, 1099-INT and 1099-DIV alone; the figures
+  # don't say how Arkansas counts it, or whether it credits Canada's tax.
+  ARSCOPE.canada:
+    label: Income from Canada, which Taxi's Arkansas return takes from no form
+    formula: >-
+      line.ST.scopeCanadianWages
+      + if(line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, unsupported("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0, unsupported("Your spouse's interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], lines 8, 10 and 11; SUG-11016 doesn't say how Arkansas counts income from Canada"
+  # R-AR8: a rollover or conversion to a Roth account, taxed federally, which the figures don't say how Arkansas counts.
+  ARSCOPE.rothConversion:
+    label: A taxable rollover or conversion to a Roth account
+    formula: >-
+      if(line.US.ownRothRolloverTaxable > 0 or line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account, which is taxed federally: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownRothRolloverTaxable > 0 or spouse.line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account, which is taxed federally: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], lines 16 to 18; SUG-11016 doesn't say how Arkansas counts a Roth conversion"

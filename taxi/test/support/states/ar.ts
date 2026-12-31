@@ -1,0 +1,36 @@
+import type { StateFixture } from "../state-fixtures.ts";
+
+// Arkansas's 2026 resident return, Form AR1000F with AR1000ADJ, AR1000D, AR3, AR4, AR2441 and AR1000TC
+// (rules/us/2026/states/ar/; Build SUG-12605, figures SUG-11016), its entries listed for the Department's own fill-in
+// forms, not printed.
+export default {
+  code: "AR",
+  name: "Arkansas",
+  task: "SUG-12605 (figures SUG-11016)",
+  years: [2026],
+  // Regulation 1991-12: substitute forms "computer produced, computer programmed" "must be pre-approved by AIIT", which
+  // names "Tax software developers who write computer programs" (SUG-11016 §9.1). Its 2026 forms aren't out.
+  listed: { agency: "the Arkansas Department of Finance and Administration", site: "dfa.arkansas.gov", forms: [] },
+  docs: {
+    returnForm: "Arkansas's Form AR1000F",
+    "app.us-tax-basics.notOutAgencies": "the Arkansas Department of Finance and Administration,",
+    listedPossessive: "Arkansas's",
+    "how-it-works.listedNotOut": "Arkansas's",
+    canadaOwnRule:
+      "Arkansas refuses income from Canada, a Canadian employer's wages and interest and dividends paid in Canada, as it takes them from Forms W-2, 1099-INT and 1099-DIV alone;",
+  },
+  alwaysZero: {
+    // Arkansas (2026, rules/us/2026/states/ar/scope.yaml): each ARSCOPE line is zero, or says what Form AR1000F doesn't
+    // handle (test/engine/arkansas.test.ts checks each says so and stops the printing).
+    "ARSCOPE.return": "situations Taxi's Arkansas return doesn't handle (ST.scope and Arkansas's refusals): zero, or says so",
+    "ARSCOPE.otherIncome": "other Arkansas income or a depreciation difference (Form AR-OI, R-AR1): zero, or says so (ar-other-income-refused.json)",
+    "ARSCOPE.adjustments": "another Arkansas adjustment (Form AR1000ADJ, R-AR2): zero, or says so",
+    "ARSCOPE.credits": "another Arkansas credit, or lump-sum averaging (R-AR3): zero, or says so",
+    "ARSCOPE.ira": "a traditional IRA deduction Arkansas reduces on its own chart (R-AR4): zero, or says so",
+    "ARSCOPE.military": "military retirement pay (line 17, R-AR5): zero, or says so",
+    "ARSCOPE.separateItemized": "separate returns where a spouse itemizes (R-AR6): zero, or says so",
+    "ARSCOPE.canada": "income from Canada, which the return takes from no form (R-AR7): zero, or says so",
+    "ARSCOPE.rothConversion": "a taxable rollover or conversion to a Roth account (R-AR8): zero, or says so",
+    "AR1000F.41": "an Arkansas extension payment (arExtensionPayment): no golden case has one (test/engine/arkansas.test.ts)",
+  },
+} satisfies StateFixture;

@@ -1,0 +1,332 @@
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { goldenCase } from "../support/golden.ts";
+
+// Arkansas's 2026 resident return (rules/us/2026/states/ar/, SUG-12605, from SUG-11016's figures): what its golden cases
+// don't show. Each of Arkansas's refusals (R-AR1 to R-AR8) and the three every state's return makes stop the printing,
+// once per return; a joint federal return gets Filing Status 2 or 4, whichever has the smaller line 38 (on a tie, 2, and
+// always 2 when a column's total income is below zero); its questions are asked only where they change the return; its
+// forms are named by the Arkansas Department of Finance and Administration while they aren't out, and none is drawn.
+
+const rules = rulesFor("us", 2026)!;
+const arkansas = rules.states.find((state) => state.code === "AR")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+/** The worksheet's Arkansas notes of the person preparing: what is left to do, then the notes of the lines that are 1. */
+const worksheetNotes = (input: EngineInput) => {
+  const evaluation = new Evaluation(rules, input);
+  const line = (id: string) => evaluation.line("p1", id).value;
+  return stateToDo(arkansas, stateJoint(arkansas, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
+};
+/** The input with a slip's boxes changed (the first of its person and type). */
+function withBoxes(input: EngineInput, person: string, type: string, boxes: Record<string, string>): EngineInput {
+  let done = false;
+  return {
+    ...input,
+    slips: input.slips.map((slip) => {
+      if (done || slip.person !== person || slip.type !== type) return slip;
+      done = true;
+      return { ...slip, boxes: { ...slip.boxes, ...boxes } };
+    }),
+  };
+}
+
+describe("Arkansas's 2026 return (Form AR1000F)", () => {
+  it("is prepared beside the federal return for an Arkansas resident, with its balance, and none for another state's", () => {
+    const { expected } = goldenCase("us-2026/ar-single-wages") as { expected: Record<string, Record<string, string>> };
+    const evaluation = new Evaluation(rules, golden("ar-single-wages"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Arkansas", expected.p1!["AR1000F.50"], expected.p1!["AR1000F.51"]],
+    ]);
+    expect(evaluation.line("p1", "AR.net").value?.toString()).toBe(String(Number(expected.p1!["AR1000F.50"]) - Number(expected.p1!["AR1000F.51"])));
+    // Living in Tennessee: no Arkansas return, and no Arkansas question asked.
+    const tennessee = golden("ar-single-wages");
+    tennessee.people = tennessee.people.map((each) => ({ ...each, province: "TN" }));
+    tennessee.slips = tennessee.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) }));
+    const elsewhere = new Evaluation(rules, tennessee).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("ar"))).toEqual([]);
+  });
+
+  it("puts a Form AR1000F filed separately on the same return on the person preparing's return, with column B on the spouse's (Filing Status 4)", () => {
+    const { expected } = goldenCase("us-2026/ar-joint-separately-same-return") as { expected: Record<string, Record<string, string>> };
+    const evaluation = new Evaluation(rules, golden("ar-joint-separately-same-return"));
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect(line("AR.status")).toBe("4");
+    expect([line("AR1000F.8"), line("AR1000F.8", "p2")]).toEqual(["90000", "30000"]);
+    expect([line("AR1000F.29"), line("AR1000F.29", "p2")]).toEqual([expected.p1!["AR1000F.29"], expected.p2!["AR1000F.29"]]);
+    expect(line("AR1000F.30")).toBe(String(Number(expected.p1!["AR1000F.29"]) + Number(expected.p2!["AR1000F.29"])));
+    // The whole return's lines are the person preparing's alone.
+    for (const id of ["AR1000F.7A", "AR1000F.30", "AR1000F.38", "AR1000F.50", "AR1000F.26"]) expect(line(id, "p2"), id).toBe("0");
+    expect(Number(line("AR.fs4Line38"))).toBeLessThan(Number(line("AR.fs2Line38")));
+    expect(worksheetNotes(golden("ar-joint-separately-same-return"))).toContain("and prepared Filing Status 4, which owes less");
+  });
+
+  it("prepares a joint Form AR1000F (Filing Status 2) when a column's total income is below zero, the spouse's lines then 0", () => {
+    // The spouse's only income is a capital loss: column B's line 23 would be below zero.
+    const input = golden("ar-capital-gains-joint");
+    input.slips = input.slips
+      .filter((slip) => !(slip.person === "p2" && slip.type === "W2") && slip.type !== "B")
+      .concat([{ id: "p2-b-loss", person: "p2", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "9000" } }]);
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect(line("AR.c23", "p2")).toBe("-1500");
+    expect([line("AR.fs4Possible"), line("AR.status")]).toEqual(["0", "2"]);
+    expect(line("AR1000F.14")).toBe("-3000");
+    for (const id of ["AR1000F.8", "AR1000F.14", "AR1000F.25", "AR1000F.29"]) expect(line(id, "p2"), id).toBe("0");
+    expect(worksheetNotes(input)).toContain("One of you has a loss for the year, so Arkansas has you file jointly (Filing Status 2).");
+  });
+
+  it("moves to the other spouse's column the part of a person's investment income that is theirs (arSpouseShareIncome)", () => {
+    const base = golden("ar-capital-gains-joint");
+    expect(asked(base)).toContain("arSpouseShareIncome");
+    // The spouse has no interest, dividends or gains of their own: they aren't asked.
+    expect(asked(base, "p2")).not.toContain("arSpouseShareIncome");
+    const moved = golden("ar-capital-gains-joint", { p1: { arSpouseShareIncome: "3000" } });
+    const line = (input: EngineInput, id: string, person = "p1") => Number(lineOf(input, id, person));
+    // Dividends first ($2,000 of them), then $1,000 of the long-term gain, which Arkansas taxes at half.
+    expect([line(moved, "AR.c11"), line(moved, "AR.c11", "p2")]).toEqual([0, 2000]);
+    expect(line(moved, "AR.c14") + line(moved, "AR.c14", "p2")).toBe(line(base, "AR.c14") + line(base, "AR.c14", "p2"));
+    expect(line(moved, "AR.c23", "p2") - line(base, "AR.c23", "p2")).toBe(2500);
+    // The joint return's lines don't change.
+    expect(line(moved, "AR.w23")).toBe(line(base, "AR.w23"));
+  });
+
+  it("leaves out the interest of Arkansas's and U.S. possessions' bonds and mutual funds' U.S. government interest, asked only where they are", () => {
+    const base = golden("ar-senior-blind");
+    expect(asked(base)).toContain("arExemptInterest");
+    expect(asked(golden("ar-single-wages"))).not.toContain("arExemptInterest");
+    expect(lineOf(golden("ar-senior-blind", { p1: { arExemptInterest: "200" } }), "AR1000F.10")).toBe(String(Number(lineOf(base, "AR1000F.10")) - 200));
+    // At most the tax-exempt interest on the forms.
+    expect(lineOf(golden("ar-senior-blind", { p1: { arExemptInterest: "900" } }), "AR1000F.10")).toBe("0");
+    const funds = golden("ar-capital-gains-joint", { p1: { arFundUsInterest: "500" } });
+    expect(asked(golden("ar-capital-gains-joint"))).toContain("arFundUsInterest");
+    expect(asked(golden("ar-single-wages"))).not.toContain("arFundUsInterest");
+    expect(Number(lineOf(funds, "AR.c11"))).toBe(Number(lineOf(golden("ar-capital-gains-joint"), "AR.c11")) - 500);
+    // Exempt-interest dividends of other states' bonds are taxed, less the Arkansas part.
+    const dividends = withBoxes(golden("ar-capital-gains-joint"), "p1", "DIV", { "12": "800" });
+    expect(Number(lineOf(dividends, "AR.c11"))).toBe(Number(lineOf(golden("ar-capital-gains-joint"), "AR.c11")) + 800);
+    const arkansasBonds = withBoxes(golden("ar-capital-gains-joint", { p1: { arExemptInterest: "300" } }), "p1", "DIV", { "12": "800" });
+    expect(Number(lineOf(arkansasBonds, "AR.c11"))).toBe(Number(lineOf(golden("ar-capital-gains-joint"), "AR.c11")) + 500);
+  });
+
+  it("divides a student loan interest deduction between the columns of Filing Status 4 by the interest each spouse paid", () => {
+    const input = golden("ar-joint-separately-same-return", { p1: { hasStudentLoan: true, studentLoanInterest: "900" }, p2: { hasStudentLoan: true, studentLoanInterest: "300" } });
+    const line = (id: string, person = "p1") => lineOf(input, id, person);
+    expect(line("AR.status")).toBe("4");
+    expect(line("AR.fs4Loan")).toBe("1200");
+    expect([line("AR.cLoan"), line("AR.cLoan", "p2")]).toEqual(["900", "300"]);
+    expect([line("AR1000F.24"), line("AR1000F.24", "p2")]).toEqual(["900", "300"]);
+  });
+
+  it("takes an Arkansas extension payment on line 41", () => {
+    const base = golden("ar-single-wages");
+    const paid = golden("ar-single-wages", { p1: { arExtensionPayment: "250" } });
+    expect(lineOf(paid, "AR1000F.41")).toBe("250");
+    expect(Number(lineOf(paid, "AR1000F.44"))).toBe(Number(lineOf(base, "AR1000F.44")) + 250);
+  });
+
+  // SUG-11016 §8: each stops the printing, the person's own and, on a joint return, the spouse's, said once.
+  const refusals: [string, () => EngineInput, string, Answers, string][] = [
+    ["R-AR1", () => golden("ar-joint-separately-same-return"), "arOtherIncome", { arOtherIncome: true }, "You have Arkansas other income or a depreciation difference Taxi doesn't work out"],
+    ["R-AR2", () => golden("ar-joint-separately-same-return"), "arOtherAdjustments", { arOtherAdjustments: true }, "You claim an Arkansas adjustment Taxi doesn't work out"],
+    ["R-AR3", () => golden("ar-joint-separately-same-return"), "arOtherCredits", { arOtherCredits: true }, "You claim an Arkansas credit Taxi doesn't prepare"],
+    ["R-AR5", () => golden("ar-retirees-joint"), "arMilitaryRetirement", { arMilitaryRetirement: true }, "You received military retirement pay"],
+  ];
+  for (const [id, base, question, yes, words] of refusals) {
+    for (const who of ["p1", "p2"]) {
+      it(`refuses ${id} for ${who === "p1" ? "the person preparing" : "the spouse"} on a joint return, and stops the printing`, () => {
+        const before = base();
+        expect(unhandled(before).filter((reason) => reason.includes(words))).toEqual([]);
+        expect(asked(before, who)).toContain(question);
+        const input = { ...before, answers: { ...before.answers, [who]: { ...before.answers[who], ...yes } } };
+        const reasons = unhandled(input).filter((reason) => reason.includes(words));
+        expect(reasons).toHaveLength(1);
+        expect(blockers(input).p1).toContain(reasons[0]);
+        for (const line of ["AR1000F.30", "AR1000F.38", "AR1000F.50", "AR1000F.51"]) expect(lineOf(input, line), line).toBeNull();
+      });
+    }
+  }
+
+  it("says each refusal once, though both spouses answer Yes", () => {
+    const both = golden("ar-retirees-joint", { p1: { arOtherIncome: true, arMilitaryRetirement: true }, p2: { arOtherIncome: true, arMilitaryRetirement: true } });
+    expect(unhandled(both).filter((reason) => reason.includes("Arkansas other income"))).toHaveLength(1);
+    expect(unhandled(both).filter((reason) => reason.includes("military retirement pay"))).toHaveLength(1);
+  });
+
+  it("asks about military retirement only with pension income (R-AR5)", () => {
+    expect(asked(golden("ar-retirees-joint"))).toContain("arMilitaryRetirement");
+    expect(asked(golden("ar-single-wages"))).not.toContain("arMilitaryRetirement");
+  });
+
+  it("refuses a traditional IRA deduction Arkansas reduces on its own chart (R-AR4), asked of no one without a contribution", () => {
+    const words = "Your traditional IRA deduction is reduced on Arkansas's own chart";
+    expect(asked(golden("ar-single-wages"))).not.toContain("coveredByPlan");
+    const covered = golden("ar-single-wages", { p1: { hasIraContribution: true, iraContribution: "3000", coveredByPlan: true, hasRothContribution: false } });
+    expect(unhandled(covered).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(lineOf(covered, "AR1000F.38")).toBeNull();
+    // Not covered, and no spouse who is: the federal deduction, on AR1000ADJ.
+    const uncovered = golden("ar-single-wages", { p1: { hasIraContribution: true, iraContribution: "3000", coveredByPlan: false, hasRothContribution: false } });
+    expect(unhandled(uncovered).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(uncovered, "AR1000F.24")).toBe("3000");
+  });
+
+  it("refuses separate returns where a spouse itemizes (R-AR6), asking about a spouse elsewhere only where it changes the return", () => {
+    const words = "You file separately from your spouse and one of you itemizes";
+    const separate = golden("ar-married-filing-separately");
+    expect(unhandled(separate).filter((reason) => reason.includes(words))).toEqual([]);
+    // Both returns here: the person preparing's Form AR3 is over the standard deduction.
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const itemizing = golden("ar-married-filing-separately", { p1: { ...items, itemRealEstateTax: "9000" } });
+    expect(Number(lineOf(itemizing, "AR.wItem"))).toBeGreaterThan(2540);
+    expect(unhandled(itemizing).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(unhandled(itemizing, "p2").filter((reason) => reason.includes(words))).toHaveLength(1);
+    // The spouse's return elsewhere: asked, and Yes refuses.
+    const alone = golden("ar-married-filing-separately");
+    alone.people = alone.people.map((person) => (person.id === "p2" ? { ...person, province: "TX" } : person));
+    alone.slips = alone.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "TX", "17": "0" } } : slip));
+    expect(asked(alone)).toContain("arSpouseItemizes");
+    expect(asked(separate)).not.toContain("arSpouseItemizes");
+    const spouseItemizes = { ...alone, answers: { ...alone.answers, p1: { ...alone.answers.p1, arSpouseItemizes: true } } };
+    expect(unhandled(spouseItemizes).filter((reason) => reason.includes(words))).toHaveLength(1);
+  });
+
+  it("refuses income from Canada, which it takes from no form (R-AR7)", () => {
+    const canada = golden("ar-single-wages", { p1: { hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianInterest: "400", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "0", canadianInvestmentTax: "0" } });
+    expect(unhandled(canada).join("\n")).toContain("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099");
+    expect(lineOf(canada, "AR1000F.38")).toBeNull();
+  });
+
+  it("refuses a taxable rollover or conversion to a Roth account (R-AR8)", () => {
+    const rollover = withBoxes(golden("ar-retirees-joint"), "p1", "RIRA", { "2A": "5000" });
+    expect(unhandled(rollover).join("\n")).toContain("You rolled over or converted retirement money to a Roth account");
+    expect(lineOf(rollover, "AR1000F.38")).toBeNull();
+  });
+
+  it("refuses what every state's return refuses, in Arkansas's words", () => {
+    const partYear = golden("ar-single-wages", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in Arkansas all of 2026: you file Form AR1000NR, which Taxi doesn't prepare"]);
+    expect(lineOf(partYear, "AR1000F.30")).toBeNull();
+    const otherState = golden("ar-single-wages");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "MO" } } : slip));
+    expect(unhandled(otherState).join("\n")).toContain("Taxi doesn't work out the credit for tax paid to another state (Form AR1000TC, line 2) on your Arkansas return");
+    const twoStates = golden("ar-joint-separately-same-return");
+    twoStates.people = twoStates.people.map((person) => (person.id === "p2" ? { ...person, province: "MO" } : person));
+    expect(unhandled(twoStates).join("\n")).toContain("One of you lived in another state on December 31: with a joint federal return, your Arkansas return is then Form AR1000NR");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    expect(asked(golden("ar-active-duty-pay"))).toContain("arActiveDutyPay");
+    expect(asked(golden("ar-retirees-joint"))).not.toContain("arActiveDutyPay");
+    // The deaf box, of each taxpayer on the return.
+    expect(asked(golden("ar-joint-separately-same-return"))).toContain("arDeaf");
+    expect(asked(golden("ar-joint-separately-same-return"), "p2")).toContain("arDeaf");
+    expect(asked(golden("ar-joint-separately-same-return"), "p2")).toContain("arEstimatedPayments");
+    expect(Number(lineOf(golden("ar-single-wages", { p1: { arDeaf: true } }), "AR1000F.7A"))).toBe(Number(lineOf(golden("ar-single-wages"), "AR1000F.7A")) + 29);
+  });
+
+  it("says a U.S. possession's bonds aren't taxed", () => {
+    const question = rules.questions.get("arExemptInterest")!;
+    for (const place of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) {
+      expect(question.ask, place).toContain(place);
+      expect(question.help, place).toContain(place);
+    }
+  });
+
+  it("names its forms by the Arkansas Department of Finance and Administration while they aren't out, and draws none", () => {
+    const agency = (input: EngineInput, person = "p1") =>
+      formsNotOut(rules, new Evaluation(rules, input), person).find((each) => each.agency === "Arkansas Department of Finance and Administration");
+    expect(agency(golden("ar-single-wages"))!.forms).toEqual(["Form AR1000F, Arkansas Individual Income Tax Return, Full Year Resident"]);
+    expect(agency(golden("ar-hsa-deduction"))!.forms).toContain("Form AR1000ADJ, Schedule of Adjustments");
+    expect(agency(golden("ar-capital-gains-joint"))!.forms).toContain("Form AR1000D, Capital Gains and Losses");
+    expect(agency(golden("ar-itemized-medical"))!.forms).toContain("Form AR3, Itemized Deduction Schedule");
+    expect(agency(golden("ar-care-credit"))!.forms).toContain("Form AR2441, Child and Dependent Care Expenses");
+    expect(agency(golden("ar-retirees-joint"))!.forms).toContain("Form AR1000TC, Schedule of Tax Credits and Business Incentive Credits");
+    // Form AR4 at $1,500 of interest, not at $1,499.
+    const interest = (amount: string) => withBoxes(golden("ar-married-filing-separately"), "p2", "INT", { "1": amount });
+    expect(lineOf(interest("1500"), "AR1000F.10", "p2")).toBe("1500");
+    expect(agency(interest("1500"), "p2")!.forms).toContain("Form AR4, Interest and Dividend Income Schedule");
+    expect(agency(interest("1499"), "p2")!.forms).not.toContain("Form AR4, Interest and Dividend Income Schedule");
+    // The spouse's column B has none of their own; no Arkansas form is drawn.
+    expect(agency(golden("ar-joint-separately-same-return"), "p2")).toBeUndefined();
+    expect([...rules.forms.values()].filter((form) => new URL(form.url).hostname.endsWith("dfa.arkansas.gov")).map((form) => form.id)).toEqual([]);
+  });
+
+  it("says its notes where they apply: the debt set-off, the penalty and the filing requirement", () => {
+    expect(worksheetNotes(golden("ar-joint-separately-same-return"))).toContain("the other's part of a joint refund can be kept from it only if you both file Filing Status 5");
+    expect(worksheetNotes(golden("ar-single-wages"))).not.toContain("Filing Status 5");
+    // Net tax of $1,000 or more, with withholding under 90% of it: the penalty.
+    const owing = withBoxes(golden("ar-over-100000"), "p1", "W2", { "17": "100" });
+    expect(Number(lineOf(owing, "AR1000F.38"))).toBeGreaterThanOrEqual(1000);
+    expect(worksheetNotes(owing)).toContain("may charge a penalty for underestimating your tax (Form AR2210)");
+    expect(worksheetNotes(golden("ar-over-100000"))).not.toContain("Form AR2210");
+    // Gross income under the filing threshold: Arkansas may not ask for the return.
+    const low = withBoxes(golden("ar-single-wages"), "p1", "W2", { "1": "9000", "3": "9000", "5": "9000", "16": "9000", "17": "200" });
+    expect(worksheetNotes(low)).toContain("You may not have to file an Arkansas return, but you get your Arkansas withholding back only by filing one.");
+    expect(worksheetNotes(golden("ar-single-wages"))).not.toContain("You may not have to file");
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(arkansas, stateJoint(arkansas, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("ar-single-wages"))[0]).toBe(arkansas.toDo.alone);
+    expect(toDo(golden("ar-joint-separately-same-return"))[0]).toBe(arkansas.toDo.joint);
+    for (const text of [arkansas.toDo.alone, arkansas.toDo.joint, arkansas.mail, arkansas.finish, arkansas.disclosures]) expect(text).not.toMatch(/[{}]/);
+    expect(arkansas.toDo.alone).toContain("your dependants' Social Security numbers on line 7B");
+    expect(arkansas.mail).toContain("April 15, 2027");
+    expect(arkansas.mail).toContain("P.O. Box 1000, Little Rock, AR 72203-1000");
+    expect(arkansas.mail).toContain("P.O. Box 2144, Little Rock, AR 72203-2144");
+    expect(arkansas.mail).toContain('payable to "Department of Finance and Administration"');
+    expect(arkansas.mail).toContain("until November 15 to file, but not to pay");
+    expect(arkansas.disclosures).toContain("Individual Consumer Use Tax Report (Form CU-1)");
+  });
+});

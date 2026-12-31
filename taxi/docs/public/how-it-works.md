@@ -180,7 +180,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1 and Vermont's Form IN-111 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Vermont's Form IN-111 and Arkansas's Form AR1000F for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -203,7 +203,7 @@ a 2026 US return is worked out with the 2026 rules, every result line explained,
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201;
-Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Delaware's Form PIT-RES with Schedules PIT-RSA and PIT-RSS, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540, South Carolina's Form SC1040 with Schedule ADJ, the District of Columbia's Form D-40 and its schedules, Montana's Form 2 and Schedule I, Oregon's Form OR-40 with Schedules OR-ASC and OR-A, Rhode Island's Form RI-1040 and its schedules, Hawaii's Form N-11 and its schedules, Kentucky's Form 740 and its schedules, New Mexico's Form PIT-1 with Schedules PIT-ADJ and PIT-RC, West Virginia's Form IT-140 and its schedules, Utah's Form TC-40 and its schedules, Alabama's Form 40 with its schedules, Mississippi's Form 80-105 and its schedules, North Dakota's Form ND-1 and Vermont's Form IN-111 and its schedules, by their own agencies). A form new in a year, which
+Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Delaware's Form PIT-RES with Schedules PIT-RSA and PIT-RSS, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540, South Carolina's Form SC1040 with Schedule ADJ, the District of Columbia's Form D-40 and its schedules, Montana's Form 2 and Schedule I, Oregon's Form OR-40 with Schedules OR-ASC and OR-A, Rhode Island's Form RI-1040 and its schedules, Hawaii's Form N-11 and its schedules, Kentucky's Form 740 and its schedules, New Mexico's Form PIT-1 with Schedules PIT-ADJ and PIT-RC, West Virginia's Form IT-140 and its schedules, Utah's Form TC-40 and its schedules, Alabama's Form 40 with its schedules, Mississippi's Form 80-105 and its schedules, North Dakota's Form ND-1, Vermont's Form IN-111 and its schedules and Arkansas's Form AR1000F and its schedules, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
@@ -515,6 +515,13 @@ left under Before you file, and the download is refused.
   into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list.
   Finish and the worksheet say so, and where to mail the forms, once Vermont's 2026 forms are out; until then they name
   Form IN-111 and its schedules as not out yet.
+- A 2026 Arkansas return isn't printed on the Arkansas Department of Finance and Administration's forms: the Department's
+  Regulation 1991-12 says substitute forms that are "computer produced, computer programmed" "must be pre-approved", and names
+  tax software developers, so Taxi doesn't fill them in until the Department answers whether that reaches Taxi. Until the
+  Arkansas Department of Finance and Administration says whether its rules for tax software let Taxi fill in its forms, Taxi
+  lists each entry instead: type them into the Department's own fill-in forms from dfa.arkansas.gov, then print, sign and mail
+  those forms, not Taxi's list. Finish and the worksheet say so, and where to mail the forms, once Arkansas's 2026 forms are
+  out; until then they name Form AR1000F and its schedules as not out yet.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
@@ -547,9 +554,9 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
-## North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's forms: a list to type in
+## North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's, Vermont's and Arkansas's forms: a list to type in
 
-Taxi does the same for North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's 2026 returns. The North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi Departments of Revenue and
+Taxi does the same for North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's, Vermont's and Arkansas's 2026 returns. The North Carolina, Massachusetts, Minnesota, Montana, Kentucky, Missouri and Mississippi Departments of Revenue and
 the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
@@ -565,7 +572,7 @@ forms:
 
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
-the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's, Massachusetts's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Utah's, Mississippi's and Vermont's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
+the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's, Massachusetts's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Utah's, Mississippi's, Vermont's and Arkansas's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
 out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0. Missouri's are out: its list writes each amount in whole dollars, with a minus sign and no commas, and 0 where the form asks for it.
 
 ## How saves stay consistent

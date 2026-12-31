@@ -715,6 +715,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
   // forms out.
   { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
+  // Regulation 1991-12, Guidelines for the Use of Substitute and Reproduced Tax Forms: substitute tax forms "commercially
+  // printed, computer produced, computer programmed, or otherwise produced must be pre-approved by AIIT", which names
+  // "Tax software developers who write computer programs, for their use or for sale to others, that produce
+  // computer-prepared substitute tax forms", and such a form that doesn't conform "may be rejected by AIIT" (SUG-11016
+  // §9.1; Build SUG-12605).
+  { name: "Arkansas Department of Finance and Administration", host: "dfa.arkansas.gov", state: "AR", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

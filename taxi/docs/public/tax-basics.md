@@ -1561,6 +1561,41 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
   yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
   Department of Taxes.
+- **Arkansas's Form AR1000F.**
+  A full-year Arkansas resident files Form AR1000F with the Arkansas Department of Finance and Administration by April 15 when
+  their gross income is at least the amount for their filing status, counting the retirement and active-duty military pay
+  Arkansas exempts, or to get back Arkansas tax withheld. A couple who file a joint federal return may file a joint Arkansas
+  return (Filing Status 2) or file separately on the same return, with a column for each spouse (Filing Status 4); separate
+  federal returns file Filing Status 5, a head of household Filing Status 3 and a qualifying surviving spouse Filing Status 6.
+  Arkansas doesn't start from federal adjusted gross income: it adds up wages, interest (other states' bond interest too, but
+  not U.S., U.S. possessions' or Arkansas bond interest), dividends, business profit, half of a net capital gain (a short-term
+  gain in full), early IRA distributions, and each taxpayer's pension and qualified IRA income less $6,000, and leaves out
+  social security and active-duty military pay. So the federal deductions for tips, overtime, car loan interest and seniors
+  (Schedule 1-A) don't lower its tax, and neither does half of the self-employment tax. Form AR1000ADJ subtracts the
+  traditional IRA, HSA and student loan interest deductions. Then comes the $2,540 standard deduction ($5,080 on a joint return,
+  and $2,540 in each column of Filing Status 4), or Arkansas's own itemized deductions (Form AR3): medical expenses over 10% of
+  Arkansas adjusted gross income, real estate and personal property taxes in full, but no income or sales tax, mortgage
+  interest and gifts to charity. The tax, for 2026, is 0% to 3.7% from Arkansas's Regular Tax Table, or a Low Income Tax Table
+  that has the standard deduction built in, for a single filer, a head of household or a joint return whose total income from
+  all sources is low enough. Arkansas adds 10% of the federal tax on an early distribution. Its credits: $29 for each
+  taxpayer, for a head of household or qualifying surviving spouse, at 65 or older, at 65 or older without a retirement
+  exemption ("65 Special"), for being blind or deaf, and for each dependant; 20% of a child care credit figured at the federal
+  percentages from before 2026, on federal adjusted gross income (Form AR2441); and an additional credit of up to $60 for
+  someone with little net taxable income (Form AR1000TC). Arkansas has no earned income credit or child tax credit.
+  In Taxi, for 2026, a full-year resident gets Form AR1000F with AR1000ADJ, AR1000D, AR3, AR4, AR2441 and AR1000TC where they
+  apply: every item above, and the tax table that owes the least, giving up the retirement and active-duty pay exclusions for
+  a Low Income Tax Table where that owes no more. For a joint federal return Taxi works out both Filing Status 2 and Filing
+  Status 4 and prepares the one that owes less (the joint return when they are the same); Filing Status 4 puts each spouse's
+  own income in their column. It doesn't prepare a part-year or nonresident return (Form AR1000NR), the credit for tax paid to
+  another state, military retirement, other Arkansas income (Form AR-OI), the adjustments of AR1000ADJ besides those above, a
+  traditional IRA deduction reduced on Arkansas's own chart, separate returns where a spouse itemizes, the early childhood or
+  business credits, lump-sum averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
+  applied to next year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210)
+  to you. Taxi doesn't fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the
+  Arkansas Department of Finance and Administration says whether its rules for tax software let Taxi fill in its forms, Taxi
+  lists each entry instead: type them into the Department's own fill-in forms from dfa.arkansas.gov, then print, sign and mail
+  those forms, not Taxi's list. Its 2026 forms aren't out yet: Finish names Form AR1000F and its schedules by the Arkansas
+  Department of Finance and Administration.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1726,11 +1761,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Vermont's Form IN-111 and Arkansas's Form AR1000F for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's and Oklahoma's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner and the Vermont Department of Taxes), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner, the Vermont Department of Taxes and the Arkansas Department of Finance and Administration), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -2228,7 +2263,7 @@ another country and 10% of a foreign company; a foreign employer's pay for work 
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
 it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Connecticut, the District of Columbia, Delaware, Hawaii, Iowa, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Montana, North Dakota, New Mexico, Ohio, Oklahoma, Oregon, Rhode Island, South Carolina, Utah, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
-Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Oregon may subtract Canada's tax on that income, as any foreign income tax (Schedule OR-ASC, code 311), up to what its subtraction of your federal tax leaves of $8,750 ($4,375 filing separately), and gives no credit for it, so Taxi refuses Oregon's return with any foreign income tax unless that subtraction is already $8,750 ($4,375); Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
+Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Oregon may subtract Canada's tax on that income, as any foreign income tax (Schedule OR-ASC, code 311), up to what its subtraction of your federal tax leaves of $8,750 ($4,375 filing separately), and gives no credit for it, so Taxi refuses Oregon's return with any foreign income tax unless that subtraction is already $8,750 ($4,375); Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone; Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone; Arkansas refuses income from Canada, a Canadian employer's wages and interest and dividends paid in Canada, as it takes them from Forms W-2, 1099-INT and 1099-DIV alone; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Hawaii, Kansas and Massachusetts may credit the Canadian tax the
 federal credit doesn't use, Minnesota, New Mexico, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what

@@ -1,0 +1,195 @@
+# Arkansas's 2026 figures (SUG-11016 §4 to §7 and §13), each from DFA's 2026 publications or the statute (state.yaml
+# names the documents). The tax tables and the standard deduction are DFA's indexed 2026 figures (W1 to W5 of the
+# figures), not the Act's: Ark. Code 26-51-201(a)(5) and (d)(1) and 26-51-430(c) have DFA index them each year.
+params:
+  # The Regular Tax Table ([TB]; [I] Regular Tax Table): the rates on net taxable income up to the top of the 3.7%
+  # bracket, the upper table above it with its bracket adjustment rows, and the rows' layout.
+  arBrackets:
+    label: Arkansas tax rates on net taxable income, up to the top of the 3.7% bracket
+    source: "Ark. Code 26-51-201(a)(4)(A), as Act 1 of the 2026 First Extraordinary Session sets it and DFA indexes it for {year} ([TB])"
+    value:
+      - { upTo: 5799, rate: 0% }
+      - { upTo: 11499, rate: 2% }
+      - { upTo: 16499, rate: 3% }
+      - { upTo: 27199, rate: 3.4% }
+      - { rate: 3.7% }
+  arBracketsTop:
+    label: Top of Arkansas's 3.7% bracket, above which the upper table applies
+    value: 97500
+    source: "Ark. Code 26-51-201(a)(4)(A) and (B), indexed ([TB])"
+  arUpperBrackets:
+    label: Arkansas's upper table, on net taxable income over the top of the 3.7% bracket
+    source: "Ark. Code 26-51-201(a)(4)(B), indexed ([TB]): 2% of the first $4,800 and 3.7% of the rest"
+    value:
+      - { upTo: 4800, rate: 2% }
+      - { rate: 3.7% }
+  arAdjustmentFirst:
+    label: Arkansas's bracket adjustment on the first $100 row above the top of the 3.7% bracket
+    value: 290
+    source: "Ark. Code 26-51-201(a)(4)(C), indexed ([TB]): $290 from $97,501 to $97,600, $10 less each $100 row after it"
+  arAdjustmentStep:
+    label: How much Arkansas's bracket adjustment falls from one $100 row to the next
+    value: 10
+    source: "Ark. Code 26-51-201(a)(4)(C), indexed ([TB])"
+  arTableLimit:
+    label: Largest net taxable income Arkansas's Regular Tax Table gives in $100 rows
+    value: 100500
+    source: "[I], Regular Tax Table: above it, the last row's tax plus the top rate on the excess"
+  arTableShift:
+    label: Net taxable income from which the Regular Tax Table's $100 rows start a dollar later
+    value: 75000
+    source: "[I], Regular Tax Table: the row \"74,900 to 75,001\", then \"75,001 to 75,101\" and so on, each taxed at its first figure plus $50"
+  arTopRate:
+    label: Arkansas's top rate, on net taxable income over the Regular Tax Table
+    value: 3.7%
+    source: "Ark. Code 26-51-201(a)(4)(B); [I], Regular Tax Table: the last row's tax plus 3.7% of the excess"
+  arStandard:
+    label: Arkansas standard deduction, for each taxpayer
+    value: 2540
+    source: "Ark. Code 26-51-430(b) and (c), indexed for {year} ([I], line 27): twice it on Filing Status 2, and in each column on Filing Status 4"
+  arCredit:
+    label: Arkansas personal and dependant tax credit, each
+    value: 29
+    source: "Ark. Code 26-51-501(a); [I], lines 7A and 7B"
+  arRetirementExemption:
+    label: Arkansas exemption of employer pension and qualified IRA income, for each taxpayer
+    value: 6000
+    source: "Ark. Code 26-51-307; [I], lines 18A and 18B: \"You are entitled to a $6,000 exemption from the taxable amount\""
+  arCapitalGainShare:
+    label: Share of a net capital gain Arkansas taxes
+    value: 50%
+    source: "Ark. Code 26-51-815; [D]: \"In Arkansas only 50% of the net long-term capital gain is taxed\""
+  arCapitalGainCap:
+    label: Net capital gain above which Arkansas exempts the rest
+    value: 10000000
+    source: "Ark. Code 26-51-815(b); [D], line 7b"
+  arCapitalLossLimit:
+    label: Arkansas's limit on a net capital loss, for a return or a column of Filing Status 1, 2, 3 or 6
+    value: 3000
+    source: "[D], line 12: \"limited to $3,000 ($1,500 per taxpayer for filing Status 4 or 5)\""
+  arCapitalLossLimitSeparate:
+    label: Arkansas's limit on a net capital loss, for each taxpayer on Filing Status 4 or 5
+    value: 1500
+    source: "[D], line 12"
+  arEarlyDistributionShare:
+    label: Share of the federal additional tax on early distributions Arkansas adds
+    value: 10%
+    source: "[I], line 32: \"Enter ten percent (10%) of the federal amount from Part I of federal Form 5329\""
+  arMedicalFloor:
+    label: Floor on medical expenses on Form AR3, as a share of Arkansas AGI
+    value: 10%
+    source: "[AR3], line 3; [I], Form AR3"
+  # AR2441: the federal child and dependent care credit's decimals before 2026, on federal AGI ([2441], lines 7 and 8).
+  arCareRateMax:
+    label: AR2441's decimal at federal AGI up to its start
+    value: 0.35
+    source: "[2441], line 8"
+  arCareRateMin:
+    label: AR2441's smallest decimal
+    value: 0.20
+    source: "[2441], line 8: .20 over $43,000"
+  arCareRateStart:
+    label: Federal AGI above which AR2441's decimal falls
+    value: 15000
+    source: "[2441], line 8: .35 up to $15,000, then .01 less for each $2,000 or part of it"
+  arCareRateStep:
+    label: How much AR2441's decimal falls for each $2,000 of federal AGI over its start
+    value: 0.01
+    source: "[2441], line 8"
+  arCareShare:
+    label: Share of AR2441's credit Arkansas allows
+    value: 20%
+    source: "[2441], line 10: \"Multiply line 9 by .20\""
+  # The additional tax credit for qualified individuals (AR1000TC line 6; [I], its table): the whole credit to its start,
+  # $5 less for each $100 of net taxable income or part of it above, none above its end.
+  arQualifiedCredit:
+    label: Arkansas's additional tax credit for qualified individuals, in full
+    value: 60
+    source: "Ark. Code 26-51-501(a)(6); [I], AR1000TC line 6 table"
+  arQualifiedCreditStart:
+    label: Net taxable income up to which the additional tax credit for qualified individuals is in full
+    value: 27300
+    source: "Ark. Code 26-51-501(a)(6)(C), indexed ([I], AR1000TC line 6 table)"
+  arQualifiedCreditEnd:
+    label: Net taxable income above which there is no additional tax credit for qualified individuals
+    value: 28400
+    source: "Ark. Code 26-51-501(a)(6)(C), indexed ([I], AR1000TC line 6 table)"
+  arQualifiedCreditStep:
+    label: How much the additional tax credit for qualified individuals falls for each $100 above its start
+    value: 5
+    source: "[I], AR1000TC line 6 table"
+  # AR1000ADJ line 6, the student loan interest worksheet ([I]).
+  arStudentLoanMax:
+    label: Most student loan interest Arkansas deducts
+    value: 2500
+    source: "[ADJ], line 6; [I], Student Loan Interest Deduction Worksheet"
+  arStudentLoanStart:
+    label: Modified AGI above which Arkansas's student loan interest deduction falls, Filing Status 1, 3 or 6
+    value: 85000
+    source: "[I], Student Loan Interest Deduction Worksheet"
+  arStudentLoanStartJoint:
+    label: Modified AGI above which Arkansas's student loan interest deduction falls, Filing Status 2 or 4
+    value: 175000
+    source: "[I], Student Loan Interest Deduction Worksheet"
+  arStudentLoanRange:
+    label: Width of Arkansas's student loan interest phase-out, Filing Status 1, 3 or 6
+    value: 15000
+    source: "[I], Student Loan Interest Deduction Worksheet"
+  arStudentLoanRangeJoint:
+    label: Width of Arkansas's student loan interest phase-out, Filing Status 2 or 4
+    value: 30000
+    source: "[I], Student Loan Interest Deduction Worksheet"
+  arPenaltyTax:
+    label: Arkansas net tax from which an underestimate penalty can apply
+    value: 1000
+    source: "[I], lines 52A to 52C: \"If your net tax is $1,000 or more\""
+  arPenaltyPaid:
+    label: Share of the net tax withholding and estimates must reach to avoid the underestimate penalty
+    value: 90%
+    source: "[I], lines 52A to 52C: \"withholding equal to ninety (90%) of your net tax\""
+  # The Low Income Tax Tables' limits on total income from all sources ([I], Low Income Tax Tables).
+  arLowLimitSingle:
+    label: Arkansas's Low Income Tax Table limit, Filing Status 1
+    value: 18000
+    source: "[I], Low Income Tax Tables"
+  arLowLimitHoh1:
+    label: Arkansas's Low Income Tax Table limit, Filing Status 3 or 6 with 1 or no dependants
+    value: 26100
+    source: "[I], Low Income Tax Tables"
+  arLowLimitHoh2:
+    label: Arkansas's Low Income Tax Table limit, Filing Status 3 or 6 with 2 or more dependants
+    value: 29900
+    source: "[I], Low Income Tax Tables"
+  arLowLimitJoint1:
+    label: Arkansas's Low Income Tax Table limit, Filing Status 2 with 1 or no dependants
+    value: 30000
+    source: "[I], Low Income Tax Tables"
+  arLowLimitJoint2:
+    label: Arkansas's Low Income Tax Table limit, Filing Status 2 with 2 or more dependants
+    value: 37200
+    source: "[I], Low Income Tax Tables"
+  # Who must file ([I], Who must file a tax return): gross income at or over these.
+  arFileSingle:
+    label: Arkansas's filing threshold, single
+    value: 14644
+    source: "[I], Who must file a tax return"
+  arFileHoh1:
+    label: Arkansas's filing threshold, head of household or qualifying surviving spouse with 1 or no dependants
+    value: 20821
+    source: "[I], Who must file a tax return"
+  arFileHoh2:
+    label: Arkansas's filing threshold, head of household or qualifying surviving spouse with 2 or more dependants
+    value: 24819
+    source: "[I], Who must file a tax return"
+  arFileJoint1:
+    label: Arkansas's filing threshold, married filing jointly with 1 or no dependants
+    value: 24696
+    source: "[I], Who must file a tax return"
+  arFileJoint2:
+    label: Arkansas's filing threshold, married filing jointly with 2 or more dependants
+    value: 29723
+    source: "[I], Who must file a tax return"
+  arFileSeparate:
+    label: Arkansas's filing threshold, married filing separately
+    value: 9470
+    source: "[I], Who must file a tax return"

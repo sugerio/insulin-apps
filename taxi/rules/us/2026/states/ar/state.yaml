@@ -1,0 +1,189 @@
+# Arkansas's 2026 full-year resident return, Form AR1000F with AR1000ADJ, AR1000D, AR3, AR4, AR2441 and AR1000TC where
+# they apply (Figures: Arkansas 2026 resident return (Form AR1000F), SUG-11016; Build SUG-12605). It doesn't start from
+# federal AGI: it adds the person's own income as Arkansas counts it (lines 8 to 22), takes the AR1000ADJ adjustments,
+# then a Low Income Tax Table, or the Regular Tax Table after the standard deduction or Form AR3, whichever gives the
+# smaller line 38, Pennsylvania's "its own income, not federal AGI" shape; then come the $29 personal and dependant tax
+# credits, the child care credit (AR2441) and the additional tax credit for qualified individuals (AR1000TC line 6). A
+# couple who file a joint federal return get whichever of a joint Arkansas return (Filing Status 2) and one filed
+# separately on the same return (Filing Status 4) has the smaller line 38 (lines.yaml).
+#
+# It reads these federal lines and boxes: the person's own Forms W-2 (boxes 15 to 17), 1099-INT (boxes 1, 2, 3 and 8),
+# 1099-DIV (boxes 1a and 12), 1099-R (boxes 2a and 7a, and 14 and 15), SSA-1099 (box 5) and 1098 (boxes 1 and 6);
+# Schedule C line 31; each person's own capital gains (US.own*), Schedule A answers, IRA deduction and student loan
+# interest; Form 8889 line 13; Schedule 2 line 8; Form 2441 lines 4 to 6; Form 1040 lines 7a and 11a; and the federal
+# filing status and dependants.
+#
+# The Arkansas Department of Finance and Administration (DFA) hasn't posted its 2026 forms: every line follows the
+# numbering of DFA's 2026 instructions, and Finish names the forms as not out yet (formsNotOut, below) until a later
+# build lists them.
+#
+# Taxi doesn't fill in Arkansas's forms (SUG-11016 §9.1; Chengjun Yuan's rule of 2026-12-26 on SUG-10770, card c2f39cee).
+# DFA's Regulation 1991-12 says substitute forms that are "computer produced, computer programmed" "must be pre-approved
+# by AIIT", and reaches "Tax software developers who write computer programs, for their use or for sale to others": until
+# DFA answers Taxi's letter (SUG-10856), Taxi lists each entry for the person to type into DFA's own fill-in forms, as
+# for Kentucky; Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that
+# says so (test/support/state-list.ts). No caution sentence (SUG-11016 §9.1.3).
+#
+# The short names in a source are these documents (SUG-11016 §Sources):
+#   [I]: 2026 Individual Income Tax Forms and Instructions, AR1000F and AR1000NR,
+#     https://www.dfa.arkansas.gov/wp-content/uploads/2026_AR1000F_and_AR1000NR_Instructions.pdf
+#   [TB]: 2026 Indexed Tax Brackets, https://www.dfa.arkansas.gov/wp-content/uploads/2026_TaxBrackets.pdf
+#   [F], [ADJ], [D], [AR3], [2441], [2441I], [TC]: Forms AR1000F, AR1000ADJ, AR1000D, AR3, AR2441 (and its instructions)
+#     and AR1000TC, https://www.dfa.arkansas.gov/office/taxes/income-tax-administration/individual-income-tax/forms/
+#   Ark. Code 26-51-201, as Act 1 of the 2026 First Extraordinary Session amends it; 26-51-307, -430, -501 and -815
+#   Reg. 1991-12: DFA Revenue Division Regulation 1991-12, https://www.dfa.arkansas.gov/wp-content/uploads/it1991_12.pdf
+states:
+  AR:
+    name: Arkansas
+    files: AR.files
+    form: Form AR1000F
+    partYearForm: Form AR1000NR
+    credit: Form AR1000TC, line 2
+    agency: Arkansas Department of Finance and Administration
+    site: dfa.arkansas.gov
+    # {stateAgreements} is empty: Arkansas has no reciprocal agreement on wages (SUG-11016 §8); the Texarkana exemption is
+    # R-AR2's.
+    joint: AR.joint
+    # Arkansas AGI, net taxable income, the tax, total tax, the personal tax credits, total credits, net tax, payments and
+    # the balance (SUG-11016 §7), on the return of an Arkansas resident (the person preparing's on a joint federal return).
+    result: [AR1000F.25, AR1000F.28, AR1000F.29, AR1000F.33, AR1000F.34, AR1000F.37, AR1000F.38, AR1000F.44, AR1000F.50, AR1000F.51]
+    resultWhen:
+      AR1000F.25: &arkansasReturn "line.AR.return == 1"
+      AR1000F.28: *arkansasReturn
+      AR1000F.29: *arkansasReturn
+      AR1000F.33: *arkansasReturn
+      AR1000F.34: *arkansasReturn
+      AR1000F.37: *arkansasReturn
+      AR1000F.38: *arkansasReturn
+      AR1000F.44: *arkansasReturn
+      AR1000F.50: *arkansasReturn
+      AR1000F.51: *arkansasReturn
+    balance: { refund: AR1000F.50, owing: AR1000F.51 }
+    outcome: AR.net
+    worksheet: [AR.status, AR1000F.23, AR1000F.25, AR1000F.26, AR1000F.27, AR1000F.28, AR1000F.29, AR1000F.33, AR1000F.37, AR1000F.38, AR1000F.44]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about or prepare (disclosures) is
+    # said after it, and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Arkansas's Form AR1000F, with AR1000ADJ, AR1000D, AR3, AR4, AR2441 and AR1000TC when you have them,
+      filed with the Arkansas Department of Finance and Administration apart from the federal return (the worksheet gives
+      the address). Until the Arkansas Department of Finance and Administration says whether its rules for tax software let
+      Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+      dfa.arkansas.gov, then print, sign and mail those forms, not Taxi's list.
+    # SUG-11016 §7 (lines 48, 49 and 52) and §7's use tax: what Taxi leaves to the person.
+    disclosures: >-
+      Your Arkansas return leaves out a refund applied to {nextYear}'s estimated tax (Form AR1000F, line 48), the check-off
+      contributions (line 49, Form AR1000CO) and the penalty for underestimating your tax (Form AR2210), which the
+      Department figures: you can add them on the form yourself. Taxi doesn't prepare Arkansas's Individual Consumer Use
+      Tax Report (Form CU-1) for purchases you paid no Arkansas sales tax on.
+    # What the person types in that Taxi doesn't store (SUG-11016 §9.1.5): names, SSNs and the address, each dependant's
+    # SSN on line 7B, the care provider's name, address and ID on AR2441, the bank fields and the signatures. What goes with
+    # Form AR1000F: [I], lines 39A and 39B.
+    toDo:
+      alone: >-
+        Arkansas: Form AR1000F and its schedules come after the federal forms, as a list of what to type into the Arkansas
+        Department of Finance and Administration's own fill-in forms from dfa.arkansas.gov. Also type what Taxi doesn't
+        have: your name, address and Social Security number (or ITIN), your dependants' Social Security numbers on line
+        7B, and your care provider's name, address and ID on Form AR2441. Then print them, sign Form AR1000F, staple the
+        state copies of your W-2s and 1099-Rs to the left margin of page 1, and mail them, with any check payable to the
+        Department of Finance and Administration.
+      joint: >-
+        Arkansas: Form AR1000F and its schedules come after the federal forms, as a list of what to type into the Arkansas
+        Department of Finance and Administration's own fill-in forms from dfa.arkansas.gov. Also type what Taxi doesn't
+        have: your names, address and Social Security numbers (or ITINs), your dependants' Social Security numbers on line
+        7B, and your care provider's name, address and ID on Form AR2441. Then print them, sign Form AR1000F (both of
+        you), staple the state copies of your W-2s and 1099-Rs to the left margin of page 1, and mail them, with any check
+        payable to the Department of Finance and Administration.
+    # What only some returns have (SUG-11016 §1 and §8): said on the worksheet, under Arkansas's name, while the forms
+    # aren't out too.
+    notes:
+      - line: AR.fs4Note
+        text: >-
+          Taxi worked out a joint Arkansas return (Filing Status 2) and one with a column for each of you (Filing Status 4),
+          and prepared Filing Status 4, which owes less: this worksheet's lines AR.fs2Line38 and AR.fs4Line38 give the net
+          tax of each (line 38).
+      - line: AR.fs2Note
+        text: >-
+          Taxi worked out a joint Arkansas return (Filing Status 2) and one with a column for each of you (Filing Status 4),
+          and prepared Filing Status 2, as Filing Status 4 doesn't owe less: this worksheet's lines AR.fs2Line38 and
+          AR.fs4Line38 give the net tax of each (line 38). When the two are the same, Taxi prepares the joint return.
+      - line: AR.lossNote
+        text: One of you has a loss for the year, so Arkansas has you file jointly (Filing Status 2).
+      - line: AR.lowNote
+        text: >-
+          Taxi used Arkansas's Low Income Tax Table (line 26), which already includes the standard deduction, as your net
+          tax on it (line 38) is no more than on the Regular Tax Table: this worksheet's lines AR.lowIncomeLine38 and
+          AR.regularLine38 give each.
+      - line: AR.lowGaveUpNote
+        text: >-
+          To use the Low Income Tax Table, Taxi didn't take your exclusion of active-duty military pay (line 9) or your
+          $6,000 retirement exemption (lines 18A and 18B), as Arkansas allows, because you owe no more even so.
+      - line: AR.regularQualifiedNote
+        text: >-
+          Taxi used Arkansas's Regular Tax Table (line 26), as your net tax on it is less than on the Low Income Tax Table:
+          this worksheet's lines AR.regularLine38 and AR.lowIncomeLine38 give each.
+      - line: AR.overLimitNote
+        text: >-
+          Taxi used Arkansas's Regular Tax Table (line 26): your total income from all sources is over the Low Income Tax
+          Table's limit.
+      - line: AR.jointOnlyTableNote
+        text: >-
+          Taxi used Arkansas's Regular Tax Table (line 26): only a joint return (Filing Status 2) can use Arkansas's Low
+          Income Tax Tables.
+      - line: AR.setOffNote
+        text: >-
+          If only one of you owes a debt to an Arkansas agency, the other's part of a joint refund can be kept from it only
+          if you both file Filing Status 5.
+      - line: AR.penaltyNote
+        text: >-
+          Your Arkansas net tax is ${param.arPenaltyTax} or more and your withholding and estimated payments are under
+          {param.arPenaltyPaid%} of it, so the Department may charge a penalty for underestimating your tax (Form AR2210),
+          which Taxi doesn't work out.
+      - line: AR.mayNotFileNote
+        text: You may not have to file an Arkansas return, but you get your Arkansas withholding back only by filing one.
+    # [I], Where to mail your return, and lines 50 and 51: the two addresses, the due date, the extension and the check.
+    mail: >-
+      Mail Form AR1000F by April 15, {nextYear}: with a refund, to Arkansas State Income Tax, P.O. Box 1000, Little Rock,
+      AR 72203-1000; with tax due, or with no refund and no tax due, to Arkansas State Income Tax, P.O. Box 2144, Little
+      Rock, AR 72203-2144, with a check payable to "Department of Finance and Administration" with the tax year and your
+      Social Security number on it, and Form AR1000V. A carrier other than the U.S. Postal Service delivers to 1816 W. 7th
+      Street, Suite 2300, Little Rock, AR 72201. Staple the state copies of your W-2s and 1099-Rs to the left margin of
+      page 1. A federal extension, or Form AR1055-IT, gives you until November 15 to file, but not to pay. Until the
+      Arkansas Department of Finance and Administration says whether its rules for tax software let Taxi fill in its
+      forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dfa.arkansas.gov, then
+      print, sign and mail those forms, not Taxi's list.
+
+# Arkansas's 2026 forms (SUG-11016 §9), named as not out yet by the Arkansas Department of Finance and Administration until
+# a year lists them in `forms`: Form AR1000F always; AR1000ADJ with adjustments; AR1000D with a capital gain or loss; AR3
+# when Arkansas itemizes; AR4 with $1,500 or more of interest or dividends; AR2441 with the child care credit; AR1000TC
+# with a credit on line 36. Daily planning creates the listing build when DFA posts them.
+formsNotOut:
+  AR1000F:
+    title: Form AR1000F, Arkansas Individual Income Tax Return, Full Year Resident
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1"
+  AR1000ADJ:
+    title: Form AR1000ADJ, Schedule of Adjustments
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1 and (line.AR1000F.24 > 0 or line.AR.status == 4 and spouse.line.AR1000F.24 > 0)"
+  AR1000D:
+    title: Form AR1000D, Capital Gains and Losses
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1 and (line.AR1000F.14 != 0 or line.AR.status == 4 and spouse.line.AR1000F.14 != 0)"
+  AR3:
+    title: Form AR3, Itemized Deduction Schedule
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1 and line.AR.itemizes == 1"
+  AR4:
+    title: Form AR4, Interest and Dividend Income Schedule
+    site: dfa.arkansas.gov
+    applies: >-
+      line.AR.return == 1 and (line.AR1000F.10 >= 1500 or line.AR1000F.11 >= 1500
+      or line.AR.status == 4 and (spouse.line.AR1000F.10 >= 1500 or spouse.line.AR1000F.11 >= 1500))
+  AR2441:
+    title: Form AR2441, Child and Dependent Care Expenses
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1 and line.AR1000F.35 > 0"
+  AR1000TC:
+    title: Form AR1000TC, Schedule of Tax Credits and Business Incentive Credits
+    site: dfa.arkansas.gov
+    applies: "line.AR.return == 1 and line.AR1000F.36 > 0"

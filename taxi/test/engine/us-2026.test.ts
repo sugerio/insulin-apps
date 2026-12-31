@@ -2355,6 +2355,10 @@ describe("The Code's married amounts for a married head of household through a n
       "lines KSR.spouseSsn": "in Kansas, whether your spouse's social security number counts for its credits",
       // 2026 only (rules/us/2026/states/al/): Alabama's property tax cap, §164's for the person (tax check SUG-12663, C).
       "lines AL.saltCap": "state and local taxes",
+      // 2026 only (rules/us/2026/states/mt/ and co/): the state income tax addback's line 7, the standard deduction allowable
+      // under IRC 63(c), which is 0 for a married individual who itemizes (63(c)(6)(A), SUG-13567).
+      "lines MTWB.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
+      "lines COSIT.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2371,7 +2375,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.spouseSsn", "lines AL.saltCap"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {

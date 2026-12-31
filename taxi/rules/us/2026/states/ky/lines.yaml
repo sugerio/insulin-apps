@@ -61,14 +61,41 @@ lines:
     label: This person's active duty military pay in their W-2 wages
     formula: "if(line.KY.files == 1 and line.US.ownWages > 0, min(answer.kyActiveDutyPay, line.US.ownWages), 0)"
     source: "[I] p. 27, Schedule M line 13: \"All military pay received by members of the Armed Forces while on active duty can be excluded\"; [I] p. 10; KRS 141.019(1)(l)"
+  # The Guard's $20 is asked (kyNationalGuard, card 89fa6a0a on SUG-12240) of each person on a Kentucky return, for
+  # themselves: KRS 141.020(3)(a)8 asks only membership at the close of the year, with no pay test (Taxi Lead on
+  # SUG-12599). It replaces the interim refusal of every return with military pay. It isn't asked where a refusal every
+  # state's return makes (a part-year resident, spouses in two states, income another state taxes) stops each return the
+  # answer would change (KY.asksGuard).
   KY.ownCredits:
-    label: This person's personal tax credits (65 or older, blind)
+    label: This person's personal tax credits (65 or older, blind, Kentucky National Guard)
     formula: >-
-      if(line.KY.files == 0, 0, if(person.ageDayBefore >= 65, param.kyCredit65, 0) + if(answer.isBlind, param.kyCreditBlind, 0))
+      if(line.KY.files == 0, 0, if(person.ageDayBefore >= 65, param.kyCredit65, 0) + if(answer.isBlind, param.kyCreditBlind, 0)
+      + if(line.KY.asksGuard == 1, if(answer.kyNationalGuard, param.kyCreditGuard, 0), 0))
     source: >-
-      KRS 141.020(3)(a)4 and 6; [ITC] Section B: $40 for having "attained the age of sixty-five (65) before the close of
-      the taxable year" (an age reached the day before the birthday, the federal meaning: born on or before January 1,
-      {year-64}), and $40 for being blind at the close of the year
+      KRS 141.020(3)(a)4, 6 and 8; [ITC] Section B: $40 for having "attained the age of sixty-five (65) before the close
+      of the taxable year" (an age reached the day before the birthday, the federal meaning: born on or before January 1,
+      {year-64}), $40 for being blind at the close of the year, and $20 for a member of the Kentucky National Guard at the
+      close of the year
+  # Until the shared refusals are settled (livedInStateAllYear unanswered) this line has no value, and the question isn't
+  # asked yet. They are read on the return's filer, so a joint return's are the person preparing's, as the scope line
+  # says them (North Dakota's ND.asks). On Filing Status 4 with both returns here (KY.sepBoth), the other spouse's return
+  # reads this one's line 18 to choose both deductions (KY.sepItemize): a refusal read there would leave the other return
+  # without its tax, so it is asked unless both returns are refused, counted without refusing (KY.sepRefused).
+  KY.asksGuard:
+    label: The Kentucky National Guard question is asked of this person (1 for yes)
+    formula: >-
+      if(line.KY.files == 1, if(line.KY.return == 1, if(line.KY.sepBoth == 1,
+      if(line.KY.sepRefused == 0 or spouse.line.KY.sepRefused == 0, 1, 0), line.KY.scopeClear), spouse.line.KY.scopeClear), 0)
+  KY.scopeClear:
+    label: No refusal every state's return makes stops this person's Kentucky return (1 for yes)
+    formula: "if(line.ST.scope == 0, 1, 0)"
+  # ST.scope's refusals as they read on Filing Status 4 (no joint return, a resident's return): ST.scopeResidency and
+  # ST.scopeOtherState, counted here as numbers, since a refusal read is a missing value. One that ST.scope gains and this
+  # line lacks only asks the question where it changes nothing, never leaves a return without its tax; one ST.scope drops
+  # must be dropped here too, or a couple it no longer refuses isn't asked.
+  KY.sepRefused:
+    label: "Filing Status 4: refusals every state's return makes that stop this person's return (0 for none)"
+    formula: "if(answer.livedInStateAllYear, 0, 1) + if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0, 1, 0)"
   KY.ownWithheld:
     label: Kentucky income tax withheld on this person's forms, each in whole dollars
     formula: >-
@@ -456,7 +483,6 @@ lines:
     source: "[SchM] line 10; [I] p. 26; KRS 141.019(1)(e)"
   KYM.13:
     label: "Schedule M, line 13: active duty military pay"
-    # 0 on every return Taxi prepares while R-KY11 refuses military pay (scope.yaml).
     formula: "if(line.KY.combinedColumn == 1, round(line.KY.ownActiveDuty, 0), line.KY.wM13)"
     source: "[SchM] line 13; [I] p. 27; KRS 141.019(1)(l)"
   KYM.15:

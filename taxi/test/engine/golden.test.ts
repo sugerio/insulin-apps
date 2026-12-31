@@ -160,6 +160,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
     // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
     // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
+    // A child with an SSN who is neither a U.S. citizen nor a U.S. national, not counted for New York's Empire State
+    // child credit (incident SUG-9159, point 4; figures SUG-11288): non-zero in us-2026's ny-escc-resident-alien-child-ssn.json.
+    // A child whose number was issued after the return's due date (dependantTin late, SUG-9810), asked which for that credit
+    // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json. A sibling a filer someone can claim leaves out of that credit,
+    // weighed for the claimant note: non-zero in us-2026's ny-escc-claimable-sibling.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -232,6 +237,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.giftsTrustFundNote",
       "US.noStandard",
       "US.hohItemizes",
+      "DEP.esccNotCitizen",
+      "DEP.esccLate",
+      "DEP.esccLateAsk",
+      "DEP.esccClaimableLeft",
+      "NYS.esccClaimableLeft",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
@@ -260,6 +270,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "ED.spouseClaimed",
       "ICD.bySpouse",
       "ICX.count",
+      // Manitoba's line 9 without the child who turned 18 named for line 58200 (SUG-13446): ca-2026's
+      // mb-couple-infirm-child-turned-18-named-for-58200.json.
+      "MBD.named",
+      "MBX.named",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

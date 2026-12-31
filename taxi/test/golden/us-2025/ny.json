@@ -281,7 +281,8 @@
 "cantCareForSelf":false,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -340,7 +341,8 @@
 "cantCareForSelf":true,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 },
 {
@@ -358,7 +360,8 @@
 "cantCareForSelf":false,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -444,7 +447,8 @@
 "careExpenses":"4000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -520,7 +524,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -609,7 +614,8 @@
 "careAccountPaid":"1000.25",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -627,7 +633,8 @@
 "careAccountPaid":"999.75",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -715,7 +722,8 @@
 "careAccountPaid":"0",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -733,7 +741,8 @@
 "careAccountPaid":"500",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -817,7 +826,8 @@
 "careAccountPaid":"1500",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -907,7 +917,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -925,7 +936,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1015,7 +1027,8 @@
 "careAccountPaid":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1033,7 +1046,8 @@
 "careAccountPaid":"1000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1114,7 +1128,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1129,7 +1144,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1244,7 +1260,8 @@
 "careAccountPaid":"5000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1357,7 +1374,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1375,7 +1393,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1393,7 +1412,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1499,7 +1519,8 @@
 "cantCareForSelf":true,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1694,7 +1715,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2029,7 +2051,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2182,7 +2205,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -2200,7 +2224,8 @@
 "careAccountPaid":"0",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2306,7 +2331,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -2321,7 +2347,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ],

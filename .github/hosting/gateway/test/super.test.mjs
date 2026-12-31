@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PASSWORD, SECRET_KEY, TOKENS, UUID, startGateway, uniqueEmail } from './helpers/harness.mjs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { LOOPBACK, appToken, connect, registerClient, rpc } from './helpers/oauth.mjs'
 import { insertGrantWithCode, redeemCode, touchGrant, touchServiceAccount } from '../src/db/oauth.ts'
 import { changeRole, deleteOrg, leaveOrg, removeMember, renameOrg, setAppAccess } from '../src/db/orgs.ts'
@@ -15,6 +15,7 @@ import { PLAN, headroom, isWarning, parseSnapshot } from '../src/super/cloudflar
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { authorizeUrl, form, openConsent, pkce } from './helpers/oauth.mjs'
 import { setOrgStatus, setUserStatus } from '../src/super/db.ts'
+import { emailKey } from '../src/owner-domain.ts'
 import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signResponse } from './helpers/saml-idp.mjs'
 
 const IDP_KEY = makeIdentityProviderKey('Stand-in Workspace')
@@ -381,6 +382,49 @@ test('an admin creates an organization for someone past their owner domain\'s li
   assert.equal(entry.reason, 'Support request about a third team')
   assert.match(entry.target_label, /^Third \(for pat\./)
   assert.match((await person.client.get(h.url('apex', '/orgs/new'))).text, /Request more organizations/, 'still at the limit')
+})
+
+test('T22: the console creates an organization for an account typed in the other spelling of its domain', async () => {
+  // SUG-11046: the address reaches its one confirmed account in any spelling of its domain (DESIGN.md §5.1).
+  const domain = `bücher-${Date.now().toString(36)}.test`
+  const unicode = `ida@${domain}`
+  const puny = emailKey(unicode)
+  assert.match(puny, /^ida@xn--bcher-[a-z0-9-]+\.test$/)
+  // An unconfirmed account owns only its own spelling.
+  const pending = `kai@${domain}`
+  assert.equal((await h.signUp(h.client(), { name: 'Kai Example', email: pending })).status, 200)
+  const ida = await h.user({ name: 'Ida Example', email: unicode })
+  const admin = await operator(ADMIN)
+  const formId = async () => new RegExp(`name="org_id" value="(${UUID})"`).exec((await admin.get(h.url('apex', '/super/orgs/new'))).text)[1]
+  const create = async (email, name) => {
+    const orgId = await formId()
+    return { orgId, response: await admin.post(h.url('apex', '/super/orgs'), { org_id: orgId, email, name, reason: 'Support request for a team' }) }
+  }
+
+  const unknown = await create(emailKey(pending), 'Kai Robotics')
+  assert.equal(unknown.response.status, 404)
+  assert.match(unknown.response.text, /There is no account with that address/)
+  const unconfirmed = await create(pending, 'Kai Robotics')
+  assert.equal(unconfirmed.response.status, 409, 'its own spelling finds it, unconfirmed')
+  assert.match(unconfirmed.response.text, /hasn(?:&#x27;|')t confirmed its address yet/)
+  assert.equal((await h.sql("SELECT COUNT(*) AS n FROM orgs WHERE name = 'Kai Robotics'"))[0].n, 0)
+
+  const { orgId, response } = await create(puny, 'Acme Robotics')
+  assert.equal(response.status, 303, response.text.slice(0, 300))
+  assert.equal(response.location, h.url('apex', `/super/orgs/${orgId}?notice=created`))
+  const [org] = await h.sql('SELECT name, owner_domain, created_by, created_by_operator FROM orgs WHERE id = ?1', orgId)
+  assert.deepEqual(org, { name: 'Acme Robotics', owner_domain: puny.split('@')[1], created_by: ida.id, created_by_operator: ADMIN })
+  assert.deepEqual(await h.sql('SELECT user_id, role FROM memberships WHERE org_id = ?1', orgId), [{ user_id: ida.id, role: 'OWNER' }])
+  assert.equal((await h.sql('SELECT orgs_created FROM users WHERE id = ?1', ida.id))[0].orgs_created, 1)
+  assert.deepEqual(await h.sql('SELECT id FROM users WHERE email = ?1 OR email_key = ?1', puny), [{ id: ida.id }], 'no account for the typed spelling')
+  const [mail] = (await h.waitForMail(unicode, 2)).filter((message) => message.subject === 'Insulin Apps created Acme Robotics for you')
+  assert.ok(mail, 'the owner is told, at the stored address')
+  assert.equal((await h.mails(puny)).length, 0)
+  const [entry] = await h.sql("SELECT target_label FROM super_audit WHERE action = 'org.create' AND target_id = ?1", orgId)
+  assert.equal(entry.target_label, `Acme Robotics (for ${unicode})`)
+  const line = new RegExp(`"event":"super_org_created","operator":"[^"]+","org":"${orgId}","user":"${ida.id}"`)
+  for (let attempt = 0; attempt < 100 && !line.test(h.logText()); attempt += 1) await new Promise((accept) => setTimeout(accept, 30))
+  assert.match(h.logText(), line)
 })
 
 test('lists search by name, id, owner domain and address; pages show people, usage and history', async () => {
@@ -1108,8 +1152,9 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
     assert.equal(await joinOrgBySso(h.db, {
       orgId, userId: invitee.id, email: invitee.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
     }), 'refused', 'single sign-on joining')
-    await h.sql("INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000510e', 'scim@suspended-scim.test', 'Scim Person', 0, 0, 0)")
-    assert.equal(await joinOrgByScim(h.db, orgId, '00000000-0000-4000-8000-00000000510e', 'VIEWER', Date.now(), 1000), false, 'SCIM joining')
+    await h.sql("INSERT INTO users (id, email, email_key, name, email_verified_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000510e', 'scim@suspended-scim.test', 'scim@suspended-scim.test', 'Scim Person', 0, 0, 0)")
+    const scimTokenHash = createHash('sha256').update(scimToken).digest('hex')
+    assert.equal(await joinOrgByScim(h.db, { orgId, userId: '00000000-0000-4000-8000-00000000510e', tokenHash: scimTokenHash, role: 'VIEWER', now: Date.now(), limit: 1000 }), false, 'SCIM joining')
     assert.equal((await member.client.post(h.url('apex', '/orgs/switch'), { org_id: orgId })).status, 404, 'switching to it')
     assert.equal(await setAppAccess(h.db, { orgId, userId: member.id, current: 'EDITOR', grants: [{ app: 'captable', role: 'VIEWER', customRoleId: null }], actorId: owner.id, now: Date.now() }), false, 'app access')
     assert.equal(await insertInvitation(h.db, {

@@ -153,8 +153,21 @@ describe("the in-app Docs", () => {
     // The statement is for payments each of you made separately (Form 540 Booklet, line 72), not every entry of both.
     expect(section).toMatch(/on a joint return where each of you made California estimated tax payments separately, under your own number, a statement on the front of Form 540 that the payments were made under both your numbers \(line 72\)/);
     expect(section).toMatch(/On a 2026 California return, Finish and the worksheet name form FTB 3805P, the copy of the federal return, the statement of your estimated payments and the doctor's statement under Forms to fill in yourself, each only when it applies/);
-    expect(section).toMatch(/on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income/);
+    expect(section).toMatch(/on FTB 3514, line 1b, and lines 18a to 18e with business income/);
+    // Line 1a from the answers: the federal EIC question's Yes, or California's own question (SUG-11448).
+    expect(section).toMatch(
+      /FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal question about the earned income credit \(Form 8862's\)\. Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't asked without the federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your answer is Yes/,
+    );
     expect(section).toMatch(/on FTB 3506, line 2's five columns for each qualifying person \(their name, number, date of birth, your custody and the care's cost\)/);
+  });
+
+  it("say in the public tax basics that a 2026 California return leaves FTB 3514's line 1b to write by hand, and line 1a comes from the answers", () => {
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(page).not.toContain("on FTB 3514, lines 1a and 1b");
+    expect(page).toContain("on FTB 3514, line 1b, and lines 18a to 18e with business income");
+    expect(page).toContain(
+      "FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal question about the earned income credit (Form 8862's).",
+    );
   });
 
   it("say New Jersey taxes other states' bond interest, but not the U.S. territories'", async () => {
@@ -997,6 +1010,24 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("article").textContent).toMatch(
       /For someone who died in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of it, and otherwise the months they lived with you, or 0 for a child also born that year/,
     );
+  });
+
+  it("say who claims Manitoba's family tax benefit for a couple, and when a dependant who turned 18 is the relative named for line 58200, in the app and in the public docs (SUG-13446)", async () => {
+    await renderApp("/docs/tax-basics");
+    const heading = await screen.findByRole("heading", { level: 2, name: "An adult relative with an impairment, and Manitoba's family tax benefit" });
+    const section = (heading.closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const text of [section, basics]) {
+      // Each spouse claims their own basic amount; only the dependants' amounts go to one of them, and a spouse in another
+      // province claims none of those, whatever their income (MB428A.10, MB.higherIncome).
+      expect(text).toContain(
+        "When you both lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.",
+      );
+      // A relative named with $0 on line 58200, or by a spouse elsewhere, isn't on line 8, so a yes for them would leave them on neither line.
+      expect(text).toContain(
+        "whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that relative, and stays on line 9 as a child.",
+      );
+    }
   });
 
   it("answers an unknown topic with page not found", async () => {

@@ -1399,8 +1399,15 @@ federal return when it has forms or schedules other than Schedules A and B, a st
 payments made under each of their numbers (line 72), and the doctor's statement for the first year of the blind
 exemption credit (line 8). The worksheet's notes on the California return say what is left to write by hand: line 5's
 year for a qualifying surviving spouse, line 10's relationship for a dependent other than a child or foster child,
-FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's lines 1a and 1b (and 18a to 18e
+FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's line 1b (and 18a to 18e
 with business income), and where an HSA's gains go on Schedule CA.
+FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers,
+and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal
+question about the earned income credit (Form 8862's). Otherwise, as that question leaves out a math or clerical error
+and years before 1997, and isn't asked without the federal credit, Taxi asks California's own question of you, and of
+your spouse on a joint return unless your answer is Yes: whether the IRS ever disallowed your federal earned income
+credit, in whole or in part, for any year and any reason, a math or clerical error included. A question left
+unanswered is one the return waits for.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California
@@ -1532,7 +1539,15 @@ Form IT-201 yourself.
   have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
+  or a child with an ITIN, with a social security number or ITIN, whenever it was issued (not an ATIN, nor an ITIN
+  applied for until it is issued), as you and your spouse on a joint return need. Personal info asks which number a child's
+  is when it was issued after the return's due date, and whether a child with a social security number is a U.S. citizen
+  or national, each only where the credit, counting every child who could qualify, is more than 0, and keeps only the
+  answers: unlike New York's 2026 care credit, which counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  another person can claim as a dependent gets it, for their own or foster child only. Where a credit is still at stake,
+  Finish says why it leaves out a sibling or grandchild of such a filer, a child who isn't a U.S. citizen or national, or one whose ITIN is applied for; the earned income
+  credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
   on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend

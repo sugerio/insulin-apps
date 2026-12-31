@@ -7,6 +7,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { PASSWORD, UUID_RE, startGateway } from './helpers/harness.mjs'
 import { hashPassword } from '../src/crypto.ts'
 import { joinOrgByScim } from '../src/db/sso.ts'
+import { fillEmailKeys } from '../src/db/users.ts'
+import { emailKey } from '../src/owner-domain.ts'
 
 let h
 before(async () => { h = await startGateway() })
@@ -177,7 +179,7 @@ test('review: a domain that loses its verification hides its people from SCIM, a
   await h.sql('UPDATE sso_domains SET verified_at = NULL WHERE org_id = ?1 AND domain = ?2', orgId, domain)
   const reactivate = await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
   assert.equal(reactivate.status, 404)
-  assert.equal(await joinOrgByScim(h.db, orgId, id, 'VIEWER', Date.now(), 100), false, 'the join itself refuses an address outside a verified domain')
+  assert.equal(await joinOrgByScim(h.db, { orgId, userId: id, tokenHash: sha256(token), role: 'VIEWER', now: Date.now(), limit: 100 }), false, 'the join itself refuses an address outside a verified domain')
   assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, id))[0].n, 0)
   assert.equal((await scim(token, 'POST', '/Users', { schemas: [USER], userName: 'anna@bücher.test' })).status, 400, 'a domain in its Unicode form')
 })
@@ -198,8 +200,8 @@ async function seededAccount(email, { confirmed }) {
   const verifiedAt = confirmed ? now - DAY : null
   const sessionHash = sha256(randomBytes(32).toString('base64url'))
   const linkHash = sha256(randomBytes(32).toString('base64url'))
-  await h.sql(`INSERT INTO users (id, email, name, password_hash, email_verified_at, credential_version, created_at, updated_at)
-    VALUES (?1, ?2, 'Sid Seeded', ?3, ?4, 7, ?5, ?5)`, id, email, passwordHash, verifiedAt, now - DAY)
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, credential_version, created_at, updated_at)
+    VALUES (?1, ?2, ?6, 'Sid Seeded', ?3, ?4, 7, ?5, ?5)`, id, email, passwordHash, verifiedAt, now - DAY, emailKey(email))
   await h.sql('INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at) VALUES (?1, ?2, NULL, 7, ?3, ?3, ?4)',
     sessionHash, id, now, now + DAY)
   await h.sql("INSERT INTO email_tokens (token_hash, user_id, purpose, email, created_at, expires_at) VALUES (?1, ?2, 'verify_email', ?3, ?4, ?5)",
@@ -253,6 +255,15 @@ for (const [run, domain, provider] of [
     assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1', unconfirmed.linkHash), 0, 'its link ended')
     assert.equal(await roleIn(orgId, unconfirmed.id), 'EDITOR')
 
+    // T11: a Unicode-form account at an internationalized domain the organization verified, reached by its punycode.
+    const unicodeDomain = `bücher-${domain}`
+    await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domainKey(unicodeDomain), 'synthetic-token', Date.now())
+    const unicode = await h.user({ email: `ida@${unicodeDomain}` })
+    const reached = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domainKey(unicodeDomain)}`, active: true })
+    assert.equal(reached.status, 201, reached.text)
+    assert.equal(json(reached).id, unicode.id)
+    assert.equal(await roleIn(orgId, unicode.id), 'EDITOR')
+
     // Beside it, an account already confirmed, seeded the same, joins as it is.
     const confirmed = await seededAccount(`confirmed@${domain}`, { confirmed: true })
     const joined = await scim(token, 'POST', '/Users', { schemas: [USER], userName: confirmed.email, active: true })
@@ -265,3 +276,320 @@ for (const [run, domain, provider] of [
     assert.equal(await roleIn(orgId, confirmed.id), 'EDITOR')
   })
 }
+
+// SUG-11046: an address in any spelling of its domain reaches its one confirmed account (DESIGN.md §5.1), and SCIM
+// compares the key's domain (punycode) with its verified domains (§7). The examples are synthetic: `bücher-<n>.test`.
+
+const domainKey = (domain) => emailKey(`x@${domain}`).slice(2)
+const filter = (token, value) => scim(token, 'GET', `/Users?filter=${encodeURIComponent(`userName eq "${value}"`)}`)
+const membership = async (orgId, userId) => count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, userId)
+const linked = async (orgId, userId) => count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, userId)
+
+/** An organization that verified the punycode form of `unicodeDomain`, with a SCIM token. */
+async function provisionedUnicode(unicodeDomain) {
+  const domain = domainKey(unicodeDomain)
+  assert.match(domain, /^xn--/)
+  return { ...(await provisioned(domain)), domain }
+}
+
+/** A confirmed account at `email` (signed up and confirmed through the pages), with its client. */
+async function signedUp(email) {
+  const person = await h.user({ email, name: 'Ida Example' })
+  const [row] = await h.sql('SELECT email, email_key FROM users WHERE id = ?1', person.id)
+  assert.deepEqual(row, { email, email_key: emailKey(email) }, 'stored as typed, keyed by the Worker')
+  return person
+}
+
+/** A user row straight in the database, keyed unless `key` says otherwise. */
+async function seeded(email, { confirmed = true, key = emailKey(email), password = true } = {}) {
+  const id = randomUUID()
+  const now = Date.now()
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, credential_version, created_at, updated_at)
+    VALUES (?1, ?2, ?3, 'Ida Seeded', ?4, ?5, 3, ?6, ?6)`, id, email, key, password ? await hashPassword(PASSWORD) : null, confirmed ? now - DAY : null, now - DAY)
+  return id
+}
+
+test('T2: the key vectors through the Worker: sign-up stores the key workerd computes, and the filter finds the member in each spelling', async () => {
+  const { owner, orgId, token, domain } = await provisionedUnicode('bücher-t2.test')
+  assert.equal(domain, domainKey('bücher-t2.test'))
+  const member = await signedUp('ida@bücher-t2.test')
+  await h.join(owner, orgId, member, 'VIEWER')
+  for (const spelling of ['ida@bücher-t2.test', 'ida@bu\u0308cher-t2.test', 'ida@\uff42ücher-t2.test', 'IDA@BÜCHER-T2.TEST', `ida@${domain}`, `IDA@${domain.toUpperCase()}`, 'ida@bü\u00adcher-t2.test']) {
+    const found = json(await filter(token, spelling))
+    assert.equal(found.totalResults, 1, spelling)
+    assert.equal(found.Resources[0].id, member.id, spelling)
+    assert.equal(found.Resources[0].userName, `ida@${domain}`, spelling)
+  }
+  // Each vector's own address, signed up through the Worker: its stored key is the one Node computes (workerd's URL
+  // parser agrees), and an address that is its own key keeps it.
+  const vectors = ['ida.nfd@bu\u0308cher-t2.test', 'ida.wide@\uff42ücher-t2.test', 'ida.dot@bücher-t2\u3002acme.test', 'ida.full@bücher-t2\uff0eacme.test',
+    'ida.circle@x.\u24d0-t2.test', 'ida.sigma@\u03b1\u03c2-t2.test', 'ida.joiner@\u0915\u094d\u200c\u0937-t2.test', 'ida.sharp@faß-t2.test',
+    'ida.port@bücher-t2.test:80', 'ida.hash@acme-t2.test#.bücher.test', 'ida.pct@b%c3.bücher-t2.test', 'ida.zwj@bü\u200dcher-t2.test',
+    'ida.alabel@xn--zz.bücher-t2.test', 'ida.ascii@acme-t2.test:80', 'ida.numeric@0x7f.1']
+  for (const email of vectors) {
+    const signup = await h.signUp(h.client(), { email })
+    assert.equal(signup.status, 200, `${email}: ${signup.text.slice(0, 200)}`)
+    assert.deepEqual(await h.sql('SELECT email_key FROM users WHERE email = ?1', email), [{ email_key: emailKey(email) }], email)
+  }
+})
+
+test('T3: a Unicode-form member (password sign-up and an invitation) is listed, found in any spelling, deactivated, reactivated and deleted', async () => {
+  const { owner, orgId, token, domain } = await provisionedUnicode('bücher-t3.test')
+  const member = await signedUp('ida@bücher-t3.test')
+  await h.join(owner, orgId, member, 'EDITOR')
+  const listed = json(await scim(token, 'GET', '/Users')).Resources.find((resource) => resource.id === member.id)
+  assert.ok(listed, 'listed')
+  assert.equal(listed.userName, `ida@${domain}`)
+  assert.equal(listed.emails[0].value, `ida@${domain}`)
+  assert.equal(listed.active, true)
+  const read = await scim(token, 'GET', `/Users/${member.id}`)
+  assert.equal(read.status, 200)
+  assert.equal(json(read).userName, `ida@${domain}`)
+  for (const spelling of [`ida@${domain}`, 'ida@bücher-t3.test', `IDA@${domain.toUpperCase()}`, 'ida@bu\u0308cher-t3.test']) {
+    const found = json(await filter(token, spelling))
+    assert.equal(found.totalResults, 1, spelling)
+    assert.deepEqual(found.Resources.map((resource) => [resource.id, resource.userName]), [[member.id, `ida@${domain}`]], spelling)
+  }
+  // Before: the member's session acts in the organization.
+  const before = await member.client.get(h.url('captable', '/api/echo'))
+  assert.equal(before.status, 200)
+  assert.equal(JSON.parse(before.text).headers['x-suger-organization-id'], orgId)
+  assert.equal(decodeURIComponent(JSON.parse(before.text).headers['x-suger-user-email']), 'ida@bücher-t3.test', 'the header keeps the stored address')
+
+  const off = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: false }] })
+  assert.equal(off.status, 200, off.text)
+  assert.equal(json(off).active, false)
+  assert.equal(await membership(orgId, member.id), 0)
+  const after = await member.client.get(h.url('captable', '/api/echo'))
+  assert.ok(after.status !== 200 || JSON.parse(after.text).headers['x-suger-organization-id'] !== orgId, 'the session no longer acts in the organization')
+
+  const on = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
+  assert.equal(on.status, 200, on.text)
+  assert.equal(await roleIn(orgId, member.id), 'VIEWER', 'the organization\'s role for new members')
+
+  assert.equal((await scim(token, 'DELETE', `/Users/${member.id}`)).status, 204)
+  assert.equal((await scim(token, 'GET', `/Users/${member.id}`)).status, 404)
+  assert.equal(await membership(orgId, member.id), 0)
+  assert.equal(await linked(orgId, member.id), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE id = ?1', member.id), 1, 'the account stays')
+})
+
+test('T5: PUT and PATCH accept userName in the other spelling and in the key, and change nothing; another address is refused', async () => {
+  const { owner, orgId, token, domain } = await provisionedUnicode('bücher-t5.test')
+  const member = await signedUp('ida@bücher-t5.test')
+  await h.join(owner, orgId, member, 'EDITOR')
+  const [before] = await h.sql('SELECT email, email_key, name, credential_version FROM users WHERE id = ?1', member.id)
+  for (const userName of [`ida@${domain}`, 'ida@bücher-t5.test', 'ida@bu\u0308cher-t5.test']) {
+    const put = await scim(token, 'PUT', `/Users/${member.id}`, { schemas: [USER], userName, active: true })
+    assert.equal(put.status, 200, `PUT ${userName}: ${put.text}`)
+    const patch = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'userName', value: userName }] })
+    assert.equal(patch.status, 200, `PATCH ${userName}: ${patch.text}`)
+  }
+  assert.deepEqual(await h.sql('SELECT email, email_key, name, credential_version FROM users WHERE id = ?1', member.id), [before], 'nothing changed')
+  assert.equal(await roleIn(orgId, member.id), 'EDITOR')
+  for (const userName of [`other@${domain}`, 'ida@bücher-t5-other.test']) {
+    const put = await scim(token, 'PUT', `/Users/${member.id}`, { schemas: [USER], userName })
+    assert.equal(put.status, 400)
+    assert.equal(json(put).scimType, 'mutability')
+    const patch = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'userName', value: userName }] })
+    assert.equal(patch.status, 400)
+    assert.equal(json(patch).scimType, 'mutability')
+  }
+})
+
+test('T6: POST in punycode reaches the Unicode-form account, confirms the exact spelling\'s unconfirmed one, and refuses a visible one', async () => {
+  const { owner, orgId, token, domain } = await provisionedUnicode('bücher-t6.test')
+  // A confirmed Unicode-form account the organization can't see yet.
+  const outside = await signedUp('ida@bücher-t6.test')
+  const users = await count('SELECT COUNT(*) AS n FROM users')
+  const created = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domain}`, externalId: 'ext-t6' })
+  assert.equal(created.status, 201, created.text)
+  assert.equal(json(created).id, outside.id, 'that account, not a new one')
+  assert.equal(json(created).userName, `ida@${domain}`)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users'), users, 'no new users row')
+  assert.equal(await roleIn(orgId, outside.id), 'VIEWER')
+  assert.deepEqual(await h.sql('SELECT external_id FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, outside.id), [{ external_id: 'ext-t6' }])
+  assert.deepEqual(await h.sql('SELECT email, email_verified_at IS NOT NULL AS confirmed FROM users WHERE id = ?1', outside.id), [{ email: 'ida@bücher-t6.test', confirmed: 1 }])
+
+  // An unconfirmed account with exactly the punycode spelling: confirmed, then joined.
+  const unconfirmed = await seededAccount(`una@${domain}`, { confirmed: false })
+  await h.sql('UPDATE users SET email_key = email WHERE id = ?1', unconfirmed.id)
+  const confirming = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `una@${domain}` })
+  assert.equal(confirming.status, 201, confirming.text)
+  assert.equal(json(confirming).id, unconfirmed.id)
+  const [after] = await h.sql('SELECT password_hash, credential_version, email_verified_at FROM users WHERE id = ?1', unconfirmed.id)
+  assert.equal(after.password_hash, null)
+  assert.equal(after.credential_version, 8)
+  assert.ok(after.email_verified_at > 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', unconfirmed.sessionHash), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1', unconfirmed.linkHash), 0)
+  assert.equal(await roleIn(orgId, unconfirmed.id), 'VIEWER')
+
+  // A Unicode-form account already visible: 409, and nothing changes.
+  const visible = await signedUp('vera@bücher-t6.test')
+  await h.join(owner, orgId, visible, 'EDITOR')
+  const [snapshot] = await h.sql('SELECT * FROM users WHERE id = ?1', visible.id)
+  const again = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `vera@${domain}` })
+  assert.equal(again.status, 409)
+  assert.equal(json(again).scimType, 'uniqueness')
+  assert.match(json(again).detail, /already exists/)
+  assert.deepEqual(await h.sql('SELECT * FROM users WHERE id = ?1', visible.id), [snapshot])
+  assert.equal(await roleIn(orgId, visible.id), 'EDITOR')
+  assert.equal(await linked(orgId, visible.id), 0)
+})
+
+test('T7: an unconfirmed account in the Unicode spelling stays inert: SCIM makes its own account, and the old link is refused', async () => {
+  const { orgId, token, domain } = await provisionedUnicode('bücher-t7.test')
+  const inert = await seededAccount('ida@bücher-t7.test', { confirmed: false })
+  await h.sql('UPDATE users SET email_key = ?2 WHERE id = ?1', inert.id, `ida@${domain}`)
+  const created = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domain}` })
+  assert.equal(created.status, 201, created.text)
+  const id = json(created).id
+  assert.notEqual(id, inert.id, 'a new account')
+  assert.deepEqual(await h.sql('SELECT email, email_key, password_hash, email_verified_at IS NOT NULL AS confirmed FROM users WHERE id = ?1', id),
+    [{ email: `ida@${domain}`, email_key: `ida@${domain}`, password_hash: null, confirmed: 1 }])
+  assert.equal(await roleIn(orgId, id), 'VIEWER')
+  assert.equal(await linked(orgId, id), 1)
+  assert.deepEqual(await h.sql('SELECT password_hash, credential_version, email_verified_at FROM users WHERE id = ?1', inert.id),
+    [{ password_hash: inert.passwordHash, credential_version: 7, email_verified_at: null }], 'the unconfirmed account keeps its password')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE user_id = ?1', inert.id), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE user_id = ?1', inert.id), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', inert.sessionHash), 1, 'its session as it was')
+  // Its confirmation link is then refused, and signs nobody in.
+  const token43 = randomBytes(32).toString('base64url')
+  await h.sql("INSERT INTO email_tokens (token_hash, user_id, purpose, email, created_at, expires_at) VALUES (?1, ?2, 'verify_email', ?3, ?4, ?5)",
+    sha256(token43), inert.id, inert.email, Date.now(), Date.now() + DAY)
+  const refused = await h.client().post(h.url('auth', '/verify-email'), { token: token43 })
+  assert.equal(refused.status, 409)
+  assert.match(refused.text, /This address already has an account/)
+  assert.equal(refused.cookies.length, 0, 'no session')
+  // Used up (housekeeping then deletes used links): it can't be used again.
+  assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1 AND used_at IS NULL', sha256(token43)), 0)
+  assert.equal((await h.client().post(h.url('auth', '/verify-email'), { token: token43 })).status, 400)
+  assert.equal((await h.sql('SELECT email_verified_at FROM users WHERE id = ?1', inert.id))[0].email_verified_at, null)
+})
+
+test('T8: a pair (two confirmed accounts with one key) is never chosen between, and each member stays reachable by its own spelling', async () => {
+  const { orgId, token, domain } = await provisionedUnicode('bücher-t8.test')
+  const nfc = 'ida@bücher-t8.test'
+  const nfd = 'ida@bu\u0308cher-t8.test'
+  const a = await seeded(nfc)
+  const b = await seeded(nfd)
+  assert.equal(emailKey(nfc), emailKey(nfd))
+  for (const id of [a, b]) await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, id)
+  const users = await count('SELECT COUNT(*) AS n FROM users')
+  // A third spelling (punycode) reaches neither: POST answers 409 and logs the pair.
+  const posted = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domain}` })
+  assert.equal(posted.status, 409, posted.text)
+  assert.equal(json(posted).scimType, 'uniqueness')
+  assert.match(json(posted).detail, /Two accounts use this address in different forms/)
+  assert.match(h.logText(), new RegExp(`"event":"scim_account_pair","org":"${orgId}"`))
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users'), users)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1', orgId), 0)
+  // Each exact spelling finds its own member; the third finds nothing.
+  assert.deepEqual(json(await filter(token, nfc)).Resources.map((resource) => resource.id), [a])
+  assert.deepEqual(json(await filter(token, nfd)).Resources.map((resource) => resource.id), [b])
+  assert.equal(json(await filter(token, `ida@${domain}`)).totalResults, 0)
+  // Both listed, under their stored addresses: distinct userNames.
+  const listed = json(await scim(token, 'GET', '/Users')).Resources.filter((resource) => [a, b].includes(resource.id))
+  assert.deepEqual(listed.map((resource) => resource.userName).sort(), [nfc, nfd].sort())
+  // Each can be deactivated by id.
+  for (const id of [a, b]) {
+    const off = await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: false }] })
+    assert.equal(off.status, 200, off.text)
+    assert.equal(await membership(orgId, id), 0)
+  }
+  // An exact pair member outside the organization's view is never answered with its visible sibling.
+  // (A PATCH links the person it changes, so a's link goes too.)
+  await h.sql('DELETE FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, a)
+  await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, b)
+  assert.equal(json(await filter(token, nfc)).totalResults, 0, 'a is outside the view; b is never returned for it')
+  assert.deepEqual(json(await filter(token, nfd)).Resources.map((resource) => resource.id), [b], 'positive control')
+})
+
+test('T9: active:false on POST creates or confirms and links, without joining; PATCH active:true joins', async () => {
+  const { orgId, token, domain } = await provisionedUnicode('bücher-t9.test')
+  const person = await signedUp('ida@bücher-t9.test')
+  const created = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domain}`, active: false })
+  assert.equal(created.status, 201, created.text)
+  assert.equal(json(created).id, person.id)
+  assert.equal(json(created).active, false)
+  assert.equal(await membership(orgId, person.id), 0)
+  assert.equal(await linked(orgId, person.id), 1)
+  const fresh = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `new@${domain}`, active: false })
+  assert.equal(fresh.status, 201, fresh.text)
+  assert.equal(await membership(orgId, json(fresh).id), 0)
+  assert.equal(await linked(orgId, json(fresh).id), 1)
+  for (const id of [person.id, json(fresh).id]) {
+    const on = await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
+    assert.equal(on.status, 200, on.text)
+    assert.equal(json(on).active, true)
+    assert.equal(await roleIn(orgId, id), 'VIEWER')
+  }
+})
+
+test('T10: removing the domain removes the Unicode-form member SCIM provisioned and their link; an owner and an unlinked member stay', async () => {
+  const unicodeDomain = 'bücher-t10.test'
+  const domain = domainKey(unicodeDomain)
+  const { owner, orgId, token } = await provisioned(domain, `boss@${unicodeDomain}`)
+  const provisionedMember = await signedUp(`ida@${unicodeDomain}`)
+  assert.equal((await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domain}` })).status, 201)
+  assert.equal(await linked(orgId, provisionedMember.id), 1)
+  const unlinked = await signedUp(`una@${unicodeDomain}`)
+  await h.join(owner, orgId, unlinked, 'EDITOR')
+  assert.equal((await owner.client.post(h.url('auth', `/orgs/${orgId}/sso/domains/remove`), { domain })).status, 303)
+  assert.equal(await membership(orgId, provisionedMember.id), 0, 'the provisioned member left')
+  assert.equal(await linked(orgId, provisionedMember.id), 0, 'and their link')
+  assert.equal(await roleIn(orgId, unlinked.id), 'EDITOR', 'a member SCIM never linked stays')
+  assert.equal(await roleIn(orgId, owner.id), 'OWNER', 'the owner at that domain stays')
+})
+
+test('T28: a member whose key passes 254 characters is shown under the stored address, which round-trips', async () => {
+  const unicodeDomain = `${Array(6).fill('üü').join('.')}.test`
+  const { orgId, token } = await provisionedUnicode(unicodeDomain)
+  const email = `${'a'.repeat(198)}@${unicodeDomain}`
+  assert.equal(email.length, 221)
+  assert.equal(emailKey(email).length, 257)
+  const id = await seeded(email)
+  await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, id)
+  const read = json(await scim(token, 'GET', `/Users/${id}`))
+  assert.equal(read.userName, email)
+  assert.equal(read.emails[0].value, email)
+  assert.deepEqual(json(await filter(token, email)).Resources.map((resource) => resource.id), [id])
+  assert.equal((await scim(token, 'PUT', `/Users/${id}`, { schemas: [USER], userName: email, active: true })).status, 200)
+  assert.equal((await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'userName', value: email }] })).status, 200)
+  assert.ok(json(await scim(token, 'GET', '/Users')).Resources.some((resource) => resource.id === id && resource.userName === email), 'listed')
+})
+
+test('T29: userName shows the key for a sole holder; when the fill keys a second confirmed account both show their addresses, and the key returns when one goes', async () => {
+  const { orgId, token, domain } = await provisionedUnicode('bücher-t29.test')
+  const nfc = 'ida@bücher-t29.test'
+  const nfd = 'ida@bu\u0308cher-t29.test'
+  const a = await seeded(nfc)
+  await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, a)
+  assert.equal(json(await scim(token, 'GET', `/Users/${a}`)).userName, `ida@${domain}`, 'a sole holder shows its key')
+  // A second confirmed account in another spelling, as the previous release could write it: no key yet.
+  const b = await seeded(nfd, { key: null })
+  await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, b)
+  assert.equal(json(await scim(token, 'GET', `/Users/${a}`)).userName, nfc, 'not ready: the stored address')
+  await fillEmailKeys(h.db)
+  assert.equal((await h.sql('SELECT email_key FROM users WHERE id = ?1', b))[0].email_key, `ida@${domain}`)
+  assert.equal(json(await scim(token, 'GET', `/Users/${a}`)).userName, nfc, 'a pair: the stored address')
+  assert.equal(json(await scim(token, 'GET', `/Users/${b}`)).userName, nfd)
+  await h.sql('DELETE FROM users WHERE id = ?1', b)
+  assert.equal(json(await scim(token, 'GET', `/Users/${a}`)).userName, `ida@${domain}`, 'the key again')
+})
+
+test('T30: a legacy unconfirmed member is found by its exact spelling, never shadowed by a confirmed account outside the view', async () => {
+  const { orgId, token, domain } = await provisionedUnicode('bücher-t30.test')
+  const legacy = await seeded(`ida@${domain}`, { confirmed: false })
+  await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, legacy)
+  await h.sql('INSERT INTO scim_users (org_id, user_id, external_id, created_at, updated_at) VALUES (?1, ?2, NULL, 0, 0)', orgId, legacy)
+  const outside = await seeded('ida@bücher-t30.test')
+  assert.equal(emailKey('ida@bücher-t30.test'), `ida@${domain}`)
+  const found = json(await filter(token, `ida@${domain}`))
+  assert.deepEqual(found.Resources.map((resource) => [resource.id, resource.userName]), [[legacy, `ida@${domain}`]])
+  assert.notEqual(found.Resources[0].id, outside)
+  // The Unicode spelling reaches the confirmed account, which this organization can't see: nothing.
+  assert.equal(json(await filter(token, 'ida@bücher-t30.test')).totalResults, 0)
+})

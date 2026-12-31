@@ -5,9 +5,9 @@
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { burnPasswordCheck, hashPassword, isToken, newId, randomToken, sha256Hex, verifyPassword } from '../crypto.ts'
-import { commitToken, consumeToken, dropToken, findUsableToken, stageToken, type TokenPurpose } from '../db/tokens.ts'
+import { commitToken, dropToken, findUsableToken, stageToken, type TokenPurpose } from '../db/tokens.ts'
 import {
-  deleteUnverifiedUser, findUserByEmail, findUserById, insertUser, markVerifiedStatement, resetPassword, type UserRow,
+  deleteUnverifiedUser, findUserByAddress, findUserById, insertUser, resetPassword, verifyEmailLink, type LinkOutcome, type UserRow,
 } from '../db/users.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse, redirect } from '../http/response.ts'
@@ -15,11 +15,12 @@ import { safeReturnTo } from '../http/return-to.ts'
 import { log, logError } from '../log.ts'
 import { resetPasswordMail, signupExistsMail, verifyEmailMail, type MailContent } from '../mail/templates.ts'
 import { sendMail, type SendOutcome } from '../mail/transport.ts'
+import { emailKey } from '../owner-domain.ts'
 import {
-  MAIL_FAILED, RATE_LIMITED, TURNSTILE_FAILED, checkInboxPage, confirmFirstPage, forgotPage, linkInvalidPage, loginPage,
+  MAIL_FAILED, RATE_LIMITED, TRY_AGAIN_SOON, TURNSTILE_FAILED, checkInboxPage, confirmFirstPage, forgotPage, linkInvalidPage, loginPage,
   resendPage, resetPage, signupPage, verifyEmailPage,
 } from '../pages/auth.tsx'
-import { credentialsChangedPage, home, rateLimitedPage } from '../pages/status.tsx'
+import { addressTakenPage, credentialsChangedPage, home, rateLimitedPage, tryAgainSoonPage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { TURNSTILE_FIELD, verifyTurnstile } from '../turnstile.ts'
 import { checkName, normalizeEmail, passwordProblem } from '../validate.ts'
@@ -29,6 +30,14 @@ import { finishSignIn } from './sign-in.ts'
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000
 const RESET_TTL_MS = 60 * 60 * 1000
+
+/**
+ * The subject an address's per-address rate limits count by: its key, since every spelling of its domain reaches the
+ * same account (DESIGN.md §5.1). An address whose domain is in ASCII is its own key.
+ */
+function limitSubject(email: string | null): string | undefined {
+  return email ? emailKey(email) : undefined
+}
 
 /**
  * E-mails a new single-use link (only the token's SHA-256 is stored). The token is staged first, the e-mail takes a
@@ -81,7 +90,7 @@ export async function signup(ctx: Context): Promise<Response> {
   const checked = checkName(nameInput)
   const email = normalizeEmail(emailInput)
 
-  if (!(await allowAuth(ctx, 'signup', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'signup', limitSubject(email)))) {
     return htmlResponse(signupPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   const errors = {
@@ -97,17 +106,24 @@ export async function signup(ctx: Context): Promise<Response> {
   }
   if (await ssoRequired(ctx, email)) return ssoRequiredResponse(ctx, email, returnTo)
 
-  // Both branches hash once and send one e-mail, and both answer "Check your inbox".
+  // Both branches hash once and send one e-mail, and both answer "Check your inbox". An address that reaches an
+  // account (in any spelling of its domain, DESIGN.md §5.1) gets the signup_exists mail at that account's address; so
+  // does one the insert refuses because a confirmed account holds its key. While a row with its local part waits for
+  // its key, the insert is refused for now.
   let outcome: SendOutcome
-  const existing = await findUserByEmail(db, email)
+  const existing = await findUserByAddress(db, email)
   const created = existing ? null : { id: newId(), passwordHash: await hashPassword(password) }
-  if (created && await insertUser(db, { id: created.id, email, name: checked.name, passwordHash: created.passwordHash, verifiedAt: null, googleSub: null, now: ctx.now })) {
+  const inserted = created
+    ? await insertUser(db, { id: created.id, email, name: checked.name, passwordHash: created.passwordHash, verifiedAt: null, googleSub: null, now: ctx.now })
+    : 'exists'
+  if (inserted === 'not_ready') return htmlResponse(signupPage(ctx, { values, returnTo, errors: { form: TRY_AGAIN_SOON } }), { status: 503, headers: { 'Retry-After': '60' } })
+  if (created && inserted === 'inserted') {
     const user = (await findUserById(db, created.id))!
     outcome = await sendTokenMail(ctx, user, 'verify_email', returnTo, (link) => verifyEmailMail(user.name, link))
     if (outcome === 'failed') await deleteUnverifiedUser(db, user.id)
   } else {
     if (!created) await burnPasswordCheck(password)
-    outcome = await sendMail(ctx, 'signup_exists', email, signupExistsMail(apexUrl(ctx, '/login'), apexUrl(ctx, '/forgot-password')))
+    outcome = await sendMail(ctx, 'signup_exists', existing?.email ?? email, signupExistsMail(apexUrl(ctx, '/login'), apexUrl(ctx, '/forgot-password')))
   }
   if (outcome === 'failed') return htmlResponse(signupPage(ctx, { values, returnTo, errors: { form: MAIL_FAILED } }), { status: 503 })
   return htmlResponse(checkInboxPage(ctx, email))
@@ -131,7 +147,7 @@ export async function login(ctx: Context): Promise<Response> {
   const values = { email: emailInput.slice(0, 254) }
   const email = normalizeEmail(emailInput)
 
-  if (!(await allowAuth(ctx, 'login', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'login', limitSubject(email)))) {
     return htmlResponse(loginPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email || !password) {
@@ -141,7 +157,7 @@ export async function login(ctx: Context): Promise<Response> {
     return htmlResponse(loginPage(ctx, { values, returnTo, errors: { form: TURNSTILE_FAILED } }), { status: 400 })
   }
   if (await ssoRequired(ctx, email)) return ssoRequiredResponse(ctx, email, returnTo)
-  const user = await findUserByEmail(db, email)
+  const user = await findUserByAddress(db, email)
   let valid = false
   if (user?.password_hash) valid = await verifyPassword(password, user.password_hash)
   else await burnPasswordCheck(password)
@@ -174,12 +190,26 @@ export async function verifyEmail(ctx: Context): Promise<Response> {
   // A confirmation signs in, so an address that must use single sign-on goes there instead; the link stays unused.
   const pending = isToken(token) ? await findUsableToken(db, await sha256Hex(token), 'verify_email', ctx.now) : null
   if (pending && await ssoRequired(ctx, pending.email)) return ssoRequiredResponse(ctx, pending.email, safeReturnTo(ctx, pending.return_to))
-  const row = isToken(token) ? await consumeToken(db, await sha256Hex(token), 'verify_email', ctx.now) : null
-  const user = row ? await findUserById(db, row.user_id) : null
-  if (!row || !user || user.email !== row.email) return htmlResponse(linkInvalidPage(ctx, 'verify'), { status: 400 })
-  await markVerifiedStatement(db, user.id, ctx.now).run()
-  log('email_verified', { user: user.id })
-  return finishSignIn(ctx, user, 'verify', safeReturnTo(ctx, row.return_to) ?? apexUrl(ctx, '/?notice=verified'), () => credentialsChangedPage(ctx))
+  if (!pending || !isToken(token)) return htmlResponse(linkInvalidPage(ctx, 'verify'), { status: 400 })
+  // The confirmation and the link's consumption are one batch (db/users.ts useLink).
+  const used = await verifyEmailLink(db, { tokenHash: pending.token_hash, userId: pending.user_id, email: pending.email, now: ctx.now })
+  if (used.outcome !== 'done') return linkRefused(ctx, used, 'verify')
+  log('email_verified', { user: pending.user_id })
+  return finishSignIn(ctx, { id: pending.user_id, credential_version: used.version }, 'verify', safeReturnTo(ctx, pending.return_to) ?? apexUrl(ctx, '/?notice=verified'), () => credentialsChangedPage(ctx))
+}
+
+/**
+ * A link that changed nothing: used, expired or for an address that changed ('invalid'); waiting for the address's key
+ * (DESIGN.md §5.1), unused; or used up because another confirmed account now holds the address's key, which signs
+ * nobody in.
+ */
+function linkRefused(ctx: Context, used: Exclude<LinkOutcome, { outcome: 'done' }>, kind: 'verify' | 'reset'): Response {
+  if (used.outcome === 'not_ready') return tryAgainSoonPage(ctx)
+  if (used.outcome === 'taken') {
+    log(kind === 'verify' ? 'email_verify_refused' : 'password_reset_refused', { reason: 'address_taken' })
+    return addressTakenPage(ctx)
+  }
+  return htmlResponse(linkInvalidPage(ctx, kind), { status: 400 })
 }
 
 export async function resendForm(ctx: Context): Promise<Response> {
@@ -191,7 +221,7 @@ export async function resend(ctx: Context): Promise<Response> {
   const returnTo = safeReturnTo(ctx, field(ctx.form, 'return_to'))
   const email = normalizeEmail(emailInput)
   const values = { email: emailInput.slice(0, 254) }
-  if (!(await allowAuth(ctx, 'resend', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'resend', limitSubject(email)))) {
     return htmlResponse(resendPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email) return htmlResponse(resendPage(ctx, { values, returnTo, errors: { email: 'Enter a valid email address.' } }), { status: 400 })
@@ -204,7 +234,7 @@ export async function resend(ctx: Context): Promise<Response> {
 }
 
 async function sendVerification(ctx: Context, email: string, returnTo: string | null): Promise<void> {
-  const user = await findUserByEmail(ctx.config.db, email)
+  const user = await findUserByAddress(ctx.config.db, email)
   if (!user || user.email_verified_at !== null) return
   await sendTokenMail(ctx, user, 'verify_email', returnTo, (link) => verifyEmailMail(user.name, link))
 }
@@ -217,7 +247,7 @@ export async function forgot(ctx: Context): Promise<Response> {
   const emailInput = field(ctx.form, 'email')
   const email = normalizeEmail(emailInput)
   const values = { email: emailInput.slice(0, 254) }
-  if (!(await allowAuth(ctx, 'forgot', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'forgot', limitSubject(email)))) {
     return htmlResponse(forgotPage(ctx, { values, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email) return htmlResponse(forgotPage(ctx, { values, errors: { email: 'Enter a valid email address.' } }), { status: 400 })
@@ -230,7 +260,7 @@ export async function forgot(ctx: Context): Promise<Response> {
 }
 
 async function sendReset(ctx: Context, email: string): Promise<void> {
-  const user = await findUserByEmail(ctx.config.db, email)
+  const user = await findUserByAddress(ctx.config.db, email)
   if (!user) return
   await sendTokenMail(ctx, user, 'reset_password', null, (link) => resetPasswordMail(user.name, link))
 }
@@ -259,12 +289,11 @@ export async function reset(ctx: Context): Promise<Response> {
   }
   const pending = await findUsableToken(db, tokenHash, 'reset_password', ctx.now)
   if (pending && await ssoRequired(ctx, pending.email)) return ssoRequiredResponse(ctx, pending.email, null)
-  const row = await consumeToken(db, tokenHash, 'reset_password', ctx.now)
-  const user = row ? await findUserById(db, row.user_id) : null
-  if (!row || !user || user.email !== row.email) return htmlResponse(linkInvalidPage(ctx, 'reset'), { status: 400 })
-  // The inbox is proven, so the address counts as confirmed; the credential version rises and every session ends.
-  const version = await resetPassword(db, user.id, await hashPassword(password), ctx.now)
-  if (version === null) return credentialsChangedPage(ctx)
-  log('password_reset', { user: user.id })
-  return finishSignIn(ctx, { id: user.id, credential_version: version }, 'reset', apexUrl(ctx, '/?notice=password-set'), () => credentialsChangedPage(ctx))
+  if (!pending) return htmlResponse(linkInvalidPage(ctx, 'reset'), { status: 400 })
+  // The inbox is proven, so the address counts as confirmed; the credential version rises and every session ends, in
+  // one batch with the link's consumption (db/users.ts useLink).
+  const used = await resetPassword(db, { tokenHash, userId: pending.user_id, email: pending.email, passwordHash: await hashPassword(password), now: ctx.now })
+  if (used.outcome !== 'done') return linkRefused(ctx, used, 'reset')
+  log('password_reset', { user: pending.user_id })
+  return finishSignIn(ctx, { id: pending.user_id, credential_version: used.version }, 'reset', apexUrl(ctx, '/?notice=password-set'), () => credentialsChangedPage(ctx))
 }

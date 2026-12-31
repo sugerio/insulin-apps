@@ -236,8 +236,8 @@ export async function fillMembers(harness, orgId, count) {
   const now = Date.now()
   const numbers = 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2)'
   await harness.sql(
-    `INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) ${numbers}
-     SELECT 'fill-' || ?1 || '-' || i, 'member.' || i || '.' || ?1 || '@example.test', 'Bulk Member', ?3, ?3, ?3 FROM n`,
+    `INSERT INTO users (id, email, email_key, name, email_verified_at, created_at, updated_at) ${numbers}
+     SELECT 'fill-' || ?1 || '-' || i, 'member.' || i || '.' || ?1 || '@example.test', 'member.' || i || '.' || ?1 || '@example.test', 'Bulk Member', ?3, ?3, ?3 FROM n`,
     orgId, count, now,
   )
   await harness.sql(

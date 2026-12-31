@@ -4,14 +4,12 @@ import { apexUrl } from '../context.ts'
 import {
   base64url, constantTimeEqual, fromBase64url, isToken, newId, randomToken, sha256, utf8,
 } from '../crypto.ts'
-import { deleteUserSessionsStatement } from '../db/sessions.ts'
-import { deleteUnusedTokensStatement } from '../db/tokens.ts'
-import { findUserByEmail, findUserByGoogleSub, findUserById, insertUser, linkGoogle, type UserRow } from '../db/users.ts'
+import { findUserByGoogleSub, findUserById, insertUser, keyReady, linkGoogle, resolveAddress, type UserRow } from '../db/users.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
 import { redirect } from '../http/response.ts'
 import { safeReturnTo } from '../http/return-to.ts'
 import { log } from '../log.ts'
-import { googleFailedPage, home, notFoundPage, rateLimitedPage } from '../pages/status.tsx'
+import { googleFailedPage, home, notFoundPage, rateLimitedPage, tryAgainSoonPage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { checkIdToken, decodeJwtPayload, type GoogleIdentity } from './id-token.ts'
 import { ssoRequired, ssoRequiredResponse } from '../sso/required.ts'
@@ -102,34 +100,39 @@ async function exchangeCode(ctx: Context, google: { clientId: string; clientSecr
 }
 
 /**
- * The account for a Google identity: the one already linked to it; else the one with its e-mail address, which gets
- * linked (an unconfirmed one is confirmed and loses its password: defeats account pre-hijacking); else a new,
- * confirmed account. Null when the address belongs to an account linked to a different Google account.
+ * The account for a Google identity: the one already linked to it; else the one its address reaches (DESIGN.md §5.1:
+ * the confirmed account with that spelling, else the one confirmed account with its key), which gets linked; else the
+ * unconfirmed account with exactly that spelling, which is linked and confirmed and loses its password and sessions
+ * (defeats account pre-hijacking), unless a confirmed account holds its key; else a new, confirmed account.
+ * 'conflict' when the address's account is linked to a different Google account, 'pair' when two confirmed accounts
+ * hold its key and neither has this spelling, 'not_ready' while a row with its local part has no key yet.
  */
-async function resolveUser(ctx: Context, identity: GoogleIdentity): Promise<UserRow | null> {
+async function resolveUser(ctx: Context, identity: GoogleIdentity): Promise<UserRow | 'conflict' | 'pair' | 'not_ready'> {
   const db = ctx.config.db
   const linked = await findUserByGoogleSub(db, identity.sub)
   if (linked) return linked
-  const existing = await findUserByEmail(db, identity.email)
+  const { user: existing, pair } = await resolveAddress(db, identity.email)
+  if (pair && (!existing || existing.email_verified_at === null)) {
+    log('google_account_pair', { users: pair.join(' ') })
+    return 'pair'
+  }
   if (existing) {
-    if (existing.google_sub !== null || !(await linkGoogle(db, existing.id, identity.sub, ctx.now))) {
+    if (existing.google_sub !== null || !(await linkGoogle(db, existing, identity.sub, ctx.now))) {
+      if (existing.google_sub === null && !(await keyReady(db, existing.email))) return 'not_ready'
       log('google_account_conflict', { user: existing.id })
-      return null
+      return 'conflict'
     }
-    if (existing.email_verified_at === null) {
-      await db.batch([deleteUserSessionsStatement(db, existing.id), deleteUnusedTokensStatement(db, existing.id)])
-      log('google_linked_unconfirmed_account', { user: existing.id })
-    } else {
-      log('google_linked', { user: existing.id })
-    }
-    return findUserById(db, existing.id)
+    log(existing.email_verified_at === null ? 'google_linked_unconfirmed_account' : 'google_linked', { user: existing.id })
+    return (await findUserById(db, existing.id)) ?? 'conflict'
   }
   const id = newId()
-  if (await insertUser(db, { id, email: identity.email, name: identity.name, passwordHash: null, verifiedAt: ctx.now, googleSub: identity.sub, now: ctx.now })) {
+  const inserted = await insertUser(db, { id, email: identity.email, name: identity.name, passwordHash: null, verifiedAt: ctx.now, googleSub: identity.sub, now: ctx.now })
+  if (inserted === 'inserted') {
     log('google_signup', { user: id })
-    return findUserById(db, id)
+    return (await findUserById(db, id)) ?? 'conflict'
   }
-  return findUserByGoogleSub(db, identity.sub)
+  if (inserted === 'not_ready') return 'not_ready'
+  return (await findUserByGoogleSub(db, identity.sub)) ?? 'conflict'
 }
 
 function failed(ctx: Context, status: number, text: string): Response {
@@ -161,7 +164,9 @@ export async function googleCallback(ctx: Context): Promise<Response> {
   // An organization that requires its single sign-on for this address keeps Google out, before anything is linked.
   if (await ssoRequired(ctx, identity.email)) return ssoRequiredResponse(ctx, identity.email, safeReturnTo(ctx, flow.returnTo))
   const user = await resolveUser(ctx, identity)
-  if (!user) return failed(ctx, 409, 'This email address belongs to an account that is linked to a different Google account. Sign in with that Google account or with your password.')
+  if (user === 'not_ready') return tryAgainSoonPage(ctx)
+  if (user === 'pair') return failed(ctx, 409, 'Two accounts use this email address in different forms, so we can\'t choose one for this Google account. Sign in with your password, or ask the operators.')
+  if (user === 'conflict') return failed(ctx, 409, 'This email address belongs to an account that is linked to a different Google account. Sign in with that Google account or with your password.')
   log('login', { user: user.id, method: 'google' })
   return finishSignIn(ctx, user, 'google', safeReturnTo(ctx, flow.returnTo) ?? home(ctx),
     () => failed(ctx, 409, 'The sign-in details of this account changed while you were signing in. Please try again.'))

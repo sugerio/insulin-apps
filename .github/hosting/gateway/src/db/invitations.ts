@@ -1,6 +1,7 @@
 import { appAdmin, type GrantInput, type GrantRole } from './grants.ts'
 import { invitableDomain } from './orgs.ts'
 import { domainOf } from './sso.ts'
+import { keyGuards } from './users.ts'
 import type { Role } from '../roles.ts'
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired'
@@ -180,45 +181,71 @@ export async function restoreResend(db: D1Database, invitation: InvitationRow, c
 }
 
 /**
- * Accepts for `userId`, whose verified address must be the invited one: adds the membership (unless they are a member
- * already, whose role stays) while the organization has room and, if it invites only people in its verified domains,
- * while the address is in one of them (an invitation made before that, or before a domain was removed, can't bring
- * anyone new in); for a specific-apps member, adds the invitation's apps they don't have yet; then marks the invitation
- * accepted, in one transaction. An organization role is never mixed with app grants: a member with one gains nothing
- * from a specific-apps invitation.
+ * The invitee (SQL, DESIGN.md §5.1): user ?`user` is confirmed and either has invitation address `invited` (an SQL
+ * expression) as their stored address, or, when no confirmed account has exactly that address, is the only confirmed
+ * account holding its key (?`at`, with its local part's bounds at ?`at`+1 and ?`at`+2, keyGuards), every row with that
+ * local part having its key. So an invitation in another spelling reaches its address's one confirmed account, and an
+ * invitation to one account of a pair never reaches the other.
  */
-export async function acceptInvitation(db: D1Database, id: string, userId: string, email: string, now: number, memberLimit: number): Promise<boolean> {
+function invitee(invited: string, user: string, at: number): string {
+  const ready = `NOT EXISTS (SELECT 1 FROM users kr WHERE kr.email_key IS NULL AND kr.email >= ?${at + 1} AND kr.email < ?${at + 2})`
+  return `EXISTS (SELECT 1 FROM users a WHERE a.id = ${user} AND a.email_verified_at IS NOT NULL
+    AND (a.email = ${invited}
+      OR (a.email_key = ?${at} AND ${ready}
+        AND NOT EXISTS (SELECT 1 FROM users x WHERE x.email = ${invited} AND x.email_verified_at IS NOT NULL)
+        AND (SELECT COUNT(*) FROM users y WHERE y.email_key = ?${at} AND y.email_verified_at IS NOT NULL) = 1)))`
+}
+
+/** Whether `userId` is the invitee of an invitation to `invitedEmail` (invitee), for the invitation's page. */
+export async function isInvitee(db: D1Database, invitedEmail: string, userId: string): Promise<boolean> {
+  const row = await db.prepare(`SELECT (${invitee('?4', '?5', 1)}) AS ok`).bind(...keyGuards(invitedEmail, 1).params, invitedEmail, userId)
+    .first<{ ok: number }>()
+  return Boolean(row?.ok)
+}
+
+/**
+ * Accepts for `userId`, who must be the invitee (invitee, on the invitation's own address `invitedEmail`, which the
+ * key is computed from): adds the membership (unless they are a member already, whose role stays) while the
+ * organization has room and, if it invites only people in its verified domains, while the address is in one of them
+ * (an invitation made before that, or before a domain was removed, can't bring anyone new in); for a specific-apps
+ * member, adds the invitation's apps they don't have yet; then marks the invitation accepted, in one transaction. An
+ * organization role is never mixed with app grants: a member with one gains nothing from a specific-apps invitation.
+ */
+export async function acceptInvitation(db: D1Database, accept: { id: string; userId: string; invitedEmail: string; now: number; memberLimit: number }): Promise<boolean> {
+  const key = keyGuards(accept.invitedEmail, 6).params
   const [, , accepted] = await db.batch([
     db.prepare(
       `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at)
        SELECT i.org_id, ?2, i.role, ?3, ?3 FROM invitations i
-       WHERE i.id = ?1 AND i.status = 'pending' AND i.expires_at > ?3 AND i.email = ?4
-         AND (SELECT COUNT(*) FROM memberships m WHERE m.org_id = i.org_id) < ?5
-         AND ${invitableDomain('i.org_id', '?6')}
+       WHERE i.id = ?1 AND i.status = 'pending' AND i.expires_at > ?3 AND ${invitee('i.email', '?2', 6)}
+         AND (SELECT COUNT(*) FROM memberships m WHERE m.org_id = i.org_id) < ?4
+         AND ${invitableDomain('i.org_id', '?5')}
          AND EXISTS (SELECT 1 FROM orgs io WHERE io.id = i.org_id AND io.status = 'active')
        ON CONFLICT DO NOTHING`,
-    ).bind(id, userId, now, email, memberLimit, domainOf(email)),
+    ).bind(accept.id, accept.userId, accept.now, accept.memberLimit, domainOf(accept.invitedEmail), ...key),
     db.prepare(
       `INSERT INTO app_grants (org_id, user_id, app, role, custom_role_id, created_at, updated_at)
        SELECT i.org_id, ?2, g.app, g.role, g.custom_role_id, ?3, ?3
        FROM invitation_grants g JOIN invitations i ON i.id = g.invitation_id AND i.org_id = g.org_id
-       WHERE g.invitation_id = ?1 AND i.status = 'pending' AND i.expires_at > ?3 AND i.email = ?4 AND i.role = 'APPS'
+       WHERE g.invitation_id = ?1 AND i.status = 'pending' AND i.expires_at > ?3 AND ${invitee('i.email', '?2', 4)} AND i.role = 'APPS'
          AND (SELECT m.role FROM memberships m WHERE m.org_id = i.org_id AND m.user_id = ?2) = 'APPS'
          AND EXISTS (SELECT 1 FROM orgs io WHERE io.id = i.org_id AND io.status = 'active')
        ON CONFLICT DO NOTHING`,
-    ).bind(id, userId, now, email),
+    ).bind(accept.id, accept.userId, accept.now, ...key),
     db.prepare(
       `UPDATE invitations SET status = 'accepted', responded_at = ?3
-       WHERE id = ?1 AND status = 'pending' AND expires_at > ?3 AND email = ?4
+       WHERE id = ?1 AND status = 'pending' AND expires_at > ?3 AND ${invitee('invitations.email', '?2', 4)}
          AND EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = invitations.org_id AND m.user_id = ?2)`,
-    ).bind(id, userId, now, email),
+    ).bind(accept.id, accept.userId, accept.now, ...key),
   ])
   return (accepted?.meta.changes ?? 0) > 0
 }
 
-export async function declineInvitation(db: D1Database, id: string, email: string, now: number): Promise<boolean> {
+/** Declines for `userId`, who must be the invitee (invitee, on the invitation's own address `invitedEmail`). */
+export async function declineInvitation(db: D1Database, decline: { id: string; userId: string; invitedEmail: string; now: number }): Promise<boolean> {
   const result = await db.prepare(
-    "UPDATE invitations SET status = 'declined', responded_at = ?3 WHERE id = ?1 AND status = 'pending' AND email = ?2",
-  ).bind(id, email, now).run()
+    `UPDATE invitations SET status = 'declined', responded_at = ?3
+     WHERE id = ?1 AND status = 'pending' AND ${invitee('invitations.email', '?2', 4)}`,
+  ).bind(decline.id, decline.userId, decline.now, ...keyGuards(decline.invitedEmail, 4).params).run()
   return result.meta.changes > 0
 }

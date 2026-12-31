@@ -56,7 +56,8 @@
 "paidForCare":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasBrokerSales":false},"absent":["extensionPayment","hasMarketplace"]}
@@ -148,7 +149,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -161,7 +163,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

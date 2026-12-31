@@ -50,7 +50,16 @@
 {"id":"p1","name":"Dana Brooks","role":"self","birthDate":"1990-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"educationExpenses":"3800","educationCredit":"aotc","priorDisallowedAotc":false}}},
+"answers":{
+"p1":{
+"differ":{
+"educationExpenses":"3800",
+"educationCredit":"aotc",
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -138,7 +147,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"priorDisallowedAotc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -206,7 +223,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"educationExpenses":"4000","educationCredit":"aotc","fullTimeStudent":true,"tin":"itin"}
+"differ":{
+"hasValidSSN":false,
+"educationExpenses":"4000",
+"educationCredit":"aotc",
+"fullTimeStudent":true,
+"tin":"itin",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -301,7 +325,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -381,7 +406,8 @@
 "qualifiedOvertime":"3000",
 "unreportedTips":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -460,7 +486,8 @@
 "spouseNonresidentAlien":true,
 "educationCredit":"llc",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -514,7 +541,8 @@
 "educationCredit":"llc",
 "tin":"itin",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -594,7 +622,8 @@
 "paidForEducation":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -729,7 +758,8 @@
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -828,7 +858,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"late",
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -923,7 +954,8 @@
 "paidForEducation":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -1011,7 +1043,7 @@
 {"id":"p1","name":"Dana Brooks","role":"self","birthDate":"1990-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"educationExpenses":"9000","educationCredit":"llc"}}},
+"answers":{"p1":{"differ":{"educationExpenses":"9000","educationCredit":"llc","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1111,7 +1143,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1216,7 +1249,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1283,7 +1318,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "earnedUnderHalfSupport":true,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

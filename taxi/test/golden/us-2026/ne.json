@@ -62,7 +62,8 @@
 "hasInterest":true,
 "nomineeAmounts":false,
 "neExemptBondInterest":"400",
-"neExemptBondInterestTerritories":"2800"
+"neExemptBondInterestTerritories":"2800",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -220,7 +221,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -384,7 +386,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -548,7 +551,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -712,7 +716,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -876,7 +881,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1062,7 +1068,8 @@
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
 "neChildCareTaxCredit":"1000",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1260,7 +1267,8 @@
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
 "neChildCareTaxCredit":"1000",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1403,7 +1411,12 @@
 "year":2026,
 "people":[{"id":"p1","name":"Casey Lin","role":"self","birthDate":"2006-09-09","province":"NE","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":false},"absent":["hasMarketplace"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasForeignAssets8938Us":false},
+"absent":["hasMarketplace"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1523,7 +1536,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1649,7 +1663,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1776,7 +1791,8 @@
 "nomineeAmounts":false,
 "reitShortHeld":false,
 "neExemptBondInterest":"50",
-"neExemptBondInterestTerritories":"0"
+"neExemptBondInterestTerritories":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1908,7 +1924,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cole Ward","role":"self","birthDate":"1986-08-08","province":"NE","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"earlyException":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"earlyException":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2079,7 +2105,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2204,7 +2231,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"nomineeAmounts":false,"neExemptBondInterest":"0","neExemptBondInterestTerritories":"0"}
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"neExemptBondInterest":"0",
+"neExemptBondInterestTerritories":"0",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -2324,7 +2357,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"nomineeAmounts":false,"neExemptBondInterest":"0","neExemptBondInterestTerritories":"0"}
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"neExemptBondInterest":"0",
+"neExemptBondInterestTerritories":"0",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -2460,7 +2499,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -2596,7 +2642,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2756,7 +2803,8 @@
 "qualifyingChildOfOther":"no",
 "neChildCareTaxCredit":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2930,7 +2978,8 @@
 "publicBenefitEligible":"yes",
 "neChildCareTaxCredit":"2000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3070,7 +3119,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3265,7 +3315,8 @@
 "earlierMarriageInCommunityState":false,
 "neChildCareTaxCredit":"1000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3405,7 +3456,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3416,7 +3468,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3665,7 +3718,8 @@
 "paidHalfOfHome":true,
 "neChildCareTaxCredit":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3822,7 +3876,8 @@
 "mortgageOverValue":"no",
 "neChildCareTaxCredit":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3900,7 +3955,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "neMilitaryRetirement":"6000",
-"neCsrsAnnuity":"3000"
+"neCsrsAnnuity":"3000",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4055,7 +4111,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"NE","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"neOtherCredits":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"neOtherCredits":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4183,7 +4241,8 @@
 "hasSocialSecurity":true,
 "nomineeAmounts":false,
 "neExemptBondInterest":"0",
-"neExemptBondInterestTerritories":"0"
+"neExemptBondInterestTerritories":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4322,7 +4381,8 @@
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4453,7 +4513,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "neMilitaryRetirement":"0",
-"neCsrsAnnuity":"0"
+"neCsrsAnnuity":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4613,7 +4674,8 @@
 "isBlind":true,
 "nomineeAmounts":false,
 "neExemptBondInterest":"100",
-"neExemptBondInterestTerritories":"0"
+"neExemptBondInterestTerritories":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4768,7 +4830,8 @@
 "neChildCareTaxCredit":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4777,7 +4840,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"neChildCareTaxCredit":"0"
+"neChildCareTaxCredit":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5042,7 +5106,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5061,7 +5126,8 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5161,7 +5227,8 @@
 "spouseNonresidentAlien":false,
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5234,7 +5301,8 @@
 "spouseNonresidentAlien":false,
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5316,7 +5384,8 @@
 "itemizedNotTaken":"no",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5378,7 +5447,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1958-05-05","province":"NE","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5493,7 +5562,7 @@
 {"id":"p1","name":"Jordan Blake","role":"self","birthDate":"1979-07-07","province":"NE","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5616,7 +5685,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"NE","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5738,7 +5807,8 @@
 "hasInterest":true,
 "nomineeAmounts":false,
 "neExemptBondInterest":"400",
-"neExemptBondInterestTerritories":"1800"
+"neExemptBondInterestTerritories":"1800",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5920,7 +5990,8 @@
 "neExemptBondInterest":"0",
 "neExemptBondInterestTerritories":"1000.60",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -6069,7 +6140,8 @@
 "hasSocialSecurity":true,
 "nomineeAmounts":false,
 "neExemptBondInterest":"0",
-"neExemptBondInterestTerritories":"6000"
+"neExemptBondInterestTerritories":"6000",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6183,7 +6255,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"NE","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

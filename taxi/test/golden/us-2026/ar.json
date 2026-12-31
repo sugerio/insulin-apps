@@ -58,7 +58,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"arActiveDutyPay":"10000","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"arActiveDutyPay":"10000","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -156,7 +158,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -264,7 +266,8 @@
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
 "arFundUsInterest":"0",
-"arSpouseShareIncome":"0"
+"arSpouseShareIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -435,7 +438,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -552,7 +556,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cole Ward","role":"self","birthDate":"1986-08-08","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"earlyException":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"earlyException":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -680,7 +694,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -814,7 +829,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -935,7 +951,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1045,7 +1062,8 @@
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1171,7 +1189,8 @@
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1342,7 +1361,8 @@
 "itemCashGifts":"500",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1510,7 +1530,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1649,7 +1670,8 @@
 "nomineeAmounts":false,
 "pensionBeforeMinimumAge":false,
 "indirectRollover":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1795,7 +1817,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1938,7 +1961,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2086,7 +2110,8 @@
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2208,7 +2233,8 @@
 "hasPension":true,
 "indirectRollover":false,
 "pensionBeforeMinimumAge":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2297,7 +2323,8 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2409,7 +2436,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"partnerNotMarried":false
+"partnerNotMarried":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -2419,7 +2447,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -2602,7 +2631,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"arOtherIncome":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"arOtherIncome":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2664,7 +2695,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2772,7 +2803,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2922,7 +2954,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3070,7 +3102,8 @@
 "publicBenefitEligible":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3086,7 +3119,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3281,7 +3315,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3378,7 +3412,15 @@
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"hasStudentLoan":true,"studentLoanInterest":"600","claimedAsDependent":false}}
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"hasStudentLoan":true,
+"studentLoanInterest":"600",
+"claimedAsDependent":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3469,7 +3511,15 @@
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"hasStudentLoan":true,"studentLoanInterest":"600","claimedAsDependent":true}}
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"hasStudentLoan":true,
+"studentLoanInterest":"600",
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3568,7 +3618,8 @@
 "hasStudentLoan":true,
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },

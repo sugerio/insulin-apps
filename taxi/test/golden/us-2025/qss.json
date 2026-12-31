@@ -72,7 +72,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"qualifyingChildOfOther":"no","priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}
+"differ":{
+"qualifyingChildOfOther":"no",
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -134,7 +140,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -197,7 +203,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -260,7 +266,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -317,7 +323,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -373,7 +379,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -431,7 +437,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false}
+"differ":{
+"canBeClaimed":true,
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -492,7 +504,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -548,7 +560,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"couldFileJointlyYearOfDeath":false,"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"couldFileJointlyYearOfDeath":false,"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -604,7 +616,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":false,"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -660,7 +672,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseDiedIn2023Or2024":false,"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"spouseDiedIn2023Or2024":false,"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

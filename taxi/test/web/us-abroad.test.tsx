@@ -22,7 +22,7 @@ const NO = {
   spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false,
   earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false,
   hasValidSSN: true, estimatedPayments: "0", extensionPayment: "0", hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false,
-  hasForeignAccounts: false, hasForeignAssets8938: false, usHomeHalfYear: false, paidHalfOfHome: false,
+  hasForeignAccounts: false, hasForeignAssets8938: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, usHomeHalfYear: false, paidHalfOfHome: false,
 };
 /** Canadian wages, excluded or not, with no Canadian interest or dividends. */
 const canadian = (wages: string, tax: string, exclude: boolean) => ({
@@ -104,7 +104,7 @@ describe("U.S. Government pay on Income, with the foreign earned income exclusio
 describe("the alternative minimum tax with Form 1116, on Finish", () => {
   it("says the AMT Form 1116 isn't prepared when Form 6251 line 7 is more than line 10, once for the joint return, and doesn't print", async () => {
     // Both credit their Canadian tax (Form 1116): with all their income from Canada, line 10 is 0 and line 7 isn't.
-    const answered = { qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false };
+    const answered = { qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false };
     let people!: { jordan: Person; sam: Person };
     const { router } = await renderApp("/returns", {
       seed: async (s) =>

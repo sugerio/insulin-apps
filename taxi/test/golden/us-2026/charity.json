@@ -64,7 +64,8 @@
 "itemCashGiftsNot12f":"4000",
 "registeredPartnerInCommunityState":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -145,7 +146,8 @@
 "cashGiftsNot12f":"no",
 "registeredPartnerInCommunityState":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -207,7 +209,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ari Stone","role":"self","birthDate":"1987-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemCashGiftsNot12f":"900","registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{"differ":{"itemCashGiftsNot12f":"900","registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -279,7 +283,8 @@
 "itemCashGifts":"2600",
 "cashGiftsNot12f":"no",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -365,7 +370,8 @@
 "itemCashGifts":"1800",
 "itemCashGiftsNot12f":"300",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -442,7 +448,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"cashGiftsNot12f":"no","registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{"differ":{"cashGiftsNot12f":"no","registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

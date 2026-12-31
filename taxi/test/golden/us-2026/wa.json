@@ -57,7 +57,8 @@
 "longLossCarryover":"40000",
 "waCarryover":"other",
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -148,7 +149,8 @@
 "hasBrokerSales":false,
 "nomineeAmounts":false,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["brokerBasisCorrection","medicaidWaiverPayments","inmateWages"]
 }
@@ -225,7 +227,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Gus Hale","role":"self","birthDate":"1968-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["livedInStateAllYear"]}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["livedInStateAllYear"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -309,7 +311,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -416,7 +419,8 @@
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
 "longLossCarryover":"40000",
-"waCarryover":"washington"
+"waCarryover":"washington",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -517,7 +521,7 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false},
 "absent":["registeredPartnerInCommunityState","livedInStateAllYear"]
 },
 "p2":{
@@ -613,7 +617,7 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false},
 "absent":["registeredPartnerInCommunityState","livedInStateAllYear"]
 },
 "p2":{
@@ -709,7 +713,7 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false},
 "absent":["registeredPartnerInCommunityState","livedInStateAllYear"]
 },
 "p2":{
@@ -802,7 +806,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"waOtherExemptions":false,"waOtherCredits":false},
+"differ":{"hasWages":false,"waOtherExemptions":false,"waOtherCredits":false,"hasForeignAssets8938Us":false},
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
 },
@@ -879,7 +883,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Lund","role":"self","birthDate":"1968-05-05","province":"WA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":false}}},
+"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -959,7 +963,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Owen Tate","role":"self","birthDate":"1966-02-02","province":"WA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["livedInStateAllYear"]}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["livedInStateAllYear"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1034,7 +1038,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rosa Vale","role":"self","birthDate":"1972-09-09","province":"WA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["livedInStateAllYear"]}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["livedInStateAllYear"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1112,7 +1116,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasLossCarryover":true,"shortLossCarryover":"0","longLossCarryover":"30000","waCarryover":"mixed"}}
+"p1":{
+"differ":{
+"hasLossCarryover":true,
+"shortLossCarryover":"0",
+"longLossCarryover":"30000",
+"waCarryover":"mixed",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1198,7 +1210,8 @@
 "longLossCarryover":"60000",
 "waCarryover":"other",
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1291,7 +1304,8 @@
 "longLossCarryover":"50000",
 "waCarryover":"washington",
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1378,7 +1392,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasLossCarryover":true,"shortLossCarryover":"0","longLossCarryover":"40000","waCarryover":"washington"}
+"differ":{
+"hasLossCarryover":true,
+"shortLossCarryover":"0",
+"longLossCarryover":"40000",
+"waCarryover":"washington",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1477,7 +1497,8 @@
 "waCharity":"all",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1579,7 +1600,8 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "waCharity":"some",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1666,7 +1688,8 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1763,7 +1786,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"waOtherExemptions":false,"waOtherCredits":false,"priorYearCare":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"waOtherExemptions":false,
+"waOtherCredits":false,
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1848,7 +1879,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"rothConversion":false},
+"differ":{
+"hasWages":false,
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"rothConversion":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["livedInStateAllYear"]
 }
 },
@@ -1938,7 +1976,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"waOtherExemptions":false,"waOtherCredits":false},"absent":["extensionPayment"]}
@@ -2041,7 +2080,8 @@
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
 "longLossCarryover":"25000",
-"waCarryover":"mixed"
+"waCarryover":"mixed",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2144,7 +2184,8 @@
 "waCharity":"all",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2271,7 +2312,8 @@
 "waCharity":"all",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2397,7 +2439,8 @@
 "waCharity":"none",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2521,7 +2564,8 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "waCharity":"some",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2640,7 +2684,8 @@
 "waCharity":"none",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2766,7 +2811,8 @@
 "waCharity":"all",
 "waOtherExemptions":false,
 "waOtherCredits":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -2881,7 +2927,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "waOtherExemptions":false,
-"waOtherCredits":true
+"waOtherCredits":true,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"waOtherExemptions":false},"absent":["extensionPayment"]}
@@ -2965,7 +3012,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"waOtherExemptions":true}},
+"p1":{
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"waOtherExemptions":true,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{"differ":{"hasWages":false},"absent":["extensionPayment"]}
 },
 "slips":[
@@ -3047,7 +3101,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"livedInStateAllYear":false,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"livedInStateAllYear":false,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{"differ":{"hasWages":false},"absent":["extensionPayment","livedInStateAllYear"]}
 },
 "slips":[
@@ -3136,7 +3197,8 @@
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
 "longLossCarryover":"10000",
-"waCarryover":"washington"
+"waCarryover":"washington",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -3243,7 +3305,8 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "waCharity":"all",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -3352,7 +3415,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"waOtherExemptions":false,"waOtherCredits":true},"absent":["extensionPayment"]}
@@ -3436,7 +3500,10 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},"absent":["livedInStateAllYear"]},
+"p1":{
+"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false},
+"absent":["livedInStateAllYear"]
+},
 "p2":{"differ":{"hasWages":false,"hasBrokerSales":false},"absent":["extensionPayment","livedInStateAllYear"]}
 },
 "slips":[
@@ -3517,7 +3584,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"waOtherExemptions":false}},
+"p1":{
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"waOtherExemptions":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"hasWages":false,"hasDividends":true,"hasBrokerSales":false,"nomineeAmounts":false,"waOtherExemptions":true},
 "absent":["extensionPayment"]
@@ -3608,7 +3682,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
-"longLossCarryover":"20000"
+"longLossCarryover":"20000",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"livedInStateAllYear":false},"absent":["extensionPayment"]}
@@ -3697,7 +3772,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"waOtherExemptions":false,"waOtherCredits":false},"absent":["extensionPayment"]}
@@ -3784,7 +3860,7 @@
 {"id":"p1","name":"Gideon Shaw","role":"self","birthDate":"1968-02-09","province":"WA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":true}}},
+"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3861,7 +3937,7 @@
 {"id":"p1","name":"Celia Navarro","role":"self","birthDate":"1984-10-02","province":"WA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"livedInStateAllYear":false}}},
+"answers":{"p1":{"differ":{"livedInStateAllYear":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3940,7 +4016,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"separate"},
 "answers":{
 "p1":{
-"differ":{"spouseItemizes":false,"livedApartAllYear":false,"separateSpouseBoxes":false,"partnerNotMarried":false},
+"differ":{
+"spouseItemizes":false,
+"livedApartAllYear":false,
+"separateSpouseBoxes":false,
+"partnerNotMarried":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["livedInStateAllYear"]
 }
 },
@@ -4018,7 +4100,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasDividends":true,"nomineeAmounts":false,"waOtherExemptions":false,"waOtherCredits":false}}
+"p1":{
+"differ":{
+"hasDividends":true,
+"nomineeAmounts":false,
+"waOtherExemptions":false,
+"waOtherCredits":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -4108,7 +4198,7 @@
 {"id":"p1","name":"Maya Torres","role":"self","birthDate":"1980-05-12","province":"WA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["livedInStateAllYear"]}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["livedInStateAllYear"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4185,7 +4275,7 @@
 {"id":"p1","name":"Priya Natarajan","role":"self","birthDate":"1969-11-30","province":"WA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":false}}},
+"answers":{"p1":{"differ":{"waOtherExemptions":false,"waOtherCredits":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4267,7 +4357,17 @@
 {"id":"p1","name":"Wren Calloway","role":"self","birthDate":"1971-05-17","province":"WA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasDividends":true,"hasBrokerSales":false,"nomineeAmounts":false,"waOtherExemptions":true}}},
+"answers":{
+"p1":{
+"differ":{
+"hasDividends":true,
+"hasBrokerSales":false,
+"nomineeAmounts":false,
+"waOtherExemptions":true,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

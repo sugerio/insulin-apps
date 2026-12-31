@@ -76,7 +76,8 @@
 "foreignIncomeBeyond1099":false,
 "qbiLossCarryforward":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -226,7 +227,8 @@
 "miPublicRetirement":"3000",
 "nomineeAmounts":false,
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -380,7 +382,8 @@
 "miMilitaryRetirement":"2000",
 "nomineeAmounts":false,
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -523,7 +526,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1960-01-02","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -649,7 +652,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -795,7 +799,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -901,7 +907,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cole Ward","role":"self","birthDate":"1986-08-08","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"earlyException":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"earlyException":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1038,7 +1054,8 @@
 "priorDisallowedEic":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1208,7 +1225,8 @@
 "paidHalfOfHome":true,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1335,7 +1353,7 @@
 {"id":"p1","name":"Jordan Lake","role":"self","birthDate":"2003-06-15","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1456,7 +1474,7 @@
 {"id":"p1","name":"Casey Brook","role":"self","birthDate":"2003-09-20","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1577,7 +1595,7 @@
 {"id":"p1","name":"Jordan Lake","role":"self","birthDate":"2003-06-15","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1717,7 +1735,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -1890,7 +1909,8 @@
 "priorDisallowedCtc":false,
 "paidHalfOfHome":true,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2079,7 +2099,8 @@
 "priorYearCare":false,
 "priorDisallowedCtc":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2233,7 +2254,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2387,7 +2409,8 @@
 "brokerBasisCorrection":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2538,7 +2561,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"isBlind":true,"miSpecialExemption":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"isBlind":true,
+"miSpecialExemption":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -2685,7 +2714,8 @@
 "miPublicRetirement":"30000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2851,7 +2881,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"isBlind":true,"miSpecialExemption":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"isBlind":true,
+"miSpecialExemption":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -2997,7 +3033,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3007,7 +3044,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3301,7 +3339,8 @@
 "priorYearCare":false,
 "priorDisallowedCtc":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3437,7 +3476,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"miUseTax":"14","miPropertyTaxCredit":"812","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"miUseTax":"14",
+"miPropertyTaxCredit":"812",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3569,7 +3618,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3730,7 +3780,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasPension":true,"miMilitaryRetirement":"25000","indirectRollover":false},
+"differ":{
+"hasWages":false,
+"hasPension":true,
+"miMilitaryRetirement":"25000",
+"indirectRollover":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
 },
@@ -3874,7 +3930,8 @@
 "miPublicRetirement":"80000",
 "indirectRollover":false,
 "missedRmd":false,
-"miRothRolloverRetirement":"50000"
+"miRothRolloverRetirement":"50000",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -4009,7 +4066,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1966-08-08","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"20000"}}},
+"answers":{
+"p1":{
+"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"20000","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4139,7 +4200,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"miRothRolloverRetirement":"15000"
+"miRothRolloverRetirement":"15000",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4292,7 +4354,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"0"}}},
+"answers":{
+"p1":{
+"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"0","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4408,7 +4474,11 @@
 {"id":"p1","name":"Jordan Ellery","role":"self","birthDate":"1963-05-20","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"4000"}}},
+"answers":{
+"p1":{
+"differ":{"hasPension":true,"indirectRollover":false,"miRothRolloverRetirement":"4000","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4563,7 +4633,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -4572,7 +4643,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4810,7 +4882,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"miUseTax":"14","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"miUseTax":"14","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4932,7 +5004,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"miMichiganBondInterest":"2000","miUseTax":"14","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"miMichiganBondInterest":"2000",
+"miUseTax":"14",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5065,7 +5147,8 @@
 "miEstimatedPayments":"400",
 "indirectRollover":false,
 "nomineeAmounts":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -5201,7 +5284,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1960-01-01","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5331,7 +5414,8 @@
 "qualifiedOvertime":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5499,7 +5583,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"MI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -5636,7 +5728,7 @@
 {"id":"p1","name":"Jordan Blake","role":"self","birthDate":"1979-07-07","province":"MI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

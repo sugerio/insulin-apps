@@ -62,7 +62,8 @@
 "canadianInterest":"300",
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
-"w2WagesWorkInCanada":"0"
+"w2WagesWorkInCanada":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -95,7 +96,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasDividends":true,"hasForeignAccounts":false,"hasCanadianIncome":false},
+"differ":{"hasDividends":true,"hasForeignAccounts":false,"hasCanadianIncome":false,"hasForeignAssets8938Us":false},
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }
 },
@@ -136,7 +137,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasDividends":true,"hasForeignAccounts":false,"hasForeignIncomeOrFunds":false,"hasCanadianIncome":false},
+"differ":{
+"hasDividends":true,
+"hasForeignAccounts":false,
+"hasForeignIncomeOrFunds":false,
+"hasCanadianIncome":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }
 },
@@ -191,7 +198,8 @@
 "canadianDividends":"4000",
 "canadianInvestmentTax":"600",
 "w2WagesWorkInCanada":"0",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -279,7 +287,8 @@
 "canadianDividends":"2000",
 "canadianInvestmentTax":"500",
 "w2WagesWorkInCanada":"0",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -318,7 +327,8 @@
 "canadianInterest":"0",
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
-"canadianWagesWorkInUs":"yes"
+"canadianWagesWorkInUs":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -342,7 +352,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasCanadianIncome":false,"hasCanadianFunds":true},
+"differ":{"hasCanadianIncome":false,"hasCanadianFunds":true,"hasForeignAssets8938Us":false},
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }
 },
@@ -379,7 +389,8 @@
 "canadianInterest":"1200",
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
-"w2WagesWorkInCanada":"0"
+"w2WagesWorkInCanada":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -432,7 +443,8 @@
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
 "canadianWagesWorkInUs":"yes",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -464,7 +476,8 @@
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -535,7 +548,8 @@
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
 "w2WagesWorkInCanada":"0",
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -577,7 +591,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasForeignAccounts":false,"hasCanadianIncome":false,"hasCanadianPension":true},
+"differ":{"hasForeignAccounts":false,"hasCanadianIncome":false,"hasCanadianPension":true,"hasForeignAssets8938Us":false},
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }
 },
@@ -609,7 +623,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false},
+"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false,"hasForeignAssets8938Us":false},
 "absent":[
 "hasCanadianIncome",
 "hasCanadianPension",
@@ -683,7 +697,8 @@
 "hasForeignIncomeOrFunds":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "hasCanadianIncome",
@@ -796,7 +811,8 @@
 "canadianInterest":"1000",
 "canadianDividends":"0",
 "canadianInvestmentTax":"0",
-"w2WagesWorkInCanada":"0"
+"w2WagesWorkInCanada":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -844,7 +860,8 @@
 "hasInterest":true,
 "hasForeignAccounts":false,
 "hasCanadianIncome":false,
-"hasOtherForeignIncome":true
+"hasOtherForeignIncome":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }

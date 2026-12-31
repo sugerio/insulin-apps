@@ -50,7 +50,7 @@
 {"id":"p1","name":"Quinn Harlow","role":"self","birthDate":"1990-09-12","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

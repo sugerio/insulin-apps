@@ -469,10 +469,14 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
 
   // [RC25] p. RC-3, line 2a's Example 1: a couple with children, one spouse out of state seven months; then both. Here
   // nm-joint-children at $20,000 and $10,000 of wages: 5 exemptions, $30,000 of modified gross income ($136; 4, $118).
-  // The federal earned income credit it now has asks for Schedule 3-A's public benefit: kept.
+  // The federal earned income credit it now has asks for Schedule 3-A's public benefit: kept; and whether the IRS
+  // disallowed either spouse's earned income credit before (Form 8862): no.
   function lowJoint(answers: Record<string, Answers> = {}): EngineInput {
     const input = wages("nm-joint-children", "20000");
-    const federal: Record<string, Answers> = { p1: { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" } };
+    const federal: Record<string, Answers> = {
+      p1: { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes", priorDisallowedEic: false },
+      p2: { priorDisallowedEic: false },
+    };
     return {
       ...input,
       answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...federal[id], ...answers[id] }])),

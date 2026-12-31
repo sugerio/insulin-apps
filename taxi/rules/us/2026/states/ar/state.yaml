@@ -116,8 +116,12 @@ states:
           AR.regularLine38 give each.
       - line: AR.lowGaveUpNote
         text: >-
-          To use the Low Income Tax Table, Taxi didn't take your exclusion of active-duty military pay (line 9) or your
-          $6,000 retirement exemption (lines 18A and 18B), as Arkansas allows, because you owe no more even so.
+          To use the Low Income Tax Table, Taxi didn't take your retirement exemption (up to $6,000 each, lines 18A and
+          18B), as Arkansas allows, because you owe no more even so.
+      - line: AR.lowGaveUpDutyNote
+        text: >-
+          To use the Low Income Tax Table, Taxi kept your active-duty military pay in line 8 instead of leaving it out on
+          line 9, as Arkansas allows, because you owe no more even so.
       - line: AR.regularQualifiedNote
         text: >-
           Taxi used Arkansas's Regular Tax Table (line 26), as your net tax on it is less than on the Low Income Tax Table:

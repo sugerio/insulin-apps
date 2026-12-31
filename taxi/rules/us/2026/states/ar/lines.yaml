@@ -494,8 +494,11 @@ lines:
     formula: "if(line.AR.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
     source: "[I], line 7B: $29 for each dependant listed; Taxi takes the federal return's dependants (SUG-11016, open point 8)"
   AR.credits:
-    label: Credits of lines 7B and 35, which don't depend on the table
-    formula: "line.AR1000F.7B + line.AR1000F.35"
+    label: Credits of lines 7B and 35 with the Regular Tax Table
+    formula: "line.AR1000F.7B + line.AR.careRegular"
+  AR.lCredits:
+    label: "Low Income Tax Table: credits of lines 7B and 35, active-duty pay counted as earned income on AR2441"
+    formula: "line.AR1000F.7B + line.AR.careLow"
   AR.fs2Line38:
     label: Line 38 on a joint Arkansas return (Filing Status 2) with the Regular Tax Table
     formula: >-
@@ -578,7 +581,7 @@ lines:
   AR.lowIncomeLine38:
     label: Line 38 with a Low Income Tax Table (0 when the return can't use one)
     formula: >-
-      if(line.AR.lowQualifies == 0, 0, max(0, line.AR.lowTax + line.AR1000F.32 - (line.AR.boxesLow * param.arCredit + line.AR.credits
+      if(line.AR.lowQualifies == 0, 0, max(0, line.AR.lowTax + line.AR1000F.32 - (line.AR.boxesLow * param.arCredit + line.AR.lCredits
       + if(line.AR.joint == 1, 2, 1) * line.AR.lQualified)))
   AR.table:
     label: "The tax table Taxi uses (line 26): 1 a Low Income Tax Table, 2 the standard deduction, 3 itemized deductions"
@@ -703,20 +706,36 @@ lines:
   AR1000F.34:
     label: Total personal tax credits (line 7C)
     formula: "line.AR1000F.7C"
-  AR2441.6:
-    label: "AR2441, line 6: the smallest of the expenses and each spouse's earned income"
+  # AR2441 with the Regular Tax Table, which leaves active-duty pay out of line 8, and with a Low Income Tax Table, which
+  # keeps it there: each spouse's earned income starts from line 8, so each table has its own credit.
+  AR.care6Regular:
+    label: "AR2441, line 6 with the Regular Tax Table: the smallest of the expenses and each spouse's earned income less active-duty pay"
     formula: >-
       if(line.AR.return == 0 or line.F2441.6 == 0, 0, round(max(0, min(line.F2441.6, line.F2441.4 - line.AR.ownActiveDuty,
       line.F2441.5 - if(line.AR.joint == 1, spouse.line.AR.ownActiveDuty, line.AR.ownActiveDuty))), 0))
     source: >-
       [2441], lines 3 to 6; [2441I]: each spouse's earned income starts from Form AR1000F line 8, without the active-duty
-      pay Arkansas exempts
-  AR2441.8:
+      pay Arkansas exempts on line 9
+  AR.careRate:
     label: "AR2441, line 8: the decimal for federal AGI"
     formula: >-
-      if(line.AR2441.6 == 0, 0, max(param.arCareRateMin, param.arCareRateMax
+      if(line.AR.return == 0 or line.F2441.6 == 0, 0, max(param.arCareRateMin, param.arCareRateMax
       - param.arCareRateStep * max(0, 0 - floor(param.arCareRateStart - line.F1040.11a, 2000)) / 2000))
     source: "[2441], lines 7 and 8: \"Enter the amount from Form 1040, 1040-SR, or 1040-NR, line 11\"; .35 up to $15,000, .01 less each $2,000 or part of it, .20 over $43,000"
+  AR.careRegular:
+    label: "The child care credit (line 35) with the Regular Tax Table"
+    formula: "round(round(line.AR.care6Regular * line.AR.careRate, 0) * param.arCareShare, 0)"
+  AR.careLow:
+    label: "Low Income Tax Table: the child care credit (line 35), active-duty pay staying in line 8"
+    formula: "if(line.AR.return == 0, 0, round(round(round(line.F2441.6, 0) * line.AR.careRate, 0) * param.arCareShare, 0))"
+    source: "[2441], lines 3 to 10; [I], line 26: on a Low Income Tax Table active-duty pay stays in line 8, which AR2441's earned income starts from"
+  AR2441.6:
+    label: "AR2441, line 6: the smallest of the expenses and each spouse's earned income"
+    formula: "if(line.AR.return == 0, 0, if(line.AR.low == 1, round(line.F2441.6, 0), line.AR.care6Regular))"
+    source: "[2441], lines 3 to 6: each spouse's earned income from Form AR1000F line 8, with active-duty pay on a Low Income Tax Table"
+  AR2441.8:
+    label: "AR2441, line 8: the decimal for federal AGI"
+    formula: "if(line.AR2441.6 == 0, 0, line.AR.careRate)"
   AR2441.9:
     label: "AR2441, line 9: line 6 times line 8"
     formula: "round(line.AR2441.6 * line.AR2441.8, 0)"
@@ -817,8 +836,11 @@ lines:
     label: The worksheet says Taxi used a Low Income Tax Table (1 for yes)
     formula: "line.AR.low"
   AR.lowGaveUpNote:
-    label: The worksheet says which exclusions Taxi gave up for the Low Income Tax Table (1 for yes)
-    formula: "if(line.AR.low == 1 and line.AR.l23 > line.AR.w23, 1, 0)"
+    label: The worksheet says Taxi gave up the retirement exemption for the Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.low == 1 and line.AR.ownExemption + if(line.AR.joint == 1, spouse.line.AR.ownExemption, 0) > 0, 1, 0)"
+  AR.lowGaveUpDutyNote:
+    label: The worksheet says Taxi gave up the active-duty pay exclusion for the Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.low == 1 and line.AR.w9 > 0, 1, 0)"
   AR.regularQualifiedNote:
     label: The worksheet says Taxi used the Regular Tax Table though the return could use a Low Income Tax Table (1 for yes)
     formula: "if(line.AR.return == 1 and line.AR.low == 0 and line.AR.lowQualifies == 1, 1, 0)"

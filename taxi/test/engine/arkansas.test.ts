@@ -223,7 +223,8 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect([lineOf(retiree, "AR.table"), lineOf(retiree, "AR1000F.18A"), lineOf(retiree, "AR.lowIncomeLine38"), lineOf(retiree, "AR.regularLine38")]).toEqual(["1", "12000", "0", "0"]);
     // 65, 65 Special and blind, besides the taxpayer's own box.
     expect(lineOf(retiree, "AR1000F.7A")).toBe("116");
-    expect(worksheetNotes(retiree)).toContain("Taxi didn't take your exclusion of active-duty military pay (line 9) or your $6,000 retirement exemption");
+    expect(worksheetNotes(retiree)).toContain("Taxi didn't take your retirement exemption (up to $6,000 each, lines 18A and 18B)");
+    expect(worksheetNotes(retiree)).not.toContain("active-duty");
   });
 
   it("keeps the Regular Tax Table and the $6,000 where they owe less than a Low Income Tax Table, and says so", () => {
@@ -235,6 +236,25 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect([lineOf(pension, "AR.lowQualifies"), lineOf(pension, "AR.table"), lineOf(pension, "AR1000F.18A")]).toEqual(["1", "2", "11000"]);
     expect(Number(lineOf(pension, "AR.regularLine38"))).toBeLessThan(Number(lineOf(pension, "AR.lowIncomeLine38")));
     expect(worksheetNotes(pension)).toContain("Taxi used Arkansas's Regular Tax Table (line 26), as your net tax on it is less than on the Low Income Tax Table");
+  });
+
+  it("counts active-duty pay as earned income for the child care credit on a Low Income Tax Table, which keeps it in line 8", () => {
+    // A head of household whose $15,000 of wages are all active-duty pay, with $3,000 of care for one child.
+    const input = withBoxes(golden("ar-care-credit", { p1: { arActiveDutyPay: "15000" } }), "p1", "W2", { "1": "15000", "3": "15000", "5": "15000", "16": "15000" });
+    expect([lineOf(input, "AR1000F.9"), lineOf(input, "F2441.6"), lineOf(input, "AR.careRate")]).toEqual(["0", "3000", "0.35"]);
+    // The Regular Tax Table leaves the pay out of line 8, and with it the earned income AR2441 starts from.
+    expect(lineOf(input, "AR.careRegular")).toBe("0");
+    // The Low Income Tax Table keeps it: $3,000 x .35 x .20.
+    expect(lineOf(input, "AR.careLow")).toBe("210");
+    expect([lineOf(input, "AR.table"), lineOf(input, "AR1000F.8"), lineOf(input, "AR2441.6"), lineOf(input, "AR1000F.35")]).toEqual(["1", "15000", "3000", "210"]);
+    expect(worksheetNotes(input)).toContain("Taxi kept your active-duty military pay in line 8 instead of leaving it out on line 9");
+    expect(worksheetNotes(input)).not.toContain("retirement exemption");
+    // Each table's line 38 takes its own credit: $24,000 of active-duty pay and $1,000 of other wages. The Regular Tax
+    // Table's earned income is $1,000 ($60 of credit), the low-income one's $25,000 ($180): its line 38 is $398 of tax less
+    // $58 of boxes, $29 for the child, $180 and the $60 additional credit, $71 (with the Regular Tax Table's credit, $191).
+    const mixed = withBoxes(golden("ar-care-credit", { p1: { arActiveDutyPay: "24000" } }), "p1", "W2", { "1": "25000", "3": "25000", "5": "25000", "16": "25000" });
+    expect([lineOf(mixed, "AR.careRegular"), lineOf(mixed, "AR.careLow"), lineOf(mixed, "AR.lowTax")]).toEqual(["60", "180", "398"]);
+    expect([lineOf(mixed, "AR.lowIncomeLine38"), lineOf(mixed, "AR.regularLine38"), lineOf(mixed, "AR.table"), lineOf(mixed, "AR1000F.35")]).toEqual(["71", "0", "2", "60"]);
   });
 
   it("takes an Arkansas extension payment on line 41", () => {
@@ -323,15 +343,21 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     const words = "Your gifts are more than 60% of your Arkansas adjusted gross income";
     // Arkansas AGI $40,120: 60% of it is $24,072.
     const gifts = (cash: string) => golden("ar-itemized-medical", { p1: { itemCashGifts: cash } });
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", cashGiftsNot12f: "no", itemizedNotTaken: "no" };
     expect(lineOf(gifts("24072"), "AR1000F.25")).toBe("40120");
     expect(lineOf(gifts("24072"), "AR1000F.26")).toBe("3");
     expect(unhandled(gifts("24072")).filter((reason) => reason.includes(words))).toEqual([]);
     const over = gifts("24073");
     expect(unhandled(over).filter((reason) => reason.includes(words))).toHaveLength(1);
-    expect(blockers(over).p1.join("\n")).toContain(words);
+    expect(blockers(over).p1!.join("\n")).toContain(words);
     expect(lineOf(over, "AR1000F.38")).toBeNull();
-    // Not itemizing on Arkansas's return: no limit to apply.
-    expect(unhandled(golden("ar-single-wages")).filter((reason) => reason.includes(words))).toEqual([]);
+    // Not itemizing on Arkansas's return: no limit to apply. $1,000 of wages and a $6,000 long-term gain, half of it taxed:
+    // $2,500 of gifts are over 60% of the $4,120 of Arkansas AGI ($2,472), within the federal limit, and less than the
+    // standard deduction, so Form AR3 isn't taken.
+    const small = withBoxes(golden("ar-single-wages", { p1: { hasBrokerSales: true, ...items, itemCashGifts: "2500" } }), "p1", "W2", { "1": "1000", "3": "1000", "5": "1000", "16": "1000", "17": "20" });
+    small.slips = [...small.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "16000", "1E": "10000" } }];
+    expect([lineOf(small, "AR1000F.25"), lineOf(small, "AR3.17"), lineOf(small, "AR.itemizes")]).toEqual(["4120", "2500", "0"]);
+    expect(unhandled(small).filter((reason) => reason.includes(words))).toEqual([]);
   });
 
   it("refuses income from Canada, which it takes from no form (R-AR8)", () => {

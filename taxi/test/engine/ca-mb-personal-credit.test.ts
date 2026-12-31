@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
 
@@ -223,4 +224,26 @@ describe("Manitoba's homeowners and renters credits under 16 (MB479 lines 28 and
       expect(renter(`${year - 16}-12-31`).line("MB479.39")).toBeGreaterThan(0);
     });
   }
+});
+
+describe("the printed Form MB479's personal tax credit rows (2025)", () => {
+  // MB479 prints in 2025 only (2026 lists it as not out yet). A renter's MB479 prints for the renters credit; lines 8 to
+  // 18 work out line 19, so they print only where line 19 is claimed, or the form would show 195 less 100 and no line 19.
+  const ROWS = ["8", "9", "10", "11", "60900", "12", "13", "14", "15", "16", "17", "18", "19", "39"];
+  const printed = (date: string) => {
+    const rules = rulesFor("ca", 2025)!;
+    const input = structuredClone(SINGLE);
+    input.year = 2025;
+    input.people[0]!.birthDate = date;
+    Object.assign(input.answers.p1!, { hasRentedHome: true, rentPaid: "6000", rentMonths: "12" });
+    const evaluation = new Evaluation(rules, input);
+    const form = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")).find((each) => each.form.id === "MB479")!;
+    return Object.fromEntries(ROWS.map((key) => [key, form.amounts.find((amount) => amount.key === key)?.value.toString() ?? null]));
+  };
+
+  it("leaves lines 8 to 19 blank for a renter of 17 with no spouse, child or home, and fills them in at 19", () => {
+    const blank = Object.fromEntries(ROWS.map((key) => [key, null]));
+    expect(printed("2008-03-14")).toEqual({ ...blank, "39": "574.92" });
+    expect(printed("2006-03-14")).toEqual({ ...blank, "17": "195", "18": "100", "19": "95", "39": "574.92" });
+  });
 });

@@ -83,6 +83,10 @@ params:
     label: Floor on medical expenses on Form AR3, as a share of Arkansas AGI
     value: 10%
     source: "[AR3], line 3; [I], Form AR3"
+  arGiftLimit:
+    label: Limit on gifts on Form AR3, as a share of Arkansas AGI (over it, R-AR7 refuses)
+    value: 60%
+    source: "[I] p. 19, Form AR3, line 16: \"If you made contributions in excess of sixty percent (60%) of your adjusted gross income, you may carry the excess deduction over for a period of five (5) years\""
   # AR2441: the federal child and dependent care credit's decimals before 2026, on federal AGI ([2441], lines 7 and 8).
   arCareRateMax:
     label: AR2441's decimal at federal AGI up to its start

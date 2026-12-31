@@ -1,6 +1,6 @@
 # What Taxi's 2026 Form AR1000F refuses (SUG-11016 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Arkansas's own, R-AR1 to R-AR6, with two the figures leave open (R-AR7 and R-AR8, refused rather than guessed: Taxi
+# Arkansas's own, R-AR1 to R-AR7, with two the figures leave open (R-AR8 and R-AR9, refused rather than guessed: Taxi
 # Lead's Virginia checklist on SUG-11002). Each says which form or credit Taxi doesn't prepare, and stops the printing:
 # the filer's combined tax (line 30) adds them. Each question is per person; on a joint federal return either spouse's
 # Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
@@ -10,8 +10,8 @@ lines:
     label: Situations Taxi's Arkansas return doesn't handle
     formula: >-
       if(line.AR.return == 1, line.ST.scope + line.ARSCOPE.otherIncome + line.ARSCOPE.adjustments + line.ARSCOPE.credits
-      + line.ARSCOPE.ira + line.ARSCOPE.military + line.ARSCOPE.separateItemized + line.ARSCOPE.canada
-      + line.ARSCOPE.rothConversion, 0)
+      + line.ARSCOPE.ira + line.ARSCOPE.military + line.ARSCOPE.separateItemized + line.ARSCOPE.gifts
+      + line.ARSCOPE.canada + line.ARSCOPE.rothConversion, 0)
   # R-AR1
   ARSCOPE.otherIncome:
     label: Arkansas other income or a depreciation difference (Form AR-OI, line 22)
@@ -60,7 +60,15 @@ lines:
     source: >-
       [I], line 27: "If you are filing status 4 or 5 and one spouse itemizes, then both spouses must itemize"; Ark. Code
       26-51-430(a)(2); [AR3], lines 31 to 35
-  # R-AR7: income from Canada, which Arkansas's lines take from the Forms W-2, 1099-INT and 1099-DIV alone; the figures
+  # R-AR7: gifts over 60% of Arkansas AGI on a return that takes Form AR3, which Arkansas limits and carries forward
+  # (Form AR3, line 16): Taxi doesn't keep a carryover. On Filing Status 4 the base is both columns' line 25, as AR3 is
+  # the couple's.
+  ARSCOPE.gifts:
+    label: Gifts over 60% of Arkansas AGI on Form AR3
+    formula: >-
+      if(line.AR.itemizes == 1 and line.AR3.17 > round(max(0, if(line.AR.status == 4, line.AR.fs4Agi, line.AR1000F.25)) * param.arGiftLimit, 0), unsupported("Your gifts are more than 60% of your Arkansas adjusted gross income, so Arkansas limits them and carries the rest forward (Form AR3, lines 13 to 16), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+    source: "[I], Form AR3, line 16: gifts are limited to 60% of Arkansas AGI, the rest carried forward (SUG-11016 §8, R-AR7)"
+  # R-AR8: income from Canada, which Arkansas's lines take from the Forms W-2, 1099-INT and 1099-DIV alone; the figures
   # don't say how Arkansas counts it, or whether it credits Canada's tax.
   ARSCOPE.canada:
     label: Income from Canada, which Taxi's Arkansas return takes from no form
@@ -69,7 +77,7 @@ lines:
       + if(line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, unsupported("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
       + if(line.AR.joint == 1, if(spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0, unsupported("Your spouse's interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
     source: "[I], lines 8, 10 and 11; SUG-11016 doesn't say how Arkansas counts income from Canada"
-  # R-AR8: a rollover or conversion to a Roth account, taxed federally, which the figures don't say how Arkansas counts.
+  # R-AR9: a rollover or conversion to a Roth account, taxed federally, which the figures don't say how Arkansas counts.
   ARSCOPE.rothConversion:
     label: A taxable rollover or conversion to a Roth account
     formula: >-

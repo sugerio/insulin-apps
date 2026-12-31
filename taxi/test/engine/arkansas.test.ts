@@ -8,7 +8,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { goldenCase } from "../support/golden.ts";
 
 // Arkansas's 2026 resident return (rules/us/2026/states/ar/, SUG-12605, from SUG-11016's figures): what its golden cases
-// don't show. Each of Arkansas's refusals (R-AR1 to R-AR8) and the three every state's return makes stop the printing,
+// don't show. Each of Arkansas's refusals (R-AR1 to R-AR9) and the three every state's return makes stop the printing,
 // once per return; a joint federal return gets Filing Status 2 or 4, whichever has the smaller line 38 (on a tie, 2, and
 // always 2 when a column's total income is below zero); its questions are asked only where they change the return; its
 // forms are named by the Arkansas Department of Finance and Administration while they aren't out, and none is drawn.
@@ -148,6 +148,11 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(line(moved, "AR.c23", "p2") - line(base, "AR.c23", "p2")).toBe(2500);
     // The joint return's lines don't change.
     expect(line(moved, "AR.w23")).toBe(line(base, "AR.w23"));
+    // Interest moves before dividends: $1,000 of interest, then $500 of the dividends.
+    const interest = golden("ar-capital-gains-joint", { p1: { hasInterest: true, arSpouseShareIncome: "1500" } });
+    interest.slips = [...interest.slips, { id: "p1-int", person: "p1", type: "INT", issuer: "Woodgrove Bank", boxes: { "1": "1000" } }];
+    expect([line(interest, "AR.c10"), line(interest, "AR.c10", "p2")]).toEqual([0, 1000]);
+    expect([line(interest, "AR.c11"), line(interest, "AR.c11", "p2")]).toEqual([1500, 500]);
   });
 
   it("leaves out the interest of Arkansas's and U.S. possessions' bonds and mutual funds' U.S. government interest, asked only where they are", () => {
@@ -314,13 +319,28 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(unhandled(spouseItemizes).filter((reason) => reason.includes(words))).toHaveLength(1);
   });
 
-  it("refuses income from Canada, which it takes from no form (R-AR7)", () => {
+  it("refuses gifts over 60% of Arkansas AGI on Form AR3, whose carryover it doesn't keep (R-AR7)", () => {
+    const words = "Your gifts are more than 60% of your Arkansas adjusted gross income";
+    // Arkansas AGI $40,120: 60% of it is $24,072.
+    const gifts = (cash: string) => golden("ar-itemized-medical", { p1: { itemCashGifts: cash } });
+    expect(lineOf(gifts("24072"), "AR1000F.25")).toBe("40120");
+    expect(lineOf(gifts("24072"), "AR1000F.26")).toBe("3");
+    expect(unhandled(gifts("24072")).filter((reason) => reason.includes(words))).toEqual([]);
+    const over = gifts("24073");
+    expect(unhandled(over).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(blockers(over).p1.join("\n")).toContain(words);
+    expect(lineOf(over, "AR1000F.38")).toBeNull();
+    // Not itemizing on Arkansas's return: no limit to apply.
+    expect(unhandled(golden("ar-single-wages")).filter((reason) => reason.includes(words))).toEqual([]);
+  });
+
+  it("refuses income from Canada, which it takes from no form (R-AR8)", () => {
     const canada = golden("ar-single-wages", { p1: { hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianInterest: "400", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWages: "0", canadianInvestmentTax: "0" } });
     expect(unhandled(canada).join("\n")).toContain("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099");
     expect(lineOf(canada, "AR1000F.38")).toBeNull();
   });
 
-  it("refuses a taxable rollover or conversion to a Roth account (R-AR8)", () => {
+  it("refuses a taxable rollover or conversion to a Roth account (R-AR9)", () => {
     const rollover = withBoxes(golden("ar-retirees-joint"), "p1", "RIRA", { "2A": "5000" });
     expect(unhandled(rollover).join("\n")).toContain("You rolled over or converted retirement money to a Roth account");
     expect(lineOf(rollover, "AR1000F.38")).toBeNull();

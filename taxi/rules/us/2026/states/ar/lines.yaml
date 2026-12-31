@@ -660,11 +660,14 @@ lines:
     label: Total income
     formula: "if(line.AR.column == 1, line.AR.c23, if(line.AR.low == 1, line.AR.l23, line.AR.w23))"
     source: "[F], line 23: lines 8 and 10 to 22"
+  AR1000ADJ.6:
+    label: Student loan interest deduction (AR1000ADJ line 6)
+    formula: >-
+      if(line.AR.column == 1, line.AR.cLoan, if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.lLoan, line.AR.wLoan)))
+    source: "[ADJ], line 6: this column's on Filing Status 4 (the worksheet's lines 11 to 15), the return's otherwise"
   AR1000F.24:
     label: Adjustments to income (AR1000ADJ)
-    formula: >-
-      if(line.AR.column == 1, line.AR.ownAdjust + line.AR.cLoan,
-      if(line.AR.return == 0, 0, line.AR.wAdjust + if(line.AR.low == 1, line.AR.lLoan, line.AR.wLoan)))
+    formula: "if(line.AR.column == 1, line.AR.ownAdjust, if(line.AR.return == 0, 0, line.AR.wAdjust)) + line.AR1000ADJ.6"
   AR1000F.25:
     label: Adjusted gross income
     formula: "line.AR1000F.23 - line.AR1000F.24"

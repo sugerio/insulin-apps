@@ -9,7 +9,8 @@ export default {
   task: "SUG-12605 (figures SUG-11016)",
   years: [2026],
   // Regulation 1991-12: substitute forms "computer produced, computer programmed" "must be pre-approved by AIIT", which
-  // names "Tax software developers who write computer programs" (SUG-11016 §9.1). Its 2026 forms aren't out.
+  // names "Tax software developers who write computer programs" (SUG-11016 §9.1). Its 2026 forms are named as not out
+  // yet (formsNotOut) until a later build lists them.
   listed: { agency: "the Arkansas Department of Finance and Administration", site: "dfa.arkansas.gov", forms: [] },
   docs: {
     returnForm: "Arkansas's Form AR1000F",
@@ -29,8 +30,9 @@ export default {
     "ARSCOPE.ira": "a traditional IRA deduction within the IRA Phase-Out Chart's range (R-AR4): zero, or says so",
     "ARSCOPE.military": "military retirement pay (line 17, R-AR5): zero, or says so",
     "ARSCOPE.separateItemized": "separate returns where a spouse itemizes (R-AR6): zero, or says so",
-    "ARSCOPE.canada": "income from Canada, which the return takes from no form (R-AR7): zero, or says so",
-    "ARSCOPE.rothConversion": "a taxable rollover or conversion to a Roth account (R-AR8): zero, or says so",
+    "ARSCOPE.gifts": "gifts over 60% of Arkansas AGI on Form AR3 (R-AR7): zero, or says so",
+    "ARSCOPE.canada": "income from Canada, which the return takes from no form (R-AR8): zero, or says so",
+    "ARSCOPE.rothConversion": "a taxable rollover or conversion to a Roth account (R-AR9): zero, or says so",
     "AR1000F.41": "an Arkansas extension payment (arExtensionPayment): no golden case has one (test/engine/arkansas.test.ts)",
     // Lines no golden case reaches, each tested in test/engine/arkansas.test.ts.
     "AR.ownExempt": "tax-exempt interest from Arkansas's or U.S. possessions' bonds (arExemptInterest): no golden case has any",
@@ -45,5 +47,8 @@ export default {
     "AR.ownShareDividends": "the same, from dividends: no golden case has one",
     "AR.ownShareLong": "the same, from long-term gains: no golden case has one",
     "AR.ownShareShort": "the same, from short-term gains: no golden case has one",
+    "AR.c10": "Filing Status 4's interest in a column: no golden case has interest on Filing Status 4",
+    "AR.lossNote": "Filing Status 2 kept because a column's total income is below zero: no golden case has one",
+    "AR.regularQualifiedNote": "the Regular Tax Table kept where it owes less than the Low Income Tax Table the filer qualifies for: no golden case has one",
   },
 } satisfies StateFixture;

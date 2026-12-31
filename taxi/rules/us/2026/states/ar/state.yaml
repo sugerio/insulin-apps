@@ -13,9 +13,10 @@
 # interest; Form 8889 line 13; Schedule 2 line 8; Form 2441 lines 4 to 6; Form 1040 lines 7a and 11a; and the federal
 # filing status and dependants.
 #
-# The Arkansas Department of Finance and Administration (DFA) hasn't posted its 2026 forms: every line follows the
-# numbering of DFA's 2026 instructions, and Finish names the forms as not out yet (formsNotOut, below) until a later
-# build lists them.
+# The Arkansas Department of Finance and Administration (DFA) posted its 2026 forms on 2026-12-30 (SUG-11016 §9), with
+# 2025's line numbers, which every line here follows. This build doesn't list them yet: Finish names them as not out yet
+# (formsNotOut, below), as Taxi Lead had it on SUG-12605 (2026-12-31), until the build that lists them (forms.yaml and
+# their measured layouts) replaces formsNotOut.
 #
 # Taxi doesn't fill in Arkansas's forms (SUG-11016 §9.1; Chengjun Yuan's rule of 2026-12-26 on SUG-10770, card c2f39cee).
 # DFA's Regulation 1991-12 says substitute forms that are "computer produced, computer programmed" "must be pre-approved
@@ -152,10 +153,10 @@ states:
       forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dfa.arkansas.gov, then
       print, sign and mail those forms, not Taxi's list.
 
-# Arkansas's 2026 forms (SUG-11016 §9), named as not out yet by the Arkansas Department of Finance and Administration until
-# a year lists them in `forms`: Form AR1000F always; AR1000ADJ with adjustments; AR1000D with a capital gain or loss; AR3
-# when Arkansas itemizes; AR4 with $1,500 or more of interest or dividends; AR2441 with the child care credit; AR1000TC
-# with a credit on line 36. Daily planning creates the listing build when DFA posts them.
+# Arkansas's 2026 forms (SUG-11016 §9), named as not out yet by the Arkansas Department of Finance and Administration
+# until the build that lists them in `forms`: Form AR1000F always; AR1000ADJ with adjustments; AR1000D with a capital
+# gain or loss; AR3 when Arkansas itemizes; AR4 with $1,500 or more of interest or dividends; AR2441 with the child care
+# credit; AR1000TC with a credit on line 36.
 formsNotOut:
   AR1000F:
     title: Form AR1000F, Arkansas Individual Income Tax Return, Full Year Resident

@@ -40,6 +40,39 @@ describe("option detail", () => {
     expect(lines[1]!.textContent).toBe("Mar 20, 2026 · 50,000 ISO → CS-7");
   });
 
+  it("lists every attachment and every activity entry, newest first, each in a list that scrolls by itself", async () => {
+    const documents = Array.from({ length: 12 }, (_, index) => ({ id: uuid(41, index + 1), filename: `OPT-1 Attachment ${index + 1}.pdf`, kind: "OTHER" as const }));
+    const items = Array.from({ length: 25 }, (_, index) => ({
+      kind: "transaction" as const, at: Date.UTC(2026, 0, index + 1), effectiveDate: null, transactionId: uuid(42, index + 1), commandId: uuid(43, index + 1),
+      type: "TX_EQUITY_COMPENSATION_EXERCISE", summary: `Entry ${index + 1}`, actor: "Morgan Ellis", note: null, securityId: IDS.opt1,
+    }));
+    const replaced: unknown[] = [api.routes.getSecurity, api.routes.getSecurityTimeline];
+    renderPage(`securities/${IDS.opt1}`, [
+      mock(api.routes.getSecurity, { ...DETAILS[IDS.opt1]!, documents }),
+      mock(api.routes.getSecurityTimeline, { items }),
+      ...handlers.filter((handler) => !replaced.includes(handler.route)),
+    ]);
+    const activity = await screen.findByRole("region", { name: "All activity" });
+    const entries = within(within(activity).getByRole("list", { name: "Activity" })).getAllByRole("listitem");
+    expect(entries).toHaveLength(25);
+    expect(entries[0]!.textContent).toContain("Entry 25");
+    expect(entries[24]!.textContent).toContain("Entry 1");
+    const attachments = screen.getByRole("region", { name: "All attachments" });
+    expect(within(attachments).getAllByText(/OPT-1 Attachment \d+\.pdf$/, { selector: "button" })).toHaveLength(12);
+    // A long file name wraps instead of making the list scroll sideways: its button may shrink.
+    expect(within(attachments).getByRole("button", { name: "OPT-1 Attachment 1.pdf" }).className).toMatch(/min-w-0 shrink .*wrap-anywhere/);
+    // Upload stays in view, outside the part that scrolls.
+    expect(within(attachments).queryByRole("button", { name: /^Upload/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Upload a document for OPT-1" })).toBeTruthy();
+    for (const list of [activity, attachments]) {
+      expect(list.className).toMatch(/max-h-80.*overflow-y-auto/);
+      // Positioned, so that the hidden "of <file>" text stays inside it instead of adding blank space under the page.
+      expect(list.className).toMatch(/(^| )relative( |$)/);
+      // The keyboard can reach and scroll it.
+      expect(list.tabIndex).toBe(0);
+    }
+  });
+
   it("shows the overview, vesting, ISO/NSO split, details and post-termination exercise", async () => {
     renderPage(`securities/${IDS.opt1}`, handlers);
     expect(await screen.findByRole("heading", { name: "OPT-1 Options", level: 1 })).toBeTruthy();

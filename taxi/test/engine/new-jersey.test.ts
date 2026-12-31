@@ -113,6 +113,8 @@ describe("New Jersey's 2026 NJ-1040", () => {
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (tin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return input;
     };
     expect([line(withNumber("itin"), "NJ1040.10"), line(withNumber("itin"), "NJ1040.65")]).toEqual(["1500", "1250"]);
@@ -136,6 +138,8 @@ describe("New Jersey's 2026 NJ-1040", () => {
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (tin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return input;
     };
     expect(notes(withNumber("applying"))).toEqual([expect.stringMatching(/^New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10 to 12 and 14/)]);

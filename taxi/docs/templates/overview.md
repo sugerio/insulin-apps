@@ -563,9 +563,23 @@ reported to another state names that state's nonresident return as one you may n
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
-education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
+education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the
+return is mailed, only where a credit that needs the number by the due date rests on it: mailed after the due date
+(with extensions), it no longer counts for the credit for other dependents, the child tax credit on a joint return or,
+for 2025, the education credits, and Finish says so; a deadline postponed for a disaster or a combat zone isn't worked
+out, as the sources don't say whether it moves that date. A number issued after the due date, and not applied for by
+then, is an answer of its own: it goes on the return, and counts for head of household, a qualifying surviving spouse
+and the credit for child care, but not for those credits; a 2025 lifetime learning credit lost only to the date says
+how the Code and the Instructions for Form 8863 differ, so you can claim it yourself knowingly. Form W-7 for a
+dependant goes only with a benefit the return claims for them (head of household, a qualifying surviving spouse, the
+credit for child care, the credit for other dependents or, for 2025, the American opportunity credit); without one,
+Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
+A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
+is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
+wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
+never makes you head of household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -603,6 +617,18 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
+year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit
+on a joint return and, for 2025, the education credits, however late the return was mailed; it had no answer for a
+number issued after the due date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a
+cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child
+or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your
+dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived
+with you all year. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer the new questions on Personal info and print it again: the credit for
+other dependents, the child tax credit, the education credits and the filing status can change, and Form W-7 for a
+dependant can be gone. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
+doesn't prepare.
 
 **A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
 child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security

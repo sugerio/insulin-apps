@@ -154,7 +154,7 @@ describe("a multiple support agreement (kids-G8)", () => {
 
   it("isn't asked of someone who paid over half of their own support, whom no agreement covers, and is of an aunt who didn't", () => {
     // An aunt, an other relative, with gross income under the limit and support you didn't pay over half of.
-    const aunt = withDependant(golden("multiple-support-refused"), { relationship: "relative", paidOwnSupport: false, disabled: false, multipleSupport: false });
+    const aunt = withDependant(golden("multiple-support-refused"), { relationship: "relative", relativeKind: "auntUncle", paidOwnSupport: false, disabled: false, multipleSupport: false });
     expect(askedOfDependant(aunt)).toContain("multipleSupport");
     expect(person(withDependant(aunt, { multipleSupport: true })).unhandled).toEqual([MULTIPLE_SUPPORT]);
     // The agreement needs no one person to have paid over half: here the aunt did, or a brother with $3,000 of income

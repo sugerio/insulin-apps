@@ -75,7 +75,8 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"w7Mailed":"onTime"
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying","priorDisallowedCtc":false}}

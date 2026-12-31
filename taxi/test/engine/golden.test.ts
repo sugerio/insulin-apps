@@ -245,6 +245,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "ED.spouseClaimed",
       "ICD.bySpouse",
       "ICX.count",
+      // Manitoba's line 9 without the child who turned 18 named for line 58200 (SUG-13446): ca-2026's
+      // mb-couple-infirm-child-turned-18-named-for-58200.json.
+      "MBD.named",
+      "MBX.named",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

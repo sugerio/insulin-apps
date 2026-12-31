@@ -711,7 +711,12 @@ questions:
     type: boolean
     module: credits
     ask: An adult relative with an impairment depends on you
-    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $28,798, other than the dependant you claim the amount for an eligible dependant for.
+    help: >-
+      A parent, grandparent, adult child or grandchild, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a
+      net income under $28,798, other than the dependant you claim the amount for an eligible dependant for. A relative
+      other than your (or your spouse's or partner's) child or grandchild must have been resident in Canada at some time
+      in {year}. If your spouse or partner also supports them, only one of you names them here: this app doesn't split
+      the claim between you.
     default: false
   infirmDependants:
     type: count
@@ -1419,6 +1424,23 @@ questions:
       app doesn't yet work out the cases where that still allows the claim (ITA 118(5) and (5.1), Schedule 5): separated
       only part of {year} without deducting the support; both parents paying support and agreeing who claims; no one else
       entitled.
+  # Manitoba's family tax benefit (Schedule MB428-A) and personal tax credit (Form MB479) count a dependant who turned 18
+  # in the year on line 9 (line 16) as a child, or on line 8 (line 15) as the adult with an impairment named for line
+  # 58200 (hasInfirmDependant), never both (The Income Tax Act (Manitoba) 4.6(16.1)(b), 5.7(2)(d)). Asked about each
+  # dependant 18 at the end of the year whom line 9 counts, once for the couple, on a Manitoba return that claims line
+  # 58200 (mb.yaml MBD.named); a yes takes them out of line 9. A yes or a no only, out of logs and usage counts (Taxi
+  # Lead's approval on SUG-13446, taxi-routine §4; figures, SUG-13287 §1.4). No default: unanswered, line 9 isn't worked
+  # out, so no child is counted twice without a word.
+  mbInfirmDependantIsThisChild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: They are the adult relative with an impairment you or your spouse named for Manitoba's amount for infirm dependants (line 58200)
+    help: >-
+      Credits says an adult relative with an impairment depends on you or your spouse or partner, and Manitoba's amount
+      for infirm dependants (line 58200) is claimed for them. Manitoba's family tax benefit counts someone who turned 18 in
+      {year} once: on line 8 of Schedule MB428-A as that relative, or on line 9 as a child, never both (and Form MB479 on
+      line 15 or line 16). Answer yes if the relative is this dependant; no if it is someone else.
   daysResident:
     type: count
     max: 365

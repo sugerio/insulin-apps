@@ -121,8 +121,23 @@ export function formData(fields: Record<string, unknown>): FormData {
   return form;
 }
 
-async function failure(response: Response): Promise<ApiRequestError> {
-  const raw: unknown = await response.json().catch(() => null);
+/**
+ * The answer's JSON body, or `unreadable` when it can't be read. Leaving a page aborts its reads, sometimes while a body
+ * is still arriving: when the request's own signal is aborted, the failed read is that abort, thrown as `fetch` throws
+ * one. The signal decides, not the error: writes go out without one, and an answer a write couldn't read may still
+ * mean the change was recorded.
+ */
+async function readJson(response: Response, signal: AbortSignal | undefined, unreadable: unknown): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (!signal?.aborted) return unreadable;
+    throw isAbortError(error) ? error : new DOMException("The operation was aborted.", "AbortError");
+  }
+}
+
+async function failure(response: Response, signal: AbortSignal | undefined): Promise<ApiRequestError> {
+  const raw = await readJson(response, signal, null);
   const parsed = api.apiErrorBodySchema.safeParse(raw);
   const body = parsed.success ? parsed.data : null;
   return new ApiRequestError(
@@ -155,7 +170,8 @@ async function call<R extends api.AnyRoute>(route: R, request: api.RouteRequest<
     throw new ApiRequestError(0, "network_error", "Could not reach Cap Table.", null);
   }
   if (!response.ok) {
-    const error = await failure(response);
+    // A 401 says the session is gone even when its body read was aborted.
+    const error = await failure(response, req.signal).catch((thrown: unknown) => thrown);
     if (response.status === 401) handleUnauthorized();
     throw error;
   }
@@ -163,7 +179,7 @@ async function call<R extends api.AnyRoute>(route: R, request: api.RouteRequest<
   type Result = api.RouteResult<R>;
   switch (spec.kind) {
     case "json": {
-      const json: unknown = await response.json().catch(() => undefined);
+      const json = await readJson(response, req.signal, undefined);
       const parsed = spec.schema.safeParse(json);
       if (!parsed.success) throw contractError(response.status, parsed.error.issues);
       return parsed.data as Result;
@@ -179,7 +195,10 @@ async function call<R extends api.AnyRoute>(route: R, request: api.RouteRequest<
   }
 }
 
-/** Calls one route of the contract. Rejects with `ApiRequestError` on a refusal and on an answer that breaks the contract. */
+/**
+ * Calls one route of the contract. Rejects with `ApiRequestError` on a refusal and on an answer that breaks the
+ * contract, and with an `AbortError` when the request's signal aborts it, also while its answer is being read.
+ */
 export const apiRequest: api.ApiRequest = call;
 
 /** The name a download asks to be saved as (`filename*=UTF-8''…`, RFC 5987). */

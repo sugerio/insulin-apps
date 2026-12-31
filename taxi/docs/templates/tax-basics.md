@@ -49,6 +49,19 @@ expenses, can be claimed by either one. You are separated once you have lived ap
 relationship broke down, and from the day you started living apart; apart for less, you are still married or living
 common-law.
 
+Medical expenses can move to the other spouse's return only for the time you were married or living common-law. Taxi
+follows the CRA's reading (Income Tax Folio S1-F1-C1, ¶1.10): an expense counts as a spouse's only if you were spouses
+or partners when it was incurred, also earlier in the same year. Once the expenses are claimed on the other return (a
+hint offers it, usually on the lower income), Credits on the return they were entered on asks whether some are from
+before you married or started living common-law. Until you answer, the move counts, as an estimate. With Yes, all of
+them stay on that return, also those that could have moved: Taxi doesn't split one return's receipts between you, which
+can lower what you save.
+
+In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the
+two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of
+all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
+territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
+
 Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
 a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
 day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
@@ -143,6 +156,33 @@ return prints the number of children.
 
 Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay
 support for (the exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
+
+## An adult relative with an impairment, and Manitoba's family tax benefit
+
+The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult
+child or grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who
+depends on you because of an impairment. A relative other than a child or grandchild must have been resident in Canada
+at some time in the year. Each province and territory has its own amount for them.
+
+In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net
+income, up to $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax
+credit (line 15 of Form MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428,
+by you or your spouse or partner: none once the dependant's net income reaches $8,720. A spouse or partner who lived in
+another province or territory on December 31 files no Form MB428, so neither their infirm dependant nor the dependants
+whose disability amount they claim (line 7 of Schedule MB428-A, line 14 of Form MB479) are counted there. When you both
+lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the
+higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.
+A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment, or on line 9 as a
+child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+
+In Taxi, Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner
+also supports them, only one of you names them: Taxi doesn't split the claim between you. For a Manitoba return that
+claims line 58200, Personal info then asks about each dependant who turned 18 in the year and is counted on line 9 (not
+the one claimed as an eligible dependant on line 58160), once for both of you, on the return of the person preparing:
+whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount
+above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that
+relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return isn't worked out until it is
+answered.
 
 ## Province of residence
 
@@ -315,7 +355,13 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   or sister, or a descendant of one, who lived with you more than half the year and meets the age test: under 19 at the
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
-  support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
+  support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
+  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
+  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
+  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
+  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
+  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -417,6 +463,20 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   United States more than half of the time since. Someone who lived outside
   the United States at some time in the year is asked whether their main home was in the United States for more than
   half of it.
+- **A credit the IRS disallowed before (Form 8862).** When the IRS reduced or disallowed your earned income credit,
+  child tax credit (with the additional child tax credit and the credit for other dependents, and 2021's refundable child
+  tax credit) or American opportunity credit for an earlier year, for a reason other than a math or clerical error, you
+  attach Form 8862 to claim that credit again, unless the IRS allowed the credit again after you filed Form 8862 (or
+  other documents) and it hasn't been reduced or disallowed again since, other than for a math or clerical
+  error, or, for the earned income credit claimed without a qualifying child, a
+  child on your Schedule EIC was the only reason before. Each covers only the credit that was disallowed. During a 2- or
+  10-year ban the IRS has told you of, you can't claim the credit; the Instructions for Form 8862 say to contest a ban by
+  claiming it with Form 8862 on a mailed return. Taxi asks, for each of the three credits the return claims and no other,
+  whether the IRS reduced or disallowed it, with its decision final before you file, and then which applies: a ban is
+  refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with
+  Part I and each credit's part, for you to complete (Taxi doesn't fill it in). Filing jointly, each spouse answers for
+  their own credit. A ban on the American opportunity credit doesn't stop the lifetime learning credit, which asks
+  nothing.
 - **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
   from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
   goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the
@@ -647,11 +707,18 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   return for three years in a row expires, and is renewed with Form W-7 sent with the return. The credit for other
   dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for the
   dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's
-  due date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security
-  number valid for work for the child and for you; filing jointly, one of you is enough, and the other needs a social
-  security number or an ITIN. For 2025, the American opportunity credit needs a social security number or an ITIN for
-  you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student, and the
-  lifetime learning credit only the student's, issued by the return's due date in the same way.
+  due date (with extensions); an ITIN or ATIN applied for by then counts once the IRS issues it, and one applied for
+  with Form W-7 sent with the return is applied for on the day the return is mailed. The child tax credit needs a
+  social security number valid for work for the child and for you; filing jointly, one of you is enough, and the other
+  needs a social security number or an ITIN issued (or applied for) by the due date in the same way. For 2025, the
+  American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly) and a
+  social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's,
+  issued by the return's due date in the same way; for the lifetime learning credit that is the Instructions for Form
+  8863's rule, while the Internal Revenue Code asks only that the student's number be on the return. A social security
+  number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still
+  counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits,
+  even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them, such
+  as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents.
 - **Someone who has died.**
   A return for someone who has died before it was filed has the Deceased box and the date of death on Form 1040, and is
   signed by whoever files it for them: a surviving spouse, a personal representative, or both. Form 1310 isn't needed
@@ -812,11 +879,12 @@ dependent as a qualifying relative, for someone who can't care for themselves an
 care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
 renewed. As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with
 Form W-7 for a qualifying individual on its line 1 (Finish says how to claim it once the number comes, where that is all
-the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as
-the filers, don't change it, and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting
-a qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the
-Tax Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. California's FTB 3506
-leaves out a dependent whose ITIN is applied for.
+the credit waits for), and isn't worked out for someone with an ATIN, or with a number issued after the due date, which
+may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it, and Taxi reads Tax Law
+606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a U.S. resident
+alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name only
+a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is
+applied for.
 
 Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
 Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than
@@ -832,9 +900,15 @@ to attach are among the worksheet's steps for filing, once FTB's forms are out. 
 return say what is left to write by hand on California's forms: the year your spouse died on line 5, for a qualifying
 surviving spouse; a dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line
 2's five columns for each qualifying person (their name, number, date of birth, your custody and the care's cost) and
-the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e
-with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
-goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, line 1b, and lines 18a to 18e with
+business income; and, when your HSA earned something, that a gain or loss from selling investments inside it goes on
+Schedule D (540) and Schedule CA's line 7a rather than line 2b. FTB 3514's line 1a, whether the IRS has disallowed your
+federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you,
+or your spouse on a joint return, answered Yes to the federal question about the earned income credit (Form 8862's).
+Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't asked without the
+federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your answer is
+Yes: whether the IRS ever disallowed your federal earned income credit, in whole or in part, for any year and any
+reason, a math or clerical error included. A question left unanswered is one the return waits for.
 
 On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on
 **Credits** only where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a

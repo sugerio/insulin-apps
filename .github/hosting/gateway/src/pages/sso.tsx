@@ -26,6 +26,8 @@ const disclosure = "inline-flex cursor-pointer items-center gap-1 rounded-sm tex
 
 /** The answer when a provider lost its authority while someone was signing in through it. */
 export const SSO_TURNED_OFF = "Your organization turned this sign-in off while you were signing in. Please start again."
+/** Two confirmed accounts hold the asserted address's key (DESIGN.md §5.1), and neither has its exact spelling. */
+export const SSO_ACCOUNT_PAIR = "Two accounts use your email address in different forms, so single sign-on can't choose one. Ask the operators to help."
 const NO_VERIFIED_DOMAIN = "Verify a domain first: an identity provider signs in addresses of one verified domain."
 
 export interface SsoPageData extends OrgFrame {

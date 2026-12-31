@@ -74,7 +74,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     ...(interest > 0 ? itemized : {}),
     // A married head of household through a nonresident-alien spouse (route (i)) is asked whether the spouse itemizes on
     // a U.S. return (IRC 63(c)(6)(A), SUG-10891): this one doesn't.
-    ...(hoh ? { paidForCare: false, paidHalfOfHome: true, spouseNonresidentAlien: who !== "hoh-apart", livedApartLastSixMonths: who === "hoh-apart", spouseItemizes: false } : {}),
+    ...(hoh ? { paidForCare: false, priorYearCare: false, priorDisallowedCtc: false, paidHalfOfHome: true, spouseNonresidentAlien: who !== "hoh-apart", livedApartLastSixMonths: who === "hoh-apart", spouseItemizes: false } : {}),
     ...answers,
   };
   // An answer left out (null) is one the return was saved without.

@@ -6,6 +6,7 @@ import { isGatewayAppPath, loadConfig } from './config.ts'
 import { apexUrl, createContext, type Context } from './context.ts'
 import { UUID_PATTERN } from './crypto.ts'
 import type { Env } from './env.ts'
+import { fillEmailKeys } from './db/users.ts'
 import { housekeeping } from './housekeeping.ts'
 import { reservedRoutes } from './reserved.ts'
 import { BodyTooLarge, FORM_LIMIT_BYTES, isFormBody, isSameOrigin, readText } from './http/request.ts'
@@ -290,8 +291,10 @@ export async function handleRequest(request: Request, env: Env, exec: ExecutionC
   if (url.protocol === 'http:' && !ctx.relaxed) return toHttps(ctx)
   const response = await dispatch(ctx)
   if (request.method === 'POST' && !(ctx.site === 'apex' && APEX_MACHINE[url.pathname]?.readOnly)) {
-    // Retention cleanup, a bounded batch after each state-changing request (housekeeping.ts).
+    // Retention cleanup, a bounded batch after each state-changing request (housekeeping.ts), and the addresses' keys
+    // still missing (db/users.ts fillEmailKeys, which never throws).
     exec.waitUntil(housekeeping(ctx.config.db, ctx.now).catch((error) => logError('housekeeping_failed', error)))
+    exec.waitUntil(fillEmailKeys(ctx.config.db))
   }
   return finalize(ctx, response)
 }

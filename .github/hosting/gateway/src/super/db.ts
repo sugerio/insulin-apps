@@ -1,7 +1,7 @@
 // The operator console's queries (DESIGN.md §11): its own operators, sessions, sign-ins in flight, audit log, hourly
 // jobs and Cloudflare snapshots, and what it reads of the platform's organizations and accounts. It reads names,
 // addresses, roles, dates, standings and counts; never a secret, a token, an app's data or what a message said.
-import type { AccountStatus } from '../db/users.ts'
+import { findUserByAddress, type AccountStatus } from '../db/users.ts'
 import { ownerDomainOf } from '../owner-domain.ts'
 import type { Role } from '../roles.ts'
 
@@ -479,9 +479,10 @@ export async function userDetail(db: D1Database, userId: string): Promise<{ user
   return { user: row, memberships: (memberships?.results ?? []) as UserMembershipRow[] }
 }
 
-/** An account by address, for creating an organization for it. */
-export function findAccount(db: D1Database, email: string): Promise<{ id: string; email: string; name: string; verified: number; status: Status } | null> {
-  return db.prepare('SELECT id, email, name, (email_verified_at IS NOT NULL) AS verified, status FROM users WHERE email = ?1').bind(email).first()
+/** An account by address (in any spelling of its domain: findUserByAddress, DESIGN.md §5.1), for creating an organization for it. */
+export async function findAccount(db: D1Database, email: string): Promise<{ id: string; email: string; name: string; verified: number; status: Status } | null> {
+  const user = await findUserByAddress(db, email)
+  return user ? { id: user.id, email: user.email, name: user.name, verified: user.email_verified_at === null ? 0 : 1, status: user.status } : null
 }
 
 /** The names of organizations by id (the apps' reports name organizations by id only). */

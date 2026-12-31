@@ -1,0 +1,107 @@
+# What Taxi's 2026 Form AR1000F refuses (SUG-11016 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Arkansas's own, R-AR1 to R-AR7, with two the figures leave open (R-AR8 and R-AR9, refused rather than guessed: Taxi
+# Lead's Virginia checklist on SUG-11002) and R-AR10 from the PR's tax checks (SUG-13540, SUG-13588). Each says which form or
+# credit Taxi doesn't prepare, and stops the printing: the filer's combined tax (line 30) adds them. Each question is
+# per person; on a joint federal return either spouse's Yes refuses, with the same words, said once. Hints and the
+# golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  ARSCOPE.return:
+    label: Situations Taxi's Arkansas return doesn't handle
+    formula: >-
+      if(line.AR.return == 1, line.ST.scope + line.ARSCOPE.otherIncome + line.ARSCOPE.adjustments + line.ARSCOPE.credits
+      + line.ARSCOPE.ira + line.ARSCOPE.military + line.ARSCOPE.separateItemized + line.ARSCOPE.gifts
+      + line.ARSCOPE.canada + line.ARSCOPE.rothConversion + line.ARSCOPE.careBenefits, 0)
+  # R-AR1
+  ARSCOPE.otherIncome:
+    label: Arkansas other income or a depreciation difference (Form AR-OI, line 22)
+    formula: >-
+      if(answer.arOtherIncome, unsupported("You have Arkansas other income or a depreciation difference Taxi doesn't work out (Form AR-OI, line 22), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherIncome, unsupported("You have Arkansas other income or a depreciation difference Taxi doesn't work out (Form AR-OI, line 22), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], line 22: gambling winnings, cancelled debt, a net operating loss, scholarships, depreciation differences (Form AR-OI)"
+  # R-AR2
+  ARSCOPE.adjustments:
+    label: Other Arkansas adjustments (Form AR1000ADJ)
+    formula: >-
+      if(answer.arOtherAdjustments, unsupported("You claim an Arkansas adjustment Taxi doesn't work out (Form AR1000ADJ: the Texarkana exemption, tuition savings, an MSA, an intergenerational trust, moving expenses, alimony paid, support of a person with disabilities, organ donation, military reserve expenses, reforestation, teachers' classroom expenses or an ABLE account), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherAdjustments, unsupported("You claim an Arkansas adjustment Taxi doesn't work out (Form AR1000ADJ: the Texarkana exemption, tuition savings, an MSA, an intergenerational trust, moving expenses, alimony paid, support of a person with disabilities, organ donation, military reserve expenses, reforestation, teachers' classroom expenses or an ABLE account), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[ADJ], lines 1, 2, 4, 7, 8 and 12 to 18"
+  # R-AR3
+  ARSCOPE.credits:
+    label: Other Arkansas credits (Form AR1000TC, the early childhood program credit) or lump-sum averaging (AR1000TD)
+    formula: >-
+      if(answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[TC]; [I], lines 31 and 43"
+  # R-AR4: a traditional IRA deduction of someone covered by a workplace plan, or married to someone who is, while the
+  # return's Arkansas AGI is within the chart's phase-out range, where it sends the person to IRS Publication 590.
+  ARSCOPE.ira:
+    label: A traditional IRA deduction within the IRA Phase-Out Chart's range
+    formula: >-
+      if(line.AR.ownIraIncome > line.AR.ownIraStart and line.AR.ownIraIncome < line.AR.ownIraEnd, unsupported("Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart, by your Arkansas income, with IRS Publication 590's worksheet, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.AR.ownIraIncome > spouse.line.AR.ownIraStart and spouse.line.AR.ownIraIncome < spouse.line.AR.ownIraEnd, unsupported("Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart, by your Arkansas income, with IRS Publication 590's worksheet, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[ADJ], line 3; [I], IRA Phase-Out Chart: \"If your Arkansas AGI is within one of the above phaseout ranges, see IRS Publication 590 to figure your allowable IRA deduction\""
+  # R-AR5: asked only of someone with pension income.
+  ARSCOPE.military:
+    label: Military retirement pay (line 17)
+    formula: >-
+      if(line.AR.ownRetirement > 0, if(answer.arMilitaryRetirement, unsupported("You received military retirement pay: Arkansas exempts it on line 17 and limits your $6,000 retirement exemption by it (A.C.A. 26-51-307(f)), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+      + if(line.AR.joint == 1, if(spouse.line.AR.ownRetirement > 0, if(spouse.answer.arMilitaryRetirement, unsupported("You received military retirement pay: Arkansas exempts it on line 17 and limits your $6,000 retirement exemption by it (A.C.A. 26-51-307(f)), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0), 0)
+    source: "[I], lines 17 and 18: \"Retirees cannot claim both the military retirement exemption and the $6,000 exemption\" (A.C.A. 26-51-307(f))"
+  # R-AR6: separate returns where either spouse itemizes. With the spouse's return elsewhere, their choice is asked where
+  # the person's own Form AR3 wouldn't itemize; with both returns here, AR3 would be divided by both incomes, which the
+  # figures leave open (Taxi refuses it too).
+  ARSCOPE.separateItemized:
+    label: Separate returns of spouses where one itemizes
+    formula: >-
+      if(line.AR.baseStatus == 5, if(line.AR.wItem > param.arStandard, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"),
+      if(family.partnerInYear and spouse.line.AR.return == 1, if(spouse.line.AR.wItem > param.arStandard, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0),
+      if(answer.arSpouseItemizes, unsupported("You file separately from your spouse and one of you itemizes: Arkansas then has you both itemize and divides itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))), 0)
+    source: >-
+      [I], line 27: "If you are filing status 4 or 5 and one spouse itemizes, then both spouses must itemize"; Ark. Code
+      26-51-430(a)(2); [AR3], lines 31 to 35
+  # R-AR7: gifts over 60% of Arkansas AGI on a return that takes Form AR3, which Arkansas limits and carries forward
+  # (Form AR3, line 16): Taxi doesn't keep a carryover. On Filing Status 4 the base is both columns' line 25, as AR3 is
+  # the couple's.
+  ARSCOPE.gifts:
+    label: Gifts over 60% of Arkansas AGI on Form AR3
+    formula: >-
+      if(line.AR.itemizes == 1 and line.AR3.17 > round(max(0, if(line.AR.status == 4, line.AR.fs4Agi, line.AR1000F.25)) * param.arGiftLimit, 0), unsupported("Your gifts are more than 60% of your Arkansas adjusted gross income, so Arkansas limits them and carries the rest forward (Form AR3, lines 13 to 16), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+    source: "[I], Form AR3, line 16: gifts are limited to 60% of Arkansas AGI, the rest carried forward (SUG-11016 §8, R-AR7)"
+  # R-AR8: income from Canada, which Arkansas's lines take from the Forms W-2, 1099-INT and 1099-DIV alone; the figures
+  # don't say how Arkansas counts it, or whether it credits Canada's tax.
+  ARSCOPE.canada:
+    label: Income from Canada, which Taxi's Arkansas return takes from no form
+    formula: >-
+      line.ST.scopeCanadianWages
+      + if(line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, unsupported("Your interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0, unsupported("Your spouse's interest or dividends paid in Canada, entered under Income from Canada, aren't on a Form 1099: Taxi's Arkansas return takes interest and dividends from the Forms 1099-INT and 1099-DIV alone, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], lines 8, 10 and 11; SUG-11016 doesn't say how Arkansas counts income from Canada"
+  # R-AR9: a taxable rollover (Form 1099-R code G) or a conversion to a Roth account, which the figures don't say how
+  # Arkansas counts. Its message names no federal tax: a conversion can be wholly non-taxable (Taxi Lead, card 346b9790).
+  ARSCOPE.rothConversion:
+    label: A taxable rollover, or a conversion, to a Roth account
+    formula: >-
+      if(line.US.ownRothRolloverTaxable > 0 or line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.US.ownRothRolloverTaxable > 0 or spouse.line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[I], lines 16 to 18; SUG-11016 doesn't say how Arkansas counts a Roth conversion"
+  # R-AR10: dependent care benefits AR2441 Part III can tax in part, adding them to line 8 ("DCB"), where the child care
+  # credit takes federal Form 2441 line 6 at the federal limit: over Arkansas's $5,000 ($2,500 on Filing Status 5 with the
+  # spouse's earned income on line 18, as federal line 19 then takes it), or with active-duty pay on the Regular Tax Table,
+  # which leaves it out of line 8 and so out of Part III's earned income (lines 17 and 18). Whether box 1 of the W-2
+  # already holds a taxable excess isn't on a form Taxi reads, so it is refused rather than worked out (SUG-13540, H1).
+  # Also refused: benefits the federal return taxes, over the care expenses or the earned income (Form 2441, line 26, on
+  # Form 1040 line 1e), which AR2441 line 25 then adds to line 8 while box 16 doesn't hold them (SUG-13588, H2); and a
+  # married head of household not treated as unmarried (route (i)) over $2,500, where AR2441's "All others" and
+  # 26-51-404(b)(12)'s §129 $2,500 differ, so it is refused under both readings, as federal line 21 tests it (SUG-13588, L1).
+  ARSCOPE.careBenefits:
+    label: Dependent care benefits Arkansas's Form AR2441 can tax in part
+    formula: >-
+      if(line.AR.return == 0 or line.F2441.15 == 0, 0, if(line.F2441.15 > param.arCareBenefitsMax
+      or ((line.AR.baseStatus == 5 or line.US.marriedHoh == 1) and line.F2441.15 > param.arCareBenefitsMaxSeparate and line.US.careUnmarried == 0)
+      or (line.AR.low == 0 and line.AR.w9 > 0) or line.F2441.26 > 0,
+      unsupported("Your dependent care benefits may be taxed in part in Arkansas: Arkansas excludes at most ${param.arCareBenefitsMax} (${param.arCareBenefitsMaxSeparate} filing separately with your spouse's earned income on Form AR2441, line 18), counts earned income without active-duty military pay, and adds what it doesn't exclude to line 8 (Form AR2441, Part III), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))
+    source: >-
+      [2441], Part III, lines 17 to 25: "If line 25 is more than zero, you have taxable dependent care benefits. Add amount
+      to income on line 8 of the AR1000F/NR"; earned income from Form AR1000F line 8; Ark. Code 26-51-404(b)(12) (IRC §129
+      as of January 1, 2005)

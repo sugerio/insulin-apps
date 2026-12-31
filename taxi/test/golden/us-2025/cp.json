@@ -94,7 +94,9 @@
 "foreignLossAccount":false,
 "exclusionEarlierYear":false,
 "livedApartLastSixMonths":false,
-"spouseItemizes":false
+"spouseItemizes":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }

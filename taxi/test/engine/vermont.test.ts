@@ -14,19 +14,32 @@ import { goldenCase } from "../support/golden.ts";
 // Vermont's 2026 resident return (rules/us/2026/states/vt/, SUG-12284, from SUG-11029's figures): what its golden cases
 // don't show. Vermont's own refusals stop the printing, once on the return: R-VT1 to R-VT4 and R-VT7 for the person
 // preparing or, on a joint return, the spouse; R-VT5 for a child without a number (its golden cases have a filer
-// without one); R-VT8 under $30,000 of federal AGI. R-VT6 (a civil union) isn't asked yet: every Vermont return's
-// disclosures say it instead. The tax tables are the schedules at each $100 row's middle, and the schedules take
-// over at $75,000; the filing requirement holds at its edges; its questions are asked only where they change the
-// return; and its forms are named by the Vermont Department of Taxes while they aren't out, never drawn.
+// without one); R-VT6 for a filer not married federally who is in a civil union. The veteran tax credit is asked of
+// each adult on a return under $30,000 of federal AGI, and neither status answer is taken as No while unanswered
+// (SUG-12600, Chengjun Yuan's approval on SUG-12240). The tax tables are the schedules at each $100 row's middle, and
+// the schedules take over at $75,000; the filing requirement holds at its edges; its questions are asked only where
+// they change the return; and its forms are named by the Vermont Department of Taxes while they aren't out, never drawn.
 
 const rules = rulesFor("us", 2026)!;
 const vermont = rules.states.find((state) => state.code === "VT")!;
 type Answers = Record<string, string | boolean>;
 
+/** An input with some of each adult's answers changed. */
+const answered = (input: EngineInput, answers: Record<string, Answers>): EngineInput => ({
+  ...input,
+  answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])),
+});
+
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
   const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
-  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+  return answered(input, answers);
+}
+
+/** An input without one of an adult's answers. */
+function unanswered(input: EngineInput, personId: string, question: string): EngineInput {
+  const { [question]: _left, ...rest } = input.answers[personId]!;
+  return { ...input, answers: { ...input.answers, [personId]: rest } };
 }
 
 /** A golden case's input with its first W-2's wages (boxes 1, 5 and 16) changed by `by`. */
@@ -74,10 +87,14 @@ function blockers(input: EngineInput): Record<string, string[]> {
 
 const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
 const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const missing = (input: EngineInput, personId = "p1") =>
+  new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.missing.map((item) => item.question);
 const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
 
-const VETERAN =
-  "Vermont's veteran tax credit (Schedule IN-112, Part II, lines 8 to 12), $250 for each veteran on a return with federal adjusted gross income under $30,000, isn't worked out by Taxi yet, so Taxi doesn't prepare your Vermont Form IN-111 when your federal adjusted gross income is under $30,000";
+/** The veteran tax credit's question, in the words of Schedule IN-112's instructions (2025, p. 5). */
+const VETERAN = "You have a discharge record or other record of separation from active duty that verifies service in the uniformed services";
+const CIVIL_UNION =
+  "Partners in a civil union file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A. 5812), which Taxi doesn't prepare";
 const NO_SSN =
   "Vermont's earned income credit for someone without a valid social security number, which is worked out on a pro forma federal return and Schedule EIC (Schedule IN-112, Part II, lines 5 to 7), isn't worked out by Taxi";
 
@@ -160,8 +177,7 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
   });
 
   it("works the table out through the return's lines for each filing status, at the edges of its rows and at $75,000", () => {
-    // Single: vt-single-wages-interest's Vermont taxable income is $26,870; its wages move it (federal AGI stays at
-    // $30,000 or more, which R-VT8 needs until the veteran credit is asked).
+    // Single: vt-single-wages-interest's Vermont taxable income is $26,870; its wages move it.
     const single = (by: number) => wages("vt-single-wages-interest", by);
     // Joint with three children: vt-joint-children's $42,700 of deduction and exemptions take the first rows.
     const joint = (by: number) => wages("vt-joint-children", by);
@@ -263,32 +279,122 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     }
   });
 
-  // Until Chengjun Yuan approves the veteran credit's question (SUG-12240): a return under $30,000 of federal AGI, where
-  // the credit can be more than $0, is refused (interim R-VT8), never worked out as if no one were a veteran.
-  it("refuses a Vermont return under $30,000 of federal AGI while it doesn't ask about the veteran tax credit (R-VT8), and not at $30,000", () => {
-    const at = golden("vt-eic-two-children");
-    expect(lineOf(at, "VT111.1")).toBe("30000");
-    expect(unhandled(at)).toEqual([]);
-    expect(lineOf(at, "VT111.29")).toBe("2520");
-    const under = wages("vt-eic-two-children", -1);
-    expect(lineOf(under, "VT111.1")).toBe("29999");
-    expect(unhandled(under)).toEqual([VETERAN]);
-    expect(blockers(under).p1).toContain(VETERAN);
-    expect(lineOf(under, "VT111.8")).toBeNull();
-    // No question about it is asked, and no veteran line is worked out.
-    expect([...rules.questions.keys()].filter((id) => /veteran/i.test(id) && id.startsWith("vt"))).toEqual([]);
-    expect([...rules.lines.keys()].filter((id) => /^VT112C\.(8|9|10|11|12)$/.test(id))).toEqual([]);
-    // On a joint return, once, on the person preparing's.
-    const joint = golden("vt-veterans-joint");
-    expect(unhandled(joint)).toEqual([VETERAN]);
-    expect(unhandled(joint, "p2")).toEqual([]);
+  // The veteran tax credit (Schedule IN-112, Part II, lines 8 to 12; Figures §6, reading 9): $250 for each adult with a
+  // discharge record, less $5 for each full $100 of federal AGI over $25,000, none from $30,000. Its question is asked
+  // only where it can change the return, and an unanswered one is never taken as No (SUG-12600): what it changes waits.
+  describe("the veteran tax credit (vtVeteran)", () => {
+    it("is asked only under $30,000 of federal AGI, and the refundable credits wait for its answer", () => {
+      const at = golden("vt-eic-two-children");
+      expect(lineOf(at, "VT111.1")).toBe("30000");
+      expect(asked(at)).not.toContain("vtVeteran");
+      expect(unhandled(at)).toEqual([]);
+      expect(lineOf(at, "VT112C.12")).toBe("0");
+      expect(lineOf(at, "VT111.29")).toBe("2520");
+      // A dollar under it: asked, and until it is answered no refundable credit or balance is worked out, nor printed.
+      const under = unanswered(wages("vt-eic-two-children", -1), "p1", "vtVeteran");
+      expect(lineOf(under, "VT111.1")).toBe("29999");
+      expect(asked(under)).toContain("vtVeteran");
+      expect(missing(under)).toEqual(["vtVeteran"]);
+      expect(unhandled(under)).toEqual([]);
+      expect(lineOf(under, "VT111.8")).not.toBeNull();
+      for (const line of ["VT112C.12", "VT111.26c", "VT111.29", "VT111.32"]) expect(lineOf(under, line), line).toBeNull();
+      expect(blockers(under).p1!.join("\n")).toContain(VETERAN);
+      // No: no credit. Yes: $250 less $5 for each full $100 over $25,000, $5.
+      const no = answered(under, { p1: { vtVeteran: false } });
+      expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(no, id))).toEqual(["0", "0"]);
+      expect(blockers(no).p1).toEqual([]);
+      const yes = answered(under, { p1: { vtVeteran: true } });
+      expect(["VT112C.8", "VT112C.9", "VT112C.10", "VT112C.11", "VT112C.12"].map((id) => lineOf(yes, id))).toEqual(["29999", "4999", "49", "245", "5"]);
+      expect(Number(lineOf(yes, "VT111.26c"))).toBe(Number(lineOf(no, "VT111.26c")) + 5);
+      // No Vermont return is refused for its federal AGI any more (SUG-12284's interim R-VT8).
+      expect([...rules.lines.keys()].filter((id) => id === "VTSCOPE.veteran")).toEqual([]);
+      expect(rules.questions.get("vtVeteran")!.ask).toBe(VETERAN);
+      expect(rules.questions.get("vtVeteran")!.default).toBeUndefined();
+    });
+
+    it("is $250 to $25,000 of federal AGI, and $5 less for each full $100 over it", () => {
+      // vt-veteran-phase-out: a single veteran with $27,350 of federal AGI ($120 of it interest), $135.
+      const at = (agi: number) => wages("vt-veteran-phase-out", agi - 27350);
+      const cases: [number, string[]][] = [
+        [25000, ["25000", "0", "0", "0", "250"]],
+        [25099, ["25099", "99", "0", "0", "250"]],
+        [25100, ["25100", "100", "1", "5", "245"]],
+        [27350, ["27350", "2350", "23", "115", "135"]],
+      ];
+      for (const [agi, lines] of cases) {
+        expect(lineOf(at(agi), "VT111.1"), String(agi)).toBe(String(agi));
+        expect(["VT112C.8", "VT112C.9", "VT112C.10", "VT112C.11", "VT112C.12"].map((id) => lineOf(at(agi), id)), String(agi)).toEqual(lines);
+      }
+      // A negative federal AGI: line 8 as it is, line 9 zero, $250.
+      const negative = golden("vt-negative-agi", { p1: { vtVeteran: true } });
+      expect(["VT112C.8", "VT112C.9", "VT112C.12"].map((id) => lineOf(negative, id))).toEqual(["-3000", "0", "250"]);
+    });
+
+    it("gives each veteran on a joint return the same reduced amount: two at $27,350 of federal AGI, $270", () => {
+      // vt-veteran-phase-out's filer, now married filing jointly to a veteran with no income.
+      const input = golden("vt-veteran-phase-out", { p1: { partnerNotMarried: false, earlierMarriageInCommunityState: false } });
+      input.people = [...input.people, { ...input.people[0]!, id: "p2", name: "Sam Rivera", role: "spouse", birthDate: "1993-05-05" }];
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "joint" };
+      const { vtEstimatedPayments: _payments, vtUseTax: _useTax, ...theirs } = input.answers.p1!;
+      input.answers = { ...input.answers, p2: { ...theirs, hasWages: false, hasInterest: false, vtVeteran: true } };
+      expect(lineOf(input, "VT111.1")).toBe("27350");
+      expect(missing(input)).toEqual([]);
+      expect(["VT.veterans", "VT112C.11", "VT112C.12", "VT111.26c"].map((id) => lineOf(input, id))).toEqual(["2", "115", "270", "270"]);
+    });
+
+    it("is asked of each spouse on a joint return, $250 for each veteran on it, and of each spouse on their own separate return", () => {
+      const joint = golden("vt-veterans-joint");
+      for (const who of ["p1", "p2"]) expect(asked(joint, who), who).toContain("vtVeteran");
+      expect(lineOf(joint, "VT112C.12")).toBe("500");
+      expect(lineOf(joint, "VT112C.12", "p2")).toBe("0");
+      expect(lineOf(answered(joint, { p2: { vtVeteran: false } }), "VT112C.12")).toBe("250");
+      // The spouse's unanswered: the joint return's credits wait for it.
+      const spouseOpen = unanswered(joint, "p2", "vtVeteran");
+      expect(missing(spouseOpen, "p2")).toEqual(["vtVeteran"]);
+      expect(lineOf(spouseOpen, "VT112C.12")).toBeNull();
+      // Filing separately: the first spouse's federal AGI is $20,000, the second's over $30,000. Each return counts its
+      // own filer, by their own federal AGI.
+      const separate = golden("vt-eic-separate");
+      expect(asked(separate, "p1")).toContain("vtVeteran");
+      expect(asked(separate, "p2")).not.toContain("vtVeteran");
+      const veteran = golden("vt-eic-separate", { p1: { vtVeteran: true } });
+      expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(veteran, id))).toEqual(["20000", "250"]);
+      expect(["VT112C.8", "VT112C.12"].map((id) => lineOf(veteran, id, "p2"))).toEqual(["0", "0"]);
+    });
+
+    it("isn't asked without a Vermont return", () => {
+      const florida = golden("vt-veteran");
+      florida.people = florida.people.map((each) => ({ ...each, province: "FL" }));
+      expect(lineOf(florida, "F1040.11a")).toBe("9000");
+      expect(asked(florida).filter((id) => id === "vtVeteran" || id === "vtCivilUnion")).toEqual([]);
+    });
   });
 
-  it("says on every Vermont return that Taxi doesn't prepare a civil union's, as it doesn't ask about one yet", () => {
-    expect(vermont.disclosures).toContain(
-      "Partners in a civil union file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A. 5812), which Taxi doesn't prepare: if you're in one, don't file this return.",
-    );
-    expect([...rules.questions.keys()].filter((id) => /civil|union/i.test(id) && id.startsWith("vt"))).toEqual([]);
+  // A civil union (32 V.S.A. 5812; Figures §2, R-VT6): asked once, of a filer federal law doesn't treat as married, and
+  // never taken as No while unanswered (SUG-12600). The disclosure every Vermont return said instead (SUG-12284) is gone.
+  it("asks a filer not married federally about a civil union, refuses a Yes (R-VT6) once and stops the printing, and waits for the answer", () => {
+    const single = golden("vt-single-wages-interest");
+    expect(asked(single)).toContain("vtCivilUnion");
+    expect(unhandled(single)).toEqual([]);
+    expect(lineOf(single, "VT111.29")).toBe("101");
+    const yes = golden("vt-single-wages-interest", { p1: { vtCivilUnion: true } });
+    expect(unhandled(yes)).toEqual([CIVIL_UNION]);
+    expect(blockers(yes).p1!.filter((text) => text === CIVIL_UNION)).toHaveLength(1);
+    for (const line of ["VT111.8", "VT111.10", "VT111.25", "VT111.29", "VT111.32"]) expect(lineOf(yes, line), line).toBeNull();
+    // Unanswered: the Vermont return isn't worked out from its tax on, nor printed.
+    const open = unanswered(single, "p1", "vtCivilUnion");
+    expect(missing(open)).toEqual(["vtCivilUnion"]);
+    expect(lineOf(open, "VT111.8")).toBeNull();
+    expect(rules.questions.get("vtCivilUnion")!.default).toBeUndefined();
+    // The date it is answered for is the federal one, as 5812 applies it (IRC 7703(a)(1); tax check SUG-13375 §3).
+    expect(rules.questions.get("vtCivilUnion")!.help).toMatch(/^Answer for December 31, 2026, or, if your partner died during 2026, for the day they died\. /);
+    // Head of household and a qualifying surviving spouse are asked too; a married couple, jointly, separately or a head
+    // of household living apart, is asked of neither spouse.
+    for (const name of ["vt-hoh-two-children", "vt-qss"]) expect(asked(golden(name)), name).toContain("vtCivilUnion");
+    for (const name of ["vt-joint-children", "vt-married-filing-separately", "vt-married-hoh"]) {
+      for (const person of new Evaluation(rules, golden(name)).result().people) expect(person.questions, `${name} ${person.personId}`).not.toContain("vtCivilUnion");
+    }
+    expect(vermont.disclosures).not.toMatch(/civil union/i);
   });
 
   it("refuses what every state's return refuses, in Vermont's words", () => {

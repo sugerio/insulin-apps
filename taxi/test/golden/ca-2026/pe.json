@@ -313,6 +313,38 @@
 }
 }
 },
+"pe-couple-wellness-shared-cap":{
+"about":"Dale and Kim, Prince Edward Island, both returns prepared, one child (born 2015); each paid $700 of program fees for the child. One $1,000 cap per child covers both claims (PEI Income Tax Act 11.1(2)), shared in proportion. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Dale MacPhee","role":"self","birthDate":"1984-05-05","province":"PE"},
+{"id":"p2","name":"Kim MacPhee","role":"spouse","birthDate":"1986-07-07","province":"PE"}
+],
+"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Sky MacPhee","birthDate":"2015-02-14"}]},
+"answers":{
+"p1":{"differ":{"childActivityFees":"700","maritalChangeInYear":false}},
+"p2":{"differ":{"childActivityFees":"700","maritalChangeInYear":false}}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Island Potato Co.",
+"boxes":{"14":"60000.00","16":"3361.75","18":"978.00","22":"9000.00","24":"60000.00","26":"60000.00"}
+},
+{
+"id":"s2",
+"person":"p2",
+"type":"T4",
+"issuer":"Charlottetown Clinic",
+"boxes":{"14":"45000.00","16":"2469.25","18":"733.50","22":"6000.00","24":"45000.00","26":"45000.00"}
+}
+]
+},
+"expected":{"p1":{"PE428.28":"500"},"p2":{"PE428.28":"500"}}
+},
 "pe-high-earner":{
 "about":"An employee in Prince Edward Island earning $240,000, with donations: PEI's new 20% bracket over $200,000 (Bill 23, 2026) and the high donation rate that follows the top rate (20%). Federal: the reduced basic personal amount and the 29% bracket. Synthetic data.",
 "input":{

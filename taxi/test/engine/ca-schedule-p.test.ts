@@ -112,7 +112,7 @@ describe("Form 8863 line 7 and Schedule P line 22: each asks its own support tes
   });
 
   it("takes nothing from Form 8863's answer: California's is asked, with no default", () => {
-    const federalOnly = changed(aotc, { earnedUnderHalfSupport: true, caEarnedNotOverHalfSupport: undefined });
+    const federalOnly = changed(aotc, { earnedUnderHalfSupport: true, caEarnedNotOverHalfSupport: undefined, priorDisallowedAotc: false });
     const missing = new Evaluation(rules, federalOnly).result().people.find((person) => person.personId === "p1")!.missing.map((each) => each.question);
     expect(missing).toEqual(["caEarnedNotOverHalfSupport"]);
     expect(line(federalOnly, "SP.22")).toBeNull();

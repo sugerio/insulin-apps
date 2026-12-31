@@ -1762,7 +1762,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"waOtherExemptions":false,"waOtherCredits":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"waOtherExemptions":false,"waOtherCredits":false,"priorYearCare":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

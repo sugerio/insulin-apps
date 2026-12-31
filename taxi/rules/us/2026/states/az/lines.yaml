@@ -375,7 +375,8 @@ lines:
     label: Your spouse counts for the credit for increased excise taxes (1 for yes)
     formula: >-
       if(line.AZ.joint == 1, if(spouse.answer.azIncarcerated, 0, if(spouse.answer.hasValidSSN, 1,
-      if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin" or spouse.answer.tin == "renewing", 1, 0))), 0)
+      if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin" or spouse.answer.tin == "renewing"
+      or spouse.answer.tin == "late", 1, 0))), 0)
     source: >-
       I140, p. 26, the worksheet: a spouse who was sentenced isn't counted; your spouse needs an SSN or an ITIN; A.R.S.
       43-1072.01(G)(2): a valid social security number or an ITIN issued by the IRS

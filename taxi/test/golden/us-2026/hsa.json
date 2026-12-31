@@ -211,7 +211,9 @@
 "spouseItemizes":false,
 "paidHalfOfHome":true,
 "spouseHsaFamily":true,
-"spouseHsaAllYear":"yes"
+"spouseHsaAllYear":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -291,7 +293,9 @@
 "paidHalfOfHome":true,
 "spouseHsaFamily":true,
 "spouseHsaAllYear":"yes",
-"hsaFamilyShare":"6000"
+"hsaFamilyShare":"6000",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -368,7 +372,8 @@
 "spouseItemizes":false,
 "paidHalfOfHome":true,
 "spouseHsaFamily":true,
-"spouseHsaAllYear":"yes"
+"spouseHsaAllYear":"yes",
+"priorYearCare":false
 }
 }
 },
@@ -440,7 +445,9 @@
 "spouseNonresidentAlien":true,
 "spouseItemizes":false,
 "paidHalfOfHome":true,
-"spouseHsaFamily":false
+"spouseHsaFamily":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["hsaAgreedSplit"]
 }
@@ -518,7 +525,9 @@
 "spouseItemizes":false,
 "paidHalfOfHome":true,
 "spouseHsaFamily":true,
-"spouseHsaAllYear":"yes"
+"spouseHsaAllYear":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -595,7 +604,9 @@
 "spouseItemizes":false,
 "paidHalfOfHome":true,
 "spouseHsaFamily":true,
-"spouseHsaAllYear":"yes"
+"spouseHsaAllYear":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },

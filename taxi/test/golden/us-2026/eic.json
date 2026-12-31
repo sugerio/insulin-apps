@@ -93,7 +93,10 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -126,6 +129,59 @@
 }
 }
 },
+"eic-ban-refused":{
+"about":"Head of household, one child, $12,000 of wages (eic-one-child-phase-in): the IRS told her she can't claim the earned income credit for 2026 (her 2025 EIC, reckless disregard, final in December 2026; a CP79A names 2026 and 2027). Taxi doesn't prepare a return during a ban: refused, naming the EIC. SUG-9518 C8a",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Dana Cruz","role":"self","birthDate":"1995-01-01","province":"FL","residentAllYear":true}],
+"family":{
+"maritalStatus":"single",
+"dependants":[
+{
+"id":"d1",
+"name":"Mia Cruz",
+"birthDate":"2021-03-03",
+"answers":{
+"relationship":"child",
+"monthsWithYou":"12",
+"hasSSN":true,
+"paidOwnSupport":false,
+"filedJointReturn":false,
+"citizenOrResident":true,
+"releasedToOther":false
+}
+}
+]
+},
+"answers":{
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"priorDisallowedEic":true,
+"priorDisallowedEicNow":"ban",
+"priorDisallowedCtc":false,
+"priorYearCare":false
+}
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Diner",
+"boxes":{"1":"12000","2":"0","4":"744","5":"12000","6":"174"}
+}
+]
+},
+"expected":{"p1":{"F1040.27a":"4089","F1040.28":"1425","F1040.24":null,"F1040.34":null}},
+"refused":{
+"p1":[
+"The IRS has told you that you can't claim the earned income credit for 2026 (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"
+]
+}
+},
 "eic-dividends-over-limit":{
 "about":"Head of household, $30,000 of wages and a child of 6, with $12,500 of dividends: investment income over $12,200, so no earned income credit",
 "input":{
@@ -152,7 +208,16 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"hasDividends":true,"paidHalfOfHome":true,"nomineeAmounts":false},"absent":["qualifyingChildOfOther"]}
+"p1":{
+"differ":{
+"hasDividends":true,
+"paidHalfOfHome":true,
+"nomineeAmounts":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
+},
+"absent":["qualifyingChildOfOther"]
+}
 },
 "slips":[
 {
@@ -251,6 +316,31 @@
 }
 }
 },
+"eic-fraud-ban-refused":{
+"about":"Single, 30, $9,000 of wages, no child (eic-no-child): her 2019 earned income credit was found to be fraud, final in December 2020, and the IRS told her she can't claim it for 2020 through 2029. Refused, naming the EIC; not the allowed-since exception, as no claim was allowed. SUG-9518 C8f",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Rae Lopez","role":"self","birthDate":"1996-04-04","province":"FL","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{"p1":{"differ":{"priorDisallowedEic":true,"priorDisallowedEicNowNoChild":"ban"}}},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Corner Market",
+"boxes":{"1":"9000","2":"0","4":"558","5":"9000","6":"130.50"}
+}
+]
+},
+"expected":{"p1":{"F1040.27a":"664","F1040.24":null,"F1040.34":null}},
+"refused":{
+"p1":[
+"The IRS has told you that you can't claim the earned income credit for 2026 (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"
+]
+}
+},
 "eic-joint-agi-above-earned":{
 "about":"Married filing jointly, one child, $32,000 of wages and $1,500 of interest: the smaller of the credits on earned income and on AGI",
 "input":{
@@ -287,12 +377,15 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","publicBenefitEligible"]
 },
 "p2":{
-"differ":{"hasWages":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -381,7 +474,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -414,7 +507,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rae Lopez","role":"self","birthDate":"1996-04-04","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -470,7 +563,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["wantsPublicBenefit","publicBenefitEligible"]}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false},"absent":["wantsPublicBenefit","publicBenefitEligible"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -525,7 +618,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Jo Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -602,7 +695,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -674,11 +767,17 @@
 },
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"publicBenefitEligibleJoint":"yes"},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"publicBenefitEligibleJoint":"yes",
+"priorYearCare":false,
+"priorDisallowedEic":false
+},
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","publicBenefitEligible"]
 },
 "p2":{
-"differ":{"hasWages":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false},
 "absent":[
 "extensionPayment",
 "hasMarketplace",
@@ -751,7 +850,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -826,7 +927,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"priorYearCare":false,"priorDisallowedEic":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -901,7 +1002,10 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"paidHalfOfHome":false
+"paidHalfOfHome":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "p2":{
@@ -1039,7 +1143,9 @@
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":true,
 "livedApartAllYear":true,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -1116,7 +1222,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

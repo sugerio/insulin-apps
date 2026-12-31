@@ -200,6 +200,9 @@ describe("the year in the US rule texts", () => {
       [
         ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
         ...["US.itemizes", "F1040.33", "F8995.11"],
+        // 2026's education credits set no number for the spouse without the SSN, so 2025's timed numbers aren't read
+        // (figures, SUG-9811 §3.2)
+        ...["US.ownAotc30", "US.ownLlc31"],
         // a head of household's choice to itemize, which the spouse filing separately reads, with line 12f and the total
         // after the limit in the 37% bracket without line 13a (tax check SUG-12509, The fix item 1; SUG-10891)
         "US.hohItemizes",
@@ -270,7 +273,7 @@ describe("the year in the US rule texts", () => {
         ...["NYS.careLimit", "DEP.nyCareExpenses"],
         // Fix B's numbers for New York's care credit on line 1's qualifying individuals, not federal line 2's (incident
         // SUG-8918; Tax Law 606(c-2)(4))
-        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "NYS.careNumbers"],
+        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "DEP.nyCareLate", "NYS.careNumbers"],
       ].sort(),
     );
   });

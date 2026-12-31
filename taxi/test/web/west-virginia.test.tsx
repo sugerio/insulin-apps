@@ -17,12 +17,12 @@ describe("West Virginia's Docs", () => {
   it("say what West Virginia's 2026 return covers and doesn't prepare, each refusal named, in the app and in the public docs", async () => {
     const said = [
       /West Virginia starts from federal adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors \(Schedule 1-A\) don't lower its tax, and it has no standard deduction and no itemized deductions/,
-      /Schedule M subtracts social security benefits \(all of them, for 2026\), interest on U\.S\. bonds, military retirement, up to \$2,000 a person of a West Virginia teachers' or public employees' or federal pension, and up to \$8,000 of the income of each person 65 or older \(less those subtractions\), and adds other states' bond interest \(not West Virginia's or U\.S\. territories'\)/,
+      /Schedule M subtracts social security benefits \(all of them, for 2026\), interest on U\.S\. bonds, military retirement, up to \$2,000 a person of a West Virginia teachers' or public employees' or federal pension, and up to \$8,000 of the income of each person 65 or older or certified permanently and totally disabled \(less those subtractions\), or of a surviving spouse who hasn't remarried, the year after the death of a spouse who was 65 or older or disabled, and adds other states' bond interest \(not West Virginia's or U\.S\. territories'\)/,
       /The tax is 2\.11% to 4\.58% for 2026 \(cut 5% by SB 392\), from the Tax Table under \$100,000 and Rate Schedule I from \$100,000; a married person filing separately always uses Rate Schedule II/,
       /a married person who files as head of household federally files as head of household; a couple filing jointly federally may also file separate West Virginia returns/,
       /It doesn't prepare a part-year or nonresident return \(Schedule A\), the credit for tax paid to another state \(Schedule E\), the property tax credits \(the Senior Citizen Tax Credit, the Homestead Excess Property Tax Credit and the others\), West Virginia's other credits, subtractions and additions, or the penalty for underpaid estimated tax \(Form IT-210\), and says so/,
-      // R-WV5 and R-WV6, until Taxi asks the status answers (SUG-12240).
-      /Until Taxi asks whether someone under 65 was certified permanently and totally disabled, it doesn't prepare a return where someone under 65 has social security benefits or a disability pension; and until it asks the year a spouse died, it doesn't prepare the return of a surviving spouse whose deduction for the year after the death could be more than \$0/,
+      // The status answers that replaced R-WV5 and R-WV6 (SUG-12601; Chengjun Yuan's card 89fa6a0a on SUG-12240).
+      /asks whether someone under 65 was certified permanently and totally disabled during the year(?: \(send Schedule H the first year, or when the disability status changes\))?, and a surviving spouse the year their spouse died and whether the spouse was 65 or older or disabled/,
       /the tax under \$100,000 is the 2025 table's rule at 2026's rates until the Division publishes its table/,
     ];
     await renderApp("/docs/us-tax-basics");
@@ -30,11 +30,16 @@ describe("West Virginia's Docs", () => {
     for (const each of said) expect(section).toMatch(each);
     expect(count(section, listedOf("WV"))).toBe(1);
     expect(section).not.toMatch(/West Virginia Tax Division hasn't confirmed/);
+    expect(section).not.toMatch(/Until Taxi asks/);
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const start = markdown.indexOf("- **West Virginia's Form IT-140.**");
     expect(start).toBeGreaterThan(0);
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
+    expect(bullet).not.toMatch(/Until Taxi asks/);
+    // The overview's paragraph names the disabled among those whose income West Virginia subtracts up to $8,000 of.
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain("up to $8,000 of income for people 65 or older or disabled), adds other states' bond interest");
   });
 
   // The Division isn't a Department of Revenue: tax basics names its forms by its own noun, after the Departments' whose

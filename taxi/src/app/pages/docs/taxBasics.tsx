@@ -94,6 +94,23 @@ export const taxBasics: DocTopic = {
             who claims them. See <DocLink to="profile" section="start-a-year">Start a year: who is in it</DocLink>.
           </p>
           <p>
+            Medical expenses can move to the other spouse's return only for the time you were married or living common-law. Taxi follows the
+            CRA's reading (Income Tax Folio S1-F1-C1, ¶1.10): an expense counts as a spouse's only if you were spouses or partners when it was
+            incurred, also earlier in the same year.
+          </p>
+          <InApp>
+            Once the expenses are claimed on the other return (a hint offers it, usually on the lower income), Credits on the return they were
+            entered on asks whether some are from before you married or started living common-law. Until you answer, the move counts, as an
+            estimate. With Yes, all of them stay on that return, also those that could have moved: the app doesn't split one return's receipts
+            between you, which can lower what you save.
+          </InApp>
+          <p>
+            In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the two of you
+            ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of all your children, Taxi
+            gives each return a share of them in proportion to its fees. A spouse in another province or territory doesn't share them. Count at
+            most the limit for each child: Taxi checks only the total for all of them.
+          </p>
+          <p>
             Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In a year you
             weren't married or common-law partners all year, the most is that half times the months you were, even for a day, over 12: married on
             July 11, 6 months. Both of you must be residents of Canada on December 31.

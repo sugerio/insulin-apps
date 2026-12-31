@@ -49,6 +49,19 @@ expenses, can be claimed by either one. You are separated once you have lived ap
 relationship broke down, and from the day you started living apart; apart for less, you are still married or living
 common-law.
 
+Medical expenses can move to the other spouse's return only for the time you were married or living common-law. Taxi
+follows the CRA's reading (Income Tax Folio S1-F1-C1, ¶1.10): an expense counts as a spouse's only if you were spouses
+or partners when it was incurred, also earlier in the same year. Once the expenses are claimed on the other return (a
+hint offers it, usually on the lower income), Credits on the return they were entered on asks whether some are from
+before you married or started living common-law. Until you answer, the move counts, as an estimate. With Yes, all of
+them stay on that return, also those that could have moved: Taxi doesn't split one return's receipts between you, which
+can lower what you save.
+
+In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the
+two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of
+all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
+territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
+
 Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
 a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
 day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
@@ -1241,16 +1254,16 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   credit.
   In Taxi, for 2026, a full-year resident gets Form 740 with Schedules M, A, ITC and KW-2 where they apply: the 3.5% tax
   on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
-  itemized deductions, and the personal, family size and child care credits. For a joint federal return where both of you
-  have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out both Filing Status 3 and Filing
-  Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
+  itemized deductions, and the personal, family size and child care credits. Taxi asks whether you, and on a joint
+  return your spouse, were a member of the Kentucky National Guard at the end of the year, for its $20 credit. For a joint
+  federal return where both of you have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out
+  both Filing Status 3 and Filing Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
   return; a combined return puts each spouse's own income in their column. Filing separately while living with your
   spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes and counts the qualifying children on both returns; a return whose
   spouse files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident
   return (Form 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form
   8863-K), business credits, or the local occupational license tax returns of Kentucky's cities, counties and school
-  districts; it doesn't ask yet about the Kentucky National Guard credit, so it doesn't prepare a Kentucky return with
-  military pay; and it leaves the refund contributions, a refund applied to next year's estimated tax and the penalty for
+  districts; and it leaves the refund contributions, a refund applied to next year's estimated tax and the penalty for
   underpaid estimated tax (Form 2210-K) to you. Taxi doesn't fill in the Department's forms, as it expects software to be
   approved before it prints them. Until the Kentucky Department of Revenue says whether its rules for tax software let
   Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
@@ -1323,8 +1336,10 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no
   standard deduction and no itemized deductions. Schedule M subtracts social security benefits (all of them, for 2026),
   interest on U.S. bonds, military retirement, up to $2,000 a person of a West Virginia teachers' or public employees'
-  or federal pension, and up to $8,000 of the income of each person 65 or older (less those subtractions), and adds
-  other states' bond interest (not West Virginia's or U.S. territories'). With federal AGI of $10,000 or less ($5,000
+  or federal pension, and up to $8,000 of the income of each person 65 or older or certified permanently and totally
+  disabled (less those subtractions), or of a surviving spouse who hasn't remarried, the year after the death of a
+  spouse who was 65 or older or disabled, and adds other states' bond interest (not West Virginia's or U.S.
+  territories'). With federal AGI of $10,000 or less ($5,000
   married filing separately) the earned income is excluded up to that amount, and each exemption takes off $2,000 ($500
   for someone with none, who can be claimed as a dependant). The tax is 2.11% to 4.58% for 2026 (cut 5% by SB 392), from the Tax Table under $100,000 and Rate Schedule I from $100,000; a married person filing separately always uses Rate Schedule II, with brackets half as wide. The Family Tax Credit takes off all or part of the tax of a family whose
   income is near or below the federal poverty guideline, the child and dependent care credit is half the federal one,
@@ -1334,10 +1349,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   FTC-1 where they apply: a joint IT-140 when you file jointly federally (Taxi doesn't prepare separate West Virginia returns for you then), with each spouse's subtractions in a column of their own, and separate ones when you file separately. It doesn't prepare a part-year or nonresident return (Schedule
   A), the credit for tax paid to another state (Schedule E), the property tax credits (the Senior Citizen Tax Credit,
   the Homestead Excess Property Tax Credit and the others), West Virginia's other credits, subtractions and additions,
-  or the penalty for underpaid estimated tax (Form IT-210), and says so. Until Taxi asks whether someone under 65 was
-  certified permanently and totally disabled, it doesn't prepare a return where someone under 65 has social security
-  benefits or a disability pension; and until it asks the year a spouse died, it doesn't prepare the return of a
-  surviving spouse whose deduction for the year after the death could be more than $0. Taxi doesn't fill in the
+  or the penalty for underpaid estimated tax (Form IT-210), and says so. It asks whether someone under 65 was certified
+  permanently and totally disabled during the year, and a surviving spouse the year their spouse died and whether the spouse was 65 or
+  older or disabled, where the answer can change Schedule M. Taxi doesn't fill in the
   Division's forms, as its rules require its approval before tax software makes them. Until the West Virginia Tax
   Division says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
   on the Tax Division's own forms from tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not

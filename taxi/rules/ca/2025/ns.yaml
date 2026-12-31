@@ -421,10 +421,21 @@ lines:
     label: Volunteer firefighters and ground search and rescue tax credit
     formula: "if(answer.hasVolunteerService, param.nsVolunteerCredit, 0)"
     source: "NS479 line 1 (62400): $500 for a volunteer firefighter or ground search and rescue volunteer"
+  # Fees paid by either spouse count (38C(2)), and a child's limit is one for everyone who claims (38C(3)(a)): when both
+  # spouses in Nova Scotia claim more than it together, each claims a share in proportion to their fees, as Yukon's
+  # credits do (yt.yaml YT428.22). The person preparing's share is rounded to the cent and the spouse's is the rest, so
+  # the two never add up to more than the limit. A spouse outside Nova Scotia doesn't share it (SUG-11563).
   NS479.2:
     label: Your children's sports and arts expenses
-    formula: "if(family.childrenUnder19 > 0, min(answer.childActivityFees, param.nsActivityMaxPerChild * family.childrenUnder19), 0)"
-    source: "NS479 line 2: fees for children under 19 at the end of the year, less assistance, up to $500 per child"
+    formula: >-
+      if(family.childrenUnder19 > 0, if(line.SPOUSES.together == 1 and spouse.person.province == "NS"
+      and answer.childActivityFees + spouse.answer.childActivityFees > param.nsActivityMaxPerChild * family.childrenUnder19,
+      if(person.role == "self", round(answer.childActivityFees * param.nsActivityMaxPerChild * family.childrenUnder19 / (answer.childActivityFees + spouse.answer.childActivityFees), 2),
+      param.nsActivityMaxPerChild * family.childrenUnder19 - round(spouse.answer.childActivityFees * param.nsActivityMaxPerChild * family.childrenUnder19 / (answer.childActivityFees + spouse.answer.childActivityFees), 2)),
+      min(answer.childActivityFees, param.nsActivityMaxPerChild * family.childrenUnder19)), 0)
+    source: >-
+      NS479 line 2: fees for children under 19 at the end of the year, less assistance, up to $500 per child. When both
+      spouses claim more than that together, each claims a share of it (Nova Scotia Income Tax Act 38C(3)(a))
   NS479.4:
     label: Children's sports and arts tax credit
     formula: "round(line.NS479.2 * param.nsActivityRate, 2)"

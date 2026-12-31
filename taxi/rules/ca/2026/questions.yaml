@@ -62,7 +62,12 @@ questions:
     type: boolean
     module: credits
     ask: An adult relative with an impairment depends on you
-    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374, other than the dependant you claim the amount for an eligible dependant for.
+    help: >-
+      A parent, grandparent, adult child or grandchild, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a
+      net income under $29,374, other than the dependant you claim the amount for an eligible dependant for. A relative
+      other than your (or your spouse's or partner's) child or grandchild must have been resident in Canada at some time
+      in {year}. If your spouse or partner also supports them, only one of you names them here: this app doesn't split
+      the claim between you.
     default: false
   # Saskatchewan's home renovation tax credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
   # 2025 return; in later years, those incurred during the year: saskatchewan.ca, "Saskatchewan Home Renovation Tax

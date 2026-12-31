@@ -1045,6 +1045,46 @@
 },
 "p2":{"S11.23":"2000","S11.24":"2000","NTS11.5":"5200","NTS11.12":"0","NTS11.19":"5000","NTS11.20":"5000"}
 }
+},
+"nt-widowed-in-year-child-58160-as-line-30400":{
+"about":"Sasha, in the Northwest Territories, was married to Ren, who died in March 2026. Before Ren's death Sasha supported Ren, who had $3,000 of net income for 2026; after it, Sasha raised Noor (13, no income) alone in Sasha's own home. Line 30400 is $16,452 (ITA 118(1)(b)(i)(A); Schedule 5, line 30400), and the Northwest Territories follow it: line 58160 is $18,198 and line 58120 $0. The CRA's page for 2025 (5012-PC, line 58160) gives line 58160 \"if the rules are met for claiming the amount on line 30400 of your return\", and so does the French text of the Income Tax Act (Northwest Territories) 2.15(1), \"qui ne demande pas de déduction ... en raison de l'article 2.14\". Its English text, \"not entitled to claim a deduction for the taxation year under section 2.14\", read alone, would give line 58120 $15,198 and line 58160 $0, $177.00 more territorial tax. Taxi follows the CRA's page (SUG-13535). Once Ren's income is asked for line 30300 (SUG-11589), line 30300 would be $13,452, still less than line 30400. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Sasha Beaulieu","role":"self","birthDate":"1986-10-03","province":"NT"}],
+"family":{"maritalStatus":"widowed","dependants":[{"id":"d1","name":"Noor Beaulieu","birthDate":"2013-11-20"}]},
+"answers":{
+"p1":{
+"differ":{
+"hasNorthernResidence":false,
+"dependantNetIncome":"0",
+"eligibleDependantInYear":true,
+"pensionSplitLateSpouse":false
+}
+}
+},
+"slips":[{"id":"s1","person":"p1","type":"T5","issuer":"Great Slave Savings","boxes":{"13":"85000.00"}}]
+},
+"expected":{
+"p1":{
+"T1.23600":"85000",
+"T1.30000":"16452",
+"T1.30300":"0",
+"T1.30400":"16452",
+"T1.30425":"0",
+"T1.T84":"32904",
+"T1.35000":"4606.56",
+"T1.40400":"13621.01",
+"T1.42000":"9014.45",
+"NT428.8":"5878.92",
+"NT428.9":"18198",
+"NT428.13":"0",
+"NT428.16":"18198",
+"NT428.45":"36396",
+"NT428.47":"2147.36",
+"NT428.66":"3731.56",
+"T1.42800":"3731.56"
+}
+}
 }
 }
 }

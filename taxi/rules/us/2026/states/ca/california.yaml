@@ -145,13 +145,22 @@ states:
           instructions, Part I and line 2)
       # ftb3514-G8: "1 a Has the Internal Revenue Service (IRS) previously disallowed your federal Earned Income Credit
       # (EIC)? b Has the Franchise Tax Board (FTB) previously disallowed your California EITC?" (form FTB 3514, Part I).
-      # Once the federal question of Form 8862 is asked (SUG-8979), line 1a can take its answer.
+      # Line 1a is worked out from the answers (F3514.1a, attachments.yaml; SUG-11448), and its box said here until the
+      # forms build prints FTB 3514 (SUG-9210): neither while a question it needs is unanswered. Line 1b stays the
+      # person's: nothing Taxi asks answers it.
+      - line: CAL.form3514Line1aYes
+        text: >-
+          California's FTB 3514, Part I, line 1a: check Yes. As you answered, the IRS has disallowed the federal earned
+          income credit of you (or your spouse) before, in whole or in part
+      - line: CAL.form3514Line1aNo
+        text: >-
+          California's FTB 3514, Part I, line 1a: check No. As you answered, the IRS has never disallowed the federal
+          earned income credit of you (or your spouse), in whole or in part
       - line: CAL.form3514
         text: >-
-          California's FTB 3514, Part I: check Yes or No on line 1a, whether the IRS has disallowed your federal earned
-          income credit before, and on line 1b, whether the Franchise Tax Board has disallowed your California EITC
-          before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet,
-          Specific Instructions)
+          California's FTB 3514, Part I: check Yes or No on line 1b, whether the Franchise Tax Board has disallowed your
+          California EITC before (Yes if it was reduced or disallowed for any reason other than a math or clerical error:
+          3514 Booklet, Specific Instructions)
       # ftb3514-G9: lines 18 a–e (3514 Booklet); its copy of the federal return is formsToAdd CAFEDERALCOPY's.
       - line: CAL.form3514Business
         text: >-
@@ -863,13 +872,15 @@ lines:
   # What the California return doesn't work out. From 2026 the shared machinery refuses a part-year resident or
   # nonresident, spouses in two states, and wages or state tax for another state (line.ST.scope, state-returns.yaml), in
   # place of California's own residency and withholding refusals; and Schedule CA's items Taxi doesn't ask about are
-  # refused on a Yes (CALSCOPE.scheduleCa, schedule-ca.yaml).
+  # refused on a Yes (CALSCOPE.scheduleCa, schedule-ca.yaml). FTB 3514's line 1a changes no amount, only the worksheet's
+  # note on it (F3514.1a, attachments.yaml): it is read here, as 0, so that each adult it needs is asked, and the return
+  # waits for an unanswered one.
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
       + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
-      + line.CALSCOPE.amtiExclusion
+      + line.CALSCOPE.amtiExclusion + if(line.F3514.1a >= 0, 0, 0)
   # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
   # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
   # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi

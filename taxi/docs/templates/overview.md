@@ -89,7 +89,11 @@ The returns cover:
 
 - Income: employment, pensions (OAS, CPP or QPP, workplace pensions, annuities, RRIFs and RRSP withdrawals), EI and
   parental benefits, investments, self-employment (including farming and fishing), rental income with capital cost
-  allowance, income earned abroad, support payments, scholarships and the sale of real estate.
+  allowance, income earned abroad, support payments, scholarships and the sale of real estate. Capital cost allowance
+  is worked out for one class, and a building (class 1) at 4% only: once class 1 is chosen, Income asks whether the
+  building is in a separate class you chose for it, whether it is a building for manufacturing or processing bought or
+  built in the year, and for a rental whether it is a new purpose-built rental building, and a yes is refused, saying
+  so (as general information: those buildings can get more than 4%).
 - Deductions: RRSP and FHSA contributions, pension income splitting, child care, moving and home-office expenses,
   support payments, carrying charges, disability supports and losses of other years.
 - Credits: tuition, donations, medical expenses, the disability and caregiver amounts, the home buyers' and home

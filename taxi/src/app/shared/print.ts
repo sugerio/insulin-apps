@@ -141,9 +141,10 @@ function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: strin
   return rules.formsToAdd.flatMap((each) =>
     whoFor(evaluation, personId, each).map((name) => {
       // Each sentence follows the one before it, as `why` is shown with its full stop after it. The name goes in last,
-      // so braces typed in it stay as typed.
-      const more = each.more.filter((part) => evaluation.evaluate(personId, part.when).value === true).map((part) => `. ${part.text}`);
-      return { form: named(each.form, name), why: named(noteWords(rules, evaluation, personId, `${each.why}${more.join("")}`), name) };
+      // so braces typed in it stay as typed. One of a state's folder is worked out for that state's return, its amounts
+      // too (FormToAdd.state).
+      const more = each.more.filter((part) => evaluation.evaluate(personId, part.when, each.state).value === true).map((part) => `. ${part.text}`);
+      return { form: named(each.form, name), why: named(noteWords(rules, evaluation, personId, `${each.why}${more.join("")}`, each.state), name) };
     }),
   );
 }
@@ -152,9 +153,9 @@ function rulesFormsToAdd(rules: RuleSet, evaluation: Evaluation, personId: strin
  * Whom a form to add or a note is for on a person's return: the return (`null`) when its `applies` is yes, or, for one
  * for each dependant, each dependant the return claims whose `applies`, from their side, is yes, by their name.
  */
-function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant"; when?: Formula }): (string | null)[] {
-  if (each.each !== "dependant") return evaluation.evaluate(personId, each.applies).value === true ? [null] : [];
-  if (each.when !== undefined && evaluation.evaluate(personId, each.when).value !== true) return [];
+function whoFor(evaluation: Evaluation, personId: string, each: { applies: Formula; each?: "dependant"; when?: Formula; state?: string }): (string | null)[] {
+  if (each.each !== "dependant") return evaluation.evaluate(personId, each.applies, each.state).value === true ? [null] : [];
+  if (each.when !== undefined && evaluation.evaluate(personId, each.when, each.state).value !== true) return [];
   return evaluation
     .dependantsOf(personId)
     .filter((dependant) => evaluation.evaluate(dependant.id, each.applies).value === true)
@@ -184,10 +185,15 @@ export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string
   ];
 }
 
-/** A note's words with the amounts it names (`{line.<id>}`, from the return's side) and the date the return is due (`{due}`). */
-function noteWords(rules: RuleSet, evaluation: Evaluation, personId: string, text: string): string {
+/**
+ * A note's words with the amounts it names (`{line.<id>}`, from the return's side; a form to add's of a state's folder, for
+ * that state's return) and the date the return is due (`{due}`).
+ */
+function noteWords(rules: RuleSet, evaluation: Evaluation, personId: string, text: string, state?: string): string {
+  const amount = (id: string) =>
+    state === undefined ? evaluation.line(personId, id).value : (evaluation.evaluate(personId, { kind: "ref", path: ["line", ...id.split(".")], column: 1 }, state).value as Dec | null);
   return text
-    .replace(/\{line\.([^}]+)\}/g, (_, id: string) => moneyText(evaluation.line(personId, id).value))
+    .replace(/\{line\.([^}]+)\}/g, (_, id: string) => moneyText(amount(id)))
     .replaceAll("{due}", formatDate(filingDeadline(rules.country as Country, rules.year)));
 }
 
@@ -198,6 +204,18 @@ function noteWords(rules: RuleSet, evaluation: Evaluation, personId: string, tex
 export function statesOf(rules: RuleSet, evaluation: Evaluation, personId: string): StateReturn[] {
   const shown = new Set(evaluation.resultOf(personId));
   return rules.states.filter((state) => shown.has(state.balance.refund));
+}
+
+/**
+ * The state returns of a person's return for a state none of its adults lived in on December 31 (a nonresident's,
+ * statesOf): with them Taxi prepares more than the federal return and the person's own state's. On a joint return of
+ * spouses who lived in two states, each one's own state's return is the return's, not another state's (and refused).
+ */
+export function elsewhereReturns(rules: RuleSet, evaluation: Evaluation, personId: string): StateReturn[] {
+  const spouse = evaluation.spouse(personId);
+  const joint = spouse !== undefined && evaluation.line(personId, "US.joint").value?.toString() === "1";
+  const homes = evaluation.input.people.filter((each) => each.id === personId || (joint && each.id === spouse)).map((each) => each.province);
+  return statesOf(rules, evaluation, personId).filter((state) => !homes.includes(state.code));
 }
 
 /**
@@ -231,8 +249,10 @@ export function stateJoint(state: StateReturn, joint: boolean, line: (id: string
 /**
  * What a W-2 with wages reported to another state than the person's on December 31 means for the return (figures,
  * SUG-4226 §5.1), for each state once: nothing when that state doesn't tax wages; a note when it is DC, or has an
- * agreement with the person's state, naming the form that gets its tax withheld back when there is some; otherwise its
- * nonresident return, named as a form the return may need, with what the person's own state's return does about it.
+ * agreement with the person's state, naming the form that gets its tax withheld back when there is some; nothing when
+ * the return has that state's nonresident return, which Taxi prepares (elsewhereReturns), and Finish and the worksheet list as a
+ * return of its own; otherwise its nonresident return, named as a form the return may need, with what the person's own
+ * state's return does about it.
  * On a joint return, the spouse's W-2s too, each with the spouse's own state. `replaced` are the people whose "no
  * state income tax return" or "federal return only" line that names its nonresident return takes the place of.
  */
@@ -252,9 +272,13 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
       ? { w2: "a W-2", may: "you may need", file: "you file", that: "you", qualify: "you qualify", employer: "your employer", give: "you give it", your: "Your", on: "" }
       : { w2: "a W-2 of your spouse's", may: "your spouse may need", file: "your spouse files", that: "your spouse", qualify: "they qualify", employer: "their employer", give: "they give it", your: "Your spouse's", on: "Your spouse's W-2: " };
     const w2s = evaluation.input.slips.filter((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] !== undefined && slip.boxes["15"] !== resident);
+    // A state whose return this return has for a state none of its adults lived in (a nonresident's, elsewhereReturns: on
+    // a joint return, the spouse's too) is listed as one, with its own form, balance and mailing: nothing here says they
+    // may need it.
+    const elsewhere = new Set(elsewhereReturns(rules, evaluation, personId).map((each) => each.code));
     for (const code of [...new Set(w2s.map((slip) => slip.boxes["15"]!))]) {
       const state = rules.otherStates.get(code);
-      if (!state || state.wages === "none") continue;
+      if (!state || state.wages === "none" || elsewhere.has(code)) continue;
       const S = nameOf(code);
       const withheld = w2s.filter((slip) => slip.boxes["15"] === code).some((slip) => Number(slip.boxes["17"] ?? "0") > 0);
       if (state.wages === "dc") {

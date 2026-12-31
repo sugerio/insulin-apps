@@ -108,7 +108,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
   for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
-  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to;
+  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to. Its
+  filing can hold more than one return (`returns`: New Jersey's NJ-1040NR beside its NJ-1040), each with a name its
+  balance has and its own form, result lines, balance, outcome line and mailing (rules.ts StateReturn.title): Finish,
+  the worksheet, the PDF, the estimate and the hints list and count each return a person files once (SUG-12311);
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
   writes a state's form's layout in that state's folder;
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
@@ -116,8 +119,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   (`ST.*`) is worked out for the return of the state whose line reads it (SUG-12310): a line of `states/<code>/` that
   reads `line.ST.x`, or `spouse.line.ST.x` on a joint return, gets that state's, its `state.code` and the person's kind of
   return there, `state.kind` (`resident`, `partYear`, `nonresident`, or `none`: `Evaluation.stateKind`), so one
-  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; anything
-  else reads them for the person's state on December 31, as does a person who files no return of that state (a
+  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; a form to
+  add of the folder that reads them is that state's too (`FormToAdd.state`), the amounts its words name included, but
+  for the `applies` of one for each dependant, worked out from the dependant's side; anything else reads them for the
+  person's state on December 31, as does a person who files no return of that state (a
   state's lines worked out for the other spouse). A kind a state doesn't prepare stays refused on the home state's
   return. The refusals are a part-year resident or nonresident (the question `livedInStateAllYear`), income another
   state taxes, and spouses filing jointly who lived in two states, each in a nonresident's words on a nonresident's
@@ -144,7 +149,10 @@ fragment that applies. `test/shared/state-docs.test.ts` checks every state folde
 `npm run rules` compiles the folder to a file of its own (`node_modules/.taxi-rules/us-<year>-il.json`), added to the year's
 by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state
 picker and its messages, and the state's notes and mailing on Finish and the worksheet, come from the year's `states`
-(`preparedStates`); a state without an entry gets the federal return only, as before. To add a state: its folder, from
+(`preparedStates`: the picker lists those that prepare a resident's return); a state without an entry gets the federal
+return only, as before, but for someone Taxi prepares another state's return for (a nonresident's), whom Personal info
+and the worksheet tell instead that Taxi doesn't prepare their own state's (a state with no income tax return keeps
+its "no state income tax" words). To add a state: its folder, from
 its `Figures:` task's figures and golden cases, then `npm run rules`; its `docs.md`, then `npm run docs`; and its test
 fixture, `test/support/states/<code>.ts` (below). `rules/README.md` has the details, and `test/fixtures/state-files/` two
 fictional states as an example (`test/engine/state-files.test.ts`).

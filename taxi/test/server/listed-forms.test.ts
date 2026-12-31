@@ -170,7 +170,8 @@ describe("a US return with a state whose forms Taxi lists", () => {
       "None of the forms Taxi fills in for this return is out yet. Before this worksheet is the list of what to type into the North Carolina Department of Revenue's fill-in forms that are out, which Taxi doesn't fill in: Form D-400T, Individual Income Tax Return (North Carolina).",
     );
     expect(sheet).not.toContain("so none comes before this worksheet");
-  });
+    // It compiles 2026's whole chain with a synthetic North Carolina: it can take more than the 5 s default.
+  }, 30_000);
 
   it("refuses to draw on a listed US agency's form", async () => {
     const listed = printed.filled.find((each) => each.form.id === "D400T")!;

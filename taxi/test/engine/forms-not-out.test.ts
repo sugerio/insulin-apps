@@ -397,5 +397,6 @@ describe("2026's forms new in the year", () => {
     // Before, it is named once; Form IT-225 is printed by New York's folder, with its layout, and named no more.
     expect(rules.formsNotOut.filter((each) => each.id === "S3A" || each.id === "IT225").map((each) => each.title)).toEqual([SCHEDULE_3A]);
     expect(rules.forms.get("IT225")?.url).toBe("https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf");
-  });
+    // It compiles the year's whole chain, the IRS's 2026 forms and layout included: it can take more than the 5 s default.
+  }, 30_000);
 });

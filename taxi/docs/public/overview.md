@@ -418,7 +418,7 @@ Finish names them as not out yet, by the Kentucky Department of Revenue. See
 For 2026, Taxi prepares West Virginia's return (Form IT-140, with Schedule M, the Tax Credit Recap Schedule and Schedule
 FTC-1 where they apply) for a full-year West Virginia resident, from the federal adjusted gross income: it subtracts what
 West Virginia doesn't tax (social security, military retirement, U.S. savings bond interest, up to $2,000 of a West
-Virginia or federal public pension, and up to $8,000 of income for people 65 or older), adds other states' bond
+Virginia or federal public pension, and up to $8,000 of income for people 65 or older or disabled), adds other states' bond
 interest, takes off $2,000 for each exemption, and taxes the rest at 2026's rates (2.11% to 4.58%), with the Family Tax
 Credit, the child and dependent care credit and the motor vehicle property tax credit from your MV-1 letter. It doesn't
 fill in the West Virginia Tax Division's forms, as the Division's rules require its approval before tax software makes

@@ -983,9 +983,10 @@ describe("the in-app Docs", () => {
     const section = (heading.closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
     for (const text of [section, basics]) {
-      // A spouse in another province claims none of it, whatever their income (MB.higherIncome).
+      // Each spouse claims their own basic amount; only the dependants' amounts go to one of them, and a spouse in another
+      // province claims none of those, whatever their income (MB428A.10, MB.higherIncome).
       expect(text).toContain(
-        "When you both lived in Manitoba, the spouse or partner with the higher net income claims the family tax benefit for both; otherwise the one who lived in Manitoba claims it.",
+        "When you both lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.",
       );
       // A relative named with $0 on line 58200, or by a spouse elsewhere, isn't on line 8, so a yes for them would leave them on neither line.
       expect(text).toContain(

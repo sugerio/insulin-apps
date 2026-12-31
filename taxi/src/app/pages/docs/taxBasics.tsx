@@ -240,10 +240,10 @@ export const taxBasics: DocTopic = {
             MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428, by you or your spouse or partner: none
             once the dependant's net income reaches $8,720. A spouse or partner who lived in another province or territory on December 31 files
             no Form MB428, so neither their infirm dependant nor the dependants whose disability amount they claim (line 7 of Schedule MB428-A,
-            line 14 of Form MB479) are counted there. When you both lived in Manitoba, the spouse or partner with the higher net income claims the
-            family tax benefit for both; otherwise the one who lived in Manitoba claims it. A dependant who turned 18 in the year is counted either
-            on line 8, as the relative with an impairment, or on line 9 as a child ($2,752 either way; on Form MB479, line 15, $62, or line 16,
-            $26), never both.
+            line 14 of Form MB479) are counted there. When you both lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule
+            MB428-A), and the spouse or partner with the higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who
+            lived in Manitoba claims those. A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment,
+            or on line 9 as a child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
           </p>
           <InApp>
             Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner also supports them,

@@ -1437,10 +1437,13 @@ questions:
     dependant: true
     ask: They are the adult relative with an impairment you or your spouse named for Manitoba's amount for infirm dependants (line 58200)
     help: >-
-      Credits says an adult relative with an impairment depends on you or your spouse or partner, and Manitoba's amount
-      for infirm dependants (line 58200) is claimed for them. Manitoba's family tax benefit counts someone who turned 18 in
-      {year} once: on line 8 of Schedule MB428-A as that relative, or on line 9 as a child, never both (and Form MB479 on
-      line 15 or line 16). Answer yes if the relative is this dependant; no if it is someone else.
+      Manitoba's family tax benefit counts someone who turned 18 in {year} once: on line 8 of Schedule MB428-A as an adult
+      relative with an impairment for whom an amount is claimed on line 58200 of a Manitoba return, or on line 9 as a
+      child, never both (and Form MB479 on line 15 or line 16). Answer yes if this dependant is the relative with an
+      impairment that you or your spouse or partner named on Credits while living in Manitoba on December 31, and
+      Manitoba's amount for infirm dependants (line 58200) is above $0 for them: it is $0 once their net income reaches
+      ${param.mbInfirmBase}, or less if the one of you who names them lived in Canada for only part of {year}. Answer no if it
+      is someone else, or if that amount is $0: line 9 then counts them as a child.
   daysResident:
     type: count
     max: 365

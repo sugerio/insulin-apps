@@ -943,6 +943,23 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("say who claims Manitoba's family tax benefit for a couple, and when a dependant who turned 18 is the relative named for line 58200, in the app and in the public docs (SUG-13446)", async () => {
+    await renderApp("/docs/tax-basics");
+    const heading = await screen.findByRole("heading", { level: 2, name: "An adult relative with an impairment, and Manitoba's family tax benefit" });
+    const section = (heading.closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const text of [section, basics]) {
+      // A spouse in another province claims none of it, whatever their income (MB.higherIncome).
+      expect(text).toContain(
+        "When you both lived in Manitoba, the spouse or partner with the higher net income claims the family tax benefit for both; otherwise the one who lived in Manitoba claims it.",
+      );
+      // A relative named with $0 on line 58200, or by a spouse elsewhere, isn't on line 8, so a yes for them would leave them on neither line.
+      expect(text).toContain(
+        "whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that relative, and stays on line 9 as a child.",
+      );
+    }
+  });
+
   it("answers an unknown topic with page not found", async () => {
     await renderApp("/docs/nothing-here");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();

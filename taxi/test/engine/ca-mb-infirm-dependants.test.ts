@@ -342,6 +342,13 @@ describe("the question about an adult relative with an impairment", () => {
       expect(question).toMatchObject({ type: "boolean", module: "about", dependant: true });
       expect(question.default).toBeUndefined();
       expect(question.ask).toBe("They are the adult relative with an impairment you or your spouse named for Manitoba's amount for infirm dependants (line 58200)");
+      // A yes takes them off line 9 even when line 8 doesn't count them, so the help says when it is yes: a couple can each
+      // name a relative, one with line 58200 at $0 (their net income reached $8,720) or named by a spouse in another
+      // province, while line 8 counts the other.
+      expect(question.help, String(year)).toContain(
+        `Answer yes if this dependant is the relative with an impairment that you or your spouse or partner named on Credits while living in Manitoba on December 31, and Manitoba's amount for infirm dependants (line 58200) is above $0 for them: it is $0 once their net income reaches $8,720, or less if the one of you who names them lived in Canada for only part of ${year}.`,
+      );
+      expect(question.help, String(year)).toContain("Answer no if it is someone else, or if that amount is $0: line 9 then counts them as a child.");
     }
   });
 });

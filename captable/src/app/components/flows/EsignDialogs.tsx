@@ -34,9 +34,9 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
   const { orgId } = useWorkspace();
   // What was uploaded and saved in this dialog: the page's own lists reload later.
   const [uploaded, setUploaded] = useState<Chosen[]>([]);
-  const [added, setAdded] = useState<api.EsignTemplate[]>([]);
-  // Replaced here by one with its name: archived, so no longer offered.
-  const [replacedIds, setReplacedIds] = useState<string[]>([]);
+  // Templates saved here, each with the one it replaced (archived, so no longer offered): they count only until the list
+  // that was current (`since`) is read again, as someone else may have replaced or archived one meanwhile.
+  const [saved, setSaved] = useState<{ template: api.EsignTemplate; replaced: string | null; since: api.EsignTemplateList | undefined }[]>([]);
   // Uploaded here and kept only as a template: not one of the grant's documents any more.
   const [kept, setKept] = useState<string[]>([]);
   const signers = useResource((signal) => apiRequest(api.routes.listEsignSigners, { params: { orgId }, query: { securityId: security.id }, signal }), [orgId, security.id]);
@@ -50,8 +50,11 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
   // As last loaded: a reload that fails after an invitation must not lose the documents added and their boxes.
   const lastHolder = useRef<api.StakeholderDetail>(undefined);
   if (stakeholder.data) lastHolder.current = stakeholder.data;
+  // Nor may one after a template is saved.
+  const lastTemplates = useRef<api.EsignTemplateList>(undefined);
+  if (templates.data) lastTemplates.current = templates.data;
   const holder = stakeholder.data ?? lastHolder.current;
-  const loaded = allOf(signers, { ...stakeholder, data: holder }, templates, planDocuments);
+  const loaded = allOf(signers, { ...stakeholder, data: holder }, { ...templates, data: templates.data ?? lastTemplates.current }, planDocuments);
   if (!loaded.data) {
     return (
       <Modal title={`Send ${security.displayId} for signature`} onClose={onClose} footer={<DismissButton onClick={onClose}>Close</DismissButton>}>
@@ -61,7 +64,10 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
       </Modal>
     );
   }
-  const active = [...templates.data!.items.filter((template) => template.archivedAt === null), ...added].filter((template) => !replacedIds.includes(template.id));
+  const listed = loaded.data[2];
+  const unread = saved.filter((entry) => entry.since === listed);
+  const active = [...listed.items.filter((template) => template.archivedAt === null), ...unread.map((entry) => entry.template)]
+    .filter((template) => !unread.some((entry) => entry.replaced === template.id));
   const planPdfs = (planDocuments.data!.items as readonly api.Document[]).filter((document) => document.contentType === "application/pdf" && document.archivedAt === null);
   const documents = [
     ...security.documents.map((document) => ({ id: document.id, filename: document.filename, uploaded: false })),
@@ -77,8 +83,8 @@ export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }
         onUploaded();
       }}
       onTemplate={(template, keptFrom, replaced) => {
-        if (replaced !== null) setReplacedIds((current) => [...current, replaced]);
-        setAdded((current) => [...current, template]);
+        setSaved((current) => [...current, { template, replaced, since: listed }]);
+        templates.reload();
         if (keptFrom === null) return;
         setKept((current) => [...current, keptFrom]);
         onUploaded();

@@ -82,16 +82,27 @@ const INVITED = { invitedAt: SENT_AT, invited: [{ stakeholderId: IDS.daniel, dis
 
 const ESIGN = "http://localhost:3001";
 
-interface Options { security?: api.SecurityDetail; templates?: api.EsignTemplateList; signers?: api.EsignSigners; ready?: boolean; envelopes?: () => api.EsignEnvelope[]; send?: unknown; prepare?: unknown; source?: api.EsignEditorSession["document"]; hold?: Promise<void>; keep?: () => unknown }
+interface Options { security?: api.SecurityDetail; templates?: api.EsignTemplateList | (() => unknown); signers?: api.EsignSigners; ready?: boolean; envelopes?: () => api.EsignEnvelope[]; send?: unknown; prepare?: unknown; source?: api.EsignEditorSession["document"]; hold?: Promise<void>; keep?: () => unknown }
 
 function handlers(options: Options = {}): MockHandler[] {
   let sessions = 0;
+  // As the server does, the list has what was saved, and no longer what it replaced.
+  const saved = { made: [] as api.EsignTemplate[], replaced: [] as string[] };
   const extra = [
     mock(api.routes.getSecurity, (request: MockRequest) => (request.params.id === IDS.opt49 ? options.security ?? OPT49 : detailOf(SECURITIES.opt1))),
     mock(api.routes.listEsignEnvelopes, () => ({ esignReady: options.ready ?? true, items: options.envelopes?.() ?? [] })),
-    mock(api.routes.createEsignTemplate, () => (options.keep ? options.keep() : TEMPLATES.items[0]!) as api.EsignTemplate),
+    mock(api.routes.createEsignTemplate, async (request: MockRequest) => {
+      const made = await (options.keep ? options.keep() : TEMPLATES.items[0]!) as api.EsignTemplate;
+      const { replace } = request.body as { replace?: { id: string } };
+      if (!(made instanceof Response)) saved.made.push(made);
+      if (!(made instanceof Response) && replace) saved.replaced.push(replace.id);
+      return made;
+    }),
     mock(api.routes.listEsignSigners, options.signers ?? SIGNERS),
-    mock(api.routes.listEsignTemplates, options.templates ?? TEMPLATES),
+    mock(api.routes.listEsignTemplates, typeof options.templates === "function" ? options.templates as () => api.EsignTemplateList : () => {
+      const list = (options.templates ?? TEMPLATES) as api.EsignTemplateList;
+      return { ...list, items: [...list.items.filter((item) => !saved.made.some((made) => made.id === item.id)), ...saved.made].filter((item) => !saved.replaced.includes(item.id)) };
+    }),
     uploads(),
     mock(api.routes.openEsignEditor, async () => {
       const id = `edit-${++sessions}`;
@@ -333,6 +344,68 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(await within(naming).findByText("There is already a template named Notice of grant")).toBeTruthy();
     expect(within(naming).getByRole("button", { name: "Replace it" })).toBeTruthy();
     expect(mocks.callsTo(api.routes.createEsignTemplate)).toHaveLength(1);
+  }, 60_000);
+
+  it("offers the templates in use after someone else changed them, whatever was saved here before", async () => {
+    const named = (n: number, name: string) => ({ ...TEMPLATES.items[0]!, id: uuid(71, n), name });
+    const [first, theirs, other] = [named(41, "Notice of grant"), named(42, "Notice of grant"), named(43, "Plan")];
+    let current: api.EsignTemplate[] = [TEMPLATES.items[0]!];
+    let saves = 0;
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({
+      signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false },
+      templates: () => ({ ...TEMPLATES, items: current }),
+      keep: () => {
+        saves += 1;
+        // Replaced here, then by someone else before the next one is saved.
+        current = saves === 1 ? [first] : [theirs, other];
+        return saves === 1 ? first : other;
+      },
+    }), { role: "admin_rw" });
+    const values = () => [...(screen.getByLabelText("Or use a template") as HTMLSelectElement).options].map((option) => option.value);
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    await saveBoxes("Save template", SEND);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save these boxes as a template" })).getByRole("button", { name: "Update template" }));
+    await waitFor(() => expect(values()).toEqual(["", first.id]));
+    fireEvent.change(screen.getByLabelText("Or use a template"), { target: { value: first.id } });
+    await saveBoxes("Save template", SEND);
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    fireEvent.change(within(naming).getByLabelText("Save as"), { target: { value: "new" } });
+    fireEvent.change(within(naming).getByLabelText(/^Template name/), { target: { value: "Plan" } });
+    fireEvent.click(within(naming).getByRole("button", { name: "Save template" }));
+    await waitFor(() => expect(values()).toEqual(["", theirs.id, other.id]));
+  }, 60_000);
+
+  it("keeps the files added, and offers the template saved, when the templates can't be read again", async () => {
+    const last = { ...TEMPLATES.items[0]!, id: uuid(71, 44) };
+    let answer: (() => void) | undefined;
+    const refused = new Promise<void>((resolve) => { answer = resolve; });
+    let saved = false;
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({
+      signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false },
+      templates: async () => {
+        if (!saved) return TEMPLATES;
+        await refused;
+        return new Response("{}", { status: 503 });
+      },
+      keep: () => {
+        saved = true;
+        return last;
+      },
+    }), { role: "admin_rw" });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await saveBoxes("Add file", SEND);
+    await screen.findByRole("list", { name: "Files to send" });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
+    await saveBoxes("Save template", SEND);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save these boxes as a template" })).getByRole("button", { name: "Update template" }));
+    await screen.findByLabelText("Or use a template");
+    await act(async () => { answer!(); await new Promise((resolve) => setTimeout(resolve, 100)); });
+    expect([...(screen.getByLabelText("Or use a template") as HTMLSelectElement).options].map((option) => option.value)).toEqual(["", last.id]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(within(await screen.findByRole("list", { name: "Files to send" })).getAllByRole("listitem")).toHaveLength(1);
   }, 60_000);
 
   it("finds a free name of at most 120 characters", () => {

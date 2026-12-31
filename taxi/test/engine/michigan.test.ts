@@ -50,11 +50,11 @@ function blockers(input: EngineInput): Record<string, string[]> {
 
 const CAUTION = "The Michigan Department of Treasury hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.";
 const R_MI1 =
-  "Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan; or a deduction claimed by a deceased spouse's year of birth) are figured on Form 4884 by rules Taxi doesn't work out";
+  "Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan; or a deduction claimed by a deceased spouse's year of birth) are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out";
 const R_MI2 =
   "Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, aren't worked out by Taxi";
 const R_MI3 =
-  "Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, or wagering losses, aren't worked out by Taxi";
+  "Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi";
 const R_MI4 =
   "Michigan's historic preservation credit, the credit for organ donation expenses, the credit for paid organ donation leave given to an employee, and the credit for tax paid by a flow-through entity aren't worked out by Taxi";
 const R_MI5 =
@@ -89,6 +89,18 @@ describe("Michigan's 2026 MI-1040", () => {
     const elsewhere = evaluate(ohio).result().people[0]!;
     expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).not.toContain("Michigan");
     expect(elsewhere.questions.filter((id) => /^mi[A-Z]/.test(id))).toEqual([]);
+  });
+
+  it("lists what's left by hand: the spouse's Social Security number filing separately, and Form 4884 line 8's rows at the part Michigan counts", () => {
+    // MI-1040 line 7c: "complete line 3", the spouse's number. Form 4884 line 8, column F, is each benefit's amount in AGI
+    // that qualifies ("only report your qualifying retirement benefits"), so the rows add up to the lines Taxi prints
+    // (12 and 14, or 20): box 2a less what Michigan doesn't count, and for code G the person's answer.
+    const michigan = rules.states.find((state) => state.code === "MI")!;
+    expect(michigan.toDo.alone).toContain("your Social Security number (or ITIN) and, filing separately, your spouse's on line 3,");
+    for (const text of [michigan.toDo.alone, michigan.toDo.joint]) {
+      expect(text).toContain("whether it is public or private, its payer's FEIN and name, its code, and the part of its taxable amount Michigan counts (for code G, your answer)");
+      expect(text).not.toContain("its code and its taxable amount");
+    }
   });
 
   it("puts the joint MI-1040 on the person preparing's return, and separate MI-1040s on each spouse's", () => {
@@ -129,6 +141,30 @@ describe("Michigan's 2026 MI-1040", () => {
         expect(value(spouse, "MI1040.17")).toBeNull();
       });
     }
+
+    it("asks an unremarried surviving spouse about a deduction by the deceased spouse's year of birth, with or without retirement benefits", () => {
+      // Schedule 1 line 32 has its own box for a surviving spouse claiming the deduction for someone born before 1946,
+      // which needs no pension; Form 4884 Part 2 the retirement subtraction by the deceased spouse's year of birth.
+      const question = rules.questions.get("miRetirementOther")!;
+      expect(question.ask).toMatch(/, or you are an unremarried surviving spouse claiming Michigan's retirement and pension subtraction by your deceased spouse's year of birth \(Form 4884, Part 2\) or the dividend, interest and capital gains deduction for a spouse born before 1946 who was at least 65 when they died \(Schedule 1, line 32\)$/);
+      expect(question.help).toMatch(/^Michigan figures these on Form 4884 or Schedule 1 by rules of their own/);
+      expect(unhandled(changed("mi-joint-children-mesp", { answers: { p2: { miRetirementOther: true } } }))).toEqual([
+        expect.stringMatching(/^Your spouse's retirement benefits .* are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out$/),
+      ]);
+    });
+
+    it("asks about a fund's dividends from U.S. government obligations with the other subtractions, as line 11 takes only Form 1099-INT box 3", () => {
+      // A Treasury fund's dividends (Form 1099-DIV, box 1a) leave Schedule 1 line 11 at 0, so R-MI3 names them, in the
+      // spouse's words too, and its help no longer says Taxi works out every U.S. obligation ([BOOK] p. 14).
+      const fund = changed("mi-single-wages", { add: [{ id: "p1-div-treasury-fund", person: "p1", type: "DIV", issuer: "Example Treasury Fund", boxes: { "1A": "5000" } }] });
+      expect(value(fund, "MIS1.11")).toBe("0");
+      const question = rules.questions.get("miOtherSubtractions")!;
+      expect(question.ask).toMatch(/wagering losses, or dividends from a fund that invests in U\.S\. government obligations$/);
+      expect(question.help).toMatch(/^The subtractions of Schedule 1 besides those Taxi works out \(the interest in box 3 of your Forms 1099-INT, /);
+      expect(unhandled(changed("mi-joint-children-mesp", { answers: { p2: { miOtherSubtractions: true } } }))).toEqual([
+        "Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi",
+      ]);
+    });
 
     it("refuses an answer for the interest Michigan doesn't tax over the person's own tax-exempt interest, and prints one equal to it", () => {
       // mi-territory-and-other-state-bonds: $4,500 of tax-exempt interest, $2,000 of it Michigan's or a territory's.
@@ -222,6 +258,17 @@ describe("Michigan's 2026 MI-1040", () => {
     ]);
   });
 
+  it("asks the person preparing a joint MI-1040 for both spouses' certificates of stillbirth, and the spouse not at all", () => {
+    // [BOOK] p. 10, line 9d, is for a parent issued a certificate; on a joint return the spouse's count too (Schedule
+    // NR's "spouse's Certificates of Stillbirth from MI-1040, line 9d"), so the question names the spouse.
+    const joint = golden("mi-joint-children-mesp");
+    expect(michiganQuestions(joint)).toContain("miStillbirths");
+    expect(michiganQuestions(joint, "p2")).not.toContain("miStillbirths");
+    const question = rules.questions.get("miStillbirths")!;
+    expect(question.ask).toBe("Certificates of stillbirth the Michigan Department of Health and Human Services issued you (or, filing jointly, your spouse) for 2026");
+    expect(question.help).toContain("Filing jointly, count your spouse's certificates too, one for each stillborn child.");
+  });
+
   it("counts someone another taxpayer can claim on line 9e instead of 9a", () => {
     const student = golden("mi-dependent-student");
     expect([value(student, "MI1040.9a"), value(student, "MI1040.9e")]).toEqual(["0", "1500"]);
@@ -245,7 +292,7 @@ describe("Michigan's 2026 MI-1040", () => {
       expect(entered.map((each) => each.form)).toEqual(["Your own Form MI-1040CR or MI-1040CR-2, with your MI-1040"]);
       expect(entered[0]!.why).toContain("$812.00");
       expect(toAdd(golden("mi-joint-children-mesp"))).toEqual([
-        "A copy of each Certificate of Stillbirth the Michigan Department of Health and Human Services issued you for 2026, with your MI-1040",
+        "A copy of each Certificate of Stillbirth the Michigan Department of Health and Human Services issued you (or, filing jointly, your spouse) for 2026, with your MI-1040",
       ]);
     });
 

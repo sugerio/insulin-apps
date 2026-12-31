@@ -236,11 +236,13 @@ lines:
     source: "[SCH1] line 17; MCL 206.30(1)(f)(iii)"
   MIS1.20:
     label: "Schedule 1, line 20: contributions to MESP, MAP and MiABLE accounts, less qualified withdrawals"
+    # One amount, each program capped, rounded once (the tax check of SUG-14007: the 2025 Schedule 1 instructions,
+    # line 17, give line 20 one total with two caps).
     formula: >-
-      if(line.MI.return == 1, min(round(answer.miEducationSavings + if(line.MI.joint == 1, spouse.answer.miEducationSavings, 0), 0),
+      if(line.MI.return == 1, round(min(answer.miEducationSavings + if(line.MI.joint == 1, spouse.answer.miEducationSavings, 0),
       if(line.MI.joint == 1, param.miMespLimitJoint, param.miMespLimit))
-      + min(round(answer.miAbleContributions + if(line.MI.joint == 1, spouse.answer.miAbleContributions, 0), 0),
-      if(line.MI.joint == 1, param.miAbleLimitJoint, param.miAbleLimit)), 0)
+      + min(answer.miAbleContributions + if(line.MI.joint == 1, spouse.answer.miAbleContributions, 0),
+      if(line.MI.joint == 1, param.miAbleLimitJoint, param.miAbleLimit)), 0), 0)
     source: "[SCH1] line 20; [BOOK] p. 15; MCL 206.30(1)(t)(i), (x)(i)"
 
   # Form 4884, Retirement and Pension Schedule: Section A for a key person born before 1946 (public benefits in full,

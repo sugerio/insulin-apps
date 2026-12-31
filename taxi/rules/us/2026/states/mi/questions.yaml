@@ -126,10 +126,13 @@ questions:
     type: count
     module: about
     default: 0
-    ask: Certificates of stillbirth the Michigan Department of Health and Human Services issued you for {year}
+    ask: >-
+      Certificates of stillbirth the Michigan Department of Health and Human Services issued you (or, filing jointly,
+      your spouse) for {year}
     help: >-
-      An exemption of ${param.miStillbirthExemption} for each (Form MI-1040, line 9d). Include a copy of each certificate
-      with your MI-1040. Enter 0 if none.
+      An exemption of ${param.miStillbirthExemption} for each (Form MI-1040, line 9d). Filing jointly, count your
+      spouse's certificates too, one for each stillborn child. Include a copy of each certificate with your MI-1040. Enter
+      0 if none.
   miEstimatedPayments:
     type: money
     module: credits
@@ -184,13 +187,15 @@ questions:
     type: boolean
     module: income
     ask: >-
-      You have retirement benefits Michigan treats apart from its general limit: a police, fire, state police or county
-      corrections retirement, a government pension not covered by social security, a code 2 distribution that is part of
-      a series of substantially equal payments or an early retirement under the plan, or a deduction by a deceased
-      spouse's year of birth
+      You have retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county
+      corrections retirement, a government pension not covered by social security, or a code 2 distribution that is part
+      of a series of substantially equal payments or an early retirement under the plan), or you are an unremarried
+      surviving spouse claiming Michigan's retirement and pension subtraction by your deceased spouse's year of birth
+      (Form 4884, Part 2) or the dividend, interest and capital gains deduction for a spouse born before 1946 who was at
+      least 65 when they died (Schedule 1, line 32)
     help: >-
-      Michigan figures these on Form 4884 by rules of their own, which Taxi doesn't work out: answer Yes and it says so.
-      On a joint return, answer for yourself.
+      Michigan figures these on Form 4884 or Schedule 1 by rules of their own, which Taxi doesn't work out: answer Yes
+      and it says so. On a joint return, answer for yourself.
   miOtherAdditions:
     type: boolean
     module: income
@@ -205,11 +210,14 @@ questions:
     module: deductions
     ask: >-
       You have another Michigan subtraction, such as a Michigan Education Trust contract, a first-time home buyer savings
-      account, a Renaissance Zone, income of a resident tribal member, or wagering losses
+      account, a Renaissance Zone, income of a resident tribal member, wagering losses, or dividends from a fund that
+      invests in U.S. government obligations
     help: >-
-      The subtractions of Schedule 1 besides those Taxi works out (U.S. obligations, military pay and retirement, tips and
-      overtime, social security, MESP and MiABLE, the retirement subtraction and the Michigan standard deduction). Taxi
-      doesn't work out the others: answer Yes and it says so. On a joint return, answer for yourself.
+      The subtractions of Schedule 1 besides those Taxi works out (the interest in box 3 of your Forms 1099-INT, military
+      pay and retirement, tips and overtime, social security, MESP and MiABLE, the retirement subtraction and the Michigan
+      standard deduction). A fund's dividends from U.S. government obligations (its year-end statement gives that part)
+      are one Taxi doesn't. Taxi doesn't work out the others: answer Yes and it says so. On a joint return, answer for
+      yourself.
   miOtherCredits:
     type: boolean
     module: credits

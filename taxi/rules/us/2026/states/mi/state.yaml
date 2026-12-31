@@ -73,20 +73,21 @@ states:
     # in a row of its own, which Taxi leaves to the person with the forms in hand (SUG-9734 §13).
     toDo:
       alone: >-
-        Michigan: Form MI-1040 and its schedules come after the federal forms, filled in the same way, every page.
-        Still to do by hand, in black or blue ink and capital letters: your Social Security number (or ITIN), your
-        address, your school district code on line 4 (the district where you lived on December 31, {year}, from the
-        list in the MI-1040 book), an X on lines 5 and 6 if they apply to you (the State Campaign Fund; farmers,
-        fishermen and seafarers), your bank details for a direct deposit if you want one, and where the forms are in
-        your return: on Schedule 1, line 28, your year of birth and your age on December 31, {year} (columns A and B); on
-        Schedule W, each employer's identification number, an X for whose form it is and the qualified tips or overtime
-        of box 12, codes TP and TT (Table 1, columns A, B and E), and a row for each Form 1099 with Michigan tax withheld
-        or military retirement (Table 2); on Form 4884, your year of birth (line 4) and, on line 8, a row for each
-        retirement benefit it counts (its payer's FEIN and name, its code and its taxable amount); then sign Form MI-1040. Behind the
-        Michigan forms, put a copy of each federal schedule Michigan asks for that your federal return has (the MI-1040
-        book's Table 3: of the forms Taxi prints, Schedules 1, 2, 3, A, C and D and Form 2555), your Schedule B if your
-        interest and dividends are over $5,000, and a copy of your federal or Michigan extension if you have one. Don't
-        send Forms W-2 or 1099.
+        Michigan: Form MI-1040 and its schedules come after the federal forms, filled in the same way, every page. Still
+        to do by hand, in black or blue ink and capital letters: your Social Security number (or ITIN) and, filing
+        separately, your spouse's on line 3, your address, your school district code on line 4 (the district where you
+        lived on December 31, {year}, from the list in the MI-1040 book), an X on lines 5 and 6 if they apply to you
+        (the State Campaign Fund; farmers, fishermen and seafarers), your bank details for a direct deposit if you want
+        one, and where the forms are in your return: on Schedule 1, line 28, your year of birth and your age on December
+        31, {year} (columns A and B); on Schedule W, each employer's identification number, an X for whose form it is
+        and the qualified tips or overtime of box 12, codes TP and TT (Table 1, columns A, B and E), and a row for each
+        Form 1099 with Michigan tax withheld or military retirement (Table 2); on Form 4884, your year of birth (line 4)
+        and, on line 8, a row for each retirement benefit it counts (whether it is public or private, its payer's FEIN
+        and name, its code, and the part of its taxable amount Michigan counts (for code G, your answer)); then sign
+        Form MI-1040. Behind the Michigan forms, put a copy of each federal schedule Michigan asks for that your federal
+        return has (the MI-1040 book's Table 3: of the forms Taxi prints, Schedules 1, 2, 3, A, C and D and Form 2555),
+        your Schedule B if your interest and dividends are over $5,000, and a copy of your federal or Michigan extension
+        if you have one. Don't send Forms W-2 or 1099.
       joint: >-
         Michigan: Form MI-1040 and its schedules come after the federal forms, filled in the same way, every page.
         Still to do by hand, in black or blue ink and capital letters: your Social Security numbers (or ITINs), your
@@ -97,8 +98,9 @@ states:
         and E and F); on Schedule W, each employer's identification number, an X for whose form it is and the qualified
         tips or overtime of box 12, codes TP and TT (Table 1, columns A, B and E), and a row for each Form 1099 with
         Michigan tax withheld or military retirement (Table 2); on Form 4884, your years of birth (lines 4 and 5) and, on
-        line 8, a row for each retirement benefit it counts (its payer's FEIN and name, its code and its taxable amount);
-        then sign Form MI-1040 (both of you).
+        line 8, a row for each retirement benefit it counts (whether it is public or private, its payer's FEIN and
+        name, its code, and the part of its taxable amount Michigan counts (for code G, your answer)); then sign Form
+        MI-1040 (both of you).
         Behind the Michigan forms, put a copy of each federal schedule Michigan asks for that your federal return has
         (the MI-1040 book's Table 3: of the forms Taxi prints, Schedules 1, 2, 3, A, C and D and Form 2555), your
         Schedule B if your interest and dividends are over $5,000, and a copy of your federal or Michigan extension if
@@ -161,6 +163,8 @@ formsToAdd:
     applies: "line.MI.return == 1 and line.MI1040.26 > 0"
   # [BOOK] p. 10, line 9d: "include a copy of the certificate with the MI-1040".
   MISTILLBIRTH:
-    form: A copy of each Certificate of Stillbirth the Michigan Department of Health and Human Services issued you for {year}, with your MI-1040
+    form: >-
+      A copy of each Certificate of Stillbirth the Michigan Department of Health and Human Services issued you (or, filing
+      jointly, your spouse) for {year}, with your MI-1040
     why: because line 9d claims an exemption for each
     applies: "line.MI.return == 1 and line.MI1040.9d > 0"

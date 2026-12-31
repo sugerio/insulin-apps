@@ -879,6 +879,28 @@ describe("the in-app Docs", () => {
     }
   });
 
+  it("say who is asked about Form 8938 by its thresholds, and what a US return printed before that should do, in the app and in the public docs (SUG-11456)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      // Someone abroad between the thresholds is asked the test, after a move or not: a U.S. place of work makes a U.S. tax
+      // home (tax check SUG-13755, M1).
+      expect(docs).toMatch(
+        /only between the two, on Personal info, whether they met the test: living abroad all year isn't enough, as the tax home is the main place of work, so a job in the United States you commute to from Canada puts it there/,
+      );
+      expect(docs).not.toMatch(/someone abroad all year meets it/);
+      expect(docs).toMatch(/more than \$50,000 living in the United States, and more than \$200,000 living abroad with a tax home there and its presence-abroad test met/);
+      expect(docs).toMatch(/Taxi used to ask about Form 8938 only of someone living outside the United States on December 31/);
+      // The deciding question of someone abroad, the presence-abroad test, is on Personal info.
+      expect(docs).toMatch(/answer the new questions on Income \(and, living abroad, on Personal info\) and print it again: Finish names Form 8938, to attach to the return, and no amount changes\. A return already filed is corrected with Form 1040-X, with Form 8938 attached, which Taxi doesn't prepare\./);
+      // Shares, securities and interests outside an account count only when held for investment (Instructions for Form 8938, Other Specified Foreign Financial Assets).
+      expect(docs).toMatch(/foreign shares, securities or (an interest|interests) in a foreign entity held for investment outside an account/);
+      expect(docs).not.toMatch(/foreign entity held outside an account/);
+    }
+  });
+
   it("say what the 2026 Arizona and South Carolina returns do with income from Canada, in the app and in the public docs (SUG-11455, tax check SUG-12164)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

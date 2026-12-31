@@ -482,13 +482,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
   which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
   3520). Everyone is also asked, with or without an account abroad, whether their foreign accounts and assets (an RRSP,
-  RRIF or TFSA included, and foreign shares, securities or an interest in a foreign entity held outside an account) were
-  over Form 8938's threshold: living in the United States, more than $50,000 at the end of the year or $75,000 at any
+  RRIF or TFSA included, and foreign shares, securities or an interest in a foreign entity held for investment outside an
+  account) were over Form 8938's threshold: living in the United States, more than $50,000 at the end of the year or $75,000 at any
   time ($100,000 or $150,000 for a couple filing jointly, asked once about their total); living abroad with a tax home
   there and its presence-abroad test met, $200,000 or $300,000 ($400,000 or $600,000 jointly, when either spouse meets
   it). The lowest threshold is asked first, and a No needs nothing more; someone abroad on December 31 is then asked
-  the threshold for living abroad and, only between the two, whether they lived in the United States for part of the
-  year and met the test. Over the threshold that applies, Form 8938 is named, to attach to the return. A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  the threshold for living abroad and, only between the two, on Personal info, whether they met the test: living abroad
+  all year isn't enough, as the tax home is the main place of work, so a job in the United States you commute to from
+  Canada puts it there. Over the threshold that applies, Form 8938 is named, to attach to the return. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
   on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
@@ -2283,8 +2284,8 @@ the US tax on them.
 Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar.
 Accounts outside the United States are reported on Schedule B, and when their total was over $10,000 at any time of the
 year, on FinCEN Form 114 (the FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's
-threshold also need Form 8938: from $50,000 living in the United States, and from $200,000 living abroad with its
-presence-abroad test met.
+threshold also need Form 8938: more than $50,000 living in the United States, and more than $200,000 living abroad with
+a tax home there and its presence-abroad test met.
 Canadian mutual funds and ETFs are passive foreign investment companies for the United States (Form 8621 for each).
 
 In Taxi, start the year for both countries on Returns. On the US return, choose Outside the United States for the state:
@@ -2391,6 +2392,16 @@ Taxi used to ask someone in a state all year nothing about income from outside t
 from Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new
 question on Income and print it again: the income, the foreign tax credit and the refund or amount owed can change. A
 return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+Taxi used to ask about Form 8938 only of someone living outside the United States on December 31, and only whether
+their foreign accounts and assets were over its threshold for living abroad ($200,000 at the end of the year or $300,000
+at any time; $400,000 or $600,000 jointly). If you printed a US return before this changed, and lived in the United
+States, or abroad without meeting its presence-abroad test (with a job in the United States you commute to, or after a
+move abroad during the year, for example), with foreign accounts and assets over $50,000 at the end of the year or
+$75,000 at any time ($100,000 or $150,000 for a couple filing jointly), answer the new questions on Income (and, living
+abroad, on Personal info) and print it again: Finish names Form
+8938, to attach to the return, and no amount changes. A return already filed is corrected with
+Form 1040-X, with Form 8938 attached, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion
 

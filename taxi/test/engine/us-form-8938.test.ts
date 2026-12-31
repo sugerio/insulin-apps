@@ -67,18 +67,33 @@ describe("Form 8938 of someone living in the United States (M5)", () => {
   });
 });
 
+describe("Form 8938's questions", () => {
+  it("count foreign shares, securities and entity interests outside an account only when held for investment, no account at a U.S. bank's foreign branch, and half a spouse's joint asset only between specified individuals", () => {
+    // Instructions for Form 8938, Other Specified Foreign Financial Assets: "if they are held for investment and not held in
+    // an account maintained by a financial institution".
+    for (const id of ["hasForeignAssets8938Us", "hasForeignAssets8938JointUs"]) {
+      expect(rules.questions.get(id)!.help).toMatch(/foreign shares, securities or an interest in a foreign entity (you )?held for investment outside an account/);
+      // An account at a foreign branch of a U.S. financial institution is maintained by a U.S. payer, so it isn't counted
+      // (Assets Not Required To Be Reported; tax check SUG-13755, L1).
+      expect(rules.questions.get(id)!.help).toMatch(/at a foreign bank or other foreign financial institution \(not a foreign branch of a U\.S\. bank or broker\)/);
+    }
+    // Half of a jointly owned asset only when both spouses are specified individuals (Joint Interest Valuation; L2).
+    expect(rules.questions.get("hasForeignAssets8938Us")!.help).toMatch(/when they are a U\.S\. citizen or resident alien too \(a specified individual\)/);
+  });
+});
+
 describe("Form 8938 of someone abroad on December 31 (O2)", () => {
   it("gives someone who moved abroad in the year the U.S. thresholds unless they meet the presence-abroad test", () => {
     const moved = () => golden("form-8938-moved-abroad-september");
     // $150,000: over $50,000, under $200,000, so whether they meet the test decides, and is asked.
-    expect(asked(moved())).toEqual(["hasForeignAssets8938Us", "hasForeignAssets8938", "livedInUsPartYear", "presenceAbroad8938"]);
+    expect(asked(moved())).toEqual(["hasForeignAssets8938Us", "hasForeignAssets8938", "presenceAbroad8938"]);
     expect([value(moved(), "US.ownLivesAbroad8938"), value(moved(), "US.foreignAssets8938"), named(moved())]).toEqual(["0", "1", 1]);
     // With the test met (330 full days in 12 months ending in the year), the abroad thresholds: not named.
     const met = answered(moved(), "p1", { presenceAbroad8938: true });
     expect([value(met, "US.ownLivesAbroad8938"), value(met, "US.foreignAssets8938"), named(met)]).toEqual(["1", "0", 0]);
   });
 
-  it("asks someone abroad whether they lived in the United States, and the test, only between the two thresholds", () => {
+  it("asks someone abroad the test only between the two thresholds", () => {
     const moved = () => golden("form-8938-moved-abroad-september");
     // Under $50,000: under every threshold, nothing more is asked.
     const under = answered(moved(), "p1", { hasForeignAssets8938Us: false });
@@ -90,26 +105,39 @@ describe("Form 8938 of someone abroad on December 31 (O2)", () => {
     expect([value(over, "US.foreignAssets8938"), named(over)]).toEqual(["1", 1]);
   });
 
-  it("keeps the abroad thresholds for someone abroad all year, asking no test", () => {
-    const allYear = answered(golden("form-8938-moved-abroad-september"), "p1", { livedInUsPartYear: false });
-    expect(asked(allYear)).toEqual(["hasForeignAssets8938Us", "hasForeignAssets8938", "livedInUsPartYear"]);
-    expect([value(allYear, "US.ownLivesAbroad8938"), value(allYear, "US.foreignAssets8938"), named(allYear)]).toEqual(["1", "0", 0]);
+  it("asks someone abroad all year the test too: living abroad doesn't make a tax home abroad (tax check SUG-13755, M1)", () => {
+    // Living in Canada all of 2026 and commuting to a job in Washington: the tax home is the U.S. place of work, so the
+    // test isn't met and $120,000 is over the U.S. thresholds.
+    const commuter = () => golden("form-8938-abroad-commuter-us-job");
+    expect(asked(commuter())).toEqual(["hasForeignAssets8938Us", "hasForeignAssets8938", "presenceAbroad8938"]);
+    expect([value(commuter(), "US.ownLivesAbroad8938"), value(commuter(), "US.foreignAssets8938"), named(commuter())]).toEqual(["0", "1", 1]);
+    // Unanswered, the test waits: Form 8938 is named meanwhile, and the question is listed as not answered yet.
+    const unanswered = without(commuter(), "p1", "presenceAbroad8938");
+    expect(result(unanswered).estimates.map((item) => item.question)).toEqual(["presenceAbroad8938"]);
+    expect(named(unanswered)).toBe(1);
+    // Abroad all year with a tax home there and the test met: the abroad thresholds, not named.
+    const met = answered(commuter(), "p1", { presenceAbroad8938: true });
+    expect([value(met, "US.ownLivesAbroad8938"), value(met, "US.foreignAssets8938"), named(met)]).toEqual(["1", "0", 0]);
+    // A No to having lived in the United States in the year no longer stands in for the test.
+    expect(value(answered(commuter(), "p1", { livedInUsPartYear: false }), "US.ownLivesAbroad8938")).toBe("0");
   });
 
   it("gives a couple filing jointly the abroad thresholds when either spouse meets the test", () => {
-    // Alex in Florida, Jordan in Canada all year: Jordan meets it, so $120,000 together is under $400,000.
-    const couple = () => {
-      const input = answered(golden("form-8938-joint-couple-total"), "p2", { livedInUsPartYear: false });
+    // Alex in Florida, Jordan in Canada all year meeting the test: $120,000 together is under $400,000.
+    const couple = (jordan: Record<string, string | boolean>) => {
+      const input = answered(golden("form-8938-joint-couple-total"), "p2", jordan);
       input.people = input.people.map((person) => (person.id === "p2" ? { ...person, province: "ABROAD" } : person));
       return answered(input, "p1", { hasForeignAssets8938JointAbroad: false });
     };
-    expect([asked(couple(), "p1"), asked(couple(), "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad"], ["livedInUsPartYear"]]);
-    expect(["p1", "p2"].map((id) => value(couple(), "US.livesAbroad8938", id))).toEqual(["1", "1"]);
-    expect(["p1", "p2"].map((id) => value(couple(), "US.foreignAssets8938", id))).toEqual(["0", "0"]);
-    // Jordan moved abroad in the year without meeting the test: the couple's U.S. thresholds, $120,000 over $100,000.
-    const moved = answered(couple(), "p2", { livedInUsPartYear: true, presenceAbroad8938: false });
-    expect([asked(moved, "p1"), asked(moved, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad"], ["livedInUsPartYear", "presenceAbroad8938"]]);
-    expect([value(moved, "US.foreignAssets8938"), named(moved)]).toEqual(["1", 1]);
+    const meets = couple({ presenceAbroad8938: true });
+    expect([asked(meets, "p1"), asked(meets, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad"], ["presenceAbroad8938"]]);
+    expect(["p1", "p2"].map((id) => value(meets, "US.livesAbroad8938", id))).toEqual(["1", "1"]);
+    expect(["p1", "p2"].map((id) => value(meets, "US.foreignAssets8938", id))).toEqual(["0", "0"]);
+    // Jordan doesn't meet it (moved abroad in the year, or works in the United States): the couple's U.S. thresholds,
+    // $120,000 over $100,000.
+    const fails = couple({ presenceAbroad8938: false });
+    expect([asked(fails, "p1"), asked(fails, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad"], ["presenceAbroad8938"]]);
+    expect([value(fails, "US.foreignAssets8938"), named(fails)]).toEqual(["1", 1]);
     // Both in Florida: the couple's Yes names it, with no abroad question.
     expect(asked(golden("form-8938-joint-couple-total"), "p1")).toEqual(["hasForeignAssets8938JointUs"]);
   });
@@ -121,25 +149,25 @@ describe("Form 8938 of someone abroad on December 31 (O2)", () => {
       input.people = input.people.map((person) => ({ ...person, province: "ABROAD" }));
       return answered(answered(answered(input, "p1", { hasForeignAssets8938JointAbroad: false }), "p1", alex), "p2", jordan);
     };
-    const mover = { livedInUsPartYear: true, presenceAbroad8938: false };
-    const allYear = { livedInUsPartYear: false };
-    // Alex abroad all year meets it: Jordan, a mover, is asked nothing, from either side.
-    const alexMeets = bothAbroad(allYear, mover);
-    expect([asked(alexMeets, "p1"), asked(alexMeets, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad", "livedInUsPartYear"], []]);
+    const meets = { presenceAbroad8938: true };
+    const fails = { presenceAbroad8938: false };
+    // Alex meets it: Jordan is asked nothing, from either side.
+    const alexMeets = bothAbroad(meets, fails);
+    expect([asked(alexMeets, "p1"), asked(alexMeets, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad", "presenceAbroad8938"], []]);
     expect(["p1", "p2"].map((id) => value(alexMeets, "US.foreignAssets8938", id))).toEqual(["0", "0"]);
-    // Alex, a mover, doesn't: Jordan's own answers decide, abroad all year (not named) or a mover too (named).
-    const jordanMeets = bothAbroad(mover, allYear);
-    expect([asked(jordanMeets, "p1"), asked(jordanMeets, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad", "livedInUsPartYear", "presenceAbroad8938"], ["livedInUsPartYear"]]);
+    // Alex doesn't: Jordan's own answer decides, meeting it (not named) or not (named).
+    const jordanMeets = bothAbroad(fails, meets);
+    expect([asked(jordanMeets, "p1"), asked(jordanMeets, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad", "presenceAbroad8938"], ["presenceAbroad8938"]]);
     expect(["p1", "p2"].map((id) => value(jordanMeets, "US.foreignAssets8938", id))).toEqual(["0", "0"]);
-    const neither = bothAbroad(mover, mover);
-    expect(asked(neither, "p2")).toEqual(["livedInUsPartYear", "presenceAbroad8938"]);
+    const neither = bothAbroad(fails, fails);
+    expect(asked(neither, "p2")).toEqual(["presenceAbroad8938"]);
     expect(["p1", "p2"].map((id) => value(neither, "US.foreignAssets8938", id))).toEqual(["1", "1"]);
     expect(named(neither)).toBe(1);
-    // Under $100,000 together, or over $400,000: no residence question at all.
-    const under = bothAbroad({ ...mover, hasForeignAssets8938JointUs: false }, mover);
+    // Under $100,000 together, or over $400,000: no test at all.
+    const under = bothAbroad({ ...fails, hasForeignAssets8938JointUs: false }, fails);
     expect([asked(under, "p1"), asked(under, "p2")]).toEqual([["hasForeignAssets8938JointUs"], []]);
     expect(value(under, "US.foreignAssets8938")).toBe("0");
-    const over = bothAbroad({ ...mover, hasForeignAssets8938JointAbroad: true }, mover);
+    const over = bothAbroad({ ...fails, hasForeignAssets8938JointAbroad: true }, fails);
     expect([asked(over, "p1"), asked(over, "p2")]).toEqual([["hasForeignAssets8938JointUs", "hasForeignAssets8938JointAbroad"], []]);
     expect(["p1", "p2"].map((id) => value(over, "US.foreignAssets8938", id))).toEqual(["1", "1"]);
   });

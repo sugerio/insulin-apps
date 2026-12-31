@@ -469,7 +469,7 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 8938, foreign accounts and assets:</b> Income asks everyone, wherever they live and with or without an account
               abroad, whether their accounts outside the United States (an RRSP, RRIF or TFSA included) and foreign shares,
-              securities or interests in a foreign entity held outside an account were over Form 8938's threshold: living in the
+              securities or interests in a foreign entity held for investment outside an account were over Form 8938's threshold: living in the
               United States, more than $50,000 at the end of the year or $75,000 at any time, and for a couple filing jointly
               $100,000 or $150,000, asked once about their total, on the return of the person preparing. Living abroad, with a tax
               home there and its presence-abroad test met (a U.S. citizen's bona fide residence in another country for a period that
@@ -477,8 +477,8 @@ export const usTaxBasics: DocTopic = {
               threshold is $200,000 or $300,000
               ($400,000 or $600,000 jointly, when either spouse meets the test). The lowest threshold is asked first: a No needs
               nothing more. Someone abroad on December 31 is then asked the threshold for living abroad, and only between the two,
-              whether they lived in the United States for part of the year and, if so, whether they met the test; someone abroad
-              all year meets it. A Yes that puts them over names Form 8938, to list them and attach to the return, which Taxi
+              on Personal info, whether they met the test: living abroad all year isn't enough, as the tax home is the main place
+              of work, so a job in the United States you commute to from Canada puts it there. A Yes that puts them over names Form 8938, to list them and attach to the return, which Taxi
               doesn't fill in.
             </li>
             <li>
@@ -1074,8 +1074,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar. Accounts outside
             the United States are reported on Schedule B, and when their total was over $10,000 at any time of the year, on FinCEN Form 114 (the
-            FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's threshold also need Form 8938: from $50,000
-            living in the United States, and from $200,000 living abroad with its presence-abroad test met. Canadian mutual funds and ETFs are passive foreign
+            FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's threshold also need Form 8938: more than
+            $50,000 living in the United States, and more than $200,000 living abroad with a tax home there and its presence-abroad test met. Canadian mutual funds and ETFs are passive foreign
             investment companies for the United States (Form 8621 for each).
           </p>
           <InApp>
@@ -1175,6 +1175,15 @@ export const usTaxBasics: DocTopic = {
             Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new question on Income
             and print it again: the income, the foreign tax credit and the refund or amount owed can change. A return already filed is
             corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to ask about Form 8938 only of someone living outside the United States on December 31, and only whether their foreign
+            accounts and assets were over its threshold for living abroad ($200,000 at the end of the year or $300,000 at any time; $400,000
+            or $600,000 jointly). If you printed a US return before this changed, and lived in the United States, or abroad without meeting its
+            presence-abroad test (with a job in the United States you commute to, or after a move abroad during the year, for example), with
+            foreign accounts and assets over $50,000 at the end of the year or $75,000 at any time ($100,000 or $150,000 for a couple filing
+            jointly), answer the new questions on Income (and, living abroad, on Personal info) and print it again: Finish names Form 8938, to attach to the return, and no amount changes. A return already filed is corrected with Form 1040-X, with Form 8938 attached, which Taxi
+            doesn't prepare.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military

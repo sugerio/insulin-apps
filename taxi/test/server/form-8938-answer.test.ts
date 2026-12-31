@@ -112,7 +112,7 @@ describe("Form 8938's answers", () => {
     year = await json<TaxYear>(server.call("PUT", `${path}/personal-info`, { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: rowan.id, province: "ABROAD", residentAllYear: true }] } }));
     year = await answer(path, rowan.id, { hasForeignAssets8938: false, livedInUsPartYear: true, presenceAbroad8938: false, hasCanadianIncome: false });
     estimate = await json<Estimate>(server.call("GET", `${path}/estimate`));
-    expect(estimate.result.people[0]!.questions).toEqual(expect.arrayContaining(["hasForeignAssets8938Us", "hasForeignAssets8938", "livedInUsPartYear", "presenceAbroad8938"]));
+    expect(estimate.result.people[0]!.questions).toEqual(expect.arrayContaining(["hasForeignAssets8938Us", "hasForeignAssets8938", "presenceAbroad8938"]));
     expect(year.returns[0]!.steps).toMatchObject({ finish: "done" });
     expect(await printed(path, rowan.id)).toContain(F8938);
     // Meeting it: the abroad thresholds, and $150,000 is under them.

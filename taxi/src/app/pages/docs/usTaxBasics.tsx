@@ -1365,7 +1365,12 @@ export const usTaxBasics: DocTopic = {
             ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
-            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
+            when you or your spouse didn't (the state's part-year or nonresident return). From 2026, a No on <b>Personal info</b> also asks where
+            you lived during the year: the state you lived in on January 1, then each state you moved to, in order, up to the one you lived in on
+            December 31 (three states at most), and the day you started living in each. A move from or to another country is asked apart, as
+            living outside the United States for part of the year. Each state counts its own days or months from those dates; until a state's
+            part-year return is prepared, its return names the state you lived in on January 1 and isn't printed. It also says so when a
+            W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
             with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say

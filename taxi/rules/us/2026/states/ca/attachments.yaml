@@ -53,7 +53,7 @@ lines:
       if(line.S1.10 != 0 or line.S1.26 > 0 or line.S1A.38 > 0 or line.S2.21 > 0 or line.F1040.17 > 0 or line.S3.8 > 0
       or line.S3.10 > 0 or line.S3.11 > 0 or line.SC.1 > 0 or line.SC.28 > 0 or line.US.scheduleD == 1 or line.SE.6 > 0
       or (line.US.form1116 == 1 and (line.F1116P.9 > 0 or line.F1116G.9 + line.F1116G.13 > 0))
-      or line.F2441.11 > 0 or line.US.carePartIII == 1 or line.F6251.7 > line.F6251.10 or line.F2555.45 > 0
+      or line.F2441.11 > 0 or line.US.carePartIII == 1 or line.US.form6251 == 1 or line.F2555.45 > 0
       or (line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0) or line.S8812.8 > 0 or line.F8863.7 + line.F8863.18 > 0
       or line.US.hsaPartI == 1 or line.F8889.14a > 0 or line.F8995.15 > 0 or line.F8959.18 > 0 or line.F8959.24 > 0
       or line.F8960.13 > line.F8960.14 or line.US.ownIraNondeductible > 0 or line.US.spouseIraNondeductible > 0 or line.US.ownRothConversion == 1

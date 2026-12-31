@@ -189,6 +189,24 @@ describe("the 2026 schedules", () => {
     expect(form(golden("abroad-election-6251-line7-equals-line10"), "F6251")).toBeUndefined();
   });
 
+  // Who Must File, item 4 (Instructions for Form 6251 (2026)), tax check SUG-13847 F1: lines 2c through 3 negative (the
+  // 37% bracket's limit on line 3) and line 7 more than line 10 without them. Line 3 is 0 on the abroad case, so item 4
+  // doesn't reach it.
+  it("attach Form 6251 when line 7 would be more than line 10 without lines 2c through 3 (Who Must File, item 4)", () => {
+    const item4 = golden("amt-item4-dividends-itemized-limit");
+    expect(Object.fromEntries(["F6251.3", "F6251.7", "F6251.10", "F6251X.4", "F6251X.7"].map((id) => [id, line(item4, id)]))).toEqual({
+      "F6251.3": "-2953.8",
+      "F6251.7": "224531.69",
+      "F6251.10": "224795.77",
+      "F6251X.4": "1018253.8",
+      "F6251X.7": "225358.75",
+    });
+    expect(form(item4, "F6251")).toBeTruthy();
+    expect(amounts(form(item4, "F6251"))).toMatchObject({ "3": "-2953.8", "7": "224531.69", "10": "224795.77" });
+    expect(line(item4, "F6251.11")).toBe("0");
+    expect(line(golden("abroad-election-6251-line7-equals-line10"), "F6251.3")).toBe("0");
+  });
+
   it("attach Form 8960 whenever modified AGI is over the threshold, with lines 12, 16 and 17 at 0 without investment income", () => {
     const over = golden("f8960-magi-over-no-nii");
     expect(line(over, "F8960.17")).toBe("0");

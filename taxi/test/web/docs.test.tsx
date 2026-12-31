@@ -454,6 +454,13 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/New York's Department of Taxation and Finance's Form IT-201; Ohio's Form IT 1040/);
   });
 
+  it("say in the public docs when a 2026 US return prints Form 6251: as the IRS asks, item 4 of Who Must File included", () => {
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain(
+      "Form 6251 prints when there is an AMT to pay; for 2026, as the Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them.",
+    );
+  });
+
   it("say that Taxi prints Virginia's own 2026 forms as Virginia asks, and what is left to write by hand, in the app and in the public docs (SUG-10759)", async () => {
     const said = [
       /Taxi prints Virginia's own 2026 forms, Form 760, and Schedule ADJ and Virginia Schedule A when your return has them, as Virginia asks: in whole dollars, each amount one digit to a box with no comma, a negative amount with its LOSS box filled rather than a sign, ovals filled, and the first four letters of your last name \(and your spouse's, filing jointly\) in capitals beside the Social Security number/,

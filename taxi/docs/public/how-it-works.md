@@ -271,7 +271,9 @@ left under Before you file, and the download is refused.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
-  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay. Form 8863 has
+  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay; for 2026, as the
+  Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when
+  lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them. Form 8863 has
   one page 2 for each student: Taxi fills it in for one student (you, else your spouse, else the first dependant), and
   the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
   point and the three after it are written in their own boxes.

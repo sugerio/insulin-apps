@@ -91,7 +91,13 @@ export const gettingStarted: DocTopic = {
             Quebec's logging tax, or has an earlier year's Quebec logging tax still to deduct (the federal logging tax credit, British
             Columbia's logging tax credit on line 81 of Form BC428, and Quebec's deduction for logging tax on line 17 of Schedule E of the
             TP-1): Income asks it of a resident of British Columbia or Quebec whose return has self-employment or a sale of real estate, and
-            a yes isn't handled. For
+            a yes isn't handled. Capital cost allowance is worked out for one class; for a class 1 building, at 4% only. It doesn't yet handle a
+            building in a separate class you chose for it (Income Tax Regulations 1101(5b.1), with its extra 6% or 2%), a building for
+            manufacturing or processing bought or built in the year after November 3, 2025 (with its first-year deduction of up to 100%), or a
+            new purpose-built rental building you rent out (with its extra 6%): Income asks about each once class 1 is chosen (the last for
+            rental income only), and a yes isn't handled. Nor does it make the choice to put a building bought in the year in a separate class,
+            which can only be made on that year's return, even if you claim no capital cost allowance, or handle a new purpose-built rental
+            building whose rent is business income (Form T2125). For
             a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips. Taxi doesn't fill in Revenu Québec's forms: after the
             federal forms, the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to
             copy by hand onto Revenu Québec's own forms (printed from revenuquebec.ca), or you file the TP-1 with software Revenu Québec has
@@ -168,7 +174,10 @@ export const gettingStarted: DocTopic = {
               added isn't taken as 0: it stays unanswered, so when the return needs it, <b>Save and continue</b> saves the rest, stays on the
               step and goes to it, and Finish waits for it. Enter 0 if you have none, unless its help says otherwise: for the most capital
               cost allowance to claim, 0 claims the most allowed. An amount the return asks for as a figure is on its step, with nothing to
-              add, until you enter it, 0 included. Once self-employment is on the return,
+              add, until you enter it, 0 included. Class 1, a building, also asks whether the building is in a separate class you chose for it
+              and whether it is a building for manufacturing or processing bought or built in the year, and for a rental whether it is a new
+              purpose-built rental building: until you choose, the estimate takes No and the return isn't printed, and a yes isn't handled
+              yet. Once self-employment is on the return,
               Income also asks whether a business of yours had a place of business outside the province or territory where you lived at the end
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
               it answers no), and a yes isn't handled yet. For a resident of British Columbia or Quebec whose return has self-employment or a

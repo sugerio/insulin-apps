@@ -836,11 +836,6 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
   });
 });
 
-// 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
-// years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
-// so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
-// 2441 p. 2 and Pub. 503 (2025) pp. 6 and 7; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
-// 8889, line 2).
 describe("Form 2441, line 12: dependent care benefits over the plan's exclusion, already in box 1 (incident SUG-13333, SUG-13371)", () => {
   const OVER = "Some or all of your dependent care benefits in box 10 are over your plan's exclusion and already in your wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet";
   const SPOUSE_OVER =
@@ -1009,6 +1004,11 @@ describe("Form 2441, line 12: dependent care benefits over the plan's exclusion,
   });
 });
 
+// 2026 extends rules/us/2025/ (care.yaml, education.yaml, adjustments.yaml), so these questions are 2025's with the
+// years a year on: each help says what the care credit, the education credits and the HSA deduction leave out or count,
+// so that an amount entered as the help says is one the law allows (incident SUG-8967, Fix B: 2026 Instructions for Form
+// 2441 p. 2 and Pub. 503 (2025) pp. 6 and 7; draft 2026 Instructions for Form 8863 pp. 1, 4 and 6; 2026 Instructions for Form
+// 8889, line 2).
 describe("the 2026 care, education and HSA questions", () => {
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
   const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));

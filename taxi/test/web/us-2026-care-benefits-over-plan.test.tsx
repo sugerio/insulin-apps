@@ -92,7 +92,9 @@ describe("Form 2441, line 12: box 10 over the plan's exclusion, on Credits and F
     const { result } = await storedOf(server);
     expect(result.missing).toEqual([]);
     expect(result.unhandled).toEqual([]);
-    expect(result.lines.find((line) => line.id === "F1040.24")?.value).not.toBeNull();
+    // Line 12 is box 10 whole, so $500 of it is taxed on line 1e (total income $6,000), as the probe of SUG-13226 has it.
+    const value = (id: string) => result.lines.find((line) => line.id === id)?.value;
+    expect([value("F1040.9"), value("F1040.24"), value("F1040.27a"), value("F1040.28")]).toEqual(["6000", "0", "2049", "525"]);
   });
 
   it("isn't asked of a person without box 10", async () => {

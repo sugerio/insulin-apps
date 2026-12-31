@@ -985,6 +985,70 @@
 }
 }
 },
+"ab-medical-spouse-before-marriage":{
+"about":"Kai and Lee, Alberta, married in June 2026 and not partners before. Kai's $3,000 of medical expenses were incurred and paid in November 2025, before they met; Lee, with the lower income, would claim them (the hint's choice). Only Kai may claim them (ITA 118.2(2)(a); Folio S1-F1-C1 ¶1.10). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Kai Lindqvist","role":"self","birthDate":"1990-04-12","province":"AB"},
+{"id":"p2","name":"Lee Okafor","role":"spouse","birthDate":"1992-08-30","province":"AB"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"medicalExpenses":"3000",
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false,
+"medicalBeforeUnion":true
+}
+},
+"p2":{"differ":{"childProvincialTuitionTransfer":"0","maritalChangeInYear":false,"claimSpouseMedical":true}}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Prairie Freight Ltd.",
+"boxes":{"14":"66000.00","16":"3718.75","18":"1075.80","22":"9000.00","24":"66000.00","26":"66000.00"}
+},
+{
+"id":"s2",
+"person":"p2",
+"type":"T4",
+"issuer":"Bow Valley Bakery",
+"boxes":{"14":"30000.00","16":"1576.75","18":"489.00","22":"2500.00","24":"30000.00","26":"30000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"65375",
+"T1.33099":"3000",
+"T1.33200":"1038.75",
+"T1.33500":"23161.3",
+"T1.33800":"3242.58",
+"T1.40400":"9597.88",
+"T1.42000":"6355.3",
+"AB428.66":"3075.32",
+"T1.43500":"9430.62",
+"T1.48500":"430.62"
+},
+"p2":{
+"T1.23600":"29735",
+"T1.33099":"0",
+"T1.33200":"0",
+"T1.33500":"19753.75",
+"T1.33800":"2765.53",
+"T1.40400":"4162.9",
+"T1.42000":"1397.37",
+"AB428.66":"413.22",
+"T1.43500":"1810.59",
+"T1.48400":"689.41"
+}
+}
+},
 "ab-senior-couple":{
 "about":"A senior couple in Alberta, both returns prepared: Chris's unused age and pension amounts move to Jo through Schedule 2 and AB(S2). Synthetic data.",
 "input":{

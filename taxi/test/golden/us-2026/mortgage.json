@@ -93,7 +93,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":false,
-"spouseNonresidentAlien":true
+"spouseNonresidentAlien":true,
+"priorYearCare":false
 }
 }
 },
@@ -158,7 +159,9 @@
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -244,7 +247,9 @@
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },

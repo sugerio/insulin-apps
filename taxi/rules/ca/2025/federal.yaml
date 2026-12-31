@@ -2236,10 +2236,21 @@ lines:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"
     source: "Schedule 2, line 13: their unused age amount and the tuition they designate to you"
+  # A spouse's expenses move only when none is from before the marriage or the common-law partnership (the CRA's
+  # reading, Folio S1-F1-C1 ¶1.10: the patient is a spouse "at the time the expense was incurred"; Taxi Lead's decision,
+  # SUG-11563). medicalBeforeUnion is asked of the return whose expenses move, and only then. All or nothing: a Yes keeps
+  # them all on that return, also those that could move; splitting them would need an amount.
   T1.33099:
     label: Medical expenses for you, your spouse and your children
-    formula: "if(family.partnerInYear and spouse.answer.claimSpouseMedical and line.HH.partner == 1, 0, line.OWN.medical) + if(family.partnerInYear and answer.claimSpouseMedical and line.HH.partner == 1, spouse.line.OWN.medical, 0)"
-    source: "Either spouse can claim the family's medical expenses: this return's own, unless the spouse claims them, and the spouse's when this return claims them"
+    formula: >-
+      if(family.partnerInYear and spouse.answer.claimSpouseMedical and line.HH.partner == 1 and line.OWN.medical > 0
+      and not answer.medicalBeforeUnion, 0, line.OWN.medical)
+      + if(family.partnerInYear and answer.claimSpouseMedical and line.HH.partner == 1 and spouse.line.OWN.medical > 0
+      and not spouse.answer.medicalBeforeUnion, spouse.line.OWN.medical, 0)
+    source: >-
+      Either spouse can claim the family's medical expenses: this return's own, unless the spouse claims them, and the
+      spouse's when this return claims them. When some were incurred before you were married or living common-law, none
+      move: they stay on the return they are entered on (ITA 118.2(2)(a); Income Tax Folio S1-F1-C1, ¶1.10)
   OWN.medical:
     label: Medical expenses on this return's receipts and entered here
     formula: "answer.medicalExpenses + sum(MEDICAL.box1)"

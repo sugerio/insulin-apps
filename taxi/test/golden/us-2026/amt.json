@@ -79,7 +79,9 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":true,
-"spouseNonresidentAlien":false
+"spouseNonresidentAlien":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -160,7 +162,9 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":false,
-"spouseNonresidentAlien":true
+"spouseNonresidentAlien":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },

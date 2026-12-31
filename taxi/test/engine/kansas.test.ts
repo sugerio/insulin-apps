@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
@@ -9,9 +10,9 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
 
 // Kansas's 2026 Form K-40 (rules/us/2026/states/ks/, SUG-12278; figures SUG-11014): who must file, the tax table and the
-// worksheet, separate returns choosing one method, the social security numbers Kansas's credits need, what it refuses
-// (each refusal stopping the printing, once per return), and which questions it asks of whom. The amounts are the golden
-// cases' (us-2026/ks-*); these start from them.
+// worksheet, separate returns choosing one method, the exemptions for a disabled veteran and a stillbirth and the social
+// security numbers Kansas's credits need (SUG-12598), what it refuses (each refusal stopping the printing, once per
+// return), and which questions it asks of whom. The amounts are the golden cases' (us-2026/ks-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
 const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
@@ -58,8 +59,21 @@ function wages(amount: number): EngineInput {
   });
 }
 
-const R_KS5 =
-  "Kansas allows its credits only to someone whose social security number wasn't issued during 2026 (filing jointly, one of you having had theirs all year is enough: K.S.A. 79-32,265), and Taxi doesn't ask about that yet, so it doesn't prepare your Kansas Form K-40 with its credit for child and dependent care expenses or its earned income tax credit";
+/** The beginning of the refusal (interim R-KS5, SUG-12278) that asking ksSsnIssuedInYear replaced (SUG-12598). */
+const R_KS5 = "Kansas allows its credits only to someone whose social security number wasn't issued during 2026";
+/** The 11 cases R-KS5 refused, back on the figures' lines (SUG-11014). */
+const R_KS5_CASES = [
+  "ks-hoh-care", "ks-eic-family", "ks-low-income", "ks-ssn-issued-in-year", "ks-joint-ssn-one-spouse-all-year", "ks-filing-threshold-at",
+  "ks-filing-threshold-over", "ks-care-credit-limited", "ks-newborn-hoh", "ks-married-hoh", "ks-eic-separate-separated",
+];
+const NOT_ALL_YEAR =
+  "Kansas allows no credit on this return: your social security number was issued during or after 2026 (filing jointly, both of yours were), and Kansas allows its credits only to someone who had theirs all year, or whose spouse filing jointly did (K.S.A. 79-32,265(b)). So Form K-40 claims neither the credit for child and dependent care expenses nor the earned income tax credit. Your federal credits aren't changed.";
+/** What the worksheet says under Kansas's name of this return (its notes whose line is 1), as one text. */
+function worksheet(input: EngineInput, personId = "p1"): string {
+  const evaluation = new Evaluation(rules, input);
+  const kansas = rules.states.find((state) => state.code === "KS")!;
+  return stateNotes(kansas, (id) => evaluation.line(personId, id).value).join("\n").replace(/\s+/g, " ");
+}
 const R_KS6 =
   "Kansas doesn't require your Form K-40 for 2026, and its law says someone it doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)), while the form's own arithmetic shows tax: Taxi doesn't prepare this Kansas return yet";
 
@@ -77,13 +91,14 @@ describe("Kansas's 2026 Form K-40", () => {
       ["Kansas", "371", "0"],
     ]);
     expect(blockers(golden("ks-single")).p1).toEqual([]);
-    // A Nebraska resident with the same slips gets no Form K-40, and isn't asked Kansas's questions.
+    // A Nebraska resident with the same slips gets no Form K-40 (Nebraska's Form 1040N beside the federal return
+    // instead), and isn't asked Kansas's questions.
     const nebraska = golden("ks-single");
     nebraska.people[0]!.province = "NE";
     nebraska.slips = nebraska.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) }));
     for (const id of Object.keys(nebraska.answers.p1!)) if (/^ks[A-Z0-9]/.test(id)) delete nebraska.answers.p1![id];
     const elsewhere = new Evaluation(rules, nebraska).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).not.toContain("Kansas");
     expect(elsewhere.questions.filter((id) => /^ks[A-Z0-9]/.test(id))).toEqual([]);
   });
 
@@ -307,26 +322,131 @@ describe("Kansas's 2026 Form K-40", () => {
     });
   });
 
+  describe("adds $2,320 for each disabled veteran and each certificate of stillbirth (Form K-40, page 1)", () => {
+    it("on a joint return, for each spouse who is a disabled veteran and each certificate the couple had in the year", () => {
+      const input = golden("ks-disabled-veteran-stillbirth");
+      expect(lines(input, ["K40.veterans", "K40.veteransAmount", "K40.stillborn", "K40.stillbornAmount", "K40.exemptionsCount", "K40.5"])).toEqual([
+        "1", "2320", "1", "2320", "4", "22960",
+      ]);
+      // Without them, the joint $18,320 alone.
+      const neither = changed("ks-disabled-veteran-stillbirth", { answers: { p1: { ksStillbirths: "0" }, p2: { ksDisabledVeteran: false } } });
+      expect(lines(neither, ["K40.veterans", "K40.stillborn", "K40.exemptionsCount", "K40.5"])).toEqual(["0", "0", "2", "18320"]);
+      // Both spouses disabled veterans, and two certificates.
+      const more = changed("ks-disabled-veteran-stillbirth", { answers: { p1: { ksDisabledVeteran: true, ksStillbirths: "2" } } });
+      expect(lines(more, ["K40.veterans", "K40.veteransAmount", "K40.stillborn", "K40.stillbornAmount", "K40.exemptionsCount", "K40.5"])).toEqual([
+        "2", "4640", "2", "4640", "6", "27600",
+      ]);
+    });
+
+    it("asks each Kansas filer whether they are a disabled veteran, and the return's filer about certificates of stillbirth", () => {
+      const input = golden("ks-disabled-veteran-stillbirth");
+      expect(kansasQuestions(input, "p1")).toEqual(expect.arrayContaining(["ksDisabledVeteran", "ksStillbirths"]));
+      expect(kansasQuestions(input, "p2")).toContain("ksDisabledVeteran");
+      expect(kansasQuestions(input, "p2")).not.toContain("ksStillbirths");
+      // Separate returns: each spouse about their own return, which alone counts their answers.
+      const separate = changed("ks-separate", { answers: { p2: { ksDisabledVeteran: true, ksStillbirths: "1" } } });
+      for (const personId of ["p1", "p2"]) expect(kansasQuestions(separate, personId), personId).toEqual(expect.arrayContaining(["ksDisabledVeteran", "ksStillbirths"]));
+      expect(lines(separate, ["K40.veterans", "K40.stillborn", "K40.5"], "p1")).toEqual(["0", "0", "9160"]);
+      expect(lines(separate, ["K40.veterans", "K40.stillborn", "K40.5"], "p2")).toEqual(["1", "1", "13800"]);
+      // Not of someone with no Kansas return.
+      expect(kansasQuestions(golden("va-single"))).toEqual([]);
+      // In the form's own words, storing a Yes or No and a number of certificates, nothing else.
+      const veteran = rules.questions.get("ksDisabledVeteran")!;
+      const stillbirths = rules.questions.get("ksStillbirths")!;
+      expect([veteran.type, veteran.module, veteran.default]).toEqual(["boolean", "about", false]);
+      expect([stillbirths.type, stillbirths.module, stillbirths.default]).toEqual(["count", "about", "0"]);
+      // The statute's test: honorably discharged (the VA also pays a discharge "other than dishonorable"), and the rate the VA
+      // pays, which it pays below a 100% rating too (individual unemployability).
+      expect(veteran.ask).toBe("You are an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability");
+      expect(stillbirths.ask).toMatch(/stillb/);
+    });
+  });
+
   describe("allows its credits only with the social security numbers K.S.A. 79-32,265 asks for", () => {
     it("none for an ITIN filer, a dependant with an ITIN, or a separate spouse without a number, and the worksheet says why", () => {
       for (const name of ["ks-itin-care-no-credit", "ks-eitc-child-itin", "ks-separate-spouse-no-ssn"]) {
         expect(lines(golden(name), ["KSR.credits", "K40.14", "K40.17", "K40.22", "KSR.noCredits"]), name).toEqual(["0", "0", "0", "0", "1"]);
-        expect(unhandled(golden(name)), name).not.toContain(R_KS5);
+        expect(kansasQuestions(golden(name)), name).not.toContain("ksSsnIssuedInYear");
       }
       expect(lines(golden("ks-single"), ["KSR.credits", "KSR.noCredits"])).toEqual(["1", "0"]);
     });
 
-    it("refuses a credit while Taxi doesn't ask whether a number was issued during the year (interim R-KS5), and stops the printing", () => {
-      for (const name of ["ks-hoh-care", "ks-eic-family", "ks-joint-ssn-one-spouse-all-year", "ks-married-hoh"]) {
-        expect(line(golden(name), "KSR.credits"), name).toBe("1");
-        expect(unhandled(golden(name)), name).toContain(R_KS5);
-        expect(line(golden(name), "K40.8"), name).toBeNull();
-        expect(blockers(golden(name)).p1, name).toContain(R_KS5);
+    it("asks whether a social security number was issued during the year only where a Kansas credit would be over 0, of a filer who has one", () => {
+      // The care credit (line 14) and the earned income tax credit (lines 17 and 22).
+      for (const name of ["ks-hoh-care", "ks-eic-family", "ks-low-income", "ks-married-hoh", "ks-eic-separate-separated"]) expect(kansasQuestions(golden(name)), name).toContain("ksSsnIssuedInYear");
+      // No credit to allow: neither a care credit nor an earned income credit.
+      for (const name of ["ks-single", "ks-joint-children", "ks-separate-spouse-not-in-taxi"]) expect(kansasQuestions(golden(name)), name).not.toContain("ksSsnIssuedInYear");
+      // A care credit, but no Kansas tax for it to take on the method taken: ks-hoh-care with $150,000 of wages (no earned
+      // income credit) and $137,000 of real estate tax, which Kansas takes in full, so Kansas Schedule A leaves no taxable
+      // income though the standard deduction would.
+      const itemizedAway = changed("ks-hoh-care", {
+        answers: { p1: { ...HOH_ITEMS, itemRealEstateTax: "137000" } },
+        slips: golden("ks-hoh-care").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "150000", "5": "150000", "16": "150000" } } : slip)),
+      });
+      expect(lines(itemizedAway, ["KSR.itemizes", "KSR.taxItemized", "F1040.27a", "K40.14"])).toEqual(["1", "0", "0", "0"]);
+      expect(Number(line(itemizedAway, "KSR.careFull"))).toBeGreaterThan(0);
+      expect(Number(line(itemizedAway, "KSR.taxStandard"))).toBeGreaterThan(0);
+      expect(kansasQuestions(itemizedAway)).not.toContain("ksSsnIssuedInYear");
+      // A separate return whose spouse isn't in Taxi, with a dependant who has an ITIN: no credit whatever the spouse's number,
+      // so neither the spouse's number nor the year the filer's was issued is asked (ks-eic-separate-separated's daughter, and
+      // a son with an ITIN).
+      const itinChild = changed("ks-eic-separate-separated");
+      itinChild.family.dependants = [
+        ...itinChild.family.dependants!,
+        { id: "d2", name: "Leo Lind", birthDate: "2019-05-02", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "itin", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } },
+      ];
+      expect(lines(itinChild, ["KSR.wouldCredit", "KSR.numbers", "KSR.credits"])).toEqual(["1", "0", "0"]);
+      expect(kansasQuestions(itinChild)).not.toContain("ksSpouseSsn");
+      expect(kansasQuestions(itinChild)).not.toContain("ksSsnIssuedInYear");
+      // The same with $5,000 of real estate tax: the standard deduction, tax for the credit, and the question.
+      const standard = changed("ks-hoh-care", {
+        answers: { p1: { ...HOH_ITEMS, itemRealEstateTax: "5000" } },
+        slips: golden("ks-hoh-care").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "150000", "5": "150000", "16": "150000" } } : slip)),
+      });
+      expect(line(standard, "KSR.itemizes")).toBe("0");
+      expect(Number(line(standard, "K40.14"))).toBeGreaterThan(0);
+      expect(kansasQuestions(standard)).toContain("ksSsnIssuedInYear");
+      // An ITIN filer, or a return another number already bars (a dependant's ITIN, a separate spouse's none): not asked.
+      for (const name of ["ks-itin", "ks-itin-care-no-credit", "ks-eitc-child-itin", "ks-separate-spouse-no-ssn"]) expect(kansasQuestions(golden(name)), name).not.toContain("ksSsnIssuedInYear");
+      // Filing jointly, the spouse only when the person preparing's number was issued during the year: one of them is enough.
+      const joint = golden("ks-joint-ssn-one-spouse-all-year");
+      expect(kansasQuestions(joint, "p1")).toContain("ksSsnIssuedInYear");
+      expect(kansasQuestions(joint, "p2")).not.toContain("ksSsnIssuedInYear");
+      const swapped = changed("ks-joint-ssn-one-spouse-all-year", { answers: { p1: { ksSsnIssuedInYear: true }, p2: { ksSsnIssuedInYear: false } } });
+      expect(kansasQuestions(swapped, "p2")).toContain("ksSsnIssuedInYear");
+      // Its words are the statute's test, of a number the person has; it stores the Yes or No, never the number or a date.
+      // A number issued after the year, by the due date of the return, counts for hasValidSSN, so the question covers it too.
+      const question = rules.questions.get("ksSsnIssuedInYear")!;
+      expect([question.type, question.identifier, question.default, question.ask]).toEqual(["boolean", true, false, "Your social security number was issued during or after 2026"]);
+      expect(question.help).toContain("A number issued after 2026, before you file, wasn't had all year either: answer Yes.");
+    });
+
+    it("allows the credits to someone who had their number all year, or filing jointly to a couple one of whom had it, and says why when it doesn't", () => {
+      // ks-ssn-issued-in-year's number was issued in June 2026: no credit, and the worksheet says why.
+      expect(lines(golden("ks-ssn-issued-in-year"), ["KSR.credits", "KSEITC.2", "K40.17", "K40.22", "K40.43", "KSR.notAllYear", "KSR.noCredits"])).toEqual(["0", "0", "0", "0", "34", "1", "0"]);
+      expect(worksheet(golden("ks-ssn-issued-in-year"))).toContain(NOT_ALL_YEAR);
+      // The same person with it all year (ks-low-income's lines): $59 against the tax.
+      const allYear = changed("ks-ssn-issued-in-year", { answers: { p1: { ksSsnIssuedInYear: false } } });
+      expect(lines(allYear, ["KSR.credits", "K40.17", "K40.43", "KSR.notAllYear"])).toEqual(["1", "59", "93", "0"]);
+      expect(worksheet(allYear)).not.toContain("your social security number was issued during or after 2026");
+      // Filing jointly, the spouse's number issued in 2026 and the person preparing's had all year: allowed.
+      expect(lines(golden("ks-joint-ssn-one-spouse-all-year"), ["KSR.credits", "K40.17", "K40.22", "K40.43"])).toEqual(["1", "241", "447", "1147"]);
+      // Both issued in 2026: none.
+      const both = changed("ks-joint-ssn-one-spouse-all-year", { answers: { p1: { ksSsnIssuedInYear: true } } });
+      expect(lines(both, ["KSR.credits", "K40.17", "K40.22", "KSR.notAllYear"])).toEqual(["0", "0", "0", "1"]);
+      expect(worksheet(both)).toContain(NOT_ALL_YEAR);
+      // Married filing separately, the separate spouse's number doesn't save the filer's (the exception is a joint return's).
+      expect(lines(changed("ks-eic-separate-separated", { answers: { p1: { ksSsnIssuedInYear: true } } }), ["KSR.credits", "K40.17"])).toEqual(["0", "0"]);
+    });
+
+    it("no longer refuses a credit for want of that answer (interim R-KS5): its 11 cases are worked out and print", () => {
+      expect(rules.lines.has("KSSCOPE.ssnYear")).toBe(false);
+      for (const name of R_KS5_CASES) {
+        expect(unhandled(golden(name)), name).toEqual([]);
+        expect(line(golden(name), "K40.8"), name).not.toBeNull();
+        for (const each of Object.values(blockers(golden(name)))) expect(each, name).toEqual([]);
       }
-      // Not for an ITIN filer (no credit to allow), nor without a credit: no care credit and no earned income credit.
-      expect(unhandled(golden("ks-itin"))).not.toContain(R_KS5);
-      expect(unhandled(golden("ks-single"))).not.toContain(R_KS5);
-      expect(blockers(golden("ks-single")).p1).toEqual([]);
+      expect(lines(golden("ks-hoh-care"), ["K40.14", "K40.17", "K40.43"])).toEqual(["555", "314", "1078"]);
     });
 
     it("counts a married head of household's spouse only when they lived together (IRC 7703)", () => {
@@ -359,7 +479,6 @@ describe("Kansas's 2026 Form K-40", () => {
         golden("ks-public-benefit-refused"),
         "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Kansas hasn't said whether its earned income tax credit (17% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Kansas return yet",
       ],
-      ["a credit while the year a number was issued isn't asked (interim R-KS5)", golden("ks-hoh-care"), R_KS5],
       ["Kansas tax on a return Kansas doesn't require (interim R-KS6)", golden("ks-not-required-tax-refused"), R_KS6],
       [
         "a part-year resident (the shared machinery, in Kansas's words)",
@@ -402,8 +521,12 @@ describe("Kansas's 2026 Form K-40", () => {
       expect(lines(golden("ks-filing-threshold-at"), ["KSR.required", "KSR.tax", "KSSCOPE.notRequired"])).toEqual(["0", "0", "0"]);
     });
 
-    it("R-KS4 alone where both it and R-KS5 would apply", () => {
-      expect(unhandled(golden("ks-public-benefit-refused"))).not.toContain(R_KS5);
+    it("R-KS4 only where Kansas allows its credits: not when the filer's number was issued during the year", () => {
+      const refused = golden("ks-public-benefit-refused");
+      expect(kansasQuestions(refused)).toContain("ksSsnIssuedInYear");
+      const issued = changed("ks-public-benefit-refused", { answers: { p1: { ksSsnIssuedInYear: true } } });
+      expect(lines(issued, ["KSR.credits", "KSSCOPE.publicBenefit", "K40.17", "K40.22"])).toEqual(["0", "0", "0", "0"]);
+      expect(unhandled(issued)).toEqual([]);
     });
 
     it("a joint return with a spouse who lived in another state on December 31 (the shared machinery, in Kansas's words)", () => {
@@ -473,9 +596,8 @@ describe("Kansas's 2026 Form K-40", () => {
     expect(alone).toContain("each dependant's date of birth and social security number (past the sixth, their names and relationships too, on a sheet you enclose)");
     expect(alone).toContain("the box authorizing KDOR to discuss your return with your preparer, if you want it");
     expect(joint).toContain("Then sign it (both of you, even if only one had income).");
-    // The exemptions Taxi doesn't claim yet, and the caution, last on Finish and once on the worksheet.
-    expect(kansas.disclosures?.replace(/\s+/g, " ")).toContain(
-      "Kansas allows $2,320 more for each of you who is an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability, and for each stillbirth certificate issued in 2026 for a child of yours (Form K-40, page 1), which Taxi doesn't claim yet: either can lower your Kansas tax.",
-    );
+    // The exemptions for a disabled veteran and a stillbirth are claimed (SUG-12598): nothing says Taxi leaves them out.
+    expect(kansas.disclosures).not.toMatch(/veteran|stillb/i);
+    expect(kansas.disclosures?.replace(/\s+/g, " ")).toContain("Your Kansas return leaves out points not reported on a Form 1098");
   });
 });

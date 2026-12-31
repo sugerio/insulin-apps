@@ -42,7 +42,7 @@ function reasons(formula: Formula): string[] {
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -67,7 +67,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
       })),
     },
     answers: {
-      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no" },
+      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false, priorYearCare: false, qualifyingChildOfOther: "no" },
       ...(options.joint ? { p2: { ...NO } } : {}),
     },
     slips: [
@@ -2072,7 +2072,7 @@ describe("The education credits for a married head of household without a joint 
       input.year = 2025;
       input.family.dependants[0]!.birthDate = "2006-09-09";
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "applying" };
-      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien } as EngineInput["answers"][string];
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien, w7Mailed: "onTime" } as EngineInput["answers"][string];
       const evaluation = evaluate(input, rules2025);
       return {
         forms: fillForms(rules2025, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: false })).map((each) => each.form.id),
@@ -2350,11 +2350,15 @@ describe("The Code's married amounts for a married head of household through a n
       "lines MNSCOPE.marriedHoh": "Minnesota Form M1",
       // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
       // 2026 only (rules/us/2026/states/ks/): K.S.A. 79-32,115(g)'s one method for separate returns, which a head of household
-      // considered unmarried under IRC 7703(b) isn't bound by (SUG-12482).
-      "lines KSR.itemizes": "and whether you may itemize without your spouse.",
+      // considered unmarried under IRC 7703(b) isn't bound by (SUG-12482), in KSR.unbound since SUG-12598.
+      "lines KSR.unbound": "and whether you may itemize without your spouse.",
       "lines KSR.spouseSsn": "in Kansas, whether your spouse's social security number counts for its credits",
       // 2026 only (rules/us/2026/states/al/): Alabama's property tax cap, §164's for the person (tax check SUG-12663, C).
       "lines AL.saltCap": "state and local taxes",
+      // 2026 only (rules/us/2026/states/mt/ and co/): the state income tax addback's line 7, the standard deduction allowable
+      // under IRC 63(c), which is 0 for a married individual who itemizes (63(c)(6)(A), SUG-13567).
+      "lines MTWB.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
+      "lines COSIT.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2371,7 +2375,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.itemizes", "lines KSR.spouseSsn", "lines AL.saltCap"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {

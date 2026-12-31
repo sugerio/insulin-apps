@@ -88,11 +88,12 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
       ["Iowa", "83", "0"],
     ]);
     expect(evaluation.line("p1", "IA.net").value?.toString()).toBe("83");
-    // Living in Nebraska: no Iowa return, and no Iowa question asked.
+    // Living in Nebraska: no Iowa return (Nebraska's Form 1040N beside the federal return instead), and no Iowa question
+    // asked.
     const nebraska = golden("ia-single-wages-interest");
     nebraska.people = nebraska.people.map((each) => ({ ...each, province: "NE" }));
     const elsewhere = new Evaluation(rules, nebraska).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).not.toContain("Iowa");
     expect(elsewhere.questions.filter((id) => id.startsWith("ia"))).toEqual([]);
   });
 

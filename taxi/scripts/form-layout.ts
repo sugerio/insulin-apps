@@ -25,9 +25,10 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // each amount with its cents' box; a Wisconsin form published without fields (Schedule WI-2441) is placed by the line
 // numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which
 // start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
-// forms.in.gov) is placed from its fields' names, as New York's ("Line 7"). A Connecticut form (portal.ct.gov) has no
-// fields and no cents lines: its lines are placed by their printed numbers and cents, its boxes by their labels
-// (measureCtForm, CT_PLACES).
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7"), and a Nebraska form (revenue.nebraska.gov)
+// from its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf). A Connecticut form
+// (portal.ct.gov) has no fields and no cents lines: its lines are placed by their printed numbers and cents, its boxes
+// by their labels (measureCtForm, CT_PLACES).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -1482,6 +1483,81 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "name", label: "Name(s) shown on Form 1" },
     names2: { field: "name2", label: "Name(s) shown on Form 1" },
   },
+  // Nebraska's forms (revenue.nebraska.gov): DOR names each field by its line ("5", "16b", Schedule I's "22"), as ADOR
+  // does, so their amount rows are found by name (azLineOf). Form 1040N's names, the two questions atop page 1 (Yes is
+  // each one's first box, No its second), line 1's filing status, lines 2a and 2b's boxes, line 3's Resident box, line 4's
+  // counts and dependents (their SSNs stay for the person), lines 16a to 16c and box 98 (amounts in boxes not set to the
+  // right), box 97's count and line 35's box; each schedule's name and Form PTC's Form 1040N box; the voucher's names
+  // and amount.
+  NE1040N: {
+    firstName: { field: "Your First Name and Middle Initial", label: "Your First Name" },
+    lastName: { field: "Last Name", label: "Last Name" },
+    spouseFirstName: { field: "If a Joint Return Spouses First Name and Middle Initial", label: "Spouse" },
+    spouseLastName: { field: "Last Name_2", label: "Last Name_2" },
+    digitalAssetsYes: { field: "During 2026, did you receive, sell, exchange, gift, or otherwise dispose of a digital asset or a financial interest in a digital asset?#1", label: "digital asset" },
+    digitalAssetsNo: { field: "During 2026, did you receive, sell, exchange, gift, or otherwise dispose of a digital asset or a financial interest in a digital asset?#2", label: "digital asset" },
+    foreignAdversarialNo: { field: "Is the taxpayer claiming any benefits or tax credits from a business that is a foreign adversarial company as defined by Neb. Rev. Stat. § 77-3,114?#2", label: "foreign adversarial company" },
+    single: { field: "Single", label: "Single" },
+    joint: { field: "Married, filing jointly", label: "Married, filing jointly" },
+    separate: { field: "Married, filing separately", label: "Married, filing separately" },
+    hoh: { field: "Head of Household", label: "Head of Household" },
+    qss: { field: "Qualifying surviving spouse (QSS)", label: "Qualifying surviving spouse" },
+    you65: { field: "2a_65 or older", label: "2a_65 or older" },
+    youBlind: { field: "2a_Blind", label: "2a_Blind" },
+    spouse65: { field: "2a_Spouse_65 or older", label: "2a_Spouse_65 or older" },
+    spouseBlind: { field: "2a_Spouse_Blind", label: "2a_Spouse_Blind" },
+    claimYou: { field: "2b_You", label: "2b_You" },
+    claimSpouse: { field: "2b_Spouse", label: "2b_Spouse" },
+    resident: { field: "3_Resident", label: "3_Resident" },
+    "4a": { field: "4a", label: "4a", count: true },
+    "4b": { field: "4b", label: "4b", count: true },
+    "4c": { field: "4c", label: "4c", count: true },
+    "4": { field: "4", label: "4", count: true },
+    ...Object.fromEntries(
+      [1, 2, 3].flatMap((row) => [
+        [`firstName@${row}`, { field: `Dependents First and Last Name ${row}#1`, label: `Dependents First and Last Name ${row}` }],
+        [`lastName@${row}`, { field: `Dependents First and Last Name ${row}#2`, label: `Dependents First and Last Name ${row}` }],
+      ]),
+    ),
+    "16b": { field: "16b", label: "16b", amount: true },
+    "16c": { field: "16c", label: "16c", amount: true },
+    federalTax: { field: "If entereing federal tax, check box", label: "federal tax" },
+    "97": { field: "97", label: "97", count: true },
+    "98": { field: "98", label: "98", amount: true },
+  },
+  // Schedule I's line 49, the total of its subtractions: two boxes in one place, neither set to the right (as lines 45 to
+  // 48, which Taxi refuses).
+  NESI: {
+    names: { field: "Name on Form 1040N", label: "Name on Form 1040N" },
+    "49": { field: "49#1", label: "49", amount: true },
+  },
+  // Form 2441N's lines 8 and 9, decimals: their whole part and their hundredths, each a count, in one box with the point
+  // printed in it (measureNebraska places the whole part before the point).
+  NE2441N: {
+    names: { field: "Name on Form 1040N", label: "Name on Form 1040N" },
+    "8": { field: "8", label: "8", count: true },
+    "8digits": { field: "8", label: "8", count: true },
+    "9": { field: "9", label: "9", count: true },
+    "9digits": { field: "9", label: "9", count: true },
+    names2: { field: "Name as Shown on Form 1040N", label: "Name as Shown on Form 1040N" },
+    ...Object.fromEntries(
+      [1, 2, 3].flatMap((row) => [
+        [`firstName@${row}`, { field: `FirstRow${row}`, label: `FirstRow${row}` }],
+        [`lastName@${row}`, { field: `LastRow${row}`, label: `LastRow${row}` }],
+      ]),
+    ),
+  },
+  NEPTC: {
+    name: { field: "Name on Tax Return", label: "Name on Tax Return" },
+    form1040N: { field: "1040N", label: "1040N" },
+  },
+  NE1040V: {
+    firstName: { field: "Your First Name and Middle Initial", label: "Your First Name" },
+    lastName: { field: "Last Name", label: "Last Name" },
+    spouseFirstName: { field: "If a Joint Return Spouses First Name and Middle Initial", label: "Spouse" },
+    spouseLastName: { field: "Last Name_2", label: "Last Name_2" },
+    amount: { field: "Amount Remitted", label: "Amount Remitted", amount: true },
+  },
   // Oklahoma's Form 511 (oklahoma.gov): its amount rows by their fields' names (okLineOf), its schedules' as A1 … G4.
   // The names, the filing status, page 1's exemptions (numbers) and 65-or-older boxes, the dependents and "If more than
   // four dependents … place an 'X' here", line 11's number of exemptions, line 19's box for no use tax (its field named
@@ -1694,6 +1770,30 @@ async function measureWisconsin(form: string, bytes: Uint8Array, items: TextItem
 }
 
 /**
+ * A Nebraska Department of Revenue form (revenue.nebraska.gov): by its fields' names, each its line, as an Arizona form is
+ * read (readAzFields, azLineOf), each box the right way up (Schedule I's line 22 is drawn from its top, as some New York
+ * boxes are). Form 2441N prints the decimal point of lines 8 and 9 inside their boxes: each line's whole part is placed
+ * at it, written before it, and its hundredths (`8digits`, `9digits`) at the box's end, after it.
+ */
+async function measureNebraska(form: string, bytes: Uint8Array, items: TextItem[], asked: { sizes: boolean; amountCombs: boolean; digitRows?: TextItem[] }): Promise<Measured> {
+  const fields = (await readAzFields(new Uint8Array(bytes))).map((field) => (field.height < 0 ? { ...field, y: field.y + field.height, height: -field.height } : field));
+  const measured = measureIrsForm(fields, irsPlacesOf(form), { lineOf: azLineOf, exempt: IRS_EXEMPT[form], ...asked });
+  const fail = (message: string): never => {
+    throw new Error(message);
+  };
+  if (form === "NE2441N") {
+    for (const line of ["8", "9"]) {
+      const [page, , y] = measured.rows[line] ?? fail(`NE2441N: no row ${line}`);
+      const box = fields.find((field) => field.name === line) ?? fail(`NE2441N: no field ${line}`);
+      const point = items.filter((item) => item.page === page && item.text === "." && item.x > box.x && item.x < box.x + box.width && item.y >= box.y - 1 && item.y <= box.y + box.height);
+      if (point.length !== 1) fail(`NE2441N: line ${line} has ${point.length} decimal points printed on its row`);
+      measured.rows[line] = [page, Math.round((point[0]!.x + point[0]!.width / 2) * 10) / 10, y];
+    }
+  }
+  return measured;
+}
+
+/**
  * The French versions' places found by a label, in French; a place found by its line number is the same in both. On
  * Schedule J, "autonome" is the English "non-dependent".
  */
@@ -1778,6 +1878,8 @@ for (const spec of specs) {
               ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
               : publishedOn(form, "revenue.wi.gov")
                 ? await measureWisconsin(form, bytes, items, asked)
+                : publishedOn(form, "revenue.nebraska.gov")
+                  ? await measureNebraska(form, bytes, items, asked)
                 : publishedOn(form, "forms.in.gov")
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")

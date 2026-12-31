@@ -206,12 +206,22 @@ lines:
     label: Prince Edward Island pension income amount
     formula: "min(param.pePensionAmountMax, line.T1.31400)"
     source: "PE428 line 27 (58360): line 31400 of your return, up to $1,000"
+  # Fees paid by either spouse count (11.1(1)), and a child's limit is one for everyone who claims (11.1(2)): when both
+  # spouses in Prince Edward Island claim more than it together, each claims a share in proportion to their fees, as
+  # Yukon's credits do (yt.yaml YT428.22). The person preparing's share is rounded to the cent and the spouse's is the
+  # rest, so the two never add up to more than the limit. A spouse elsewhere doesn't share it (SUG-11563).
   PE428.28:
     label: Children's wellness tax credit
-    formula: 'if(person.province == "PE" and family.childrenUnder19 > 0, min(answer.childActivityFees, param.peWellnessMaxPerChild * family.childrenUnder19), 0)'
+    formula: >-
+      if(person.province == "PE" and family.childrenUnder19 > 0, if(line.SPOUSES.together == 1 and spouse.person.province == "PE"
+      and answer.childActivityFees + spouse.answer.childActivityFees > param.peWellnessMaxPerChild * family.childrenUnder19,
+      if(person.role == "self", round(answer.childActivityFees * param.peWellnessMaxPerChild * family.childrenUnder19 / (answer.childActivityFees + spouse.answer.childActivityFees), 2),
+      param.peWellnessMaxPerChild * family.childrenUnder19 - round(spouse.answer.childActivityFees * param.peWellnessMaxPerChild * family.childrenUnder19 / (answer.childActivityFees + spouse.answer.childActivityFees), 2)),
+      min(answer.childActivityFees, param.peWellnessMaxPerChild * family.childrenUnder19)), 0)
     source: >-
-      PE428 line 28 (58365): program fees for children under 18 at the start of the year, up to $1,000 per child. Only
-      for residents of Prince Edward Island: none for a spouse elsewhere, whose PE428 the S2 and S11 schedules read
+      PE428 line 28 (58365): program fees for children under 18 at the start of the year, up to $1,000 per child. When
+      both spouses claim more than that together, each claims a share of it (Prince Edward Island Income Tax Act 11.1(2)).
+      Only for residents of Prince Edward Island: none for a spouse elsewhere, whose PE428 the S2 and S11 schedules read
   PE428.31:
     label: Prince Edward Island disability amount for self
     formula: >-

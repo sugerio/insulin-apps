@@ -1,0 +1,131 @@
+# What Nebraska's return asks a full-year resident, beyond the federal return's questions (SUG-11019, "The build":
+# Questions; Taxi Lead approved each on the figures' card c1f44955, 2026-12-29, §12). Each is asked only when a line reads
+# it, so only of a Nebraska resident, and most only when it matters. Each is the person's own: on a joint Form 1040N each
+# spouse answers theirs, and either spouse's Yes to a refusal refuses the return. None is logged or counted in usage.
+questions:
+  # Schedule I lines 1 and 2, asked with tax-exempt interest (Form 1099-INT box 8 or Form 1099-DIV box 12). Nebraska adds
+  # the interest on the District of Columbia's and other states' bonds (Neb. Rev. Stat. 77-2716(1)(c), (d)): not its own
+  # bonds' (line 2), nor a U.S. territory's, which Schedule I leaves off line 1 (Taxi Lead's option A, 2026-12-30, tax
+  # check SUG-12818's addendum). So two parts are asked, Nebraska's then the territories', as Pennsylvania's
+  # paExemptInterestPa and paExemptInterestTerritories are; Taxi Lead approved the second on 2026-12-30 under Chengjun
+  # Yuan's rule of 2026-12-28 (SUG-11544 Q4). Unlike Pennsylvania's, the territories' part has no date: Nebraska adds no
+  # territory's bonds, American Samoa's of any date included.
+  neExemptBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
+      from bonds of Nebraska or its cities, counties and districts
+    help: >-
+      Nebraska doesn't tax interest on its own bonds (Schedule I, line 2). It adds interest on other states' bonds, a
+      fund's share from them included (its year-end statement gives its income by state). If you itemize on your federal
+      return, Nebraska lets you take off the expenses of earning that interest that your federal return didn't allow: Taxi
+      adds all of it, so it doesn't take off such expenses. Enter 0 if none of it is. Interest from the bonds of U.S.
+      territories is asked next.
+  neExemptBondInterestTerritories:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
+      from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands
+    help: >-
+      Bonds issued by the government of a U.S. territory or its authorities. Nebraska adds interest on other states'
+      bonds, not on a territory's, and federal law also exempts most of it from state tax. A fund's share from such bonds
+      counts (its year-end statement gives its income by state or territory). Taxi leaves it off Schedule I, line 1, and
+      the worksheet gives the statement to attach that says why. Enter 0 if none of it is.
+  # Schedule I line 22.
+  neCollegeSavings:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to NEST Direct, NEST Advisor, Bloomwell 529 or State Farm 529 college savings accounts
+    help: >-
+      As the account owner, or as the custodian of a UGMA or UTMA account. Nebraska subtracts up to
+      ${param.neCollegeSavingsMax} a return (${param.neCollegeSavingsMaxSeparate} married filing separately); other states'
+      529 plans don't count (Schedule I, line 22).
+  # Schedule I lines 35 and 41, asked with a pension on Form 1099-R.
+  neMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your pensions (Form 1099-R), the military retirement pay
+    help: >-
+      Retirement pay for service in the uniformed services: from DFAS, the Coast Guard, the Public Health Service, NOAA, or
+      the uniformed-service part of an OPM annuity. Nebraska excludes all of it (Schedule I, line 35).
+  neCsrsAnnuity:
+    type: money
+    module: income
+    default: 0
+    ask: Of your pensions (Form 1099-R), a Civil Service Retirement System (CSRS) annuity
+    help: >-
+      A federal employee's CSRS annuity, not FERS: on your CSA 1099-R, a claim number starting with 0 to 4 is CSRS.
+      Nebraska excludes it (Schedule I, line 41). Don't count military retirement pay here.
+  # Form 1040N line 45 (Form PTC lines 1 and 2a).
+  nePropertyTaxCredit:
+    type: money
+    module: credits
+    default: 0
+    ask: Nebraska community college property taxes you paid in {year}
+    help: >-
+      The total, for each parcel you own, from the Nebraska Department of Revenue's Nebraska Property Tax Look-up Tool
+      (Form PTC, line 2a). Taxi prints Form PTC; you write each parcel's county number, parcel ID and tax year on it. Enter
+      0 if you paid none. On a joint return, each of you enters your own parcels: a parcel you own together, only one of
+      you.
+  # Form 1040N line 48, asked only with a federal dependant five or under on December 31 and federal AGI at most $150,000
+  # (Taxi Lead's condition, SUG-11019 §12).
+  neChildCareTaxCredit:
+    type: money
+    module: credits
+    default: 0
+    ask: The Child Care Tax Credit the Nebraska Department of Revenue reserved for you on Form 7203 for {year}
+    help: >-
+      The reserved credit on the Form 7203 the Department approved for {year}, for your dependents five or under on
+      December 31, {year}. You write its certificate number on Form 1040N, line 48. Enter 0 if you didn't apply or weren't
+      approved. On a joint return, only the spouse whose Form 7203 it is enters it.
+  # Form 1040N line 40.
+  neEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Nebraska estimated payments for {year}, your {lastYear} overpayment applied to {year}, and payments with an extension
+    help: >-
+      Your {year} Form 1040N-ES payments, including one made in January {nextYear}, the part of your {lastYear} Form
+      1040N's overpayment you asked to apply to {year}, and what you paid with Form 4868N (Form 1040N, line 40). On a
+      joint return, each of you enters your own payments: a payment you made together, only one of you.
+  # R-NE1 to R-NE3 (scope.yaml). Each is taken as No until it is answered, as Kansas's are: every line of the return
+  # reads NE.prepared, which adds them, so an unanswered one would keep the amounts asked beside them on Deductions and
+  # Credits from being asked there (the e2e test of SUG-12958). Finish lists each one still unanswered, and the return
+  # doesn't print until it is answered.
+  neOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: >-
+      You have another Nebraska addition, such as a withdrawal from a NEST or Enable account not used for qualified
+      expenses, a federal net operating loss deduction, or a loss on gold or silver bullion
+    help: Nebraska adds these on Schedule I, lines 4 to 14, which Taxi doesn't work out.
+  neOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: >-
+      You have another Nebraska subtraction, such as U.S. government interest received through a fund, interest on bonds of
+      U.S. agencies like the Federal Home Loan Banks, taxable interest on bonds of a U.S. territory, railroad retirement
+      benefits, the special capital gains deduction (Form 4797N), Enable contributions, or Nebraska National Guard pay
+    help: >-
+      Nebraska subtracts these on Schedule I, lines 17 to 48. Taxi works out only the interest in box 3 of your Forms
+      1099-INT (line 17: a territory's taxable bond interest is in box 1), social security, military retirement pay, CSRS
+      annuities and NEST contributions.
+  neOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You claim another Nebraska credit, such as a Form 3800N credit, the School Readiness, Family Caregiver or volunteer
+      emergency responder credit, or the stillborn child credit
+    help: >-
+      These are on Form 1040N, lines 21, 22, 24 to 33, 41, 43, 46, 47 and 49 to 51, which Taxi doesn't work out. Taxi works
+      out the personal exemption, child and dependent care, earned income, community college property tax and Child Care
+      Tax credits.

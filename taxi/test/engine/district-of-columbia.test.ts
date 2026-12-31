@@ -95,12 +95,13 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     expect(notOut(golden("dc-senior-blind"))).toEqual([D40, SCHEDULE_S, SCHEDULE_I]);
     expect(notOut(golden("dc-separate"))).toEqual([D40, D40P]);
     expect(notOut(golden("dc-separate"), "p2")).toEqual([D40]);
-    // A Maryland resident with the same W-2 gets no D-40, and isn't asked the District of Columbia's questions.
+    // A Maryland resident with the same W-2 gets no D-40 (Maryland's own return, from 2026, is its own: SUG-12604), and isn't
+    // asked the District of Columbia's questions.
     const maryland = golden("dc-single");
     maryland.people[0]!.province = "MD";
     for (const id of Object.keys(maryland.answers.p1!)) if (/^dc[A-Z]/.test(id)) delete maryland.answers.p1![id];
     const elsewhere = new Evaluation(rules, maryland).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).not.toContain("District of Columbia");
     expect(elsewhere.questions.filter((id) => /^dc[A-Z]/.test(id))).toEqual([]);
     expect(notOut(maryland)).toEqual([]);
   });

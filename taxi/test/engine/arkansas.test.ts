@@ -123,6 +123,18 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(worksheetNotes(input)).toContain("One of you has a loss for the year, so Arkansas has you file jointly (Filing Status 2).");
   });
 
+  it("prepares the joint Form AR1000F (Filing Status 2) when Filing Status 4 doesn't owe less, and says so", () => {
+    // One earner: the joint return's $5,080 standard deduction owes less than a column with $2,540.
+    const input = golden("ar-joint-separately-same-return", { p2: { hasWages: false } });
+    input.slips = input.slips.filter((slip) => slip.person !== "p2");
+    const line = (id: string, person = "p1") => lineOf(input, id, person);
+    expect([line("AR.fs4Possible"), line("AR.status")]).toEqual(["1", "2"]);
+    expect(Number(line("AR.fs2Line38"))).toBeLessThan(Number(line("AR.fs4Line38")));
+    expect(line("AR1000F.27")).toBe("5080");
+    expect(line("AR1000F.8", "p2")).toBe("0");
+    expect(worksheetNotes(input)).toContain("and prepared Filing Status 2, as Filing Status 4 doesn't owe less");
+  });
+
   it("moves to the other spouse's column the part of a person's investment income that is theirs (arSpouseShareIncome)", () => {
     const base = golden("ar-capital-gains-joint");
     expect(asked(base)).toContain("arSpouseShareIncome");

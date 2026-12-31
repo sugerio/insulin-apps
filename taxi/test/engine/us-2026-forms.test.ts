@@ -55,6 +55,10 @@ describe("the IRS's 2026 forms", () => {
       // Schedule 3-A on each return with an amount on Form 1040 line 27a, 28, 29 or 30 (its line 2), and on no other.
       const line2 = evaluation.line("p1", "S3A.2").value;
       if (line2 !== null) expect(irs.includes(NOT_OUT[2]!), file).toBe(line2.gt(0));
+      // Form 8995 on each return with a qualified business income deduction on Form 1040 line 13b (Taxi's F1040.13a),
+      // the $400 minimum of its line 16 alone included, and on no other.
+      const deduction = evaluation.line("p1", "F1040.13a").value;
+      if (deduction !== null) expect(irs.includes(NOT_OUT[1]!), file).toBe(deduction.gt(0));
       for (const title of irs) named.add(title);
     }
     expect([...named].sort()).toEqual([...NOT_OUT].sort());

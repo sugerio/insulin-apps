@@ -1,0 +1,148 @@
+# Nebraska's 2026 full-year resident return, Form 1040N with Schedule I and Form 2441N (Figures: Nebraska 2026 resident
+# return (Form 1040N), SUG-11019, revision 2; Build SUG-12282). Nebraska starts from federal adjusted gross income (line
+# 5), takes its own standard deduction or a federal itemizer's deductions less state income taxes, adds and subtracts
+# Schedule I, and taxes the rest on its 2026 schedule's four brackets, with its personal exemption and care credits, the
+# Federal Tax Liability Worksheet (line 35), and the refundable care, earned income, community college property tax and
+# Child Care Tax credits. Its 2026 forms are out, and Taxi prints them (forms.yaml).
+#
+# The shape Wisconsin's and Iowa's follow (the same "from federal AGI" pattern): state.yaml (this entry), params.yaml,
+# lines.yaml (the return, from line 4, the exemptions, to the balance), questions.yaml, scope.yaml (what it refuses) and
+# forms.yaml with its layout. No file is shared with another state.
+#
+# The short names in a source are these documents (read 2026-12-28 and 2026-12-29 by SUG-11019; [DOR] is
+# https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/):
+#   [1040N] 2026 Form 1040N (8-417-2026), [DOR]f_1040n.pdf; pages 1 to 3
+#   [SCH] 2026 Nebraska Schedules I, II and III (8-418-2026), [DOR]f_1040n_schs.pdf
+#   [BOOK] 2026 Nebraska Individual Income Tax Booklet (8-307-2026), [DOR]f_individual_income_tax_booklet.pdf, pages as printed
+#   [TCS] 2026 Nebraska Tax Calculation Schedule (8-460-2026), [DOR]2026_tax_calculation_schedule.pdf
+#   [2441N] 2026 Form 2441N (8-618-2026), [DOR]f_2441n.pdf; [PTC] 2026 Form PTC (8-822-2026), [DOR]f_ptc.pdf
+#   [V] 2026 Form 1040N-V (8-549-2026), [DOR]f_1040n-v.pdf
+#   [7203I] Instructions, Form 7203, Child Care Refundable Tax Credit Application,
+#     https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/f_7203_instruction_only.pdf
+#   [7-203] Guidelines for Substitute Nebraska Tax Forms (Rev. 7-2024), https://revenue.nebraska.gov/sites/default/files/doc/info/7-203.pdf
+#   Neb. Rev. Stat.: https://nebraskalegislature.gov/laws/statutes.php?statute=<section>
+states:
+  NE:
+    name: Nebraska
+    files: NE.files
+    form: Form 1040N
+    partYearForm: Form 1040N with Nebraska Schedule III
+    # The credit for tax paid to another state is claimed on Schedule II, carried to Form 1040N line 19 ([BOOK] p. 27).
+    credit: Nebraska Schedule II
+    agency: Nebraska Department of Revenue
+    site: revenue.nebraska.gov
+    joint: NE.joint
+    required: NE.required
+    # Federal AGI, Nebraska taxable income, the tax, the tax after credits, payments and refundable credits, and the
+    # balance, on the return of a Nebraska resident (the person preparing's on a joint return).
+    result: [NE1040.5, NE1040.14, NE1040.15, NE1040.35, NE1040.54, NE1040.60, NE1040.64]
+    resultWhen:
+      NE1040.5: &nebraskaReturn "line.NE.return == 1"
+      NE1040.14: *nebraskaReturn
+      NE1040.15: *nebraskaReturn
+      NE1040.35: *nebraskaReturn
+      NE1040.54: *nebraskaReturn
+      NE1040.60: *nebraskaReturn
+      NE1040.64: *nebraskaReturn
+    balance: { refund: NE1040.64, owing: NE1040.60 }
+    outcome: NE.net
+    worksheet: [NE1040.5, NE1040.10, NE1040.12, NE1040.13, NE1040.14, NE1040.15, NE1040.17, NE1040.34, NE1040.35, NE1040.54]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22, card c2f39cee on SUG-10770), for Nebraska by SUG-11019 §9.1: DOR's Guidelines for
+    # Substitute Nebraska Tax Forms ([7-203], Rev. 7-2024) require a letter of intent and DOR's "review and written
+    # approval" of "any Nebraska tax form that is not furnished by DOR and is commercially typeset and printed,
+    # computer-produced, or programmed", and no published rule says whether DOR's own fill-in Form 1040N, filled in by
+    # software, is one.
+    finish: >-
+      After them comes Nebraska's Form 1040N, all three pages, with Schedule I, Form 2441N and Form PTC when your return
+      has them: sign it, attach a copy of your federal return, and mail it to the Nebraska Department of Revenue (the
+      worksheet gives the address). The Nebraska Department of Revenue hasn't confirmed whether a return printed this way
+      (its own forms, filled in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Nebraska amounts (SUG-11019 §7 and §8, "Not refusals"): said on Finish.
+    disclosures: >-
+      Your Nebraska return leaves out use tax (line 59: if you bought taxable goods without paying Nebraska sales tax,
+      online or out of state, you owe use tax and report it on Nebraska Form 3, the Individual Use Tax Return), the
+      penalty for underpaying estimated tax (Form 2210N, line 57), which the Nebraska Department of Revenue can bill, and
+      an overpayment applied to {nextYear} or given to the Nebraska Wildlife Conservation Fund (lines 62 and 63), which you
+      can add on the form. Nebraska gives no credit for tax paid to a foreign country.
+    # What the person writes by hand (SUG-11019 §9): Taxi stores no SSN, address, school district code or account number.
+    toDo:
+      alone: >-
+        Nebraska: Form 1040N and its schedules come after the federal forms. Still to do by hand: your Social Security
+        number (or ITIN) and address, your 7-digit high school district code at the top of Form 1040N (the Nebraska
+        Department of Revenue's {year} Public High School District Codes), filing separately your spouse's name and Social
+        Security number on the married, filing separately line, each dependent's Social Security number (line 4c), on
+        line 48 the certificate number of your Form 7203, on Form PTC each parcel's county number, parcel ID and tax year,
+        and direct deposit (line 65) if you want it; then sign Form 1040N and attach a copy of your federal return and its
+        schedules, your W-2s and any 1099 that shows Nebraska tax withheld.
+      joint: >-
+        Nebraska: Form 1040N and its schedules come after the federal forms. Still to do by hand: your Social Security
+        numbers (or ITINs) and address, your 7-digit high school district code at the top of Form 1040N (the Nebraska
+        Department of Revenue's {year} Public High School District Codes), each dependent's Social Security number (line
+        4c), on line 48 the certificate number of your Form 7203, on Form PTC each parcel's county number, parcel ID and
+        tax year, and direct deposit (line 65) if you want it; then sign Form 1040N (both of you) and attach a copy of
+        your federal return and its schedules, your W-2s and any 1099 that shows Nebraska tax withheld.
+    # What only some returns have left (SUG-11019 §9): Form 2441N's care providers, its benefits question and its
+    # qualifying persons ([2441N] pp. 1 and 3; tax checks SUG-12818, N1, and SUG-13019, O8-1); the obligations Schedule I
+    # asks the person to name, and the territories' on the statement for line 1 ([BOOK] pp. 21-22; N2 and the addendum).
+    notes:
+      - line: NE.careRefundable
+        text: >-
+          Nebraska: on Form 2441N, complete Part I for each care provider: their name and address, their identifying
+          number (a Social Security number for a person, an EIN otherwise, or "Tax-Exempt" for a tax-exempt organization)
+          and the total paid to them in {year}, with what your employer paid them for you, without subtracting any
+          reimbursement. Answer whether you received dependent care benefits: Yes when Taxi filled in Part III, on page 2.
+          In Part II, write each qualifying person's Social Security number (column B) and, in whole dollars, the
+          qualified expenses incurred and paid in {year} for them (column C): the care you entered for them in Taxi or,
+          when Taxi filled in Part III, their amount in column (d) of your federal Form 2441's line 2 (or its statement),
+          which leaves out their share of the benefits.
+      - line: NE.listObligations
+        text: >-
+          Nebraska: on Schedule I, write the name and the amount of each obligation whose interest is on line 1 (lines 1a
+          and 1b) and on line 2 (lines 2a and 2b), and of each U.S. government obligation on line 17 (lines 17a and 17b).
+      - line: NE.territoryStatement
+        text: >-
+          Nebraska: name each territory's obligation, and its territory, on the statement for Schedule I, line 1 (under
+          "Forms to fill in yourself"): the return isn't finished until you do.
+    # [1040N] p. 3, [V] and [BOOK] pp. 4, 6, 19 and 20: the addresses, the due date, the extension, the voucher and the
+    # $2 rules.
+    mail: >-
+      Mail Form 1040N by April 15, {nextYear}: with a refund, to the Nebraska Department of Revenue, PO Box 98912, Lincoln
+      NE 68509-8912; otherwise to PO Box 98934, Lincoln NE 68509-8934. To pay by check or money order, mail it with Form
+      1040N-V, payable to "Nebraska Department of Revenue", to PO Box 98903, Lincoln NE 68509-8903. A balance due of less
+      than $2 need not be paid, and an overpayment of less than $2 isn't refunded. Nebraska accepts the federal extension
+      (attach a copy of Form 4868 or its confirmation); file Form 4868N to pay tax by April 15 with it, or to ask for an
+      extension without a federal one. Interest runs on tax not paid by April 15. The Nebraska Department of Revenue hasn't confirmed whether a return printed this way
+      (its own forms, filled in by Taxi) needs its approval.
+# The statement for Schedule I, line 1 (Taxi Lead's option A, 2026-12-30; tax check SUG-12818's addendum): line 1 is
+# Form 1040 line 2a less the interest on U.S. territory obligations, which Nebraska doesn't add, and the statement says
+# why, with both amounts as the federal Form 1040 prints them. No DOR instruction asks for it; it explains why line 1
+# isn't the federal amount. It is attached to Schedule I, or to Form 1040N when the return has no Schedule I (lines 12 and
+# 13 both 0, as with only a territory's bond interest). The person names each obligation and its territory on it, which
+# Taxi doesn't ask (NE.territoryStatement's note).
+formsToAdd:
+  NESISTATEMENT:
+    form: A statement for Nebraska Schedule I, line 1, attached to Schedule I
+    why: because Schedule I, line 1 leaves out the interest on U.S. territory obligations that your federal Form 1040, line 2a includes
+    applies: "line.NE.territoryStatement == 1 and (line.NE1040.12 != 0 or line.NE1040.13 != 0)"
+    more:
+      - when: "true"
+        text: &territoryStatement >-
+          On it, with your name and Social Security number, write: "Statement for Nebraska Schedule I, line 1: interest on
+          U.S. territory obligations. Federal Form 1040, line 2a (tax-exempt interest): {line.F1040.2a}. Less interest on
+          obligations of U.S. territories included in it: {line.NE.territoryInterest}. Nebraska Schedule I, line 1:
+          {line.NE.exemptInterestLessTerritories}, rounded to {line.NESI.1}. Interest on obligations of a U.S. territory's
+          government isn't interest on obligations of the District of Columbia or of another state, which Neb. Rev. Stat.
+          77-2716(1)(c) adds. Federal law also exempts it from state tax: Puerto Rico 48 U.S.C. 745; Guam 48 U.S.C. 1423a;
+          the U.S. Virgin Islands 48 U.S.C. 1403; American Samoa 48 U.S.C. 1670(b) (obligations issued after October 16,
+          2004); the Northern Mariana Islands, Covenant § 607(a) (48 U.S.C. 1801 note). Obligations (name each, and its
+          territory): ______________________". Then name each obligation, and its territory, on its last line
+  NESISTATEMENT1040N:
+    form: A statement for Nebraska Schedule I, line 1, attached to Form 1040N
+    why: >-
+      because the interest on U.S. territory obligations that your federal Form 1040, line 2a includes is left off Nebraska
+      Schedule I, line 1, and your return has no Schedule I to attach it to: its lines 12 and 13 are 0
+    applies: "line.NE.territoryStatement == 1 and line.NE1040.12 == 0 and line.NE1040.13 == 0"
+    more:
+      - when: "true"
+        text: *territoryStatement

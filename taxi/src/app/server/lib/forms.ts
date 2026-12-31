@@ -42,7 +42,8 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
  * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov, the Arizona
  * Department of Revenue on azdor.gov, the Kansas Department of Revenue on ksrevenue.gov, the Wisconsin Department of
  * Revenue on revenue.wi.gov, the Indiana Department of Revenue on forms.in.gov, the Iowa Department of Revenue on
- * revenue.iowa.gov, the Oklahoma Tax Commission on oklahoma.gov.
+ * revenue.iowa.gov, the Nebraska Department of Revenue on revenue.nebraska.gov, the Oklahoma Tax Commission on
+ * oklahoma.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -57,6 +58,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host === "revenue.wi.gov" || host.endsWith(".revenue.wi.gov")) return { name: "the Wisconsin Department of Revenue", site: "revenue.wi.gov" };
   if (host === "forms.in.gov") return { name: "the Indiana Department of Revenue", site: "forms.in.gov" };
   if (host.endsWith("revenue.iowa.gov")) return { name: "the Iowa Department of Revenue", site: "revenue.iowa.gov" };
+  if (host === "revenue.nebraska.gov" || host.endsWith(".revenue.nebraska.gov")) return { name: "the Nebraska Department of Revenue", site: "revenue.nebraska.gov" };
   if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }

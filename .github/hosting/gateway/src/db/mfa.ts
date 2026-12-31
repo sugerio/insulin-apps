@@ -171,9 +171,11 @@ export async function replaceRecoveryCodes(db: D1Database, userId: string, secre
 }
 
 /**
- * Stores a challenge for a sign-in whose first factor passed, only while the sign-in's condition holds (sessions.ts
- * `signInCondition`: for single sign-on, the provider's authority on the account's stored address, recorded with the
- * provider and its version; for every other method, requirement 4 not covering it). False when it stored nothing.
+ * Stores a challenge for a sign-in whose first factor passed, only while the account is active at the credential
+ * version the first factor verified and the sign-in's condition holds (sessions.ts `signInCondition`: for single
+ * sign-on, the provider's authority on the account's stored address, recorded with the provider and its version; for
+ * every other method, requirement 4 not covering it). False when it stored nothing. `activeOrgId`, the session's
+ * organization, is kept only if the person is a member of it now: single sign-on adds nobody (DESIGN.md §7).
  */
 export async function insertChallenge(db: D1Database, challenge: {
   idHash: string; userId: string; credentialVersion: number; method: SignInCheck['method']; next: string; activeOrgId: string | null; now: number
@@ -184,7 +186,8 @@ export async function insertChallenge(db: D1Database, challenge: {
   const result = await db.prepare(
     `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at, sso_connection_id,
        sso_connection_version)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM users WHERE id = ?2 AND ${condition.sql}`,
+     SELECT ?1, ?2, ?3, ?4, ?5, (SELECT m.org_id FROM memberships m WHERE m.org_id = ?6 AND m.user_id = ?2), ?7, ?8, ?9, ?10
+     FROM users WHERE id = ?2 AND credential_version = ?3 AND status = 'active' AND ${condition.sql}`,
   ).bind(challenge.idHash, challenge.userId, challenge.credentialVersion, challenge.method, challenge.next, challenge.activeOrgId,
     challenge.now, challenge.expiresAt, sso?.provider ?? null, sso?.version ?? 0, ...condition.params).run()
   return result.meta.changes > 0

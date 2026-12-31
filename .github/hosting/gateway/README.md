@@ -51,7 +51,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/mcp/connect-ai.ts` | an app's Connect AI page (`/apps/<app>/settings/connect-ai`): its MCP server and each client's setup, the person's agents for the app, and everyone's for owners and admins, with Disconnect |
 | `src/integrations/` | an app's integrations page (`settings.ts`, stored credentials), its API access page (`api-clients.ts`, OAuth clients: owners and admins manage them, rotation with a 24-hour overlap, and the link to the app's own settings for each client), and the integration proxy (`proxy.ts`) |
 | `src/auth/agents.ts` | Account → AI agents (`/account/agents`): a person's grants, disconnecting them, and links to each app's Connect AI |
-| `src/sso/` | enterprise sign-in and provisioning: `/settings/sso` with its domains, the organization's sign-in settings and the identity providers list, the Add page at `/settings/sso/providers/new`, and Add, Disable, Enable and Delete (`settings.ts`, pages in `src/pages/sso.tsx`); the SSO sign-in page's list of a domain's providers, `/sso/start`, the flow cookie and pending sign-ins, and completing a sign-in under the provider's authority (`flow.ts`, queries in `src/db/sso.ts`); "Turn off password and Google sign-in" (`required.ts`); SAML (`saml.ts`, with the XML libraries loaded through `xml-deps.js`), OIDC (`oidc.ts`), SCIM 2.0 at `/scim/v2` (`scim.ts`) |
+| `src/sso/` | enterprise sign-in and provisioning: `/settings/sso` with its domains, the identity providers list with Turn off password and Google sign-in, the Add page at `/settings/sso/providers/new`, and Add, Disable, Enable and Delete (`settings.ts`, pages in `src/pages/sso.tsx`); the SSO sign-in page's list of a domain's providers, `/sso/start`, the flow cookie and pending sign-ins, and completing a sign-in under the provider's authority (`flow.ts`, queries in `src/db/sso.ts`); "Turn off password and Google sign-in" (`required.ts`); SAML (`saml.ts`, with the XML libraries loaded through `xml-deps.js`), OIDC (`oidc.ts`), SCIM 2.0 at `/scim/v2` (`scim.ts`) |
 | `src/reserved.ts` | `/__insulin/me` (who is signed in, their organizations, the apex's origin and, in an app, its settings pages: a personal app's from the person alone, each null until it serves one), `switch-org`, `logout`, `nav` (the navigation's collapse toggles), and the local captured-mail page; and routes the apps' own endpoints (mail, metrics, limits, members) |
 | `src/http/app-caller.ts` | the apps' endpoints of DESIGN.md §8.8 and §8.9: apex only, the app's `SUGER_APP_TOKEN` only (the app is the token's), 503 without `GATEWAY_SECRET_KEY`, and their cursors |
 | `src/limits/endpoint.ts`, `src/db/limits.ts`, `scripts/limits-catalog.mjs` | app limits (DESIGN.md §8.8): `GET /__insulin/limits`; the catalog, the admins' defaults and each organization's overrides with their change numbers, and the watch list's query; the SQL the deploy and the local run use to write each app's catalog to D1 |
@@ -359,14 +359,16 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   Enable raise), the address's domain and the browser, and the provider's authority (`providerAuthority` in
   `db/sso.ts`: on, at that version, its organization active, and the address the statement names in its verified
   domain, compared in `domainOf`'s form) is a condition of the consume and of every statement that grants something
-  after it: the account work (`accountBySso`, one batch), the join, `markSsoLinked`, `last_used_at`, and the challenge
-  and session inserts. The SAML ACS is the only form exempt from the Origin check (the identity provider posts it from
+  after it: the account work (`accountBySso`, one batch), `markSsoLinked`, `last_used_at`, and the challenge and
+  session inserts. Single sign-on adds nobody to the organization: those two inserts store the session's active
+  organization only for a member (a subquery on `memberships` in the same statement), and NULL for anyone else. The SAML ACS is the only form exempt from the Origin check (the identity provider posts it from
   another site), so its request is single use and bound to a host-only `__Host-insulin_sso` cookie
   (`SameSite=None`), and the signature must cover the element that is read. Responses over 256 KB or nested deeper
   than 64 elements are refused before parsing. SCIM has its own JSON dispatch with per-organization bearer tokens, and
   reaches only addresses whose key's domain is currently verified; the account work (`accountByScim`, one batch, the
-  same shape as `accountBySso`), the join and the link carry its authority (`scimAuthority` in `db/sso.ts`: the token
-  still the organization's, the organization active, the domain verified now). The organization's "Turn off password and Google sign-in"
+  same shape as `accountBySso`), the join (always as Viewer: SCIM never sets a role) and the link carry its authority
+  (`scimAuthority` in `db/sso.ts`: the token still the organization's, the organization active, the domain verified
+  now). The organization's "Turn off password and Google sign-in"
   (`orgs.sso_required`, which replaced the connection's "Require SSO") covers each verified domain with an enabled
   provider; it is checked early in each form, again in `finishSignIn` and the code step (`src/sso/required.ts`)
   against the account's stored address, and in the sign-in's challenge and session inserts. Domain verification and
@@ -382,8 +384,8 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   other session of the account sees it or turns it on (any can cancel it or start a setup of its own), and turning it on
   seals it again as `totp`. Turning the feature on needs the password (or a sign-in in the last ten minutes for an
   account without one), and turning it on or off raises the credential version, which ends every other session.
-  Enterprise SSO asks for the code too, and the challenge carries its organization and its provider at the version it
-  signed in under, so the code starts no session once that provider is turned off or deleted.
+  Enterprise SSO asks for the code too, and the challenge carries its provider at the version it signed in under (and
+  its organization, for a member), so the code starts no session once that provider is turned off or deleted.
 - **Credential version.** Every password set, change or reset (and clearing a password when Google takes over an
   unconfirmed account) raises `users.credential_version`. A session is valid only while its version matches, and
   session inserts and password writes are conditional on the version the request verified, so a sign-in or password

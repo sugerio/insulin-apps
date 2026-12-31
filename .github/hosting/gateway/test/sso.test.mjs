@@ -1,8 +1,9 @@
 // Enterprise single sign-on (DESIGN.md §7): owners' settings, domain verification over DNS-over-HTTPS, identity
 // providers added on a verified domain through the Add page, the /sso list and /sso/start, SAML responses signed by a
 // stand-in identity provider (and every way of getting one wrong), OpenID Connect against stubbed endpoints, what a
-// pending sign-in and a waiting code step are bound to, and joining the organization with its role. "Turn off password
-// and Google sign-in" has its own file (sso-required.test.mjs). All data is synthetic.
+// pending sign-in and a waiting code step are bound to, and that single sign-on signs people in without adding them to
+// the organization (only SCIM or an invitation adds members; the session opens in the organization only for a member).
+// "Turn off password and Google sign-in" has its own file (sso-required.test.mjs). All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
@@ -11,7 +12,6 @@ import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signRespo
 import { seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { emailKey } from '../src/owner-domain.ts'
-import { joinOrgBySso } from '../src/db/sso.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
@@ -82,12 +82,24 @@ async function providerAction(owner, orgId, providerId, action) {
   assert.match(done.location, new RegExp(`notice=provider-${action}d`))
 }
 
-/** The Sign-in settings card's Save. */
-async function saveSettings(owner, orgId, fields) {
-  const saved = await post(owner, `/orgs/${orgId}/sso/settings`, fields)
+/**
+ * Save on Turn off password and Google sign-in, the form in the Identity providers card: it posts only `sso_required`
+ * (there is no role for new members to send any more).
+ */
+async function saveSettings(owner, orgId, required) {
+  const saved = await post(owner, `/orgs/${orgId}/sso/settings`, required ? { sso_required: 'on' } : {})
   assert.equal(saved.status, 303, saved.text.slice(0, 300))
-  assert.match(saved.location, /notice=settings-saved/)
+  assert.match(saved.location, new RegExp(`[?&]notice=sso-required-${required ? 'on' : 'off'}(?:&|$)`))
 }
+
+/** The session a browser holds now (its cookie's row), or null. */
+async function sessionOf(client) {
+  const cookie = client.jar.get('insulin_session')
+  if (!cookie?.value) return null
+  return (await h.sql('SELECT user_id, active_org_id FROM sessions WHERE id_hash = ?1', createHash('sha256').update(cookie.value).digest('hex')))[0] ?? null
+}
+/** Member events (§8.9) saying `userId` joined `orgId`. */
+const returnedEvents = (orgId, userId) => count("SELECT COUNT(*) AS n FROM member_events WHERE org_id = ?1 AND subject = ?2 AND type = 'returned'", orgId, userId)
 
 const versionOf = async (providerId) => (await h.sql('SELECT version FROM sso_connections WHERE id = ?1', providerId))[0].version
 
@@ -155,10 +167,12 @@ test('single sign-on settings are for owners only', async () => {
   await h.join(owner, orgId, viewer, 'VIEWER')
   const page = await owner.client.get(h.url('auth', `/settings/sso?org=${orgId}`))
   assert.equal(page.status, 200)
-  // Four cards, in this order.
-  const cards = ['Domains', 'Sign-in settings', 'Identity providers', 'SCIM provisioning'].map((title) => page.text.indexOf(`<h2>${title}</h2>`))
+  // Three cards, in this order; Sign-in settings is gone (Turn off password and Google sign-in is in Identity providers).
+  const cards = ['Domains', 'Identity providers', 'SCIM provisioning'].map((title) => page.text.indexOf(`<h2>${title}</h2>`))
   assert.ok(cards.every((at) => at >= 0), String(cards))
   assert.deepEqual([...cards].sort((a, b) => a - b), cards, 'in order')
+  assert.ok(!page.text.includes('<h2>Sign-in settings</h2>'), 'no Sign-in settings card')
+  assert.doesNotMatch(page.text, /name="default_role"/, 'no role for new members')
   assert.match(page.text, /href="http:\/\/insulinapps\.localhost\/settings\/sso\?org=[^"]+" aria-current="page"/, 'the tab')
   for (const person of [admin, viewer]) {
     assert.equal((await person.client.get(h.url('auth', `/settings/sso?org=${orgId}`))).status, 403)
@@ -335,7 +349,7 @@ test('T13: /sso/start refuses a provider of another domain or organization, a di
   assert.deepEqual(await h.sql('SELECT domain, provider_version FROM sso_requests WHERE connection_id = ?1', right.id), [{ domain: 't13-a.test', provider_version: 2 }])
 })
 
-test('T14: SAML: a signed response through the chosen provider signs a new person in to the organization with its role, once', async () => {
+test('T14: SAML: a signed response through the chosen provider signs a new person in, once, without adding them to the organization', async () => {
   const domain = 'saml-corp.test'
   const { owner, orgId } = await orgWithDomain(domain, 'SAML Org')
   const sp = await addProvider(owner, orgId, { domain })
@@ -362,10 +376,13 @@ test('T14: SAML: a signed response through the chosen provider signs a new perso
   assert.equal(user.name, 'Sam Saml')
   assert.equal(user.password_hash, null)
   assert.ok(user.email_verified_at > 0)
-  assert.equal(await roleIn(orgId, user.id), 'VIEWER')
-  const echo = JSON.parse((await client.get(h.url('captable', '/api/echo'))).text)
-  assert.equal(echo.headers['x-suger-organization-id'], orgId, 'signed in to the organization')
-  assert.equal(echo.headers['x-suger-app-role'], 'VIEWER')
+  // Signed in, not added (DESIGN.md §7): no membership, a session with no active organization, and an app's API says
+  // so (a session that wasn't there would get 401).
+  assert.equal(await roleIn(orgId, user.id), null)
+  assert.deepEqual(await sessionOf(client), { user_id: user.id, active_org_id: null })
+  const echo = await client.get(h.url('captable', '/api/echo'))
+  assert.equal(echo.status, 403, echo.text.slice(0, 300))
+  assert.equal(JSON.parse(echo.text).error, 'no_organization')
 
   const replay = await acsPost(h.client(), sp.acs, response)
   assert.equal(replay.status, 400, 'the same response again (another browser)')
@@ -430,7 +447,8 @@ test('T14: SAML: unsigned, wrongly signed, tampered, wrapped, misaddressed, expi
 test("T14: SAML: a whole-response signature works too, and an address outside the provider's domain is refused", async () => {
   const domain = 'saml-whole.test'
   const { owner, orgId } = await orgWithDomain(domain, 'Whole Org')
-  await saveSettings(owner, orgId, { default_role: 'EDITOR' })
+  // The role an earlier release let owners save for new members (nothing writes it now): it decides nothing.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   const sp = await addProvider(owner, orgId, { domain })
   const client = h.client()
   const { target } = await startSso(client, `whole@${domain}`, sp.id)
@@ -443,9 +461,13 @@ test("T14: SAML: a whole-response signature works too, and an address outside th
   const second = h.client()
   const { target: next } = await startSso(second, `whole@${domain}`, sp.id)
   const signed = signResponse(samlResponse({ acs: sp.acs, entityId: sp.entityId, requestId: requestIdFrom(next).id, email: `whole@${domain}` }), IDP_KEY, { element: 'Response' })
-  assert.equal((await acsPost(second, sp.acs, signed)).status, 303)
+  const signedIn = await acsPost(second, sp.acs, signed)
+  assert.equal(signedIn.status, 303, signedIn.text.slice(0, 300))
+  assert.ok(sessionCookies(signedIn).length > 0)
   const user = await userByEmail(`whole@${domain}`)
-  assert.equal(await roleIn(orgId, user.id), 'EDITOR')
+  assert.deepEqual(await sessionOf(second), { user_id: user.id, active_org_id: null })
+  assert.equal(await roleIn(orgId, user.id), null, 'signed in, not added: not as Editor, nor as anything else')
+  assert.equal((await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role, 'EDITOR', 'nor written')
 })
 
 test('T14: SAML: an unconfirmed account loses the password someone else may have chosen; an existing member keeps their role', async () => {
@@ -457,10 +479,11 @@ test('T14: SAML: an unconfirmed account loses the password someone else may have
   const member = await h.user({ email: `member@${domain}` })
   await h.join(owner, orgId, member, 'ADMIN')
   for (const email of [squatted, member.email]) assert.equal((await samlSignIn(sp, email)).status, 303, email)
-  const [user] = await h.sql('SELECT password_hash, email_verified_at, credential_version FROM users WHERE email = ?1', squatted)
+  const [user] = await h.sql('SELECT id, password_hash, email_verified_at, credential_version FROM users WHERE email = ?1', squatted)
   assert.equal(user.password_hash, null)
   assert.ok(user.email_verified_at > 0)
   assert.equal(user.credential_version, 1)
+  assert.equal(await roleIn(orgId, user.id), null, 'confirmed, not added')
   assert.equal(await roleIn(orgId, member.id), 'ADMIN')
 })
 
@@ -472,9 +495,9 @@ async function oidcSetup(domain, issuer) {
   return { owner, orgId, connection }
 }
 
-/** Starts an OIDC sign-in, answers the token endpoint with `claims` (nonce from the request), calls back. */
-async function oidcFlow(issuer, client, email, providerId, claims = {}) {
-  const { target } = await startSso(client, email, providerId)
+/** Starts an OIDC sign-in (with `returnTo`, if any), answers the token endpoint with `claims` (nonce from the request), calls back. */
+async function oidcFlow(issuer, client, email, providerId, claims = {}, returnTo = null) {
+  const { target } = await startSso(client, email, providerId, returnTo)
   const authorize = new URL(target)
   const nonce = authorize.searchParams.get('nonce')
   const now = Math.floor(Date.now() / 1000)
@@ -509,7 +532,9 @@ test('T14: OpenID Connect: PKCE, state and nonce; the client secret is sealed; a
   assert.equal(createHash('sha256').update(verifier).digest('base64url'), authorize.searchParams.get('code_challenge'))
   const user = await userByEmail(email)
   assert.equal(user.name, 'Olga Oidc')
-  assert.equal(await roleIn(orgId, user.id), 'VIEWER')
+  // Signed in, not added (DESIGN.md §7).
+  assert.equal(await roleIn(orgId, user.id), null)
+  assert.deepEqual(await sessionOf(client), { user_id: user.id, active_org_id: null })
   const replay = await client.get(`${authorize.searchParams.get('redirect_uri')}?${new URLSearchParams({ state: authorize.searchParams.get('state'), code: 'synthetic-code' })}`)
   assert.equal(replay.status, 400, 'a callback works once')
 })
@@ -547,6 +572,9 @@ test('T14: review: single sign-on asks for the code too when two-step sign-in is
   const sp = await addProvider(owner, orgId, { domain })
   const person = await h.user({ email: `mfa.person@${domain}`, name: 'Mfa Person' })
   await h.org(person.client, 'Personal Org')
+  // Single sign-on adds nobody (DESIGN.md §7): an invitation makes them a member first, so the session can open in the
+  // organization (rather than their own, oldest, one).
+  await h.join(owner, orgId, person, 'EDITOR')
   await withMfa(person.id)
   const client = h.client()
   const signed = await finishSaml(await beginSaml(sp, person.email, client))
@@ -560,6 +588,8 @@ test('T14: review: single sign-on asks for the code too when two-step sign-in is
   assert.equal(answered.status, 303, answered.text.slice(0, 300))
   const echo = JSON.parse((await client.get(h.url('captable', '/api/echo'))).text)
   assert.equal(echo.headers['x-suger-organization-id'], orgId, "the code step keeps single sign-on's organization")
+  assert.equal(echo.headers['x-suger-app-role'], 'EDITOR', 'with the role they have')
+  assert.equal(await roleIn(orgId, person.id), 'EDITOR')
   // The owner's settings page says so, rather than leaving the second factor to the identity provider alone.
   const settings = (await owner.client.get(h.url('apex', `/settings/sso?org=${orgId}`))).text.replace(/\s+/g, ' ')
   assert.match(settings, /anyone who has turned on two-step sign-in for their Insulin Apps account also enters a code from their authenticator app, or a recovery code, before they are signed in/)
@@ -576,6 +606,7 @@ test('T14: review: single sign-on asks for the code too when two-step sign-in is
   const newcomer = `newcomer@${domain}`
   assert.equal((await samlSignIn(sp, newcomer)).status, 303)
   assert.equal((await h.mails(newcomer)).length, 0)
+  assert.equal(await roleIn(orgId, (await userByEmail(newcomer)).id), null, 'and is not added')
 })
 
 test('T14: review: SAML responses that are too large or nested too deeply get a plain refusal before any walk of the document', async () => {
@@ -614,10 +645,15 @@ test("T15: an asserted address in another verified domain of the same organizati
   assert.equal(await roleIn(orgId, existing.id), null)
   assert.equal((await userByEmail(existing.email)).sso_linked_at, null)
   assert.equal(await members(), 1, 'nobody joined')
-  // Positive control: an address in the provider's own domain joins.
-  const joined = await samlSignIn(sp, `ada@${main}`)
-  assert.equal(joined.status, 303, joined.text.slice(0, 300))
-  assert.equal(await roleIn(orgId, (await userByEmail(`ada@${main}`)).id), 'VIEWER')
+  // Positive control: an address in the provider's own domain signs in (an account, a session); single sign-on adds
+  // nobody, so it doesn't join either (DESIGN.md §7).
+  const signedIn = await samlSignIn(sp, `ada@${main}`)
+  assert.equal(signedIn.status, 303, signedIn.text.slice(0, 300))
+  assert.ok(sessionCookies(signedIn).length > 0)
+  const ada = await userByEmail(`ada@${main}`)
+  assert.ok(ada.email_verified_at > 0)
+  assert.equal(await roleIn(orgId, ada.id), null)
+  assert.equal(await members(), 1, 'still nobody joined')
 })
 
 test('T16: a sign-in started before its provider was turned off, or deleted, signs nobody in', async () => {
@@ -642,11 +678,14 @@ test('T16: a sign-in started before its provider was turned off, or deleted, sig
   // Turned on again: a sign-in started before it was turned off still doesn't finish.
   await providerAction(owner, orgId, sp.id, 'enable')
   await signedInNobody(await finishSaml(second), second.email, 'disabled, then enabled')
-  // Positive control: one started now signs in.
+  // Positive control: one started now signs in (an account and a session; single sign-on adds nobody, DESIGN.md §7).
   const third = await samlSignIn(sp, `cy@${domain}`)
   assert.equal(third.status, 303, third.text.slice(0, 300))
   assert.ok(sessionCookies(third).length > 0)
-  assert.equal(await roleIn(orgId, (await userByEmail(`cy@${domain}`)).id), 'VIEWER')
+  const cy = await userByEmail(`cy@${domain}`)
+  assert.ok(cy)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', cy.id), 1)
+  assert.equal(await roleIn(orgId, cy.id), null)
 
   // Started, then deleted: its pending sign-ins go with it.
   const fourth = await beginSaml(backup, `di@${domain}`)
@@ -656,7 +695,7 @@ test('T16: a sign-in started before its provider was turned off, or deleted, sig
   const gone = await finishSaml(fourth)
   assert.equal(sessionCookies(gone).length, 0)
   assert.equal(await userByEmail(fourth.email), null)
-  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId), 2, 'only the positive control joined')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId), 1, 'nobody joined, the positive control included')
 })
 
 test('T17: a code step waiting after single sign-on starts no session once its provider is off or deleted, nor one without a provider', async () => {
@@ -733,42 +772,61 @@ test('T17: a code step waiting after single sign-on starts no session once its p
   await noSession(afterReplacement, eve, eveSessions, 'no provider, a replacement added')
 })
 
-test("T18: new members join with the organization's role; changing it changes the next join, not existing members", async () => {
+test('T18: there is no role for new members: one saved in the database, or posted by an older page, changes nothing, and single sign-on adds nobody', async () => {
   const domain = 't18.test'
   const { owner, orgId } = await orgWithDomain(domain, 'T18 Org')
   const sp = await addProvider(owner, orgId, { domain })
   const kept = await h.user({ email: `kept@${domain}` })
   await h.join(owner, orgId, kept, 'VIEWER')
-  const defaultRole = async () => (await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role
+  const savedRole = async () => (await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role
+  const required = async () => (await h.sql('SELECT sso_required FROM orgs WHERE id = ?1', orgId))[0].sso_required
+  const members = () => count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId)
   const signIn = async (email) => {
-    const response = await samlSignIn(sp, email)
+    const client = h.client()
+    const response = await finishSaml(await beginSaml(sp, email, client))
     assert.equal(response.status, 303, `${email}: ${response.text.slice(0, 300)}`)
-    return (await userByEmail(email)).id
+    const id = (await userByEmail(email)).id
+    return { id, session: await sessionOf(client) }
   }
 
-  assert.equal(await defaultRole(), 'VIEWER')
-  await saveSettings(owner, orgId, { default_role: 'EDITOR' })
-  assert.equal(await defaultRole(), 'EDITOR')
+  assert.equal(await savedRole(), 'VIEWER')
+  // Editor, as an earlier release let owners save it: set in the database, since nothing writes it any more.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   const first = await signIn(`first@${domain}`)
-  assert.equal(await roleIn(orgId, first), 'EDITOR', 'the next newcomer gets the new role')
-  await signIn(kept.email)
+  assert.equal(await roleIn(orgId, first.id), null, 'the newcomer is signed in, not added (not as Editor, nor as anything)')
+  assert.deepEqual(first.session, { user_id: first.id, active_org_id: null })
+  const again = await signIn(kept.email)
   assert.equal(await roleIn(orgId, kept.id), 'VIEWER', 'an existing member keeps theirs')
+  assert.deepEqual(again.session, { user_id: kept.id, active_org_id: orgId }, 'and their session opens in the organization')
+  assert.equal(await members(), 2)
 
-  // Never owner (or admin) by default: refused, nothing changes.
-  for (const role of ['OWNER', 'ADMIN']) {
-    assert.equal((await post(owner, `/orgs/${orgId}/sso/settings`, { default_role: role })).status, 400, role)
-    assert.equal(await defaultRole(), 'EDITOR', role)
+  // An older page's post sends a role with the setting: whatever the role (even Owner, or garbage), it is ignored, never
+  // 400, and the setting alone is applied.
+  for (const role of ['OWNER', 'ADMIN', 'VIEWER', 'not-a-role']) {
+    const saved = await post(owner, `/orgs/${orgId}/sso/settings`, { default_role: role, sso_required: 'on' })
+    assert.equal(saved.status, 303, `${role}: ${saved.text.slice(0, 300)}`)
+    assert.match(saved.location, /notice=sso-required-on/, role)
+    assert.equal(await required(), 1, role)
+    assert.equal(await savedRole(), 'EDITOR', `${role}: neither read nor written`)
   }
+  // The page's own form posts the setting alone.
+  await saveSettings(owner, orgId, false)
+  assert.equal(await required(), 0)
+  await saveSettings(owner, orgId, true)
+  assert.equal(await required(), 1)
+  await saveSettings(owner, orgId, false)
+  assert.equal(await savedRole(), 'EDITOR', 'never written')
 
-  // Back to Viewer: the next newcomer is a Viewer, and the Editor who joined before stays one.
-  await saveSettings(owner, orgId, { default_role: 'VIEWER' })
+  // After all of it, the next newcomer, and the earlier one again, are still added to nothing.
   const second = await signIn(`second@${domain}`)
-  assert.equal(await roleIn(orgId, second), 'VIEWER')
+  assert.equal(await roleIn(orgId, second.id), null)
+  assert.deepEqual(second.session, { user_id: second.id, active_org_id: null })
   await signIn(`first@${domain}`)
-  assert.equal(await roleIn(orgId, first), 'EDITOR')
+  assert.equal(await roleIn(orgId, first.id), null)
+  assert.equal(await members(), 2, 'the owner and the member added by invitation, nobody else')
 })
 
-test("T40: through the ACS, the account work runs at the provider's current version, and the account's standing is checked before the join", async () => {
+test("T40: through the ACS, the account work runs at the provider's current version, and the account's standing is checked before the link, the mail and the session", async () => {
   const domain = 't40.test'
   const { owner, orgId } = await orgWithDomain(domain, 'T40 Org')
   const sp = await addProvider(owner, orgId, { domain })
@@ -786,7 +844,7 @@ test("T40: through the ACS, the account work runs at the provider's current vers
   const made = await userByEmail(`fresh@${domain}`)
   assert.ok(made.email_verified_at > 0)
   assert.equal(made.password_hash, null)
-  assert.equal(await roleIn(orgId, made.id), 'VIEWER')
+  assert.equal(await roleIn(orgId, made.id), null, 'signed in, not added (DESIGN.md §7)')
 
   // An unconfirmed account is confirmed: its password goes, its version rises.
   const unconfirmed = `pending@${domain}`
@@ -803,7 +861,8 @@ test("T40: through the ACS, the account work runs at the provider's current vers
   assert.equal(after.credential_version, seeded.credential_version + 1)
 
   // Suspended and disabled accounts, confirmed with a password, no membership and no link (so the mail would go): the
-  // account-unavailable page, and nothing joined, linked, mailed, challenged or signed in.
+  // account-unavailable page, and nothing joined, linked, mailed, challenged or signed in. (Single sign-on adds nobody
+  // anyway; the membership checks stay to show the refusal grants nothing either.)
   for (const status of ['suspended', 'disabled']) {
     const account = await h.user({ email: `${status}@${domain}` })
     await h.sql('UPDATE users SET status = ?2 WHERE id = ?1', account.id, status)
@@ -818,13 +877,13 @@ test("T40: through the ACS, the account work runs at the provider's current vers
     assert.equal(await challengesOf(account.id), 0, status)
     assert.equal(await sessionsOf(account.id), sessions, `${status}: no new session`)
   }
-  // Positive control: the same seed, active: joined, linked, mailed once, signed in.
+  // Positive control: the same seed, active: linked, mailed once, signed in, and not added (DESIGN.md §7).
   const active = await h.user({ email: `active@${domain}` })
   const activeSessions = await sessionsOf(active.id)
   const welcomed = await samlSignIn(sp, active.email)
   assert.equal(welcomed.status, 303, welcomed.text.slice(0, 300))
   assert.ok(sessionCookies(welcomed).length > 0)
-  assert.equal(await roleIn(orgId, active.id), 'VIEWER')
+  assert.equal(await roleIn(orgId, active.id), null)
   assert.ok((await userByEmail(active.email)).sso_linked_at > 0)
   assert.equal((await ssoMails(active.email)).length, 1)
   assert.equal(await sessionsOf(active.id), activeSessions + 1)
@@ -907,7 +966,7 @@ function scim(token, method, path, body) {
 const scimJson = (response) => JSON.parse(response.text)
 const byUserName = (token, value) => scim(token, 'GET', `/Users?filter=${encodeURIComponent(`userName eq "${value}"`)}`)
 
-test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to the confirmed account, and the join, the code step and the session get its stored address', async () => {
+test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to the confirmed account, and the link, the code step and the session get its stored address', async () => {
   const unicode = 'b\u00fccher-t18.test'
   const domain = ascii(unicode)
   const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
@@ -915,8 +974,11 @@ test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to t
   const authority = { provider: sp.id, version: await versionOf(sp.id) }
   const sessionsOf = (userId) => count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', userId)
 
-  // A confirmed account in punycode, with its own password; the identity provider asserts the Unicode form.
+  // A confirmed account in punycode, with its own password; the identity provider asserts the Unicode form. Single
+  // sign-on adds nobody (DESIGN.md \u00a77): an invitation makes Ida a member first, so her session acts in the organization
+  // and the apps' headers show which address it carries.
   const ida = await h.user({ email: `ida@${domain}`, name: 'Ida Example' })
+  await h.join(owner, orgId, ida, 'VIEWER')
   const idaBefore = await credentialsOf(ida.id)
   const idaSessions = await sessionsOf(ida.id)
   const client = h.client()
@@ -926,7 +988,8 @@ test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to t
   assert.equal(await userByEmail(`ida@${unicode}`), null, 'no account in the asserted spelling')
   assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', ida.email), 1)
   assert.deepEqual(await credentialsOf(ida.id), idaBefore, 'the account is as it was: password, version, address')
-  assert.equal(await roleIn(orgId, ida.id), 'VIEWER', 'joinOrgBySso had the stored address (its users.email check)')
+  assert.equal(await roleIn(orgId, ida.id), 'VIEWER', 'the membership the invitation gave, unchanged')
+  assert.deepEqual(await sessionOf(client), { user_id: ida.id, active_org_id: orgId }, "the session's insert found her membership")
   assert.ok((await userByEmail(ida.email)).sso_linked_at > 0, 'markSsoLinked had the stored address')
   assert.equal((await ssoMails(ida.email)).length, 1, 'mailed at the stored address')
   assert.equal((await h.mails(`ida@${unicode}`)).length, 0)
@@ -936,20 +999,23 @@ test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to t
   assert.equal(echo.headers['x-suger-user-id'], ida.id)
   assert.equal(decodeURIComponent(echo.headers['x-suger-user-email']), ida.email, 'the apps receive the stored address')
   assert.equal(echo.headers['x-suger-organization-id'], orgId)
-  // The guards that make this mean something: each refuses the asserted spelling, and accepts the stored one.
+  // The guard that makes this mean something: it refuses the asserted spelling, and accepts the stored one. (The join's
+  // own check of the stored address went with the join, joinOrgBySso: single sign-on adds nobody now. What is left of
+  // it is the session insert's membership check, which gives the organization only to a member.)
   const now = Date.now()
-  assert.equal(await joinOrgBySso(h.db, { orgId, userId: ida.id, email: `ida@${unicode}`, role: 'VIEWER', authority, now, limit: 100 }), 'refused')
-  assert.equal(await joinOrgBySso(h.db, { orgId, userId: ida.id, email: ida.email, role: 'VIEWER', authority, now, limit: 100 }), 'member')
   const session = (email, idHash) => insertSession(h.db, {
     idHash, userId: ida.id, activeOrgId: orgId, credentialVersion: idaBefore.credential_version, now, expiresAt: now + DAY, signIn: { method: 'sso', email, authority },
   })
   assert.equal(await session(`ida@${unicode}`, sha256('t18 asserted spelling')), false)
   assert.equal(await session(ida.email, sha256('t18 stored spelling')), true)
   assert.equal(await sessionsOf(ida.id), idaSessions + 2)
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE id_hash = ?1', sha256('t18 stored spelling')), [{ active_org_id: orgId }], 'a member')
 
   // The other way round, with two-step sign-in on: a confirmed Unicode-form account, the identity provider asserting
-  // punycode. The code step's challenge, and the session after it, are made for the stored address.
+  // punycode. The code step's challenge, and the session after it, are made for the stored address. Ivy, too, is made a
+  // member by an invitation first.
   const ivy = await h.user({ email: `ivy@${unicode}`, name: 'Ivy Example' })
+  await h.join(owner, orgId, ivy, 'VIEWER')
   await withMfa(ivy.id)
   const ivyBefore = await credentialsOf(ivy.id)
   const second = h.client()
@@ -959,7 +1025,7 @@ test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to t
   assert.equal(sessionCookies(challenged).length, 0)
   assert.equal(await userByEmail(`ivy@${domain}`), null, 'no account in the asserted spelling')
   assert.deepEqual(await h.sql('SELECT method, active_org_id, sso_connection_id FROM mfa_challenges WHERE user_id = ?1', ivy.id),
-    [{ method: 'sso', active_org_id: orgId, sso_connection_id: sp.id }])
+    [{ method: 'sso', active_org_id: orgId, sso_connection_id: sp.id }], "the challenge's insert found her membership")
   assert.equal(await roleIn(orgId, ivy.id), 'VIEWER')
   const answered = await second.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
   assert.equal(answered.status, 303, answered.text.slice(0, 300))
@@ -1015,22 +1081,28 @@ test('T18 (SUG-11046): for a pair, single sign-on with an exact spelling signs i
     assert.equal(await sessionsOf(account.id), 0, 'nobody signed in')
   }
 
-  // Positive controls: each exact spelling signs in to its own member.
+  // Positive controls: each exact spelling signs in to its own member. Single sign-on adds nobody (DESIGN.md §7), and
+  // these accounts have no browser to accept an invitation with: they are made members here directly, as Editors, so
+  // their sessions act in the organization and the apps' headers show which account each is.
+  for (const account of [first, second]) {
+    await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'EDITOR', ?3, ?3)", orgId, account.id, Date.now())
+  }
   for (const account of [first, second]) {
     const client = h.client()
     const signed = await finishSaml(await beginSaml(sp, account.email, client))
     assert.equal(signed.status, 303, `${account.name}: ${signed.text.slice(0, 300)}`)
     assert.ok(sessionCookies(signed).length > 0)
+    assert.deepEqual(await sessionOf(client), { user_id: account.id, active_org_id: orgId }, account.name)
     const echo = await echoOf(client)
     assert.equal(echo.headers['x-suger-user-id'], account.id, account.name)
     assert.equal(decodeURIComponent(echo.headers['x-suger-user-email']), account.email, account.name)
-    assert.equal(await roleIn(orgId, account.id), 'VIEWER', account.name)
+    assert.equal(await roleIn(orgId, account.id), 'EDITOR', `${account.name}: the role kept`)
     assert.equal(await sessionsOf(account.id), 1, account.name)
   }
   assert.deepEqual(await pair(), seeded, 'still two accounts, unchanged')
 })
 
-test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed, found in every spelling, deactivated, reactivated and deleted through SCIM', async () => {
+test('T4 (SUG-11046): an account single sign-on made in the Unicode form, once invited in, is listed, found in every spelling, deactivated, reactivated and deleted through SCIM', async () => {
   const unicode = 'b\u00fccher-t4.test'
   const domain = ascii(unicode)
   const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
@@ -1038,7 +1110,8 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   const email = `ida@${unicode}`
   const key = `ida@${domain}`
 
-  // Single sign-on asserts the Unicode form: the account is made in it, keyed by the punycode form, and joins.
+  // Single sign-on asserts the Unicode form: the account is made in it, keyed by the punycode form. It isn't added
+  // (DESIGN.md §7), so SCIM doesn't see it yet.
   const client = h.client()
   const signed = await finishSaml(await beginSaml(sp, email, client))
   assert.equal(signed.status, 303, signed.text.slice(0, 300))
@@ -1048,6 +1121,10 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   assert.equal(member.password_hash, null)
   assert.ok(member.email_verified_at > 0)
   assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', key), 1)
+  assert.equal(await roleIn(orgId, member.id), null)
+  assert.equal((await echoOf(client)).status, 403, 'its session acts in no organization')
+  // An invitation, accepted in that session, makes the account a member: the way in now, besides SCIM.
+  await h.join(owner, orgId, { email, client }, 'VIEWER')
   assert.equal(await roleIn(orgId, member.id), 'VIEWER')
   assert.equal((await echoOf(client)).headers['x-suger-organization-id'], orgId, 'its session acts in the organization')
   const sessions = await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', member.id)
@@ -1075,8 +1152,9 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   assert.equal(scimJson(await byUserName(token, `nobody@${unicode}`)).totalResults, 0)
   assert.equal(scimJson(await byUserName(token, `nobody@${domain}`)).totalResults, 0)
 
-  // The organization's role for new members is now Editor; the member stays a Viewer until they rejoin.
-  await saveSettings(owner, orgId, { default_role: 'EDITOR' })
+  // Editor as the organization's role for new members, as an earlier release could save it (set in the database: nothing
+  // writes it now). It decides nothing: the member stays a Viewer, and SCIM adds people as Viewers.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   assert.equal(await roleIn(orgId, member.id), 'VIEWER')
 
   // PATCH active:false removes the membership, and the member's session can no longer act in the organization.
@@ -1090,11 +1168,11 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   assert.equal(scimJson(await scim(token, 'GET', `/Users/${member.id}`)).active, false)
   assert.equal(scimJson(await byUserName(token, email.normalize('NFD'))).Resources[0].id, member.id, 'still found, inactive')
 
-  // PATCH active:true rejoins with the organization's role for new members.
+  // PATCH active:true adds them back as Viewer, whatever role the organization once saved.
   const on = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [SCIM_PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
   assert.equal(on.status, 200, on.text)
   assert.deepEqual([scimJson(on).userName, scimJson(on).active], [key, true])
-  assert.equal(await roleIn(orgId, member.id), 'EDITOR')
+  assert.equal(await roleIn(orgId, member.id), 'VIEWER')
   const back = await echoOf(client)
   assert.equal(back.status, 200)
   assert.equal(back.headers['x-suger-organization-id'], orgId)
@@ -1107,6 +1185,253 @@ test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed
   assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE id = ?1', member.id), 1)
   assert.equal(scimJson(await byUserName(token, key)).totalResults, 0)
   assert.equal((await echoOf(client)).status, 403)
+})
+
+// SUG-11879: single sign-on signs people in without adding them (DESIGN.md §7). Only SCIM or an invitation on People
+// adds a member, and the session opens in the provider's organization only for someone who is a member of it then.
+// Each case runs through SAML and through OpenID Connect.
+const SCIM_USER = 'urn:ietf:params:scim:schemas:core:2.0:User'
+
+/** An organization with a verified domain and two identity providers on it: SAML (Employees) and OIDC (Contractors). */
+async function withBothProtocols(domain, name, issuer) {
+  const { owner, orgId } = await orgWithDomain(domain, name)
+  h.outbound.on(`${issuer}/.well-known/openid-configuration`, () => ({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token` }))
+  const saml = { protocol: 'saml', ...(await addProvider(owner, orgId, { domain, name: 'Employees' })) }
+  const oidc = { protocol: 'oidc', issuer, ...(await addProvider(owner, orgId, { protocol: 'oidc', domain, name: 'Contractors', oidc_issuer: issuer })) }
+  return { owner, orgId, providers: [saml, oidc] }
+}
+
+/** A whole sign-in through `provider` in `client`: the /sso list, the choice, and the identity provider's answer. */
+async function ssoSignIn(provider, email, { client = h.client(), returnTo = null } = {}) {
+  if (provider.protocol === 'saml') {
+    const { target } = await startSso(client, email, provider.id, returnTo)
+    return acsPost(client, provider.acs, samlAnswer(provider, requestIdFrom(target).id, email))
+  }
+  return (await oidcFlow(provider.issuer, client, email, provider.id, {}, returnTo)).callback
+}
+
+/**
+ * Where a sign-in's answer sends the browser: a redirect (303 after SAML's POST, 302 after OIDC's GET), or, for another of
+ * the site's hosts after a POST, the page that continues there.
+ */
+function landing(response) {
+  if (response.status === 302 || response.status === 303) return response.location
+  assert.equal(response.status, 200, response.text.slice(0, 300))
+  return /<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(response.text)[1].replaceAll('&amp;', '&')
+}
+
+const membershipsOf = (userId) => h.sql('SELECT org_id, role FROM memberships WHERE user_id = ?1 ORDER BY org_id', userId)
+
+/** An app's API for a browser signed in to no organization: 403 no_organization (a browser not signed in gets 401). */
+async function assertNoOrganization(client, why) {
+  const echo = await client.get(h.url('captable', '/api/echo'))
+  assert.equal(echo.status, 403, `${why}: ${echo.text.slice(0, 300)}`)
+  assert.equal(JSON.parse(echo.text).error, 'no_organization', why)
+}
+
+test('S1: a non-member with a confirmed password account signs in through SSO: on to where they were going, in no organization, not added, told once', async () => {
+  const domain = 's1-acme.test'
+  const { owner, orgId, providers } = await withBothProtocols(domain, 'Acme Robotics', 'https://oidc-s1.example.test')
+  const returnTo = h.url('captable', '/companies')
+  let last
+  for (const provider of providers) {
+    for (const going of [returnTo, null]) {
+      const why = `${provider.protocol}, ${going ? 'with' : 'without'} return_to`
+      const ida = await h.user({ email: `ida.${provider.protocol}.${going ? 'back' : 'home'}@${domain}`, name: 'Ida Example' })
+      assert.deepEqual(await membershipsOf(ida.id), [], `${why}: a member of nothing`)
+      assert.ok((await userByEmail(ida.email)).password_hash, `${why}: her own password`)
+      const client = h.client()
+      const signed = await ssoSignIn(provider, ida.email, { client, returnTo: going })
+      assert.equal(landing(signed), going ?? h.url('apex', '/'), `${why}: where she was going, else home`)
+      assert.ok(sessionCookies(signed).length > 0, why)
+      assert.deepEqual(await sessionOf(client), { user_id: ida.id, active_org_id: null }, `${why}: a session with no active organization`)
+      assert.deepEqual(await membershipsOf(ida.id), [], `${why}: no membership`)
+      assert.equal(await returnedEvents(orgId, ida.id), 0, `${why}: no returned member event`)
+      const mails = await ssoMails(ida.email)
+      assert.equal(mails.length, 1, `${why}: one sso_linked mail`)
+      assert.match(mails[0].text, /Acme Robotics/, `${why}: it names the organization, to the address it vouched for`)
+      assert.ok((await userByEmail(ida.email)).sso_linked_at > 0, why)
+      // The home page: no organization, and nothing that names the provider's.
+      const home = await client.get(h.url('apex', '/'))
+      assert.equal(home.status, 200, why)
+      assert.match(home.text, /not in an organization yet/, why)
+      assert.doesNotMatch(home.text, /Acme Robotics/, `${why}: the home page doesn't name the organization`)
+      assert.deepEqual(await sessionOf(client), { user_id: ida.id, active_org_id: null }, `${why}: still none after the home page`)
+      await assertNoOrganization(client, why)
+      last = { ida, client }
+    }
+  }
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId), 1, 'only the owner')
+  // Positive control: with an invitation from the organization, her home page does name it.
+  const invited = await post(owner, `/orgs/${orgId}/invitations`, { email: last.ida.email, role: 'EDITOR' })
+  assert.equal(invited.status, 303, invited.text.slice(0, 300))
+  assert.match((await last.client.get(h.url('apex', '/'))).text, /Acme Robotics/)
+})
+
+test('S2: a new address gets an account, confirmed and without a password, and an unconfirmed one is confirmed; neither is added', async () => {
+  const domain = 's2-acme.test'
+  const { orgId, providers } = await withBothProtocols(domain, 'Acme Robotics', 'https://oidc-s2.example.test')
+  for (const provider of providers) {
+    const why = provider.protocol
+    // A new address: an account, confirmed, with no password; a session with no active organization; no membership.
+    const email = `new.${provider.protocol}@${domain}`
+    assert.equal(await userByEmail(email), null)
+    const client = h.client()
+    const signed = await ssoSignIn(provider, email, { client })
+    assert.equal(landing(signed), h.url('apex', '/'), why)
+    const made = await userByEmail(email)
+    assert.ok(made, `${why}: an account`)
+    assert.ok(made.email_verified_at > 0, `${why}: confirmed`)
+    assert.equal(made.password_hash, null, `${why}: no password`)
+    assert.deepEqual(await sessionOf(client), { user_id: made.id, active_org_id: null }, why)
+    assert.deepEqual(await membershipsOf(made.id), [], `${why}: no membership`)
+    assert.equal(await returnedEvents(orgId, made.id), 0, why)
+    assert.equal((await h.mails(email)).length, 0, `${why}: nothing to be told, single sign-on made it`)
+    await assertNoOrganization(client, why)
+
+    // An unconfirmed account, whose password someone else may have chosen, with a session and its confirmation link.
+    const pending = `pending.${provider.protocol}@${domain}`
+    assert.equal((await h.signUp(h.client(), { email: pending })).status, 200)
+    const seeded = await userByEmail(pending)
+    assert.equal(seeded.email_verified_at, null)
+    assert.ok(seeded.password_hash)
+    const planted = sha256(`s2 planted session ${provider.protocol}`)
+    await h.sql(`INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
+      SELECT ?1, id, NULL, credential_version, ?2, ?2, ?3 FROM users WHERE id = ?4`, planted, Date.now(), Date.now() + DAY, seeded.id)
+    assert.ok(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE user_id = ?1', seeded.id) > 0, `${why}: its confirmation link`)
+    const confirmedClient = h.client()
+    const confirmed = await ssoSignIn(provider, pending, { client: confirmedClient })
+    assert.equal(landing(confirmed), h.url('apex', '/'), why)
+    const after = await userByEmail(pending)
+    assert.equal(after.id, seeded.id, `${why}: the same account`)
+    assert.ok(after.email_verified_at > 0, `${why}: confirmed`)
+    assert.equal(after.password_hash, null, `${why}: its password gone`)
+    assert.equal(after.credential_version, seeded.credential_version + 1, why)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', planted), 0, `${why}: its earlier session gone`)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE user_id = ?1', seeded.id), 0, `${why}: its links gone`)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', seeded.id), 1, `${why}: only the new session`)
+    assert.deepEqual(await sessionOf(confirmedClient), { user_id: seeded.id, active_org_id: null }, why)
+    assert.deepEqual(await membershipsOf(seeded.id), [], `${why}: no membership`)
+    assert.equal(await returnedEvents(orgId, seeded.id), 0, why)
+  }
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId), 1, 'only the owner')
+})
+
+test("S3: a member signs in to the provider's organization with their role unchanged; a role saved for new members adds nobody", async () => {
+  const domain = 's3-acme.test'
+  const { owner, orgId, providers } = await withBothProtocols(domain, 'Acme Robotics', 'https://oidc-s3.example.test')
+  // Ida, an Editor by invitation, who also has an older organization of her own: the session opens in the provider's.
+  const ida = await h.user({ email: `ida@${domain}`, name: 'Ida Example' })
+  await h.org(ida.client, 'Ida Workshop')
+  await h.join(owner, orgId, ida, 'EDITOR')
+  const joined = await returnedEvents(orgId, ida.id)
+  assert.equal(joined, 1, 'the invitation added her')
+  for (const provider of providers) {
+    const why = provider.protocol
+    const client = h.client()
+    const signed = await ssoSignIn(provider, ida.email, { client })
+    assert.equal(landing(signed), h.url('apex', '/'), why)
+    assert.deepEqual(await sessionOf(client), { user_id: ida.id, active_org_id: orgId }, `${why}: the provider's organization`)
+    assert.equal(await roleIn(orgId, ida.id), 'EDITOR', `${why}: her role unchanged`)
+    const echo = await echoOf(client)
+    assert.equal(echo.status, 200, why)
+    assert.equal(echo.headers['x-suger-organization-id'], orgId, why)
+    assert.equal(echo.headers['x-suger-app-role'], 'EDITOR', why)
+    assert.match((await client.get(h.url('apex', '/'))).text, /Apps in Acme Robotics/, why)
+  }
+  assert.equal(await returnedEvents(orgId, ida.id), joined, 'no new returned event')
+  assert.equal((await ssoMails(ida.email)).length, 1, 'told once, the first time')
+
+  // Editor as the role for new members, as an earlier release let owners save it (set in the database: nothing writes it
+  // now). A non-member, with an account or a new address, is still not added, nor signed in to the organization.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
+  for (const provider of providers) {
+    const existing = await h.user({ email: `ben.${provider.protocol}@${domain}`, name: 'Ben Example' })
+    for (const email of [existing.email, `cy.${provider.protocol}@${domain}`]) {
+      const why = `${email} through ${provider.protocol}`
+      const client = h.client()
+      const signed = await ssoSignIn(provider, email, { client })
+      assert.equal(landing(signed), h.url('apex', '/'), why)
+      const id = (await userByEmail(email)).id
+      assert.deepEqual(await sessionOf(client), { user_id: id, active_org_id: null }, why)
+      assert.equal(await roleIn(orgId, id), null, `${why}: not added, as Editor or anything else`)
+      assert.equal(await returnedEvents(orgId, id), 0, why)
+    }
+  }
+  assert.equal((await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role, 'EDITOR', 'nor written')
+  assert.deepEqual((await h.sql('SELECT role FROM memberships WHERE org_id = ?1 ORDER BY role', orgId)).map((row) => row.role), ['EDITOR', 'OWNER'], 'the owner and Ida')
+})
+
+test('S4: someone removed on People, someone SCIM deactivated, and a member of another organization only: each signed in, none added', async () => {
+  const domain = 's4-acme.test'
+  const { owner, orgId, providers } = await withBothProtocols(domain, 'Acme Robotics', 'https://oidc-s4.example.test')
+  const token = await scimToken(owner, orgId)
+
+  // Removed on People: a member (Editor) whose sign-in opens in the organization (the control), then removed there.
+  const rae = await h.user({ email: `rae@${domain}`, name: 'Rae Example' })
+  await h.join(owner, orgId, rae, 'EDITOR')
+  const raeBefore = h.client()
+  await ssoSignIn(providers[0], rae.email, { client: raeBefore })
+  assert.deepEqual(await sessionOf(raeBefore), { user_id: rae.id, active_org_id: orgId }, 'a member: in the organization')
+  const removed = await post(owner, `/orgs/${orgId}/members/${rae.id}/remove`)
+  assert.equal(removed.status, 303, removed.text.slice(0, 300))
+  assert.equal(await roleIn(orgId, rae.id), null)
+
+  // Deactivated by SCIM: created (a Viewer), whose sign-in opens in the organization (the control), then active: false.
+  const created = await scim(token, 'POST', '/Users', { schemas: [SCIM_USER], userName: `dee@${domain}`, name: { givenName: 'Dee', familyName: 'Example' }, active: true })
+  assert.equal(created.status, 201, created.text)
+  const dee = { id: scimJson(created).id, email: `dee@${domain}` }
+  assert.equal(await roleIn(orgId, dee.id), 'VIEWER')
+  const deeBefore = h.client()
+  await ssoSignIn(providers[1], dee.email, { client: deeBefore })
+  assert.deepEqual(await sessionOf(deeBefore), { user_id: dee.id, active_org_id: orgId }, 'a member: in the organization')
+  const off = await scim(token, 'PATCH', `/Users/${dee.id}`, { schemas: [SCIM_PATCH], Operations: [{ op: 'replace', path: 'active', value: false }] })
+  assert.equal(off.status, 200, off.text)
+  assert.equal(await roleIn(orgId, dee.id), null)
+
+  // A member (Editor) of another organization, B, only, at the provider's domain.
+  const ownerB = await h.user({ name: 'Bo Owner' })
+  const orgB = await h.org(ownerB.client, 'Beta Works')
+  const bea = await h.user({ email: `bea@${domain}`, name: 'Bea Example' })
+  await h.join(ownerB, orgB, bea, 'EDITOR')
+
+  const events = new Map()
+  for (const person of [rae, dee, bea]) events.set(person.id, await returnedEvents(orgId, person.id))
+  for (const provider of providers) {
+    for (const person of [rae, dee, bea]) {
+      const why = `${person.email} through ${provider.protocol}`
+      const client = h.client()
+      const signed = await ssoSignIn(provider, person.email, { client })
+      assert.equal(landing(signed), h.url('apex', '/'), why)
+      assert.ok(sessionCookies(signed).length > 0, `${why}: signed in`)
+      // Right after the sign-in: no active organization, the provider's being none of theirs.
+      assert.deepEqual(await sessionOf(client), { user_id: person.id, active_org_id: null }, `${why}: no active organization`)
+      assert.equal(await roleIn(orgId, person.id), null, `${why}: not added`)
+      // Then the home page chooses their oldest membership, if they have one: B for Bea, nothing for the others.
+      const home = await client.get(h.url('apex', '/'))
+      assert.equal(home.status, 200, why)
+      assert.doesNotMatch(home.text, /Acme Robotics/, why)
+      if (person === bea) {
+        assert.match(home.text, /Apps in Beta Works/, why)
+        assert.deepEqual(await sessionOf(client), { user_id: bea.id, active_org_id: orgB }, `${why}: B, which she is a member of`)
+        const echo = await echoOf(client)
+        assert.equal(echo.headers['x-suger-organization-id'], orgB, why)
+        assert.equal(echo.headers['x-suger-app-role'], 'EDITOR', why)
+      } else {
+        assert.match(home.text, /not in an organization yet/, why)
+        assert.deepEqual(await sessionOf(client), { user_id: person.id, active_org_id: null }, `${why}: still none`)
+        await assertNoOrganization(client, why)
+      }
+    }
+  }
+  for (const person of [rae, dee, bea]) {
+    assert.equal(await returnedEvents(orgId, person.id), events.get(person.id), `${person.email}: no returned event`)
+  }
+  assert.deepEqual(await membershipsOf(rae.id), [], 'Rae stays out')
+  assert.deepEqual(await membershipsOf(dee.id), [], 'Dee stays out')
+  assert.deepEqual(await membershipsOf(bea.id), [{ org_id: orgB, role: 'EDITOR' }], 'Bea is in B only, as before')
+  // SCIM still sees Dee, as inactive: only SCIM, or an invitation, adds her back.
+  assert.equal(scimJson(await scim(token, 'GET', `/Users/${dee.id}`)).active, false)
 })
 
 test("Single sign-on didn't work's Try again keeps an outline button's look: the message's link underline doesn't reach it", async () => {

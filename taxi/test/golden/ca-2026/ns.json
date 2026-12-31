@@ -319,6 +319,38 @@
 }
 }
 },
+"ns-couple-activity-fees-shared-cap":{
+"about":"Quinn and Ari, Nova Scotia, both returns prepared, one child (born 2016); each paid $400 of sports fees for the child. One $500 cap per child covers both claims (NS Income Tax Act 38C(3)(a)), shared in proportion. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Quinn Doucet","role":"self","birthDate":"1987-03-03","province":"NS"},
+{"id":"p2","name":"Ari Doucet","role":"spouse","birthDate":"1988-09-09","province":"NS"}
+],
+"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Remy Doucet","birthDate":"2016-04-20"}]},
+"answers":{"p1":{"differ":{"childActivityFees":"400"}},"p2":{"differ":{"childActivityFees":"400"}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Harbour Marine",
+"boxes":{"14":"60000.00","16":"3361.75","18":"978.00","22":"9000.00","24":"60000.00","26":"60000.00"}
+},
+{
+"id":"s2",
+"person":"p2",
+"type":"T4",
+"issuer":"Halifax Library",
+"boxes":{"14":"45000.00","16":"2469.25","18":"733.50","22":"6000.00","24":"45000.00","26":"45000.00"}
+}
+]
+},
+"expected":{
+"p1":{"NS479.2":"250","NS479.4":"21.98","NS479.5":"21.98","T1.47900":"21.98"},
+"p2":{"NS479.2":"250","NS479.4":"21.98","NS479.5":"21.98","T1.47900":"21.98"}
+}
+},
 "ns-married-in-year-common-law-before":{
 "about":"Jesse, in Nova Scotia, married Robin in June 2026, but they had lived together since 2023 and had Kit (born 2024) together, so they were common-law partners all of 2026 before the wedding (ITA 248(1), \"common-law partner\" (b)): Jesse always had a spouse or partner they lived with, and gets no line 30400 although they married in the year (Q0 yes, Q1 no). Line 30300 is $0: Robin's net income for the year, $40,000, is more than the basic personal amount. Synthetic data.",
 "input":{

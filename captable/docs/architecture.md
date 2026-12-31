@@ -829,8 +829,9 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   self-dealing applies; both parties are roles, as a template saved from it keeps its roles for good, and the packet
   leaves out boxes of whoever the grant doesn't wait for), and names that session in the packet's document
   (`sessionId`) instead of a template. **Add file** there prepares a packet of that
-  document alone, to check its boxes, then one with the files already listed, only to refuse one that makes them too much
-  together (`ESIGN_PACKET_TOO_LARGE`, `ESIGN_BOXES_INVALID`), and lists it among the files to send, each with the session that placed its boxes
+  document alone, to check its boxes, then one with the files already listed, to refuse one that makes them too much
+  together (`ESIGN_PACKET_TOO_LARGE`, `ESIGN_BOXES_INVALID`) and to ask who signs them together (alone, a document with no
+  boxes would have everyone sign a page added for them), and lists it among the files to send, each with the session that placed its boxes
   (**Edit** opens them again). A security has one envelope out at a time and is executed once it is signed, so the files
   go together: **Send** prepares a packet of them all, in the order listed, asks about missing boxes, and sends.
   **Save template** keeps the boxes as a template, which uses the session, and goes back to where a file is chosen and the

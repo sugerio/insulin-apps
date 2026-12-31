@@ -395,22 +395,25 @@ export function SendDocument({ security, signers, stakeholder, templates, docume
   /**
    * Adds the document with its boxes to the files, or keeps the boxes changed on one of them, once Cap Table takes them: a
    * refusal leaves the editor open. Only that document is asked about, so that one whose boxes are too old doesn't stop
-   * another's from being placed again; but one that makes the files too much together is refused now, not at Send.
+   * another's from being placed again; but one that makes the files too much together is refused now, not at Send, and
+   * who signs is asked of the files together.
    */
   const keepBoxes = async (entry: Boxed): Promise<string | void> => {
     if (!editing && others.some((other) => other.id === entry.id)) return `${entry.filename} already goes with this send: go back and choose another document.`;
     const packet = await preparePacket([entry]);
-    // Who signs is on the same screen, so it is asked for there rather than at Send.
-    const wrong = editing ? null : whoIsWrong(packet, "add");
-    if (wrong) return wrong;
     const kept = { ...entry, boxed: !packet.signaturePage };
+    // Who signs is asked of the files together, as Send asks it: alone, a file with no boxes gets a page everyone signs.
+    let together = packet;
     if (!editing && others.length > 0) {
       try {
-        await preparePacket([...others, kept]);
+        together = await preparePacket([...others, kept]);
       } catch (error) {
         if (violationCodes(error).some((code) => code === "ESIGN_PACKET_TOO_LARGE" || code === "ESIGN_BOXES_INVALID")) throw error;
       }
     }
+    // Who signs is on the same screen, so it is asked for there rather than at Send.
+    const wrong = editing ? null : whoIsWrong(together, "add");
+    if (wrong) return wrong;
     setOthers((current) => (editing ? current.map((other) => (other.id === entry.id ? kept : other)) : [...current, kept]));
     setProblem(null);
     toFiles();

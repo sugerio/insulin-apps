@@ -714,6 +714,35 @@ describe("uploading a document, placing its boxes and sending it", () => {
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
   }, 60_000);
 
+  it("adds a file with no boxes to one that asks only the company, without asking for the holder's address", async () => {
+    // Alone, a file with no boxes gets a page for everyone to sign; with the notice, only the company signs.
+    const noAddress: api.EsignSigners = { ...SIGNERS, holder: { ...SIGNERS.holder, emails: [] } };
+    const companyOnly = { ...summary, holder: NO_BOXES };
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({
+      signers: noAddress,
+      prepare: (request: MockRequest) => {
+        const asked = asAsked(request);
+        const notice = asked.documents.some((entry) => entry.documentId === NOTICE);
+        return notice
+          ? { ...asked, parties: ["company"], summary: companyOnly, documents: asked.documents.map((entry) => (entry.documentId === NOTICE ? { ...entry, summary: companyOnly } : entry)) }
+          : { ...asked, signaturePage: true };
+      },
+    }), { role: "admin_rw" });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await addFile("OPT-49 Notice of grant.pdf");
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: EXHIBIT } });
+    await addFile("OPT-49 Exhibit A.pdf · no boxes");
+    expect(screen.queryByText("Choose the address the holder signs at.")).toBeNull();
+    await sendAll();
+    const asked = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
+    expect(within(within(asked).getByRole("region", { name: "All documents" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Daniel Achterberg No boxes"]);
+    fireEvent.click(within(asked).getByRole("button", { name: "Send anyway" }));
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
+    expect(mocks.callsTo(api.routes.sendForSignature)[0]!.body).toEqual({ packetId: PACKET, companySignatoryId: SIGNATORY, expiresOn: "2026-11-20" });
+  }, 60_000);
+
   it("names the documents a box is missing on when several go together", async () => {
     const signed = { ...NO_BOXES, signatures: 1 };
     const both = { holder: { signatures: 2, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 0, titles: 1, texts: 0 }, prefill: [] };

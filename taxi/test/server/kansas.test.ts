@@ -104,7 +104,9 @@ const sources = (pages: PageText[][]) => pages.map((texts) => texts.find((text) 
  * (SUG-8864). */
 async function kansasPages(personId: string): Promise<PageText[][]> {
   const all = await printed(personId);
-  return all.slice(sources(all).indexOf("K40 page 1"));
+  const first = sources(all).indexOf("K40 page 1");
+  expect(first, "Form K-40 is printed").toBeGreaterThanOrEqual(0);
+  return all.slice(first);
 }
 
 /** The texts written on a page at about a baseline, left to right. */

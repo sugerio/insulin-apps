@@ -155,7 +155,7 @@ lines:
   NJSCOPE.cojOtherIncome:
     label: Income other than wages taxed by the other state, as answered
     formula: >-
-      if(line.NJCOJ.applies == 1, if(answer.njCojOtherIncome,
+      if(line.NJCOJ.applies == 1, if(answer.njCojOtherIncome == "yes",
       unsupported("You answered that the other state taxed income other than wages: Taxi works out Schedule NJ-COJ only for wages another state taxed, so it doesn't prepare your New Jersey return"), 0), 0)
     source: "[I-26] p.32, Line 1: each item of income taxed by both; GIT-3B covers income other than wages; SUG-13783 §11, R-COJ3"
   # Decision 4 (card a99d94d3): Taxi reads W-2 box 20 only for New York City and Yonkers (slips.yaml; any other place's
@@ -241,11 +241,16 @@ questions:
       taxed more than this income, enter only the tax on this income. For Yonkers and New York State on the same wages,
       add the two taxes.
   # R-COJ3 (SUG-13783 §11): Taxi Lead's approval under taxi-routine §4 (card ff5778f2 on SUG-12312), a yes/no that gates
-  # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. No default: a blank waits.
+  # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. A choice, with no default: on the step while the return
+  # asks it, and a blank waits, never taken as No (a yes/no of a step is a card to add, which saving the step leaves No).
   njCojOtherIncome:
-    type: boolean
+    type: choice
     module: credits
-    ask: The other state taxed income of yours (or your spouse's, on a joint return) other than wages in {year}
+    ask: Did the other state tax income of yours (or your spouse's, on a joint return) other than wages in {year}?
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
     help: >-
       Yes if the other state's nonresident return taxed anything besides wages from a W-2: a business, a rental or a
       partnership there, a sale of property there, or gambling winnings there, say, even if that state then excluded or

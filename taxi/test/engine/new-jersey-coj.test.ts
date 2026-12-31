@@ -146,12 +146,12 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     // A Yes refuses, whether the income entered for line 1 is under the W-2's box 16 or equal to it: an exclusion there
     // may offset the other income, so the amounts alone don't show it.
     for (const income of ["60000", "70000"]) {
-      const yes = changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: true, njCojIncome: income } } });
+      const yes = changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: "yes", njCojIncome: income } } });
       expect(blockers(yes)).toContain(other);
       expect(line(yes, "NJ1040.79")).toBeNull();
     }
     // No goes on, to the golden case's credit.
-    expect(line(changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: false } } }), "NJ1040.44")).toBe("2343");
+    expect(line(changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: "no" } } }), "NJ1040.44")).toBe("2343");
     // A blank waits: it is never taken as No.
     const blank = changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: null } } });
     expect(person(blank).missing.map((each) => each.question)).toContain("njCojOtherIncome");
@@ -162,7 +162,7 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
       "Another state taxed more of your income than your wages there: Taxi works out Schedule NJ-COJ only for wages another state taxed",
     );
     // On a joint NJ-1040 it covers the spouse's income too: a Yes for the spouse's refuses, and the spouse isn't asked apart.
-    expect(blockers(changed("nj-coj-ny-limit-binds-joint", { answers: { p1: { njCojOtherIncome: true } } }))).toContain(other);
+    expect(blockers(changed("nj-coj-ny-limit-binds-joint", { answers: { p1: { njCojOtherIncome: "yes" } } }))).toContain(other);
     expect(person(golden("nj-coj-ny-limit-binds-joint"), "p2").questions).not.toContain("njCojOtherIncome");
     // Without a Schedule NJ-COJ it isn't asked.
     expect(person(golden("nj-coj-pa-wages-reciprocity")).questions).not.toContain("njCojOtherIncome");

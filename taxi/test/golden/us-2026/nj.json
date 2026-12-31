@@ -988,7 +988,7 @@
 "differ":{
 "hasInterest":true,
 "njTelecommuteNJ":false,
-"njCojOtherIncome":false,
+"njCojOtherIncome":"no",
 "njCojIncome":"70000",
 "njCojTax":"3250",
 "nomineeAmounts":false
@@ -1141,7 +1141,7 @@
 "earlierMarriageInCommunityState":false,
 "njPropertyTax":"9000",
 "njTelecommuteNJ":false,
-"njCojOtherIncome":false,
+"njCojOtherIncome":"no",
 "njCojTax":"2945",
 "njCojIncome":"70000",
 "nomineeAmounts":false
@@ -1265,7 +1265,7 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"njTelecommuteNJ":false,"njCojOtherIncome":false,"njCojTax":"288728","njCojIncome":"3000000"}}
+"p1":{"differ":{"njTelecommuteNJ":false,"njCojOtherIncome":"no","njCojTax":"288728","njCojIncome":"3000000"}}
 },
 "slips":[
 {
@@ -1437,7 +1437,7 @@
 "njHomeStatus":"tenant",
 "njRent":"24000",
 "njTelecommuteNJ":false,
-"njCojOtherIncome":false,
+"njCojOtherIncome":"no",
 "njCojTax":"4273",
 "njCojIncome":"90000",
 "nomineeAmounts":false
@@ -1541,7 +1541,7 @@
 "njHomeStatus":"tenant",
 "njRent":"24000",
 "njTelecommuteNJ":true,
-"njCojOtherIncome":false,
+"njCojOtherIncome":"no",
 "njCojTax":"4273",
 "njCojIncome":"90000",
 "nomineeAmounts":false

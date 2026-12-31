@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { checkName, cleanText, normalizeEmail, passwordProblem } from '../src/validate.ts'
+import { domainOf, emailKey } from '../src/owner-domain.ts'
 import {
   appRoleOf, baseRoleFor, canChangeRole, canHandleInvitation, canManageCustomRoles, canRemoveMember, canSeeMembers,
   grantableRoles, permissionsOf,
@@ -717,4 +718,63 @@ test("an attachment's file name keeps its .pdf and loses what mail clients and f
   const long = attachmentFilename(`${'y'.repeat(200)}.pdf`)
   assert.equal(long, `${'y'.repeat(146)}.pdf`)
   for (const refused of ['notes.txt', 'report.pdf.exe', '.pdf', '   .pdf', '...pdf', '', 7, null]) assert.equal(attachmentFilename(refused), null, String(refused))
+})
+
+test('T1: emailKey, the key accounts are matched by (DESIGN.md §5.1): one key per DNS name, never across two, never parsed from ASCII', () => {
+  const key = 'ida@xn--bcher-kva.test'
+  const vectors = []
+  const expect = (email, expected, why) => {
+    assert.equal(normalizeEmail(email), email, `${why}: normalizeEmail's output`)
+    assert.equal(emailKey(email), expected, why)
+    vectors.push(email)
+  }
+  // One mailbox, many spellings: all give the punycode key.
+  expect('ida@bücher.test', key, 'NFC')
+  expect('ida@bu\u0308cher.test', key, 'NFD')
+  expect('ida@\uff42ücher.test', key, 'a full-width letter')
+  expect(normalizeEmail('IDA@BÜCHER.TEST'), key, 'upper case, through normalizeEmail')
+  expect('ida@bücher\u3002acme.test', 'ida@xn--bcher-kva.acme.test', 'U+3002 between labels, an ASCII dot elsewhere')
+  expect('ida@bücher\uff0eacme.test', 'ida@xn--bcher-kva.acme.test', 'U+FF0E between labels')
+  expect('ida@bücher\uff61acme.test', 'ida@xn--bcher-kva.acme.test', 'U+FF61 between labels')
+  expect('ida@x.\u24d0.test', 'ida@x.a.test', 'a compatibility character (ⓐ is a)')
+  expect('ida@bü\u00adcher.test', key, 'an ignored mark (a soft hyphen)')
+  expect(key, key, 'the punycode spelling is its own key')
+  // A domain in printable ASCII is its own key: never parsed, so a port, a percent-escape, a numeric host or a malformed
+  // A-label is never read as another domain (domainOf would read each of these as something else).
+  for (const email of ['ida@acme.test:80', 'ida@b%c3%bccher.test', 'ida@0x7f.1']) {
+    expect(email, email, email)
+    assert.notEqual(domainOf(email), email.slice(4), `domainOf reads ${email} as another domain`)
+  }
+  expect('ida@xn--zz.test', 'ida@xn--zz.test', 'a malformed A-label')
+  // Non-ASCII, with ASCII that could cut the host, read a port or decode an escape: its own key.
+  for (const email of ['ida@bücher.test/x', 'ida@bücher.test?x', 'ida@bücher.test#x', 'ida@bücher.test\\x', 'ida@bücher.test:80', 'ida@b%c3.bücher.test']) {
+    expect(email, email, email)
+  }
+  expect('ida@acme.test#.bücher.test', 'ida@acme.test#.bücher.test', 'never ida@acme.test')
+  assert.equal(domainOf('ida@acme.test#.bücher.test'), 'acme.test', 'which domainOf would give')
+  // Full-width punctuation the parser maps to ASCII: refused by the parser, so its own key.
+  for (const email of ['ida@bücher\uff0fx.test', 'ida@bücher\uff03.x.test', 'ida@b\uff05c3.bücher.test']) expect(email, email, email)
+  // Joiners and A-labels: an invalid one is its own key; a valid contextual joiner, a final sigma and the rest as domainOf converts them.
+  expect('ida@bü\u200dcher.test', 'ida@bü\u200dcher.test', 'an invalid joiner')
+  expect('ida@xn--zz.bücher.test', 'ida@xn--zz.bücher.test', 'an invalid A-label beside a Unicode label')
+  for (const email of ['ida@\u0915\u094d\u200c\u0937.test', 'ida@\u03b1\u03c2.test']) {
+    expect(email, `ida@${domainOf(email)}`, `converted as domainOf converts it: ${email}`)
+    assert.match(emailKey(email), /^ida@xn--[a-z0-9-]+\.test$/)
+  }
+  // UTS #46 non-transitional: ß is never ss, so two DNS names never share a key.
+  expect('ida@faß.test', 'ida@xn--fa-hia.test', 'ß stays ß')
+  assert.notEqual(emailKey('ida@faß.test'), emailKey('ida@fass.test'))
+  // No length cap: punycode lengthens an address past normalizeEmail's 254.
+  const long = `${'a'.repeat(198)}@${Array(6).fill('üü').join('.')}.test`
+  assert.equal(long.length, 221)
+  expect(long, `${'a'.repeat(198)}@${Array(6).fill('xn--tdaa').join('.')}.test`, 'a 221-character address')
+  assert.equal(emailKey(long).length, 257)
+  // A label over 63 characters in its ASCII form isn't a hostname: its own key.
+  const overLong = `ida@${'bücher'.repeat(11)}.test`
+  expect(overLong, overLong, 'a label over 63 characters')
+  // The local part stays as given.
+  expect('Ida.Example+tag@bücher.test'.toLowerCase(), 'ida.example+tag@xn--bcher-kva.test', 'dots and +tags stay')
+  expect('zoë@bücher.test', 'zoë@xn--bcher-kva.test', 'a non-ASCII local part stays')
+  // Idempotent, for every vector.
+  for (const email of vectors) assert.equal(emailKey(emailKey(email)), emailKey(email), `idempotent: ${email}`)
 })

@@ -63,7 +63,7 @@ params:
     value: 1200
   mdMilitaryAge:
     label: Age at the end of the year from which the larger military retirement subtraction and the public safety retirement subtraction apply
-    source: "[BK26] Instruction 13, codes u and v: 55 or older on the last day of the year"
+    source: "[BK26] Instruction 13, codes u and v: 55 or older on the last day of the year, reached on the day before the birthday (SUG-13422)"
     value: 55
   mdMilitaryMax55:
     label: Military retirement income subtracted, at most, at 55 or older (Form 502SU, code u)

@@ -1551,10 +1551,10 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   and the county or Baltimore City tax at the rate of where you lived on December 31. It works out the Maryland earned
   income, poverty level, senior, child and dependent care, and child tax credits. It doesn't prepare part-year or
   nonresident returns (Form 505), a joint return of spouses who lived in different Maryland counties, business credits,
-  a return with another place's local tax withheld (box 19 of a W-2), pensions only some of which are from an employer's
-  retirement plan, or the additions, subtractions and credits it asks you about and doesn't handle, and says so. It also
-  adds nothing on
-  the voluntary contribution lines. Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, Finish names them
+  a return with another place's local tax withheld (box 19 of a W-2), a pension exclusion when only some of the pensions
+  are, or may be, from an employer's retirement plan, or the additions, subtractions and credits it asks you about and
+  doesn't handle, and says so. It also adds nothing on the voluntary contribution lines. Until Taxi lays out the
+  Comptroller's 2026 Form 502 and its forms, Finish names them
   as not out yet, and the worksheet holds their lines.
 - **Vermont's Form IN-111.**
   A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a

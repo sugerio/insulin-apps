@@ -61,13 +61,13 @@ lines:
       if(line.MDR.asks == 1, if(sum(W2.box19) > 0 or (line.MDR.joint == 1 and sum(spouse.W2.box19) > 0),
       unsupported("A Form W-2 shows local income tax withheld in box 19: a Maryland employer withholds the county or Baltimore City tax with the state tax in box 17, so box 19 is taken as another place's tax, which Maryland may credit (Form 502CR, Part A) and Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
     source: "[BK26] Instruction 21, line 42; 2026 Employer Withholding Guide, Form W-2; [CR26] Part A"
-  # Pensions only some of which are from an employee retirement system (R-MD8): asked only of someone the pension exclusion
-  # would otherwise give an amount (MDR.ownPensionQualifies); Worksheet 13A takes only the qualifying payments, and Taxi
-  # doesn't ask their amount.
+  # Pensions only some of which are from an employee retirement system, or the person isn't sure (R-MD8): asked only of
+  # someone the pension exclusion would otherwise give an amount (MDR.ownPensionQualifies); Worksheet 13A takes only the
+  # qualifying payments, and Taxi doesn't ask their amount.
   MDSCOPE.pensionPlan:
-    label: Pensions and annuities only some of which are from an employer's retirement plan (Form 502, line 10a; R-MD8)
+    label: A pension exclusion when only some of the pensions are, or may be, from an employer's retirement plan (Form 502, line 10a; R-MD8)
     formula: >-
       if(line.MDR.asks == 1, if((line.MDR.ownPensionQualifies == 1 and answer.mdPensionPlan == "some")
       or (line.MDR.joint == 1 and spouse.line.MDR.ownPensionQualifies == 1 and spouse.answer.mdPensionPlan == "some"),
-      unsupported("Only some of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A) takes only those payments, which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
+      unsupported("Not all of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are known to be from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A; Form 502R) takes only the payments from one, and Taxi doesn't split them, so Taxi doesn't prepare your Maryland Form 502"), 0), 0)
     source: "[BK26] Instruction 13, line 10a, Worksheet 13A; Form 502R, Part 4"

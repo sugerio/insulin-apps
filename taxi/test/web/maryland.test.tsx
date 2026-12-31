@@ -15,7 +15,7 @@ describe("Maryland's Docs", () => {
     const said = [
       /Taxi prepares Form 502 with its schedules \(502B, 502SU, 502CR, 502CG, 502R\) and the county or Baltimore City tax at the rate of where you lived on December 31/,
       /It works out the Maryland earned income, poverty level, senior, child and dependent care, and child tax credits/,
-      /It doesn't prepare part-year or nonresident returns \(Form 505\), a joint return of spouses who lived in different Maryland counties, business credits, a return with another place's local tax withheld \(box 19 of a W-2\), pensions only some of which are from an employer's retirement plan, or the additions, subtractions and credits it asks you about and doesn't handle/,
+      /It doesn't prepare part-year or nonresident returns \(Form 505\), a joint return of spouses who lived in different Maryland counties, business credits, a return with another place's local tax withheld \(box 19 of a W-2\), a pension exclusion when only some of the pensions are, or may be, from an employer's retirement plan, or the additions, subtractions and credits it asks you about and doesn't handle/,
       /It also adds nothing on the voluntary contribution lines/,
       /Until Taxi lays out the Comptroller's 2026 Form 502 and its forms, Finish names them as not out yet, and the worksheet holds their lines/,
     ];

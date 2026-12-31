@@ -243,17 +243,23 @@ lines:
     label: This person's military retirement income subtracted
     formula: >-
       if(line.MDR.asks == 1, if(line.US.ownPensionTaxable > 0, min(answer.mdMilitaryRetirement, line.US.ownPensionTaxable,
-      if(person.age >= param.mdMilitaryAge, param.mdMilitaryMax55, param.mdMilitaryMaxUnder55)), 0), 0)
-    source: "[BK26] Instruction 13, code u: up to $20,000 at 55 or older on the last day of the year, $12,500 younger, of the taxable pensions"
+      if(person.ageDayBefore >= param.mdMilitaryAge, param.mdMilitaryMax55, param.mdMilitaryMaxUnder55)), 0), 0)
+    source: >-
+      [BK26] Instruction 13, code u: up to $20,000 at 55 or older on the last day of the year, $12,500 younger, of the
+      taxable pensions; the age reached on the day before the birthday, as federally (Tax-General 10-107; Taxi Lead on
+      SUG-13422, under SUG-9324's convention)
   MD502SU.u:
     label: "Form 502SU, code u: military retirement income"
     formula: "if(line.MDR.return == 1, round(line.MDR.ownMilitary + if(line.MDR.joint == 1, spouse.line.MDR.ownMilitary, 0), 0), 0)"
   MDR.ownPublicSafety:
     label: This person's public safety retirement income subtracted
     formula: >-
-      if(line.MDR.asks == 1, if(line.US.ownPensionTaxable > 0 and person.age >= param.mdMilitaryAge,
+      if(line.MDR.asks == 1, if(line.US.ownPensionTaxable > 0 and person.ageDayBefore >= param.mdMilitaryAge,
       min(answer.mdPublicSafetyRetirement, max(0, line.US.ownPensionTaxable - line.MDR.ownMilitary), param.mdPublicSafetyMax), 0), 0)
-    source: "[BK26] p. i and Instruction 13, code v: up to $16,000 at 55 or older, from an employee retirement system, for service as a public safety employee"
+    source: >-
+      [BK26] p. i and Instruction 13, code v: up to $16,000 at 55 or older on the last day of the year (the age reached on
+      the day before the birthday, as for code u), from an employee retirement system, for service as a public safety
+      employee
   MD502SU.v:
     label: "Form 502SU, code v: public safety retirement income"
     formula: "if(line.MDR.return == 1, round(line.MDR.ownPublicSafety + if(line.MDR.joint == 1, spouse.line.MDR.ownPublicSafety, 0), 0), 0)"

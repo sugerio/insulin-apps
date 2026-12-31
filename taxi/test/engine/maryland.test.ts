@@ -98,7 +98,7 @@ const R_MD5 =
 const R_MD6 =
   "Your spouse had no income in 2026: Maryland may let you claim your spouse's exemption (Form 502, filing status 2, for a spouse who had no income), which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 const R_MD8 =
-  "Only some of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A) takes only those payments, which Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
+  "Not all of the pensions and annuities on your Forms 1099-R (other than the military and public safety retirement income Maryland subtracts) are known to be from an employer's retirement plan: Maryland's pension exclusion (Form 502, line 10a, Worksheet 13A; Form 502R) takes only the payments from one, and Taxi doesn't split them, so Taxi doesn't prepare your Maryland Form 502";
 const R_MD7 =
   "A Form W-2 shows local income tax withheld in box 19: a Maryland employer withholds the county or Baltimore City tax with the state tax in box 17, so box 19 is taken as another place's tax, which Maryland may credit (Form 502CR, Part A) and Taxi doesn't work out, so Taxi doesn't prepare your Maryland Form 502";
 
@@ -431,6 +431,10 @@ describe("Maryland's 2026 return (Form 502)", () => {
     // none from an annuity bought from an insurance company or a Keogh plan; only some of it is refused.
     const plan = (answer: string) => golden("md-pension-exclusion", { p1: { mdPensionPlan: answer } });
     expect(asked(plan("all"))).toContain("mdPensionPlan");
+    // The question leaves out only what codes u and v subtract: public safety retirement only from 55, so a totally
+    // disabled person under 55 counts all of theirs.
+    const help = rules.questions.get("mdPensionPlan")!.help!.replace(/\s+/g, " ");
+    expect(help).toContain("up to $20,000 of military retirement income from age 55 ($12,500 before) and, from age 55, up to $16,000 of public safety retirement income");
     expect(lineOf(plan("all"), "MD502.10a")).toBe("18000");
     expect(lineOf(plan("none"), "MD502.10a")).toBe("0");
     expect(Number(lineOf(plan("none"), "MD502.16")) - Number(lineOf(plan("all"), "MD502.16"))).toBe(18000);
@@ -458,6 +462,16 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(military, "MD502SU.u")).toBe("20000");
     expect(asked(military)).not.toContain("mdPensionPlan");
     expect(lineOf(military, "MD502.10a")).toBe("0");
+    // With $30,000 of it, the $10,000 left is asked about; none takes only line 10a away, and code u stays.
+    const moreMilitary = (answer: string): EngineInput => {
+      const input = golden("md-military-retirement", { p1: { mdPensionPlan: answer } });
+      input.people = military.people;
+      return input;
+    };
+    expect(asked(moreMilitary("all"))).toContain("mdPensionPlan");
+    expect(lineOf(moreMilitary("all"), "MD502.10a")).toBe("10000");
+    expect(lineOf(moreMilitary("none"), "MD502.10a")).toBe("0");
+    expect(lineOf(moreMilitary("none"), "MD502SU.u")).toBe("20000");
     // A public safety pension over code v's $16,000 is from an employee retirement system: the rest is asked about and
     // excluded (md-public-safety-retirement's $30,000, at 71).
     const safety = golden("md-public-safety-retirement", { p1: { mdPensionPlan: "all" } });
@@ -466,6 +480,16 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(safety, "MDR.ownPensionBase")).toBe("14000");
     expect(asked(safety)).toContain("mdPensionPlan");
     expect(lineOf(safety, "MD502.10a")).toBe("14000");
+    // None takes only line 10a away: code v is still subtracted.
+    const unqualified = golden("md-public-safety-retirement", { p1: { mdPensionPlan: "none" } });
+    unqualified.people = safety.people;
+    expect(lineOf(unqualified, "MD502SU.v")).toBe("16000");
+    expect(lineOf(unqualified, "MD502.10a")).toBe("0");
+    // Unanswered, the exclusion waits for the answer: neither 0 nor the whole pension.
+    const unanswered = golden("md-pension-exclusion");
+    unanswered.answers = { ...unanswered.answers, p1: Object.fromEntries(Object.entries(unanswered.answers.p1 ?? {}).filter(([id]) => id !== "mdPensionPlan")) };
+    expect(lineOf(unanswered, "MD502.10a")).toBeNull();
+    expect(new Evaluation(rules, unanswered).result().people.find((each) => each.personId === "p1")!.missing.map((each) => each.question)).toContain("mdPensionPlan");
     // On a joint return, the spouse's own pension asks the spouse, whose "some" refuses the return.
     const joint = (answer: string): EngineInput => {
       const input = golden("md-joint-two-children-and-a-teen", { p2: { hasPension: true, mdTotallyDisabled: false, mdPensionPlan: answer } });
@@ -478,6 +502,46 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(joint("all"), "MD502.10a")).toBe("12000");
     expect(lineOf(joint("none"), "MD502.10a")).toBe("0");
     expect(unhandled(joint("some"))).toEqual([R_MD8]);
+    // Both spouses with a pension, answering differently: each one's column follows their own answer.
+    const both = (mine: string, theirs: string): EngineInput => {
+      const input = joint(theirs);
+      input.answers = { ...input.answers, p1: { ...input.answers.p1, hasPension: true, mdTotallyDisabled: false, mdPensionPlan: mine } };
+      input.people = input.people.map((each) => (each.id === "p1" ? { ...each, birthDate: "1957-03-03" } : each));
+      input.slips.push({ id: "p1-r-0", person: "p1", type: "R", issuer: "Example Teachers' Pension Plan", boxes: { "1": "10000", "2A": "10000", "7A": "7" } });
+      return input;
+    };
+    expect(asked(both("all", "none"))).toContain("mdPensionPlan");
+    expect(lineOf(both("all", "none"), "MD502.10a")).toBe("10000");
+    expect(lineOf(both("none", "all"), "MD502.10a")).toBe("12000");
+    expect(lineOf(both("all", "all"), "MD502.10a")).toBe("22000");
+    expect(unhandled(both("some", "all"))).toEqual([R_MD8]);
+  });
+
+  it("counts a birthday on January 1 as the day before, for Maryland's 65 and 55 tests at the end of the year, but not the earned income credit's under 65", () => {
+    // Taxi Lead on SUG-13422, under Chengjun Yuan's convention (SUG-9324): someone born January 1, 1962 is 65 on December
+    // 31, 2026 (line B, line 24, line 10a and the filing level), and someone born January 1, 1972 is 55 (codes u and v).
+    const born = (name: string, birthDate: string, answers: Answers = {}): EngineInput => {
+      const input = golden(name, { p1: answers });
+      input.people = input.people.map((each) => ({ ...each, birthDate }));
+      return input;
+    };
+    const turning65 = born("md-pension-exclusion", "1962-01-01", { mdTotallyDisabled: false });
+    const still64 = born("md-pension-exclusion", "1962-01-02", { mdTotallyDisabled: false });
+    expect(lineOf(turning65, "MD502.exB")).toBe("1");
+    expect(lineOf(still64, "MD502.exB")).toBe("0");
+    expect(lineOf(turning65, "MD502.24")).toBe("1000");
+    expect(lineOf(still64, "MD502.24")).toBe("0");
+    expect(lineOf(turning65, "MD502.10a")).toBe("18000");
+    expect(lineOf(still64, "MD502.10a")).toBe("0");
+    expect(lineOf(turning65, "MDR.filingLevel")).toBe("18150");
+    expect(lineOf(still64, "MDR.filingLevel")).toBe("16100");
+    // The earned income credit's under 65 is its own exception, by the birthday: still under 65 at the end of 2026.
+    expect(lineOf(turning65, "MDR.under65")).toBe("1");
+    // md-military-retirement's $30,000 of military retirement, and md-public-safety-retirement's $30,000 of public safety's.
+    expect(lineOf(born("md-military-retirement", "1972-01-01"), "MD502SU.u")).toBe("20000");
+    expect(lineOf(born("md-military-retirement", "1972-01-02"), "MD502SU.u")).toBe("12500");
+    expect(lineOf(born("md-public-safety-retirement", "1972-01-01"), "MD502SU.v")).toBe("16000");
+    expect(lineOf(born("md-public-safety-retirement", "1972-01-02"), "MD502SU.v")).toBe("0");
   });
 
   it("refuses a joint return of spouses in two Maryland counties or taxing areas (R-MD4), once, and stops the printing", () => {

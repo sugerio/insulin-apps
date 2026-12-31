@@ -135,28 +135,30 @@ questions:
       Maryland's pension exclusion is for someone 65 or older, or totally disabled, or whose spouse is totally disabled
       (Form 502, line 10a; Form 502R). If you claim it this way, attach a physician's certification of the disability to
       your Form 502, or a statement that one was sent with an earlier return.
-  # Line 10a: only an employee retirement system's payments (Instruction 13, line 10a; Form 502R, Part 4). A short choice,
-  # each person's own, asked only where the exclusion would otherwise be more than 0; "some" is refused (R-MD8). For Taxi
-  # Lead's approval under SUG-4212 / SUG-9138's rule (SUG-13422).
+  # Line 10a: only an employee retirement system's payments (Instruction 13, line 10a; Tax-General 10-209(a); Form 502R,
+  # Part 4). A short choice with no default, each person's own, asked only where the exclusion would otherwise be more
+  # than 0; "some" (or not sure) is refused (R-MD8). Approved by Taxi Lead under SUG-4212 / SUG-9138's rule (SUG-13422).
   mdPensionPlan:
     type: choice
     module: income
     ask: >-
-      Your taxable pensions and annuities (Forms 1099-R, not from an IRA), leaving out the part of your military and
-      public safety retirement income that Maryland subtracts, that are from an employer's retirement plan
+      Your taxable pensions and annuities on Forms 1099-R (not from an IRA), apart from the military and public safety
+      retirement income Maryland subtracts, are paid by a retirement plan an employer set up for its employees
     help: >-
-      Maryland's pension exclusion (Form 502, line 10a) is only for payments from an employee retirement system: an
-      employer's pension, 401(k), 403(b) or 457(b) plan, the Thrift Savings Plan, or a government retirement system.
-      Payments from an annuity you bought from an insurance company, a Keogh (HR-10) plan, an ineligible deferred
-      compensation plan (457(f)) or a foreign plan don't qualify. Leave out only what Maryland subtracts on its own (Form
-      502SU): up to ${param.mdMilitaryMax55} of military retirement from age 55 (${param.mdMilitaryMaxUnder55} before) and
-      up to ${param.mdPublicSafetyMax} of public safety retirement. The rest of it counts as from an employer's retirement
-      plan. Ask the payer if you aren't sure.
-    options: ["all", "some", "none"]
+      Maryland's pension exclusion (Form 502, line 10a) is only for pensions and annuities from an employer's plan for its
+      employees, qualified under section 401(a), 403 or 457(b) of the Internal Revenue Code. That covers a pension, a
+      401(k), 403(b) or 457(b) plan, and a federal, state, local or military retirement system (the Thrift Savings Plan,
+      CSRS and FERS included), including payments you receive as a beneficiary. It doesn't cover Keogh retirement plans
+      for self-employed individuals (also known as an HR-10 plan), an annuity or life insurance contract bought outside
+      an employer's plan, a 457(f) plan, or foreign retirement income. Leave out only what Maryland subtracts on its own
+      (Form 502SU): up to ${param.mdMilitaryMax55} of military retirement income from age 55
+      (${param.mdMilitaryMaxUnder55} before) and, from age 55, up to ${param.mdPublicSafetyMax} of public safety
+      retirement income. The rest of that income counts as paid by an employer's plan. Ask the payer if you aren't sure.
+    options: ["all", "none", "some"]
     optionLabels:
-      all: All of them are
-      some: Some of them are
-      none: None of them are
+      all: All of them
+      none: None of them
+      some: Some of them, or I'm not sure
   mdEstimatedPayments:
     type: money
     module: credits

@@ -310,7 +310,7 @@ it or called it (an OAuth client, a grant or a usage report alone isn't use):
   `returned` (joined or given the app), `role_changed` (with the new app and organization roles), `owners` (the owners
   and since when), `client_revoked` (an OAuth client revoked, deleted, or revoked with its organization disabled) and
   `org_deleted`. Each event is written in the same database transaction as the change, whichever way it was made: the
-  people pages, invitations, single sign-on, SCIM, removing a domain, deleting an account, the operator console. Without
+  people pages, invitations, SCIM, removing a domain, deleting an account, the operator console. Without
   `since` it returns the current cursor and no events. Events are kept 90 days; an older cursor gets `410
   cursor_expired`, and the app checks everyone it holds with member status before reading events again.
 

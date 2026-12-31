@@ -1036,8 +1036,8 @@ on three endpoints, which, with the limits of §8.8, are the **app endpoints**:
 
   `returned` and `role_changed` carry `permissions` too for an app with a catalog, as `x-suger-app-permissions` does.
   A change of an API client's role, and a suspension or reinstatement, send none. Triggers of migration `0012` write
-  each event in the same transaction as the change it records, however it is made (a page, an invitation, single
-  sign-on, SCIM, a domain's removal, an account's deletion, the console), stored once for every app or for one, and
+  each event in the same transaction as the change it records, however it is made (a page, an invitation, SCIM, a
+  domain's removal, an account's deletion, the console), stored once for every app or for one, and
   the gateway puts it in each app's terms when it is read: a move between an organization role and specific apps that
   keeps this app is one `role_changed`, not a departure and a return.
 

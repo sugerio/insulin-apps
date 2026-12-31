@@ -1,0 +1,256 @@
+# Hawaii's 2026 figures (Figures: Hawaii 2026 resident return (Form N-11), SUG-11023, "Params (2026)"), each with its
+# source (state.yaml names the documents). DoTAX has posted its 2026 Form N-11, instructions and schedules, but its forms
+# page doesn't list them yet: every figure that sets the tax is in HRS chapter 235 as Act 35, SLH 2026 amends it, and the
+# 2026 instructions print the same ones. Hawaii follows the Internal Revenue Code as amended as of December 31, 2025, with
+# its own exceptions (HRS 235-2.3(a), 235-2.4).
+params:
+  # HRS 235-51(a) to (d) ("any taxable year beginning after December 31, 2024"; 2027's schedule is Act 24, SLH 2026's):
+  # over each amount, the base the schedules print plus the rate of the excess. The bases are whole dollars, each the
+  # bracket below worked to its top and rounded, as the statute prints them (Figures §5).
+  hiRatesSingle:
+    label: Hawaii Tax Rate Schedule I, single or married filing separately
+    source: "HRS 235-51(c), (d); [INS] p. 50, Tax Rate Schedule I"
+    value:
+      - { upTo: 9600, rate: 1.4%, base: 0 }
+      - { upTo: 14400, rate: 3.2%, base: 134 }
+      - { upTo: 19200, rate: 5.5%, base: 288 }
+      - { upTo: 24000, rate: 6.4%, base: 552 }
+      - { upTo: 36000, rate: 6.8%, base: 859 }
+      - { upTo: 48000, rate: 7.2%, base: 1675 }
+      - { upTo: 125000, rate: 7.6%, base: 2539 }
+      - { upTo: 175000, rate: 7.9%, base: 8391 }
+      - { upTo: 225000, rate: 8.25%, base: 12341 }
+      - { upTo: 275000, rate: 9%, base: 16466 }
+      - { upTo: 325000, rate: 10%, base: 20966 }
+      - { rate: 11%, base: 25966 }
+  hiRatesJoint:
+    label: Hawaii Tax Rate Schedule II, married filing jointly or qualifying surviving spouse
+    source: "HRS 235-51(a); [INS] p. 50, Tax Rate Schedule II"
+    value:
+      - { upTo: 19200, rate: 1.4%, base: 0 }
+      - { upTo: 28800, rate: 3.2%, base: 269 }
+      - { upTo: 38400, rate: 5.5%, base: 576 }
+      - { upTo: 48000, rate: 6.4%, base: 1104 }
+      - { upTo: 72000, rate: 6.8%, base: 1718 }
+      - { upTo: 96000, rate: 7.2%, base: 3350 }
+      - { upTo: 250000, rate: 7.6%, base: 5078 }
+      - { upTo: 350000, rate: 7.9%, base: 16782 }
+      - { upTo: 450000, rate: 8.25%, base: 24682 }
+      - { upTo: 550000, rate: 9%, base: 32932 }
+      - { upTo: 650000, rate: 10%, base: 41932 }
+      - { rate: 11%, base: 51932 }
+  hiRatesHoh:
+    label: Hawaii Tax Rate Schedule III, head of household
+    source: "HRS 235-51(b); [INS] p. 50, Tax Rate Schedule III"
+    value:
+      - { upTo: 14400, rate: 1.4%, base: 0 }
+      - { upTo: 21600, rate: 3.2%, base: 202 }
+      - { upTo: 28800, rate: 5.5%, base: 432 }
+      - { upTo: 36000, rate: 6.4%, base: 828 }
+      - { upTo: 54000, rate: 6.8%, base: 1289 }
+      - { upTo: 72000, rate: 7.2%, base: 2513 }
+      - { upTo: 187500, rate: 7.6%, base: 3809 }
+      - { upTo: 262500, rate: 7.9%, base: 12587 }
+      - { upTo: 337500, rate: 8.25%, base: 18512 }
+      - { upTo: 412500, rate: 9%, base: 24699 }
+      - { upTo: 487500, rate: 10%, base: 31449 }
+      - { rate: 11%, base: 38949 }
+  hiTaxTableTop:
+    label: Taxable income from which the tax comes from the Tax Rate Schedules, not the Tax Table
+    source: "[INS] p. 23, line 29: the Tax Table for taxable income under $100,000; pp. 37 to 49"
+    value: 100000
+  hiStandardSingle:
+    label: Hawaii standard deduction, single or married filing separately
+    source: "HRS 235-2.4(a)(2)(F)(iii), (iv) (Act 35, SLH 2026); [N11] line 23; [INS] p. 22: $8,000"
+    value: 8000
+  hiStandardJoint:
+    label: Hawaii standard deduction, married filing jointly or qualifying surviving spouse
+    source: "HRS 235-2.4(a)(2)(F)(i); [N11] line 23: $16,000"
+    value: 16000
+  hiStandardHoh:
+    label: Hawaii standard deduction, head of household
+    source: "HRS 235-2.4(a)(2)(F)(ii); [N11] line 23: $12,000"
+    value: 12000
+  hiDependentStandardMin:
+    label: Hawaii standard deduction of someone who can be claimed, at least
+    source: "HRS 235-2.4(a)(3): \"the greater of $500 or the individual's earned income\" (no $450 added, unlike the federal rule)"
+    value: 500
+  hiExemption:
+    label: Hawaii exemption, each
+    source: "HRS 235-54(a); [N11] lines 6 and 25: $1,144"
+    value: 1144
+  hiAge:
+    label: Age by January 1 of the next year for Hawaii's extra exemption
+    source: "HRS 235-54(a); [N11] line 6a: \"Age 65 or over as of January 1, {nextYear}\""
+    value: 65
+  hiIncomeTaxAgiSingle:
+    label: Federal AGI under which Hawaii deducts state income taxes, single or married filing separately
+    source: "HRS 235-2.4(j)(2); [INS] p. 18, Worksheet A-2: under $100,000"
+    value: 100000
+  hiIncomeTaxAgiHoh:
+    label: Federal AGI under which Hawaii deducts state income taxes, head of household
+    source: "HRS 235-2.4(j)(2); [INS] p. 18: under $150,000"
+    value: 150000
+  hiIncomeTaxAgiJoint:
+    label: Federal AGI under which Hawaii deducts state income taxes, married filing jointly or qualifying surviving spouse
+    source: "HRS 235-2.4(j)(2); [INS] p. 18: under $200,000"
+    value: 200000
+  hiMedicalFloor:
+    label: Share of Hawaii AGI medical expenses must be over
+    source: "[INS] p. 18 and Worksheet A-1, p. 34: 7.5%"
+    value: 7.5%
+  hiGiftFloor:
+    label: Share of Hawaii AGI gifts to charity must be over
+    source: "[INS] p. 20 and Worksheet A-4 (Act 35 adopts IRC 170's 0.5% floor): 0.5%"
+    value: 0.5%
+  hiGiftLimit:
+    label: Share of Hawaii AGI over which gifts to charity may be limited
+    source: "[INS] p. 20, \"Limit on the amount you can deduct\" (federal Publication 526): 30%"
+    value: 30%
+  hiItemizedLimitBase:
+    label: Hawaii AGI over which itemized deductions are limited
+    source: "HRS 235-2.4(b) (IRC 68 as of December 31, 2024, with 2009's thresholds); [INS] p. 21, line 22, and p. 34: $166,800"
+    value: 166800
+  hiItemizedLimitBaseSeparate:
+    label: Hawaii AGI over which itemized deductions are limited, married filing separately
+    source: "HRS 235-2.4(b); [INS] p. 34, Total Itemized Deductions Worksheet: $83,400"
+    value: 83400
+  hiItemizedLimitRate:
+    label: Share of Hawaii AGI over the base by which itemized deductions are limited
+    source: "HRS 235-2.4(b); [INS] p. 34, Total Itemized Deductions Worksheet: 3%"
+    value: 3%
+  hiItemizedLimitMax:
+    label: Share of the itemized deductions the limit can take, at most
+    source: "HRS 235-2.4(b); [INS] p. 34, Total Itemized Deductions Worksheet: 80%"
+    value: 80%
+  hiPremiumStart:
+    label: Hawaii AGI over which mortgage insurance premiums phase out
+    source: "IRC 163(h)(3)(E)(ii), operative in Hawaii (HRS 235-2.4(i) doesn't list it; Figures open point 3): $100,000"
+    value: 100000
+  hiPremiumStartSeparate:
+    label: Hawaii AGI over which mortgage insurance premiums phase out, married filing separately
+    source: "IRC 163(h)(3)(E)(ii): $50,000"
+    value: 50000
+  hiPremiumCut:
+    label: Share of the premiums lost for each step
+    source: "IRC 163(h)(3)(E)(ii): 10%"
+    value: 10%
+  hiTipsStart:
+    label: Hawaii AGI over which the tips deduction phases out
+    source: "[INS] p. 22, line 26 worksheet, line C (IRC 224, operative by Act 35): $150,000"
+    value: 150000
+  hiTipsStartJoint:
+    label: Hawaii AGI over which the tips deduction phases out, married filing jointly
+    source: "[INS] p. 22, line 26 worksheet, line C: $300,000"
+    value: 300000
+  hiTipsStep:
+    label: Tips deduction lost for each whole $1,000 of Hawaii AGI over the start
+    source: "[INS] p. 22, line 26 worksheet, lines E and F: $100"
+    value: 100
+  hiCapitalGainsFloorSingle:
+    label: Taxable income the capital gains worksheet keeps at the regular rates, single or married filing separately
+    source: "[INS] p. 35, Tax on Capital Gains Worksheet, line 12: $48,000"
+    value: 48000
+  hiCapitalGainsFloorHoh:
+    label: Taxable income the capital gains worksheet keeps at the regular rates, head of household
+    source: "[INS] p. 35, line 12: $72,000"
+    value: 72000
+  hiCapitalGainsFloorJoint:
+    label: Taxable income the capital gains worksheet keeps at the regular rates, married filing jointly or qualifying surviving spouse
+    source: "[INS] p. 35, line 12: $96,000"
+    value: 96000
+  hiCapitalGainsRate:
+    label: Hawaii's alternative rate on the net capital gain
+    source: "HRS 235-51(f); [INS] p. 35, line 16: 7.25%"
+    value: 7.25%
+  hiStudentLoanStart:
+    label: Hawaii modified AGI over which the student loan interest deduction phases out
+    source: "[INS] p. 36, Student Loan Interest Deduction Worksheet, line 3 (not indexed for inflation, p. 14): $50,000"
+    value: 50000
+  hiStudentLoanStartJoint:
+    label: Hawaii modified AGI over which the student loan interest deduction phases out, married filing jointly
+    source: "[INS] p. 36, line 3: $100,000"
+    value: 100000
+  hiStudentLoanRange:
+    label: Range of Hawaii modified AGI over which the student loan interest deduction phases out
+    source: "[INS] p. 36, line 5: $15,000; at $65,000 or more, line 7 is 0"
+    value: 15000
+  hiStudentLoanRangeJoint:
+    label: Range of Hawaii modified AGI over which the student loan interest deduction phases out, married filing jointly
+    source: "[INS] p. 36, line 5: $30,000; at $130,000 or more, line 7 is 0"
+    value: 30000
+  hiReservePayMax:
+    label: Reserve or Hawaii National Guard pay Hawaii doesn't tax, each person
+    source: "[INS] p. 15, line 15: \"the first $9,030 received by each member\""
+    value: 9030
+  # Form N-311 line 7: "$X and over but under $Y", in whole dollars (line 6 is), so each row is at most $1 less than its
+  # top: the formula reads line 6 plus $1 against each top.
+  hiFoodCreditSingle:
+    label: Food/excise tax credit for each qualified exemption, single, by federal AGI
+    source: "HRS 235-55.85; [311] line 7: $220 under $15,000, $200 under $20,000, $170 under $25,000, $140 under $30,000, $110 under $40,000, none from $40,000"
+    value:
+      - { upTo: 15000, rate: 220 }
+      - { upTo: 20000, rate: 200 }
+      - { upTo: 25000, rate: 170 }
+      - { upTo: 30000, rate: 140 }
+      - { upTo: 40000, rate: 110 }
+      - { rate: 0 }
+  hiFoodCreditOther:
+    label: Food/excise tax credit for each qualified exemption, married, head of household or qualifying surviving spouse, by federal AGI
+    source: "HRS 235-55.85; [311] line 7: as single to $40,000, then $90 under $50,000 and $70 under $60,000, none from $60,000"
+    value:
+      - { upTo: 15000, rate: 220 }
+      - { upTo: 20000, rate: 200 }
+      - { upTo: 25000, rate: 170 }
+      - { upTo: 30000, rate: 140 }
+      - { upTo: 40000, rate: 110 }
+      - { upTo: 50000, rate: 90 }
+      - { upTo: 60000, rate: 70 }
+      - { rate: 0 }
+  hiRentersAgi:
+    label: Hawaii AGI under which the renters' credit is allowed
+    source: "HRS 235-55.7; [SX] Part I, line 1; [INS] p. 28: under $30,000"
+    value: 30000
+  hiRentersRentMin:
+    label: Rent paid over which the renters' credit is allowed
+    source: "HRS 235-55.7; [SX] line 7; [INS] p. 28: more than $1,000"
+    value: 1000
+  hiRentersCredit:
+    label: Renters' credit for each qualified exemption
+    source: "HRS 235-55.7; [SX] line 12: $50"
+    value: 50
+  hiCareLimit:
+    label: Child and dependent care expenses Schedule X counts, one qualifying person
+    source: "HRS 235-55.6; [SX] line 17: $10,000"
+    value: 10000
+  hiCareLimitTwo:
+    label: Child and dependent care expenses Schedule X counts, two or more qualifying persons
+    source: "HRS 235-55.6; [SX] line 17: $20,000"
+    value: 20000
+  hiCareDecimal:
+    label: Decimal of the care expenses Schedule X allows, by Hawaii AGI
+    source: "HRS 235-55.6; [SX] line 27: .25 to $25,000, .24 to $30,000, .23 to $35,000, .22 to $40,000, .21 to $45,000, .20 to $50,000, .15 over $50,000"
+    value:
+      - { upTo: 25000, rate: 25% }
+      - { upTo: 30000, rate: 24% }
+      - { upTo: 35000, rate: 23% }
+      - { upTo: 40000, rate: 22% }
+      - { upTo: 45000, rate: 21% }
+      - { upTo: 50000, rate: 20% }
+      - { rate: 15% }
+  hiCareDeemed:
+    label: Earned income a month for a full-time student or disabled spouse, one qualifying person
+    source: "[INS] p. 30, Schedule X lines 23 and 24: $200 a month (the federal form counts $250)"
+    value: 200
+  hiCareDeemedTwo:
+    label: Earned income a month for a full-time student or disabled spouse, two or more qualifying persons
+    source: "[INS] p. 30, Schedule X lines 23 and 24: $400 a month (the federal form counts $500)"
+    value: 400
+  hiChildSeatCredit:
+    label: Child passenger restraint system credit, each return
+    source: "[N11] line 33; [INS] p. 23: $25"
+    value: 25
+  hiEitcRate:
+    label: Hawaii earned income tax credit, as a share of the federal credit
+    source: "HRS 235-55.75 (Act 163, SLH 2023, for {year}); [356] line 3; [CRI] line 8: 40%"
+    value: 40%

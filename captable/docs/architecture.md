@@ -86,6 +86,14 @@ hash they were reviewed against (see [Commands](#commands)).
   `{ userId, organizationId, appId, role, email, name }` (e-mail and name may be null), or `null`. The app has no login
   of its own: no sessions, cookies or passwords. Console user ids are opaque strings of 3–80 characters; a request with
   an id outside that bound has no identity.
+- **The signed-in address is folded once.** `resolveCurrentIdentity` (`src/app/server/lib/identity.ts`) trims and
+  lower-cases the e-mail address in JavaScript, and that one value is the request's: holder matching, the self-dealing
+  guard, `/api/me`'s `ownStakeholderIds`, signing, a holder's tax id, the address audit rows record, the mail that
+  names the person and an Esign envelope's sender. Stored addresses are lower-cased in JavaScript too, so every SQL match compares two folded
+  addresses; SQLite's `lower()` folds ASCII only, so on its own it would miss `IDA@BÜCHER.TEST` against
+  `ida@bücher.test`. The Insulin Apps gateway already sends the address lower-cased; another sender, such as the
+  Insulin console, may not. Nothing else is done to it (no punycode, no Unicode normalization), and an address of spaces
+  alone is no address.
 - **What the hosting platform adds** is read by `readPlatformGrant` in `src/app/server/lib/identity.ts`, which with
   `isScheduleTick` there is the only code that reads identity headers directly. A request marked
   `x-suger-access-via: schedule` (the platform's tick) has no identity on any route, not even the preview's. `x-suger-app-permissions` (space-separated permission keys) narrows the role:
@@ -222,7 +230,10 @@ hash they were reviewed against (see [Commands](#commands)).
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or
   removed, and no document uploaded, linked, edited, shown or hidden when it is, or would be, linked to it. Nobody adds a
   stakeholder, or an address on one, that carries their own e-mail address, and nobody removes their own admin link.
-  Each refusal (403 `self_dealing`) is audited as `access.denied`.
+  Each refusal (403 `self_dealing`) is audited as `access.denied`. An admin link takes the address exactly as the
+  platform sends it, trimmed and lowercased, internationalized ones included (`api.platformEmailSchema`), and the guard
+  matches it as stored, never converted to punycode or normalized: `ida@bücher.test` and `ida@xn--bcher-kva.test` are
+  two different addresses.
 - **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
   an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
 - **Audit details.** An edit of the company or of a stakeholder records each field that moved with its before and after

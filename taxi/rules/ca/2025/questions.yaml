@@ -685,22 +685,38 @@ questions:
     ask: Your spouse or partner depends on you because of an impairment
     help: An impairment in physical or mental functions that makes them dependent on others for personal needs (Canada caregiver amount).
     default: false
+  # Line 30500's gate (federal.yaml IC.asked): either spouse's yes asks about each dependant under 18 on Personal info
+  # (childImpairment, childImpairmentClaim, childImpairmentSupport; figures, SUG-11564). A yes saved before keeps meaning
+  # what it meant.
   hasInfirmChildren:
     type: boolean
     module: credits
-    ask: A child under 18 with an impairment
-    help: A child who, because of an impairment, depends on others for personal needs much more than children of the same age.
+    ask: One of your children under 18 has an impairment (line 30500)
+    help: >-
+      A child who, because of a physical or mental impairment, depends on others for personal needs much more than
+      children of the same age. Your child includes your spouse's or partner's child, your child's spouse or partner, and
+      a child in your custody and control who is wholly dependent on you. Personal info then asks which child, on the return
+      of the person preparing, where your dependants are.
     default: false
+  # The count line 30500 took before it was claimed for each child (SUG-12194). No line reads it, so it is never asked
+  # and an answer given before is never counted: the questions about each child are asked instead, with no default, so
+  # a year saved with only the count waits for them. It stays so that a stored answer isn't refused as one this year
+  # doesn't use (evaluate.ts).
   infirmChildren:
     type: count
-    module: credits
-    parent: hasInfirmChildren
+    module: about
     ask: Number of children
+    help: Replaced by a question about each child under 18 on Personal info.
   hasInfirmDependant:
     type: boolean
     module: credits
     ask: An adult relative with an impairment depends on you
-    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $28,798, other than the dependant you claim the amount for an eligible dependant for.
+    help: >-
+      A parent, grandparent, adult child or grandchild, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a
+      net income under $28,798, other than the dependant you claim the amount for an eligible dependant for. A relative
+      other than your (or your spouse's or partner's) child or grandchild must have been resident in Canada at some time
+      in {year}. If your spouse or partner also supports them, only one of you names them here: this app doesn't split
+      the claim between you.
     default: false
   infirmDependants:
     type: count
@@ -712,7 +728,7 @@ questions:
     module: credits
     parent: hasInfirmDependant
     ask: Their net income
-    help: Line 23600 of their return, or what it would be.
+    help: Their net world income for all of {year} (line 23600 of their return, plus any income from outside Canada while they didn't live here), or what it would be.
   infirmDependantHome:
     type: choice
     module: credits
@@ -1042,8 +1058,29 @@ questions:
     module: credits
     receipts: MEDICAL
     ask: Medical expenses
-    help: For you, your spouse or your children. Uploaded receipts are added; enter what isn't on one. Either spouse can claim the family's medical expenses; it usually saves more on the lower income.
+    help: >-
+      For you, your spouse or your children under 18 at the end of {year}, paid in any 12-month period that ends in
+      {year}, and not claimed for an earlier year or by anyone else. Your spouse's or partner's expenses, and those of
+      their children from another relationship, count only if incurred while you were married or living common-law
+      (Income Tax Folio S1-F1-C1, ¶1.10); when their return is prepared here too, enter them on it. If your spouse,
+      partner or child died in {year}, you can claim their expenses paid in any 24-month period that includes the day
+      of death, unless claimed for another year or on another return, such as their final return (Income Tax Act
+      118.2(1)). Uploaded receipts are added; enter what isn't on one. Either spouse can claim the family's medical
+      expenses; it usually saves more on the lower income.
     default: 0
+  # Asked only of a return whose medical expenses the spouse's return claims (T1.33099, claimSpouseMedical): expenses
+  # incurred before the marriage or the common-law partnership stay on the patient's return (Folio S1-F1-C1 ¶1.10;
+  # SUG-11563, approved by Taxi Lead). No counts until it is answered, as an estimate, so the hint can offer the move.
+  medicalBeforeUnion:
+    type: boolean
+    module: credits
+    ask: Some of these medical expenses are from before you and your spouse or partner married or started living common-law
+    help: >-
+      Your spouse's or partner's return claims the medical expenses on this return (line 33099). Expenses incurred
+      before you married or started living common-law, also earlier in {year}, can't move to their return (Income Tax
+      Folio S1-F1-C1, ¶1.10). They stay on this return: with Yes, all of this return's medical expenses are claimed here,
+      on line 33099, as this app doesn't split them.
+    default: false
   physicalActivityFees:
     type: money
     module: credits
@@ -1089,7 +1126,12 @@ questions:
     type: money
     module: credits
     ask: Fertility or surrogacy treatment expenses
-    help: Fertility treatment, fertility preservation or surrogacy costs paid in {year}, not covered by insurance, also entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what they paid.
+    help: >-
+      Fertility treatment, fertility preservation or surrogacy costs paid in {year}, not covered by insurance, also
+      entered with your medical expenses. Ontario, Saskatchewan and Yukon each have a credit for them, with their own
+      rules on what counts. In Ontario and Saskatchewan only one spouse can claim it; in Yukon each spouse claims what
+      they paid. In Ontario, not expenses for your spouse or partner to conceive a child if you weren't living together
+      as spouses or partners on December 31, {year} (Ontario Taxation Act, 2007, 103.0.7(4)).
     default: 0
   childFitnessFees:
     type: money
@@ -1224,7 +1266,7 @@ questions:
     type: money
     module: about
     ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
-    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
+    help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it, and can't be more than a full-year resident's, which their net world income for all of {year} reduces.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
   # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,
@@ -1315,6 +1357,93 @@ questions:
       period of indefinite duration, for much more help with personal needs and care than others of the same age. Answer
       for whichever of you claims the amount for them.
     default: false
+  # Line 30500, the Canada caregiver amount for infirm children under 18 (ITA 118(1)(b.1), 118(4)(b.1); Schedule 5,
+  # line 30500): claimed for each child, on one return (federal.yaml IC.*, ICD.*). Asked about each dependant, once for
+  # the couple, only where it changes the return, each storing a yes, a no or a short choice and asking only what
+  # Schedule 5 asks (Taxi Lead's approval on SUG-12194; figures, SUG-11564). None has a default: a yes to
+  # hasInfirmChildren can't silently become $0, and no default can move a claim.
+  # Asked of each dependant under 18 at the end of the year once either spouse answers hasInfirmChildren yes.
+  childImpairment:
+    type: boolean
+    module: about
+    dependant: true
+    ask: They have an impairment that makes them depend on others much more than children their age
+    help: >-
+      For the Canada caregiver amount for infirm children (line 30500): because of a physical or mental impairment, they
+      are likely to depend on others, for a long and continuous period of indefinite duration, for much more help with
+      their personal needs and care than children of the same age. A short illness or injury doesn't count. The
+      disability tax credit isn't needed, but the CRA may ask for a doctor's statement.
+  # Asked of a child with an impairment that neither of you names for line 30400 (eligibleDependant,
+  # spouseEligibleDependant): the return that names them takes it.
+  childImpairmentClaim:
+    type: choice
+    module: about
+    dependant: true
+    ask: Who may claim line 30500 for them
+    help: >-
+      Line 30500 is claimed once for each child, on one return (ITA 118(4)(b.1)). If the people who could claim it
+      don't agree who does, no one can.
+
+      Their other parent can be your spouse or partner, or a step-parent: someone who was their parent's spouse or
+      common-law partner all {year}, or who had custody and control of them all {year} with them wholly dependent on that
+      person. For a child born, adopted or who died in {year}, "all {year}" means the part of it after their birth or
+      adoption, or before their death. If they lived with both of you all year, the app claims it on the return of the one
+      of you who lived in Canada longer in {year}, whose amount is the larger (it is reduced for a part-year resident's
+      days outside Canada, unless they can claim the full amounts), then the one with the higher net income; Schedule 2
+      moves to the other what that return can't use. If their other parent's return isn't prepared here, the app claims
+      it on yours: if they claim it instead, answer Neither.
+
+      If they didn't live with both parents all year (shared custody included), only someone who qualifies for line
+      30400 for them can claim it. Qualifies means: they may claim line 30400 for them, claimed or not, or could but for
+      one of these, as Schedule 5 lists them: they claimed the spouse or partner amount (line 30300); they claimed line
+      30400 for another dependant; someone else in their home claimed line 30400 for another dependant; or the child's
+      income is too high.
+
+      Not someone required to pay support for them to a current or former spouse or partner, who lived apart from that
+      person all {year} because of a breakdown or deducts the support (you'll be asked).
+
+      With shared custody, the parent who claims line 30400 for them claims line 30500. A parent who lived with and
+      supported their spouse or partner all {year} can't claim line 30400, so the other parent may claim it.
+    options: [either, self, spouse, neither]
+    optionLabels:
+      either: They lived all {year} with you and their other parent (a step-parent counts)
+      self: You qualify for the amount for an eligible dependant (line 30400) for them, or would but for a reason in the help
+      spouse: Your spouse or partner qualifies for line 30400 for them, or would but for a reason in the help
+      neither: Neither of you qualifies, someone else claims it, or those who could claim it don't agree who does
+  # Asked of a child whose line 30500 goes to a return through ITA 118(1)(b.1)(ii) without line 30400 claimed for them
+  # there (ED.scope asks eligibleDependantSupport where it is), and of a child who lived all year with both parents only
+  # when the spouse whose return claims made support payments (hasSupportPaid). A yes is refused (federal.yaml IC.scope):
+  # the exceptions of 118(5) and (5.1) aren't worked out.
+  childImpairmentSupport:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Whichever of you claims line 30500 for them is required to pay support for them
+    help: >-
+      Under a court order or written agreement, to a current or former spouse or common-law partner, paid or not. This
+      app doesn't yet work out the cases where that still allows the claim (ITA 118(5) and (5.1), Schedule 5): separated
+      only part of {year} without deducting the support; both parents paying support and agreeing who claims; no one else
+      entitled.
+  # Manitoba's family tax benefit (Schedule MB428-A) and personal tax credit (Form MB479) count a dependant who turned 18
+  # in the year on line 9 (line 16) as a child, or on line 8 (line 15) as the adult with an impairment named for line
+  # 58200 (hasInfirmDependant), never both (The Income Tax Act (Manitoba) 4.6(16.1)(b), 5.7(2)(d)). Asked about each
+  # dependant 18 at the end of the year whom line 9 counts, once for the couple, on a Manitoba return that claims line
+  # 58200 (mb.yaml MBD.named); a yes takes them out of line 9. A yes or a no only, out of logs and usage counts (Taxi
+  # Lead's approval on SUG-13446, taxi-routine §4; figures, SUG-13287 §1.4). No default: unanswered, line 9 isn't worked
+  # out, so no child is counted twice without a word.
+  mbInfirmDependantIsThisChild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: They are the adult relative with an impairment you or your spouse named for Manitoba's amount for infirm dependants (line 58200)
+    help: >-
+      Manitoba's family tax benefit counts someone who turned 18 in {year} once: on line 8 of Schedule MB428-A as an adult
+      relative with an impairment for whom an amount is claimed on line 58200 of a Manitoba return, or on line 9 as a
+      child, never both (and Form MB479 on line 15 or line 16). Answer yes if this dependant is the relative with an
+      impairment that you or your spouse or partner named on Credits while living in Manitoba on December 31, and
+      Manitoba's amount for infirm dependants (line 58200) is above $0 for them: it is $0 once their net income reaches
+      ${param.mbInfirmBase}, or less if the one of you who names them lived in Canada for only part of {year}. Answer no if it
+      is someone else, or if that amount is $0: line 9 then counts them as a child.
   daysResident:
     type: count
     max: 365
@@ -1383,6 +1512,62 @@ questions:
       ttnItn: You have a temporary tax number (TTN) or an individual tax number (ITN) from the CRA instead
       none: You have none of these yet
     default: sin
+
+  # Pension income splitting (Form T1032; figures, SUG-11525 §5). Each stores a yes, a no or, for the months, a count
+  # from 1 to 12 on the return of the person asked, never a date, and is asked only where it changes the return: (a)
+  # gate and (e) left Canada of the spouse who splits, once a split is made, (e) only when either spouse was a resident
+  # for part of the year; (b) the months only after (a) is yes; (d) of someone widowed on December 31. Taxi Lead
+  # approved (a), (d) and (e), and Chengjun Yuan the months (card ecb179c6 on SUG-11519). Read by federal.yaml
+  # PEN.splitMonths, T1.21000 and SCOPE.lateSpouseSplit.
+  pensionSplitPartYear:
+    type: boolean
+    module: about
+    ask: You and your spouse or partner weren't married to, or common-law partners of, each other for all of {year}
+    help: >-
+      Yes if you married in {year} without having lived common-law with each other since before {year}, or became
+      common-law partners in {year}: that is once you had lived together in a conjugal relationship for 12 months in a
+      row or, if sooner, once you lived together in one as the parents of the same child (from the day you moved in, if
+      you already were). Yes too if, as common-law partners, you lived apart for 90 days or more in {year} because the
+      relationship broke down. Answer No if you were married or partners at some time in every month of {year}, such as
+      a wedding in January. No too if you married in {year} after being common-law partners of each other since before
+      {year}, or lived apart for less than 90 days, or apart for work, school or health reasons. A couple living apart
+      at the end of {year} because the relationship broke down can't split if the separation lasts 90 days or more:
+      their status on December 31 is then separated. If you file before the 90 days have passed, your status is still
+      married or common-law. If the separation then lasts 90 days, your status changes from its first day, and the split
+      must be undone: tell the CRA (and Revenu Québec).
+    default: false
+  pensionSplitMonths:
+    type: count
+    module: about
+    parent: pensionSplitPartYear
+    min: 1
+    max: 12
+    # Unanswered, a what-if that reads it (the pensionSplit hint after an undo) is worked out at each of 1 to 12 months
+    # and keeps the least saving: a larger split can cost an income-tested credit. Never kept as an answer.
+    whatIf: { counts: "1", atBest: "12" }
+    ask: Months of {year} in which you were married to, or common-law partners of, each other
+    help: "Count every month in which you were, even for a day: married on July 11, count July to December, 6. Form T1032, line 18."
+  pensionSplitLeftCanada:
+    type: boolean
+    module: about
+    ask: You or your spouse or partner weren't resident in Canada for income tax purposes on December 31, {year}
+    help: >-
+      Pension income can be split only when both of you were residents of Canada on December 31, {year} (Form T1032).
+      Answer Yes if either of you wasn't, such as having left Canada in {year} or having lived outside Canada all year.
+      Answer No if both of you were, also when one of you became a resident in {year}, or left and became one again
+      before the end of it.
+    default: false
+  pensionSplitLateSpouse:
+    type: boolean
+    module: about
+    ask: >-
+      You and the legal representative of your spouse or partner who died in {year} split pension income for {year}
+      (Form T1032), or, in Quebec, transferred retirement income (Schedule Q)
+    help: >-
+      Only if your spouse or common-law partner died in {year}. The split goes on their final return and on yours,
+      whichever of you received the pension. In Quebec, answer Yes too for a transfer of retirement income on Revenu
+      Québec's Schedule Q alone.
+    default: false
 
   # Decisions between spouses: which return claims what either spouse may claim. Changed by accepting a hint
   # (hints.yaml); each spouse claims their own until then.

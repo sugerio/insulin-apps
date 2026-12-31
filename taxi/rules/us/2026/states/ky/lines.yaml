@@ -1,0 +1,733 @@
+# Kentucky's 2026 Form 740 and its schedules (SUG-11012 §2 to §7), on the 2025 forms' line numbers: Schedule M (KYM),
+# Kentucky Schedule A (KYA), Schedule ITC's Section B (KYITC) and Section C's family size worksheet (KYFS). Lines that are
+# always 0 in Taxi's scope aren't defined (SUG-11012 §10.5): Form 740 lines 13 and 15 (recapture and Schedule ITC Section
+# A, R-KY5, and the credit for tax paid to another state, ST.scope), 23 (Form 8863-K, R-KY4), 25, 29, 31(c) to 31(h)
+# (refundable credits, R-KY5, and amended returns), 34(a) to 35 (the penalties, which DOR figures) and 38 to 40 (refund
+# contributions and a credit forward, left to the person); Schedule M lines 2 to 5, 7, 11, 12, 14 and 16 (R-KY1, R-KY2
+# and the federal return's refusals); Kentucky Schedule A lines 2, 3, 5, 9, 10, 12 and 13 (refused, or not taken,
+# federally).
+#
+# Who holds which line. The Form 740 is on the return's filer (KY.return): the person preparing's on a joint federal
+# return, each spouse's own on separate ones. On a joint federal return Taxi works out both Filing Status 3 (a joint
+# return, one column) and Filing Status 2 (separately on a combined return: Column B is the person preparing's, Column A
+# the spouse's), and prepares the one with the smaller line 26, the tax after the family size tax and child care credits
+# (on a tie, 3). Lines 5 to 18 and Schedule M are then each person's own column: on Filing Status 2 the spouse's lines
+# are Column A, and on Filing Status 3 they are 0. Line 19 on is the filer's, for the whole return.
+#
+# Whole dollars on every line ([F]: "00" in each cents box; [KW2]: "round to the nearest whole dollar"), 50 cents up
+# (Taxi's rule: no DOR text says how 50 cents rounds), each line rounded once, after adding its cents.
+lines:
+  # The hooks the shared machinery reads (states.KY, state.yaml).
+  KY.files:
+    label: A Kentucky return is filed with this one (1 for yes)
+    formula: 'if(person.province == "KY" or (line.US.joint == 1 and spouse.person.province == "KY"), 1, 0)'
+  KY.joint:
+    label: Kentucky's Form 740 of a couple is one return, joint or combined (1 for yes)
+    formula: "line.US.joint"
+    source: "KRS 141.016(2); [I] p. 11: a joint federal return files Filing Status 2 or 3, one Form 740; separate federal returns, Filing Status 4"
+  KY.return:
+    label: This return holds the Form 740 (1 for yes)
+    formula: 'if(line.KY.files == 1 and (person.role == "self" or line.KY.joint == 0), 1, 0)'
+  KY.net:
+    label: Kentucky refund less the amount owed
+    formula: "line.KY740.41 - line.KY740.36"
+
+  # Each person's own amounts, read from their own record: on a joint federal return the spouse's are added, or go in
+  # Column A on Filing Status 2.
+  KY.ownOtherBonds:
+    label: This person's interest and exempt-interest dividends from other states' bonds, which Kentucky taxes
+    formula: "if(line.KY.files == 1 and line.US.ownExemptInterest > 0, max(0, line.US.ownExemptInterest - answer.kyExemptInterest), 0)"
+    source: >-
+      [I] p. 25, Schedule M line 1: "Interest on securities issued by other states and their political subdivisions is
+      taxed by Kentucky", and taxable dividends from mutual funds; Kentucky's own bonds are exempt, and so are U.S.
+      territories' by federal law (KRS 141.019(1)(a), (c); 48 USC 745, 1423a, 1403, 1670(b); Covenant 607(a); SUG-10842)
+  KY.ownUsInterest:
+    label: Interest on U.S. obligations on this person's Forms 1099-INT (box 3)
+    formula: "if(line.KY.files == 1, sum(INT.box3), 0)"
+    source: "[I] p. 25, Schedule M line 8: \"interest income from U.S. government bonds and securities\"; KRS 141.019(1)(a)"
+  KY.ownPensionIncome:
+    label: This person's taxable pension, annuity and IRA income (Form 1040 lines 4b and 5b, and a W-2 pension from a nonqualified plan)
+    formula: "if(line.KY.files == 1, line.US.ownIraTaxable + line.US.ownPensionTaxable + line.US.ownNqdcPension, 0)"
+    source: >-
+      [I] p. 26, Schedule M line 9 worksheet: taxable retirement benefits, IRAs, 401(k)s, annuities, Roth conversions,
+      disability retirement and deferred compensation included
+  KY.ownPensionExclusion:
+    label: This person's pension income exclusion, up to ${param.kyPensionMax}
+    formula: "max(0, min(param.kyPensionMax, round(line.KY.ownPensionIncome, 0)))"
+    source: >-
+      KRS 141.019(1)(g)1.b; [I] p. 26: "100 percent of taxable retirement benefits or $31,110, whichever is less ... This
+      exclusion is for each taxpayer and must be computed independently of your spouse"
+  KY.ownActiveDuty:
+    label: This person's active duty military pay in their W-2 wages
+    formula: "if(line.KY.files == 1 and line.US.ownWages > 0, min(answer.kyActiveDutyPay, line.US.ownWages), 0)"
+    source: "[I] p. 27, Schedule M line 13: \"All military pay received by members of the Armed Forces while on active duty can be excluded\"; [I] p. 10; KRS 141.019(1)(l)"
+  # The Guard's $20 is asked (kyNationalGuard, card 89fa6a0a on SUG-12240) of each person on a Kentucky return, for
+  # themselves: KRS 141.020(3)(a)8 asks only membership at the close of the year, with no pay test (Taxi Lead on
+  # SUG-12599). It replaces the interim refusal of every return with military pay. It isn't asked where a refusal every
+  # state's return makes (a part-year resident, spouses in two states, income another state taxes) stops each return the
+  # answer would change (KY.asksGuard).
+  KY.ownCredits:
+    label: This person's personal tax credits (65 or older, blind, Kentucky National Guard)
+    formula: >-
+      if(line.KY.files == 0, 0, if(person.ageDayBefore >= 65, param.kyCredit65, 0) + if(answer.isBlind, param.kyCreditBlind, 0)
+      + if(line.KY.asksGuard == 1, if(answer.kyNationalGuard, param.kyCreditGuard, 0), 0))
+    source: >-
+      KRS 141.020(3)(a)4, 6 and 8; [ITC] Section B: $40 for having "attained the age of sixty-five (65) before the close
+      of the taxable year" (an age reached the day before the birthday, the federal meaning: born on or before January 1,
+      {year-64}), $40 for being blind at the close of the year, and $20 for a member of the Kentucky National Guard at the
+      close of the year
+  # Until the shared refusals are settled (livedInStateAllYear unanswered) this line has no value, and the question isn't
+  # asked yet. They are read on the return's filer, so a joint return's are the person preparing's, as the scope line
+  # says them (North Dakota's ND.asks). On Filing Status 4 with both returns here (KY.sepBoth), the other spouse's return
+  # reads this one's line 18 to choose both deductions (KY.sepItemize): a refusal read there would leave the other return
+  # without its tax, so it is asked unless both returns are refused, counted without refusing (KY.sepRefused).
+  KY.asksGuard:
+    label: The Kentucky National Guard question is asked of this person (1 for yes)
+    formula: >-
+      if(line.KY.files == 1, if(line.KY.return == 1, if(line.KY.sepBoth == 1,
+      if(line.KY.sepRefused == 0 or spouse.line.KY.sepRefused == 0, 1, 0), line.KY.scopeClear), spouse.line.KY.scopeClear), 0)
+  KY.scopeClear:
+    label: No refusal every state's return makes stops this person's Kentucky return (1 for yes)
+    formula: "if(line.ST.scope == 0, 1, 0)"
+  # ST.scope's refusals as they read on Filing Status 4 (no joint return, a resident's return): ST.scopeResidency and
+  # ST.scopeOtherState, counted here as numbers, since a refusal read is a missing value. One that ST.scope gains and this
+  # line lacks only asks the question where it changes nothing, never leaves a return without its tax; one ST.scope drops
+  # must be dropped here too, or a couple it no longer refuses isn't asked.
+  KY.sepRefused:
+    label: "Filing Status 4: refusals every state's return makes that stop this person's return (0 for none)"
+    formula: "if(answer.livedInStateAllYear, 0, 1) + if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0, 1, 0)"
+  KY.ownWithheld:
+    label: Kentucky income tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      if(line.KY.files == 0, 0, sumRoundedWhere(W2.box17, W2.box15, "KY") + sumRoundedWhere(INT.box17, INT.box15, "KY")
+      + sumRoundedWhere(DIV.box16, DIV.box14, "KY") + sumRoundedWhere(NEC.box5, NEC.box6, "KY")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "KY") + sumRoundedWhere(R.box14, R.box15, "KY"))
+    source: >-
+      [I] p. 14, line 31(a), and [KW2]: Kentucky tax withheld on Forms W-2 (box 17), 1099-INT (box 17), 1099-DIV (box 16),
+      1099-NEC (box 5) and 1099-R (box 14) where the form's state is KY, each rounded to the nearest whole dollar; not
+      another state's withholding or local tax (W-2 box 19)
+  KY.ownEstimated:
+    label: Kentucky estimated payments this person made for {year}
+    formula: "if(line.KY.files == 1, answer.kyEstimatedPayments, 0)"
+    source: "[I] p. 14, line 31(b): estimated payments for {year}, a {lastYear} overpayment credited, and extension payments"
+  KY.ownSelfEmployment:
+    label: This person's gross income from self-employment (Schedule C line 7)
+    formula: "if(line.KY.files == 1, line.SC.7, 0)"
+  KY.ownBusiness:
+    label: This person has a business on Schedule C, with income or a loss (1 for yes)
+    formula: "if(line.KY.files == 1 and answer.hasSelfEmployment, 1, 0)"
+  KY.ownLocalTax:
+    label: Local income tax withheld on this person's Forms W-2 (box 19)
+    formula: "if(line.KY.files == 1, sum(W2.box19), 0)"
+
+  # Filing Status 2's Column B, line 5 (SUG-11012 §2): each spouse's own items in federal AGI, as Virginia's VA.ownItems;
+  # the part of the person's forms' interest, dividends and gains that is the other spouse's (kySpouseShareIncome, 103
+  # KAR 17:100 §2: by actual ownership, else equally); the student loan interest deduction by who paid it, and the rest of
+  # federal AGI halved (Taxi's rules where Kentucky is silent: Delaware's A1 and Virginia's VASTA.1you); the taxable social
+  # security by each one's benefits. Column A's line 5 is federal AGI less Column B's: "The total of line 5, Columns A
+  # and B, must equal the combined federal adjusted gross income" ([I] p. 11).
+  KY.ownItems:
+    label: This person's own wages, interest, dividends, capital gains, retirement and business income in federal AGI, less their own adjustments
+    formula: >-
+      if(line.KY.files == 0 or line.KY.joint == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort + line.US.ownLongProceeds - line.US.ownLongCost
+      - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
+      + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+    source: >-
+      KRS 141.016(3)(a): "Income shall be allocated to the spouse who earned the income or with respect to whose property
+      the income is attributable"; 103 KAR 17:020 §3; the items as Virginia's separate VAGI worksheet lists them (less half
+      the self-employment tax, the IRA and HSA deductions)
+  KY.ownInvestment:
+    label: This person has interest, dividends or capital gains on their own forms (1 for yes)
+    formula: >-
+      if(line.KY.files == 1 and line.KY.joint == 1 and line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownShortProceeds + line.US.ownLongProceeds + line.US.ownCapitalGainDistributions > 0, 1, 0)
+  KY.ownShareGiven:
+    label: Of the interest, dividends and capital gains on this person's forms, the part that is the other spouse's
+    formula: "if(line.KY.ownInvestment == 1, answer.kySpouseShareIncome, 0)"
+    source: >-
+      103 KAR 17:100 §2: income from property held jointly is divided "in accordance with the actual ownership ... If
+      actual ownership is not known or specified, income shall be divided equally"
+  KY.spouseShare:
+    label: Column B's line 5 change for income on one spouse's forms that is the other's
+    formula: 'if(line.KY.joint == 1 and person.role == "self", spouse.line.KY.ownShareGiven - line.KY.ownShareGiven, 0)'
+  KY.loanShare:
+    label: Column B's part of the student loan interest deduction, by who paid the interest
+    formula: >-
+      if(line.KY.joint == 0 or person.role != "self" or line.S1.21 == 0, 0,
+      if(line.US.ownStudentLoan + spouse.line.US.ownStudentLoan == 0, 0,
+      line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan)))
+    source: "Taxi's rule (SUG-11012 §2; Delaware's A1, approved by Chengjun Yuan on SUG-11026): Kentucky's rules don't say how a combined return divides it"
+  KY.benefitsShare:
+    label: Column B's part of the taxable social security, by each spouse's benefits
+    formula: >-
+      if(line.KY.joint == 0 or person.role != "self" or line.F1040.6b == 0, 0,
+      if(line.US.ownBenefits + spouse.line.US.ownBenefits == 0, 0,
+      round(line.F1040.6b * line.US.ownBenefits / (line.US.ownBenefits + spouse.line.US.ownBenefits), 0)))
+    source: "SUG-11012 §2: each column subtracts what it includes (Schedule M line 10), so the division changes no column's Kentucky AGI"
+  KY.rest:
+    label: Federal AGI that is neither spouse's own item, less the taxable social security (halved between the columns)
+    formula: >-
+      if(line.KY.joint == 0 or person.role != "self", 0,
+      line.F1040.11a - line.F1040.6b - (line.KY.ownItems + spouse.line.KY.ownItems - line.S1.21))
+    source: "Taxi's rule (SUG-11012 §2, as Virginia's VASTA.1you): such as the part of a capital loss over the joint return's $3,000"
+  KY.colB5:
+    label: "Filing Status 2, Column B, line 5: the person preparing's federal AGI"
+    formula: >-
+      if(line.KY.joint == 0 or person.role != "self", 0,
+      round(line.KY.ownItems + line.KY.spouseShare - line.KY.loanShare + line.KY.benefitsShare + line.KY.rest / 2, 0))
+
+  # Filing Status 2's column of each spouse (B for the person preparing, A for the spouse), as worked out before Taxi
+  # chooses between Filing Statuses 2 and 3: lines 5 to 18, with the standard deduction or the column's share of one
+  # Kentucky Schedule A (Schedule A lines 16 to 20). "If one spouse itemizes deductions, the other must also itemize" ([I]
+  # p. 29; KRS 141.081(4)).
+  KY.c5:
+    label: "Filing Status 2: this person's column, line 5"
+    formula: >-
+      if(line.KY.files == 0 or line.KY.joint == 0, 0,
+      if(person.role == "self", line.KY.colB5, round(spouse.line.F1040.11a, 0) - spouse.line.KY.colB5))
+  KY.cBen:
+    label: "Filing Status 2: this person's column, taxable social security"
+    formula: >-
+      if(line.KY.files == 0 or line.KY.joint == 0, 0,
+      if(person.role == "self", line.KY.benefitsShare, round(spouse.line.F1040.6b, 0) - spouse.line.KY.benefitsShare))
+  KY.c9:
+    label: "Filing Status 2: this person's column, Kentucky AGI (line 9)"
+    formula: >-
+      line.KY.c5 + round(line.KY.ownOtherBonds, 0)
+      - (round(line.KY.ownUsInterest, 0) + line.KY.ownPensionExclusion + line.KY.cBen + round(line.KY.ownActiveDuty, 0))
+  KY.c18std:
+    label: "Filing Status 2: this person's column's line 18, both columns taking the standard deduction"
+    formula: "if(line.KY.joint == 0, 0, max(0, round(max(0, line.KY.c9 - param.kyStandard) * param.kyRate, 0) - line.KY.ownCredits))"
+  KY.cDed:
+    label: "Filing Status 2: this person's column's share of Kentucky Schedule A"
+    formula: 'if(line.KY.joint == 0, 0, if(person.role == "self", line.KY.dedB, spouse.line.KY.dedA))'
+  KY.c18item:
+    label: "Filing Status 2: this person's column's line 18, both columns itemizing"
+    formula: "if(line.KY.joint == 0, 0, max(0, round(max(0, line.KY.c9 - line.KY.cDed) * param.kyRate, 0) - line.KY.ownCredits))"
+
+  # The whole return as one column: Filing Status 3 on a joint federal return, and Filing Status 1 or 4 otherwise.
+  KY.w5:
+    label: "One column: federal AGI (line 5)"
+    formula: "if(line.KY.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[F] line 5: Form 1040, line 11a; [I] p. 11"
+  KY.wM1:
+    label: "One column: other states' bond interest (Schedule M line 1)"
+    formula: "if(line.KY.return == 1, round(line.KY.ownOtherBonds + if(line.KY.joint == 1, spouse.line.KY.ownOtherBonds, 0), 0), 0)"
+  KY.wM8:
+    label: "One column: interest on U.S. obligations (Schedule M line 8)"
+    formula: "if(line.KY.return == 1, round(line.KY.ownUsInterest + if(line.KY.joint == 1, spouse.line.KY.ownUsInterest, 0), 0), 0)"
+  KY.wM9:
+    label: "One column: pension income exclusion (Schedule M line 9), each person's own"
+    formula: "if(line.KY.return == 1, line.KY.ownPensionExclusion + if(line.KY.joint == 1, spouse.line.KY.ownPensionExclusion, 0), 0)"
+  KY.wM10:
+    label: "One column: taxable social security (Schedule M line 10)"
+    formula: "if(line.KY.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[I] p. 26, Schedule M line 10: the social security benefits \"reported on federal Form 1040 line 6(b)\"; KRS 141.019(1)(e)"
+  KY.wM13:
+    label: "One column: active duty military pay (Schedule M line 13)"
+    formula: "if(line.KY.return == 1, round(line.KY.ownActiveDuty + if(line.KY.joint == 1, spouse.line.KY.ownActiveDuty, 0), 0), 0)"
+  KY.w9:
+    label: "One column: Kentucky AGI (line 9)"
+    formula: "line.KY.w5 + line.KY.wM1 - (line.KY.wM8 + line.KY.wM9 + line.KY.wM10 + line.KY.wM13)"
+  KY.wCredits:
+    label: "One column: personal tax credits (line 17)"
+    formula: "if(line.KY.return == 1, line.KY.ownCredits + if(line.KY.joint == 1, spouse.line.KY.ownCredits, 0), 0)"
+  KY.w18std:
+    label: "One column: line 18 with the standard deduction"
+    formula: "if(line.KY.return == 0, 0, max(0, round(max(0, line.KY.w9 - param.kyStandard) * param.kyRate, 0) - line.KY.wCredits))"
+  KY.w18item:
+    label: "One column: line 18 itemizing (Kentucky Schedule A)"
+    formula: "if(line.KY.return == 0, 0, max(0, round(max(0, line.KY.w9 - line.KY.wSA) * param.kyRate, 0) - line.KY.wCredits))"
+
+  # Kentucky Schedule A (KRS 141.019(2); [SchA]; [I] pp. 29 to 31): every federal itemized deduction but taxes, medical
+  # expenses and the others it excepts, with mortgage interest on the principal residence only from 2026, and the 0.5%
+  # floor on gifts measured on Kentucky AGI. It reads the federal itemized answers (hasItemized), which it takes whether
+  # or not the federal return itemizes: "You may itemize your deductions for Kentucky even if you do not itemize for
+  # federal purposes" ([I] p. 29). One Schedule A for the return, divided between the columns on Filing Status 2.
+  # A Form 1098 counts without the itemized card, as federal Schedule A lines 8a and 8d take every uploaded one.
+  KY.itemizable:
+    label: The return has federal itemized deductions Kentucky can take (1 for yes)
+    formula: >-
+      if(line.KY.return == 1, if(answer.hasItemized or line.US.ownMortgage + line.US.ownMortgageInsurance > 0
+      or (line.KY.joint == 1 and (spouse.answer.hasItemized or spouse.line.US.ownMortgage + spouse.line.US.ownMortgageInsurance > 0)), 1, 0), 0)
+  KY.mortgage:
+    label: Home mortgage interest and points on the return's Forms 1098 (boxes 1 and 6)
+    formula: >-
+      if(line.KY.itemizable == 0, 0, round(sum(F1098.box1) + sum(F1098.box6)
+      + if(line.KY.joint == 1, sum(spouse.F1098.box1) + sum(spouse.F1098.box6), 0), 0))
+    source: "[SchA] line 1: home mortgage interest and points reported on Form 1098"
+  KY.mortgageInsurance:
+    label: Mortgage insurance premiums on federal Schedule A (line 8d)
+    formula: "if(line.KY.itemizable == 0, 0, round(line.SA.8d, 0))"
+    source: >-
+      IRC 163(h)(3)(E) as of December 31, 2025, which makes them qualified residence interest from 2026, adopted with
+      KRS 141.019(2)(j)'s principal-residence limit (SUG-11012 §4); premiums the federal phase-out reduced are refused
+      (R-KY8)
+  KY.notMainHome:
+    label: Mortgage interest, points and premiums on a home that isn't the principal residence
+    formula: "if(line.KY.mortgage + line.KY.mortgageInsurance > 0, round(answer.kyNotMainHomeInterest, 0), 0)"
+    source: >-
+      KRS 141.019(2)(j): qualified residence interest "shall be limited to the amount of interest paid or accrued during the
+      taxable year on the acquisition and home equity indebtedness of the principal residence of the taxpayer and shall
+      not be claimed for more than one (1) qualified residence"
+  KYA.1:
+    label: "Kentucky Schedule A, line 1: home mortgage interest and points on Form 1098, on the principal residence"
+    formula: "line.KY.mortgage - min(line.KY.notMainHome, line.KY.mortgage)"
+  KYA.4:
+    label: "Kentucky Schedule A, line 4: mortgage insurance premiums, on the principal residence"
+    formula: "line.KY.mortgageInsurance - min(line.KY.notMainHome - min(line.KY.notMainHome, line.KY.mortgage), line.KY.mortgageInsurance)"
+    source: "The 2025 Schedule A's line 4 is RESERVED: the 2026 form's line is rechecked in the tax check (SUG-11012 §12.2)"
+  KYA.6:
+    label: "Kentucky Schedule A, line 6: interest you paid"
+    formula: "line.KYA.1 + line.KYA.4"
+  KYA.7:
+    label: "Kentucky Schedule A, line 7: gifts by cash or check"
+    formula: "if(line.KY.itemizable == 0, 0, round(line.SA.11, 0))"
+    source: "[SchA] line 7: federal Schedule A line 11, within its limits"
+  KYA.8:
+    label: "Kentucky Schedule A, line 8: gifts other than by cash or check"
+    formula: "if(line.KY.itemizable == 0, 0, round(line.SA.12, 0))"
+    source: "[SchA] line 8: federal Schedule A line 12"
+  # The 0.5% floor is on the return's Kentucky AGI: one column's (KY.w9) on Filing Status 1, 3 or 4, and both columns'
+  # (KY.tot9) on Filing Status 2, which can differ by a dollar as each column's Schedule M is rounded apart. Each status
+  # is compared with its own total (KY.wSA, KY.sa2); the form's lines show the one prepared.
+  KY.wFloor:
+    label: "One column: the floor on gifts, 0.5% of Kentucky AGI"
+    formula: "if(line.KY.itemizable == 0, 0, round(max(0, line.KY.w9) * param.kyGiftFloor, 0))"
+    source: "IRC 170(b)(1)(I) as of December 31, 2025, which KRS 141.019(2) doesn't except, on Kentucky AGI; rechecked on the 2026 Schedule A (SUG-11012 §12.2)"
+  KY.wSA:
+    label: "One column: Kentucky Schedule A's total itemized deductions"
+    formula: "line.KYA.6 + max(0, line.KYA.7 + line.KYA.8 - line.KY.wFloor)"
+    source: "[SchA] line 15: lines 6 and 11 (line 14, other deductions, is 0 in Taxi's scope)"
+  KY.fs2Floor:
+    label: "Filing Status 2: the floor on gifts, 0.5% of both columns' Kentucky AGI"
+    formula: "if(line.KY.itemizable == 0, 0, round(max(0, line.KY.tot9) * param.kyGiftFloor, 0))"
+  KY.sa2:
+    label: "Filing Status 2: Kentucky Schedule A's total itemized deductions"
+    formula: "line.KYA.6 + max(0, line.KYA.7 + line.KYA.8 - line.KY.fs2Floor)"
+  KYA.floor:
+    label: "Kentucky Schedule A: 0.5% of Kentucky AGI, the floor on gifts"
+    formula: "if(line.KY.status == 2, line.KY.fs2Floor, line.KY.wFloor)"
+  KYA.11:
+    label: "Kentucky Schedule A, line 11: total gifts to charity"
+    formula: "max(0, line.KYA.7 + line.KYA.8 - line.KYA.floor)"
+  KYA.15:
+    label: "Kentucky Schedule A, line 15: total itemized deductions"
+    formula: "line.KYA.6 + line.KYA.11"
+
+  # Filing Status 2's division of Schedule A (lines 16 to 20, the instructions' option (b)): each column's share of line 9,
+  # to four decimals; Column A's amount rounded, Column B's the rest.
+  KY.tot9:
+    label: "Filing Status 2: line 9 of both columns"
+    formula: 'if(line.KY.joint == 1 and person.role == "self", line.KY.c9 + spouse.line.KY.c9, 0)'
+  KY.shareA:
+    label: "Filing Status 2: Column A's share of line 9, to four decimals"
+    formula: "if(line.KY.tot9 > 0, round(spouse.line.KY.c9 / line.KY.tot9, 4), 0)"
+    source: "[SchA] lines 16 to 20; [I] p. 29"
+  KY.dedA:
+    label: "Filing Status 2: Column A's itemized deductions"
+    formula: "if(line.KY.tot9 > 0, round(line.KY.sa2 * line.KY.shareA, 0), 0)"
+  KY.dedB:
+    label: "Filing Status 2: Column B's itemized deductions"
+    formula: "if(line.KY.tot9 > 0, line.KY.sa2 - line.KY.dedA, 0)"
+
+  KYA.17:
+    label: "Kentucky Schedule A, line 17: Column A's share of line 9 (Filing Status 2)"
+    formula: "if(line.KY.itemizes == 1 and line.KY.status == 2, line.KY.shareA, 0)"
+  KYA.18:
+    label: "Kentucky Schedule A, line 18: Column B's share of line 9 (Filing Status 2)"
+    formula: "if(line.KY.itemizes == 1 and line.KY.status == 2, 1 - line.KY.shareA, 0)"
+  KYA.19:
+    label: "Kentucky Schedule A, line 19: Column A's itemized deductions (Filing Status 2)"
+    formula: "if(line.KY.itemizes == 1 and line.KY.status == 2, line.KY.dedA, 0)"
+  KYA.20:
+    label: "Kentucky Schedule A, line 20: Column B's itemized deductions (Filing Status 2)"
+    formula: "if(line.KY.itemizes == 1 and line.KY.status == 2, line.KY.dedB, 0)"
+
+  # Filing Status 2 or 3 (SUG-11012 §2): Filing Status 2 only when both columns' Kentucky AGI is above zero ("if both had
+  # income"; with a column at or under zero its deduction and credits go unused, and Filing Status 3 can't owe more), then
+  # the one with the smaller line 26, the tax after the family size tax credit and the child and dependent care credit;
+  # on a tie, 3 (tax check SUG-12451, L5: when the care credit takes both line 22s, both owe nothing). Not line 19: the
+  # two statuses' modified gross income can differ (each column's federal AGI is at least zero on Filing Status 2's
+  # worksheet, the joint one on 3's, and each column rounds its bond interest), and with it the credit's decimal. Lines 23
+  # and 25 are 0 in Taxi's scope, and line 24 doesn't read the status.
+  KY.fs2Possible:
+    label: Filing Status 2 is worked out, both columns' Kentucky AGI being above zero (1 for yes)
+    formula: 'if(line.KY.return == 1 and line.KY.joint == 1, if(line.KY.c9 > 0 and spouse.line.KY.c9 > 0, 1, 0), 0)'
+    source: "KRS 141.016(2); [I] p. 11: Filing Status 2 \"if both had income\""
+  KY.fs2Std:
+    label: "Filing Status 2: line 19, both columns taking the standard deduction"
+    formula: "if(line.KY.fs2Possible == 1, line.KY.c18std + spouse.line.KY.c18std, 0)"
+  KY.fs2Item:
+    label: "Filing Status 2: line 19, both columns itemizing"
+    formula: "if(line.KY.fs2Possible == 1 and line.KY.itemizable == 1, line.KY.c18item + spouse.line.KY.c18item, 0)"
+  KY.fs2Itemizes:
+    label: "Filing Status 2: both columns itemize (1 for yes)"
+    formula: "if(line.KY.fs2Possible == 1 and line.KY.itemizable == 1, if(line.KY.fs2Item < line.KY.fs2Std, 1, 0), 0)"
+  KY.fs2Line19:
+    label: Line 19 on a combined Kentucky return (Filing Status 2)
+    formula: "if(line.KY.fs2Possible == 1, if(line.KY.fs2Itemizes == 1, line.KY.fs2Item, line.KY.fs2Std), 0)"
+  # Filing Status 4 (SUG-11012 §4): spouses living together who both file a Kentucky return in Taxi take the standard
+  # deduction or both itemize, whichever gives the smaller sum of their line 19s; with the spouse's return elsewhere, a
+  # spouse who itemizes (kySpouseItemizes, asked only where it changes line 10) makes line 10 Schedule A's total, even under
+  # $3,360. Spouses who lived apart all year each choose their own (KRS 141.081(4): "a husband and wife living together").
+  KY.livedTogether:
+    label: Married, not filing jointly, and lived with the spouse at some time in {year} (1 for yes)
+    formula: 'if(line.KY.files == 1 and family.maritalStatus == "married" and line.KY.joint == 0, if(answer.livedApartAllYear, 0, 1), 0)'
+    source: "KRS 141.066(4); [I] p. 24: \"Family Size 1 is an individual either single, or married living apart from his or her spouse for the entire year\""
+  KY.spouseInTaxi:
+    label: The spouse's own Kentucky return is prepared here with this one (1 for yes)
+    formula: "if(line.KY.return == 1 and line.KY.joint == 0 and family.partnerInYear, if(spouse.line.KY.return == 1, 1, 0), 0)"
+  KY.sepBoth:
+    label: Both spouses file Filing Status 4 here, and lived together (1 for yes)
+    formula: >-
+      if(line.KY.spouseInTaxi == 1 and line.US.separate == 1 and line.KY.livedTogether == 1,
+      if(spouse.line.US.separate == 1 and spouse.line.KY.livedTogether == 1, 1, 0), 0)
+    source: "KRS 141.081(4): \"In the case of a husband and wife living together, the standard deduction ... shall not be allowed to either if the net income of one (1) of the spouses is determined without regard to the standard deduction\""
+  KY.sepItemize:
+    label: "Filing Status 4: both spouses itemize, as it gives the smaller sum of their line 19s (1 for yes)"
+    formula: >-
+      if(line.KY.sepBoth == 1, if(line.KY.w18item + spouse.line.KY.w18item < line.KY.w18std + spouse.line.KY.w18std, 1, 0), 0)
+    source: "KRS 141.081(4); [I] p. 29: \"If one spouse itemizes deductions, the other must also itemize\""
+  KY.spouseItemizes:
+    label: "Filing Status 4: the spouse, whose return isn't here, itemizes on their Kentucky return (1 for yes)"
+    formula: >-
+      if(line.KY.return == 1 and line.US.separate == 1 and line.KY.spouseInTaxi == 0 and line.KY.livedTogether == 1
+      and line.KY.wSA < param.kyStandard, if(answer.kySpouseItemizes, 1, 0), 0)
+    source: "KRS 141.081(4); [I] p. 29"
+  KY.wItemizes:
+    label: "One column: Kentucky itemizes (1 for yes)"
+    formula: >-
+      if(line.KY.return == 0, 0, if(line.KY.sepBoth == 1, line.KY.sepItemize, if(line.KY.spouseItemizes == 1, 1,
+      if(line.KY.itemizable == 1 and line.KY.wSA > param.kyStandard, 1, 0))))
+    source: "[I] p. 11, line 10: the larger of the standard deduction and Kentucky Schedule A"
+  KY.fs3Line19:
+    label: Line 19 on a joint Kentucky return (Filing Status 3)
+    formula: "if(line.KY.return == 1 and line.KY.joint == 1, if(line.KY.wItemizes == 1, line.KY.w18item, line.KY.w18std), 0)"
+  KY.fs2Mgi:
+    label: "Filing Status 2: modified gross income (Schedule ITC, Section C worksheet, line (j), both columns)"
+    formula: >-
+      if(line.KY.fs2Possible == 0, 0, max(max(0, line.KY.c5) + round(line.KY.ownOtherBonds, 0) + max(0, spouse.line.KY.c5)
+      + round(spouse.line.KY.ownOtherBonds, 0), max(0, line.KY.c9) + max(0, spouse.line.KY.c9)))
+  KY.fs3Mgi:
+    label: "Filing Status 3: modified gross income (Schedule ITC, Section C worksheet, line (j))"
+    formula: "if(line.KY.return == 1 and line.KY.joint == 1, max(max(0, line.KY.w5) + line.KY.wM1, max(0, line.KY.w9)), 0)"
+  KY.fs2Line22:
+    label: Line 22 on a combined Kentucky return (Filing Status 2), the tax after the family size tax credit
+    formula: >-
+      if(line.KY.fs2Possible == 0, 0, line.KY.fs2Line19 - round(line.KY.fs2Line19 * if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KY.fs2Mgi),
+      if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KY.fs2Mgi), step(param.kyFstcSize4, line.KY.fs2Mgi))), 0))
+  KY.fs3Line22:
+    label: Line 22 on a joint Kentucky return (Filing Status 3), the tax after the family size tax credit
+    formula: >-
+      if(line.KY.return == 1 and line.KY.joint == 1, line.KY.fs3Line19 - round(line.KY.fs3Line19 * if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KY.fs3Mgi),
+      if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KY.fs3Mgi), step(param.kyFstcSize4, line.KY.fs3Mgi))), 0), 0)
+  KY.fs2Line26:
+    label: Line 26 on a combined Kentucky return (Filing Status 2), the tax after the child and dependent care credit
+    formula: "if(line.KY.fs2Possible == 0, 0, max(0, line.KY.fs2Line22 - line.KY740.24))"
+  KY.fs3Line26:
+    label: Line 26 on a joint Kentucky return (Filing Status 3), the tax after the child and dependent care credit
+    formula: "if(line.KY.return == 1 and line.KY.joint == 1, max(0, line.KY.fs3Line22 - line.KY740.24), 0)"
+  KY.status:
+    label: "Kentucky filing status: 1 single, 2 separately on a combined return, 3 joint, 4 separate returns"
+    formula: >-
+      if(line.KY.return == 0, 0, if(line.KY.joint == 1, if(line.KY.fs2Possible == 1 and line.KY.fs2Line26 < line.KY.fs3Line26, 2, 3),
+      if(line.US.separate == 1, 4, 1)))
+    source: >-
+      [I] p. 11: Filing Status 1 for single, and for "Head of Household" or "Qualifying Widow(er)" on your federal return;
+      2 or 3 for a joint federal return (Taxi prepares the smaller line 26, on a tie 3); 4 for separate federal returns
+      (KRS 141.016; 103 KAR 17:020)
+  KY.colA:
+    label: This person's lines are Column A of a combined Form 740 (1 for yes)
+    formula: 'if(person.role == "spouse" and line.KY.files == 1 and line.KY.joint == 1, if(spouse.line.KY.status == 2, 1, 0), 0)'
+  KY.combinedColumn:
+    label: This person's lines are a column of a combined Form 740, B or A (1 for yes)
+    formula: "if(line.KY.return == 1, if(line.KY.status == 2, 1, 0), line.KY.colA)"
+  KY.colItemizes:
+    label: The combined Form 740's columns itemize (1 for yes)
+    formula: 'if(line.KY.combinedColumn == 0, 0, if(person.role == "self", line.KY.fs2Itemizes, spouse.line.KY.fs2Itemizes))'
+  KY.itemizes:
+    label: Kentucky Schedule A is the return's deduction (1 for yes)
+    formula: "if(line.KY.return == 0, 0, if(line.KY.status == 2, line.KY.fs2Itemizes, line.KY.wItemizes))"
+
+  # Form 740, lines 5 to 9, and Schedule M: this person's column (on Filing Status 2), or the whole return.
+  KY740.5:
+    label: Federal adjusted gross income
+    formula: "if(line.KY.combinedColumn == 1, line.KY.c5, line.KY.w5)"
+    source: "[F] line 5: Form 1040, line 11a; on Filing Status 2, each spouse's column ([I] p. 11)"
+  KYM.1:
+    label: "Schedule M, line 1: interest and dividends from other states' bonds"
+    formula: "if(line.KY.combinedColumn == 1, round(line.KY.ownOtherBonds, 0), line.KY.wM1)"
+    source: "[SchM] line 1; [I] p. 25; KRS 141.019(1)(c)"
+  KYM.6:
+    label: "Schedule M, line 6: total additions"
+    formula: "line.KYM.1"
+  KY740.6:
+    label: Additions from Schedule M, line 6
+    formula: "line.KYM.6"
+  KY740.7:
+    label: Lines 5 and 6
+    formula: "line.KY740.5 + line.KY740.6"
+  KYM.8:
+    label: "Schedule M, line 8: interest on U.S. government bonds and securities"
+    formula: "if(line.KY.combinedColumn == 1, round(line.KY.ownUsInterest, 0), line.KY.wM8)"
+    source: "[SchM] line 8; [I] p. 25; KRS 141.019(1)(a): not Fannie Mae, Ginnie Mae or Freddie Mac"
+  KYM.9:
+    label: "Schedule M, line 9: pension income exclusion"
+    formula: "if(line.KY.combinedColumn == 1, line.KY.ownPensionExclusion, line.KY.wM9)"
+    source: "[SchM] line 9; [I] p. 26; KRS 141.019(1)(g)"
+  KYM.10:
+    label: "Schedule M, line 10: taxable social security and railroad retirement benefits"
+    formula: "if(line.KY.combinedColumn == 1, line.KY.cBen, line.KY.wM10)"
+    source: "[SchM] line 10; [I] p. 26; KRS 141.019(1)(e)"
+  KYM.13:
+    label: "Schedule M, line 13: active duty military pay"
+    formula: "if(line.KY.combinedColumn == 1, round(line.KY.ownActiveDuty, 0), line.KY.wM13)"
+    source: "[SchM] line 13; [I] p. 27; KRS 141.019(1)(l)"
+  KYM.15:
+    label: "Schedule M, line 15: subtractions"
+    formula: "line.KYM.8 + line.KYM.9 + line.KYM.10 + line.KYM.13"
+  KYM.17:
+    label: "Schedule M, line 17: total subtractions"
+    formula: "line.KYM.15"
+  KY740.8:
+    label: Subtractions from Schedule M, line 17
+    formula: "line.KYM.17"
+  KY740.9:
+    label: Kentucky adjusted gross income
+    formula: "line.KY740.7 - line.KY740.8"
+    source: "[F] line 9: line 7 less line 8; it can be below zero"
+
+  # Lines 10 to 18: the deduction, the tax and the personal tax credits, of the column or the whole return.
+  KY740.10:
+    label: Standard deduction or Kentucky itemized deductions
+    formula: >-
+      if(line.KY.combinedColumn == 1, if(line.KY.colItemizes == 1, line.KY.cDed, param.kyStandard),
+      if(line.KY.return == 1, if(line.KY.wItemizes == 1, line.KY.wSA, param.kyStandard), 0))
+    source: >-
+      KRS 141.081; [I] p. 11: $3,360 on a return, a column or a spouse (\"enter $3,270 in both Columns A and B\" for 2025), or
+      Kentucky Schedule A; on a joint return, \"only one ... standard deduction is allowed\"
+  KY740.11:
+    label: Taxable income
+    formula: "max(0, line.KY740.9 - line.KY740.10)"
+  KY740.12:
+    label: Tax
+    # The refusals (scope.yaml) stop the filer's tax, and with it the printing.
+    formula: >-
+      if(line.KY.return == 1, round(line.KY740.11 * param.kyRate, 0) + line.KYSCOPE.return,
+      if(line.KY.colA == 1, round(line.KY740.11 * param.kyRate, 0), 0))
+    source: "KRS 141.020(2)(f): \"the tax shall be three and one-half percent (3.5%) of net income\"; [F] line 12"
+  KY740.14:
+    label: Total tax (line 13, recapture, is 0 in Taxi's scope)
+    formula: "line.KY740.12"
+  KY740.16:
+    label: Tax after the business incentive credits (line 15, Schedule ITC Section A, is 0 in Taxi's scope)
+    formula: "line.KY740.14"
+  KY740.17:
+    label: Personal tax credits (Schedule ITC, Section B)
+    formula: "if(line.KY.combinedColumn == 1, line.KY.ownCredits, if(line.KY.return == 1, line.KY.wCredits, 0))"
+    source: "KRS 141.020(3)(a); [I] p. 12, line 17; [ITC] Section B: each spouse's own, in their own column on Filing Status 2"
+  KY740.18:
+    label: Tax after the personal tax credits
+    formula: "max(0, line.KY740.16 - line.KY740.17)"
+  KYITC.B:
+    label: "Schedule ITC, Section B: personal tax credits"
+    formula: 'if(line.KY.return == 1, line.KY740.17 + if(line.KY.status == 2, spouse.line.KY740.17, 0), 0)'
+  KY740.19:
+    label: Tax of both columns (Columns A and B, line 18)
+    formula: 'if(line.KY.return == 1, line.KY740.18 + if(line.KY.status == 2, spouse.line.KY740.18, 0), 0)'
+    source: "[F] line 19: on Filing Status 2, Columns A and B of line 18; the credits of lines 20 to 26 apply to the total"
+
+  # The family size tax credit (KRS 141.066; [ITC] Section C; SUG-11012 §6.1): you, your spouse if married and living in
+  # the same household, and your qualifying children (IRC 152(c), a child released to the other parent included: the
+  # child counts where they lived), at most 4; modified gross income is federal AGI with other states' bond interest, or
+  # Kentucky AGI if that is greater (each spouse's, at least 0), the couple's combined when they live together, whatever
+  # the filing status.
+  KY.married:
+    label: The family size counts a spouse (1 for yes)
+    formula: "if(line.KY.return == 0, 0, if(line.KY.joint == 1, 1, line.KY.livedTogether))"
+    source: "KRS 141.066(1)(c) and (4); [I] p. 24"
+  KY.ownChildren:
+    label: Qualifying children on this return
+    formula: "if(line.KY.return == 1, sum(dependants.DEP.qcTests), 0)"
+    source: >-
+      KRS 141.066(1)(b): a qualifying child under IRC 152(c), "and includes a child who lives in the household but cannot be
+      claimed as a dependent if the provisions of Internal Revenue Code Section 152(e)(2) and 152(e)(4) apply"; [P1345] p.
+      6: children count "based on where they resided the majority of the year, not necessarily the parent that claimed the
+      child"
+  # Spouses living together on separate returns (Filing Status 4, both here) are one family: each return counts the
+  # couple's qualifying children, as it counts their combined modified gross income (tax check SUG-12451, M3). Each of
+  # the family's dependants is on one return, so each child counts once.
+  KY.children:
+    label: Qualifying children in the family size (on separate returns of spouses living together, both returns')
+    formula: >-
+      if(line.KY.return == 1, line.KY.ownChildren
+      + if(line.US.separate == 1 and line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, spouse.line.KY.ownChildren, 0), 0)
+    source: >-
+      KRS 141.066(4): "For a qualifying married couple living together, whether filing separate returns or filing
+      separately on a combined return, the family size tax credit shall be computed on the basis of their combined
+      modified gross income"; KRS 141.066(1)(e)3: "a qualifying married couple with one (1) qualifying dependent child";
+      [P1345] p. 6
+  KY740.20:
+    label: Family size (1 to 4)
+    formula: "if(line.KY.return == 1, min(4, 1 + line.KY.married + line.KY.children), 0)"
+    source: "[F] line 20; KRS 141.066(1)(c)"
+  KY.partnerCounts:
+    label: The family size credit adds the spouse's modified gross income from their own column or return (1 for yes)
+    formula: "if(line.KY.return == 0, 0, if(line.KY.status == 2, 1, if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, 1, 0)))"
+  KYFS.e:
+    label: "Schedule ITC, Section C worksheet: federal AGI with other states' bond interest"
+    formula: >-
+      if(line.KY.return == 0, 0, max(0, line.KY740.5) + line.KYM.1
+      + if(line.KY.partnerCounts == 1, max(0, spouse.line.KY740.5) + spouse.line.KYM.1, 0))
+  KYFS.i:
+    label: "Schedule ITC, Section C worksheet: Kentucky AGI"
+    formula: "if(line.KY.return == 0, 0, max(0, line.KY740.9) + if(line.KY.partnerCounts == 1, max(0, spouse.line.KY740.9), 0))"
+  # Line (j) is the greater of (e) and (i), each federal and Kentucky AGI at least zero ([I]'s worksheet: "If zero or
+  # less, enter zero"), so other states' bond interest counts in full beside a negative federal AGI (tax check SUG-12399,
+  # L2). KY.fs2Mgi and KY.fs3Mgi are the same worksheet for the comparison of Filing Statuses 2 and 3.
+  KYFS.j:
+    label: "Schedule ITC, Section C worksheet: modified gross income"
+    formula: "if(line.KY.return == 0, 0, max(line.KYFS.e, line.KYFS.i))"
+    source: "KRS 141.010(23); KRS 141.066(4); [ITC] Section C worksheet, line (j): \"Enter the greater of line (e) or (i)\""
+  KYFS.decimal:
+    label: Family size tax credit decimal
+    formula: >-
+      if(line.KY.return == 0, 0, if(line.KY740.20 == 1, step(param.kyFstcSize1, line.KYFS.j),
+      if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KYFS.j),
+      if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KYFS.j), step(param.kyFstcSize4, line.KYFS.j)))))
+    source: "KRS 141.066(3); [ITC] Section C; the family size tax table (params.yaml)"
+  KY740.21:
+    label: Family size tax credit
+    formula: "round(line.KY740.19 * line.KYFS.decimal, 0)"
+    source: "[F] line 21: line 19 times the decimal; KRS 141.066"
+  KY740.22:
+    label: Tax after the family size tax credit
+    formula: "line.KY740.19 - line.KY740.21"
+  KY740.24:
+    label: Child and dependent care credit (20% of federal Form 2441, line 11)
+    formula: "if(line.KY.return == 1, round(line.F2441.11 * param.kyCareRate, 0), 0)"
+    source: "KRS 141.067; [F] line 24; [I] p. 12: on the return's total, not by column"
+  KY740.26:
+    label: Income tax liability (line 22 less the credits of lines 23 to 25)
+    formula: "max(0, line.KY740.22 - line.KY740.24)"
+  KY740.27:
+    label: Kentucky use tax
+    formula: "if(line.KY.return == 1, round(answer.kyUseTax, 0), 0)"
+    source: "[I] p. 13, line 27; KRS 139.330: \"the use tax line on your return should contain a number\""
+  KY740.28:
+    label: Total tax
+    formula: "line.KY740.26 + line.KY740.27"
+  KY740.30:
+    label: Total tax liability (line 29, an amended return's, is 0)
+    formula: "line.KY740.28"
+
+  # Payments and the balance ([F] lines 31 to 41).
+  KY740.31a:
+    label: Kentucky income tax withheld (Schedule KW-2)
+    formula: "if(line.KY.return == 1, line.KY.ownWithheld + if(line.KY.joint == 1, spouse.line.KY.ownWithheld, 0), 0)"
+    source: "[I] p. 14, line 31(a): \"You will not be given credit for Kentucky income tax withheld unless you enclose the Schedule KW-2\""
+  KY740.31b:
+    label: Kentucky estimated tax payments
+    formula: "if(line.KY.return == 1, round(line.KY.ownEstimated + if(line.KY.joint == 1, spouse.line.KY.ownEstimated, 0), 0), 0)"
+  KY740.32:
+    label: Total payments and credits
+    formula: "line.KY740.31a + line.KY740.31b"
+  KY740.33:
+    label: Tax due (line 30 more than line 32)
+    formula: "max(0, line.KY740.30 - line.KY740.32)"
+  KY740.36:
+    label: Amount you owe
+    formula: "line.KY740.33"
+    source: "[F] line 36: lines 30 and 35 less line 32 (line 35, the penalties, is 0: DOR figures them)"
+  KY740.37:
+    label: Amount overpaid
+    formula: "max(0, line.KY740.32 - line.KY740.30)"
+  KY740.41:
+    label: Refund
+    formula: "line.KY740.37"
+    source: "[F] line 41: line 37 less lines 39 and 40, which Taxi leaves to you"
+
+  # The filing requirement (SUG-11012 §1): a note, not a gate (print.ts says it where this is 0). A resident must file
+  # when modified gross income is more than the threshold amount for the family size (a married couple living together:
+  # their combined), or when gross income from self-employment is more than it, whatever the rest.
+  KY.threshold:
+    label: The family size tax credit's threshold amount for the return's family size
+    formula: >-
+      if(line.KY740.20 == 1, param.kyFstcThreshold1, if(line.KY740.20 == 2, param.kyFstcThreshold2,
+      if(line.KY740.20 == 3, param.kyFstcThreshold3, param.kyFstcThreshold4)))
+  KY.seGross:
+    label: The larger of each person's own gross income from self-employment on the return
+    formula: "if(line.KY.return == 1, max(line.KY.ownSelfEmployment, if(line.KY.joint == 1, spouse.line.KY.ownSelfEmployment, 0)), 0)"
+    source: "KRS 141.180(2)(b): \"an individual having ... gross income from self-employment exceeding the threshold amount\", each person's own (tax check SUG-12399, L3)"
+  # Modified gross income before the form's whole dollars: $15,960.40 of federal AGI is over $15,960, though line 5 is
+  # $15,960.
+  KY.mgiExact:
+    label: Modified gross income for the filing requirement, before rounding
+    formula: >-
+      if(line.KY.return == 0, 0, max(0, line.F1040.11a) + line.KY.ownOtherBonds + if(line.KY.joint == 1, spouse.line.KY.ownOtherBonds, 0)
+      + if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, max(0, spouse.line.F1040.11a) + spouse.line.KY.ownOtherBonds, 0))
+  # Living with a spouse whose return isn't here, the requirement reads the couple's income, which Taxi doesn't have: it
+  # says nothing.
+  KY.required:
+    label: Kentucky requires this Form 740 (1 for yes)
+    formula: >-
+      if(line.KY.return == 0, 0, if(line.KYFS.j > line.KY.threshold or line.KY.mgiExact > line.KY.threshold
+      or line.KY.seGross > line.KY.threshold or (line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0), 1, 0))
+    source: >-
+      KRS 141.180(2)(a), (b); KRS 141.066(1)(e); [I] p. 9, Chart A: modified gross income more than the threshold for the
+      family size, or gross receipts from self-employment more than it; "Even though the filing requirements are not met,
+      an income tax return must be filed to claim a refund of the Kentucky taxes withheld"
+
+  # What the worksheet says on some returns (states.KY.notes).
+  KY.combinedNote:
+    label: The worksheet says Taxi prepared Filing Status 2 after comparing (1 for yes)
+    formula: "if(line.KY.status == 2, 1, 0)"
+  KY.jointNote:
+    label: The worksheet says Taxi prepared Filing Status 3 after comparing (1 for yes)
+    formula: "if(line.KY.status == 3 and line.KY.fs2Possible == 1, 1, 0)"
+  KY.jointOnlyNote:
+    label: The worksheet says a combined return couldn't owe less (1 for yes)
+    formula: "if(line.KY.status == 3 and line.KY.fs2Possible == 0, 1, 0)"
+  # The worksheet's floor can change the result (tax check SUG-12451, L6): on a status Taxi worked out with tax on its
+  # line 19, a column or return counted in line (j) has federal AGI below zero and other states' bond interest. A joint
+  # federal return works out Filing Status 3 and, where it is possible, 2; a separate one counts a living-together
+  # spouse's return here.
+  KY.mgiFloorNote:
+    label: The worksheet names KRS 141.010(23)'s reading of modified gross income (1 for yes)
+    formula: >-
+      if(line.KY.return == 0, 0, if(if(line.KY.joint == 1,
+      if(line.KY.w5 < 0 and line.KY.wM1 > 0 and line.KY.fs3Line19 > 0, 1, 0)
+      + if(line.KY.fs2Possible == 1 and line.KY.fs2Line19 > 0 and ((line.KY.c5 < 0 and round(line.KY.ownOtherBonds, 0) > 0)
+      or (spouse.line.KY.c5 < 0 and round(spouse.line.KY.ownOtherBonds, 0) > 0)), 1, 0),
+      if(line.KY740.19 > 0 and ((line.KY.w5 < 0 and line.KY.wM1 > 0)
+      or (line.KY.partnerCounts == 1 and spouse.line.KY.w5 < 0 and spouse.line.KY.wM1 > 0)), 1, 0)) > 0, 1, 0))
+    source: >-
+      [ITC] Section C worksheet, lines (a) and (b): "If zero or less, enter zero"; KRS 141.010(23); KRS 141.066(4); Chengjun
+      Yuan's rule for state returns (SUG-12036)
+  KY.loanNote:
+    label: The worksheet names Taxi's rule for dividing the student loan interest deduction (1 for yes)
+    formula: "if(line.KY.status == 2 and line.S1.21 > 0, 1, 0)"
+  KY.restNote:
+    label: The worksheet names Taxi's rule for halving the rest of federal AGI (1 for yes)
+    formula: "if(line.KY.status == 2 and line.KY.rest != 0, 1, 0)"
+  KY.business:
+    label: The return has a business on Schedule C (1 for yes)
+    formula: "if(line.KY.return == 1, if(line.KY.ownBusiness == 1 or (line.KY.joint == 1 and spouse.line.KY.ownBusiness == 1), 1, 0), 0)"
+  KY.businessNote:
+    label: The worksheet says to enclose the federal return, as it has business income or a loss (1 for yes)
+    formula: "line.KY.business"
+    source: "[I] p. 16: \"You must enclose a complete copy of your federal return if you received farm, business, or rental income or loss\""
+  KY.copyNotNeededNote:
+    label: The worksheet says to check the box that the federal return isn't enclosed (1 for yes)
+    formula: "if(line.KY.return == 1 and line.KY.business == 0, 1, 0)"
+  KY.penaltyNote:
+    label: The worksheet names the penalty for underpaid estimated tax (1 for yes)
+    formula: "if(line.KY.return == 1 and line.KY740.33 > param.kyPenaltyNotice, 1, 0)"
+  KY.localTaxNote:
+    label: The worksheet names Kentucky's local occupational license taxes (1 for yes)
+    formula: >-
+      if(line.KY.return == 1 and (line.KY.business == 1 or line.KY.ownLocalTax
+      + if(line.KY.joint == 1, spouse.line.KY.ownLocalTax, 0) > 0), 1, 0)
+    source: "SUG-11012 §9.2: KRS 67.750 to 67.795 and 160.601 to 160.607; [I] p. 14: \"Local government occupational, license or income tax must not be included on line 31(a)\""

@@ -1,0 +1,325 @@
+# The Delaware return of one form for its filer (DEJ.*): Filing Status 1 (single, a qualifying surviving spouse), 2 (a
+# couple's joint return, on the person preparing's return, with both spouses' amounts), 3 (each spouse's separate return)
+# or 5 (head of household), from [RES] and [IRES] (2025's lines, as the 2026 packet isn't out: Figures open point 3).
+# The return filed is this one, or, for a couple filing jointly federally whom Filing Status 4 leaves better off, the
+# combined separate return of columns.yaml (filed.yaml picks). Each amount is whole dollars.
+lines:
+  DEJ.1:
+    label: Federal adjusted gross income (Form PIT-RES, line 1; the joint return)
+    formula: "if(line.DER.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "1105 [DC]; [IRES] p. 5, line 1: Form 1040 line 11a"
+  DEJ.2:
+    label: Interest on other states' bonds (line 2; the joint return)
+    formula: "if(line.DER.return == 0, 0, line.DE.otherStateInterest + if(line.DER.joint == 1, spouse.line.DE.otherStateInterest, 0))"
+    source: "1106(a)(1) [DC]; [IRES] p. 5, line 2"
+  DEJ.3:
+    label: Other additions (line 3; the joint return)
+    formula: "line.DESCOPE.additions"
+  DEJ.4:
+    label: Total (line 4; the joint return)
+    formula: "line.DEJ.1 + line.DEJ.2 + line.DEJ.3"
+  DEJ.5:
+    label: U.S. obligation interest (line 5; the joint return)
+    formula: "if(line.DER.return == 0, 0, line.DE.usObligation + if(line.DER.joint == 1, spouse.line.DE.usObligation, 0))"
+    source: "1106(b)(1) [DC]; [IRES] p. 5, line 5"
+  DEJ.6:
+    label: Pension exclusion (line 6; the joint return)
+    formula: >-
+      if(line.DER.return == 0, 0, line.DE.exclusion + if(line.DER.joint == 1, spouse.line.DE.exclusion, 0)
+      + line.DESCOPE.domicile + line.DESCOPE.jointPension)
+    source: "1106(b)(3) [DC]; [IRES] p. 6: on a joint return, each spouse's exclusion"
+  DEJ.7:
+    label: Other subtractions (line 7; the joint return)
+    formula: "line.DESCOPE.subtractions"
+  DEJ.8a:
+    label: Taxable social security and Tier 1 railroad retirement (line 8a; the joint return)
+    formula: "if(line.DER.return == 0, 0, round(line.F1040.6b, 0))"
+    source: "1106(b)(4) [DC]; [IRES] p. 7, line 8a"
+  DEJ.529:
+    label: DE529 contributions subtracted (line 8b; the joint return)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.F1040.11a >= if(line.DER.joint == 1, param.de529AgiJoint, param.de529Agi), 0,
+      min(if(line.DER.joint == 1, param.de529Joint, param.de529), round(answer.de529 + if(line.DER.joint == 1, spouse.answer.de529, 0), 0))))
+    source: "1106(b)(11) [DC]; [IRES] p. 7, line 8b: $1,000 ($2,000 jointly), federal AGI less than $100,000 ($200,000)"
+  DEJ.able:
+    label: ABLE contributions subtracted (line 8b; the joint return)
+    formula: >-
+      if(line.DER.return == 0, 0, min(if(line.DER.joint == 1, param.deAbleJoint, param.deAble),
+      round(answer.deAble + if(line.DER.joint == 1, spouse.answer.deAble, 0), 0)))
+    source: "1106(b)(12) [DC]: $5,000 ($10,000 jointly)"
+  DEJ.8b:
+    label: DE529 and ABLE contributions (line 8b; the joint return)
+    formula: "line.DEJ.529 + line.DEJ.able"
+  DEJ.9:
+    label: Total subtractions (line 9; the joint return)
+    formula: "line.DEJ.5 + line.DEJ.6 + line.DEJ.7 + line.DEJ.8a + line.DEJ.8b"
+  DEJ.10:
+    label: Line 4 less line 9 (line 10; the joint return)
+    formula: "line.DEJ.4 - line.DEJ.9"
+  DEJ.earned:
+    label: Earned income on the return (the Line 11 worksheet)
+    formula: "if(line.DER.return == 0, 0, line.US.ownEarned + if(line.DER.joint == 1, spouse.line.US.ownEarned, 0))"
+  # Line 11 (1106(b)(2)): 60 or over, or totally and permanently disabled (deDisabled, asked of someone under 60 only
+  # where the exclusion could apply, with line 10 over 0); jointly, both spouses qualifying.
+  DEJ.11:
+    label: Exclusion at 60 or over or disabled (line 11; the joint return)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DER.joint == 1,
+      if(line.DEJ.earned < param.deElderlyEarnedJoint and line.DEJ.10 <= param.deElderlyAgiJoint
+      and (line.DE.age60 == 1 or (line.DEJ.10 > 0 and answer.deDisabled))
+      and (spouse.line.DE.age60 == 1 or (line.DEJ.10 > 0 and spouse.answer.deDisabled)), param.deElderlyJoint, 0),
+      if(line.DEJ.earned < param.deElderlyEarned and line.DEJ.10 <= param.deElderlyAgi
+      and (line.DE.age60 == 1 or (line.DEJ.10 > 0 and answer.deDisabled)), param.deElderly, 0)))
+    source: >-
+      1106(b)(2) [DC]; [IRES] p. 7, the Line 11 worksheet: $2,000 with earned income under $2,500 and line 10 at most
+      $10,000; jointly, both qualifying, $4,000 under $5,000 and $20,000
+  DEJ.12:
+    label: Delaware adjusted gross income (line 12; the joint return)
+    formula: "line.DEJ.10 - line.DEJ.11"
+
+  # Schedule PIT-RSA ([RSA]; [IRES] p. 12): the federal Schedule A, which Taxi works out whether or not the federal return
+  # itemizes, with Delaware's own line 5a (local income taxes only, never Delaware's). On the return of one form only:
+  # Filing Status 4 is compared on the standard deduction (Taxi Lead's Q6).
+  DERSA.4:
+    label: Medical and dental expenses over 7.5% of federal AGI (PIT-RSA, line 4)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.4, 0))"
+    source: "[RSA] lines 1-4 (7.5%, as the form and the federal rule say: Figures open point 8)"
+  DERSA.5a:
+    label: Local income taxes (PIT-RSA, line 5a)
+    formula: "if(line.DER.return == 0, 0, line.DE.ownLocalTax + if(line.DER.joint == 1, spouse.line.DE.ownLocalTax, 0))"
+    source: "[RSA] line 5a; [IRES] p. 12"
+  DERSA.5c:
+    label: Real estate taxes (PIT-RSA, line 5c)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.5b, 0))"
+    source: "[RSA] line 5c: federal Schedule A line 5b"
+  DERSA.5d:
+    label: Personal property taxes (PIT-RSA, line 5d)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.5c, 0))"
+    source: "[RSA] line 5d: federal Schedule A line 5c"
+  DERSA.5e:
+    label: Taxes (PIT-RSA, line 5e)
+    formula: "line.DERSA.5a + line.DERSA.5c + line.DERSA.5d"
+  DERSA.5f:
+    label: The smaller of line 5e and the federal limit (PIT-RSA, line 5f)
+    formula: "if(line.DER.return == 0, 0, min(line.DERSA.5e, round(line.SA.saltLimit, 0)))"
+    source: "[RSA] line 5f; [IRES] p. 12: \"A cap is currently set in federal law\" (IRC 164(b)(7))"
+  DERSA.7:
+    label: Taxes you paid (PIT-RSA, line 7)
+    formula: "line.DERSA.5f"
+  DERSA.8a:
+    label: Home mortgage interest on Form 1098 (PIT-RSA, line 8a)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.8a, 0))"
+  DERSA.8b:
+    label: Home mortgage interest not on Form 1098 (PIT-RSA, line 8b)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.8b, 0))"
+  DERSA.8d:
+    label: Mortgage insurance premiums (PIT-RSA, line 8d; the 2026 form decides the line, Figures open point 5)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.8d, 0))"
+    source: "1109(a) [DC]: as federal law permits (IRC 163(h)(3)(E) restored for {year})"
+  DERSA.8e:
+    label: Mortgage interest and premiums (PIT-RSA, line 8e)
+    formula: "line.DERSA.8a + line.DERSA.8b + line.DERSA.8d"
+  DERSA.10:
+    label: Interest you paid (PIT-RSA, line 10)
+    formula: "line.DERSA.8e"
+  # Gifts after their federal limits and the 0.5% floor (federal Schedule A line 15), the floor off line 12 first (IRC
+  # 170(b)(1)(I)'s order, as Taxi Lead decided for Virginia's Schedule A, SUG-7126; Figures open point 9).
+  DERSA.14:
+    label: Gifts to charity (PIT-RSA, line 14)
+    formula: "if(line.DER.return == 0, 0, round(line.SA.15, 0))"
+    source: "[IRES] p. 12: \"subject to the same limitations imposed by federal law\""
+  DERSA.12:
+    label: Gifts other than by cash or check (PIT-RSA, line 12)
+    formula: "if(line.DER.return == 0, 0, min(line.DERSA.14, max(0, round(line.SA.12, 0) - round(line.SA.giftFloor, 0))))"
+  DERSA.11:
+    label: Gifts by cash or check (PIT-RSA, line 11)
+    formula: "line.DERSA.14 - line.DERSA.12"
+  DERSA.17:
+    label: Delaware itemized deductions (PIT-RSA, line 17)
+    formula: "line.DERSA.4 + line.DERSA.7 + line.DERSA.10 + line.DERSA.14"
+
+  DEJ.13:
+    label: Itemized deductions from PIT-RSA (line 13; the joint return)
+    formula: "line.DERSA.17 + line.DESCOPE.itemizedLimit"
+  DEJ.16:
+    label: Union dues (line 16; the joint return)
+    formula: "if(line.DER.return == 0, 0, line.DE.ownUnionDues + if(line.DER.joint == 1, spouse.line.DE.ownUnionDues, 0))"
+    source: "1109(a)(2)d. [DC]; [IRES] p. 8, line 16"
+  DEJ.19:
+    label: Total itemized deductions (lines 17 and 19; the joint return)
+    formula: "line.DEJ.13 + line.DEJ.16"
+  DEJ.status:
+    label: Delaware filing status of the return of one form (1, 2, 3 or 5)
+    formula: "if(line.DER.return == 0, 0, if(line.DER.joint == 1, 2, if(line.US.separate == 1, 3, if(line.US.hoh == 1, 5, 1))))"
+    source: "1162 [DC]; [IRES] p. 5: Filing Status 5 \"If you filed as Head of Household on your federal return or qualify as certain married persons living apart\""
+  DEJ.standard:
+    label: Standard deduction with the additional amounts (lines 20a and 21; the joint return)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DEJ.status == 2, param.deStdJoint, param.deStd) + param.deAddStd * line.US.boxes)
+    source: "1108(a)(3), (b) [DC]; [IRES] p. 8: the federal boxes (65 or over, blind), under the same words (IRC 63(f))"
+  # Separate returns: both spouses take the same method ([IRES] p. 5). Both in Taxi, whichever costs the two of them less
+  # Delaware tax, ties the standard deduction (DES.*); the spouse not in Taxi, their answer.
+  DER.separateBoth:
+    label: Both spouses' separate returns are prepared here (1 for yes)
+    formula: "if(line.DER.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
+  DER.spouseOutside:
+    label: A separate return whose spouse isn't in Taxi (1 for yes)
+    formula: 'if(line.DER.return == 1 and line.US.separate == 1 and not family.partnerInYear and family.maritalStatus == "married", 1, 0)'
+  DEJ.itemizes:
+    label: The return of one form itemizes deductions (1 for yes)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DER.separateBoth == 1, line.DES.itemize, if(line.DER.spouseOutside == 1,
+      if(answer.deSpouseItemizes, 1, 0), if(line.DEJ.19 > line.DEJ.standard, 1, 0))))
+    source: "1109(a), (b) [DC]; [IRES] pp. 5, 7-8: Delaware's itemized deductions whatever the federal return does"
+  DEJ.20:
+    label: Standard or itemized deduction (line 20; the joint return)
+    formula: "if(line.DEJ.itemizes == 1, line.DEJ.19, if(line.DER.return == 0, 0, if(line.DEJ.status == 2, param.deStdJoint, param.deStd)))"
+  DEJ.21:
+    label: Additional standard deductions (line 21; the joint return)
+    formula: "if(line.DEJ.itemizes == 1 or line.DER.return == 0, 0, param.deAddStd * line.US.boxes)"
+    source: "1108(b) [DC]; [IRES] p. 8: \"If you itemize deductions, do not check the '65 or over' box\""
+  DEJ.22:
+    label: Total deductions (line 22; the joint return)
+    formula: "line.DEJ.20 + line.DEJ.21"
+  DEJ.23:
+    label: Taxable income (line 23; the joint return)
+    formula: "max(0, line.DEJ.12 - line.DEJ.22)"
+  DEJ.24:
+    label: Tax from the tax table or the rate schedule (line 24; the joint return)
+    formula: >-
+      line.DESCOPE.return + if(line.DEJ.23 < param.deTableStart, 0, if(line.DEJ.23 < param.deTableTop,
+      round(bracket(param.deRates, floor(line.DEJ.23 - param.deTableStart, 50) + param.deTableStart + 25), 0),
+      round(bracket(param.deRates, line.DEJ.23), 0)))
+    source: >-
+      1102(a)(14), (d)(1) [DC]; [TT26]: under $60,000 the table, each $50 row's tax the rates at its middle, rounded; from
+      $60,000 the schedule, $2,943.50 plus 6.6% over $60,000, rounded
+  DEJ.26:
+    label: Total tax (lines 24 to 26; the joint return)
+    formula: "line.DEJ.24"
+  DEJ.dependants:
+    label: Dependants the return claims
+    formula: "if(line.DER.return == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0))"
+  DEJ.exemptions:
+    label: Personal credits (line 27a's count; the joint return)
+    formula: >-
+      if(line.DER.return == 0 or line.DE.ownClaimed == 1, 0, 1 + if(line.DER.joint == 1, 1, 0)
+      + if(line.DER.spouseOutside == 1 and answer.deSpouseNoIncome, 1, 0) + line.DEJ.dependants)
+    source: >-
+      1110(b)(1) [DC]; [IRES] p. 8: the filer, the spouse on a joint return (or a separate return's spouse with no gross
+      income, IRC 151(b)), and each dependant; none for someone listed as a dependent on another's return
+  DEJ.27a:
+    label: Personal credits (line 27a; the joint return)
+    formula: "param.deCredit * line.DEJ.exemptions"
+  DEJ.27b:
+    label: Credits for those 60 or over (line 27b; the joint return)
+    formula: "if(line.DER.return == 0, 0, param.deCredit * (line.DE.age60 + if(line.DER.joint == 1, spouse.line.DE.age60, 0)))"
+    source: "1110(b)(2) [DC]; [IRES] p. 9"
+  DEJ.29:
+    label: Volunteer firefighter credit (line 29; the joint return)
+    formula: "if(line.DER.return == 0, 0, param.deFirefighter * (line.DE.firefighter + if(line.DER.joint == 1, spouse.line.DE.firefighter, 0)))"
+    source: "1113 [DC]; [IRES] p. 9, line 29: $1,000 for each spouse who is an active member"
+  DEJ.30:
+    label: Credits from Form PIT-CRS (line 30; the joint return)
+    formula: "line.DESCOPE.credits"
+  DEJ.31:
+    label: Child care credit, half the federal credit (line 31; the joint return)
+    formula: "if(line.DER.return == 0, 0, round(line.S3.2 * param.deCareRate, 0))"
+    source: "1114(a) [DC]; [IRES] pp. 9-10, line 31: Form 2441 line 11 (Schedule 3, line 2)"
+  DEJ.32:
+    label: Non-refundable credits, at most the tax (line 32; the joint return)
+    formula: "line.DEJ.30 + min(line.DEJ.26, line.DEJ.27a + line.DEJ.27b + line.DEJ.29 + line.DEJ.31)"
+    source: "1110(c) [DC]; [IRES] p. 10: \"limited to the amount of your Delaware tax liability on Line 26\""
+  DEJ.33:
+    label: Balance (line 33; the joint return)
+    formula: "line.DEJ.26 - line.DEJ.32"
+  DE.eic:
+    label: Federal earned income credit, in whole dollars (Form 1040 line 27a)
+    formula: "if(line.DER.return == 0, 0, round(line.F1040.27a, 0))"
+    source: "[RSS] Schedule II, line 13"
+  DEJ.e12:
+    label: Delaware tax before the earned income tax credit (PIT-RSS Schedule II, line 12; the joint return)
+    formula: "if(line.DE.eic == 0, 0, line.DEJ.33)"
+  DEJ.e14:
+    label: The refundable credit, 4.5% (PIT-RSS Schedule II, line 14; the joint return)
+    formula: "round(line.DE.eic * param.deEitcRefundable, 0)"
+  DEJ.e15:
+    label: The non-refundable credit, 20% (PIT-RSS Schedule II, line 15; the joint return)
+    formula: "round(line.DE.eic * param.deEitcNonrefundable, 0)"
+  DEJ.refundable:
+    label: The earned income tax credit is refundable (1 for yes; the joint return)
+    formula: "line.DESCOPE.publicBenefit + if(line.DE.eic > 0 and line.DEJ.e14 >= line.DEJ.e12, 1, 0)"
+    source: "[RSS] Schedule II, line 16: \"If Line 14 is greater than or equal to Line 12\""
+  DEJ.e16:
+    label: Refundable earned income tax credit (PIT-RSS Schedule II, line 16; the joint return)
+    formula: "if(line.DEJ.refundable == 1, line.DEJ.e14, 0)"
+  DEJ.e17:
+    label: Non-refundable earned income tax credit (PIT-RSS Schedule II, line 17; the joint return)
+    formula: "if(line.DEJ.refundable == 0 and line.DE.eic > 0, min(line.DEJ.e12, line.DEJ.e15), 0)"
+  DEJ.34:
+    label: Earned income tax credit (line 34; the joint return)
+    formula: "line.DEJ.e16 + line.DEJ.e17"
+    source: "1117(a)(2) [DC]"
+  DEJ.35:
+    label: Delaware tax withheld (line 35; the joint return)
+    formula: "if(line.DER.return == 0, 0, line.DE.ownWithheld + if(line.DER.joint == 1, spouse.line.DE.ownWithheld, 0))"
+  DEJ.36:
+    label: Estimated tax and extension payments (line 36; the joint return)
+    formula: "if(line.DER.return == 0, 0, line.DE.ownPayments + if(line.DER.joint == 1, spouse.line.DE.ownPayments, 0))"
+  DEJ.40:
+    label: Total payments (line 40; the joint return)
+    formula: "line.DEJ.35 + line.DEJ.36"
+  DEJ.41:
+    label: Balance due (line 41; the joint return)
+    formula: "max(0, line.DEJ.33 - line.DEJ.34 - line.DEJ.40)"
+  DEJ.42:
+    label: Overpayment (line 42; the joint return)
+    formula: "max(0, line.DEJ.34 + line.DEJ.40 - line.DEJ.33)"
+  DEJ.threshold:
+    label: The instructions' filing amount for this return
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DE.ownClaimed == 1, if(line.DEJ.category >= 3, param.deFileTableClaimed65Blind,
+      if(line.DEJ.category == 2, param.deFileTableClaimed65, param.deFileTableClaimed)), if(line.DEJ.status == 2,
+      if(line.DEJ.category >= 3, param.deFileTableJoint65Blind, if(line.DEJ.category == 2, param.deFileTableJoint65,
+      if(line.DEJ.category == 1, param.deFileTableJoint60, param.deFileTableJoint))),
+      if(line.DEJ.category >= 3, param.deFileTable65Blind, if(line.DEJ.category == 2, param.deFileTable65,
+      if(line.DEJ.category == 1, param.deFileTable60, param.deFileTable))))))
+    source: "[IRES] p. 2: by Age/Status; Filing Status 2's column \"Assumes only one spouse meets age or blindness criteria\""
+  DEJ.category:
+    label: The return's row of the filing table (its older or blind filer's)
+    formula: "max(line.DE.ownCategory, if(line.DER.joint == 1, spouse.line.DE.ownCategory, 0))"
+
+  # Separate returns of a couple both in Taxi (Filing Status 3): each spouse's net balance itemized and on the standard
+  # deduction, so both take the method that costs the two of them less ([IRES] p. 5; SUG-11026 §2).
+  DES.taxItemized:
+    label: Delaware tax on a separate return that itemizes
+    formula: >-
+      if(line.DER.separateBoth == 0, 0, if(max(0, line.DEJ.12 - line.DEJ.19) < param.deTableStart, 0, if(max(0, line.DEJ.12 - line.DEJ.19) < param.deTableTop,
+      round(bracket(param.deRates, floor(max(0, line.DEJ.12 - line.DEJ.19) - param.deTableStart, 50) + param.deTableStart + 25), 0),
+      round(bracket(param.deRates, max(0, line.DEJ.12 - line.DEJ.19)), 0))))
+  DES.taxStandard:
+    label: Delaware tax on a separate return on the standard deduction
+    formula: >-
+      if(line.DER.separateBoth == 0, 0, if(max(0, line.DEJ.12 - line.DEJ.standard) < param.deTableStart, 0, if(max(0, line.DEJ.12 - line.DEJ.standard) < param.deTableTop,
+      round(bracket(param.deRates, floor(max(0, line.DEJ.12 - line.DEJ.standard) - param.deTableStart, 50) + param.deTableStart + 25), 0),
+      round(bracket(param.deRates, max(0, line.DEJ.12 - line.DEJ.standard)), 0))))
+  DES.balanceItemized:
+    label: Line 33 of a separate return that itemizes
+    formula: "line.DES.taxItemized - min(line.DES.taxItemized, line.DEJ.27a + line.DEJ.27b + line.DEJ.29 + line.DEJ.31)"
+  DES.balanceStandard:
+    label: Line 33 of a separate return on the standard deduction
+    formula: "line.DES.taxStandard - min(line.DES.taxStandard, line.DEJ.27a + line.DEJ.27b + line.DEJ.29 + line.DEJ.31)"
+  DES.netItemized:
+    label: Net balance of a separate return that itemizes (refund less amount owed)
+    formula: >-
+      line.DEJ.40 - line.DES.balanceItemized + if(line.DE.eic == 0, 0, if(line.DEJ.e14 >= line.DES.balanceItemized, line.DEJ.e14,
+      min(line.DES.balanceItemized, line.DEJ.e15)))
+  DES.netStandard:
+    label: Net balance of a separate return on the standard deduction (refund less amount owed)
+    formula: >-
+      line.DEJ.40 - line.DES.balanceStandard + if(line.DE.eic == 0, 0, if(line.DEJ.e14 >= line.DES.balanceStandard, line.DEJ.e14,
+      min(line.DES.balanceStandard, line.DEJ.e15)))
+  DES.itemize:
+    label: Both separate returns itemize, which costs the two of you less (1 for yes)
+    formula: >-
+      if(line.DER.separateBoth == 0, 0, if(line.DES.netItemized + spouse.line.DES.netItemized
+      > line.DES.netStandard + spouse.line.DES.netStandard, 1, 0))

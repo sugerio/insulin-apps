@@ -1,0 +1,112 @@
+# What Taxi's 2026 Form N-11 refuses (Figures, SUG-11023 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Hawaii's own, R-HI1 to R-HI12. Each says what Taxi doesn't work out, and stops the printing. A question is each person's
+# own, and on a joint return either spouse's Yes refuses.
+#
+# Two gates reach every line (lines.yaml): HISCOPE.return, which HI.pre and so every line of the return reads, holds
+# ST.scope and the refusals that read only answers and federal amounts, so not even line 7 is worked out; HISCOPE.computed,
+# which HI.on reads from the choice to itemize on, holds those that read Hawaii's own lines (R-HI8 to R-HI10 and R-HI12),
+# which are worked out to decide them. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/hawaii.test.ts checks each says so and stops the printing.
+lines:
+  HISCOPE.return:
+    label: Situations Taxi's Hawaii return doesn't handle
+    formula: >-
+      if(line.HI.return == 0, 0, line.ST.scope + line.HISCOPE.additions + line.HISCOPE.subtractions + line.HISCOPE.credits
+      + line.HISCOPE.scheduleJ + line.HISCOPE.disability + line.HISCOPE.foreignExcluded + line.HISCOPE.foreignTax
+      + line.HISCOPE.careStudent)
+  HISCOPE.additions:
+    label: Another Hawaii addition (Form N-11, line 10; R-HI1)
+    formula: >-
+      if(answer.hiOtherAdditions or (line.US.joint == 1 and spouse.answer.hiOtherAdditions),
+      unsupported("Other Hawaii additions to federal AGI (Form N-11, line 10), such as a distribution from an individual housing account, Peace Corps pay, Hawaii's depreciation differences (no bonus depreciation, a $25,000 section 179 limit), a 529 plan distribution for school below college, a cost-of-living allowance your W-2 doesn't show in box 16, or your share of an electing pass-through entity's tax, aren't worked out by Taxi"), 0)
+    source: "[INS] pp. 13-14, 33: Hawaii Additions Worksheet, lines a to f and h to l"
+  HISCOPE.subtractions:
+    label: Another Hawaii subtraction (Form N-11, lines 16 to 18; R-HI2)
+    formula: >-
+      if(answer.hiOtherSubtractions or (line.US.joint == 1 and spouse.answer.hiOtherSubtractions),
+      unsupported("Other Hawaii subtractions from federal AGI (Form N-11, lines 16 to 18, but the U.S. government interest on your 1099-INT), such as payments to an individual housing account, the exceptional trees deduction, U.S. government interest received through a fund, moving expenses (Form N-139), compensation for Hansen's disease, or an individual development account, aren't worked out by Taxi"), 0)
+    source: "[INS] pp. 15-17, 33: lines 16 and 17, Hawaii Subtractions Worksheet, lines b to g and i to m"
+  HISCOPE.credits:
+    label: Another Hawaii credit (Schedule CR; R-HI3)
+    formula: >-
+      if(answer.hiOtherCredits or (line.US.joint == 1 and spouse.answer.hiOtherCredits),
+      unsupported("Other Hawaii credits (Schedule CR), such as the renewable energy technologies income tax credit for a solar or wind energy system (Form N-342), the capital goods excise tax credit, the fuel tax credit for commercial fishers, or a credit carried over from an earlier year, aren't worked out by Taxi"), 0)
+    source: "[CR] lines 1 to 7, 9, 10 and 13 to 33"
+  # Asked of someone with a Form 1099-R (each spouse's own on a joint return): Taxi reads box 2a and can't tell a plan only
+  # the employer paid into from one the employee paid into too.
+  HISCOPE.scheduleJ:
+    label: A pension Hawaii taxes only in part (Schedule J; R-HI4)
+    formula: >-
+      if((count(R.box1) + count(RIRA.box1) > 0 and answer.hiPensionScheduleJ)
+      or (line.US.joint == 1 and count(spouse.R.box1) + count(spouse.RIRA.box1) > 0 and spouse.answer.hiPensionScheduleJ),
+      unsupported("A pension or annuity Hawaii taxes only in part (Schedule J), from a plan both you and your employer paid into (such as a 401(k) with an employer match or profit sharing, or a contributory private pension), or an annuity you bought yourself, isn't worked out by Taxi"), 0)
+    source: "[INS] pp. 14-15, line 13; [SJ]"
+  HISCOPE.disability:
+    label: The disability exemption (Form N-172; R-HI5)
+    formula: >-
+      if(answer.hiDisabilityExemption or (line.US.joint == 1 and spouse.answer.hiDisabilityExemption),
+      unsupported("The $7,000 exemption for someone the Hawaii Department of Taxation has certified as blind, deaf or totally disabled (Form N-172; Form N-11, line 25) isn't worked out by Taxi"), 0)
+    source: "HRS 235-54(c); [INS] p. 22; [N172]: $7,000 in place of the other exemptions, certified before the return is filed"
+  HISCOPE.foreignExcluded:
+    label: Foreign earned income excluded on Form 2555 (R-HI6)
+    formula: >-
+      if(line.US.excludedForeign > 0,
+      unsupported("Foreign earned income or housing you excluded on federal Form 2555: Hawaii taxes it (Form N-11, line 10), which Taxi doesn't work out"), 0)
+    source: "[INS] p. 14, Additions Worksheet line f (its Form 2555 line numbers aren't the {year} form's)"
+  # On a Form 1099 (1099-INT box 6, 1099-DIV box 7, US.foreignTax), or Canada's tax entered under Income from Canada
+  # (US.generalTax, US.passiveTax; SUG-11455), the household's on a joint return: Hawaii credits a foreign country's tax
+  # the federal credit doesn't use, so this is Hawaii's line for Canada's tax (taxi/AGENTS.md's <ST>SCOPE.canadaTax).
+  HISCOPE.foreignTax:
+    label: Foreign tax the federal return doesn't credit in full (R-HI7)
+    formula: >-
+      if(line.US.foreignTax + line.US.generalTax + line.US.passiveTax > line.S3.1,
+      unsupported("Foreign tax your federal return doesn't credit in full: Hawaii's credit for it (Schedule CR, line 12) isn't worked out by Taxi"), 0)
+    source: "[INS] p. 35, Other State and Foreign Tax Credit Worksheet, lines 6 to 8"
+  HISCOPE.careStudent:
+    label: Dependent care benefits with a full-time student spouse (Schedule X, Section B; R-HI11)
+    formula: >-
+      if(line.US.carePartIII == 1 and line.US.joint == 1 and (line.US.careDeemedMonths > 0 or spouse.line.US.careDeemedMonths > 0),
+      unsupported("Dependent care benefits with a spouse treated as earning income as a full-time student: Hawaii didn't adopt the federal amounts for that (Schedule X, Section B), which Taxi doesn't work out"), 0)
+    source: >-
+      [INS] p. 14, Other Adjustments: "Hawaii has not adopted ... the exclusion from income of benefits under a dependent
+      care assistance program that increases the amount of income that is treated as having been earned by a spouse who
+      is either a full-time student or not able to care for himself"
+
+  # The refusals that read Hawaii's own lines, worked out first (lines.yaml): HI.on adds them.
+  HISCOPE.computed:
+    label: Situations Taxi's Hawaii return doesn't handle, found in its own lines
+    formula: "if(line.HI.pre == 0, 0, line.HISCOPE.presence + line.HISCOPE.gifts + line.HISCOPE.premiums + line.HISCOPE.tips)"
+  # Asked only when line 30 or 31 isn't 0: a full-year resident's household is otherwise taken as present in Hawaii more
+  # than nine months. Nor while either line isn't worked out (a separate spouse's Hawaii return Taxi refuses, which
+  # Schedule X reads): an `and` after a missing line would still read the answer.
+  HISCOPE.presence:
+    label: Someone counted for the food/excise or renters' credit not in Hawaii long enough (R-HI8)
+    formula: >-
+      if(line.HI311.9 > 0 or line.HIXR.12 > 0, if(answer.hiCreditsPresence or (line.US.joint == 1 and spouse.answer.hiCreditsPresence),
+      unsupported("Someone counted for Hawaii's food/excise tax credit (Form N-311) or renters' credit (Schedule X) was in Hawaii for nine months or less of {year}, or in prison, jail or a youth correctional facility all year, which Taxi doesn't work out"), 0), 0)
+    source: "HRS 235-55.85, 235-55.7; [311] line 2; [SX] line 2: \"present in Hawaii for more than nine months\""
+  HISCOPE.gifts:
+    label: Gifts to charity over 30% of Hawaii AGI, itemizing (R-HI9)
+    formula: >-
+      if(line.HI.itemizes == 1 and line.HIA.18 > 0 and line.HIA.18 > param.hiGiftLimit * line.HI11.20,
+      unsupported("Gifts to charity over {param.hiGiftLimit%} of your Hawaii AGI may be limited on your Hawaii return (federal Publication 526, as the instructions for line 21d say), which Taxi doesn't work out"), 0)
+    source: "[INS] p. 20, \"Limit on the amount you can deduct\""
+  # The federal checks of the loan (prepaid, shared, over its value) are read only while federal premiums are left.
+  HISCOPE.premiums:
+    label: Mortgage insurance premiums the federal return phases out entirely (R-HI10)
+    formula: >-
+      if(line.US.mortgageInsurance > 0 and line.SA.8d == 0 and line.HIA.premiums > 0,
+      unsupported("Mortgage insurance premiums Hawaii deducts at your Hawaii AGI that your federal return phases out entirely aren't worked out by Taxi for Hawaii"), 0)
+    source: "IRC 163(h)(3)(E); [INS] p. 19, Worksheet A-3 (Figures §8)"
+  # Chengjun Yuan's answer of 2026-12-29 (card edb3e276 on SUG-11023, Q2, Option C, "refuse until DoTAX says"): DoTAX's
+  # instructions describe line 26 for those who don't itemize ([INS] pp. 2, 22), while Form N-11 prints it for every filer,
+  # Announcement 2026-06 ([ANN] p. 3) lists IRC 224 without that limit, and federal law allows it to itemizers too (IRC
+  # 63(a), 63(b)(5), 63(d)(2)). The two readings deduct different totals exactly here; elsewhere they agree. Lifted when
+  # DoTAX answers (SUG-12277).
+  HISCOPE.tips:
+    label: A tips deduction with Hawaii itemized deductions more than line 23 (R-HI12)
+    formula: >-
+      if(line.HITW.G > 0 and line.HIIW.11 > line.HISD.total,
+      unsupported("A Hawaii tips deduction (Form N-11, line 26) with Hawaii itemized deductions more than the amount on line 23: the Department of Taxation's instructions describe the deduction for those who don't itemize, and it hasn't said whether those who itemize may claim it too, so Taxi doesn't work out this Hawaii return"), 0)
+    source: "[INS] pp. 2, 22; [N11] line 26; [ANN] p. 3; IRC 63(a), 63(b)(5), 63(d)(2) and 224 (HRS 235-2.3, Act 35)"

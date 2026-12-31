@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -8,6 +6,7 @@ import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The 2025 hints (rules/ca/2025/hints.yaml). Each saving is checked against a hand calculation on one golden case, kept
 // simple enough to do on paper: Ontario couples with T4 income only (no CPP or EI boxes), incomes where the Ontario
@@ -144,11 +143,11 @@ describe("2025 hints", () => {
 });
 
 describe("the provincial or territorial tuition hint (2026)", () => {
-  // The Nunavut couple of test/golden/ca-2026/nu-tuition-to-spouse-territorial.json: Kai can transfer $5,000 of Nunavut
+  // The Nunavut couple of ca-2026/nu-tuition-to-spouse-territorial: Kai can transfer $5,000 of Nunavut
   // amounts (NU(S11) line 23) but only the federal $2,000 moves while the answer is "federal". With all $5,000, Noa's
   // Nunavut tax is $120.00 less: $3,000 × 4% (the figures of SUG-11340).
   const ca2026 = rulesFor("ca", 2026)!;
-  const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
+  const golden = goldenInput("ca-2026/nu-tuition-to-spouse-territorial");
   const withChoice = (choice: string | undefined, studentProvince = "NU"): EngineInput => {
     const input = structuredClone(golden);
     if (choice === undefined) delete input.answers.p2!.provincialTuitionTransfer;
@@ -322,7 +321,7 @@ describe("a what-if that reads a question nobody was asked", () => {
     expect(() => compile({ default: "no" })).toThrow(/A question with whatIf has no default/);
     expect(() => compile({ whatIf: { counts: "maybe", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
     expect(() => compile({ whatIf: { counts: "yes", atBest: "yes" } })).toThrow(/whatIf's answers are two of its answers/);
-    expect(() => compile({ type: "money", options: undefined })).toThrow(/whatIf is for a yes\/no or a choice/);
+    expect(() => compile({ type: "money", options: undefined })).toThrow(/whatIf is for a yes\/no, a choice or a count/);
     expect(() => compile({}, { onlyIfSaving: undefined })).toThrow(/unanswered is for an info hint shown only when it saves/);
     expect(() => compile({}, { amount: "answer.amount", amountLabel: "Amount" })).toThrow(/unanswered is for an info hint shown only when it saves \(onlyIfSaving\), with no amount/);
   });
@@ -331,7 +330,7 @@ describe("a what-if that reads a question nobody was asked", () => {
 describe("2025 US hints", () => {
   // The golden couples (test/golden/us-2025), whose returns the independent oracle checks.
   const us = rulesFor("us", 2025)!;
-  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden = (name: string) => goldenInput(`us-2025/${name}`);
   const net = (input: EngineInput) => {
     const evaluation = new Evaluation(us, input);
     return input.people.reduce((total, person) => total + Number(evaluation.line(person.id, "RESULT.net").value), 0);
@@ -373,9 +372,9 @@ describe("2025 US hints", () => {
     // household, still a separate return from Sam's. With Sam's wages at $150,000, filing jointly still costs less.
     const input = answeredFor(golden("care-separate-living-apart"), "joint");
     // Filed jointly, the care credit also asks whether Sam needed care, and each spouse's months as a student or unable
-    // to care for themselves (none).
+    // to care for themselves (none); and the child tax credit asks Sam, too, whether it was disallowed before (no).
     input.answers.p1 = { ...input.answers.p1, spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" };
-    input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
+    input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0", priorDisallowedCtc: false };
     input.slips = input.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
     const evaluation = new Evaluation(us, input);
     expect(["US.hoh", "US.separate"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0"]);
@@ -386,10 +385,10 @@ describe("2025 US hints", () => {
     expect(found).toEqual([expect.objectContaining({ personId: "p1", kind: "info", effect: String(saving), effectLabel: "Filing jointly saves" })]);
     // 2026's hint, its own copy, the same.
     const us2026 = rulesFor("us", 2026)!;
-    const next = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/care-separate-living-apart.json"), "utf8")) as { input: EngineInput }).input;
+    const next = goldenInput("us-2026/care-separate-living-apart");
     const answered = answeredFor(next, "joint");
     answered.answers.p1 = { ...answered.answers.p1, spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" };
-    answered.answers.p2 = { ...answered.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
+    answered.answers.p2 = { ...answered.answers.p2, careStudentMonths: "0", careDisabledMonths: "0", priorDisallowedCtc: false };
     answered.slips = answered.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
     expect(new Evaluation(us2026, answered).line("p1", "US.hoh").value?.toString()).toBe("1");
     expect(findHints(us2026, answered).map((hint) => hint.id)).toContain("fileJointly");

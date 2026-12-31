@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byHandAmount, byHandList, byHandSheets, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
@@ -12,15 +11,15 @@ import { notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Minnesota's 2026 Form M1 (rules/us/2026/states/mn/, SUG-6875; figures SUG-9743): what it refuses, each refusal
 // stopping the list; the app's choice of the 529 credit or subtraction, both ways and on a tie; who is asked what; and
 // the cases of Taxi Lead's Virginia checklist (SUG-11002 item 4) that the golden cases don't hold. The amounts are the
-// golden cases' (test/golden/us-2026/mn-*.json); these start from them.
+// golden cases' (us-2026/mn-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -60,6 +59,13 @@ const asked = (input: EngineInput, personId = "p1") => {
   const person = new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!;
   return minnesotaQuestions([...person.missing, ...person.estimates].map((each) => each.question));
 };
+
+/** What Finish says of p1's return: its notes and the state's. */
+function finishSays(input: EngineInput): string[] {
+  const evaluation = new Evaluation(rules, input);
+  const minnesota = rules.states.find((state) => state.code === "MN")!;
+  return [...notesOf(rules, evaluation, "p1", "finish"), ...stateNotes(minnesota, (id) => evaluation.line("p1", id).value)];
+}
 
 /** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
 function blockers(input: EngineInput): Record<string, string[]> {
@@ -551,17 +557,19 @@ describe("Minnesota's 2026 Form M1", () => {
     expect([line(both, "MN.itemizes", "p1"), line(both, "MN.itemizes", "p2")]).toEqual(["0", "0"]);
   });
 
-  it("is required of someone who can be claimed whose federal return is, for self-employment, under the dependent's income test", () => {
-    // $3,000 of wages and $1,000 of fees: under the $4,279 dependent's standard deduction, but a federal return is
-    // required from $400 of self-employment, so Minnesota's is too ([M1-I] p. 6: "must file a federal return").
+  it("is required of someone who can be claimed, and of anyone whose federal return is required for self-employment", () => {
+    // Someone who can be claimed counts as required, as Colorado reads Chart B (MN.federalRequired), so Finish says nothing
+    // of a student with $3,000 of wages. Not claimed, $3,000 of wages and $1,000 of fees are under every income test, but
+    // a federal return is required from $400 of self-employment, so Minnesota's is too ([M1-I] p. 6: "must file a federal
+    // return").
+    const student = golden("mn-dependent-student");
+    expect([line(student, "US.claimable"), line(student, "F1040.9"), line(student, "MN.required")]).toEqual(["1", "3000", "1"]);
     const business = Object.entries(golden("mn-freelancer-single").answers.p1!).filter(([id]) => id.startsWith("business"));
     const input = changed("mn-dependent-student", {
-      answers: { p1: { hasSelfEmployment: true, notaryFees: false, ...Object.fromEntries(business.map(([id, value]) => [id, typeof value === "string" && /^\d/.test(value) ? "0" : value])) } },
+      answers: { p1: { canBeClaimed: false, hasSelfEmployment: true, notaryFees: false, ...Object.fromEntries(business.map(([id, value]) => [id, typeof value === "string" && /^\d/.test(value) ? "0" : value])) } },
       add: [{ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Acme Studio", boxes: { "1A": "1000" } }],
     });
-    expect([line(input, "F1040.9"), line(input, "MN.standardDependent")]).toEqual(["4000", "4279"]);
-    expect(line(input, "MN.required")).toBe("1");
-    expect(line(golden("mn-dependent-student"), "MN.required")).toBe("0");
+    expect([line(input, "US.claimable"), line(input, "S1.3"), line(input, "MN.grossIncome"), line(input, "MN.required")]).toEqual(["0", "1000", "4000", "1"]);
   });
 
   it("tests Minnesota gross income for the filing requirement: other states' bond interest added, U.S. bond interest taken off", () => {
@@ -571,18 +579,98 @@ describe("Minnesota's 2026 Form M1", () => {
     const bonds = (boxes: Record<string, string>) => changed("mn-single-renter", { answers: { p1: { mnCrpRent: "0", mnExemptInterestNotAdded: "0" } }, slips: [...wages, { id: "p1-int-1", person: "p1", type: "INT", issuer: "Muni Fund", boxes }] });
     const other = bonds({ "1": "0", "8": "20000" });
     expect([line(other, "MNM.1"), line(other, "MN.required")]).toEqual(["20000", "1"]);
-    const evaluation = new Evaluation(rules, other);
-    const minnesota = rules.states.find((state) => state.code === "MN")!;
-    const said = [...notesOf(rules, evaluation, "p1", "finish"), ...stateNotes(minnesota, (id) => evaluation.line("p1", id).value)];
-    expect(said.filter((text) => /doesn't ask you to file/.test(text))).toEqual([]);
+    expect(finishSays(other).filter((text) => /doesn't ask you to file/.test(text))).toEqual([]);
     const federal = bonds({ "1": "0", "3": "6000" });
     expect([line(federal, "MNM.16"), line(federal, "MN.required")]).toEqual(["6000", "0"]);
   });
 
+  describe("is required wherever the federal return is (289A.08 subd. 1(a): IRC 6012), tested as Colorado's CO.required tests it and on a business's gross income", () => {
+    // SUG-11891 F1 (SUG-11928): Minnesota asks for Form M1 wherever the federal return is required, which Taxi tests on
+    // Form 1040 line 9 against Chart A's amount, a Form 1099-B (gross income counts each gain, which a loss nets on line
+    // 7), and Colorado's other flags. Minnesota tax is $0 in each case here, so only Finish's sentence was wrong. Line 9
+    // holds U.S. bond interest, which Minnesota gross income takes off (Schedule M1M line 16).
+    const usBonds = (amount: string): InputSlip => ({ id: "p1-int-1", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "1": "0", "3": amount } });
+    const single = (wages: string, add: InputSlip[]) =>
+      changed("mn-single-renter", { answers: { p1: { mnCrpRent: "0" } }, slips: lowerWages("mn-single-renter", "p1-w2-0", wages).filter((slip) => slip.type === "W2"), add });
+    const saysNotRequired = (input: EngineInput) => finishSays(input).filter((text) => /doesn't ask you to file/.test(text));
+
+    it("joint, both under 65, $28,000 of wages and $5,000 of U.S. bond interest: line 9's $33,000 reaches Chart A's $32,200", () => {
+      const input = changed("mn-capital-gains-joint", { slips: lowerWages("mn-capital-gains-joint", "p1-w2-0", "28000").filter((slip) => slip.id === "p1-w2-0"), add: [usBonds("5000")] });
+      expect([line(input, "F1040.9"), line(input, "MN.grossIncome"), line(input, "MN.filingThreshold")]).toEqual(["33000", "28000", "30600"]);
+      expect([line(input, "MN.required"), line(input, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(input)).toEqual([]);
+    });
+
+    it("single under 65, $10,000 of wages, an $8,000 gain and an $8,000 loss on Forms 1099-B: gross income counts the gain", () => {
+      const input = single("10000", [
+        { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "18000", "1E": "10000" } },
+        { id: "p1-b-1", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "2000", "1E": "10000" } },
+      ]);
+      expect([line(input, "F1040.7a"), line(input, "F1040.9"), line(input, "MN.grossIncome")]).toEqual(["0", "10000", "10000"]);
+      expect([line(input, "MN.required"), line(input, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(input)).toEqual([]);
+    });
+
+    it("single 65 or older, $16,000 of wages and $3,000 of U.S. bond interest: line 9's $19,000 reaches Chart A's $18,150", () => {
+      const input = single("16000", [usBonds("3000")]);
+      input.people[0] = { ...input.people[0]!, birthDate: "1960-06-01" };
+      expect([line(input, "F1040.9"), line(input, "MN.grossIncome"), line(input, "MN.filingThreshold")]).toEqual(["19000", "16000", "17300"]);
+      expect([line(input, "MN.required"), line(input, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(input)).toEqual([]);
+    });
+
+    it("by Chart A's amount for the age: line 9's $17,000 reaches it under 65, and not at 65 or older", () => {
+      // $14,000 of wages and $3,000 of U.S. bond interest: Minnesota gross income $14,000 is under both of the table's
+      // single amounts ($15,300, $17,300), and line 9 is between Chart A's $16,100 and $18,150.
+      const younger = single("14000", [usBonds("3000")]);
+      const older = single("14000", [usBonds("3000")]);
+      older.people[0] = { ...older.people[0]!, birthDate: "1960-06-01" };
+      expect([line(younger, "F1040.9"), line(younger, "MN.grossIncome"), line(younger, "MN.required")]).toEqual(["17000", "14000", "1"]);
+      expect([line(older, "F1040.9"), line(older, "MN.grossIncome"), line(older, "MN.required")]).toEqual(["17000", "14000", "0"]);
+      expect(saysNotRequired(older)).toHaveLength(1);
+    });
+
+    it("a business whose expenses take all its receipts: Chart A counts its gross income (Schedule C line 7), not its net profit", () => {
+      // Line 9 and Schedule 1 line 3 hold the $0 net profit and there is no self-employment tax, so only the business's
+      // gross income shows that the federal return is required: alone, or as the spouse's on a joint return.
+      const business = (receipts: string) => ({
+        hasSelfEmployment: true,
+        notaryFees: false,
+        ...Object.fromEntries(Object.entries(golden("mn-freelancer-single").answers.p1!).filter(([id]) => id.startsWith("business")).map(([id, value]) => [id, typeof value === "string" && /^\d/.test(value) ? "0" : value])),
+        businessIncome: receipts,
+        businessSupplies: receipts,
+      });
+      const alone = changed("mn-freelancer-single", { answers: { p1: { mnEstimatedPayments: "0", ...business("20000") } }, slips: [] });
+      expect([line(alone, "SC.7"), line(alone, "S1.3"), line(alone, "F1040.9"), line(alone, "F1040.23")]).toEqual(["20000", "0", "0", "0"]);
+      expect([line(alone, "MN.required"), line(alone, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(alone)).toEqual([]);
+      const w2 = golden("mn-marriage-credit-self-employed").slips.filter((slip) => slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": "10000" } }));
+      const spouse = changed("mn-marriage-credit-self-employed", { answers: { p1: { hasSelfEmployment: false, wantsPublicBenefit: "no" }, p2: business("40000") }, slips: w2 as InputSlip[] });
+      expect([line(spouse, "SC.7"), line(spouse, "S1.3"), line(spouse, "F1040.9"), line(spouse, "MN.grossIncome")]).toEqual(["0", "0", "10000", "10000"]);
+      expect([line(spouse, "MN.required"), line(spouse, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(spouse)).toEqual([]);
+    });
+
+    it("single, $12,000 of wages and $5,000 of U.S. bond interest (the review's C2): 1, as 289A.08 subd. 1(a)(2)'s relief isn't built", () => {
+      // Under (a)(2) a resident whose Minnesota gross income is under the single amount ($15,300) needn't file even where
+      // the federal return is required. Taxi doesn't build it (SUG-11891: "a single individual" at 65 is an open
+      // reading), so it says nothing here, as DOR's instructions (p. 6) would.
+      const input = single("12000", [usBonds("5000")]);
+      expect([line(input, "F1040.9"), line(input, "MN.grossIncome")]).toEqual(["17000", "12000"]);
+      expect([line(input, "MN.required"), line(input, "MN1.10")]).toEqual(["1", "0"]);
+      expect(saysNotRequired(input)).toEqual([]);
+    });
+
+    it("but not under every threshold: single and under 65 with $10,000 of wages, it stays 0, and Finish says so", () => {
+      const input = single("10000", []);
+      expect([line(input, "F1040.9"), line(input, "MN.grossIncome"), line(input, "MN.required")]).toEqual(["10000", "10000", "0"]);
+      expect(saysNotRequired(input)).toHaveLength(1);
+    });
+  });
+
   it("says once, in the words every state's return uses, that Minnesota's filing requirement doesn't ask for the return", () => {
-    const evaluation = new Evaluation(rules, golden("mn-dependent-student"));
-    const minnesota = rules.states.find((state) => state.code === "MN")!;
-    const said = [...notesOf(rules, evaluation, "p1", "finish"), ...stateNotes(minnesota, (id) => evaluation.line("p1", id).value)];
+    const wages = lowerWages("mn-single-renter", "p1-w2-0", "10000").filter((slip) => slip.type === "W2");
+    const said = finishSays(changed("mn-single-renter", { answers: { p1: { mnCrpRent: "0" } }, slips: wages }));
     expect(said.filter((text) => /file Form M1|file a Minnesota return/.test(text))).toEqual([
       "Minnesota's filing requirement doesn't ask you to file Form M1 for 2026: Taxi prepared it all the same. File it to get back Minnesota tax withheld, or a refundable Minnesota credit, on it",
     ]);

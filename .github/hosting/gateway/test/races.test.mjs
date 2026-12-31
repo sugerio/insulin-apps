@@ -9,13 +9,16 @@ import { PASSWORD, SECRET_KEY, TOKENS, startGateway, uniqueEmail } from './helpe
 import { makeIdentityProviderKey } from './helpers/saml-idp.mjs'
 import { hashPassword, seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
-import { changePassword, findUserByEmail, resetPassword } from '../src/db/users.ts'
+import { changePassword, findUserByAddress, insertUser, resetPassword, resolveAddress } from '../src/db/users.ts'
 import { enableMfa, setPendingSecret } from '../src/db/mfa.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { changeRole, deleteOrg, removeMember, renameOrg } from '../src/db/orgs.ts'
 import { claimResend, findInvitation, insertInvitation, revokeInvitation } from '../src/db/invitations.ts'
-import { addProvider, deleteProvider, disableProvider, enableProvider, saveSsoSettings } from '../src/db/sso.ts'
+import {
+  accountByScim, accountBySso, addProvider, deleteProvider, disableProvider, enableProvider, joinOrgByScim, linkScimUser, saveSsoSettings,
+} from '../src/db/sso.ts'
 import { setOrgStatus } from '../src/super/db.ts'
+import { emailKey } from '../src/owner-domain.ts'
 
 let h
 before(async () => { h = await startGateway() })
@@ -28,12 +31,22 @@ async function count(query, ...params) {
   return (await h.sql(query, ...params))[0].n
 }
 
+/** A password reset with a fresh link of its own, as the reset page sends it (db/users.ts resetPassword). */
+async function resetWithLink(id, email, password) {
+  const tokenHash = sha256(`reset link ${randomUUID()}`)
+  await h.sql("INSERT INTO email_tokens (token_hash, user_id, purpose, email, created_at, expires_at) VALUES (?1, ?2, 'reset_password', ?3, ?4, ?5)",
+    tokenHash, id, email, Date.now(), Date.now() + DAY)
+  const used = await resetPassword(h.db, { tokenHash, userId: id, email, passwordHash: await hashPassword(password), now: Date.now() })
+  assert.equal(used.outcome, 'done')
+  return used.version
+}
+
 test('review 2, first interleaving: a sign-in that verified the old password before a reset gets no session', async () => {
   const { email, id } = await h.user()
   // The sign-in reads the account and verifies the old password...
-  const seen = await findUserByEmail(h.db, email)
+  const seen = await findUserByAddress(h.db, email)
   // ...the owner resets the password in the meantime...
-  const version = await resetPassword(h.db, id, await hashPassword('the reset password'), Date.now())
+  const version = await resetWithLink(id, email, 'the reset password')
   assert.equal(version, seen.credential_version + 1)
   // ...and the sign-in's session insert, conditional on the version it verified, creates nothing.
   const created = await insertSession(h.db, {
@@ -68,7 +81,7 @@ test('review 2, second interleaving: a password change that verified the old pas
   // The change request loads its session (credential version v) and checks the current password...
   const [session] = await h.sql('SELECT id_hash, credential_version FROM sessions WHERE user_id = ?1', user.id)
   // ...a reset lands first...
-  await resetPassword(h.db, user.id, await hashPassword('the reset password'), Date.now())
+  await resetWithLink(user.id, user.email, 'the reset password')
   // ...then the change writes, conditional on v: refused, and the reset's password stands.
   const changed = await changePassword(h.db, {
     userId: user.id, passwordHash: await hashPassword('the late change'), verifiedVersion: session.credential_version, sessionHash: session.id_hash, now: Date.now(),
@@ -277,8 +290,8 @@ async function seedPerson(domain, kind, { orgId = null } = {}) {
   const id = randomUUID()
   const now = Date.now()
   const hash = await passwordHash()
-  await h.sql(`INSERT INTO users (id, email, name, password_hash, email_verified_at, credential_version, created_at, updated_at)
-    VALUES (?1, ?2, 'Pat Person', ?3, ?4, 0, ?5, ?5)`, id, email, hash, kind === 'unconfirmed' ? null : now - DAY, now)
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, credential_version, created_at, updated_at)
+    VALUES (?1, ?2, ?6, 'Pat Person', ?3, ?4, 0, ?5, ?5)`, id, email, hash, kind === 'unconfirmed' ? null : now - DAY, now, emailKey(email))
   const person = { kind, email, id, passwordHash: hash }
   if (kind === 'mfa') {
     await h.sql('UPDATE users SET totp_secret = ?2, totp_enabled_at = ?3 WHERE id = ?1', id, await seal(Buffer.from(SECRET_KEY, 'base64'), 'totp', MFA_SECRET), now)
@@ -626,4 +639,218 @@ test('review N9: turning two-step sign-in on after another session replaced the 
   assert.equal(enabled, null)
   assert.deepEqual(await h.sql('SELECT totp_secret, totp_pending, credential_version FROM users WHERE id = ?1', id), [{ totp_secret: null, totp_pending: theirs, credential_version: version }])
   assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_recovery_codes WHERE user_id = ?1', id), 0)
+})
+
+// SUG-11046: SCIM's account work is one batch keyed by the address's key, with no read before its writes, and every
+// SCIM statement that grants something carries SCIM's authority (DESIGN.md §5.1, §7). Synthetic: `bücher-<n>.test`.
+
+const punycodeOf = (domain) => emailKey(`x@${domain}`).slice(2)
+
+/** An organization that verified `domain` (punycode), with a SCIM token whose hash is returned. */
+async function scimFixture(domain) {
+  const orgId = randomUUID()
+  const now = Date.now()
+  const tokenHash = sha256(`scim token ${orgId}`)
+  await h.sql("INSERT INTO orgs (id, name, created_at, updated_at) VALUES (?1, 'SCIM Race Org', ?2, ?2)", orgId, now)
+  await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', now)
+  await h.sql("INSERT INTO scim_tokens (id, org_id, name, token_hash, created_at) VALUES (?1, ?2, 'IdP', ?3, ?4)", randomUUID(), orgId, tokenHash, now)
+  return { orgId, tokenHash, domain }
+}
+
+const scimWork = (f, email, { id = randomUUID(), now = Date.now() } = {}) =>
+  accountByScim(h.db, { orgId: f.orgId, tokenHash: f.tokenHash, email, name: 'Ida Example', id, now })
+
+/** A sign-up's unconfirmed account, as insertUser makes it, with a password. */
+async function signUpRow(email) {
+  const id = randomUUID()
+  const hash = await hashPassword(PASSWORD)
+  assert.equal(await insertUser(h.db, { id, email, name: 'Una Signup', passwordHash: hash, verifiedAt: null, googleSub: null, now: Date.now() }), 'inserted')
+  return { id, hash }
+}
+
+/** A confirmed account straight in the database, keyed. */
+async function confirmedRow(email) {
+  const id = randomUUID()
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, created_at, updated_at)
+    VALUES (?1, ?2, ?3, 'Ida Confirmed', NULL, ?4, ?4, ?4)`, id, email, emailKey(email), Date.now() - DAY)
+  return id
+}
+
+const userRow = async (id) => (await h.sql('SELECT email, email_key, password_hash, email_verified_at IS NOT NULL AS confirmed, credential_version FROM users WHERE id = ?1', id))[0]
+
+test('T12: a sign-up landing between SCIM\'s read and its batch: the same spelling is confirmed, then joined; another spelling stays inert', async () => {
+  const domain = punycodeOf('bücher-r12.test')
+  const f = await scimFixture(domain)
+  // The same spelling: the read finds nothing, a sign-up lands, then the batch confirms that account.
+  const same = `same@${domain}`
+  assert.equal((await resolveAddress(h.db, same)).user, null, 'the read found nothing')
+  const signup = await signUpRow(same)
+  const work = await scimWork(f, same)
+  assert.deepEqual([work.created, work.confirmed, work.user?.id, work.authorized, work.ready], [false, true, signup.id, true, true])
+  assert.deepEqual(await userRow(signup.id), { email: same, email_key: same, password_hash: null, confirmed: 1, credential_version: 1 }, 'its password is gone')
+  assert.equal(await joinOrgByScim(h.db, { orgId: f.orgId, userId: signup.id, tokenHash: f.tokenHash, role: 'VIEWER', now: Date.now(), limit: 100 }), true)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', f.orgId, signup.id), 1)
+  // Another spelling: the sign-up's account stays unconfirmed, with its password; SCIM makes its own.
+  const other = 'other@bücher-r12.test'
+  assert.equal((await resolveAddress(h.db, `other@${domain}`)).user, null)
+  const inert = await signUpRow(other)
+  const made = await scimWork(f, `other@${domain}`)
+  assert.equal(made.created, true)
+  assert.notEqual(made.user.id, inert.id)
+  assert.deepEqual(await userRow(inert.id), { email: other, email_key: `other@${domain}`, password_hash: inert.hash, confirmed: 0, credential_version: 0 }, 'inert')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE user_id = ?1', inert.id), 0)
+  // Positive control: with no sign-up in between, a new account.
+  const fresh = await scimWork(f, `fresh@${domain}`)
+  assert.deepEqual([fresh.created, fresh.confirmed, fresh.user?.email], [true, false, `fresh@${domain}`])
+})
+
+test('T12: every branch of SCIM\'s batch: new, exact unconfirmed, exact confirmed, the sole holder in another spelling, a pair, an inert unconfirmed beside a holder', async () => {
+  const unicode = 'bücher-r12b.test'
+  const domain = punycodeOf(unicode)
+  const f = await scimFixture(domain)
+  // A new account.
+  const fresh = await scimWork(f, `new@${domain}`)
+  assert.deepEqual([fresh.created, fresh.confirmed, fresh.holders, fresh.user?.email], [true, false, 1, `new@${domain}`])
+  // The exact spelling, unconfirmed: confirmed.
+  const una = await signUpRow(`una@${domain}`)
+  const confirmed = await scimWork(f, `una@${domain}`)
+  assert.deepEqual([confirmed.created, confirmed.confirmed, confirmed.user?.id], [false, true, una.id])
+  // The exact spelling, confirmed: returned as it is.
+  const cleo = await confirmedRow(`cleo@${domain}`)
+  const before = await userRow(cleo)
+  const kept = await scimWork(f, `cleo@${domain}`)
+  assert.deepEqual([kept.created, kept.confirmed, kept.user?.id], [false, false, cleo])
+  assert.deepEqual(await userRow(cleo), before)
+  // The sole confirmed holder, in another spelling: reached, no new row.
+  const ida = await confirmedRow(`ida@${unicode}`)
+  const users = await count('SELECT COUNT(*) AS n FROM users')
+  const holder = await scimWork(f, `ida@${domain}`)
+  assert.deepEqual([holder.created, holder.confirmed, holder.user?.id, holder.holders], [false, false, ida, 1])
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users'), users)
+  // A pair (NFC and NFD, both confirmed): no account, two holders.
+  await confirmedRow(`pia@${unicode}`)
+  await confirmedRow(`pia@${unicode.normalize('NFD')}`)
+  const pair = await scimWork(f, `pia@${domain}`)
+  assert.deepEqual([pair.created, pair.confirmed, pair.user, pair.holders], [false, false, null, 2])
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email = ?1', `pia@${domain}`), 0)
+  // An inert unconfirmed account in the received spelling, beside a confirmed holder in another: the holder; the inert one unchanged.
+  const holderId = await confirmedRow(`vic@${unicode}`)
+  const stranger = await signUpRow(`vic@${domain}`).catch(() => null)
+  assert.equal(stranger, null, 'the sign-up itself is refused beside a confirmed holder (C6)')
+  const inertId = randomUUID()
+  const hash = await hashPassword(PASSWORD)
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, created_at, updated_at)
+    VALUES (?1, ?2, ?2, 'Vic Inert', ?3, NULL, ?4, ?4)`, inertId, `vic@${domain}`, hash, Date.now())
+  const beside = await scimWork(f, `vic@${domain}`)
+  assert.deepEqual([beside.created, beside.confirmed, beside.user?.id], [false, false, holderId])
+  assert.deepEqual(await userRow(inertId), { email: `vic@${domain}`, email_key: `vic@${domain}`, password_hash: hash, confirmed: 0, credential_version: 0 })
+})
+
+test('T13: SCIM\'s authority at each step: a token revoked, the organization suspended or the domain unverified grants nothing from then on', async () => {
+  const breakers = [
+    ['revoked', (f) => h.sql('DELETE FROM scim_tokens WHERE token_hash = ?1', f.tokenHash)],
+    ['suspended', (f) => h.sql("UPDATE orgs SET status = 'suspended' WHERE id = ?1", f.orgId)],
+    ['unverified', (f) => h.sql('UPDATE sso_domains SET verified_at = NULL WHERE org_id = ?1', f.orgId)],
+  ]
+  let n = 0
+  for (const [why, breakIt] of [...breakers, ['nothing (positive control)', async () => {}]]) {
+    for (const step of ['batch', 'join', 'link']) {
+      n += 1
+      const label = `${why}, before the ${step}`
+      const domain = punycodeOf(`bücher-r13-${n}.test`)
+      const f = await scimFixture(domain)
+      const unconfirmed = await signUpRow(`una@${domain}`)
+      const control = why.startsWith('nothing')
+      if (step === 'batch') await breakIt(f)
+      const work = await scimWork(f, `una@${domain}`)
+      if (step === 'batch' && !control) {
+        assert.deepEqual([work.authorized, work.confirmed, work.created], [false, false, false], label)
+        assert.deepEqual(await userRow(unconfirmed.id), { email: `una@${domain}`, email_key: `una@${domain}`, password_hash: unconfirmed.hash, confirmed: 0, credential_version: 0 }, `${label}: unchanged`)
+        continue
+      }
+      assert.equal(work.confirmed, true, label)
+      if (step === 'join') await breakIt(f)
+      const joined = await joinOrgByScim(h.db, { orgId: f.orgId, userId: unconfirmed.id, tokenHash: f.tokenHash, role: 'VIEWER', now: Date.now(), limit: 100 })
+      const members = await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', f.orgId, unconfirmed.id)
+      if (step === 'join' && !control) {
+        assert.deepEqual([joined, members], [false, 0], label)
+        assert.equal((await userRow(unconfirmed.id)).confirmed, 1, `${label}: what came before stays`)
+        continue
+      }
+      assert.deepEqual([joined, members], [true, 1], label)
+      if (step === 'link') await breakIt(f)
+      const link = await linkScimUser(h.db, { orgId: f.orgId, userId: unconfirmed.id, tokenHash: f.tokenHash, externalId: 'ext', now: Date.now() })
+      const links = await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1 AND user_id = ?2', f.orgId, unconfirmed.id)
+      if (!control) {
+        assert.deepEqual([link, links], [false, 0], label)
+        assert.equal(members, 1, `${label}: the membership stays`)
+      } else {
+        assert.deepEqual([link, links], [true, 1], label)
+        assert.equal(await linkScimUser(h.db, { orgId: f.orgId, userId: unconfirmed.id, tokenHash: f.tokenHash, externalId: 'ext-2', now: Date.now() }), false, 'a second link creates nothing')
+        assert.deepEqual(await h.sql('SELECT external_id FROM scim_users WHERE org_id = ?1 AND user_id = ?2', f.orgId, unconfirmed.id), [{ external_id: 'ext-2' }], 'and updates the external id')
+      }
+    }
+  }
+})
+
+test('T14: two SCIM POSTs fired together make one account, answer 201 once and 409 once', async () => {
+  const domain = 'r14-together.test'
+  const owner = await h.user()
+  const orgId = await (async () => {
+    const response = await owner.client.post(h.url('auth', '/orgs/new'), { name: 'Race Org' })
+    return new RegExp('[?&]org=([0-9a-f-]{36})').exec(response.location)[1]
+  })()
+  await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', Date.now())
+  const created = await owner.client.post(h.url('auth', `/orgs/${orgId}/sso/scim-tokens`), { name: 'Test IdP' })
+  const token = /<code[^>]*>([A-Za-z0-9_-]{43})<\/code>/.exec(created.text)[1]
+  const post = () => h.client().request(h.url('apex', '/scim/v2/Users'), {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/scim+json' },
+    body: JSON.stringify({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: `twice@${domain}` }),
+  })
+  const answers = await Promise.all([post(), post()])
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [201, 409], answers.map((answer) => answer.text).join('\n'))
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email = ?1', `twice@${domain}`), 1)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1', orgId), 1)
+})
+
+test('T14: SCIM in punycode and single sign-on asserting the Unicode form, together, reach one confirmed account', async () => {
+  const unicode = 'bücher-r14.test'
+  const domain = punycodeOf(unicode)
+  const f = await scimFixture(domain)
+  const provider = randomUUID()
+  await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
+      saml_certificates, created_at, updated_at, version)
+    VALUES (?1, ?2, ?3, 'Employees', 'saml', 1, 0, 'VIEWER', 'https://idp.example.test/saml', 'https://idp.example.test/sso', json_array('synthetic'), ?4, ?4, 0)`,
+  provider, f.orgId, domain, Date.now())
+  const [byScim, bySso] = await Promise.all([
+    scimWork(f, `ida@${domain}`),
+    accountBySso(h.db, { provider, version: 0, email: `ida@${unicode}`, name: 'Ida Example', id: randomUUID(), now: Date.now() }),
+  ])
+  assert.ok(byScim.user && bySso.user, 'both reach an account')
+  assert.equal(byScim.user.id, bySso.user.id, 'the same one')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1 AND email_verified_at IS NOT NULL', `ida@${domain}`), 1, 'one confirmed account')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', `ida@${domain}`), 1, 'and no other')
+})
+
+test('T14: two sign-ups in two spellings make two unconfirmed accounts; their links used together confirm exactly one', async () => {
+  const unicode = 'bücher-r14b.test'
+  const domain = punycodeOf(unicode)
+  const [nfc, puny] = [`ida@${unicode}`, `ida@${domain}`]
+  const clients = [h.client(), h.client()]
+  const signups = await Promise.all([h.signUp(clients[0], { email: nfc }), h.signUp(clients[1], { email: puny })])
+  assert.deepEqual(signups.map((signup) => signup.status), [200, 200])
+  assert.deepEqual(await h.sql('SELECT email, email_verified_at FROM users WHERE email_key = ?1 ORDER BY email', puny),
+    [{ email: nfc, email_verified_at: null }, { email: puny, email_verified_at: null }].sort((a, b) => (a.email < b.email ? -1 : 1)))
+  const tokens = await Promise.all([nfc, puny].map(async (email) => new URL(await h.link(email, '/verify-email')).searchParams.get('token')))
+  const answers = await Promise.all(tokens.map((token, i) => clients[i].post(h.url('auth', '/verify-email'), { token })))
+  const statuses = answers.map((answer) => answer.status)
+  assert.equal(statuses.filter((status) => status === 303).length, 1, `exactly one confirmed: ${statuses}`)
+  const refused = answers.find((answer) => answer.status !== 303)
+  assert.equal(refused.status, 409)
+  assert.match(refused.text, /This address already has an account/)
+  assert.ok(!refused.cookies.some((cookie) => /session/i.test(cookie) && !/Max-Age=0/i.test(cookie)), 'the refused one signs nobody in')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1 AND email_verified_at IS NOT NULL', puny), 1)
+  // Used up (housekeeping then deletes used links): it can't be used again.
+  assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1 AND used_at IS NULL', sha256(tokens[statuses.indexOf(409)])), 0, 'the refused link is used up')
+  assert.equal((await clients[statuses.indexOf(409)].post(h.url('auth', '/verify-email'), { token: tokens[statuses.indexOf(409)] })).status, 400, 'and is no longer valid')
 })

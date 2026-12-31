@@ -1,0 +1,110 @@
+# Oklahoma's 2026 full-year resident return, Form 511 with Schedules 511-A to 511-D, 511-F and 511-G, Form 511-EIC and
+# Form 538-S (Figures: Oklahoma 2026 resident return (Form 511), SUG-11010, revision 2; Build SUG-12289). Oklahoma starts
+# from federal adjusted gross income, subtracts, adds and adjusts on Schedules 511-A to 511-C, takes its own fixed
+# standard deduction (or Schedule 511-D's itemized deductions) and $1,000 for each exemption, and taxes the rest at 0% to
+# 4.5% from the 2026 tax table (lines.yaml). Every line follows the 2026 forms' numbering: the OTC's 2026 forms are out.
+#
+# The short names in a source are these documents (read 2026-12-27 by SUG-11010; [OTC] is
+# https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/):
+#   [P26] 2026 Oklahoma Resident Individual Income Tax Forms and Instructions (Form 511 Packet, with the 2026 Oklahoma
+#     Income Tax Tables pp. 25-35), [OTC]511-Pkt.pdf, pages as printed (SHA-256 bb72d165c5781db1118a027978c214a22426abd2551901fe3154a50422764f23)
+#   [F26] 2026 Form 511 with Schedules 511-A to 511-I, [OTC]511.pdf
+#   [EIC26] 2026 Form 511-EIC, Earned Income Credit Worksheet, with the 2020 EIC Table, [OTC]511-EIC.pdf
+#   [S26] 2026 Form 538-S, Claim for Credit/Refund of Sales Tax, [OTC]538-S.pdf
+#   [DEV26] 2026 Software Developer Guidelines and Specifications (OTC, updated September 3, 2026),
+#     https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/software-developers/2026DeveloperGuidelinesSpecs.pdf
+#   [HB2764] Enrolled House Bill 2764 (2025), amending 68 O.S. 2355
+#   [2358] 68 O.S. 2358 on the Oklahoma State Courts Network, https://www.oscn.net/applications/oscn/DeliverDocument.asp?CiteID=92616
+#   [5011] 68 O.S. 5011 in the Oklahoma Legislature's compiled Title 68, https://www.oklegislature.gov/OK_Statutes/CompleteTitles/os68.rtf
+#     (read by the tax re-check SUG-12577)
+#   [RP19-44] Rev. Proc. 2019-44, §3.07 (the 2020 earned income credit), https://www.irs.gov/pub/irs-drop/rp-19-44.pdf
+#   [P596-20] Publication 596 (2020), Earned Income Credit, https://www.irs.gov/pub/irs-prior/p596--2020.pdf
+states:
+  OK:
+    name: Oklahoma
+    files: OKR.files
+    form: Form 511
+    partYearForm: Form 511-NR
+    # Oklahoma has no reciprocal agreements: wages earned in another state are taxed, with the credit (other-states.yaml
+    # gives no agreement, so {stateAgreements} adds nothing; [P26] p. 4).
+    credit: Form 511-TX
+    agency: Oklahoma Tax Commission
+    site: tax.ok.gov
+    joint: OKR.joint
+    required: OKR.required
+    # Federal and Oklahoma adjusted gross income, taxable income, the tax, the balance, payments and the result, on the
+    # return of an Oklahoma resident (the person preparing's on a joint return).
+    result: [F511.1, F511.7, F511.13, F511.14, F511.20, F511.33, F511.38, F511.42]
+    resultWhen:
+      F511.1: &okReturn "line.OKR.return == 1"
+      F511.7: *okReturn
+      F511.13: *okReturn
+      F511.14: *okReturn
+      F511.20: *okReturn
+      F511.33: *okReturn
+      F511.38: *okReturn
+      F511.42: *okReturn
+    balance: { refund: F511.38, owing: F511.42 }
+    outcome: OKR.net
+    worksheet: [F511.1, F511.2, F511.6, F511.8, F511.10, F511.11, F511.13, F511.14, F511.15, F511.25, F511.28]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with SUG-4203's caution, for Oklahoma
+    # by SUG-11010 §9.1: the OTC's 2026 Software Developer Guidelines ([DEV26] p. 3) say "All reproduced forms intended
+    # for client use must be submitted for review and receive formal approval from the OTC. Forms that have not been
+    # approved by the OTC may not be used", with no exception published for its own fill-in form filled in by software
+    # (Taxi Lead's rule of SUG-10745, as New Jersey's, Arizona's, Colorado's and South Carolina's).
+    finish: >-
+      After them comes Oklahoma's Form 511, with the pages of its schedules that have an amount, Form 511-EIC when you
+      claim the earned income credit and Form 538-S when you claim the sales tax relief credit: sign it and mail it to the
+      Oklahoma Tax Commission (the worksheet gives the address). The Oklahoma Tax Commission hasn't confirmed whether a
+      return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Oklahoma amounts (SUG-11010 §7): said on Finish while a form isn't out too.
+    disclosures: >-
+      Your Oklahoma return leaves out underpayment interest (Form OW-8-P) and the late penalty and interest, which the
+      Oklahoma Tax Commission works out and bills, an overpayment applied to {nextYear}'s estimated tax and the donations
+      of Schedule 511-H (lines 35 to 37), which you can add on the form. Taxi files Oklahoma as your federal return is
+      filed: a joint federal return gets a joint Form 511.
+    # What the person writes by hand (SUG-11010 §9): Taxi stores no SSN, address, county, date of birth or bank details.
+    toDo:
+      alone: >-
+        Oklahoma: Form 511 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        number (or ITIN) and your address with your county on page 1, your Social Security number at the top of each page
+        Taxi prints after it, each dependent's Social Security number and date of birth, your spouse's name and Social
+        Security number under filing status 3 if you're married filing separately, the year of your spouse's death under
+        status 5, the refund choice (direct deposit, debit card or paper check) with your bank details for a deposit, and
+        your occupation; then sign it. On Form 538-S, when Taxi prints it, write your Social Security number and each
+        dependent's age, Social Security number, relationship and yearly income, and specify what line 13 counts. Provide
+        your Forms W-2 and 1099, every page of Schedules 511-A to 511-G and Forms 511-EIC and 538-S that Taxi prints,
+        and a copy of your federal return when line 7 differs from line 1. Don't staple it: use a paper clip.
+      joint: >-
+        Oklahoma: Form 511 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        numbers (or ITINs) and your address with your county on page 1, the Social Security number of the first of you
+        named there at the top of each page Taxi prints after it, each dependent's Social Security number and date of
+        birth, the refund choice (direct deposit, debit card or paper check) with your bank details for a deposit, and
+        your occupations; then sign it (both of you). On Form 538-S, when Taxi prints it, write your Social Security
+        numbers and each dependent's age, Social Security number, relationship and yearly income, and specify what line
+        13 counts. Provide your Forms W-2 and 1099, every page of Schedules 511-A to 511-G and Forms 511-EIC and 538-S
+        that Taxi prints, and a copy of your federal return when line 7 differs from line 1. Don't staple it: use a
+        paper clip.
+    # What only some returns have left (SUG-11010 §8, "Not refusals", and "The build: what it needs", Notes): each said
+    # on the worksheet under Oklahoma's name. That Oklahoma doesn't require the return is OKR.required's (print.ts).
+    notes:
+      - line: OKR.salesTaxNote
+        text: >-
+          Form 538-S must be filed with this return by April 15, {nextYear}, or the extended due date; Oklahoma's sales tax
+          relief credit can't be claimed later on an amended return.
+      - line: OKR.priorYearNote
+        text: >-
+          Form 511-EIC compares your {lastYear} earned income: if you didn't have to file an Oklahoma return for
+          {lastYear}, attach a complete copy of your {lastYear} federal return, or leave the {lastYear} column out.
+      - line: OKR.owes
+        text: >-
+          Taxi doesn't work out Oklahoma's interest on underpaid estimated tax (Form OW-8-P, line 40): none is due when the
+          tax on the return is under $1,000, and otherwise the Oklahoma Tax Commission bills it if you don't add it.
+    # [P26] pp. 4 and 24; [F26] p. 3: one address for every return, the due date, the extension and the payment, sent in
+    # the same envelope.
+    mail: >-
+      Mail Form 511 by April 15, {nextYear}, to the Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126-0800,
+      with a check or money order payable to "Oklahoma Tax Commission" in the same envelope if you owe (don't send cash).
+      Don't staple it: use a paper clip. A federal extension extends the time to file your Oklahoma return when you owe no
+      Oklahoma tax (attach a copy); otherwise file Form 504-I and pay at least 90% of the tax by April 15. The Oklahoma Tax
+      Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.

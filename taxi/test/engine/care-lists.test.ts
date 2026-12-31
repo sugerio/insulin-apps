@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // New York's Form IT-216 line 3 and federal Form 2441 line 2 list every qualifying person their count counts, in the
 // order and format the forms ask (incident SUG-6903, fix SUG-8395):
@@ -20,8 +19,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // The amounts don't change: only who is listed, in what order, and the sheet or statement for the others.
 
 const rules = rulesFor("us", 2025)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2025");
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2025/${name}`);
 
 function print(input: EngineInput): FilledForm[] {
   const evaluation = new Evaluation(rules, input);

@@ -7,13 +7,14 @@ import { stateFixture, stateFolders } from "../support/state-fixtures.ts";
 import { renderApp } from "./support.tsx";
 
 // The shared state machinery of 2026 in the browser (SUG-7132), the United States' 2026 being open (rules/index.ts),
-// with the test state of test/fixtures/state-machinery/ in its rules by Vermont's code, so Personal info's picker has a
-// state of the year's own beside California and New York.
+// with the test state of test/fixtures/state-machinery/ in its rules by Wyoming's code (a state with no income tax return,
+// so no rules folder of its own: Vermont's, used before, has one since SUG-12284), so Personal info's picker has a state
+// of the year's own beside California and New York.
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const { zephyrRules } = await import("../support/state-machinery.ts");
-  const withState = zephyrRules("VT");
+  const withState = zephyrRules("WY");
   return {
     ...actual,
     rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 ? withState : actual.rulesFor(country, year)),
@@ -33,21 +34,24 @@ describe("a 2026 US year", () => {
     await renderApp("/returns/2026-us", { seed: async (server) => void (await seed(server)) });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
-    // Every state with a 2026 folder, by its name in its fixture (test/support/states/), and the test state as Vermont, in
+    // Every state with a 2026 folder, by its name in its fixture (test/support/states/), and the test state as Wyoming, in
     // the order of their codes.
-    const prepared = [...stateFolders(2026), "VT"].sort().map((code) => (code === "VT" ? "Vermont" : stateFixture(code).name));
+    const prepared = [...stateFolders(2026), "WY"].sort().map((code) => (code === "WY" ? "Wyoming" : stateFixture(code).name));
     expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe(prepared.join(""));
+    expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Wyoming" })).toBeNull();
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
-    // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Oregon has none.
+    // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Idaho has none.
     expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
-    fireEvent.change(state, { target: { value: "OR" } });
-    expect(screen.getByText("Taxi prepares your federal return only. File your Oregon return with other software.")).toBeTruthy();
+    fireEvent.change(state, { target: { value: "ID" } });
+    expect(screen.getByText("Taxi prepares your federal return only. File your Idaho return with other software.")).toBeTruthy();
+    fireEvent.change(state, { target: { value: "WY" } });
+    expect(screen.queryByText(/Taxi prepares your federal return only|has no state income tax return/)).toBeNull();
     fireEvent.change(state, { target: { value: "VT" } });
     expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();
     fireEvent.change(state, { target: { value: "WA" } });
     expect(
       screen.getByText(
-        "Washington has no state income tax return for wages and interest. Taxi prepares your federal return. Washington taxes long-term capital gains over a yearly deduction on a return of its own, which Taxi doesn't prepare: Finish says when it is due.",
+        "Washington has no state income tax return for wages and interest. Taxi prepares your federal return. Washington taxes long-term capital gains over a yearly deduction on a return of its own, filed online in the Department of Revenue's My DOR: Taxi works it out, and Finish lists each entry to type in.",
       ),
     ).toBeTruthy();
   });

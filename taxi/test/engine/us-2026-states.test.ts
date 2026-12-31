@@ -1,20 +1,19 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // California's and New York's 2026 rules (rules/us/2026/states/ca/ and states/ny/) against the figures of SUG-4232
 // (Figures: California and New York 2026): each figure that changes, the ones not published yet (2025's until they
-// are), and what the 2026 returns refuse. The golden cases (test/golden/us-2026/ca-*.json, ny-*.json) check the lines.
+// are), and what the 2026 returns refuse. The golden cases (us-2026/ca-*, ny-*.json) check the lines.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
 const value = (id: string) => rules.params.get(id)!.value.toString();
 const golden = (name: string) =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput };
+  goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /** What stands between the person's return and its printing (Finish's "Before you file"), every slip confirmed. */
 const blockersOf = (input: EngineInput, personId = "p1"): string[] => {
@@ -176,7 +175,9 @@ describe("New York's 2026 care credit refusals", () => {
       each.slips[0]!.boxes["1"] = each.slips[0]!.boxes["5"] = each.slips[0]!.boxes["16"] = "70000";
     });
     const notAsked = new Evaluation(rules, noCare);
-    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    // The return asks it for the standard deduction alone, which a spouse who itemizes takes away unless they lived apart
+    // (US.noStandard, SUG-10891): the care credit doesn't read it.
+    expect(notAsked.answersRead("p1", "IT216.14").map((read) => read.question)).not.toContain("livedApartLastSixMonths");
     expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
     expect(unhandled(noCare)).not.toMatch(REFUSED);
     // Lived apart: the credit is worked out.

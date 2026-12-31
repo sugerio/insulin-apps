@@ -93,6 +93,34 @@ export const taxBasics: DocTopic = {
             Each spouse files their own return. Some amounts can be claimed by either one, such as donations and medical expenses, so it can matter
             who claims them. See <DocLink to="profile" section="start-a-year">Start a year: who is in it</DocLink>.
           </p>
+          <p>
+            Medical expenses can move to the other spouse's return only for the time you were married or living common-law. Taxi follows the
+            CRA's reading (Income Tax Folio S1-F1-C1, ¶1.10): an expense counts as a spouse's only if you were spouses or partners when it was
+            incurred, also earlier in the same year.
+          </p>
+          <InApp>
+            Once the expenses are claimed on the other return (a hint offers it, usually on the lower income), Credits on the return they were
+            entered on asks whether some are from before you married or started living common-law. Until you answer, the move counts, as an
+            estimate. With Yes, all of them stay on that return, also those that could have moved: the app doesn't split one return's receipts
+            between you, which can lower what you save.
+          </InApp>
+          <p>
+            In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the two of you
+            ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of all your children, Taxi
+            gives each return a share of them in proportion to its fees. A spouse in another province or territory doesn't share them. Count at
+            most the limit for each child: Taxi checks only the total for all of them.
+          </p>
+          <p>
+            Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In a year you
+            weren't married or common-law partners all year, the most is that half times the months you were, even for a day, over 12: married on
+            July 11, 6 months. Both of you must be residents of Canada on December 31.
+          </p>
+          <InApp>
+            Once a split is made, Personal info asks the spouse who splits whether you were married or partners all year and, if not, the months
+            you were. Until you answer, the return counts all year, as an estimate; once you say you weren't, the split isn't worked out until you
+            give the months. When either of you wasn't a resident of Canada all year, it also asks whether either of you wasn't a resident on
+            December 31: no split is allowed then, and the return says so.
+          </InApp>
         </>
       ),
     },
@@ -144,6 +172,87 @@ export const taxBasics: DocTopic = {
               eligible dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a divorce
               or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
             </p>
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "infirm-children",
+      title: "The Canada caregiver amount for infirm children",
+      body: (
+        <>
+          <p>
+            The Canada caregiver amount for infirm children under 18 (line 30500 of the return, $2,740 for 2026) is for each child under 18 at the
+            end of the year who, because of a physical or mental impairment, is likely to depend on others, for a long and continuous period of
+            indefinite duration, for much more help with personal needs and care than children of the same age. Your child includes your spouse's
+            or partner's child, your child's spouse or partner, and a child in your custody and control who is wholly dependent on you. The amount
+            isn't reduced because the child was born, adopted or died in the year.
+          </p>
+          <p>
+            It is claimed once for each child, on one return. If the child lived all year with both parents (a step-parent counts), either parent
+            may claim it. If not, shared custody included, only someone who may claim the amount for an eligible dependant (line 30400) for the
+            child can, or could but for one of the reasons Schedule 5 lists: they claimed the spouse or partner amount (line 30300), they claimed
+            line 30400 for another dependant, someone else in their home claimed line 30400 for another dependant, or the child's income is too
+            high. If those who could claim it don't agree who does, no one can. Someone required to pay support for the child generally can't
+            claim it. Schedule 2 moves what the claimant can't use to their spouse or partner.
+          </p>
+          <InApp>
+            <p>
+              Credits asks each of you whether one of your children under 18 has an impairment. Once either of you says yes, Personal info asks
+              about each dependant under 18 at the end of the year, once for both of you, on the return of the person preparing, where the
+              dependants are: whether they have such an impairment; for a child with
+              one that neither of you names for line 30400, who may claim it (they lived all year with you and their other parent, you qualify,
+              your spouse or partner qualifies, or neither of you); and whether whoever claims it is required to pay support for them, for a
+              child claimed without line 30400 claimed for them, or for a child who lived with both parents when the one of you who claims made
+              support payments. None of these has a usual answer: line 30500 isn't worked out until they are answered, and a year saved with the
+              number of children asked before asks them again. If you say yes and no dependant under 18 is in the year, Finish says to add the
+              child to the year on Profile.
+            </p>
+            <p>
+              The child you name for line 30400 takes line 30500 on that return. For a child who lived with both of you all year, the app claims
+              it on the return of the one of you who lived in Canada longer in the year, whose amount is the larger (it is reduced for a part-year
+              resident's days outside Canada, unless they can claim the full amounts), then the one with the higher net income, then the person
+              preparing: that is the app's rule, not the law's, and Schedule 2 moves to the other what that return can't use. If their other
+              parent's return isn't prepared here and they claim it, answer Neither. Line 30499 of the return prints the number of children.
+            </p>
+            <p>
+              Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay support for (the
+              exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
+            </p>
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "infirm-relative",
+      title: "An adult relative with an impairment, and Manitoba's family tax benefit",
+      body: (
+        <>
+          <p>
+            The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult child or
+            grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who depends on you because of
+            an impairment. A relative other than a child or grandchild must have been resident in Canada at some time in the year. Each province
+            and territory has its own amount for them.
+          </p>
+          <p>
+            In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net income, up to
+            $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax credit (line 15 of Form
+            MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428, by you or your spouse or partner: none
+            once the dependant's net income reaches $8,720. A spouse or partner who lived in another province or territory on December 31 files
+            no Form MB428, so neither their infirm dependant nor the dependants whose disability amount they claim (line 7 of Schedule MB428-A,
+            line 14 of Form MB479) are counted there. When you both lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule
+            MB428-A), and the spouse or partner with the higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who
+            lived in Manitoba claims those. A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment,
+            or on line 9 as a child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+          </p>
+          <InApp>
+            Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner also supports them,
+            only one of you names them: the app doesn't split the claim between you. For a Manitoba return that claims line 58200, Personal info
+            then asks about each dependant who turned 18 in the year and is counted on line 9 (not the one claimed as an eligible dependant on line
+            58160), once for both of you, on the return of the person preparing: whether they are the relative named on Credits, by one of you
+            who lived in Manitoba on December 31, for whom an amount above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a
+            relative whose line 58200 is $0 isn't that relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return
+            isn't worked out until it is answered.
           </InApp>
         </>
       ),
@@ -292,7 +401,11 @@ export const taxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks whether each adult has died, in the year or after it, before this return was filed. The app doesn't prepare either
-            return yet: Finish says so, and the forms aren't printed.
+            return yet: Finish says so, and the forms aren't printed. Someone widowed on December 31 is asked whether they split pension income
+            with the final return of their spouse or partner who died in the year (Form T1032), or, in Quebec, transferred retirement income
+            (Schedule Q): the split goes on both returns, so the survivor's return isn't prepared either. A survivor who married again, or became a
+            common-law partner, in the year of the death isn't asked: a split with the late spouse's final return isn't handled for them, so don't
+            prepare their return here if they made one.
           </InApp>
         </>
       ),

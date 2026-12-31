@@ -48,15 +48,6 @@ export function findUsableToken(db: D1Database, tokenHash: string, purpose: Toke
   ).bind(tokenHash, purpose, now).first<TokenRow>()
 }
 
-/** Marks the token used, atomically: of two concurrent requests with the same token, only one gets the row. */
-export function consumeToken(db: D1Database, tokenHash: string, purpose: TokenPurpose, now: number): Promise<TokenRow | null> {
-  return db.prepare(
-    `UPDATE email_tokens SET used_at = ?3
-     WHERE token_hash = ?1 AND purpose = ?2 AND used_at IS NULL AND expires_at > ?3
-     RETURNING token_hash, user_id, purpose, email, return_to, expires_at`,
-  ).bind(tokenHash, purpose, now).first<TokenRow>()
-}
-
 export function deleteUnusedTokensStatement(db: D1Database, userId: string): D1PreparedStatement {
   return db.prepare('DELETE FROM email_tokens WHERE user_id = ?1 AND used_at IS NULL').bind(userId)
 }

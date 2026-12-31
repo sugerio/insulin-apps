@@ -26,6 +26,8 @@ const disclosure = "inline-flex cursor-pointer items-center gap-1 rounded-sm tex
 
 /** The answer when a provider lost its authority while someone was signing in through it. */
 export const SSO_TURNED_OFF = "Your organization turned this sign-in off while you were signing in. Please start again."
+/** Two confirmed accounts hold the asserted address's key (DESIGN.md §5.1), and neither has its exact spelling. */
+export const SSO_ACCOUNT_PAIR = "Two accounts use your email address in different forms, so single sign-on can't choose one. Ask the operators to help."
 const NO_VERIFIED_DOMAIN = "Verify a domain first: an identity provider signs in addresses of one verified domain."
 
 export interface SsoPageData extends OrgFrame {
@@ -623,7 +625,7 @@ export function ssoFailedPage(ctx: Context, text: string): Html {
     <AuthCard title="Single sign-on didn't work">
       <div className={cn("flex flex-col gap-4 text-sm text-muted-foreground", proseLinks)}>
         <p>{text}</p>
-        <a className={cn(buttonVariants({ variant: "outline" }), "w-full")} href="/sso">
+        <a className={cn(buttonVariants({ variant: "outline" }), "text-foreground", "w-full")} data-slot="button" href="/sso">
           Try again
         </a>
       </div>
@@ -641,7 +643,7 @@ export function ssoRequiredPage(ctx: Context, email: string, returnTo: string | 
           Your organization requires its own sign-in for <strong className="text-foreground">{email}</strong>, so passwords, Google and
           password resets aren&apos;t available for this address. Sign in through one of its identity providers instead.
         </p>
-        <a className={cn(buttonVariants(), "w-full")} href={href}>
+        <a className={cn(buttonVariants(), "w-full")} data-slot="button" href={href}>
           Sign in with SSO
         </a>
       </div>

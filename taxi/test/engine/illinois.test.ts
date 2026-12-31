@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -7,16 +5,16 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Illinois's 2026 IL-1040 (rules/us/2026/states/il/, SUG-7133; figures SUG-7125): what it refuses, each refusal
 // stopping the printing; the Form IL-1040 named by its agency while it isn't out; which questions it asks of whom; and
 // the boundaries the golden cases don't sit on (the exemption's 65 by the day before the birthday, the Illinois earned
 // income credit's 18 and the child tax credit's 12 by the birthday itself, the use tax's limit). The amounts are the
-// golden cases' (test/golden/us-2026/il-*.json); these start from them.
+// golden cases' (us-2026/il-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -182,6 +180,8 @@ describe("Illinois's 2026 IL-1040", () => {
       const dependant = input.family.dependants[0]!;
       dependant.birthDate = "2015-01-01";
       dependant.answers = { ...dependant.answers, ...answers };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (answers.dependantTin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return [line(input, "IL1040.29"), line(input, "IL1040.30")];
     };
     expect(child({})).toEqual(["686", "274"]);
@@ -481,12 +481,12 @@ describe("Illinois's 2026 IL-1040", () => {
     });
 
     it("a spouse living in another state, once, in the shared words", () => {
-      // Kentucky, whose return Taxi doesn't prepare (Indiana's it does since SUG-11856, and that spouse's return would
-      // then be refused in Indiana's words).
+      // Michigan, whose return Taxi doesn't prepare (Indiana's and Kentucky's it does, and that spouse's return would
+      // then be refused in their words).
       for (const away of [1, 0]) {
-        const kentucky = golden("il-joint-itemized");
-        kentucky.people[away]!.province = "KY";
-        expect(unhandled(kentucky), `p${away + 1} in Kentucky`).toEqual([
+        const michigan = golden("il-joint-itemized");
+        michigan.people[away]!.province = "MI";
+        expect(unhandled(michigan), `p${away + 1} in Michigan`).toEqual([
           "One of you lived in another state on December 31: with a joint federal return, your Illinois return is then Form IL-1040 with Schedule NR, or a return apart from your spouse's, which Taxi doesn't prepare",
         ]);
       }

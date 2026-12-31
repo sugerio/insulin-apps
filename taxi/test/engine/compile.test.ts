@@ -45,7 +45,7 @@ function compileError(chain: SourceYear[]): string {
 }
 
 /**
- * Stores the last year of a chain as src/app/shared/rules/ stores it, on the compile of the year before it; checks that
+ * Stores the last year of a chain as node_modules/.taxi-rules/ stores it, on the compile of the year before it; checks that
  * it reads back as its own compile, and returns what the file holds.
  */
 function stored(chain: SourceYear[]): Record<string, unknown> {
@@ -206,6 +206,32 @@ describe("compiling rule files", () => {
     expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", max: 12 } }))).toContain("Only a count has a max");
   });
 
+  it("keeps a count's min, only on a count, not above its max and not above its default", () => {
+    const withQuestions = (questions: object) => [year(2025, null, { "a.yaml": { ...base, questions: { ...base.questions, ...questions } } })];
+    const group = { married: { type: "boolean", module: "about", ask: "Married in the year", default: false } };
+    const months = (fields: object) => ({ ...group, months: { type: "count", module: "about", parent: "married", ask: "Months", ...fields } });
+    const question = loadRuleSet(compileRules(withQuestions(months({ min: 1, max: 12 })), hash)).questions.get("months")!;
+    expect([question.min, question.max]).toEqual([1, 12]);
+    expect(compileError(withQuestions(months({ min: 1, max: 12, default: "0" })))).toContain("The default is less than the min, 1");
+    expect(compileError(withQuestions(months({ min: 13, max: 12 })))).toContain("The min is more than the max, 12");
+    expect(compileError(withQuestions(months({ min: 0 })))).toContain("min");
+    expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", min: 1 } }))).toContain("Only a count has a min");
+  });
+
+  it("keeps a count's whatIf: two different whole numbers from its min to its max (Form T1032's months married)", () => {
+    const withQuestions = (questions: object) => [year(2025, null, { "a.yaml": { ...base, questions: { ...base.questions, ...questions } } })];
+    const group = { married: { type: "boolean", module: "about", ask: "Married in the year", default: false } };
+    const months = (fields: object) => ({ ...group, months: { type: "count", module: "about", parent: "married", ask: "Months", min: 1, max: 12, ...fields } });
+    const whatIfOf = (fields: object) => loadRuleSet(compileRules(withQuestions(months(fields)), hash)).questions.get("months")!.whatIf;
+    expect(whatIfOf({ whatIf: { counts: "1", atBest: "12" } })).toEqual({ counts: "1", atBest: "12" });
+    // Without a min, a count's least is 0.
+    expect(whatIfOf({ min: undefined, whatIf: { counts: "0", atBest: "12" } })).toEqual({ counts: "0", atBest: "12" });
+    for (const whatIf of [{ counts: "0", atBest: "12" }, { counts: "1", atBest: "13" }, { counts: "1.5", atBest: "12" }, { counts: "6", atBest: "6" }, { counts: true, atBest: "12" }]) {
+      expect(compileError(withQuestions(months({ whatIf }))), JSON.stringify(whatIf)).toContain("A count's whatIf answers are two different whole numbers from its min to its max");
+    }
+    expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", whatIf: { counts: "0", atBest: "1" } } }))).toContain("whatIf is for a yes/no, a choice or a count");
+  });
+
   it("checks a bracket base printed on a form against the brackets below it", () => {
     const brackets = (base2: number) => ({
       label: "Brackets",
@@ -347,7 +373,7 @@ describe("compiling rule files", () => {
   });
 });
 
-describe("storing a rule set (src/app/shared/rules/<country>-<year>.json)", () => {
+describe("storing a rule set (node_modules/.taxi-rules/<country>-<year>.json)", () => {
   const first = year(2025, null, { "a.yaml": base }, {
     result: ["A.1", "A.2"],
     resultWhen: { "A.2": "line.A.1 > 0" },

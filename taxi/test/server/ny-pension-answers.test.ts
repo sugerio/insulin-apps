@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { OWNER, startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // New York's line 29 answers (SUG-9141, Fix B of incident SUG-9136; Chengjun Yuan's approval of SUG-9138's Q4, with
 // conditions): an answer to the old question for someone who turned 59½ in the year (nyPensionAfter59) isn't read as the
@@ -25,9 +24,9 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 /** us-2026's ny-turned-59-in-2026.json: a New Yorker who turned 59½ in 2026, with a $15,000 IRA distribution, $6,000 of it after that day. */
-const CASE = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-turned-59-in-2026.json"), "utf8")) as {
+const CASE = goldenCase<{
   input: { people: { birthDate: string }[]; answers: { p1: Record<string, string | boolean> }; slips: { type: string; issuer: string; boxes: Record<string, string> }[] };
-};
+}>("us-2026/ny-turned-59-in-2026");
 
 describe("New York's line 29 answers", () => {
   it("ask the reworded question of a return with the old answer, which goes once it is answered; refuse what doesn't fit; and stay out of logs and usage", async () => {
@@ -64,7 +63,7 @@ describe("New York's line 29 answers", () => {
     expect(now.result.people[0]!.unhandled).toEqual([]);
     expect(line(now, "IT201.33")!.status).toBe("missing");
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", finish: "todo" });
-    expect(await prints()).not.toBe(200);
+    expect(await prints()).toBe(409);
 
     // More than the IRA's $15,000 it is part of: saved, but the return refuses it, and doesn't print.
     year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: mo.id, answers: { nyQualifyingAfter59: "15000.01" } } }));
@@ -72,7 +71,7 @@ describe("New York's line 29 answers", () => {
     expect(now.result.people[0]!.unhandled).toEqual([
       "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income",
     ]);
-    expect(await prints()).not.toBe(200);
+    expect(await prints()).toBe(409);
     // Saving the reworded answer removed the old one.
     expect(await stored()).toEqual([{ question: "nyQualifyingAfter59", value: '"15000.01"' }]);
 

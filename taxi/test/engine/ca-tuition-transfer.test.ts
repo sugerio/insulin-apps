@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The provincial or territorial tuition a student transfers to their spouse (SUG-11375, SUG-11756) is asked where a
 // Schedule (S11) the couple's returns read has an amount to transfer: the student's own, or the one their spouse's
@@ -11,10 +10,10 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // (federal Schedule 11 line 24) up to it, or none. Manitoba moves it only with a federal amount to the same person (The
 // Income Tax Act (Manitoba), s. 4.6(14.1)). For a spouse in another province or territory on December 31 the T2202 says
 // special rules may apply, and each province's Act has its own (the figures of SUG-11521, section 5), so only none is
-// taken there. The couple and the T2202 of test/golden/ca-2026/nu-tuition-to-spouse-territorial.json: Kai, a student
+// taken there. The couple and the T2202 of ca-2026/nu-tuition-to-spouse-territorial: Kai, a student
 // with no income, designates $2,000 federally. Fictional people.
 
-const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
+const golden = goldenInput("ca-2026/nu-tuition-to-spouse-territorial");
 const TRANSFER = {
   NU: ["NUS11.24", "NUS11.23"],
   NT: ["NTS11.20", "NTS11.19"],
@@ -118,9 +117,9 @@ describe("the provincial or territorial tuition transferred to a spouse", () => 
 // Act gives line 58600 only to someone entitled to the federal transfer from that child (s. 4.6(15)), so in Manitoba
 // the provincial amount is read, and asked, only with a federal amount (line 32400). The other provinces and territories
 // whose Form 428 has line 58600 take it with no federal amount. The parent of
-// test/golden/ca-2026/mb-tuition-from-child-provincial-only.json: $2,500 designated provincially. A fictional person.
+// ca-2026/mb-tuition-from-child-provincial-only: $2,500 designated provincially. A fictional person.
 
-const parent = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/mb-tuition-from-child-provincial-only.json"), "utf8")) as { input: EngineInput }).input;
+const parent = goldenInput("ca-2026/mb-tuition-from-child-provincial-only");
 const FROM_CHILD = { MB: "MB428.39", BC: "BC428.43", NB: "NB428.36", NL: "NL428.45", NS: "NS428.35", PE: "PE428.37", NT: "NT428.34", NU: "NU428.35", YT: "YT428.32" };
 
 describe("the provincial or territorial tuition transferred from a child", () => {
@@ -149,7 +148,7 @@ describe("the provincial or territorial tuition transferred from a child", () =>
 // SUG-11373): the guides say special rules may apply to a student who resided in another province or territory, so a
 // no refuses line 58600, a yes keeps it, and while it isn't answered the return takes yes as an estimate. It is asked
 // only where line 58600 takes an amount, so an answer kept from before refuses nothing once it isn't asked. The parent
-// of test/golden/ca-2026/mb-tuition-from-child-provincial-only.json, with $1,000 of federal tuition from the child too.
+// of ca-2026/mb-tuition-from-child-provincial-only, with $1,000 of federal tuition from the child too.
 
 const RESIDED = "Tuition transferred from a student who resided in another province or territory on December 31 isn't handled by this app: special rules may apply. Prepare this return yourself";
 

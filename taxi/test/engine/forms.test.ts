@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
@@ -8,13 +7,14 @@ import { fillForms, formAmount, formNumber, personalFacts, splitName, type Amoun
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The CRA forms a return is printed on (rules/ca/2025/forms.yaml): which forms each golden case's returns get,
 // every amount written on them against the case's expected lines, the bracket tables against the tax lines, and
 // the other kinds of field (Step 1's name and dates, ticks, counts).
 
 const rules = rulesFor("ca", 2025)!;
-const GOLDEN = resolve(import.meta.dirname, "../golden/ca-2025");
 // How the agencies ask for amounts: the CRA's, the IRS's and California's brackets, Revenu Québec's minus sign, and New
 // York's minus sign with no commas.
 const BRACKETS: AmountStyle = { negative: "brackets", separators: true };
@@ -25,7 +25,7 @@ interface Golden {
   input: { people: { id: string }[] };
   expected: Record<string, Record<string, string>>;
 }
-const golden = (name: string) => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as Golden;
+const golden = (name: string) => goldenCase(`ca-2025/${name}`) as Golden;
 
 /** Every row of the profile's forms that holds one of its expected lines as it is: blank when zero, else that amount. */
 function checkForms(name: string, forms: readonly string[]) {
@@ -331,8 +331,8 @@ describe("2025 forms", () => {
 
   /** Every golden case's returns, with their forms. */
   const everyReturn = () =>
-    readdirSync(GOLDEN)
-      .filter((file) => file.endsWith(".json"))
+    goldenNames("ca-2025")
+      .map((name) => `${name}.json`)
       .flatMap((file) => {
         const input = golden(file.replace(/\.json$/, "")).input as { people: { id: string; province: string }[] };
         const evaluation = new Evaluation(rules, input);
@@ -388,21 +388,62 @@ describe("2025 forms", () => {
     expect(rows("T1")["105"]).toBe("2473.42");
   });
 
-  it("prints a newcomer's spouse's income for the year on page 1, and their income on the newcomer's days on Schedule 5", () => {
-    // Here for the last 100 days, married to a spouse whose return isn't prepared here: $20,000 before arriving and $800
-    // after.
-    const input = {
+  // Here for the last 100 days, married to a spouse whose return isn't prepared here: $800 after arriving, and `year`
+  // for all of 2025.
+  const newcomer = (year: string, more: Record<string, string | boolean> = {}) =>
+    ({
       year: 2025,
       people: [{ id: "p1", name: "Alex Moreau", role: "self", birthDate: "1985-04-02", province: "ON", residentAllYear: false }],
       family: { maritalStatus: "married", dependants: [] },
       answers: {
-        p1: { daysResident: "100", nonResidentIncome: "60000", nonResidentCanadianIncome: "0", spouseNetIncome: "20800", spouseIncomeWhileResident: "800" },
+        p1: { daysResident: "100", nonResidentIncome: "60000", nonResidentCanadianIncome: "0", spouseNetIncome: year, spouseIncomeWhileResident: "800", ...more },
       },
       slips: [{ id: "s1", person: "p1", type: "T4", issuer: "Maple Corp", boxes: { 14: "100000", 22: "20000" } }],
-    };
-    const rows = (form: string) => marksOf(input as unknown as Golden["input"], 0, form).amounts;
-    expect(rows("T1").spouseNetIncome).toBe("20800");
+    }) as unknown as Golden["input"];
+
+  it("prints a newcomer's spouse's income for the year on page 1, and their income on the newcomer's days on Schedule 5", () => {
+    // $200 before arriving: a full-year resident could claim more, so Schedule 5 is the prorated working.
+    const rows = (form: string) => marksOf(newcomer("1000"), 0, form).amounts;
+    expect(rows("T1").spouseNetIncome).toBe("1000");
     expect(rows("S5")).toMatchObject({ "1": "4418.9", "4": "800", "5": "3618.9" });
+    expect(rows("ON428")).toMatchObject({ "12": "800", "13": "2461.64" });
+    expect(notesOf(rules, new Evaluation(rules, newcomer("1000")), "p1", "worksheet").join("\n")).not.toContain("full-year resident");
+  });
+
+  it("prints a full-year resident's working where a part-year resident's spouse amounts are limited to theirs, so the rows add up", () => {
+    // $13,200 before arriving, $14,000 for the year: a full-year resident's spouse amount, $16,129 less $14,000, is less
+    // than the prorated $3,618.90 (ITA 118.91). Schedule 5 then works it out as for them: line 3 less line 4 is line 5.
+    const limited = newcomer("14000");
+    const rows = (form: string) => marksOf(limited, 0, form).amounts;
+    expect(rows("T1").spouseNetIncome).toBe("14000");
+    expect(rows("S5")).toMatchObject({ "1": "16129", "3": "16129", "4": "14000", "5": "2129" });
+    // Ontario's: its printed base, $11,905, less the $14,000 on its line 12 is nothing (line 13 left blank).
+    expect([rows("ON428")["12"], rows("ON428")["13"]]).toEqual(["14000", undefined]);
+    expect(notesOf(rules, new Evaluation(rules, limited), "p1", "worksheet")).toContain(
+      "Your spouse or common-law partner amounts are limited to what a full-year resident of Canada could claim (Income Tax Act, s. 118.91), which your spouse's or partner's net world income for all of 2025 reduces",
+    );
+    // An infirm spouse, 300 days, $25,000 for the year: no spouse amount (line 3, $18,816, less line 4), and line 30425
+    // a full-year resident's, $3,798: page 4's lines 2 and 3 are theirs too, and line 3 less line 4 is line 5 (a line of
+    // nothing is left blank).
+    const infirm = newcomer("25000", { daysResident: "300", spouseIncomeWhileResident: "5000", spouseInfirm: true });
+    expect(marksOf(infirm, 0, "S5").amounts).toEqual(expect.objectContaining({ "1": "16129", "2": "2687", "3": "18816", "4": "25000", "p4:2.2": "25000", "p4:3.2": "3798", "p4:5.2": "3798" }));
+    expect([marksOf(infirm, 0, "S5").amounts["5"], marksOf(infirm, 0, "S5").amounts["p4:4.2"]]).toEqual([undefined, undefined]);
+    // Only line 30425 limited: 300 days, $12,000 for the year, all on those days. Line 30300 stays prorated, 15,465.20
+    // less $12,000 (a full-year resident's is 6,816); line 30425 would be 7,069.32 less 3,465.20, but a full-year
+    // resident's is $8,601 less 6,816: 1,785. Page 4 stays the prorated working, and the note says why its line 5 is less.
+    const inside = newcomer("12000", { daysResident: "300", spouseIncomeWhileResident: "12000", spouseInfirm: true });
+    expect(marksOf(inside, 0, "S5").amounts).toMatchObject({ "1": "13256.71", "2": "2208.49", "3": "15465.2", "4": "12000", "5": "3465.2" });
+    expect(marksOf(inside, 0, "S5").amounts).toMatchObject({ "p4:2.2": "12000", "p4:3.2": "7069.32", "p4:4.2": "3465.2", "p4:5.2": "1785" });
+    expect(notesOf(rules, new Evaluation(rules, inside), "p1", "finish").join("\n")).toContain(
+      "reduces. On Schedule 5, line 30425 is less than its line 3 minus line 4: it is the Canada caregiver amount a full-year resident could claim",
+    );
+    // Line 30425 limited to nothing, with line 30300 as it was: page 4 isn't printed, so the note doesn't name its rows,
+    // and says why line 30425 is nothing.
+    const none = notesOf(rules, new Evaluation(rules, newcomer("5000", { spouseIncomeWhileResident: "5000", spouseInfirm: true })), "p1", "finish").join("\n");
+    expect([none.includes("could claim (Income Tax Act, s. 118.91)"), none.includes("On Schedule 5")]).toEqual([true, false]);
+    expect(none).toContain("reduces. Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it");
+    // Both limited (their $25,000 for the year), line 30425 to 3,798: neither sentence about line 30425 alone.
+    expect(notesOf(rules, new Evaluation(rules, infirm), "p1", "finish").join("\n")).not.toMatch(/On Schedule 5|Line 30425, the/);
   });
 
   it("prints every row of a provincial Schedule 2 that its transfer counts, so the rows add up to it", () => {

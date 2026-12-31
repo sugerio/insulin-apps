@@ -13,6 +13,10 @@ export const SITES = {
   NC: "https://www.ncdor.gov/2026-s-1-web-fill/open",
   MA: "https://www.mass.gov/doc/2026-form-s-1/download",
   MN: "https://www.revenue.state.mn.us/sites/default/files/s-1-26.pdf",
+  VT: "https://tax.vermont.gov/sites/tax/files/documents/S-1-2026.pdf",
+  RI: "https://tax.ri.gov/forms/2026/s-1.pdf",
+  CT: "https://portal.ct.gov/-/media/drs/forms/2026/income/s-1_1226.pdf",
+  DE: "https://revenuefiles.delaware.gov/2026/PITForms_Instructions/S-1_2026-01_PaperInteractiveIPM.pdf",
   ZZ: "https://revenue.zephyr.example.test/s-1.pdf",
 } as const;
 export const IRS = "https://www.irs.gov/pub/irs-pdf/fxx.pdf";

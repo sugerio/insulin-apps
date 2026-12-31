@@ -139,10 +139,14 @@ lines:
     source: "Worksheet AB428, line 58080: for people born in {year-65} or earlier, ${param.abAgeAmountMax} less {param.abAgeAmountRate%} of net income over ${param.abAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  AB428.20:
-    label: Alberta spouse or common-law partner amount
+  AB.spouseProrated:
+    label: Alberta spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.abSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  AB428.20:
+    label: Alberta spouse or common-law partner amount
+    formula: "min(line.AB.spouseProrated, max(0, param.abSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (the CRA's Alberta guide, 5009-PC: a claim reduced for line 30300 is reduced for line 58120 in the same way)"
 
   AB428.23:
     label: Alberta amount for an eligible dependant

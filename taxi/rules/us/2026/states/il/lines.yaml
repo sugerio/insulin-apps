@@ -268,11 +268,14 @@ lines:
   # credit.
   # The numbers Illinois takes: an SSN or an IRS-issued ITIN, one renewed with this return included; not an ITIN only
   # applied for with Form W-7, an ATIN or none, as Taxi reads California's same words (CAL.ownEitcNumber,
-  # DEP.calEitcNumber; SUG-9158).
+  # DEP.calEitcNumber; SUG-9158); nor one issued after the due date (`late`), which Pub-132 excludes as FTB 3514 does.
   IL.ownEitcNumber:
     label: This person has an SSN or an ITIN for the Illinois earned income credit (1 for yes)
     formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
-    source: "Schedule IL-E/EITC instructions, p. 1 Note: an IRS-issued ITIN does where the federal credit needs an SSN; ILCS 212(b-15)"
+    source: >-
+      Schedule IL-E/EITC instructions, p. 1 Note: an IRS-issued ITIN does where the federal credit needs an SSN; ILCS
+      212(b-15); Pub-132 (Illinois EITC information for tax year 2025): "a valid Social Security number (SSN) or IRS-issued
+      Individual Taxpayer Identification Number (ITIN) by the due date of your 2025 return (including extensions)"
   IL.eitcNumbers:
     label: You, and your spouse filing jointly, each have an SSN or an ITIN (1 for yes)
     formula: "if(line.IL.ownEitcNumber == 0, 0, if(line.US.joint == 1, spouse.line.IL.ownEitcNumber, 1))"

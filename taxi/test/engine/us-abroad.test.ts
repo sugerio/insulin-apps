@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // A U.S. citizen living in Canada (rules/us/2025/foreign.yaml): their Canadian income on the federal return in US
 // dollars, no state return, the earned income credit only with a main home in the United States, and a spouse who
@@ -207,9 +206,12 @@ describe("a U.S. citizen living in Canada", () => {
     expect(["US.hoh", "US.separate"].map((id) => value(married(true, false), id))).toEqual(["0", "1"]);
     // Asked only of a married person filing separately.
     expect(new Evaluation(rules, abroad({ child: true })).result().people[0]!.questions).not.toContain("spouseNonresidentAlien");
-    // A spouse who files no US return doesn't itemize on one: not asked.
+    // Whether the spouse itemizes on their own U.S. return is asked either way: a nonresident-alien spouse may file Form
+    // 1040-NR and itemize on it, which leaves no standard deduction, as head of household or filing separately (IRC
+    // 63(c)(6)(A); SUG-10891).
     const questions = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
-    expect(questions(married(true, false))).not.toContain("spouseItemizes");
+    expect(questions(married(true, false))).toContain("spouseItemizes");
+    expect(questions(married(true, true))).toContain("spouseItemizes");
     expect(questions(married(false, false))).toContain("spouseItemizes");
   });
 
@@ -350,7 +352,7 @@ describe("Form 1116 for Canadian tax", () => {
 });
 
 describe("Form 2555, the foreign earned income exclusion", () => {
-  const feie = () => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")) as { input: EngineInput }).input;
+  const feie = () => goldenInput("us-2025/abroad-feie-hoh");
   const changed = (answers: Record<string, string | boolean>) => {
     const input = feie();
     input.answers.p1 = { ...input.answers.p1, ...answers };

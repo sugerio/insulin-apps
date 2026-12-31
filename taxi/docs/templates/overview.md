@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   {{list listedPossessive}} 2026 returns: once the agency's forms are out (Minnesota's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   {{list listedPossessive}} 2026 returns: once the agency's forms are out ({{list listedOut}} are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -201,7 +201,8 @@ return (such as Texas or Florida) needs none.
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones ({{list listedPossessive}} are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
+the federal ones ({{list listedPossessive}} are listed instead, to type in, and {{list listedByHandPossessive}} to write by
+hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
 was paid to New York). Taxi asks whether you lived in that state all year, and says what
@@ -232,9 +233,12 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
 {{items overview.approvalItems}}
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
-yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
-Washington resident, from 2026, Finish and the worksheet say when that return is due, or may be, from the long-term
-capital gains on Schedule D, line 15, and the federal return still prints. See
+yearly deduction on a return of its own, the capital gains excise tax return, filed online in the Washington Department
+of Revenue's My DOR. For a full-year Washington resident, from 2026, Taxi works that return out from the long-term
+capital gains on Schedule D, line 15, and Finish and the worksheet list each entry to type into My DOR, page by page,
+with the tax to pay; the federal return prints as before. Where Taxi can't work it out (a part-year resident, spouses in
+two states, Washington's other exemptions, deductions and credits), Finish says why, and the federal return still
+prints. See
 [US tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 The US return covers (the amounts below are 2025's; what changes for 2026 is under
@@ -324,6 +328,12 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
+  has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
+  the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
+  and whether your plan's maximum is less than box 10 and the grace period's benefits together (line 21) where the
+  benefits excluded could be more than box 10; someone with a business of their own is asked whether they received
+  benefits from its own plan (lines 12, 22 and 24). A Yes to any of them is said on the return, which isn't printed.
   Married and filing separately, or married as head of household, without living apart from your spouse all of the last
   6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
   their U.S. gross income) and $2,500 (a spouse who was a full-time student or couldn't care for themselves counts as
@@ -385,10 +395,17 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   deductible; New York's and California's returns deduct foreign real estate taxes, below), mortgage interest and
   points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
-  person's age. Filing separately, you itemize when your spouse
-  does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
-  taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
+  person's age. Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on
+  their own U.S. return (Form 1040-NR included), and from 2026 you may still take line 12f's cash gifts without
+  itemizing: filing separately, and as head of household when you count as unmarried only because your spouse was a
+  nonresident alien, not when you lived apart from your spouse all of the last 6 months of the year, in a home you paid
+  over half the cost of, where your child lived more than half the year. With only your return here, Personal info asks
+  whether your spouse itemizes on their own U.S. return. With both returns prepared here, Taxi works out your two
+  returns each way and keeps whichever costs the two of you less in tax, state returns included: both of you itemizing
+  or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+  whether that spouse itemizes, which leaves the spouse filing separately no standard deduction (they take their own
+  Schedule A or, from 2026, line 12f's gifts, whichever is more). The head of household's return then says when it takes
+  the standard deduction for that reason. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
   (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000;
@@ -536,14 +553,33 @@ interest, gifts carried over from an earlier year, a casualty or theft loss, or 
 qualified disaster loss added to the standard deduction included), and with car loan interest that another car's could
 raise, whether you also paid interest on a loan for another car that qualifies; and Credits, whether you owe another tax listed on
 Schedule 2. A Yes to any of them keeps the return from printing
-until Taxi works it out. A W-2 with wages
+until Taxi works it out. Credits also asks, for each of the earned income credit, the child tax credits (with the credit
+for other dependents) and the American opportunity credit the return claims, whether the IRS reduced or disallowed it
+for an earlier year, other than for a math or clerical error, by a decision final before you file; after a yes, a ban
+the IRS has told you of keeps the return from printing, and otherwise Finish names Form 8862 with that credit's part,
+unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
+math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
-education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
+education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the
+return is mailed, only where a credit that needs the number by the due date rests on it: mailed after the due date
+(with extensions), it no longer counts for the credit for other dependents, the child tax credit on a joint return or,
+for 2025, the education credits, and Finish says so; a deadline postponed for a disaster or a combat zone isn't worked
+out, as the sources don't say whether it moves that date. A number issued after the due date, and not applied for by
+then, is an answer of its own: it goes on the return, and counts for head of household, a qualifying surviving spouse
+and the credit for child care, but not for those credits; a 2025 lifetime learning credit lost only to the date says
+how the Code and the Instructions for Form 8863 differ, so you can claim it yourself knowingly. Form W-7 for a
+dependant goes only with a benefit the return claims for them (head of household, a qualifying surviving spouse, the
+credit for child care, the credit for other dependents or, for 2025, the American opportunity credit); without one,
+Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
+A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
+is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
+wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
+never makes you head of household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -581,6 +617,18 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
+year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit
+on a joint return and, for 2025, the education credits, however late the return was mailed; it had no answer for a
+number issued after the due date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a
+cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child
+or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your
+dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived
+with you all year. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer the new questions on Personal info and print it again: the credit for
+other dependents, the child tax credit, the education credits and the filing status can change, and Form W-7 for a
+dependant can be gone. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
+doesn't prepare.
 
 **A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
 child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security
@@ -759,6 +807,28 @@ spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8
 29, the tax and the refund or amount owed can change. With mortgage debt over $375,000, Taxi now says the interest is
 limited with Pub. 936, which it doesn't work out. If you already mailed it, a return already filed is corrected with Form
 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier, married and not filing jointly, whose spouse itemized on their own return.** Taxi used to
+give the standard deduction to two returns that get none when the spouse itemizes (IRC 63(c)(6)(A)), so their tax could
+be too low: a 2025 or 2026 return of a head of household married to a nonresident alien, or filed separately with one,
+whose spouse filed Form 1040-NR (or a dual-status return) and itemized deductions on its Schedule A, as Taxi didn't ask;
+and, with both of your returns prepared here, the return of the one of you filing separately when the other, a head of
+household living apart, itemized. Taxi also used to make a 2026 return filed separately whose spouse itemizes itemize
+even when line 12f's cash gifts, which go with not itemizing, came to more than Schedule A, so its tax could be too high.
+If one of these was yours and the return isn't filed yet, answer on Personal info whether your spouse itemizes on their
+own U.S. return if it asks, and print it again; with both of your returns here, print both again, as Taxi now also works
+out whether the head of household itemizing costs the two of you less. Form 1040 lines 12b, 12e and 12f, Schedule A,
+the state return's deduction, the tax and the refund or amount owed can change. A return already filed is corrected
+with Form 1040-X, which Taxi doesn't prepare. Where a return took a standard deduction it didn't have, its standard
+deduction is corrected to zero. Whether a return itemizes can also be changed after it is filed (Pub. 501, Changing
+your mind). But when your spouse filed a separate return, the change is allowed only if your spouse makes a consistent
+change on their own return and the two of you file a written consent to the assessment of any additional tax
+attributable to it (IRC 63(e)(3); Treas. Reg. 1.63-1(c)). A change that claims a refund must still be made in time,
+generally within 3 years after the return was filed or 2 years after the tax was paid, whichever is later (Treas. Reg.
+1.63-1(b); IRC 6511). With both of your returns here, where the head of household itemized and the spouse filing
+separately took the standard deduction, compare the two returns Taxi now works out: they show whether the head of
+household taking the standard deduction instead costs the two of you less. Whether a head of household living apart
+needs the other spouse's consent to change after filing isn't settled, so ask the IRS before amending that way.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at

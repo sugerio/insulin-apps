@@ -1,18 +1,17 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The numbers the 2025 education credits need (figures, SUG-8920 items 1 to 5 and 10): the American opportunity credit
 // needs an SSN or an ITIN for each filer and the student's number, the lifetime learning credit only the student's; a
 // return whose filer can be claimed counts no dependant's expenses. What Finish and the worksheet say when a credit is
 // lost for a number, or rests on an ITIN applied for or renewed with the return, and what is asked. The amounts are
-// the golden cases' (test/golden/us-2025/education-*.json).
+// the golden cases' (us-2025/education-*).
 
 const rules = rulesFor("us", 2025)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2025/${name}`);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },
@@ -112,7 +111,7 @@ describe("the 2025 education credits' numbers", () => {
     renewing.family.dependants[0]!.answers = { ...renewing.family.dependants[0]!.answers, dependantTin: "renewing" };
     expect(education(finish(renewing))).toEqual(["The education credit for Tad Holt's courses needs Tad Holt's ITIN, and may not be allowed unless the IRS renews it"]);
     // Your spouse's own courses with the lifetime learning credit, on an ITIN applied for.
-    const spouseLlc = withAnswers(golden("education-joint-llc-spouse-student-no-tin"), "p2", { tin: "applying" });
+    const spouseLlc = withAnswers(withAnswers(golden("education-joint-llc-spouse-student-no-tin"), "p2", { tin: "applying" }), "p1", { w7Mailed: "onTime" });
     expect(education(finish(spouseLlc))).toEqual([`The lifetime learning credit for your spouse's courses needs their ITIN. ${INTIME}`]);
   });
 

@@ -1,0 +1,62 @@
+# What Taxi's 2026 Form D-40 refuses (SUG-11028 §8): the shared refusals every state's return makes (line.ST.scope, on
+# line 22: part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two
+# states), and the District of Columbia's own, R-DC1 to R-DC8. Each says which form or schedule Taxi doesn't work out and
+# stops the printing: the line its amount enters adds it, as §10's refusal cases pin them (R-DC1 on line 6, R-DC2 on
+# line 14, R-DC3 and R-DC7 on lines 22 and 29, R-DC4 on line 25, R-DC5 on line 28, R-DC6 on line 29, R-DC8 on line 27e).
+# On a joint or combined D-40 either spouse's Yes refuses. Hints and the golden cases leave them at 0 (the fixture's
+# alwaysZero, test/support/states/dc.ts).
+lines:
+  DCSCOPE.additions:
+    label: Another District of Columbia addition (Form D-40 line 5, DC Schedule I, Calculation A; R-DC1)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(answer.dcOtherAdditions or (line.DCR.joint == 1 and spouse.answer.dcOtherAdditions),
+      unsupported("The District of Columbia adds an amount to your federal adjusted gross income that Taxi doesn't work out (Form D-40 line 5, or DC Schedule I, Calculation A, lines 2 to 6 and 8, and line 7's other items): such as franchise tax deducted on a federal business return, a lump-sum distribution averaged on Form 4972, bonus depreciation or a section 179 expense over DC's limit, deductions passed through from an S corporation, a loss from a DC unincorporated business over $12,000, the recapture of a DC College Savings Plan deduction, research and experimental expenditures expensed under section 174A, or a capital gain deferred into a qualified opportunity fund"), 0))
+    source: "[D40-25] line 5; [SI25] Calculation A, lines 2 to 8; D.C. Code 47-1803.02(a)(1)"
+  DCSCOPE.subtractions:
+    label: Another District of Columbia subtraction (Form D-40 line 11, DC Schedule I, Calculation B; R-DC2)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(answer.dcOtherSubtractions or (line.DCR.joint == 1 and spouse.answer.dcOtherSubtractions),
+      unsupported("The District of Columbia subtracts an amount from your federal adjusted gross income that Taxi doesn't work out (Form D-40 line 11, or DC Schedule I, Calculation B, lines 2 to 5, 7a and 8 to 15): such as income taxed on a DC franchise or fiduciary return, the disability income exclusion (Form D-2440), a child's interest and dividends reported on Form 8814, a discrimination award, DC depreciation over the federal amount, up to $10,000 for a person the Social Security Administration found disabled, a DC teacher's classroom or tuition expenses, a DC health-care professional's loan repayment award, a domestic partner's employer-paid health insurance, DC Poverty Lawyer Loan Assistance, the Military Spouse Residency Relief Act, or a capital gain from a DC qualified opportunity fund"), 0))
+    source: "[D40-25] line 11; [SI25] Calculation B, lines 2 to 5, 7a and 8 to 15; D.C. Code 47-1803.02(a)(2), 47-1803.04(e)(1)"
+  DCSCOPE.credits:
+    label: Another District of Columbia credit (DC Schedule U, Schedule N; R-DC3)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(answer.dcOtherCredits or (line.DCR.joint == 1 and spouse.answer.dcOtherCredits),
+      unsupported("Taxi works out the District of Columbia's earned income tax credit and its credit for child and dependent care only: the credits of DC Schedule U (such as the alternative fuel credits, the DC low-income housing tax credit, the DHCD housing provider credit, the credit for franchise taxes paid, or the non-custodial parent's earned income credit on Schedule N) aren't worked out"), 0))
+    source: "[SU25]; D.C. Code 47-1806.04(g), 47-1806.12, 47-1806.13, 47-1806.18; [N26]"
+  # D-40 line 3, asked of the person preparing for the return (no default).
+  DCSCOPE.coverage:
+    label: Health coverage not every month, or an exemption (DC Schedule HSR, Form D-40 line 25; R-DC4)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(answer.dcFullYearCoverage, 0, unsupported("Not everyone in your shared responsibility family had qualifying health coverage every month of {year}: Taxi doesn't prepare Schedule HSR, which works out the District of Columbia's health care shared responsibility payment or claims its exemptions (Form D-40 line 25)")))
+    source: "[D40-25] line 3: \"If no, or if claiming an exemption, complete Schedule HSR\"; [B25] pp. 5 and 78-83; [N26]"
+  # Asked only where Schedule H can apply: federal AGI at most its income limit for claimants 70 or older.
+  DCSCOPE.propertyTax:
+    label: The homeowner and renter property tax credit (DC Schedule H, Form D-40 line 28; R-DC5)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.F1040.11a > param.dcScheduleHIncome, 0, if(answer.dcPropertyTaxCredit,
+      unsupported("Taxi doesn't prepare the District of Columbia's homeowner and renter property tax credit (Schedule H, Form D-40 line 28): its household income counts income that isn't on your federal return, and it needs your rent or property tax. You can file Schedule H by itself with the Office of Tax and Revenue"), 0)))
+    source: "D.C. Code 47-1806.06; [B25] pp. 16 and 56-58; [N26]: the tax filing unit's federal AGI at most $67,600, or $92,100 at 70"
+  # Asked only with a dependant under 4 on September 30 (DEP.dcYoungChild).
+  DCSCOPE.childCare:
+    label: The Keep Child Care Affordable Tax Credit (DC Schedule ELC, Schedule U Part 1b line 2, Form D-40 line 29; R-DC6)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(sum(dependants.DEP.dcYoungChild) == 0, 0, if(answer.dcKeepChildCare,
+      unsupported("Taxi doesn't prepare the District of Columbia's Keep Child Care Affordable Tax Credit (Schedule ELC, DC Schedule U, Part 1b, line 2): it needs each child's care payments, the provider's license and whether the child is in DC's subsidized child care program"), 0)))
+    source: "D.C. Code 47-1806.15; [B25] p. 16; [N26]: up to $1,225 a child under 4"
+  # Asked of someone whose own business has gross income over $12,000 (Schedule C, line 7), with no default.
+  DCSCOPE.franchise:
+    label: A business that must file the unincorporated business franchise tax return (Form D-30; R-DC7)
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.DC.ownFranchise + if(line.DCR.joint == 1, spouse.line.DC.ownFranchise, 0) > 0,
+      unsupported("Your business must file the District of Columbia's unincorporated business franchise tax return (Form D-30), which Taxi doesn't prepare, nor the credit on your D-40 for your share of the franchise tax it pays (D.C. Code § 47-1806.18)"), 0))
+    source: "[D30-25] pp. 5-6; D.C. Code 47-1803.02(a)(2)(D), 47-1806.18; [N26]"
+  # Taxi Lead's interim refusal (SUG-11028 Q1, a product limitation): the credit without a qualifying child where OTR's
+  # unpublished 2026 phase-out amount can change it, the larger of federal AGI and earned income over $22,020 and under
+  # $40,000 (whole dollars), on any filing status the worksheet allows (DC.noChildEligible). The 2026 booklet lifts it.
+  DCSCOPE.eitcPhaseout:
+    label: The DC earned income tax credit without a qualifying child, in the band its unpublished 2026 phase-out amount can change (R-DC8, interim)
+    formula: >-
+      if(line.DC.noChildEligible == 0, 0, if(line.DC.noChildIncome > param.dcEitcNoChildBandFloor
+      and line.DC.noChildIncome < param.dcEitcNoChildBandTop, unsupported("Taxi can't work out your District of Columbia earned income tax credit for filers without a qualifying child (Form D-40 line 27e) yet: the Office of Tax and Revenue hasn't published its {year} phase-out amount ($23,288 for {lastYear}), and with your income for this credit (the larger of your federal adjusted gross income and your earned income) between $22,021 and $39,999, the credit may depend on it. Taxi needs that amount, which the Office gives with its Form D-40 instructions, to work out this credit"), 0))
+    source: "D.C. Code 47-1806.04(f)(1)(C)(ii); [B25] p. 26 ($23,288 for 2025); SUG-11028 §6, W1 and the interim refusal"

@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The interest, dividend and foreign account conditions the US return doesn't take, named instead of left out (SUG-8980,
 // from the 2025 audit's gaps schd-G9, schd-G12, schd-G13, schd-G14, sbiz-G10 and s1a23-G12, SUG-8913): Form 1099-OID and
@@ -14,7 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // form to add or note.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },

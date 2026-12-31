@@ -1,0 +1,361 @@
+# Montana's 2026 Form 2, its page 2 tax, Schedule I and Worksheet B (Figures, SUG-11025 §3 to §7), on the line numbers of
+# the 2026 instructions ([BK26]; tax check SUG-12857, M1). The 2026 Form 2 itself isn't out yet, and the instructions
+# don't name page 2's lines 3 and 5 to 12: line 3 is the 2025 form's line 3, line 5 is taken as line 3 less the new line
+# 4, and lines 6 to 12 are the 2025 form's lines 4 to 10, moved down two (SUG-11025 §12.2, W1 rechecks them). The
+# return starts from federal taxable income without the qualified business income deduction (lines 1 to 4), adds and
+# subtracts on Schedule I (lines 5 and 6), subtracts an amount for each taxpayer 65 or older (line 7), and taxes net
+# long-term capital gains and the rest at rates of their own (page 2). It reads these federal lines: F1040.11a (line 1),
+# F1040.12e (line 2), F1040.12f and F1040.13b (line 3: the 2026 Form 1040's lines 12f and 13a, the charitable deduction
+# without itemizing and Schedule 1-A; F1040.13a, the qualified business income deduction, is left out),
+# US.ownExemptInterest (Schedule I line 1), SA.5e, SA.5b, SA.5c, W-2 box 19, US.itemizes, US.standard and US.separate
+# (Worksheet B), 1099-INT box 3 (Schedule I line 9), SD.15 and SD.16 (page 2, line 2), F1040.27a (line 16) and F1040.32b
+# (R-MT5, scope.yaml), ST.ownWithheld and W-2 box 17 (line 12), and for the filing requirement the federal lines
+# Colorado's CO.required reads (MT.required).
+#
+# Who holds which line: Form 2 and its schedules are on the return's filer (MT.return), the person preparing on a joint
+# return, and each line that totals the couple's own amounts (Schedule I lines 1 and 9, line 7, the withholding) adds the
+# spouse's there; the spouse of a joint return has them at 0. Every line is in whole dollars (the form prints "00" for
+# the cents, [F2]): each one that takes a federal amount or sums slips or answers is rounded once, half a dollar up, so
+# page 1's lines 2 and 3 are each rounded on their own, and so are page 2's lines 10, 12 and 14 (SUG-11025 §5).
+lines:
+  # The hooks the shared machinery reads (states.MT, state.yaml), and which return a line is on.
+  MT.files:
+    label: A Montana return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MT" or (line.US.joint == 1 and spouse.person.province == "MT"), 1, 0)'
+    source: "[BK] pp. 4-5: Form 2 is a full-year resident's (ST.scope refuses part-year residents and nonresidents, Schedule II)"
+  MT.joint:
+    label: Montana's Form 2 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      MCA 15-30-2113(2): "the status that a taxpayer claims or elects in a federal income tax return ... conclusively
+      determines the status of that individual"; [BK] p. 4: "You must use the same filing status used on your federal
+      tax return"; [STATUS]
+  MT.return:
+    label: This person's Form 2, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.MT.files == 1 and (person.role == "self" or line.MT.joint == 0), 1, 0)'
+  # Montana's questions are asked only of a Montana resident whose spouse, on a joint return, lived in Montana too: the
+  # shared machinery refuses a joint return of spouses in two states without asking anything (ST.scopeSpouse,
+  # ST.scopeResidency), so neither spouse is asked Montana's own questions there either.
+  MT.resident:
+    label: This person lived in Montana on December 31, and on a joint return their spouse did too (1 for yes)
+    formula: 'if(person.province == "MT" and (line.US.joint == 0 or spouse.person.province == "MT"), 1, 0)'
+  MT.separateReturn:
+    label: This Form 2 is married filing separately's (1 for yes)
+    formula: "if(line.MT.return == 1, line.US.separate, 0)"
+    source: "[BK] p. 4: a married person filing separately enters the spouse's name and SSN"
+  # Montana asks for the return when the federal return is required, or when there is Montana taxable income after the
+  # additions and subtractions (MCA 15-30-2602(1)(a), (b); SUG-11025 §1, reading 10); its instructions also ask for it
+  # whenever Schedule I has an addition or a subtraction (lines 5 and 6, not line 7's subtraction at 65; tax check
+  # SUG-12857, M4). The federal test is Colorado's (CO.required, rules/us/2026/states/co/lines.yaml; tax check SUG-11232,
+  # M2), copied here, as Colorado's lines are 0 off its own return: Chart A's gross income, read only where it is clear,
+  # and the conditions Taxi reads as possibly requiring the federal return (someone who can be claimed, a separate return,
+  # business income, a loss on line 7 or 8, a Schedule 2 tax or the alternative minimum tax, the foreign earned income
+  # exclusion, Schedule D lines 6 or 14, an HSA distribution, a Form 1099-B) count as required, so Finish never says
+  # Montana doesn't ask for the return where it might be wrong.
+  MT.required:
+    label: Montana requires this Form 2 (1 for yes)
+    formula: >-
+      if(line.MT.return == 0, 0, if(line.MT2.8 > 0 or line.MT2.5 > 0 or line.MT2.6 > 0, 1,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.MT.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.MT.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.MT.grossIncome >= line.MT.filingThreshold, 1, 0))))
+    source: >-
+      MCA 15-30-2602(1): "(a) If required to file a federal income tax return ... each individual ... shall file a return
+      ... (b) A taxpayer that is not required to file a federal income tax return shall file a Montana return if the
+      taxpayer has Montana taxable income after taking into consideration the additions and subtractions to federal
+      taxable income in 15-30-2120"; [BK26] p. 1: "If you did not have a federal filing requirement, but have a Montana
+      addition or subtraction, you also must file a Montana income tax return"
+  MT.grossIncome:
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.MT.return == 0, 0, line.F1040.9)"
+    source: >-
+      [I1040d] p. 12, Chart A: gross income, without social security benefits unless half of them with your other gross
+      income is more than the base amount, and then only "the taxable part of social security benefits you must include
+      in gross income", which Form 1040 line 9 holds
+  MT.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.MT.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      [I1040d] p. 12, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older
+      (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or $26,200; qualifying
+      surviving spouse $32,200 or $33,850)
+  MT.net:
+    label: Montana refund, less the amount owed
+    formula: "line.MT2.27 - line.MT2.23"
+
+  # Form 2, lines 1 to 8: Montana taxable income. A result or worksheet line (states.MT) has a plain label: the worksheet
+  # adds the form and the line (server/lib/forms.ts).
+  MT2.1:
+    label: "Form 2, line 1: federal adjusted gross income, negative if it is"
+    formula: "if(line.MT.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[BK26] p. 7, line 1: \"your federal adjusted gross income as reported on your Form 1040, line 11b\""
+  MT2.2:
+    label: "Form 2, line 2: the federal standard or itemized deduction"
+    formula: "if(line.MT.return == 1, round(line.F1040.12e, 0), 0)"
+    source: "[BK26] p. 7: \"Line 2 – Form 1040, line 12e. Report the amount from Form 1040, line 12e on this line\""
+  MT2.3:
+    label: "Form 2, line 3: the federal deductions for those who don't itemize and on Schedule 1-A"
+    formula: "if(line.MT.return == 1, round(line.F1040.12f + line.F1040.13b, 0), 0)"
+    source: >-
+      [BK26] p. 7: "Line 3 – Additional deductions from Form 1040, lines 12f and 13a ... This includes charitable
+      contributions for non-itemizers, deductions for qualified tips, qualified overtime compensation, qualified
+      passenger vehicle loan interest, and the enhanced deduction for seniors" (Taxi's F1040.13b is the 2026 Form 1040's
+      line 13a, Schedule 1-A); "Do not include the federal qualified business income deduction" (15-30-2120(2)(i));
+      kept by rolling conformity (MCA 15-30-2101(14), (22); SUG-11025 §3.1, reading 5)
+  MT2.4:
+    label: Federal taxable income for Montana
+    formula: "max(0, line.MT2.1 - line.MT2.2 - line.MT2.3)"
+    source: >-
+      [BK26] p. 7, "Lines 1 through 4"; p. 13: "Her federal taxable income on page 1, line 4"; as the 2025 form's line 3,
+      "Subtract line 2 from line 1. If zero or less, enter 0" ([F2] p. 1), now less lines 2 and 3
+
+  # Schedule I, additions (lines 1 to 7). Lines 2, 3, 5 and 6 are refused (mtOtherAdditions, MTSCOPE.additions) or don't
+  # arise from what Taxi takes (SUG-11025 §3.2).
+  MT.ownOtherStateBonds:
+    label: This person's tax-exempt interest from other states' bonds, which Montana taxes
+    formula: "if(line.MT.resident == 1 and line.US.ownExemptInterest > 0, max(0, line.US.ownExemptInterest - answer.mtBondInterest), 0)"
+    source: >-
+      MCA 15-30-2120(2)(a): interest on other states' obligations, "to the extent that it is not exempt from taxation by
+      Montana under federal law"; [BK] p. 15: not Montana's or its localities'; nor the bonds of Puerto Rico, Guam, the
+      U.S. Virgin Islands or the Northern Mariana Islands (48 USC 745, 1423a, 1403; Covenant 607(a)), or American Samoa's
+      issued after October 16, 2004, and its industrial development bonds (48 USC 1670(b); Pub. L. 108-326, sec. 2)
+  MTI.1:
+    label: "Schedule I, line 1: interest and mutual fund dividends from other states' bonds"
+    formula: "if(line.MT.return == 1, round(line.MT.ownOtherStateBonds + if(line.MT.joint == 1, spouse.line.MT.ownOtherStateBonds, 0), 0), 0)"
+    source: "[BK26] p. 16, Schedule I line 1"
+  # Worksheet B, the state income tax addition ([BK26] p. 17), for a return that itemizes: the state income tax in
+  # Schedule A line 5e, at most the itemized deductions over the standard deduction allowable.
+  MTWB.5:
+    label: "Worksheet B, line 5: state income tax in the state and local taxes deducted"
+    formula: >-
+      if(line.MT.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.5e - sum(W2.box19)
+      - if(line.MT.joint == 1, sum(spouse.W2.box19), 0) - line.SA.5b - line.SA.5c, 0)), 0)
+    source: >-
+      [BK] p. 16, Worksheet B lines 1 to 5 ([BK26] p. 17, unchanged): Schedule A line 5e, less the local income tax in
+      line 5a (W-2 box 19), the real estate tax (line 5b) and the personal property tax (line 5c); "If your deduction is
+      limited to the cap, the amount of the deduction added to income is reduced after considering all state and local
+      taxes, other than state income tax"
+  MTWB.8:
+    label: "Worksheet B, line 8: itemized deductions over the standard deduction"
+    formula: >-
+      if(line.MT.return == 1 and line.US.itemizes == 1, max(0, round(line.F1040.12e - if(line.US.marriedNotJoint == 1, 0, line.US.standard), 0)), 0)
+    source: >-
+      [BK] p. 16, Worksheet B lines 6 to 8 ([BK26] p. 17): the itemized deductions less "the standard deduction for your
+      federal filing status"; MCA 15-30-2120(2)(j): down to "the amount of the federal standard deduction allowable under
+      section 63(c)", which is 0 for a married person filing separately whose return itemizes (IRC 63(c)(6)(A);
+      SUG-11025 §12.1, reading 6), and for a head of household only through a nonresident-alien spouse, not unmarried
+      under 7703(b), whose return itemizes: "a married individual filing a separate return" under 63(c)(6)(A) with 63(g)
+      (US.marriedNotJoint; Chengjun Yuan's CQ1, SUG-10278; the statute over the booklet's unnamed status, SUG-10560;
+      SUG-13567). A head of household under 7703(b) keeps the standard deduction on line 7
+  MTI.4:
+    label: "Schedule I, line 4: state income tax in federal taxable income"
+    formula: "min(line.MTWB.5, line.MTWB.8)"
+    source: "[BK26] p. 17, Worksheet B lines 9 and 11: the smaller of lines 5 and 8 (line 10, a pass-through entity's tax, is refused: R-MT2)"
+  MTI.7:
+    label: Montana additions to federal taxable income
+    formula: "line.MTI.1 + line.MTI.4"
+    source: "[BK26] p. 7, Form 2 line 5: \"the total of your Montana additions from Schedule I ... line 7\""
+
+  # Schedule I, subtractions (lines 8 to 25). Only line 9 is worked out; the rest are refused (mtOtherSubtractions,
+  # MTSCOPE.subtractions) or don't arise from what Taxi takes (a taxable state refund, railroad retirement: SUG-11025
+  # §3.3). The interest and fund dividends not in box 3 are part of the person's own Forms 1099-INT box 1 and 1099-DIV
+  # box 1a, as the question says: asked only where those are more than 0, and at most them (as Vermont's line 8).
+  MT.ownUsObligations:
+    label: This person's interest and mutual fund dividends from U.S. obligations
+    formula: >-
+      if(line.MT.resident == 1, sum(INT.box3) + if(sum(INT.box1) + sum(DIV.box1A) > 0,
+      min(answer.mtUsObligationIncome, sum(INT.box1) + sum(DIV.box1A)), 0), 0)
+    source: >-
+      MCA 15-30-2120(3)(b)(i); [BK] pp. 17-18 ([BK26] p. 18): interest on U.S. government obligations exempt from state
+      tax by federal law, Form 1099-INT box 3, and a fund's dividends from them; not Ginnie Mae, Fannie Mae or Freddie Mac
+      securities
+  MTI.9:
+    label: "Schedule I, line 9: interest and mutual fund dividends from U.S. obligations"
+    formula: "if(line.MT.return == 1, round(line.MT.ownUsObligations + if(line.MT.joint == 1, spouse.line.MT.ownUsObligations, 0), 0), 0)"
+    source: "[BK26] p. 18, Schedule I line 9"
+  MTI.25:
+    label: Montana subtractions from federal taxable income
+    formula: "line.MTI.9"
+    source: >-
+      [BK26] p. 8, Form 2 line 6: "the total of your Montana subtractions from Schedule I ... line 25" (line 25 since
+      2026's new line 14, the volunteer firefighter subtraction, p. 20)
+  MT2.5:
+    label: Montana additions (Schedule I)
+    formula: "line.MTI.7"
+    source: "[BK26] p. 7, line 5"
+  MT2.6:
+    label: Montana subtractions (Schedule I)
+    formula: "line.MTI.25"
+    source: "[BK26] p. 8, line 6"
+  # Line 7, for each taxpayer on the return 65 or older (both spouses on a joint return), by age alone; a married person
+  # filing separately takes their own (SUG-11025 §3.4).
+  MT.seniors:
+    label: Taxpayers on this Form 2 who are 65 or older
+    formula: >-
+      if(line.MT.return == 0, 0, if(person.ageDayBefore >= param.mtSeniorAge, 1, 0)
+      + if(line.MT.joint == 1, if(spouse.person.ageDayBefore >= param.mtSeniorAge, 1, 0), 0))
+    source: "MCA 15-30-2120(3)(g): \"for each taxpayer that has attained the age of 65\""
+  MT2.7:
+    label: Subtraction for taxpayers 65 or older
+    formula: "line.MT.seniors * param.mtSeniorSubtraction"
+    source: "[BK26] p. 8, line 7: \"a $5,810 subtraction ... the combined subtraction is $11,620\"; MCA 15-30-2120(3)(g), (7)"
+  MT2.8:
+    label: Montana taxable income
+    formula: "max(0, line.MT2.4 + line.MT2.5 - line.MT2.6 - line.MT2.7)"
+    source: "[BK26] p. 8, line 8: line 4 plus line 5, less lines 6 and 7; \"If zero or less, enter zero\""
+
+  # Page 2, "Montana Individual Income Tax" ([BK26] pp. 11-13, 15): net long-term capital gains at their own rates (lines
+  # 2 to 13, filled in only with a gain), and the rest, Montana ordinary income, at the ordinary rates (line 14). Line 4,
+  # the Montana Entrepreneur Magnet Act's gains at 0%, is refused (R-MT6, scope.yaml), so it is 0 and not a line.
+  MTTAX.1:
+    label: "Form 2, page 2, line 1: Montana taxable income"
+    formula: "line.MT2.8"
+    source: "[BK26] p. 12, line 1: \"the amount of taxable income from page 1, line 8\""
+  MTTAX.2:
+    label: "Form 2, page 2, line 2: net long-term capital gains"
+    formula: "if(line.MT.return == 1, max(0, round(min(line.SD.15, line.SD.16), 0)), 0)"
+    source: >-
+      [BK26] p. 12, line 2: "Generally, this amount is the lesser of federal Schedule D, line 15 or Schedule D, line 16. If
+      you are not required to file a Schedule D ... report the amount on your Form 1040, line 7" (Taxi fills Schedule
+      D's lines 15 and 16 with only capital gain distributions too); MCA 15-30-2103(2)
+  MTTAX.3:
+    label: "Form 2, page 2, line 3: the smaller of lines 1 and 2"
+    formula: "if(line.MTTAX.2 > 0, min(line.MTTAX.1, line.MTTAX.2), 0)"
+    source: "The 2025 form's line 3 ([F2] p. 2); [BK26] doesn't name it (W1)"
+  MTTAX.5:
+    label: "Form 2, page 2, line 5: net long-term capital gains taxed at 3% or 4.1% (line 3 less line 4)"
+    formula: "line.MTTAX.3"
+    source: "[BK26] p. i: \"Lines 4 and 5 were added\"; line 4 is 0 (R-MT6), so line 5 is line 3"
+  MTTAX.6:
+    label: "Form 2, page 2, line 6: Montana ordinary income"
+    formula: "if(line.MTTAX.2 > 0, line.MTTAX.1 - line.MTTAX.3, 0)"
+    source: "[BK26] p. 12: \"calculate your total Montana Ordinary Income by subtracting your net long-term capital gains from your total Montana taxable income\""
+  MT.bracket:
+    label: Montana taxable income taxed at the lower rates, for the filing status
+    formula: "if(line.US.joint == 1 or line.US.qss == 1, param.mtBracketJoint, if(line.US.hoh == 1, param.mtBracketHead, param.mtBracket))"
+    source: >-
+      MCA 15-30-2103(1), (2) ([HB337] sec. 1); [BK26] p. 12: the amount by "Filing Status"; a head of household through
+      a nonresident-alien spouse is a head of household (15-30-2113(2); SUG-11025 §2, reading 8)
+  MTTAX.7:
+    label: "Form 2, page 2, line 7: the amount for the filing status"
+    formula: "if(line.MTTAX.2 > 0, line.MT.bracket, 0)"
+  MTTAX.8:
+    label: "Form 2, page 2, line 8: line 7 less line 6"
+    formula: "max(0, line.MTTAX.7 - line.MTTAX.6)"
+    source: "The 2025 form's line 6 ([F2] p. 2): \"If zero or less, enter 0\""
+  MTTAX.9:
+    label: "Form 2, page 2, line 9: net long-term capital gains taxed at the lower rate"
+    formula: "min(line.MTTAX.5, line.MTTAX.8)"
+  MTTAX.10:
+    label: "Form 2, page 2, line 10: tax on line 9"
+    formula: "round(line.MTTAX.9 * param.mtGainsRateLow, 0)"
+  MTTAX.11:
+    label: "Form 2, page 2, line 11: net long-term capital gains taxed at the higher rate"
+    formula: "max(0, line.MTTAX.5 - line.MTTAX.8)"
+    source: "The 2025 form's line 9 ([F2] p. 2): \"If zero or less, enter 0\""
+  MTTAX.12:
+    label: "Form 2, page 2, line 12: tax on line 11"
+    formula: "round(line.MTTAX.11 * param.mtGainsRateHigh, 0)"
+  MTTAX.13:
+    label: "Form 2, page 2, line 13: tax on net long-term capital gains"
+    formula: "line.MTTAX.10 + line.MTTAX.12"
+    source: "[BK26] p. 12, line 1: \"If you do not have a net long-term capital gain, skip lines 2 through 12, and enter 0 on line 13\""
+  # Line 14 by the 2026 rate table ([BK26] p. 15): 4.7% of the ordinary income below the filing status's amount, and at or
+  # above it 5.65% less the table's "Less" amount, rounded once. The table rounds the statute's $451.25, $902.50 and
+  # $676.875 to the dollar, as the 2025 one did; following it moves one golden case by $1 (tax check SUG-12857, M2).
+  MT.ordinaryIncome:
+    label: Montana ordinary income, taxed at the ordinary rates
+    formula: "if(line.MTTAX.2 > 0, line.MTTAX.6, line.MTTAX.1)"
+    source: "[BK26] p. 15: \"your taxable income without net long-term capital gains\"; page 2's line 6, or line 1 without them"
+  MT.less:
+    label: The 2026 rate table's amount less at or above the amount for the filing status
+    formula: "if(line.US.joint == 1 or line.US.qss == 1, param.mtLessJoint, if(line.US.hoh == 1, param.mtLessHead, param.mtLess))"
+    source: "[BK26] p. 15, \"2026 Montana Income Tax Rates\", by filing status"
+  MTTAX.14:
+    label: "Form 2, page 2, line 14: tax on Montana ordinary income"
+    formula: >-
+      if(line.MT.ordinaryIncome < line.MT.bracket, round(line.MT.ordinaryIncome * param.mtRateLow, 0),
+      round(line.MT.ordinaryIncome * param.mtRateHigh - line.MT.less, 0))
+    source: "MCA 15-30-2103(1) ([HB337] sec. 1); [BK26] pp. 12-13, line 14, and p. 15, \"2026 Montana Income Tax Rates\""
+  MTTAX.15:
+    label: "Form 2, page 2, line 15: Montana income tax"
+    formula: "line.MTTAX.13 + line.MTTAX.14"
+    source: "[BK26] p. 13, line 15: \"Montana resident tax ... Residents enter this amount on page 1, line 9\""
+
+  # Form 2, lines 9 to 27: the tax, payments, the refundable credits and the balance (SUG-11025 §6, §7). Line 10
+  # (Schedule III's nonrefundable credits, R-MT3), lines 17 to 21 (the elderly credit, R-MT4; Schedule III's refundable
+  # credits; an amended return; Schedule IV, left to the person) and lines 25 and 26 (left to the person) are 0, and not
+  # lines.
+  MT2.9:
+    label: Montana tax
+    formula: "if(line.MT.return == 1, line.MTTAX.15 + line.MTSCOPE.return, 0)"
+    source: "[BK26] p. 8, line 9: \"Tax liability before tax credits\", page 2's line 15"
+  MT2.11:
+    label: "Form 2, line 11: tax after the nonrefundable credits"
+    formula: "line.MT2.9"
+    source: "[BK26] pp. 8, 11, lines 10 and 11: Schedule III's nonrefundable credits are refused (MTSCOPE.credits)"
+  MT.ownW2Withheld:
+    label: Montana tax withheld on this person's Forms W-2
+    formula: "sumWhere(W2.box17, W2.box15, person.province)"
+    source: "Form W-2, boxes 15 and 17"
+  MT2.12a:
+    label: "Form 2, line 12a: Montana tax withheld on Forms W-2"
+    formula: "if(line.MT.return == 1, round(line.MT.ownW2Withheld + if(line.MT.joint == 1, spouse.line.MT.ownW2Withheld, 0), 0), 0)"
+    source: "[BK26] p. 8, line 12a: \"the Montana tax withheld is reported in Box 17 of your federal Form W-2\""
+  MT2.12b:
+    label: "Form 2, line 12b: Montana tax withheld on Forms 1099"
+    formula: >-
+      if(line.MT.return == 1, round(line.ST.ownWithheld - line.MT.ownW2Withheld
+      + if(line.MT.joint == 1, spouse.line.ST.ownWithheld - spouse.line.MT.ownW2Withheld, 0), 0), 0)
+    source: "[BK26] p. 8, line 12b: Forms 1099-R, 1099-INT, 1099-DIV and 1099-NEC that show Montana tax withheld"
+  MT2.12:
+    label: "Form 2, line 12: Montana tax withheld"
+    formula: "line.MT2.12a + line.MT2.12b"
+    source: "[BK26] p. 8, line 12: lines 12a to 12e (12c to 12e, pass-through and loan-out withholding, don't arise from what Taxi takes)"
+  # Lines 13 to 15 take the return's filer's answers, for both spouses on a joint return.
+  MT2.13:
+    label: "Form 2, line 13: estimated tax payments"
+    formula: "if(line.MT.return == 1 and line.MT.resident == 1, round(answer.mtEstimatedPayments, 0), 0)"
+    source: "[BK26] p. 8, line 13: {year} estimated tax payments, \"including any payment you made before April 15, {nextYear}\""
+  MT2.14:
+    label: "Form 2, line 14: overpayment applied from last year's return"
+    formula: "if(line.MT.return == 1 and line.MT.resident == 1, round(answer.mtOverpaymentApplied, 0), 0)"
+    source: "[BK26] p. 8, line 14"
+  MT2.15:
+    label: "Form 2, line 15: extension payment"
+    formula: "if(line.MT.return == 1 and line.MT.resident == 1, round(answer.mtExtensionPayment, 0), 0)"
+    source: "[BK26] p. 8, line 15: \"any payment you make on or after April 15, {nextYear}\""
+  MT2.16a:
+    label: "Form 2, line 16: federal earned income credit"
+    formula: "if(line.MT.return == 1, round(line.F1040.27a, 0), 0)"
+    source: "[BK26] p. 9, line 16: \"enter your federal earned income tax credit from your Form 1040, page 2, line 27a into the box labeled 'Federal EIC'\""
+  MT2.16:
+    label: Montana earned income credit
+    formula: "round(line.MT2.16a * param.mtEitcRate, 0)"
+    source: >-
+      MCA 15-30-2318(1), (2) ([HB337] sec. 3): refundable, for a full-year resident, a share of the federal credit; [BK26]
+      p. 9: "Multiply that value by 20% (0.2)"; the reductions of Worksheet A are refused (MTSCOPE.subtractions,
+      MTSCOPE.credits)
+  MT2.22:
+    label: "Form 2, line 22: total payments and refundable credits"
+    formula: "line.MT2.12 + line.MT2.13 + line.MT2.14 + line.MT2.15 + line.MT2.16"
+    source: "[BK26] p. 11: \"your payments on line 22\"; the 2025 form's line 21 (lines 11 to 18, less lines 19 and 20), moved down one"
+  MT2.23:
+    label: Amount you owe
+    formula: "max(0, line.MT2.11 - line.MT2.22)"
+    source: >-
+      [BK26] p. 11, line 23: "If your payments on line 22 are less than your tax liability on line 11, subtract your
+      payments from your tax liability"; the Department bills penalties and interest (Schedule IV, left to it)
+  MT2.24:
+    label: "Form 2, line 24: overpayment"
+    formula: "max(0, line.MT2.22 - line.MT2.11)"
+    source: "[BK26] p. 11, line 24: \"If your payments on line 22 are more than your tax liability on line 11, this is your overpayment\""
+  MT2.27:
+    label: Refund
+    formula: "line.MT2.24"
+    source: "[BK26] p. 11, line 27: line 24 less lines 25 and 26, which Taxi leaves to the person"

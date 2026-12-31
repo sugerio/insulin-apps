@@ -17,6 +17,8 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //   app.us-tax-basics.listedSentences  its sentences, for a state whose entries Taxi lists instead of filling in its forms
 //                                  (Form 1040)
 //   listedPossessive               "North Carolina's", for such a state (State returns)
+//   listedByHandPossessive         "Connecticut's", for such a state whose entries are written by hand on its agency's
+//                                  forms, which aren't fill-in forms (State returns)
 //   canadaFromFederal              "Virginia", for a state whose return takes a resident's income from Canada from the
 //                                  federal return, order=0 so the list runs by state code (Living in the United States
 //                                  with income from Canada; each state gives at least one canada… fragment)
@@ -140,7 +142,13 @@ export const usTaxBasics: DocTopic = {
             A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
             more than half the year and meets the age test: under 19 at the end of the year, or under 24 and a full-time student, and younger than
             you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
-            with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
+            with gross income under $5,200 for 2025, whose support you paid over half of). "Related" means the relatives the IRS lists as not
+            having to live with you: your child, stepchild or foster child and their descendants, a brother or sister (half or step included),
+            a parent, grandparent or other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your
+            father or mother, and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or
+            great-uncle, an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a
+            stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and
+            as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
             totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
@@ -335,6 +343,37 @@ export const usTaxBasics: DocTopic = {
             the New York and California returns. If you already mailed it and the amounts differ, a return already filed is corrected with
             Form 1040-X, which Taxi doesn't prepare.
           </InApp>
+        </>
+      ),
+    },
+    {
+      id: "form-8862",
+      title: "A credit the IRS disallowed before (Form 8862)",
+      body: (
+        <>
+          <p>
+            When the IRS reduced or disallowed your earned income credit, child tax credit (with the additional child tax credit and the
+            credit for other dependents, and 2021's refundable child tax credit) or American opportunity credit for an earlier year, you
+            attach Form 8862 to claim that credit again, unless an exception applies. Each covers only the credit that was disallowed, so
+            Taxi asks, for each of the three the return claims and no other, whether the IRS reduced or disallowed it for a reason other
+            than a math or clerical error (arithmetic, or a missing or wrong social security number), with its decision final before you
+            file: a notice of deficiency whose 90 days aren't over yet doesn't count. The lifetime learning credit asks nothing. Filing
+            jointly, each of you answers for your own credit, a return from before your marriage included, and a question left
+            unanswered is one the return waits for.
+          </p>
+          <p>
+            After a yes, it asks the first of these that applies. The IRS has told you that you can't claim the credit for the year (a 2-
+            or 10-year ban, after a final decision of reckless or intentional disregard of the rules, or of fraud; its notice names the
+            years): Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is. To
+            contest a ban, the Instructions for Form 8862 say to claim the credit with Form 8862 on a return you mail. A ban on the American
+            opportunity credit doesn't stop the lifetime learning credit. After that decision you filed Form 8862 (or other documents), the
+            IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a math or clerical error: no Form 8862. For the earned income
+            credit claimed without a qualifying child, the only reason before was that a child on your Schedule EIC wasn't your qualifying
+            child: no Form 8862 (a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't
+            offered then). Otherwise, Finish and the worksheet name one Form 8862 for the return, with Part I and the part of each credit
+            that needs it (Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit),
+            for you to complete and attach: Taxi doesn't fill it in. Your answer changes no amount on the return.
+          </p>
         </>
       ),
     },
@@ -616,7 +655,9 @@ export const usTaxBasics: DocTopic = {
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
             separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
-            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
+            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. Married and not filing jointly (filing separately, or as
+            head of household only because your spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on
+            their own return, Form 1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes.
           </p>
           <p>
             Real estate and personal property taxes count only when paid to a U.S. state, the District of Columbia, a U.S. territory such as
@@ -643,8 +684,12 @@ export const usTaxBasics: DocTopic = {
             and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net investment income tax; Taxi takes the
             larger of the two and doesn't work that choice out yet. The state and local tax
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
-            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
-            itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
+            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out each way (both of you
+            itemizing, or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+            whether that spouse itemizes, which leaves the spouse filing separately no standard deduction) and keeps whichever costs the two
+            of you less in tax. With only your return here, married and not filing jointly, Personal info asks whether your spouse itemizes on
+            their own U.S. return (Form 1040-NR included): if they do, you have no standard deduction, and from 2026 you may still take line
+            12f's cash gifts without itemizing. Taxi used to leave the tax
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
             out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return
@@ -929,7 +974,8 @@ export const usTaxBasics: DocTopic = {
             waits for. Taxi reads Tax Law 606(c-2)(2)(B), which takes the federal definition of a dependent, as counting on line 1 a
             qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the Tax
             Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. Taxi doesn't
-            work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
+            work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after
+            the due date, which may be one. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
             once the ITIN is issued. With dependent care benefits then, or when a spouse's months as a full-time student were partly only at a night
@@ -938,6 +984,16 @@ export const usTaxBasics: DocTopic = {
           <p>
             Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
             says so, as it can't tell whose earned income they are.
+          </p>
+          <p>
+            Some of what Form 2441 takes Taxi doesn't work out yet, so it asks where the answer could change the return, and says so on a
+            Yes instead of printing it. Care given the year before and paid for in the year (line 9b) is asked whenever the return has a
+            dependant or a W-2 has box 10, even if you paid for no care of the year itself. Care given in the year and paid for the next
+            isn't entered with each person's care, as it counts for the next year's credit; with dependent care benefits it still counts
+            against them (line 16), so Credits asks whether you had any where that could exclude more. A plan whose yearly maximum is less
+            than your box 10 and the grace period's benefits together makes line 21 that maximum: asked where the benefits excluded could
+            be more than box 10. And someone with a business of their own is asked whether they received benefits from its own dependent
+            care plan, as a sole proprietor or a partner (lines 12, 22 and 24).
           </p>
           <p>
             Form 2441's line 2 and New York's Form IT-216 line 3 list every qualifying person the credit counts, and no one else, with or
@@ -1163,22 +1219,35 @@ export const usTaxBasics: DocTopic = {
             An ITIN that isn't used on a federal return for three years in a row expires, and is renewed with Form W-7 sent with the return.
             The credit for other dependents needs a social security number, an ITIN or an adoption taxpayer identification number (ATIN) for
             the dependant, and a social security number or an ITIN for you (and your spouse, filing jointly), issued by the return's due
-            date; an ITIN applied for by then counts once the IRS issues it. The child tax credit needs a social security number valid for
-            work for the child and for you; filing jointly, one of you is enough, and the other needs a social security number or an ITIN.
-            For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your spouse, filing jointly)
-            and a social security number, an ITIN or an ATIN for the student, and the lifetime learning credit only the student's, issued by
-            the return's due date in the same way. If someone can claim you as a dependent, you claim no one, so your return counts no
-            dependant's education expenses.
+            date (with extensions); an ITIN or ATIN applied for by then counts once the IRS issues it, and one applied for with Form W-7
+            sent with the return is applied for on the day the return is mailed. The child tax credit needs a social security number valid
+            for work for the child and for you; filing jointly, one of you is enough, and the other needs a social security number or an
+            ITIN issued (or applied for) by the due date in the same way. For 2025, the American opportunity credit needs a social security
+            number or an ITIN for you (and your spouse, filing jointly) and a social security number, an ITIN or an ATIN for the student,
+            and the lifetime learning credit only the student's, issued by the return's due date in the same way; for the lifetime learning
+            credit that is the Instructions for Form 8863's rule, while the Internal Revenue Code asks only that the student's number be on
+            the return. A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on
+            the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for
+            those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them,
+            such as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents. If someone can
+            claim you as a dependent, you claim no one, so your return counts no dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number
             the IRS knows them by instead: a social security number that isn't valid for employment, an ITIN, an expired ITIN renewed with
-            Form W-7, none yet (applying with Form W-7), an ATIN for a dependant, or none of these. It never asks for the number or keeps
-            it: you write it on the return. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
-            Operation's address in place of the usual one, and the return's credits follow the rules above. Which number a person has is
-            never listed on the worksheet. Finish says when an education credit is left out for a number missing, and which one rests on
-            an ITIN applied for or renewed; a dependant's lifetime learning credit that rests on an ITIN applied for or renewed, with
-            nothing else claimed for them, isn't worked out.
+            Form W-7, none yet (applying with Form W-7), an ATIN for a dependant, one issued after the return's due date and not applied for
+            by then, or none of these. It never asks for the number or keeps it: you write it on the return. With an ITIN applied for, it
+            asks when the return is mailed, only where a credit that needs the number by the due date rests on it: by the due date, after
+            it, or after it with a deadline postponed for a disaster or a combat zone, which Taxi doesn't work out, as the sources don't say
+            whether a postponement moves that date. Finish and the worksheet name Form W-7 for each person applying or renewing, with the ITIN
+            Operation's address in place of the usual one, and the return's credits follow the rules above; mailed late, Finish says which
+            credits the application is too late for. A dependant's Form W-7 goes only with a benefit the return claims for them: without
+            one, Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already
+            issued). Which number a person has, and when a return with Form W-7 is mailed, are never listed on the worksheet.
+            Finish says when an education credit is left out for a number missing, and which one rests on an ITIN applied for or renewed;
+            a 2025 lifetime learning credit lost only to the date says how the Code and the Instructions for Form 8863 differ, so you can
+            claim it yourself knowingly; a dependant's lifetime learning credit that rests on an ITIN applied for or renewed, with nothing
+            else claimed for them, isn't worked out.
           </InApp>
           <InApp>
             Taxi used to give the education credits for a student with no social security number, ITIN or ATIN, the American opportunity
@@ -1187,6 +1256,18 @@ export const usTaxBasics: DocTopic = {
             changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and Form 1040 line 29 can be lower or gone,
             and the refund smaller. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't
             prepare.
+          </InApp>
+          <InApp>
+            Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit on a joint return
+            and, for 2025, the education credits, however late the return was mailed; it had no answer for a number issued after the due
+            date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a cousin, a great-aunt or great-uncle,
+            an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who
+            didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying
+            child, even one who lived with you all year.
+            Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer
+            the new questions on Personal info and print it again: the credit for other dependents, the child tax credit, the education
+            credits and the filing status can change, and Form W-7 for a dependant can be gone. If you already mailed it, a return already
+            filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>
       ),
@@ -1256,7 +1337,7 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones
-            ({stateList("listedPossessive")} are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1275,30 +1356,6 @@ export const usTaxBasics: DocTopic = {
         </>
       ),
     },
-    45, // Washington's capital gains excise tax: after Ohio's section (40), before Pennsylvania's (50)
-    {
-      id: "washington-capital-gains",
-      title: "Washington's capital gains excise tax",
-      body: (
-        <>
-          <p>
-            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
-            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
-            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
-            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
-            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
-            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
-            payment files one too.
-          </p>
-          <InApp>
-            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
-            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
-            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
-            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
-          </InApp>
-        </>
-      ),
-    },
     1000, // Wages in another state and 2026 US returns: after every state's section
     {
       id: "other-state-wages",
@@ -1312,7 +1369,15 @@ export const usTaxBasics: DocTopic = {
             states agree not to tax each other's residents' wages, with conditions, and DC taxes no nonresident's wages: their tax withheld
             is got back on their own form.
           </p>
-          <InApp>for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each spouse's own state counts.</InApp>
+          <InApp>
+            for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you
+            may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each
+            spouse's own state counts. Once Taxi prepares a state's nonresident return (none yet), you may get more than one state return:
+            Finish lists each with its own refund or amount owed, its form and what Taxi leaves out of it, the worksheet each one's lines, notes
+            and where to mail it, and the download prints each, in place of the note that you may need it. One state's filing can hold two
+            returns as well (New Jersey's resident return for the months you lived there, with its nonresident return for the rest), each then
+            with its own refund or amount owed, form and mailing address, once Taxi prepares them.
+          </InApp>
         </>
       ),
     },
@@ -1431,7 +1496,8 @@ export const usTaxBasics: DocTopic = {
             relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
             child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
             and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 (Finish says how
-            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
+            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN, or with a
+            number issued after the due date, which may be one. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
             and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a
             U.S. resident alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name
             only a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is applied for.

@@ -215,7 +215,9 @@ lines:
   # through a nonresident-alien spouse. So do the Code's amounts for "a married individual filing a separate return",
   # Chengjun Yuan's answer to Q1 of SUG-10060 (incident SUG-10080): the state and local tax limit (US.saltSeparate), the
   # mortgage debt limit (US.mortgageDebtSeparate) and, from 2026, the mortgage insurance phase-out (SA.8d), the capital
-  # loss limit (SD.21) and the AMT's 26% band (US.amtBandSeparate); each reads it only where its amount can differ. The
+  # loss limit (SD.21) and the AMT's 26% band (US.amtBandSeparate); each reads it only where its amount can differ. So
+  # does the standard deduction when the spouse itemizes (US.noStandard; IRC 63(c)(6)(A) with 63(g); Chengjun Yuan's CQ1
+  # answer on SUG-10278). The
   # filing status, its rates, the AMT exemption, student loan interest (Pub. 970) and what else the instructions give
   # married filing separately keep US.separate. Living apart is asked of a married head of household with a child at
   # home, nonresident-alien spouse or not, where it decides an amount.
@@ -361,11 +363,36 @@ lines:
   # rule that where the instructions state a figure, Taxi follows them. Anyone unmarried under 7703(b) gets the unmarried
   # amount either way. Golden cases: us-2026 s1a-hoh-nra-spouse-senior and -senior-blind, s1a-hoh-apart-senior and
   # -senior-blind.
-  US.standard:
-    label: Standard deduction with line 12d's boxes
+  US.standardOwn:
+    label: Standard deduction with line 12d's boxes, unless the spouse itemizes
     formula: >-
       if(line.US.claimable == 1, line.US.dependentStandard, line.US.basicStandard)
       + line.US.boxes * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried)
+  # IRC 63(c)(6)(A): no standard deduction for "a married individual filing a separate return where either spouse
+  # itemizes deductions", marital status under 7703 (63(g)): a separate return, or a married head of household who isn't
+  # unmarried under 7703(b), such as one through a nonresident-alien spouse (US.marriedNotJoint; Chengjun Yuan's CQ1
+  # answer on SUG-10278). A spouse who files Form 1040-NR, or a dual-status return, and claims deductions on its
+  # Schedule A itemizes; one with no U.S. return doesn't (figures, SUG-10890). With both returns prepared here, a spouse
+  # filing separately has none when the other, a head of household under 7703(b), itemizes (US.hohItemizes, itemized.yaml;
+  # tax check SUG-12509, Chief Counsel advice 200030023): 7703(b) unmarries only the one who kept up the home. Two
+  # spouses who both file separately choose together instead (itemizeTogether). The return still chooses whether to
+  # itemize (63(e)): from 2026, without itemizing it takes line 12f (63(b)(4), 170(p)).
+  US.noStandard:
+    label: No standard deduction, as the spouse itemizes on their own return (1 for yes)
+    formula: >-
+      if(family.partnerInYear, if(line.US.separate == 1, spouse.line.US.hohItemizes, 0),
+      if(line.US.marriedNotJoint == 0, 0, if(answer.spouseItemizes, 1, 0)))
+    source: >-
+      IRC 63(c)(6)(A) and 63(g); Instructions, line 12e, Exception 2: "If you checked the box on line 12b, your standard
+      deduction is zero"; Pub. 519, Itemized deductions: a nonresident alien itemizes on Schedule A (Form 1040-NR); Pub.
+      504, Itemized deductions: "If you and your spouse file separate returns and one of you itemizes deductions, the
+      other spouse can't use the standard deduction"
+  US.standard:
+    label: Standard deduction with line 12d's boxes
+    formula: "if(line.US.noStandard == 1, 0, line.US.standardOwn)"
+    source: >-
+      Instructions, line 12e, Exception 2: "your standard deduction is zero, even if you were born before January 2,
+      {year-64}, or were blind"
   # `if`, not `and`: until the filing status is known, a separate return's question isn't asked.
   F1040.12e:
     label: Standard deduction or itemized deductions
@@ -666,7 +693,7 @@ lines:
       + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
       + line.SCOPE.separateSpouse + line.SCOPE.multipleSupport
       + line.SCOPE.schedule2 + line.SCOPE.disabilityPension + line.SCOPE.inmateWages
-      + line.SCOPE.qcd + line.SCOPE.itemized
+      + line.SCOPE.qcd + line.SCOPE.itemized + line.SCOPE.creditHistory
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

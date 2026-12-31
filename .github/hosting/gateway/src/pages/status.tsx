@@ -16,9 +16,10 @@ function Message({ children }: { children: ReactNode }) {
   return <div className={cn("flex flex-col gap-4 text-sm text-muted-foreground", proseLinks)}>{children}</div>
 }
 
+/** A button in a message: `data-slot` keeps the message's link styles off it, and an outline one sets its text colour. */
 function ButtonLink({ href, children, primary = false }: { href: string; children: ReactNode; primary?: boolean }) {
   return (
-    <a className={cn(buttonVariants({ variant: primary ? "default" : "outline" }), "w-full")} href={href}>
+    <a className={cn(buttonVariants({ variant: primary ? "default" : "outline" }), !primary && "text-foreground", "w-full")} data-slot="button" href={href}>
       {children}
     </a>
   )
@@ -58,6 +59,24 @@ export function rateLimitedPage(ctx: Context): Response {
   const response = messagePage(ctx, 429, "Too many attempts", <p>Please wait a minute, then try again.</p>)
   response.headers.set("Retry-After", "60")
   return response
+}
+
+/** A write that waits for an address's matching key (DESIGN.md §5.1), briefly after a release: nothing changed. */
+export function tryAgainSoonPage(ctx: Context): Response {
+  const response = messagePage(ctx, 503, "Try again in a minute", <p>We&apos;re finishing an update to how we match email addresses. Nothing has changed yet: try again in a minute.</p>)
+  response.headers.set("Retry-After", "60")
+  return response
+}
+
+/** A link that would have confirmed an account whose address another confirmed account holds (DESIGN.md §5.1). */
+export function addressTakenPage(ctx: Context): Response {
+  return messagePage(ctx, 409, "This address already has an account", (
+    <>
+      <p>This address already has an account. Sign in to it, or reset its password.</p>
+      <ButtonLink href="/login">Sign in</ButtonLink>
+      <ButtonLink href="/forgot-password">Reset its password</ButtonLink>
+    </>
+  ))
 }
 
 export function badRequestPage(ctx: Context, status: 400 | 413 | 415, text: string): Response {

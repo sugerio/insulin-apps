@@ -118,9 +118,11 @@ computes is stored: each time a year is read, it computes again from what was en
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
-IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
-less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+IRC 7703(b)); and federally, when one of you files as head of household living apart from the other, whether that
+spouse itemizes, which leaves the spouse filing separately no standard deduction. The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more:
+together for two spouses filing separately, or on the head of household's own return (with line 12f's gifts from 2026)
+when one of you files as head of household living apart. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
 M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
@@ -142,8 +144,9 @@ are kept, so **Undo** puts them back. If you later change one of the answers it 
 If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
 
 The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
-the lower income); transfer this year's tuition the student doesn't need to their spouse, and the most of the provincial or
-territorial tuition the student's Schedule (S11) allows; deduct RRSP contributions in a
+the lower income), unless some are from before the marriage or the common-law partnership; transfer this year's tuition
+the student doesn't need to their spouse, and the most of the provincial or territorial tuition the student's Schedule
+(S11) allows; deduct RRSP contributions in a
 later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
 T5. Moving claims between the returns works only when both spouses' returns are prepared here.
 
@@ -151,7 +154,7 @@ The US hints are something to know, on the return of the person preparing when i
 
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
-  Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
+  Filed separately, whether you itemize is the app's choice above, whichever costs the two of you less, and every dependant is
   on your return. What you paid with an extension request counts once either way: filed jointly, what each of you
   entered for your separate returns, together; filed separately, the joint return's amount, on your return. You change
   the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you. From
@@ -310,9 +313,10 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
-## North Carolina's, Massachusetts's and Minnesota's forms: a list to type in
+## {{list listedPossessive}} forms: a list to type in
 
-Taxi does the same for {{list listedPossessive}} 2026 returns. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi does the same for {{list listedPossessive}} 2026 returns. The {{list tax-basics.listedDepartment}} Departments of Revenue and
+the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -328,8 +332,7 @@ forms:
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
 the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. {{list how-it-works.listedNotOut}} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
-out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a
-minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0.
+out, and the download has no list for them. {{run how-it-works.listedOut}}
 
 ## How saves stay consistent
 
@@ -366,8 +369,17 @@ document.
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
     employment outside Quebec, and isn't handled;
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
-    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada.
-- Not handled, and said so when it applies: property treated as sold when you leave Canada (Forms T1243 and T1161), a
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada, and each spouse
+    amount is limited to what a full-year resident could claim, on the spouse's net world income for the whole year
+    (Income Tax Act, s. 118.91);
+  - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
+    Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
+    held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
+    amount (Québec allows up to half, without months).
+- Not handled, and said so when it applies: a pension split when either spouse wasn't a resident of Canada on December
+  31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
+  December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
+  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
   T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,

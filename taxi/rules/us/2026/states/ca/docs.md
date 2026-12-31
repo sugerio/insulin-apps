@@ -141,8 +141,15 @@ federal return when it has forms or schedules other than Schedules A and B, a st
 payments made under each of their numbers (line 72), and the doctor's statement for the first year of the blind
 exemption credit (line 8). The worksheet's notes on the California return say what is left to write by hand: line 5's
 year for a qualifying surviving spouse, line 10's relationship for a dependent other than a child or foster child,
-FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's lines 1a and 1b (and 18a to 18e
+FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's line 1b (and 18a to 18e
 with business income), and where an HSA's gains go on Schedule CA.
+FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers,
+and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal
+question about the earned income credit (Form 8862's). Otherwise, as that question leaves out a math or clerical error
+and years before 1997, and isn't asked without the federal credit, Taxi asks California's own question of you, and of
+your spouse on a joint return unless your answer is Yes: whether the IRS ever disallowed your federal earned income
+credit, in whole or in part, for any year and any reason, a math or clerical error included. A question left
+unanswered is one the return waits for.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California
@@ -311,8 +318,14 @@ attach are among the worksheet's steps for filing, once FTB's forms are out. The
 is left to write by hand on California's forms: the year your spouse died on line 5, if you are a qualifying surviving spouse; a
 dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line 2's five columns for each
 qualifying person (their name, number, date of birth, your custody and the care's cost) and the money in Part I Taxi doesn't ask about,
-such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income; and, when your HSA earned something,
+such as child support; on FTB 3514, line 1b, and lines 18a to 18e with business income; and, when your HSA earned something,
 that a gain or loss from selling investments inside it goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers, and the
+worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal question about the
+earned income credit (Form 8862's). Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't
+asked without the federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your
+answer is Yes: whether the IRS ever disallowed your federal earned income credit, in whole or in part, for any year and any reason,
+a math or clerical error included. A question left unanswered is one the return waits for.
 
 Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
 credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.

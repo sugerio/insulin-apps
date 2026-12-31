@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
@@ -9,6 +7,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { textsOf } from "../support/pdf.ts";
+import { goldenCase, goldenInput } from "../support/golden.ts";
 
 // New York's Form IT-216 as printed: line 3's column C, each qualifying person's expenses, in whole dollars, ending
 // just left of the point New York prints before its ".00" (IT-201-I, page 2: "enter whole dollar amounts only ... We
@@ -31,7 +30,7 @@ async function blank(pages: number): Promise<Uint8Array> {
 
 /** ny-nyc-hoh-care with children under 4, born a month apart, their care paid with cents. */
 function withChildren(expenses: string[]): EngineInput {
-  const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2025/ny-nyc-hoh-care") as { input: EngineInput };
   const ava = input.family.dependants[0]!;
   input.family.dependants = expenses.map((paid, index) => ({
     ...ava,
@@ -45,7 +44,7 @@ function withChildren(expenses: string[]): EngineInput {
 
 /** ny-nyc-hoh-care with other wages, which are all of its New York AGI. */
 function withWages(wages: string): EngineInput {
-  const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-nyc-hoh-care.json"), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase("us-2025/ny-nyc-hoh-care") as { input: EngineInput };
   const w2 = input.slips.find((slip) => slip.type === "W2")!;
   for (const box of ["1", "5", "16", "18"]) w2.boxes[box] = wages;
   return input;
@@ -123,7 +122,7 @@ describe("New York's 2026 Form IT-216 in the packet, whatever the filers' own nu
   const rules2026 = rulesFor("us", 2026)!;
   const NEW_YORK = "New York State Department of Taxation and Finance";
   const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
-  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+  const golden = (name: string) => goldenInput(`us-2026/${name}`);
 
   /** The person preparing's packet: the forms it prints, the worksheet's rows by heading, and the PDF's text. */
   async function packet(input: EngineInput) {

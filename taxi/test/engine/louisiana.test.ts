@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { printedReturn, stateToDo } from "../../src/app/server/lib/forms.ts";
@@ -8,7 +7,7 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Louisiana's 2026 resident return (rules/us/2026/states/la/, SUG-11857, from SUG-9748's figures): what its golden cases
 // don't show. Each of Louisiana's own refusals stops the printing, the person's and, on a joint return, the spouse's,
@@ -24,7 +23,7 @@ type Answers = Record<string, string | boolean>;
 
 /** A golden case's input, with some of each adult's answers changed. */
 function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
-  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  const { input } = goldenCase(`us-2026/${name}`) as { input: EngineInput };
   return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
 }
 
@@ -64,10 +63,10 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
       ["Louisiana", "846", "0"],
     ]);
     expect(evaluation.line("p1", "LAR.net").value?.toString()).toBe("846");
-    // Living in Mississippi: no Louisiana return, and no Louisiana question asked.
+    // Living in Texas: no Louisiana return, and no Louisiana question asked.
     const elsewhere = golden("la-single");
-    elsewhere.people = elsewhere.people.map((each) => ({ ...each, province: "MS" }));
-    elsewhere.slips = elsewhere.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "MS" } } : slip));
+    elsewhere.people = elsewhere.people.map((each) => ({ ...each, province: "TX" }));
+    elsewhere.slips = elsewhere.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "TX" } } : slip));
     const there = new Evaluation(rules, elsewhere).result().people[0]!;
     expect(balancesOf(rules, there.lines).map((balance) => balance.name)).toEqual(["Federal"]);
     expect(there.questions.filter((id) => id.startsWith("la") || id === "jointApartAtYearEnd")).toEqual([]);

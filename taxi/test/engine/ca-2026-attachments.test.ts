@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
@@ -7,18 +5,18 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase, goldenCases } from "../support/golden.ts";
 
 // What California asks a 2026 Form 540 to carry that Taxi doesn't print (SUG-9211, from the California audit's gaps,
 // SUG-9131): the attachments, named under "Forms to fill in yourself" on Finish and the worksheet, and the lines of
 // California's forms left to the person, named among the worksheet's notes on the California return, which it shows
 // while FTB's 2026 forms aren't out. Each is said only on a return where its condition holds. No amount changes: the
-// golden cases (test/golden/us-2026/ca-*.json) are unchanged. People and amounts are fictional.
+// golden cases (us-2026/ca-*) are unchanged. People and amounts are fictional.
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
 const california = rules.states.find((state) => state.code === "CA")!;
-const FOLDER = resolve(import.meta.dirname, "../golden/us-2026");
-const golden = (name: string) => JSON.parse(readFileSync(resolve(FOLDER, `${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 const words = (text: string) => text.replace(/\s+/g, " ");
 
 /** A federal case as a California resident's for the whole year, its W-2 wages California's. */
@@ -112,8 +110,8 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
     expect(others.length).toBeGreaterThan(15);
     expect(others.map((form) => form.id)).toContain("S3A");
     const counted = { yes: 0, no: 0 };
-    for (const file of readdirSync(FOLDER).filter((name) => name.endsWith(".json"))) {
-      const input = (JSON.parse(readFileSync(resolve(FOLDER, file), "utf8")) as { input: EngineInput }).input;
+    for (const { name, golden: { input } } of goldenCases("us-2026")) {
+      const file = `${name}.json`;
       const evaluation = new Evaluation(rules, input);
       const value = evaluation.line("p1", "CAL.federalCopy").value?.toString() ?? null;
       // Not worked out only on a return that isn't finished (a question left, or something Taxi refuses), as its
@@ -216,15 +214,20 @@ describe("California's 2026 notes: what is left to write by hand", () => {
   });
 
   it("names FTB 3514's lines 1a and 1b when it is printed, and lines 18a to 18e with business income (ftb3514-G8, ftb3514-G9)", () => {
-    const LINES_1 =
-      "California's FTB 3514, Part I: check Yes or No on line 1a, whether the IRS has disallowed your federal earned income credit before, and on line 1b, whether the Franchise Tax Board has disallowed your California EITC before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet, Specific Instructions)";
+    // Line 1a's box as the answers give it (test/server/ca-2026-ftb3514-line-1a.test.ts has each case; SUG-11448).
+    const LINE_1A =
+      "California's FTB 3514, Part I, line 1a: check No. As you answered, the IRS has never disallowed the federal earned income credit of you (or your spouse), in whole or in part";
+    const LINE_1B =
+      "California's FTB 3514, Part I: check Yes or No on line 1b, whether the Franchise Tax Board has disallowed your California EITC before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet, Specific Instructions)";
     const LINES_18 =
       "California's FTB 3514, lines 18a to 18e: your business's name and street address, its business license number and its state employer identification number (SEIN) from the Employment Development Department (each left blank if it has none), and on line 18e the six-digit code from box B of federal Schedule C; with more than one business, the one with the largest net profit or loss (3514 Booklet, lines 18 a–e)";
     const employee = caNotes(golden("ca-eitc-child-itin-renewing").input).map(words);
-    expect(employee).toContain(LINES_1);
+    expect(employee).toContain(LINE_1A);
+    expect(employee).toContain(LINE_1B);
     expect(employee).not.toContain(LINES_18);
     const business = caNotes(golden("ca-self-employed-parent").input).map(words);
-    expect(business).toContain(LINES_1);
+    expect(business).toContain(LINE_1A);
+    expect(business).toContain(LINE_1B);
     expect(business).toContain(LINES_18);
     // Line 18 is "Business income or (loss)", but a business loss is refused for now, so line 18 is never below 0 on a
     // return Taxi finishes. $15,000 of California wages and a business that lost $2,000 ($3,000 of income, $5,000 of
@@ -245,7 +248,9 @@ describe("California's 2026 notes: what is left to write by hand", () => {
     expect([evaluation.line("p1", "F3514.16").value?.toString(), evaluation.line("p1", "F3514.19").value?.toString()]).toEqual(["8999", "9000"]);
     expect(evaluation.line("p1", "CAL.form3514").value?.toString()).toBe("1");
     expect(evaluation.line("p1", "CAL.form3514Business").value?.toString()).toBe("0");
-    expect(caNotes(cents).map(words)).toContain(LINES_1);
+    // California's question for line 1a isn't answered here: line 1b's note alone.
+    expect(caNotes(cents).map(words)).toContain(LINE_1B);
+    expect(caNotes(cents).map(words)).not.toContain(LINE_1A);
     expect(caNotes(cents).map(words)).not.toContain(LINES_18);
     const copy = named(cents, FEDERAL_COPY);
     expect(copy).toHaveLength(1);

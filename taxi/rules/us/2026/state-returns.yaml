@@ -1,6 +1,9 @@
 # What every state return Taxi prepares for 2026 shares (SUG-7132): the state's withholding, from the person's own forms,
 # and what Taxi refuses on it. A state's own folder (rules/us/2026/states/<code>/) reads these lines; nothing here names
-# a state. The refusals' words name the state of the return from its entry under `states` ({state}, {partYearForm},
+# a state. Each line is worked out for the return of the state whose line reads it (SUG-12310): state.code is that
+# state, and state.kind the person's kind of return there that Taxi prepares (resident, partYear, nonresident, or none:
+# rules.ts STATE_KINDS, evaluate.ts stateKind), so one person's resident and nonresident returns each read their own
+# state's. The refusals' words name the state of the return from its entry under `states` ({state}, {partYearForm},
 # {stateCredit} and {stateAgreements}: rules.ts STATE_WORDS), so they serve every state.
 #
 # A state's return refuses what this file refuses by adding line.ST.scope to its own scope line, which its tax reads, as
@@ -16,21 +19,24 @@ questions:
     ask: You lived all of {year} in the state you lived in on December 31
     help: >-
       That state was your home (your domicile) for the whole year. If you moved there or away during {year}, or lived in
-      another state for part of it, you file that state's part-year or nonresident return, which Taxi doesn't prepare.
+      another state for part of it, that state taxes only part of your income or gains, which Taxi doesn't work out: it
+      says what to file instead.
 
 lines:
-  # A state's withholding goes to the state of the return: each line is the person's own, for the state they lived in on
-  # December 31 (person.province), and a joint state return adds the spouse's (spouse.line.ST.…).
+  # A state's withholding goes to the state of the return (state.code): each line is the person's own, worked out for the
+  # return of the state whose line reads it (a line of its folder reads line.ST.x for its own return), and read
+  # anywhere else, for the state the person lived in on December 31 (person.province). A joint state return adds the
+  # spouse's (spouse.line.ST.…), for the same state.
   ST.ownWages:
-    label: Wages on this person's Forms W-2 for their own state (box 16, where box 15 names it)
-    formula: "sumWhere(W2.box16, W2.box15, person.province)"
+    label: Wages on this person's Forms W-2 for the state of the return (box 16, where box 15 names it)
+    formula: "sumWhere(W2.box16, W2.box15, state.code)"
     source: "Form W-2, boxes 15 and 16: the state, and the wages reported to it"
   ST.ownWithheld:
-    label: State income tax withheld for this person's own state, on their Forms W-2 and 1099
+    label: State income tax withheld for the state of the return, on this person's Forms W-2 and 1099
     formula: >-
-      sumWhere(W2.box17, W2.box15, person.province) + sumWhere(INT.box17, INT.box15, person.province)
-      + sumWhere(DIV.box16, DIV.box14, person.province) + sumWhere(NEC.box5, NEC.box6, person.province)
-      + sumWhere(RIRA.box14, RIRA.box15, person.province) + sumWhere(R.box14, R.box15, person.province)
+      sumWhere(W2.box17, W2.box15, state.code) + sumWhere(INT.box17, INT.box15, state.code)
+      + sumWhere(DIV.box16, DIV.box14, state.code) + sumWhere(NEC.box5, NEC.box6, state.code)
+      + sumWhere(RIRA.box14, RIRA.box15, state.code) + sumWhere(R.box14, R.box15, state.code)
     source: >-
       Form W-2, boxes 15 and 17; Form 1099-INT, boxes 15 and 17; Form 1099-DIV, boxes 14 and 16; Form 1099-NEC, boxes 5
       and 6; Form 1099-R, boxes 14 and 15: the state, and the state income tax withheld for it
@@ -38,14 +44,27 @@ lines:
     label: State income tax withheld on this person's Forms W-2 and 1099, for any state or for none named
     formula: "sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14)"
   ST.ownOtherStateWages:
-    label: Wages on this person's Forms W-2 for another state, or for no state named (box 16)
+    label: Wages on this person's Forms W-2 for a state other than the return's, or for no state named (box 16)
     formula: "sum(W2.box16) - line.ST.ownWages"
   ST.ownOtherStateTax:
-    label: State income tax withheld on this person's forms for another state, or for no state named
+    label: State income tax withheld on this person's forms for a state other than the return's, or for no state named
     formula: "line.ST.ownStateTax - line.ST.ownWithheld"
 
+  # Whether the return of the state is a nonresident's: the person's own kind of return there (state.kind), or, on a joint
+  # federal return of a couple who lived in one state, the spouse's, so a couple's return of a state where only the
+  # spouse earned is a nonresident's on both sides. No state Taxi prepares has one yet (each prepares a resident's).
+  ST.nonresident:
+    label: The return of the state is a nonresident's (1 for yes)
+    formula: >-
+      if(state.kind == "nonresident" or (line.US.joint == 1 and spouse.person.province == person.province
+      and spouse.state.kind == "nonresident"), 1, 0)
+
   # What a state's return Taxi prepares refuses: each says which return or credit Taxi doesn't prepare, and stops the
-  # printing. Hints and the golden cases leave these at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+  # printing. Hints and the golden cases leave these at 0 (test/engine/golden.test.ts, ALWAYS_ZERO). A resident's return
+  # (state.kind resident, or none: read for the person's state on December 31) refuses what it always has. A
+  # nonresident's (ST.nonresident, of a state whose entry prepares one) taxes the wages the Forms W-2 report to its
+  # state (ST.ownWages): it refuses spouses in two states and a mover, and leaves what else it taxes, and a W-2 that names
+  # no state, to its own state's build, which sources each or refuses it by name.
   ST.scope:
     label: Situations the return of a state Taxi prepares doesn't handle
     formula: "line.ST.scopeSpouse + line.ST.scopeResidency + line.ST.scopeOtherState"
@@ -53,26 +72,36 @@ lines:
     label: A married couple filing jointly who lived in two states on December 31
     formula: >-
       if(line.US.joint == 1, if(spouse.person.province == person.province, 0,
-      unsupported("One of you lived in another state on December 31: with a joint federal return, your {state} return is then {partYearForm}, or a return apart from your spouse's, which Taxi doesn't prepare")), 0)
-    source: "Each state's instructions: its resident return is for a full-year resident, and spouses living in two states file otherwise"
+      if(line.ST.nonresident == 1,
+      unsupported("One of you lived in another state on December 31: with a joint federal return, Taxi doesn't work out whether you file {state}'s nonresident return ({partYearForm}) together or apart"),
+      unsupported("One of you lived in another state on December 31: with a joint federal return, your {state} return is then {partYearForm}, or a return apart from your spouse's, which Taxi doesn't prepare"))), 0)
+    source: >-
+      Each state's instructions: its resident return is for a full-year resident, and spouses living in two states file
+      otherwise, as each state's own instructions say for its nonresident return too
   ST.scopeResidency:
     label: A part-year resident or nonresident of the state
-    # Asked only once the couple lived in one state (ST.scopeSpouse refuses the rest).
+    # Asked only once the couple lived in one state (ST.scopeSpouse refuses the rest). A nonresident who didn't live all
+    # year in their state on December 31 may have lived in the return's state for part of it.
     formula: >-
       if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(line.ST.nonresident == 1,
+      if(answer.livedInStateAllYear, 0, unsupported("You didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state"))
+      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live all of {year} in the state you lived in on December 31: Taxi works out {state}'s nonresident return ({partYearForm}) only for someone who lived all year in another state")), 0),
       if(answer.livedInStateAllYear, 0, unsupported("You didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare"))
-      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare")), 0))
+      + if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, unsupported("Your spouse didn't live in {state} all of {year}: you file {partYearForm}, which Taxi doesn't prepare")), 0)))
     source: "Each state's instructions: its resident return is for a full-year resident; a part-year resident or nonresident files another"
   ST.scopeOtherState:
     label: Wages, or state tax withheld, on a form for another state or for no state named
     # Checked only once the couple lived in one state, as ST.scopeResidency: each spouse's own state is then the return's
-    # (ST.scopeSpouse refuses the rest, whose forms for the return's state would read as another state's).
+    # (ST.scopeSpouse refuses the rest, whose forms for the return's state would read as another state's). A
+    # nonresident's return takes only its own state's wages, so another state's are none of its business.
     formula: >-
       if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(line.ST.nonresident == 1, 0,
       if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0,
       unsupported("A form shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0)
       + if(line.US.joint == 1, if(spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax > 0,
-      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0))
+      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0)))
     source: >-
       Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
       return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence
@@ -81,11 +110,12 @@ lines:
   # until its figures say how it taxes them, adds this line to its scope line; one that starts from federal adjusted
   # gross income already has them (Georgia's earned income and Ohio's joint filing credit's qualifying income take them
   # as a W-2's wages too). A Canadian employer's wages are on Income from Canada, not a W-2, for anyone asked about
-  # their income from outside the United States (foreign.yaml US.foreignIncomeAsked, SUG-11452 and SUG-11455).
+  # their income from outside the United States (foreign.yaml US.foreignIncomeAsked, SUG-11452 and SUG-11455). A
+  # nonresident's return takes only the wages the Forms W-2 report to its state, which a Canadian employer's aren't.
   ST.scopeCanadianWages:
     label: Wages from a Canadian employer, which the state's return takes only from Forms W-2
     formula: >-
-      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(line.US.joint == 1 and spouse.person.province != person.province or line.ST.nonresident == 1, 0,
       if(line.US.ownCanadianWages > 0, unsupported("Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's {state} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them"), 0)
       + if(line.US.joint == 1, if(spouse.line.US.ownCanadianWages > 0, unsupported("Your spouse's wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's {state} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them"), 0), 0))
     source: "Each state's instructions: a resident's wages from every source are taxed, a foreign employer's included"

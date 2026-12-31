@@ -27,8 +27,9 @@ hints:
     text: >-
       Medical expenses count only above 3% of the claimant's net income (or $2,834, if less), so they usually save
       more on the return with the lower income. Your spouse's or partner's medical expenses are then claimed on this
-      return and left off theirs.
-    when: "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical"
+      return and left off theirs. Expenses from before you were married or living common-law can't move: their return
+      then asks whether any are, and keeps them all there if so.
+    when: "line.SPOUSES.together == 1 and spouse.line.OWN.medical > 0 and not answer.claimSpouseMedical and not spouse.answer.medicalBeforeUnion"
     change:
       answer.claimSpouseMedical: "true"
       spouse.answer.claimSpouseMedical: "false"
@@ -71,7 +72,8 @@ hints:
       You can move up to half of your eligible pension income to your spouse's or partner's return (Form T1032). With
       the lower income taxed there, the couple usually pays less, and a spouse with no pension of their own can
       claim the pension income amount. The split brings your two net incomes as close as the limit allows. Both of you
-      sign Form T1032 and attach it to both returns if you file on paper.
+      sign Form T1032 and attach it to both returns if you file on paper. If you married or became common-law partners
+      in {year}, the split is limited to the months you were.
     when: >-
       line.SPOUSES.together == 1 and line.PEN.splitMax > 0 and answer.pensionSplit == 0 and spouse.answer.pensionSplit == 0
       and line.T1.23600 > spouse.line.T1.23600

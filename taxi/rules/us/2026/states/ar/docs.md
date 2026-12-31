@@ -42,8 +42,10 @@ Arkansas's
 @@ tax-basics.items
 - **Arkansas's Form AR1000F.**
   A full-year Arkansas resident files Form AR1000F with the Arkansas Department of Finance and Administration by April 15 when
-  their gross income is at least the amount for their filing status, counting the retirement and active-duty military pay
-  Arkansas exempts, or to get back Arkansas tax withheld. A couple who file a joint federal return may file a joint Arkansas
+  their gross income is at least $15,083 (single), $21,446 (head of household or qualifying surviving spouse; $25,563 with two
+  or more dependants), $25,437 (married filing jointly; $30,614 with two or more dependants) or $9,740 (married filing
+  separately), for 2026, counting the retirement and active-duty military pay Arkansas exempts, or to get back Arkansas tax
+  withheld. A couple who file a joint federal return may file a joint Arkansas
   return (Filing Status 2) or file separately on the same return, with a column for each spouse (Filing Status 4); separate
   federal returns file Filing Status 5, a head of household Filing Status 3 and a qualifying surviving spouse Filing Status 6.
   Arkansas doesn't start from federal adjusted gross income: it adds up wages, interest (other states' bond interest too, but
@@ -55,8 +57,9 @@ Arkansas's
   and $2,540 in each column of Filing Status 4), or Arkansas's own itemized deductions (Form AR3): medical expenses over 10% of
   Arkansas adjusted gross income, real estate and personal property taxes in full, but no income or sales tax, mortgage
   interest and gifts to charity. The tax, for 2026, is 0% to 3.7% from Arkansas's Regular Tax Table, or a Low Income Tax Table
-  that has the standard deduction built in, for a single filer, a head of household or a joint return whose total income from
-  all sources is low enough. Arkansas adds 10% of the federal tax on an early distribution. Its credits: $29 for each
+  that has the standard deduction built in, for a single filer, a head of household or qualifying surviving spouse, or a
+  joint return whose total income from all sources is at most the table's limit ($18,000 single; $26,100 head of household or
+  qualifying surviving spouse, $29,900 with two or more dependants; $30,000 joint, $37,200 with two or more dependants). Arkansas adds 10% of the federal tax on an early distribution. Its credits: $29 for each
   taxpayer, for a head of household or qualifying surviving spouse, at 65 or older, at 65 or older without a retirement
   exemption ("65 Special"), for being blind or deaf, and for each dependant; 20% of a child care credit figured at the federal
   percentages from before 2026, on federal adjusted gross income (Form AR2441); and an additional credit of up to $60 for
@@ -100,8 +103,9 @@ forms: see [Arkansas's Form AR1000F](us-tax-basics#arkansas).
 ## Arkansas's Form AR1000F (2026) {#arkansas}
 
 A full-year Arkansas resident files Form AR1000F with the Arkansas Department of Finance and Administration by April 15 when their
-gross income is at least the amount for their filing status, counting the retirement and active-duty military pay Arkansas
-exempts, or to get back Arkansas tax withheld. A couple who file a joint federal return may file a joint Arkansas return (Filing
+gross income is at least $15,083 (single), $21,446 (head of household or qualifying surviving spouse; $25,563 with two or more
+dependants), $25,437 (married filing jointly; $30,614 with two or more dependants) or $9,740 (married filing separately), for 2026,
+counting the retirement and active-duty military pay Arkansas exempts, or to get back Arkansas tax withheld. A couple who file a joint federal return may file a joint Arkansas return (Filing
 Status 2) or file separately on the same return, with a column for each spouse (Filing Status 4); separate federal returns file
 Filing Status 5, a head of household Filing Status 3 and a qualifying surviving spouse Filing Status 6. Arkansas doesn't start from
 federal adjusted gross income: it adds up wages, interest (other states' bond interest too, but not U.S., U.S. possessions' or
@@ -113,7 +117,9 @@ deductions. Then comes the $2,540 standard deduction ($5,080 on a joint return, 
 Arkansas's own itemized deductions (Form AR3): medical expenses over 10% of Arkansas adjusted gross income, real estate and personal
 property taxes in full, but no income or sales tax, mortgage interest and gifts to charity. The tax, for 2026, is 0% to 3.7% from
 Arkansas's Regular Tax Table, or a Low Income Tax Table that has the standard deduction built in, for a single filer, a head of
-household or a joint return whose total income from all sources is low enough. Arkansas adds 10% of the federal tax on an early
+household or qualifying surviving spouse, or a joint return whose total income from all sources is at most the table's limit
+($18,000 single; $26,100 head of household or qualifying surviving spouse, $29,900 with two or more dependants; $30,000 joint,
+$37,200 with two or more dependants). Arkansas adds 10% of the federal tax on an early
 distribution. Its credits: $29 for each taxpayer, for a head of household or qualifying surviving spouse, at 65 or older, at 65
 or older without a retirement exemption ("65 Special"), for being blind or deaf, and for each dependant; 20% of a child care credit
 figured at the federal percentages from before 2026, on federal adjusted gross income (Form AR2441); and an additional credit of up

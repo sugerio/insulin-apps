@@ -155,6 +155,37 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     expect(notes(none)).toEqual([]);
   });
 
+  it("weighs a note's credit on every child together: each ITIN applied for counted, a child answered No left out", () => {
+    // Iris's reduction is $512 (us-2026/ny-escc-phase-out-asked-itin-and-ssn). Rosa (6) and Leo (6), both applying for an
+    // ITIN: neither child's $500 alone is more than $512, but once both are issued the credit is $488, so each has the
+    // amended-return note.
+    const applying = { hasSSN: false, dependantTin: "applying", citizenOrResident: false, grossIncome: "0", supportedByYou: true, residentCanadaMexico: false, childMarried: false };
+    const both = golden("ny-escc-phase-out-asked-itin-and-ssn");
+    const [rosa, leo] = both.family.dependants as [EngineInput["family"]["dependants"][number], EngineInput["family"]["dependants"][number]];
+    rosa.answers = { ...rosa.answers, ...applying };
+    leo.birthDate = "2020-01-20";
+    leo.answers = { relationship: "child", monthsWithYou: "12", paidOwnSupport: false, filedJointReturn: false, releasedToOther: false, ...applying };
+    expect(["IT213.8", "IT213.9"].map((id) => line(both, id))).toEqual(["512", "0"]);
+    expect(notes(both)).toEqual([expect.stringMatching(/Rosa Vale's ITIN, applied for with this return/), expect.stringMatching(/Leo Vale's ITIN, applied for with this return/)]);
+    // Leo (2, an SSN) answered No and Rosa applying: once her ITIN is issued, her $500 is still under $512, so only Leo's
+    // note, not a promise for Rosa that counts Leo's $1,000.
+    const no = golden("ny-escc-phase-out-asked-itin-and-ssn");
+    no.family.dependants[0]!.answers = { ...no.family.dependants[0]!.answers, dependantTin: "applying" };
+    no.family.dependants[1]!.answers = { ...no.family.dependants[1]!.answers, [QUESTION]: false };
+    expect(asked(no)).toEqual(["Leo Vale"]);
+    expect(notes(no)).toEqual([expect.stringMatching(/^Taxi leaves Leo Vale out of New York's Empire State child credit\. It counts a child who is a citizen or national/)]);
+    // Mia, whom someone can claim, earns $117,000 ($693 reduction): Tom (2, her own child, an SSN) answered No, and Ivy (6,
+    // her sister) would add $500, under $693, so no claimant note for Ivy.
+    const claimable = golden("ny-escc-claimable-own-child-and-sibling");
+    for (const slip of claimable.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "117000", "5": "117000", "16": "117000" };
+    claimable.family.dependants[0]!.birthDate = "2024-03-03";
+    claimable.family.dependants[0]!.answers = { ...claimable.family.dependants[0]!.answers, [QUESTION]: false };
+    claimable.family.dependants[1]!.birthDate = "2020-08-08";
+    expect(line(claimable, "IT213.8")).toBe("693");
+    expect(asked(claimable)).toEqual(["Tom Chen"]);
+    expect(notes(claimable)).toEqual([expect.stringMatching(/^Taxi leaves Tom Chen out of New York's Empire State child credit\. It counts a child who is a citizen or national/)]);
+  });
+
   it("counts a child with an ITIN, and only them, on lines 1 and 3 when the question isn't asked", () => {
     // Rosa (6, an ITIN, $500) and Leo (2, an SSN, $1,000): at $166,000 the $1,502 reduction takes both, so Leo isn't
     // asked, and line 3 counts Rosa alone, settled without the question (figures SUG-11288 §1.4). IT-213 isn't filed.

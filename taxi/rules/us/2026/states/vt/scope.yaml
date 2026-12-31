@@ -1,6 +1,6 @@
 # What Taxi's 2026 Form IN-111 refuses (SUG-11029 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Vermont's own, R-VT1 to R-VT7, with R-VT8 until the veteran credit's question is approved. Each says which form or
+# Vermont's own, R-VT1 to R-VT7 (R-VT6 since Chengjun Yuan approved its question, SUG-12600). Each says which form or
 # schedule Taxi doesn't work out, and stops the printing: the IN-111's tax (line 8) adds them, so VT.required, which
 # reads line 10, can't skip them. On a joint return either spouse's Yes refuses. Hints and the golden cases leave them at
 # 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
@@ -9,7 +9,7 @@ lines:
     label: Situations Taxi's Vermont return doesn't handle
     formula: >-
       if(line.VT.return == 1, line.ST.scope + line.VTSCOPE.subtractions + line.VTSCOPE.additions + line.VTSCOPE.credits
-      + line.VTSCOPE.gains + line.VTSCOPE.eitc + line.VTSCOPE.canada + line.VTSCOPE.veteran, 0)
+      + line.VTSCOPE.gains + line.VTSCOPE.eitc + line.VTSCOPE.civilUnion + line.VTSCOPE.canada, 0)
   VTSCOPE.subtractions:
     label: Another Vermont subtraction or exempt income (Schedule IN-112, Part I; Schedule IN-113, Part II; R-VT1)
     formula: >-
@@ -51,6 +51,16 @@ lines:
       32 V.S.A. 5828b(a): "but for the fact that the individual, the individual's spouse, or one or more of the
       individual's children does not have a qualifying taxpayer identification number"; NOSSN: "you must complete a pro
       forma return"; I112 (2025), p. 4
+  # R-VT6: partners in a civil union file Vermont's return as a married couple, from a federal return recomputed as if
+  # they were married (32 V.S.A. 5812), which Taxi doesn't prepare. Asked once, of the filer of a return federal law
+  # doesn't treat as married (single, head of household or qualifying surviving spouse, and not a married head of
+  # household); the question has no default, so the return waits for its answer (SUG-12600).
+  VTSCOPE.civilUnion:
+    label: A party to a civil union, whose Vermont return is a married couple's from a recomputed federal return (32 V.S.A. 5812; R-VT6)
+    formula: >-
+      if(family.maritalStatus == "married", 0, if(answer.vtCivilUnion,
+      unsupported("Partners in a civil union file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A. 5812), which Taxi doesn't prepare"), 0))
+    source: "32 V.S.A. 5812: \"as if federal income tax law recognized a civil union and civil marriage in the same manner as Vermont law\"; I111 (2025), p. 6, Filing Status: \"Civil Union ... Recomputed federal income tax information required\" (Figures §2, §8)"
   # R-VT7: tax paid to a Canadian province on wages for work done in Canada gives Vermont's credit (Schedule IN-117), which
   # Taxi doesn't work out: a Canadian employer's wages, or a U.S. employer's W-2 wages for days worked in Canada, both in
   # US.ownGeneralForeign, whose Canadian tax is one answer (US.ownGeneralTax). Canada's tax on interest and dividends is
@@ -63,12 +73,3 @@ lines:
       + if(line.VT.joint == 1, if(spouse.line.US.ownGeneralForeign > 0, if(spouse.line.US.ownGeneralTax > 0,
       unsupported("Vermont's credit for income tax paid to a Canadian province on your spouse's wages for work done in Canada (Schedule IN-117) isn't worked out by Taxi"), 0), 0), 0)
     source: "32 V.S.A. 5825(a): \"income taxes imposed by, and paid to, another state ... or a province of Canada\"; IN-117 (2025) (Figures §3.5)"
-  # R-VT8, until Chengjun Yuan approves the veteran credit's question (vtVeteran, SUG-12240): the credit is $250 for each
-  # veteran, phased out from $25,000 of federal AGI to none at $30,000, so a return under $30,000 may be owed it. Taxi
-  # never treats the unknown as "not a veteran": it refuses the return there, and a follow-up adds the credit.
-  VTSCOPE.veteran:
-    label: Vermont's veteran tax credit, which Taxi doesn't ask about yet (Schedule IN-112, Part II, lines 8 to 12; R-VT8)
-    formula: >-
-      if(line.VT111.1 < param.vtVeteranAgi,
-      unsupported("Vermont's veteran tax credit (Schedule IN-112, Part II, lines 8 to 12), $250 for each veteran on a return with federal adjusted gross income under $30,000, isn't worked out by Taxi yet, so Taxi doesn't prepare your Vermont Form IN-111 when your federal adjusted gross income is under $30,000"), 0)
-    source: "32 V.S.A. 5830g; I112 (2025), p. 5, lines 8 to 12; SUB26, p. 4 (Figures §6, §12.1, reading 9)"

@@ -219,7 +219,8 @@
 "publicBenefitEligible":"yes",
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"w7Mailed":"onTime"
 }
 }
 },

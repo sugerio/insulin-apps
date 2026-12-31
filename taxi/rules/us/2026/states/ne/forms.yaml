@@ -86,8 +86,10 @@ forms:
     # Line 4c's dependents, three on the form: those counted for the child tax credit or the credit for other
     # dependents (Schedule 8812 lines 4 and 6: DEP.odcDependent), with "if more than three, see instructions" ([BOOK]
     # p. 11): the worksheet lists the others for the statement. Each one's Social Security number stays for the person.
+    # Listed only when line 4c counts them: a filer's number issued, or applied for, after the due date leaves both lines
+    # at 0 (US.filersTinInTime), and the names follow the count.
     dependants:
-      when: "line.US.claimsDependants == 1 and line.US.filersTin == 1"
+      when: "line.NE1040.4c > 0"
       which: "line.DEP.odcDependent == 1"
       columns: 3
       fields:

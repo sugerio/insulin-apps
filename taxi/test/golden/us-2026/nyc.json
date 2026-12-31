@@ -95,7 +95,9 @@
 "qualifyingChildOfOther":"no",
 "nyBuildAmericaBondInterest":"1000",
 "nomineeAmounts":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -224,7 +226,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "nomineeAmounts":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"priorDisallowedEic":false
 }
 }
 },
@@ -674,7 +677,9 @@
 "nycLivingQuarters":true,
 "nycDays":"240",
 "nycAbode":true,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 }
 },

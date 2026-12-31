@@ -77,13 +77,14 @@ describe("Kansas's 2026 Form K-40", () => {
       ["Kansas", "371", "0"],
     ]);
     expect(blockers(golden("ks-single")).p1).toEqual([]);
-    // A Nebraska resident with the same slips gets no Form K-40, and isn't asked Kansas's questions.
+    // A Nebraska resident with the same slips gets no Form K-40 (Nebraska's Form 1040N beside the federal return
+    // instead), and isn't asked Kansas's questions.
     const nebraska = golden("ks-single");
     nebraska.people[0]!.province = "NE";
     nebraska.slips = nebraska.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) }));
     for (const id of Object.keys(nebraska.answers.p1!)) if (/^ks[A-Z0-9]/.test(id)) delete nebraska.answers.p1![id];
     const elsewhere = new Evaluation(rules, nebraska).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).not.toContain("Kansas");
     expect(elsewhere.questions.filter((id) => /^ks[A-Z0-9]/.test(id))).toEqual([]);
   });
 

@@ -48,7 +48,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Lakeside Co","boxes":{"1":"74000","2":"8000"}},
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"20000"}}
@@ -88,7 +97,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Lakeside Co","boxes":{"1":"64000","2":"8000"}},
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"20000"}}
@@ -137,7 +155,8 @@
 "hasSocialSecurity":true,
 "coveredByPlan":true,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -190,7 +209,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"hasSocialSecurity":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"hasSocialSecurity":true,"hasIraContribution":false,"coveredByPlan":true},
 "absent":["extensionPayment","paidForCare","hasMarketplace","iraContribution"]
@@ -237,7 +263,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Lakeside Co","boxes":{"1":"64100","2":"8000"}},
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"20000"}}
@@ -277,7 +312,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Lakeside Co","boxes":{"1":"73990","2":"8000"}},
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"20000"}}
@@ -317,7 +361,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -363,7 +416,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSocialSecurity":true,"coveredByPlan":true,"registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"coveredByPlan":true,
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Lakeside Co","boxes":{"1":"47000","2":"8000"}},
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"48000"}}
@@ -416,7 +478,8 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -487,7 +550,8 @@
 "registeredPartnerInCommunityState":false,
 "qualifiedCharitableDistribution":false,
 "missedRmd":true,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["iraContribution","coveredByPlan"]
 }
@@ -531,7 +595,8 @@
 "registeredPartnerInCommunityState":false,
 "qualifiedCharitableDistribution":false,
 "missedRmd":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["iraContribution","coveredByPlan"]
 }
@@ -581,7 +646,8 @@
 "registeredPartnerInCommunityState":false,
 "qualifiedCharitableDistribution":true,
 "missedRmd":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["iraContribution","coveredByPlan"]
 }
@@ -616,7 +682,8 @@
 "iraContribution":"7500",
 "hasRothContribution":true,
 "registeredPartnerInCommunityState":false,
-"rothContribution":"7500"
+"rothContribution":"7500",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -693,7 +760,8 @@
 "gaUnbornDependents":"0",
 "livedInStateAllYear":true,
 "registeredPartnerInCommunityState":false,
-"rothConversion":true
+"rothConversion":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["iraContribution","coveredByPlan"]
 }
@@ -839,7 +907,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -886,7 +955,9 @@
 {"id":"p1","name":"Sol Kerrigan","role":"self","birthDate":"1996-06-10","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"iraContribution":"9500","registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{"differ":{"iraContribution":"9500","registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"60000","2":"6000"}}]
 },
 "expected":{
@@ -932,7 +1003,7 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false}},
 "p2":{
 "differ":{"hasWages":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","medicaidWaiverPayments","inmateWages"]
@@ -984,7 +1055,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1044,7 +1116,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1102,7 +1175,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1160,7 +1234,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1223,7 +1298,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1286,7 +1362,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1350,7 +1427,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -1410,7 +1488,8 @@
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1478,7 +1557,8 @@
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{

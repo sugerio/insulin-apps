@@ -73,7 +73,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -127,7 +127,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"postponed",
-"tin":"late"
+"tin":"late",
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "paidHalfOfHome",
@@ -221,7 +222,8 @@
 "priorDisallowedCtc":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "paidHalfOfHome",
@@ -308,7 +310,12 @@
 },
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"w7Mailed":"late"},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"w7Mailed":"late",
+"hasForeignAssets8938JointUs":false
+},
 "absent":[
 "paidHalfOfHome",
 "wantsPublicBenefit",

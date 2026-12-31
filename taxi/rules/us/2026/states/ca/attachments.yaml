@@ -18,6 +18,24 @@
 #   3514 Booklet: FTB, 2026 FTB 3514 California Earned Income Tax Credit Booklet, and the 2026 form FTB 3514.
 #     https://www.ftb.ca.gov/forms/2026/2026-3514-booklet.html
 
+questions:
+  # FTB 3514, line 1a, where the federal answer doesn't settle it (F3514.1a, below): its words are the figures' (SUG-11447,
+  # "The California question"). A yes/no that stores no amount, asked only where FTB 3514 is filed and no federal answer
+  # settles line 1a: Taxi Lead's approval on SUG-11435, under the owner's rule (taxi-routine §4). Stored only as the
+  # answer: never copied to another field, a document or a table, never logged, never in the usage report or AI reading.
+  # No default: an unanswered question is required, never read as No.
+  caIrsDisallowedEic:
+    type: boolean
+    module: credits
+    ask: Has the IRS ever disallowed your federal earned income credit, in whole or in part, for any year?
+    help: >-
+      California's form FTB 3514 asks this on line 1a, whether or not you claim the federal credit this year. Answer Yes if
+      the IRS denied or reduced your federal earned income credit for any year, for any reason, including a math or
+      clerical error such as wrong arithmetic or a missing or wrong social security number, and even if you claimed and
+      got the credit for a later year. A notice of deficiency whose 90 days aren't over when you file doesn't count yet:
+      the IRS counts the credit as denied when those 90 days end without a petition to the Tax Court. On a joint return,
+      each of you answers for your own credit, including one claimed before you married.
+
 lines:
   # Form 540 Booklet, Attachments: "Other than Schedule A (Form 1040) or Schedule B (Form 1040) ..., did you attach any
   # federal forms or schedules to your federal Form 1040 or 1040-SR? ... If Yes, attach a copy of your federal Form
@@ -75,6 +93,41 @@ lines:
     label: Form FTB 3514 goes with the California return, for its EITC, Young Child or Foster Youth Tax Credit (1 for yes)
     formula: "if(line.F3514.20 + line.F3514.28 + line.F3514.39 > 0, 1, 0)"
     source: "3514 Booklet, Part I, lines 1a and 1b"
+  # FTB 3514, Part I, line 1a: "Has the Internal Revenue Service (IRS) previously disallowed your federal Earned Income
+  # Credit (EIC)?" (ftb3514-G8; Taxi Tax Analyst's `figures` on SUG-11447, "§" its sections; SUG-11448). The federal EIC
+  # question (priorDisallowedEic, rules/us/2025/form8862.yaml), asked where the return claims the EIC (Form 1040, line
+  # 27a), is the raw fact, before Form 8862's exceptions: its Yes is line 1a's Yes (§§ 1, 7). Its No isn't line 1a's No,
+  # as line 1a counts a math or clerical error (§ 2, Chengjun Yuan's decision of 2026-12-28, card 857d2e02) and a year
+  # before 1997 (§ 4); without the federal EIC it isn't asked (§ 5). So, on a return that files FTB 3514, where no adult
+  # answered the federal question Yes, California's own question (caIrsDisallowedEic) is asked of each adult on the
+  # return (§ 6: either spouse's Yes, a disallowance from before the marriage included, Chengjun Yuan's decision), the
+  # person preparing first: once their answer is Yes, the spouse's would change nothing, so it isn't asked. A spouse's
+  # Yes doesn't stop the person preparing's question: a formula reads (and so asks) the left side of `or` first, and a
+  # missing left side leaves it missing, so no order skips each answer exactly when the other is Yes. Then line 1a waits
+  # for the person preparing's answer, and either answer ticks Yes. While a federal answer that applies is missing, the
+  # California question waits for it, as the federal return does. The return's line: the person preparing's on a joint
+  # return, as Form 540 is theirs. No amount changes.
+  F3514.1a:
+    label: "FTB 3514, line 1a: the IRS has disallowed your federal earned income credit before, or your spouse's on a joint return (1 for Yes, 0 for No)"
+    formula: >-
+      if(person.role == "self" or line.US.joint == 0, if(line.CAL.form3514 == 1,
+      if(if(line.F1040.27a > 0, answer.priorDisallowedEic or (line.US.joint == 1 and spouse.answer.priorDisallowedEic), false), 1,
+      if(answer.caIrsDisallowedEic or (line.US.joint == 1 and spouse.answer.caIrsDisallowedEic), 1, 0)), 0), 0)
+    source: >-
+      FTB 3514 (2026), Part I, line 1a; SUG-11447 `figures`: a federal Yes ticks Yes (Treas. Reg. 1.32-3(a): "denied the
+      earned income credit (EIC), in whole or in part"; Instructions for Form 8862, p. 2), and a federal No or none is
+      settled by California's question (Pub. 596 (2026), pp. 21-22; Treas. Reg. 1.32-3(e) and (f))
+  # The worksheet's notes on line 1a (states.CA.notes), on the return that files FTB 3514: neither while a question it
+  # needs is unanswered (§ "Line 1a": never read as No), and neither from the spouse's side of a joint return, which has
+  # no return of its own to print.
+  CAL.form3514Line1aYes:
+    label: Form FTB 3514 goes with the California return, with Yes on line 1a (1 for yes)
+    formula: "if(line.CAL.form3514 == 1 and line.F3514.1a == 1, 1, 0)"
+    source: "FTB 3514 (2026), Part I, line 1a"
+  CAL.form3514Line1aNo:
+    label: Form FTB 3514 goes with the California return, with No on line 1a (1 for yes)
+    formula: 'if((person.role == "self" or line.US.joint == 0) and line.CAL.form3514 == 1 and line.F3514.1a == 0, 1, 0)'
+    source: "FTB 3514 (2026), Part I, line 1a"
   # Line 18 is "Business income or (loss)", line 5 of the 3514 Booklet's Worksheet 3: Schedule C's net profit less the
   # deductible part of self-employment tax (CAL.ownEarned's), each spouse's on a joint return, rounded on its own. Form
   # FTB 3514 prints it as line 19 less line 16 (forms.yaml F3514), which rounding alone can make 1 with no business (a

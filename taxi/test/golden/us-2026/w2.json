@@ -890,7 +890,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caBasisDifferences":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"caIrsDisallowedEic":false
 }
 }
 },

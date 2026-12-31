@@ -761,7 +761,7 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   unless they chose to treat the spouse as a resident on a joint return). If someone claims you as a dependent on their
   return, you can't take them either. If someone
   can claim you, you claim no one (unless the person who can claim you needn't file and files none, or one only to get
-  back tax withheld), so your return counts no dependant's courses; your own still count unless someone
+  back tax withheld or estimated tax paid), so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
   ATIN); the lifetime learning credit needs only the student's. Each must be issued by the return's due date, with

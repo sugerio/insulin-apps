@@ -839,10 +839,13 @@ lines:
   # Form W-7 sent with this return for a dependant (forms.yaml formsToAdd.W7DEP, notes.W7MAIL): only with a benefit the
   # return claims for them (education.yaml DEP.w7Benefit; decision O4, SUG-9239). Without one, notes.W7DEPNONE says so
   # and one applying counts as a dependant with no number (DEP.listed); one renewing keeps the ITIN (W7DEPRENEWNONE).
+  # It reads US.claimsDependants first, whatever its value, so that while claimerRefundOnly is unanswered no dependant's
+  # own tests are asked through it (notes.W7MAIL reads it behind an `and`, which reads both sides when the left is
+  # missing): the gate is asked before them (incident SUG-9532, Taxi Lead's Q2 on SUG-9533).
   DEP.w7Sent:
     each: dependant
     label: Form W-7 goes with this return for this dependant (1 for yes)
-    formula: "if(line.DEP.w7 == 0, 0, line.DEP.w7Benefit)"
+    formula: "if(return.line.US.claimsDependants >= 0, if(line.DEP.w7 == 0, 0, line.DEP.w7Benefit), 0)"
     source: >-
       Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: a dependent's ITIN is issued only for a tax
       benefit the return claims for them

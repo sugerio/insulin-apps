@@ -29,9 +29,14 @@ const withClaimer = (name: string, claimerRefundOnly?: boolean, personId = "p1")
 describe("a filer who can be claimed, and their dependants (incident SUG-9532)", () => {
   it("asks a claimable filer not filing jointly with a dependant about the person who can claim them, before a relative's own tests", () => {
     // hoh-claimable-filer-relative-refund-only (P3): single, claimable, with her brother of 20 as a qualifying relative.
+    // Unanswered, it is asked first: none of the brother's own tests is asked until it is (Form W-7's mailing note reads
+    // the gate before them, DEP.w7Sent).
     const unanswered = withClaimer("hoh-claimable-filer-relative-refund-only");
     expect(missing(unanswered)).toContain("claimerRefundOnly");
     expect(line(unanswered, "US.claimsDependants")).toBeNull();
+    for (const id of ["grossIncome", "supportedByYou", "citizenOrResident", "filedJointReturn", "paidOwnSupport", "hasSSN"]) {
+      expect(dependantAsked(unanswered), id).not.toContain(id);
+    }
     // No: she claims no one, so the brother isn't asked his gross income or who supported him (N3), and she is Single.
     const no = withClaimer("hoh-claimable-filer-relative-refund-only", false);
     expect(dependantAsked(no)).not.toContain("grossIncome");

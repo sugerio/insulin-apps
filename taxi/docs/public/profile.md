@@ -81,7 +81,8 @@ Unmarried, Taxi works out the filing status from your answers: single; head of h
 relative who lived with you more than half the year when you paid over half the cost of keeping up your home, or with
 your father or mother, your dependent, when you paid over half the cost of keeping up their home all year (someone who
 can be claimed as a dependent is head of household only through their qualifying child, unless the person who can claim
-them needn't file and files none, or one only to get back tax withheld); or qualifying surviving spouse,
+them needn't file and files none, or one only to get back tax withheld or estimated tax paid); or qualifying
+surviving spouse,
 when your spouse died in one of the two years before the tax year, you could have filed jointly for that year, and your
 child or stepchild lived with you all year as your dependent, or would have but for their income, their joint return or
 someone being able to claim you. If your spouse died in the tax

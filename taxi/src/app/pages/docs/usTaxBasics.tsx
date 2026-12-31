@@ -231,7 +231,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks someone who can be claimed, and doesn't file jointly, whether the person who can claim them needn't file and
-            files none or only to get back tax withheld, when their return has a dependant (in Georgia, an unborn dependent too), before a
+            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a
             dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
             before this changed and someone can claim you, answer the new question on Personal info and print it again: the child tax credit,
             the credit for other dependents, the filing status, the care and education credits, the refund and your state return can change.
@@ -1247,7 +1247,7 @@ export const usTaxBasics: DocTopic = {
             those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them,
             such as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents. If someone can
             claim you as a dependent, you claim no one (unless the person who can claim you needn't file and files none, or one only to get
-            back tax withheld), so your return counts no dependant's education expenses.
+            back tax withheld or estimated tax paid), so your return counts no dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number

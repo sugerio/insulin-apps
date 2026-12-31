@@ -136,6 +136,20 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     // Q3: a sibling of a filer someone can claim.
     expect(notes(golden("ny-escc-claimable-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Leo Moss out of New York's Empire State child credit\. Someone can claim you, or your spouse on a joint return, as a dependent/)]);
     expect(notes(golden("ny-escc-claimable-own-child-and-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Ivy Chen out/)]);
+    // An amended return is a possibility, not a promise: it may rest on a child with a social security number whom Taxi
+    // didn't ask whether they are a U.S. citizen or national. Theo applying for his ITIN, Noa isn't asked; and Rosa (6)
+    // applying beside Leo (6, an SSN), not asked as their $500 alone is under Iris's $512 reduction.
+    const theo = golden("ny-escc-citizen-child-ssn");
+    theo.answers.p1 = { ...theo.answers.p1, hasValidSSN: false, tin: "applying" };
+    delete theo.family.dependants[0]!.answers!.nyCitizenOrNational;
+    expect(asked(theo)).toEqual([]);
+    expect(notes(theo)).toEqual([expect.stringMatching(/Once each ITIN applied for is issued, you may be able to claim the credit on an amended New York return \(Form IT-201-X\): it counts a child with a social security number only as a U\.S\. citizen or national$/)]);
+    const rosa = golden("ny-escc-phase-out-asked-itin-and-ssn");
+    rosa.family.dependants[0]!.answers = { ...rosa.family.dependants[0]!.answers, dependantTin: "applying" };
+    rosa.family.dependants[1]!.birthDate = "2020-01-20";
+    delete rosa.family.dependants[1]!.answers!.nyCitizenOrNational;
+    expect(asked(rosa)).toEqual([]);
+    expect(notes(rosa)).toEqual([expect.stringMatching(/you may be able to claim the credit for Rosa Vale on an amended New York return \(Form IT-201-X\): it counts a child with a social security number only as a U\.S\. citizen or national$/)]);
     // Nothing to say where every child is counted, or where none would be.
     for (const name of ["ny-escc-citizen-child-ssn", "ny-escc-claimable-mother", "ny-escc-phase-out-not-asked", "ny-hoh-household-credit-no-number"]) {
       expect(notes(golden(name)), name).toEqual([]);
@@ -194,6 +208,14 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     expect(line(claimable, "IT213.8")).toBe("693");
     expect(asked(claimable)).toEqual(["Tom Chen"]);
     expect(notes(claimable)).toEqual([expect.stringMatching(/^Taxi leaves Tom Chen out of New York's Empire State child credit\. It counts a child who is a citizen or national/)]);
+    // Gia, whom someone can claim, earns $117,000 too, with her brothers Leo (8) and Max (6) and no child of her own:
+    // neither brother's $500 alone is more than $693, but together they'd give $307, so each has the claimant note.
+    const brothers = golden("ny-escc-claimable-sibling");
+    for (const slip of brothers.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "117000", "5": "117000", "16": "117000" };
+    const brother = brothers.family.dependants.find((child) => child.name === "Leo Moss")!;
+    brothers.family.dependants = [brother, { ...structuredClone(brother), id: "d3", name: "Max Moss", birthDate: "2020-08-08" }];
+    expect(["IT213.8", "IT213.9"].map((id) => line(brothers, id))).toEqual(["693", "0"]);
+    expect(notes(brothers)).toEqual([expect.stringMatching(/^Taxi leaves Leo Moss out of New York's Empire State child credit\. Someone can claim you/), expect.stringMatching(/^Taxi leaves Max Moss out/)]);
   });
 
   it("counts a child with an ITIN, and only them, on lines 1 and 3 when the question isn't asked", () => {
@@ -220,6 +242,21 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     expect(["IT213.1", "IT213.9"].map((id) => line(separate, id, "p2"))).toEqual(["1", "1000"]);
     expect(["IT213.1", "IT213.9"].map((id) => line(separate, id, "p1"))).toEqual(["0", "0"]);
     expect(asked(separate)).toEqual(["Noa Lind"]);
+  });
+
+  it("counts a child adopted or placed with you during the year as having lived with you more than half of it, as the federal test does", () => {
+    // (D)(ii) keeps the federal meaning (Tax Law 607(a); figures SUG-9187 §1, "the same" as the federal test): Noa,
+    // adopted in August, has lived with Theo and Rosa the entire time since, so she counts, in 2026 and a year back. With
+    // them for half the time since or less, she doesn't.
+    const adopted = golden("ny-escc-citizen-child-ssn");
+    Object.assign(adopted.family.dependants[0]!.answers!, { monthsWithYou: "5", placedInYear: "entireTime" });
+    for (const input of [adopted, aYearBack(adopted)]) {
+      expect(["IT213.1", "IT213.9"].map((id) => line(input, id)), String(input.year)).toEqual(["1", "1000"]);
+      expect(asked(input), String(input.year)).toEqual(["Noa Lind"]);
+    }
+    adopted.family.dependants[0]!.answers!.placedInYear = "halfOrLess";
+    expect(["IT213.1", "IT213.9"].map((id) => line(adopted, id))).toEqual(["0", "0"]);
+    expect(asked(adopted)).toEqual([]);
   });
 
   it("shows the answer as missing on a return saved before it was asked, and never assumes citizenship", () => {

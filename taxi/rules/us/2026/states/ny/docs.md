@@ -389,7 +389,8 @@ New York City resident who deducts a gift to the New York Charitable Gifts Trust
 
 The Empire State child credit (Form IT-213) counts New York's own qualifying child, not the federal one: your child, stepchild,
 foster child, sibling or stepsibling, or a descendant of one, under 17 at the end of the year, who lived with you more than half of
-it, didn't provide over half of their own support and filed no joint return, and who is a U.S. citizen or national or has an ITIN.
+it (a child born, adopted or placed with you during the year, more than half of the time since, as for the federal return), didn't
+provide over half of their own support and filed no joint return, and who is a U.S. citizen or national or has an ITIN.
 Each child needs a social security number or an ITIN (an ITIN being renewed counts; one applied for doesn't until it is issued, nor
 does an ATIN), and so do you and your spouse on a joint return. New York has no due-date test for these numbers, so one issued
 after the return's due date counts as one issued in time. Personal info asks, under the child's name, which number was issued after

@@ -2186,12 +2186,14 @@ lines:
     each: dependant
     label: Your child, sibling or a descendant of one, with you more than half the year, under 17, who didn't provide over half of their own support or file a joint return (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and dependant.age < 17
+      if(line.DEP.relatedChild == 1 and dependant.age < 17 and line.DEP.livedHalfYear == 1
       and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn, 1, 0)
     source: >-
       Tax Law 606(c-1)(1-a)(D)(i) to (v), and (E): a child (an offspring, stepchild, eligible foster child or adopted
       child), sibling or stepsibling, or a descendant of one; the same principal place of abode for more than half the
-      year; not yet 17; not over half of their own support; no joint return. No federal age, dependency or residence test
+      year, in its federal meaning (Tax Law 607(a); figures SUG-9187 §1), so a child born, adopted or placed with you in
+      the year counts as the federal test counts them (DEP.livedHalfYear); not yet 17; not over half of their own
+      support; no joint return. No federal age, dependency or residence test
   DEP.esccItinInTime:
     each: dependant
     label: Has an ITIN issued by the return's due date, or one being renewed (1 for yes)
@@ -2302,6 +2304,18 @@ lines:
   NYS.esccPending:
     label: The Empire State child credit before the reduction once each ITIN applied for with this return is issued, counting every child who could qualify but one answered neither a U.S. citizen nor a U.S. national
     formula: "sum(dependants.DEP.esccPending)"
+  # The children a filer someone can claim leaves out (Q3), weighed together for the claimant note (NYESCCCLAIMABLE): each
+  # child not their own or foster child who meets every other test but the citizen-or-national question, or whose number
+  # was issued after the due date (not asked which).
+  DEP.esccClaimableLeft:
+    each: dependant
+    label: The child's Empire State child credit before the reduction, left out because a filer someone can claim counts only their own or foster child
+    formula: >-
+      if(return.line.US.claimable == 1 and line.DEP.esccOwn == 0 and (line.DEP.esccPossible == 1 or line.DEP.esccLate == 1),
+      line.DEP.esccAmount, 0)
+  NYS.esccClaimableLeft:
+    label: The Empire State child credit before the reduction for the children a filer someone can claim leaves out, as not their own or foster child
+    formula: "sum(dependants.DEP.esccClaimableLeft)"
   DEP.esccAsk:
     each: dependant
     label: Asked whether the child is a U.S. citizen or national (1 for yes)
@@ -2980,14 +2994,17 @@ notes:
   # like the notes on numbers: why a child, or the whole credit, is left out of Form IT-213. A child has at most one of
   # them, and only where counting what it leaves out would give a credit after the reduction (IT-213-I (2026), line 9):
   # Q1's and Q3's weighed on every child together (NYS.esccPending), each ITIN applied for counted and a child answered No
-  # left out; point 4's wherever the question is asked, which counts every child who could qualify (NYS.esccAsked).
-  # An ITIN applied for (Q1): claim the credit on an amended return once it is issued.
+  # left out, Q3's with every child it leaves out too (NYS.esccClaimableLeft); point 4's wherever the question is asked,
+  # which counts every child who could qualify (NYS.esccAsked).
+  # An ITIN applied for (Q1): claim the credit on an amended return once it is issued. A possibility, not a promise: the
+  # credit weighed may count a child with an SSN whom the return doesn't ask whether they are a U.S. citizen or national.
   NYESCCPENDING:
     text: >-
       New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse on a joint
       return (tax.ny.gov, Empire State child credit), and an ITIN applied for with this return isn't issued yet, so Taxi
-      leaves Form IT-213 out of your New York return. Once each ITIN applied for is issued, you can claim the credit on an
-      amended New York return (Form IT-201-X)
+      leaves Form IT-213 out of your New York return. Once each ITIN applied for is issued, you may be able to claim the
+      credit on an amended New York return (Form IT-201-X): it counts a child with a social security number only as a U.S.
+      citizen or national
     applies: >-
       (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 0
       and (if(answer.hasValidSSN, false, answer.tin == "applying")
@@ -3000,8 +3017,9 @@ notes:
     text: >-
       New York's Empire State child credit counts a child with a social security number or ITIN on Form IT-213
       (tax.ny.gov, Empire State child credit), and {name}'s ITIN, applied for with this return, isn't issued yet, so Taxi
-      leaves {name} out of it. Once each ITIN applied for with this return is issued, you can claim the credit for {name}
-      on an amended New York return (Form IT-201-X)
+      leaves {name} out of it. Once each ITIN applied for with this return is issued, you may be able to claim the credit
+      for {name} on an amended New York return (Form IT-201-X): it counts a child with a social security number only as a
+      U.S. citizen or national
     applies: >-
       line.DEP.esccTests == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying")
       and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1)
@@ -3021,8 +3039,8 @@ notes:
       606(c-1)(1-a)(F)). Taxi doesn't ask either, so it counts only your own or foster child, which may leave out a credit
       you could claim
     applies: >-
-      (line.DEP.esccPossible == 1 or line.DEP.esccLate == 1) and line.DEP.esccOwn == 0
-      and return.line.NYS.esccPending + line.DEP.esccAmount > return.line.IT213.8
+      line.DEP.esccClaimableLeft > 0
+      and return.line.NYS.esccPending + return.line.NYS.esccClaimableLeft > return.line.IT213.8
     worksheet: false
     each: dependant
     when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1 and line.US.claimable == 1'

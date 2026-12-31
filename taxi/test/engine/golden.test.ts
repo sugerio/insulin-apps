@@ -162,7 +162,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // A child with an SSN who is neither a U.S. citizen nor a U.S. national, not counted for New York's Empire State
     // child credit (incident SUG-9159, point 4; figures SUG-11288): non-zero in us-2026's ny-escc-resident-alien-child-ssn.json.
     // A child whose number was issued after the return's due date (dependantTin late, SUG-9810), asked which for that credit
-    // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json.
+    // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json. A sibling a filer someone can claim leaves out of that credit,
+    // weighed for the claimant note: non-zero in us-2026's ny-escc-claimable-sibling.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -236,6 +237,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.esccNotCitizen",
       "DEP.esccLate",
       "DEP.esccLateAsk",
+      "DEP.esccClaimableLeft",
+      "NYS.esccClaimableLeft",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

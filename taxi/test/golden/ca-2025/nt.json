@@ -108,12 +108,14 @@
 "otherDependantMedical":"7000",
 "otherDependantIncome":"0",
 "maritalChangeInYear":false,
-"childTuitionStudentResided":"yes"
+"childTuitionStudentResided":"yes",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 },
 "p2":{
-"differ":{"northernDays":"200","hasDisability":true,"maritalChangeInYear":false},
+"differ":{"hasDisability":true,"maritalChangeInYear":false,"northernHome":"alone"},
 "absent":["hasPensionIncome","hasEiBenefits"]
 }
 },
@@ -274,7 +276,7 @@
 "CPP.enhancedDeduction":"45",
 "CPP.employedPaid":"267.75",
 "CPP.covered":"4500",
-"NRD.days":"200",
+"NRD.days":"365",
 "NRD.shared":"1",
 "NRD.basic":"1591",
 "NRD.oneClaims":"1",
@@ -343,9 +345,17 @@
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"medicalExpenses":"1200","donations":"250","hasPensionIncome":true,"hasOasPension":true,"hasCppBenefits":true}
+"differ":{
+"medicalExpenses":"1200",
+"donations":"250",
+"hasPensionIncome":true,
+"hasOasPension":true,
+"hasCppBenefits":true,
+"northernSpouseHome":"same",
+"northernHome":"alone"
+}
 },
-"p2":{"differ":{"hasOasPension":true}}
+"p2":{"differ":{"hasOasPension":true,"northernHome":"alone"}}
 },
 "slips":[
 {"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","22":"0"}},

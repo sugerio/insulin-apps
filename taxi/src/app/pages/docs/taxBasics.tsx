@@ -111,6 +111,35 @@ export const taxBasics: DocTopic = {
             most the limit for each child: Taxi checks only the total for all of them.
           </p>
           <p>
+            Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income. Your spouse or
+            common-law partner is one only if you lived together at some time in the year and again at some time in the first 60 days of the next
+            (Income Tax Act 63(3)): apart all that time, each of you claims only what you paid while the child lived with you. Someone else who
+            lived with you then can be a supporting person too: the child's other parent, a spouse or partner you had separated from (also one you
+            lived with again), or someone who claims an amount for the child. A couple who lived apart at the end of the year, for 90 days or more
+            because the relationship broke down, were separated on December 31, even if they got back together in the first 60 days of the next.
+            Ontario's CARE credit adds a supporting person's income only if they lived in Ontario on December 31.
+          </p>
+          <InApp>
+            Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until you answer, the
+            app takes Yes, as an estimate; if your two returns answer differently, it takes No. It also asks whether anyone else who lived with you
+            then is a supporting person: child care shared with them isn't worked out yet, so the app says so and doesn't print the return. A
+            spouse whose return isn't prepared here is taken as living in Ontario for the CARE credit, which can make it too low if they lived
+            elsewhere on December 31.
+          </InApp>
+          <p>
+            The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional amount for the
+            days you kept and lived in a home there. Only one person in a home claims the additional amount, and only if no one else living there
+            claims the basic amount, such as an adult child or a roommate. Spouses in separate homes, for work in two communities say, each
+            claim for their own home, both amounts when no one else there claims the basic amount.
+          </p>
+          <InApp>
+            When both your returns are prepared here and you both lived in the North, Deductions asks the one of you with the higher net income
+            where the two of you lived. In one home on the same days, one of you claims both amounts for it, or each of you the basic amount when
+            that gives you more (the 20% of net income limit), and only the basic amounts when someone else in the home claims it too. In separate
+            homes, each return claims for its own home. Some days together and some apart, or one home on different days, isn't worked out yet:
+            the app says so.
+          </InApp>
+          <p>
             Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In a year you
             weren't married or common-law partners all year, the most is that half times the months you were, even for a day, over 12: married on
             July 11, 6 months. Both of you must be residents of Canada on December 31.

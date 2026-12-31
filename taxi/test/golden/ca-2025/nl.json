@@ -686,7 +686,14 @@
 "answers":{
 "p1":{"differ":{"physicalActivityFees":"500"}},
 "p2":{
-"differ":{"hasChildCare":true,"tuitionTransfer":"5000","childCareExpenses":"2000","provincialTuitionTransfer":"most"}
+"differ":{
+"hasChildCare":true,
+"tuitionTransfer":"5000",
+"childCareExpenses":"2000",
+"provincialTuitionTransfer":"most",
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
+}
 }
 },
 "slips":[

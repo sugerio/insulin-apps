@@ -485,7 +485,11 @@ questions:
     type: boolean
     module: deductions
     ask: Child care expenses
-    help: Daycare, before- and after-school programs or day camps, so you or your spouse could work (Form T778). Enter them on one return of a couple; the app has the right spouse claim them.
+    help: >-
+      Daycare, before- and after-school programs or day camps, so you or your spouse could work (Form T778). A couple
+      can enter them on one return; the app has the right spouse claim them. If you and your spouse or partner didn't
+      live together at some time in {year} and again in the first 60 days of {nextYear}, enter on each return only what
+      that one of you paid.
     default: false
   childCareExpenses:
     type: money
@@ -522,18 +526,62 @@ questions:
     ask: Children born in {year-17} or earlier with an infirmity, without the disability tax credit
     help: An infirm child who depends on you.
     default: "0"
+  # The supporting person of the child (ITA 63(3); Form T778, page 1; SUG-11566, approved by Taxi Lead): a spouse or
+  # partner on December 31 is one only if you lived together at some time in the year and at some time in the 60 days
+  # after it. Asked on each return that entered child care, of a couple (CC.supporting reads both). A No/Yes choice, as
+  # the compiler refuses a yes/no part, and so that saving the card unanswered keeps its default, Yes, as an estimate.
+  childCareLivedTogether:
+    type: choice
+    module: deductions
+    parent: hasChildCare
+    askedWhen: { line: HH.partner }
+    ask: You and your spouse or partner lived together at some time in {year} and again at some time in the first 60 days of {nextYear}
+    help: >-
+      Form T778, page 1: your spouse or partner is a supporting person of the child only then, and the one of you with
+      the lower net income claims the child care. If not, for example you separated in {year} and didn't live together
+      again in the first 60 days of {nextYear}, each of you claims only what you paid while the child lived with you.
+    options: [yes, no]
+    optionLabels:
+      yes: Yes
+      no: No
+    default: "yes"
+  # Another supporting person of the child (ITA 63(3); Form T778, page 1): asked on every return with child care over $0,
+  # with or without a spouse on December 31, whom CC.supporting covers. Sharing the claim with them needs their net
+  # income, an amount this app doesn't ask, so Yes refuses it (CC.ownExpenses; SUG-11566, approved by Taxi Lead).
+  childCareOtherSupporter:
+    type: choice
+    module: deductions
+    parent: hasChildCare
+    askedWhen: { line: CC.paid }
+    ask: >-
+      At some time in {year} and again in the first 60 days of {nextYear}, someone other than your spouse or partner on
+      December 31 lived with you who is the child's other parent, a spouse or partner you had separated from, or someone
+      who claims an amount for the child on line 30400, 30425, 30450 or 30500
+    help: >-
+      Form T778, page 1: they are also a supporting person of the child, and the one of you with the lower net income
+      claims the child care. This includes a spouse or partner you had separated from and lived with again. Sharing the
+      child care with them isn't worked out by this app yet.
+    options: [no, yes]
+    optionLabels:
+      no: No
+      yes: Yes
+    default: "no"
   childCareSpouseUnable:
     type: boolean
     module: deductions
     ask: Your spouse or partner couldn't care for the children for part of {year}
-    help: "They went to school, were confined for 2 weeks or more by an infirmity, or in prison, or you lived apart 90 days or more and reconciled (Form T778, Part C). Then you, with the higher net income, can claim part of the child care."
+    help: >-
+      They went to school, were confined for 2 weeks or more by an infirmity, or in prison (Form T778, Part C). Then you,
+      with the higher net income, can claim part of the child care. If you lived apart at the end of {year}, for 90 days
+      or more because your relationship broke down, you were separated on December 31, even if you got back together
+      in {nextYear}: that child care isn't worked out by this app yet.
     default: false
   childCareSpouseWeeks:
     type: count
     module: deductions
     parent: childCareSpouseUnable
-    ask: Weeks they were a full-time student, infirm, in prison, or you lived apart
-    help: Form T778, Part C, situations b) to f).
+    ask: Weeks they were a full-time student, infirm or in prison
+    help: Form T778, Part C, situations b) to e).
     default: "0"
   childCareSpouseMonths:
     type: count
@@ -621,16 +669,41 @@ questions:
     module: deductions
     parent: hasNorthernResidence
     ask: Days you lived there in {year}
+  # Read for a couple too (SUG-11566; figures, SUG-11526 section G): someone else in their one home who claims the basic
+  # amount, such as an adult child, takes the additional amount from both (NRD.additional).
   northernHome:
     type: choice
     module: deductions
     parent: hasNorthernResidence
     ask: Others in your home claiming it
-    help: The additional residency amount is only for the one person in a home who claims the basic residency amount.
+    help: >-
+      The additional residency amount is only for the one person in a home who claims the basic residency amount: if
+      more than one person claims the basic amount for the same days and home, no one there can claim the additional
+      amount (Form T2222, Step 2, "Claim per household"). If your spouse's or partner's return is prepared here too,
+      don't count them: count anyone else, such as an adult child, a relative or a roommate.
     options: [alone, shared]
     optionLabels:
       alone: No one else in my home claims the northern residents deduction
       shared: Someone else in my home claims it too
+  # Asked of a couple whose returns are both prepared here and who both lived in the North, on the return that would
+  # claim both amounts for the home (NRD.spouseHomeAsked, NRD.first), and read by both (NRD.shared; SUG-11566, approved
+  # by Taxi Lead). No default: unanswered, the deduction isn't worked out. "same" is the same days, not as many.
+  northernSpouseHome:
+    type: choice
+    module: deductions
+    parent: hasNorthernResidence
+    askedWhen: { line: NRD.spouseHomeAsked }
+    ask: Where you and your spouse or partner lived in the North
+    help: >-
+      Asked on one of your returns, for both of you (Form T2222, Step 2): only one person in a home claims the
+      additional residency amount for a day. In separate homes, such as for work in two communities, each of you claims
+      for your own home, both amounts when no one else there claims the basic amount. Some days together and some
+      apart, or one home on different days, isn't worked out by this app yet.
+    options: [same, separate, some]
+    optionLabels:
+      same: We lived together, in one home, on every day either of us counts
+      separate: We lived in separate homes on all of those days
+      some: Some days together, some apart
 
   # Quebec's measures for forest producers (Taxi Tax Analyst's figures for SUG-8352, sections 2 to 4, and SUG-8384,
   # section 2e): income averaging (Taxation Act ss. 726.42 to 726.43.2, form TP-726.30-V: the deduction on TP-1 line 297,
@@ -1254,7 +1327,11 @@ questions:
     type: money
     module: about
     ask: Your spouse's or partner's {year} net income
-    help: Their net world income for all of {year}, whether or not they lived in Canada all year (line 23600 of their return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but some of your credits depend on it.
+    help: >-
+      Their net world income for all of {year}, whether or not they lived in Canada all year (line 23600 of their
+      return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but
+      some of your credits depend on it. For Ontario's childcare access and relief from expenses (CARE) credit, they are
+      taken as resident in Ontario: if they lived elsewhere on December 31, {year}, your CARE credit may be too low.
   # When you moved to or from Canada in 2025: asked if both spouses moved and both returns are prepared here.
   spouseSameDays:
     type: boolean

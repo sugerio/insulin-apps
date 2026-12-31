@@ -2168,7 +2168,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"caIrsDisallowedEic":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2314,7 +2315,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"w7Mailed":"onTime"
 },
 "absent":["caOnlyItemized"]
 }

@@ -79,11 +79,11 @@ export const everydayTasks: DocTopic = {
           <p>
             <b>Send for signature.</b> With e-signature on, <b>Actions › Send for signature</b> on a grant or share issuance
             waiting for signatures sends it through Esign (a grant recorded awaiting signatures opens it straight away).
-            <b>Upload document</b> uploads a PDF, then opens it to place the signature and date boxes, with who signs and by
-            when on the same screen. <b>Send</b> first asks whether another document goes too: <b>No, send now</b> sends it, and
-            <b>Add another document</b> takes you back to choose the next, up to 10, where <b>Edit</b> opens the boxes of one already added and
-            <b>Remove</b> takes it out; <b>Send without another</b> sends them as they are. They go together as one agreement, in the
-            order you added them, and one without boxes goes along to be read. Add them all before you send: once they sign,
+            Press the plus sign to add a file: <b>Upload document</b> uploads a PDF, then opens it to place the signature and
+            date boxes, with who signs and by when on the same screen. <b>Add file</b> takes you back to the files, where
+            <b>Add another file</b> adds the next, up to 10 (5 MB and 100 pages in all), <b>Edit</b> opens the boxes of one again and <b>Remove</b> takes
+            it out. <b>Send</b> sends them all, together as one agreement, in the order listed; one without boxes goes along
+            to be read. Add them all before you send: once they sign,
             the security is marked executed and no more can be sent for it; before that, void the agreement and send them all again. The holder signs first, then the company signatory, each e-mailed
             on their turn, signed in to Cap Table at that address: a signer never seen signed in there is named, so invite
             them first. If a box is missing, Cap Table says what that means, naming the documents when several go together, and
@@ -91,8 +91,8 @@ export const everydayTasks: DocTopic = {
             box of any kind is e-mailed to fill it in; a signer without one isn't asked, and the security is executed
             without them; and with no box for anyone, everyone signs on a page added at the end.
             <b>Save template</b> keeps the document with its boxes to send again, and takes you back
-            to the first screen, where <b>Or use a template</b> lists it: choosing one opens the document it was made on,
-            with its boxes in place, ready to send, and <b>Save template</b> then offers to update that template or save a new
+            to where you choose a file, and <b>Or use a template</b> lists it: choosing one opens the document it was made on,
+            with its boxes in place, ready to add, and <b>Save template</b> then offers to update that template or save a new
             one. A file you just uploaded is kept only as the template.
           </p>
           <p>

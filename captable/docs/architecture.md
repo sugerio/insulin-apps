@@ -828,12 +828,12 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
 - **Boxes for one send.** The send dialog opens the editor on one of the grant's documents with `securityId` (so
   self-dealing applies; both parties are roles, as a template saved from it keeps its roles for good, and the packet
   leaves out boxes of whoever the grant doesn't wait for), and names that session in the packet's document
-  (`sessionId`) instead of a template. **Send** there saves and prepares, then asks whether another
-  document goes too, as a security has one envelope out at a time and is executed once it is signed: another is added
-  from the first screen, and Send prepares a new packet of them all, in the order added (changing one's boxes prepares only that
-  one, to check them). Then it asks about missing
-  boxes, and sends; **Save template** keeps the
-  boxes as a template, which uses the session, and goes back to the dialog's first screen, where the
+  (`sessionId`) instead of a template. **Add file** there prepares a packet of that
+  document alone, to check its boxes, then one with the files already listed, only to refuse one that makes them too much
+  together (`ESIGN_PACKET_TOO_LARGE`, `ESIGN_BOXES_INVALID`), and lists it among the files to send, each with the session that placed its boxes
+  (**Edit** opens them again). A security has one envelope out at a time and is executed once it is signed, so the files
+  go together: **Send** prepares a packet of them all, in the order listed, asks about missing boxes, and sends.
+  **Save template** keeps the boxes as a template, which uses the session, and goes back to where a file is chosen and the
   templates are listed. Choosing a template there opens the editor with `templateId` and `securityId`: a copy of its
   boxes on the document it was made on (found by its SHA-256, the grant's own copy first), answered as `document`; the
   template stays as it is, unless **Save template** then updates it (`replace`). That document needn't be attached to the grant when it goes with boxes placed on it, and
@@ -845,9 +845,9 @@ Insulin organization (`src/app/server/lib/esign/`, `routes/esign-connection.ts`)
   One about the person's own holdings is refused, as the documents routes refuse it (`self_dealing`).
   Cap Table reads the boxes from Esign as it prepares the packet, with the checks a
   template gets, and makes no signing template: the packet's own row keeps them. The session isn't marked used, so
-  adding another document prepares again without placing boxes again, until the session's 2 hours are up;
+  sending the files prepares again without placing boxes again, until the session's 2 hours are up;
   it must be the caller's own, on that document. Opening the editor with `sessionId` too starts from the boxes placed
-  before (**Edit** on a document already added), also on a document a template was made on when the session is the
+  before (**Edit** on a file already added), also on a document a template was made on when the session is the
   caller's own on it. The dialog asks the editor for a draft save (`draft: true`), which Esign keeps without a box for every
   role, and a refusal leaves the editor open. Each packet document answers `boxed`, whether a signer has a box on its pages, and `summary`, its boxes by
   signer, which the dialog names it by when one is missing.

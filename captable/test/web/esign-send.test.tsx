@@ -124,11 +124,21 @@ async function saveBoxes(button: string, dialog: string) {
 }
 
 const SEND = "Send OPT-49 for signature";
-const ANOTHER = "Send another document for signature?";
-/** Presses Send in the editor, then answers whether another document goes too. */
-async function pressSend(answer: "No, send now" | "Add another document" | "Go back" = "No, send now") {
-  await saveBoxes("Send", SEND);
-  fireEvent.click(within(await screen.findByRole("dialog", { name: ANOTHER })).getByRole("button", { name: answer }));
+/** Presses the plus sign, to choose a file. */
+const plus = async () => { fireEvent.click(await screen.findByRole("button", { name: /^Add (a|another) file$/ })); };
+/** Presses Send among the files. */
+const sendAll = async () => { fireEvent.click(await screen.findByRole("button", { name: "Send" })); };
+const files = () => within(screen.getByRole("list", { name: "Files to send" })).getAllByRole("listitem").map((item) => item.textContent!.replace(/EditRemove$/, ""));
+/** Adds the file open in the editor, and waits until it is listed. */
+async function addFile(name?: string) {
+  await saveBoxes("Add file", SEND);
+  await screen.findByRole("list", { name: "Files to send" });
+  if (name) expect(files()).toContain(name);
+}
+/** Adds the file open in the editor, then sends. */
+async function pressSend() {
+  await addFile();
+  await sendAll();
 }
 
 describe("uploading a document, placing its boxes and sending it", () => {
@@ -142,6 +152,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
     await screen.findByRole("heading", { name: "OPT-49 Options", level: 1 });
     fireEvent.click(await screen.findByRole("button", { name: "Actions" }));
     fireEvent.click(await within(screen.getByRole("menu")).findByRole("menuitem", { name: /Send for signature/ }));
+    await plus();
     await screen.findByLabelText("Upload document");
     stage("Upload document", filename);
     await screen.findByTitle("Esign's box editor");
@@ -156,7 +167,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
     await pressSend();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.callsTo(api.routes.openEsignEditor).map((call) => call.body)).toEqual([{ documentId: UPLOADED, securityId: IDS.opt49 }]);
-    expect(mocks.callsTo(api.routes.prepareEsignPacket).map((call) => call.body)).toEqual([{ securityId: IDS.opt49, documents: [{ documentId: UPLOADED, templateId: null, sessionId: "edit-1" }] }]);
+    expect(mocks.callsTo(api.routes.prepareEsignPacket).at(-1)!.body).toEqual({ securityId: IDS.opt49, documents: [{ documentId: UPLOADED, templateId: null, sessionId: "edit-1" }] });
     expect(mocks.callsTo(api.routes.sendForSignature).map((call) => call.body)).toEqual([{ packetId: PACKET, holderEmail: HOLDER_HOME, companySignatoryId: SIGNATORY, expiresOn: "2026-11-20" }]);
     expect(mocks.callsTo(api.routes.createEsignTemplate)).toEqual([]);
     await waitFor(() => expect(mocks.callsTo(api.routes.getSecurity).length).toBeGreaterThan(reads));
@@ -175,11 +186,11 @@ describe("uploading a document, placing its boxes and sending it", () => {
     await pressSend();
     let ask = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
     expect(ask.textContent).toMatch(text);
-    // Going back keeps the editor as it was, and sends nothing.
+    // Going back keeps the files as they were, and sends nothing.
     fireEvent.click(within(ask).getByRole("button", { name: "Go back" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Send with boxes missing?" })).toBeNull());
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
-    await pressSend();
+    await sendAll();
     expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1);
     ask = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
     fireEvent.click(within(ask).getByRole("button", { name: "Send anyway" }));
@@ -237,7 +248,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
     const send = () => (++tries === 1 ? unavailable() : envelope());
     const mocks = renderPage(`securities/${IDS.opt49}`, handlers({ ...bare, signers: SIGNERS, prepare: oneOff(), send }), { role: "admin_rw" });
     await upload();
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     expect(await screen.findByText("Choose the address the holder signs at.")).toBeTruthy();
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
     fireEvent.change(screen.getByLabelText(/Holder's e-mail/), { target: { value: HOLDER_HOME } });
@@ -257,19 +268,21 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(within(failed).getByText(/The grant changed since its documents were prepared/)).toBeTruthy();
     expect(within(failed).queryByRole("button", { name: "Try again" })).toBeNull();
     fireEvent.click(within(failed).getByRole("button", { name: "Go back" }));
-    // The boxes are still there, to send afresh.
-    expect(await screen.findByTitle("Esign's box editor")).toBeTruthy();
+    // The file is still there with its boxes, to send afresh.
+    expect(files()).toEqual(["Signed today.pdf"]);
   }, 60_000);
 
   it("lists no template whose PDF Esign no longer has", async () => {
     const items = [TEMPLATES.items[0]!, { ...TEMPLATES.items[0]!, id: uuid(71, 30), name: "Lost form", editable: false }];
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, templates: { esignReady: true, items } }), { role: "admin_rw" });
+    await plus();
     const choice = await screen.findByLabelText("Or use a template") as HTMLSelectElement;
     expect([...choice.options].map((option) => option.textContent)).toEqual(["Choose a template", "Notice of grant (2 pages)"]);
   });
 
   it("opens a chosen template straight away on its own document, boxes in place, and sends it", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: oneOff(), source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1));
     expect(mocks.callsTo(api.routes.openEsignEditor)[0]!.body).toEqual({ templateId: TEMPLATE, securityId: IDS.opt49 });
@@ -285,6 +298,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
   it("updates the template the boxes started as, offering the new one in its place", async () => {
     const next = { ...TEMPLATES.items[0]!, id: uuid(71, 40) };
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false }, keep: () => next }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     await saveBoxes("Save template", SEND);
     const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
@@ -297,6 +311,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
 
   it("saves the boxes a template started as a new one, under a free name", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     await saveBoxes("Save template", SEND);
     const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
@@ -310,6 +325,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
       signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false },
       keep: () => new Response(JSON.stringify({ error: { code: "conflict", message: "The template changed", reason: "stale_version" } }), { status: 409, headers: { "content-type": "application/json" } }),
     }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     await saveBoxes("Save template", SEND);
     const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
@@ -327,10 +343,11 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(freeTemplateName("x".repeat(120), named("x".repeat(120)))).toBe(`${"x".repeat(116)} (2)`);
   });
 
-  it("stays on the first screen when a template left with Back opens after all", async () => {
+  it("stays where a file is chosen when a template left with Back opens after all", async () => {
     let open = () => {};
     const hold = new Promise<void>((resolve) => { open = resolve; });
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, hold, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1));
     fireEvent.click(await screen.findByRole("button", { name: "Back" }));
@@ -340,22 +357,23 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(mocks.callsTo(api.routes.openEsignEditor)).toHaveLength(1);
   }, 60_000);
 
-  it("locks who signs and by when from Send until it is sent, so what is shown is what is sent", async () => {
+  it("locks who signs and by when while a file is added, so what is shown is what is sent", async () => {
     let answer = () => {};
     const held = new Promise<void>((resolve) => { answer = resolve; });
     const prepare = async () => { await held; return oneOff(); };
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ prepare }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await screen.findByTitle("Esign's box editor");
     fireEvent.change(screen.getByLabelText(/Holder's e-mail/), { target: { value: HOLDER_WORK } });
     const choices = () => [/Holder's e-mail/, /Company signatory/, /Sign by/].map((label) => (screen.getByLabelText(label) as HTMLInputElement).disabled);
     const invite = () => (screen.getByRole("button", { name: "Invite to Cap Table" }) as HTMLButtonElement).disabled;
     expect([...choices(), invite()]).toEqual([false, false, false, false]);
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     await waitFor(() => expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(1));
     expect([...choices(), invite()]).toEqual([true, true, true, true]);
     await act(async () => { answer(); await held; });
-    fireEvent.click(within(await screen.findByRole("dialog", { name: ANOTHER })).getByRole("button", { name: "No, send now" }));
+    await sendAll();
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
     expect(mocks.callsTo(api.routes.sendForSignature)[0]!.body).toMatchObject({ holderEmail: HOLDER_WORK });
   }, 60_000);
@@ -367,6 +385,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
       ? { ...handler, respond: async (request: MockRequest) => { await held; return typeof handler.respond === "function" ? (handler.respond as (request: MockRequest) => unknown)(request) : handler.respond; } } as MockHandler
       : handler));
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, all, { role: "admin_rw" });
+    await plus();
     await screen.findByLabelText("Upload document");
     const others = () => [screen.getByLabelText("Or use a template"), screen.getByLabelText("Or a document already here")]
       .map((control) => (control as HTMLButtonElement).disabled);
@@ -374,8 +393,9 @@ describe("uploading a document, placing its boxes and sending it", () => {
     stage("Upload document", "Signed today.pdf");
     await waitFor(() => expect(mocks.callsTo(api.routes.uploadDocument)).toHaveLength(1));
     expect(others()).toEqual([true, true]);
+    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { answer(); await held; });
-    // It opens once uploaded; back on the first screen, everything can be chosen again.
+    // It opens once uploaded; back where a file is chosen, everything can be chosen again.
     await screen.findByTitle("Esign's box editor");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await screen.findByLabelText("Upload document");
@@ -391,30 +411,27 @@ describe("uploading a document, placing its boxes and sending it", () => {
     })),
   });
 
-  it("asks whether another document goes too before anything is sent, and sends them together, in order", async () => {
+  it("adds files one at a time from the plus sign, listing them, and sends them together", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: asAsked }), { role: "admin_rw" });
+    const send = async () => await screen.findByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect((await send()).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Add a file" }));
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await saveBoxes("Send", SEND);
-    const asked = await screen.findByRole("dialog", { name: ANOTHER });
-    expect(within(asked).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["OPT-49 Notice of grant.pdf"]);
-    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
-    fireEvent.click(within(asked).getByRole("button", { name: "Add another document" }));
-
-    // Back to the first screen, the one added listed and not offered again.
-    const together = await screen.findByRole("region", { name: "Going together" });
-    expect(together.textContent).toContain("OPT-49 Notice of grant.pdf");
-    const choice = screen.getByLabelText("Or a document already here") as HTMLSelectElement;
+    await saveBoxes("Add file", SEND);
+    const files = () => within(screen.getByRole("list", { name: "Files to send" })).getAllByRole("listitem").map((item) => item.textContent);
+    fireEvent.click(await screen.findByRole("button", { name: "Add another file" }));
+    const choice = await screen.findByLabelText("Or a document already here") as HTMLSelectElement;
     expect([...choice.options].map((option) => option.value)).toEqual(["", EXHIBIT]);
     fireEvent.change(choice, { target: { value: EXHIBIT } });
-    await saveBoxes("Send", SEND);
-    const again = await screen.findByRole("dialog", { name: ANOTHER });
-    expect(within(again).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["OPT-49 Notice of grant.pdf", "OPT-49 Exhibit A.pdf · no boxes"]);
-    fireEvent.click(within(again).getByRole("button", { name: "No, send now" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await saveBoxes("Add file", SEND);
+    await screen.findByRole("button", { name: "Add another file" });
+    expect(files()).toEqual(["OPT-49 Notice of grant.pdfEditRemove", "OPT-49 Exhibit A.pdfEditRemove"]);
+    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
+    fireEvent.click(await send());
+    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
     expect((mocks.callsTo(api.routes.prepareEsignPacket).at(-1)!.body as api.PrepareEsignPacketRequest).documents).toEqual([
       { documentId: NOTICE, templateId: null, sessionId: "edit-1" }, { documentId: EXHIBIT, templateId: null, sessionId: "edit-2" },
     ]);
-    expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1);
   }, 60_000);
 
   it("opens the boxes of a document already added again, and keeps them only once Cap Table takes them", async () => {
@@ -424,8 +441,9 @@ describe("uploading a document, placing its boxes and sending it", () => {
       prepare: (request: MockRequest) => ((request.body as api.PrepareEsignPacketRequest).documents[0]!.sessionId === "edit-2" && refuse
         ? refused([{ code: "ESIGN_BOXES_INVALID", message: "Every box is required: tick Required on each box in the editor" }]) : asAsked(request)),
     }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await pressSend("Add another document");
+    await addFile();
     fireEvent.click(await screen.findByRole("button", { name: "Edit OPT-49 Notice of grant.pdf" }));
     await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor).at(-1)!.body).toEqual({ documentId: NOTICE, securityId: IDS.opt49, sessionId: "edit-1" }));
     await screen.findByTitle("Esign's box editor");
@@ -435,9 +453,10 @@ describe("uploading a document, placing its boxes and sending it", () => {
     refuse = false;
     await saveBoxes("Save boxes", SEND);
     // Back among the documents, still once, with nothing asked or sent.
-    expect(within(await screen.findByRole("region", { name: "Going together" })).getAllByRole("listitem")).toHaveLength(1);
+    await screen.findByRole("list", { name: "Files to send" });
+    expect(files()).toEqual(["OPT-49 Notice of grant.pdf"]);
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Send without another" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
     expect((mocks.callsTo(api.routes.prepareEsignPacket).at(-1)!.body as api.PrepareEsignPacketRequest).documents).toEqual([{ documentId: NOTICE, templateId: null, sessionId: "edit-2" }]);
   }, 60_000);
@@ -452,8 +471,9 @@ describe("uploading a document, placing its boxes and sending it", () => {
       },
     }), { role: "admin_rw" });
     for (const id of [NOTICE, EXHIBIT]) {
+      await plus();
       fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: id } });
-      await pressSend("Add another document");
+      await addFile();
     }
     // Two hours later: both documents' boxes need placing again, one at a time.
     live.add("edit-3").add("edit-4");
@@ -461,46 +481,23 @@ describe("uploading a document, placing its boxes and sending it", () => {
       fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
       await saveBoxes("Save boxes", SEND);
     }
-    await screen.findByRole("region", { name: "Going together" });
-    fireEvent.click(screen.getByRole("button", { name: "Send without another" }));
+    await screen.findByRole("list", { name: "Files to send" });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
   }, 60_000);
 
-  it("takes no upload while what was added is being sent", async () => {
+  it("changes nothing among the files while they are being sent", async () => {
     let answer!: () => void;
     const held = new Promise<void>((resolve) => { answer = resolve; });
     let calls = 0;
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: async (request: MockRequest) => { if (++calls > 1) await held; return asAsked(request); } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await pressSend("Add another document");
-    fireEvent.click(await screen.findByRole("button", { name: "Send without another" }));
-    const input = screen.getByLabelText("Upload document") as HTMLInputElement;
-    expect(input.disabled).toBe(true);
-    fireEvent.drop(input.closest("div")!, { dataTransfer: { files: [new File(["%PDF-1.7"], "Late.pdf", { type: "application/pdf" })] } });
-    await act(async () => { answer(); await held; });
-    await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
-    expect(mocks.callsTo(api.routes.uploadDocument)).toHaveLength(0);
-  }, 60_000);
-
-  it("doesn't try a failed upload again while what was added is being sent", async () => {
-    let answer!: () => void;
-    const held = new Promise<void>((resolve) => { answer = resolve; });
-    let calls = 0;
-    const all = handlers({ signers: one, prepare: async (request: MockRequest) => { if (++calls > 1) await held; return asAsked(request); } })
-      .map((handler) => (handler.route === api.routes.uploadDocument ? mock(api.routes.uploadDocument, () => unavailable()) : handler));
-    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, all, { role: "admin_rw" });
-    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await pressSend("Add another document");
-    await screen.findByLabelText("Upload document");
-    stage("Upload document", "Late.pdf");
-    const again = () => screen.getAllByRole("button", { name: /again$|^Choose another file$/ }).map((button) => (button as HTMLButtonElement).disabled);
-    fireEvent.click(await screen.findByRole("button", { name: "Check what was recorded" }));
-    await screen.findByRole("button", { name: "Choose another file" });
-    expect(again()).toEqual([false, false]);
-    const send = screen.getByRole("button", { name: "Send without another" }) as HTMLButtonElement;
-    await waitFor(() => expect(send.disabled).toBe(false));
-    fireEvent.click(send);
-    expect(again()).toEqual([true, true]);
+    await addFile();
+    const buttons = ["Add another file", "Edit OPT-49 Notice of grant.pdf", "Remove OPT-49 Notice of grant.pdf"].map((name) => screen.getByRole("button", { name }) as HTMLButtonElement);
+    expect(buttons.map((button) => button.disabled)).toEqual([false, false, false]);
+    await sendAll();
+    expect(buttons.map((button) => button.disabled)).toEqual([true, true, true]);
     await act(async () => { answer(); await held; });
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
   }, 60_000);
@@ -515,10 +512,12 @@ describe("uploading a document, placing its boxes and sending it", () => {
       mock(api.routes.getStakeholder, (request: MockRequest) => (++loads, down ? unavailable() : typeof holder.respond === "function" ? holder.respond(request) : holder.respond) as api.StakeholderDetail),
       mock(api.routes.inviteStakeholders, INVITED),
     ], { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await screen.findByTitle("Esign's box editor");
     fireEvent.change(screen.getByLabelText(/Holder's e-mail/), { target: { value: HOLDER_WORK } });
-    await pressSend("Add another document");
+    await addFile();
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: EXHIBIT } });
     await screen.findByTitle("Esign's box editor");
     const before = loads;
@@ -532,42 +531,43 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(screen.getByTitle("Esign's box editor")).toBeTruthy();
   }, 60_000);
 
-  it("says every document has no boxes when a signature page is added after the last", async () => {
-    // The page added counts in the last document, so its own `boxed` is true.
-    const none = { ...packet(), signaturePage: true, documents: packet().documents.map((document, index) => ({ ...document, boxed: index === 1 })) };
+  it("says which files have no boxes, though a page added for the signatures counts as boxed", async () => {
+    const none = { ...oneOff(), signaturePage: true, documents: oneOff().documents.map((document) => ({ ...document, boxed: true })) };
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: none }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await saveBoxes("Send", SEND);
-    const items = within(await screen.findByRole("dialog", { name: ANOTHER })).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["OPT-49 Exhibit A.pdf · no boxes", "OPT-49 Notice of grant.pdf · no boxes"]);
+    await addFile("OPT-49 Notice of grant.pdf · no boxes");
   }, 60_000);
 
-  it("asks about missing boxes before it sends what was added without another", async () => {
+  it("asks about missing boxes before it sends the files", async () => {
     const undated = { ...summary, holder: { ...NO_BOXES, signatures: 1 } };
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: (request: MockRequest) => {
       const answer = asAsked(request);
       return { ...answer, summary: undated, documents: answer.documents.map((document) => ({ ...document, summary: undated })) };
     } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await pressSend("Add another document");
-    fireEvent.click(await screen.findByRole("button", { name: "Send without another" }));
+    await addFile();
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     const asked = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
     fireEvent.click(within(asked).getByRole("button", { name: "Send anyway" }));
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
   }, 60_000);
 
-  it("sends the tenth document without asking for another", async () => {
+  it("offers no eleventh file, and sends the ten in order", async () => {
     const ids = Array.from({ length: api.ESIGN_MAX_PACKET_DOCUMENTS }, (_, index) => uuid(72, index + 1));
     const security = { ...OPT49, documents: ids.map((id, index) => ({ ...OPT49.documents[0]!, id, filename: `Part ${index + 1}.pdf` })) };
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, security, prepare: asAsked }), { role: "admin_rw" });
-    for (const id of ids.slice(0, -1)) {
+    for (const id of ids) {
+      await plus();
       fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: id } });
-      await pressSend("Add another document");
+      await addFile();
     }
+    expect(screen.getByText("At most 10 files go together.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add another file" })).toBeNull();
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
-    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: ids.at(-1) } });
-    await saveBoxes("Send", SEND);
+    await sendAll();
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
     expect((mocks.callsTo(api.routes.prepareEsignPacket).at(-1)!.body as api.PrepareEsignPacketRequest).documents.map((entry) => entry.documentId)).toEqual(ids);
   }, 60_000);
@@ -576,24 +576,25 @@ describe("uploading a document, placing its boxes and sending it", () => {
     // The holder is asked only once the documents are sent together.
     let calls = 0;
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ prepare: (request: MockRequest) => ({ ...asAsked(request), parties: ++calls > 3 ? ["holder", "company"] : ["company"] }) }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await screen.findByTitle("Esign's box editor");
     const date = (value: string) => fireEvent.change(screen.getByLabelText(/Sign by/), { target: { value } });
     date("2027-12-01");
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     expect(await screen.findByText("Esign takes a sign-by date up to Nov 25, 2027.")).toBeTruthy();
     expect(screen.getByText("Fill in who signs and by when, above.")).toBeTruthy();
     date("2026-10-21");
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     expect(await screen.findByText("The sign-by date must be after today.")).toBeTruthy();
     date("2026-11-20");
-    await pressSend("Add another document");
-    fireEvent.click(await screen.findByRole("button", { name: "Send without another" }));
+    await addFile();
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     expect(await screen.findByText("Fill in who signs and by when.")).toBeTruthy();
     expect(screen.getByText("Choose the address the holder signs at.")).toBeTruthy();
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
     fireEvent.change(screen.getByLabelText(/Holder's e-mail/), { target: { value: HOLDER_WORK } });
-    fireEvent.click(screen.getByRole("button", { name: "Send without another" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1));
   }, 60_000);
 
@@ -603,6 +604,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
     const several = { ...packet(), summary: both, documents: packet().documents.map((document) => ({ ...document, summary: document.documentId === EXHIBIT
       ? { holder: signed, company: { ...NO_BOXES, titles: 1 }, prefill: [] } : { holder: { ...signed, dates: 1 }, company: signed, prefill: [] } })) };
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: several }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await pressSend();
     const asked = await screen.findByRole("dialog", { name: "Send with boxes missing?" });
@@ -618,38 +620,66 @@ describe("uploading a document, placing its boxes and sending it", () => {
     const undated = { holder: { ...NO_BOXES, signatures: 1 }, company: { ...NO_BOXES, signatures: 1, dates: 1 }, prefill: [] };
     const twins = { ...packet(), summary: undated, documents: packet().documents.map((document) => ({ ...document, filename: "Agreement.pdf", summary: undated })) };
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: twins }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await pressSend();
     const cards = within(await screen.findByRole("dialog", { name: "Send with boxes missing?" })).getAllByRole("region", { name: "Agreement.pdf" });
     expect(cards.map((card) => within(card).getAllByRole("listitem").map((item) => item.textContent))).toEqual([["Daniel Achterberg No date box"], ["Daniel Achterberg No date box"]]);
   }, 60_000);
 
-  it("sends what was added without another, or drops it", async () => {
-    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: asAsked, send: unavailable() }), { role: "admin_rw" });
+  it("keeps the files when a send fails, and takes one out", async () => {
+    const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: asAsked, send: refused([{ code: "ESIGN_SIGNATORY_REQUIRED", message: "Choose an active company signatory with an e-mail address (Company › Signatories)" }]) }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
-    await pressSend("Add another document");
-    fireEvent.click(await screen.findByRole("button", { name: "Send without another" }));
-    // Not asked again; a send that failed is said over the first screen too.
+    await addFile();
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Not sent" })).getByRole("button", { name: "Go back" }));
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(1);
-    expect(screen.queryByRole("dialog", { name: ANOTHER })).toBeNull();
+    // The list says why, with who signs to change, until the files change.
+    expect(screen.getByRole("alert").textContent).toContain("Choose an active company signatory");
+    expect(screen.getByLabelText(/Company signatory/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Remove OPT-49 Notice of grant.pdf" }));
-    expect(screen.queryByRole("region", { name: "Going together" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Send without another" })).toBeNull();
-    expect([...(screen.getByLabelText("Or a document already here") as HTMLSelectElement).options].map((option) => option.value)).toContain(NOTICE);
+    expect(screen.queryByRole("list", { name: "Files to send" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    await plus();
+    expect([...(await screen.findByLabelText("Or a document already here") as HTMLSelectElement).options].map((option) => option.value)).toContain(NOTICE);
   }, 60_000);
 
-  it("keeps the editor open when the answer is to go back, and refuses a document that already goes", async () => {
+  it.each([
+    ["refuses a file that makes them too much together before it joins the others", "ESIGN_PACKET_TOO_LARGE", "Together the documents are over 5 MB (6.0 MB): Esign takes at most 5 MB", false],
+    ["adds a file though another's boxes are too old, which is said at Send", "ESIGN_EDITOR_SESSION_INVALID", "The boxes on OPT-49 Notice of grant.pdf were placed too long ago", true],
+  ] as const)("%s", async (_what, code, message, added) => {
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: (request: MockRequest) =>
+      ((request.body as api.PrepareEsignPacketRequest).documents.length > 1 ? refused([{ code, message }]) : asAsked(request)) }), { role: "admin_rw" });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await addFile();
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: EXHIBIT } });
+    await saveBoxes("Add file", SEND);
+    if (added) {
+      await screen.findByRole("list", { name: "Files to send" });
+      expect(files()).toHaveLength(2);
+      await sendAll();
+    }
+    expect((await screen.findByText(message)).textContent).toBe(message);
+    if (!added) expect(screen.getByTitle("Esign's box editor")).toBeTruthy();
+    // X goes back to the files, still there, rather than closing over them.
+    if (!added) fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(files()).toHaveLength(added ? 2 : 1);
+  }, 60_000);
+
+  it("refuses a document that already goes", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: asAsked, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: false } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
-    await pressSend("Go back");
-    expect(screen.getByTitle("Esign's box editor")).toBeTruthy();
-    await pressSend("Add another document");
+    await addFile();
     // A template opens the document it was made on: the same one twice.
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     expect(await screen.findByText("Standard notice.pdf already goes with this send: go back and choose another document.")).toBeTruthy();
-    expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(2);
+    expect(mocks.callsTo(api.routes.prepareEsignPacket)).toHaveLength(1);
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
   }, 60_000);
 
@@ -657,10 +687,11 @@ describe("uploading a document, placing its boxes and sending it", () => {
     const none = { signatures: 0, dates: 0, titles: 0, texts: 0 };
     const prepare: api.EsignPacket = { ...oneOff(), parties: ["holder"], summary: { ...summary, company: none } };
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, security: { ...OPT49, executionStatus: "pending_holder" }, prepare }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await screen.findByTitle("Esign's box editor");
     expect(screen.queryByLabelText(/Company signatory/)).toBeNull();
-    await saveBoxes("Send", SEND);
+    await saveBoxes("Add file", SEND);
     expect(await screen.findByText(/OPT-49 changed since this opened, so nothing was sent. The holder signs first, then the company signatory countersigns./)).toBeTruthy();
     expect(screen.getByLabelText(/Company signatory/)).toBeTruthy();
     expect(mocks.callsTo(api.routes.sendForSignature)).toHaveLength(0);
@@ -671,6 +702,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
 
   it("tries saving a template again as the same one, and as another once renamed", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, keep: () => unavailable() }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await saveBoxes("Save template", SEND);
     const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
@@ -691,6 +723,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
 
   it.each([["pending_holder", "The company signatory isn't asked this time"], ["pending_company", "The holder isn't asked this time"], ["pending_both", null]] as const)("says whose boxes are left out of the send (%s)", async (executionStatus, text) => {
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, security: { ...OPT49, executionStatus } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     const dialog = await screen.findByRole("dialog", { name: SEND });
     await within(dialog).findByTitle("Esign's box editor");
@@ -700,12 +733,14 @@ describe("uploading a document, placing its boxes and sending it", () => {
 
   it("says when a template's document is also another holder's", async () => {
     renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, source: { id: UPLOADED, filename: "Standard notice.pdf", otherHolder: true } }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or use a template"), { target: { value: TEMPLATE } });
     expect(await screen.findByText("This document was filed with another holder")).toBeTruthy();
   }, 60_000);
 
   it("leaves a document the grant already had where it is when its boxes are saved as a template", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await saveBoxes("Save template", SEND);
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Save these boxes as a template" })).getByRole("button", { name: "Save template" }));
@@ -716,6 +751,7 @@ describe("uploading a document, placing its boxes and sending it", () => {
 
   it("opens a document already here straight away, with templates there too, and goes back", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one }), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
     await waitFor(() => expect(mocks.callsTo(api.routes.openEsignEditor)[0]?.body).toEqual({ documentId: NOTICE, securityId: IDS.opt49 }));
     fireEvent.click(await screen.findByRole("button", { name: "Back" }));
@@ -723,8 +759,25 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect((screen.getByLabelText("Or a document already here") as HTMLSelectElement).value).toBe("");
   }, 60_000);
 
+  it("closes the choice of a file back to the files once one is added, and the dialog itself before that", async () => {
+    renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare: asAsked }), { role: "admin_rw" });
+    await plus();
+    fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+    await addFile();
+    await plus();
+    await screen.findByLabelText("Upload document");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(files()).toEqual(["OPT-49 Notice of grant.pdf"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove OPT-49 Notice of grant.pdf" }));
+    await plus();
+    await screen.findByLabelText("Upload document");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }, 60_000);
+
   it("refuses a file that isn't a PDF before uploading it", async () => {
     const mocks = renderPage(`securities/${IDS.opt49}?send=1`, handlers(bare), { role: "admin_rw" });
+    await plus();
     fireEvent.change(await screen.findByLabelText("Upload document"), { target: { files: [new File(["x"], "Notes.docx")] } });
     expect(await screen.findByText("Notes.docx isn't a PDF: Esign signs PDFs only.")).toBeTruthy();
     expect(mocks.callsTo(api.routes.uploadDocument)).toHaveLength(0);

@@ -1615,18 +1615,18 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   $1,000 for each qualifying child 6 or younger (with or without a Social Security number), its earned income credit
   (38% of the federal one, or 100% without a qualifying child) and $250 for a veteran.
   In Taxi, for 2026, a full-year resident gets Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
-  with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont
-  return with federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year
-  or nonresident return (Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule
-  IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension exclusions, a
-  civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
-  Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed
-  apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't fill in the Department's forms,
-  as the Department certifies the software that prints them. Until the Vermont Department of Taxes says whether its
-  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
-  fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
-  yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
-  Department of Taxes.
+  with every item above. Taxi asks about a discharge record only on a return with federal adjusted gross income under
+  $30,000, where the veteran tax credit can apply, and asks someone who isn't married on their federal return whether
+  they're in a civil union. It doesn't prepare a part-year or nonresident return (Schedule IN-113), the credit for tax
+  paid to another state or a Canadian province (Schedule IN-117), Schedule IN-119's credits, the 40% capital gains
+  exclusion, military and government pension exclusions, a civil union's return, the earned income credit worked out on
+  a pro forma federal return for someone without a Social Security number, or the homestead declaration, property tax
+  credit and renter credit, which are claimed apart; and it doesn't ask about the voluntary contributions on line 24.
+  Taxi doesn't fill in the Department's forms, as the Department certifies the software that prints them. Until the
+  Vermont Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet (the Department expects them in January 2027): Finish names Form
+  IN-111 and its schedules by the Vermont Department of Taxes.
 - **Arkansas's Form AR1000F.**
   A full-year Arkansas resident files Form AR1000F with the Arkansas Department of Finance and Administration by April 15 when
   their gross income is at least $15,083 (single), $21,446 (head of household or qualifying surviving spouse; $25,563 with two

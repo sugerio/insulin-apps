@@ -226,6 +226,20 @@ describe("a yes is refused (SUG-5847 cases (b) to (f))", () => {
       }
     });
 
+    it(`${year}: a recapture the 4% return adds is 0 once a yes refuses the class, as for more than one class`, () => {
+      const rules = rulesFor("ca", year)!;
+      // Sold for more than the class's balance: column 7 is negative, so at 4% it is income on line 8230 or 9947.
+      const business = answer(caseIn(year, CASES.e), "p1", { ...allNo(BUSINESS), businessCcaDispositions: "200000" });
+      expect(new Evaluation(rules, business).line("p1", "T2125.8230").value?.toString()).toBe("40000");
+      refused(year, answer(structuredClone(business), "p1", { businessBuildingSeparateClass: "yes" }), "T2125.9936", R1);
+      refused(year, answer(structuredClone(business), "p1", { businessManufacturingBuilding: "yes" }), "T2125.9936", R2(year));
+      const rental = answer(caseIn(year, CASES.c), "p1", { ...allNo(RENTAL), rentalCcaDispositions: "600000" });
+      expect(new Evaluation(rules, rental).line("p1", "T776.9947").value?.toString()).toBe("80000");
+      refused(year, answer(structuredClone(rental), "p1", { rentalBuildingSeparateClass: "yes" }), "T776.9936", R1_RENTAL);
+      refused(year, answer(structuredClone(rental), "p1", { rentalManufacturingBuilding: "yes" }), "T776.9936", R2(year));
+      refused(year, answer(structuredClone(rental), "p1", { rentalPurposeBuilt: "yes" }), "T776.9936", R3);
+    });
+
     it(`${year}: whatever the kind of self-employment, Forms T2042 and T2121 included`, () => {
       for (const kind of ["business", "professional", "commission", "farming", "fishing"]) {
         refused(year, answer(caseIn(year, CASES.e), "p1", { selfEmploymentKind: kind }), "T2125.9936", R1);

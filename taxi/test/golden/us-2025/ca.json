@@ -352,7 +352,7 @@
 }
 },
 "ca-claimable-disabled-child":{
-"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
+"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked). The parent files for more than getting tax back, so the filer claims no dependent either (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -397,7 +397,8 @@
 "qualifyingChildOfOther":"taxpayer",
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"caEarnedNotOverHalfSupport":true
+"caEarnedNotOverHalfSupport":true,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }

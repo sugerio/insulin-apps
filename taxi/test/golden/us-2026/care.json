@@ -788,7 +788,7 @@
 }
 },
 "care-claimable-disabled-child-no-tin":{
-"about":"Single, 23, whom a parent can claim, $30,000 of wages, and her child of 8 who can't care for themselves with $3,000 of care and no SSN, ITIN or ATIN, none applied for: a qualifying person under 3c (2026 Instructions for Form 2441, Qualifying Person(s)), but with no number on line 2 there is no credit",
+"about":"Single, 23, whom a parent can claim, $30,000 of wages, and her child of 8 who can't care for themselves with $3,000 of care and no SSN, ITIN or ATIN, none applied for: a qualifying person under 3c (2026 Instructions for Form 2441, Qualifying Person(s)), but with no number on line 2 there is no credit. The parent must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -816,7 +816,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"canBeClaimed":true,"careBenefitsForfeited":"0","paidHalfOfHome":false}}},
+"answers":{
+"p1":{"differ":{"canBeClaimed":true,"careBenefitsForfeited":"0","paidHalfOfHome":false,"claimerRefundOnly":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

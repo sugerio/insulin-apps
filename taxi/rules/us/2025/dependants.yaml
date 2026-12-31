@@ -980,11 +980,25 @@ lines:
       that the child's other parent can claim the child under the rule for Children of divorced or separated parents.
       26 USC §7703(b)(1)
   # Schedule 8812: the child tax credit, the credit for other dependents, and the additional child tax credit. Someone
-  # who can be claimed as a dependent claims no one.
+  # who can be claimed as a dependent claims no one, unless every person who can claim them needn't file and files
+  # nothing or only to get back tax withheld or estimated tax paid (incident SUG-9532; figures, SUG-9533 §5 and SUG-11293
+  # §8). A joint return where either spouse can be claimed keeps claiming no one, and isn't asked (Taxi Lead, SUG-9533
+  # Q1 (a)). Otherwise claimerRefundOnly is asked only when the return has a dependant, and before any dependant's own
+  # questions, which read this line first (Q2). Line 12a (US.claimable) stays checked either way.
+  DEP.inYear:
+    each: dependant
+    label: A dependant of this return for the year (1 for each)
+    formula: "1"
   US.claimsDependants:
     label: This return can claim dependants (1 for yes)
-    formula: "if(line.US.claimable == 1, 0, 1)"
-    source: "Instructions, Dependents: if someone can claim you (or your spouse on a joint return) as a dependent, you can't claim anyone"
+    formula: >-
+      if(line.US.claimable == 0, 1, if(line.US.joint == 1, 0, if(count(dependants.DEP.inYear) == 0, 0,
+      if(answer.claimerRefundOnly, 1, 0))))
+    source: >-
+      Instructions, Dependents: if someone can claim you (or your spouse on a joint return) as a dependent, you can't
+      claim anyone; Step 2, question 4 and Step 4, question 5: you can claim them if the person who can claim you isn't
+      required to file, and isn't filing or files only to get a refund of withheld income tax or estimated tax paid
+      (Pub. 501, Dependent Taxpayer Test, Exception)
   # The numbers the credits need (figures, SUG-4226 §1.3 and §1.6, decision 4; SUG-8920 items 1 and 2). For the credits,
   # an ITIN applied for or renewed with this return counts like one the person has (`tin`): the W-7 line says the credit
   # then depends on it. Each answer that counts is named: `none` doesn't.

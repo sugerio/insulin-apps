@@ -1829,7 +1829,7 @@
 }
 },
 "mo-hoh-claimable-filer":{
-"about":"Missouri, a head of household her parent can claim: Missouri's filing status is \"claimed as a dependent\" (the federal box \"Someone can claim you\"), so no $1,400 additional exemption and no Working Family Tax Credit; the federal dependant standard deduction, $20,450",
+"about":"Missouri, a head of household her parent can claim: Missouri's filing status is \"claimed as a dependent\" (the federal box \"Someone can claim you\"), so no $1,400 additional exemption and no Working Family Tax Credit; the federal dependant standard deduction, $20,450. Her parent claims her, so files for more than getting tax back: she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1863,7 +1863,8 @@
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
-"priorYearCare":false
+"priorYearCare":false,
+"claimerRefundOnly":false
 }
 }
 },

@@ -197,18 +197,26 @@ questions:
       taxpayer: Yes, and that person must file a U.S. return for {year}, or files one for more than getting back tax withheld or estimated tax paid
       refundOnly: Yes, but that person needn't file for {year}, and files none, or one only to get back tax withheld or estimated tax paid
       no: "No"
-  # Step 4, question 6's exception (figures, SUG-8925 §B2.3): asked of someone who can be claimed, not filing jointly,
-  # with no qualifying child for the credit, once its other conditions are met. Line 12a keeps canBeClaimed.
+  # The exception for someone who can be claimed, asked of them when not filing jointly, where it changes the return:
+  # Step 4, question 6's for the earned income credit (figures, SUG-8925 §B2.3), with no qualifying child for the credit,
+  # once its other conditions are met; and the Dependents exception (Step 2, question 4 and Step 4, question 5; incident
+  # SUG-9532, figures SUG-11293 §6.1), when the return has a dependant (US.claimsDependants), or in Georgia an unborn
+  # dependent (GA500.7b). The same fact for both, and one yes/no that stores no number. Line 12a keeps canBeClaimed.
   claimerRefundOnly:
     type: boolean
     module: about
     ask: >-
-      The person who can claim you needn't file a {year} return, and files none or one only to get back tax withheld or
-      estimated tax paid
+      The person who can claim you (each of them, if more than one can) needn't file a {year} return, and files none or
+      one only to get back tax withheld or estimated tax paid
     help: >-
-      Then you can still take the earned income credit without a qualifying child. Line 12a stays checked, so your
-      standard deduction is still the smaller one for someone who can be claimed. A person who files to claim a credit,
-      such as the earned income credit, isn't filing only to get back tax withheld.
+      Then you can claim your dependents, if they qualify: the child tax credit and the credit for other dependents for
+      them, head of household or the care and education credits where those need a dependent, and your state return's
+      exemptions and credits for dependents. Without a qualifying child, it also decides the earned income credit. Line
+      12a stays checked, so your standard deduction is still worked out on the Standard Deduction Worksheet for
+      Dependents. The Form 1040 instructions, Who Must File, say who must file. A person who files to claim a credit,
+      such as the earned income credit, or the child tax credit or credit for other dependents for you, isn't filing
+      only to get back tax withheld. If more than one person can claim you, answer Yes only if this is true of each of
+      them.
   # A qualifying child lived with you in the United States (figures, SUG-8925 §B7.2): asked of a dependant when you, or
   # your spouse filing jointly, lived outside the United States at some time in the year (US.eicAbroad: on December 31,
   # or for part of the year, SUG-11452), once the dependant is otherwise a qualifying child for the credit (DEP.eicInUS).

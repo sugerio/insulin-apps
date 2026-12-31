@@ -186,7 +186,7 @@
 }
 },
 "hoh-claimable-filer":{
-"about":"Single, 22, a full-time student her parent can claim, pays over half the cost of the apartment where she and her son of 4 lived all year: head of household through an unmarried qualifying child who isn't her dependent (Test 2, item 2); Standard Deduction Worksheet for Dependents line 2 $20,450, line 3 (head of household) $23,625; no credits (she can claim no one; no earned income credit, Step 3, question 6); the son's name goes in the entry space",
+"about":"Single, 22, a full-time student her parent can claim, pays over half the cost of the apartment where she and her son of 4 lived all year: head of household through an unmarried qualifying child who isn't her dependent (Test 2, item 2); Standard Deduction Worksheet for Dependents line 2 $20,450, line 3 (head of household) $23,625; no credits (she can claim no one; no earned income credit, Step 3, question 6); the son's name goes in the entry space. Her parent claims her, so files for more than getting tax back: she claims no one (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -215,7 +215,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false},
+"differ":{
+"canBeClaimed":true,
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false,
+"claimerRefundOnly":false
+},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -257,7 +263,7 @@
 }
 },
 "hoh-claimable-filer-child-6-months":{
-"about":"hoh-claimable-filer, but the son lived with her 6 months: not her qualifying child, so Single",
+"about":"hoh-claimable-filer, but the son lived with her 6 months: not her qualifying child, so Single; her parent claims her, so she claims no one (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2025,
@@ -286,7 +292,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false,"claimerRefundOnly":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -325,7 +331,7 @@
 }
 },
 "hoh-claimable-filer-not-half-home":{
-"about":"hoh-claimable-filer, but she didn't pay over half the cost of the home: Single",
+"about":"hoh-claimable-filer, but she didn't pay over half the cost of the home: Single; her parent claims her, so she claims no one (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2025,
@@ -359,7 +365,8 @@
 "paidHalfOfHome":false,
 "claimedAsDependent":true,
 "qualifyingChildOfOther":"taxpayer",
-"priorYearCare":false
+"priorYearCare":false,
+"claimerRefundOnly":false
 },
 "absent":[
 "partnerNotMarried",
@@ -399,7 +406,7 @@
 }
 },
 "hoh-claimable-filer-relative":{
-"about":"hoh-claimable-filer with a brother of 20, not a student, gross income $3,000, supported by her, instead of a son: a qualifying relative must be her dependent, and she can claim no one, so Single",
+"about":"hoh-claimable-filer with a brother of 20, not a student, gross income $3,000, supported by her, instead of a son: a qualifying relative must be her dependent, and she can claim no one, so Single; her parent claims her, so files for more than getting tax back (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2025,
@@ -430,7 +437,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"priorYearCare":false,"claimerRefundOnly":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",

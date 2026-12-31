@@ -222,6 +222,22 @@ export const usTaxBasics: DocTopic = {
             ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
           </p>
           <p>
+            If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent, unless the
+            person who can claim you (each of them, if more than one can) needn't file a return and files none, or files only to get back tax
+            withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or the credit for other dependents for
+            them, head of household through a qualifying relative or a parent, and the credits for child care and education that need a
+            dependent, and your state return's exemptions and credits for dependents follow. Your standard deduction is still the one for
+            someone who can be claimed (line 12a stays checked). Filing jointly, a couple someone can claim claims no one.
+          </p>
+          <InApp>
+            Personal info asks someone who can be claimed, and doesn't file jointly, whether the person who can claim them needn't file and
+            files none or only to get back tax withheld, when their return has a dependant (in Georgia, an unborn dependent too), before a
+            dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
+            before this changed and someone can claim you, answer the new question on Personal info and print it again: the child tax credit,
+            the credit for other dependents, the filing status, the care and education credits, the refund and your state return can change.
+            If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
+          <p>
             Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can claim you,
             they don't meet the citizen test, or they have no number), and a married one when you can claim them, or can't only because someone
             can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a parent must be your dependent, with a number.
@@ -1230,7 +1246,8 @@ export const usTaxBasics: DocTopic = {
             the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for
             those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them,
             such as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents. If someone can
-            claim you as a dependent, you claim no one, so your return counts no dependant's education expenses.
+            claim you as a dependent, you claim no one (unless the person who can claim you needn't file and files none, or one only to get
+            back tax withheld), so your return counts no dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number

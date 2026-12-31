@@ -1620,7 +1620,7 @@
 }
 },
 "ky-hoh-claimable-filer":{
-"about":"Kentucky, head of household whom another taxpayer can claim, one child, $20,000 of wages: Filing Status 1; the family size tax credit (family size 2, the 100% row) takes the whole $582 tax",
+"about":"Kentucky, head of household whom another taxpayer can claim, one child, $20,000 of wages: Filing Status 1; the family size tax credit (family size 2, the 100% row) takes the whole $582 tax. The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1654,7 +1654,8 @@
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
-"priorYearCare":false
+"priorYearCare":false,
+"claimerRefundOnly":false
 }
 }
 },

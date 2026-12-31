@@ -192,7 +192,7 @@ describe("the 2025 US screening", () => {
 
     it("name no Form W-7 for a dependant, nor say anything of their number, on a return that can't claim dependants", () => {
       // Someone who can be claimed as a dependent claims no one (US.claimsDependants): Tomas isn't on this return.
-      const claimable = withAnswers(golden("odc-dependant-applying"), "p1", { canBeClaimed: true });
+      const claimable = withAnswers(golden("odc-dependant-applying"), "p1", { canBeClaimed: true, claimerRefundOnly: false });
       const [rosa] = shown(claimable).people;
       expect(rosa!.toAdd).toEqual([]);
       expect(rosa!.mail).toBeNull();

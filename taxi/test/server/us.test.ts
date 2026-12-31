@@ -225,8 +225,9 @@ describe("printing a US return", () => {
       const own = index ? (spouse.answers ?? {}) : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
-    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031).
-    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false } : {};
+    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031), and
+    // whether a child with an SSN is a U.S. citizen or national, for the Empire State child credit (SUG-9189).
+    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false, nyCitizenOrNational: true } : {};
     for (const kid of kids) {
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...kid.answers } } }));
     }

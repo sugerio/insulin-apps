@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument } from "pdf-lib";
@@ -7,9 +6,9 @@ import type { Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A 2026 Virginia return's worksheet while a form of its year isn't out yet (SUG-10200): it holds Virginia's notes, what
 // Taxi leaves out of the return that can make the amounts too high, under Virginia's name, and none of its filing steps
@@ -144,7 +143,7 @@ describe("a 2026 Virginia return's worksheet", () => {
   });
 });
 
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
 async function finishedGolden(name: string): Promise<Person> {

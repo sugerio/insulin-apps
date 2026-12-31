@@ -14,7 +14,7 @@ import { StepLayout } from "../components/StepLayout.tsx";
 import { STEP_LABELS, stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
 import { formatMoney } from "../lib/format.ts";
 import { useEstimate, useSlips } from "../lib/useYearData.ts";
-import { AUTHORIZED_SOFTWARE, listedBy } from "../shared/engine/by-hand.ts";
+import { AUTHORIZED_SOFTWARE, listOf, listedBy } from "../shared/engine/by-hand.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
 import type { ListedAgency, StateReturn } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
@@ -125,7 +125,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           country={year.country}
           abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
-          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name))}
+          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.title))}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
           notes={notesOf(rules, evaluation, owner.id, "finish")}
           mail={mailOf(rules, evaluation, owner.id)}
@@ -167,7 +167,8 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
  * TP-1 and schedules aren't filled in: the PDF lists, after the CRA's forms, what to copy by hand onto each, in English or
  * in French, for the person to fill in Revenu Québec's own form or file with software Revenu Québec has authorized. A
  * state whose agency Taxi lists the forms of (`listed`: the North Carolina, Massachusetts and Minnesota Departments of
- * Revenue) has its forms listed the same way after the IRS's, to type into the agency's own fill-in forms.
+ * Revenue, and the Connecticut Department of Revenue Services) has its forms listed the same way after the IRS's, to type
+ * into the agency's own fill-in forms, or to write by hand on its forms printed (Connecticut's).
  * `toAdd` are the forms the return needs that aren't printed, and `notes` what to know about filing it that names no
  * form. `notOut` are the forms of its year that aren't out yet (a year prints only on its own forms): the PDF then holds
  * the forms that are out, if any, the list for Revenu Québec's that are out, and the worksheet. The PDF is fetched here and
@@ -197,10 +198,11 @@ function Download({
   abroad: boolean;
   quebec: boolean;
   /**
-   * Each state return printed after the federal forms (the rules' `states`): how to file it (`finish`), then what Taxi
-   * leaves out of it (`disclosures`); while a form isn't out, only what Taxi leaves out.
+   * Each state return printed after the federal forms (the rules' `states`, each with its balance above): how to file it
+   * (`finish`), then what Taxi leaves out of it (`disclosures`); while a form isn't out, only what Taxi leaves out. A
+   * nonresident's return comes beside the person's own state's, and a state's filing may hold two (StateReturn.title).
    */
-  states: Pick<StateReturn, "code" | "finish" | "disclosures">[];
+  states: Pick<StateReturn, "title" | "finish" | "disclosures">[];
   toAdd: { form: string; why: string }[];
   notes: string[];
   /** Where the return is mailed instead of the usual address (a note with `mail`), or null. */
@@ -220,10 +222,8 @@ function Download({
   const [state, setState] = useState<{ status: "idle" | "preparing" } | { status: "error"; error: unknown }>({ status: "idle" });
   const languageLabel = useId();
   // What the download lists of the forms Taxi doesn't fill in, by agency: "the list of what to copy by hand onto Revenu
-  // Québec's forms", "the list of what to type into the North Carolina Department of Revenue's fill-in forms".
-  const lists = listed.map((agency) =>
-    agency.entry === "hand" ? `the list of what to copy by hand onto ${agency.name}'s forms` : `the list of what to type into the ${agency.name}'s fill-in forms`,
-  );
+  // Québec's forms", "the list of what to type into the North Carolina Department of Revenue's fill-in forms" (listOf).
+  const lists = listed.map(listOf);
 
   async function download() {
     const query = new URLSearchParams({ ...(french && language === "fr" ? { language } : {}), download: "1" });
@@ -262,7 +262,7 @@ function Download({
             ))}
           </ul>
           {/* What Taxi leaves out of a state's return is said now; how to file it, once every form is out (SUG-10200). */}
-          {states.flatMap(({ code, disclosures }) => (disclosures ? [<p key={code}>{disclosures}</p>] : []))}
+          {states.flatMap(({ title, disclosures }) => (disclosures ? [<p key={title}>{disclosures}</p>] : []))}
         </div>
       ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">

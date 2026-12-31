@@ -52,8 +52,11 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
       issues.push({ path, message: question.signed ? "Enter an amount like 1234.56, or -1234.56 for a loss" : "Enter an amount like 1234.56" });
     } else if (question.type === "percent" && !(typeof value === "string" && /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100)) {
       issues.push({ path, message: "Enter a percent from 0 to 100, like 12.5" });
-    } else if (question.type === "count" && !(typeof value === "string" && /^\d{1,3}$/.test(value) && Number(value) <= (question.max ?? 999))) {
-      issues.push({ path, message: `Enter a whole number from 0 to ${question.max ?? 999}` });
+    } else if (
+      question.type === "count" &&
+      !(typeof value === "string" && /^\d{1,3}$/.test(value) && Number(value) >= (question.min ?? 0) && Number(value) <= (question.max ?? 999))
+    ) {
+      issues.push({ path, message: `Enter a whole number from ${question.min ?? 0} to ${question.max ?? 999}` });
     } else if (question.type === "boolean" && typeof value !== "boolean") issues.push({ path, message: "Answer yes or no" });
     else if (question.type === "choice" && !(typeof value === "string" && question.options!.includes(value))) {
       issues.push({ path, message: `Choose one of ${question.options!.join(", ")}` });
@@ -68,15 +71,15 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
   // (One sent as null is cleared by its own statement.)
   await runGuarded(db, [
     bumpRevision(db, caller.owner, row.id, input.revision, now),
-    ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now)),
+    ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now, rules.questions.get(question)!.type)),
     ...replaced.map((old) => answerStatement(db, caller.owner, row.id, input.personId, old, null, now)),
     audit(db, caller, "answers.saved", row.id, now),
   ]);
   return getYear(db, caller.owner, year);
 }
 
-/** Saves one answer, or clears it (null). */
-export function answerStatement(db: Db, owner: string, taxYearId: string, personId: string, question: string, value: string | boolean | null, now: number): D1PreparedStatement {
+/** Saves one answer, or clears it (null). A choice is kept as chosen: its option may be a code such as Indiana's "06". */
+export function answerStatement(db: Db, owner: string, taxYearId: string, personId: string, question: string, value: string | boolean | null, now: number, type?: string): D1PreparedStatement {
   if (value === null) {
     return db.prepare("DELETE FROM answers WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND question = ?").bind(owner, taxYearId, personId, question);
   }
@@ -86,7 +89,7 @@ export function answerStatement(db: Db, owner: string, taxYearId: string, person
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(tax_year_id, person_id, question) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     )
-    .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(canonical(value)), now, now);
+    .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(type === "choice" ? value : canonical(value)), now, now);
 }
 
 /** Money as canonical decimal text ("1200.5" not "1200.50", "-5000" not "-5000.00"), so equal amounts are stored alike. */

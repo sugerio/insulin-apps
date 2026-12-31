@@ -6,6 +6,7 @@ import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput as readGolden } from "../support/golden.ts";
 
 // The 2025 US federal rules against the IRS's own numbers: every row of the 2025 Tax Table, and what the return says
 // it doesn't handle instead of giving a wrong amount.
@@ -13,7 +14,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const rules = rulesFor("us", 2025)!;
 const table = JSON.parse(readFileSync(resolve(import.meta.dirname, "us-2025-tax-table.json"), "utf8")) as { rows: number[][] };
 /** A golden case's input (test/golden/us-2025/), to change one fact of it. */
-const goldenInput = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+const goldenInput = (name: string) => readGolden(`us-2025/${name}`);
 
 /** One adult with one W-2; `taxable` is reached through wages less the $15,750 standard deduction. */
 function oneW2(options: {
@@ -58,8 +59,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {

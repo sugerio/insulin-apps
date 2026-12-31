@@ -1,0 +1,227 @@
+# The Delaware return filed (PITRES.*, PIT-RSS Schedule II's DEEITC.*, and the lines the worksheet and the list read):
+# the return of one form (joint.yaml), or, for a couple filing jointly federally whom Filing Status 4 leaves better off,
+# its two columns (columns.yaml), Column A on the spouse's return and Column B on the person preparing's (SUG-11026 §2,
+# Taxi Lead's Q2 and Q6: the better net balance, a tie the joint return). Lines 14, 15, 18, 25, 28, 37 to 39 and 43 to
+# 45 aren't Taxi's: R-DE3, SUG-7132's credit refusal and R-DE2 refuse what fills them, and lines 43 to 45 are the
+# person's to add (state.yaml's disclosures). A PITRES line's label is its name alone: the worksheet names the form and
+# the line after it ("Delaware: Net refund (Form PIT-RES, line 47)", forms.ts).
+lines:
+  DEF.combined:
+    label: Filing Status 4 leaves the couple better off than the joint return (1 for yes; on the person preparing's return)
+    formula: "if(line.DER.compared == 1 and line.DEF.best > line.DEJ.42 - line.DEJ.41, 1, 0)"
+  DER.combined:
+    label: Filing Status 4 (combined separate) is filed, as it leaves you better off (1 for yes)
+    formula: 'if(person.role == "self", line.DEF.combined, if(line.DER.joint == 1, spouse.line.DEF.combined, 0))'
+    source: "Taxi Lead's Q2 and Q6 (SUG-11026 §2): the better Delaware net balance, line 47 less line 46; a tie files Filing Status 2"
+  DER.fs2Net:
+    label: The joint return's net balance (refund less amount owed), as compared
+    formula: "if(line.DER.compared == 1, line.DEJ.42 - line.DEJ.41, 0)"
+  DER.fs4Net:
+    label: The combined separate return's net balance (refund less amount owed), as compared
+    formula: "if(line.DER.compared == 1, line.DEF.best, 0)"
+  DER.itemizedJoint:
+    label: The joint return itemizes and Filing Status 4 was compared on the standard deduction (1 for yes)
+    formula: "if(line.DER.compared == 1, line.DEJ.itemizes, 0)"
+  DER.careTie:
+    label: Taxi's rule C gave the child care credit at equal taxable incomes (1 for yes)
+    formula: "if(line.DER.compared == 1 and line.DEF.care > 0 and line.DEC.23 == spouse.line.DEC.23, 1, 0)"
+  DER.status:
+    label: Delaware filing status (1 to 5)
+    formula: "if(line.DER.combined == 1, 4, line.DEJ.status)"
+    source: "[RES] p. 1; [IRES] p. 5"
+  DER.itemizes:
+    label: The Delaware return itemizes deductions (1 for yes)
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.itemizes)"
+  PITRES.1:
+    label: "Federal adjusted gross income"
+    formula: "if(line.DER.combined == 1, line.DEC.1, line.DEJ.1)"
+  PITRES.2:
+    label: "Interest on other states' bonds"
+    formula: "if(line.DER.combined == 1, line.DEC.2, line.DEJ.2)"
+  PITRES.4:
+    label: "Total of lines 1 to 3"
+    formula: "if(line.DER.combined == 1, line.DEC.4, line.DEJ.4)"
+  PITRES.5:
+    label: "U.S. obligation interest"
+    formula: "if(line.DER.combined == 1, line.DEC.5, line.DEJ.5)"
+  PITRES.6:
+    label: "Pension exclusion"
+    formula: "if(line.DER.combined == 1, line.DEC.6, line.DEJ.6)"
+  PITRES.8a:
+    label: "Taxable social security and Tier 1 railroad retirement"
+    formula: "if(line.DER.combined == 1, line.DEC.8a, line.DEJ.8a)"
+  PITRES.9:
+    label: "Total subtractions"
+    formula: "if(line.DER.combined == 1, line.DEC.9, line.DEJ.9)"
+  PITRES.10:
+    label: "Line 4 less line 9"
+    formula: "if(line.DER.combined == 1, line.DEC.10, line.DEJ.10)"
+  PITRES.11:
+    label: "Exclusion at 60 or over or disabled"
+    formula: "if(line.DER.combined == 1, line.DEC.11, line.DEJ.11)"
+  PITRES.12:
+    label: "Delaware adjusted gross income"
+    formula: "if(line.DER.combined == 1, line.DEC.12, line.DEJ.12)"
+  PITRES.20:
+    label: "Standard or itemized deduction"
+    formula: "if(line.DER.combined == 1, line.DEC.20, line.DEJ.20)"
+  PITRES.21:
+    label: "Additional standard deductions"
+    formula: "if(line.DER.combined == 1, line.DEC.21, line.DEJ.21)"
+  PITRES.22:
+    label: "Total deductions"
+    formula: "if(line.DER.combined == 1, line.DEC.22, line.DEJ.22)"
+  PITRES.23:
+    label: "Taxable income"
+    formula: "if(line.DER.combined == 1, line.DEC.23, line.DEJ.23)"
+  PITRES.24:
+    label: "Tax"
+    formula: "if(line.DER.combined == 1, line.DEC.24, line.DEJ.24)"
+  PITRES.26:
+    label: "Total tax"
+    formula: "if(line.DER.combined == 1, line.DEC.24, line.DEJ.26)"
+  PITRES.27a:
+    label: "Personal credits"
+    formula: "if(line.DER.combined == 1, line.DEC.27a, line.DEJ.27a)"
+  PITRES.27b:
+    label: "Credits for those 60 or over"
+    formula: "if(line.DER.combined == 1, line.DEC.27b, line.DEJ.27b)"
+  PITRES.31:
+    label: "Child care credit"
+    formula: "if(line.DER.combined == 1, line.DEC.31, line.DEJ.31)"
+  PITRES.32:
+    label: "Total non-refundable credits"
+    formula: "if(line.DER.combined == 1, line.DEC.32, line.DEJ.32)"
+  PITRES.33:
+    label: "Balance (line 26 less line 32)"
+    formula: "if(line.DER.combined == 1, line.DEC.33, line.DEJ.33)"
+  PITRES.34:
+    label: "Earned income tax credit"
+    formula: "if(line.DER.combined == 1, line.DEC.34, line.DEJ.34)"
+  PITRES.35:
+    label: "Delaware tax withheld"
+    formula: "if(line.DER.combined == 1, line.DEC.35, line.DEJ.35)"
+  PITRES.36:
+    label: "Estimated tax and extension payments"
+    formula: "if(line.DER.combined == 1, line.DEC.36, line.DEJ.36)"
+  PITRES.40:
+    label: "Total payments"
+    formula: "if(line.DER.combined == 1, line.DEC.40, line.DEJ.40)"
+  PITRES.41:
+    label: "Balance due"
+    formula: "if(line.DER.combined == 1, line.DEC.41, line.DEJ.41)"
+  PITRES.42:
+    label: "Overpayment"
+    formula: "if(line.DER.combined == 1, line.DEC.42, line.DEJ.42)"
+  PITRES.46:
+    label: "Net balance due"
+    formula: "if(line.DER.combined == 1, line.DEC.46, line.DEJ.41)"
+  PITRES.47:
+    label: "Net refund"
+    formula: "if(line.DER.combined == 1, line.DEC.47, line.DEJ.42)"
+  PITRES.3:
+    label: Other additions
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.3)"
+  PITRES.7:
+    label: Other subtractions
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.7)"
+  PITRES.8b:
+    label: DE529 and ABLE contributions
+    formula: "line.DE.529 + line.DE.able"
+  DE.529:
+    label: DE529 contributions subtracted (line 8b, the box "529")
+    formula: "if(line.DER.combined == 1, line.DEC.529, line.DEJ.529)"
+  DE.able:
+    label: ABLE contributions subtracted (line 8b, the box "ABLE")
+    formula: "if(line.DER.combined == 1, line.DEC.able, line.DEJ.able)"
+  PITRES.13:
+    label: Itemized deductions from Schedule PIT-RSA
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.13)"
+  PITRES.16:
+    label: Union dues
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.16)"
+  PITRES.17:
+    label: Total of lines 13 to 16
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.19)"
+  PITRES.19:
+    label: Total itemized deductions
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.19)"
+  PITRES.29:
+    label: Volunteer firefighter credit
+    formula: "if(line.DER.combined == 1, line.DEC.29, line.DEJ.29)"
+  PITRES.30:
+    label: Credits from Form PIT-CRS
+    formula: "if(line.DER.combined == 1, 0, line.DEJ.30)"
+  DE.exemptions:
+    label: Personal credits (line 27a's count)
+    formula: "if(line.DER.combined == 1, line.DEC.exemptions, line.DEJ.exemptions)"
+  DE.eitcRefundable:
+    label: The earned income tax credit is refundable (line 34's box; 1 for yes)
+    formula: "if(line.DER.combined == 1, line.DEC.refundable, line.DEJ.refundable)"
+  DE.jointShare:
+    label: Joint-account income the half rule moved into this column (negative when moved out)
+    formula: "if(line.DER.combined == 1, line.DEC.jointShare, 0)"
+  DEEITC.12:
+    label: Delaware tax before the earned income tax credit (PIT-RSS Schedule II, line 12)
+    formula: "if(line.DER.combined == 1, line.DEC.e12, line.DEJ.e12)"
+  DEEITC.13:
+    label: Federal earned income credit (PIT-RSS Schedule II, line 13)
+    formula: "if(line.DER.combined == 1, line.DEC.eic, line.DE.eic)"
+  DEEITC.14:
+    label: Federal credit times 4.5% (PIT-RSS Schedule II, line 14)
+    formula: "if(line.DER.combined == 1, line.DEC.e14, line.DEJ.e14)"
+  DEEITC.15:
+    label: Federal credit times 20% (PIT-RSS Schedule II, line 15)
+    formula: "if(line.DER.combined == 1, line.DEC.e15, line.DEJ.e15)"
+  DEEITC.16:
+    label: Refundable earned income tax credit (PIT-RSS Schedule II, line 16)
+    formula: "if(line.DER.combined == 1, line.DEC.e16, line.DEJ.e16)"
+  DEEITC.17:
+    label: Non-refundable earned income tax credit (PIT-RSS Schedule II, line 17)
+    formula: "if(line.DER.combined == 1, line.DEC.e17, line.DEJ.e17)"
+
+  # Who must file (SUG-11026 §1): Delaware AGI (line 12) over the instructions' table, or over the statute's amount
+  # (1161(1)b., c.), whichever is stricter. "Married" has the federal meaning (1101): a married head of household isn't
+  # "entitled to file a joint federal income tax return", so the single amount applies. Taxi has no federal filing
+  # requirement line, so 1161(1)a. isn't worked out (Figures open point 2).
+  DER.threshold:
+    label: The instructions' filing amount for this return
+    formula: "if(line.DER.combined == 1, line.DEC.threshold, line.DEJ.threshold)"
+    source: "[IRES] p. 2"
+  DER.tableRequired:
+    label: Delaware adjusted gross income is over the instructions' filing amount (1 for yes)
+    formula: "if(line.DER.files == 0 or (line.DER.return == 0 and line.DER.combined == 0), 0, if(line.PITRES.12 > line.DER.threshold, 1, 0))"
+  DER.married:
+    label: Married, entitled to a joint federal return or filing separately (1161(1)c.; 1 for yes)
+    formula: 'if(family.maritalStatus == "married" and (line.US.joint == 1 or line.US.separate == 1), 1, 0)'
+  DER.statuteThreshold:
+    label: The statute's filing amount
+    formula: "if(line.DER.files == 0, 0, if(line.DER.married == 1, param.deFileMarried, param.deFileSingle))"
+    source: "1161(1)b., c. [DC]: $9,378 single; a married couple's line 12s together over $15,449"
+  DER.required:
+    label: Delaware requires this return (1 for yes)
+    formula: >-
+      if(line.DER.files == 0 or (line.DER.return == 0 and line.DER.combined == 0), 0, if(line.DER.tableRequired == 1
+      or if(line.DER.married == 1 and family.partnerInYear, line.PITRES.12 + spouse.line.PITRES.12, line.PITRES.12) > line.DER.statuteThreshold, 1, 0))
+    source: "1161(1) [DC]; [IRES] p. 2: the stricter of the statute and the instructions' table"
+  DER.net:
+    label: Delaware refund, less the amount owed
+    formula: "line.PITRES.47 - line.PITRES.46"
+
+  # What the worksheet says only of some returns (state.yaml, notes).
+  DER.itin:
+    label: You (or your spouse, on one form) have an ITIN instead of a Social Security number (1 for yes)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DE.ownItin == 1, 1, if(line.DER.joint == 1, spouse.line.DE.ownItin, 0)))
+  DE.ownItin:
+    label: This person has an ITIN instead of a Social Security number (1 for yes)
+    formula: 'if(line.DER.files == 0, 0, if(answer.hasValidSSN, 0, if(answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0)))'
+  DER.penaltyNote:
+    label: The balance due is over $800, so Delaware may add a penalty for underpaid estimated tax (1 for yes)
+    formula: "if(line.DER.return == 1 and line.PITRES.46 > param.dePenaltyNote, 1, 0)"
+  DER.compared2:
+    label: Filing Status 2 was filed after comparing (1 for yes)
+    formula: "if(line.DER.compared == 1 and line.DER.combined == 0, 1, 0)"
+  DER.itemizedNote:
+    label: The itemizer note is said (1 for yes)
+    formula: "if(line.DER.itemizedJoint == 1 and line.DER.notCompared == 0, 1, 0)"

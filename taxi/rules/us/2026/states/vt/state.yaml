@@ -1,0 +1,134 @@
+# Vermont's 2026 full-year resident return, Form IN-111 with Schedules IN-112, IN-153 and IN-119 (Part I) where they apply
+# (Figures: Vermont 2026 resident return (Form IN-111), SUG-11029; Build SUG-12284). It starts from federal adjusted gross
+# income (Form 1040 line 11a), adds and subtracts Schedule IN-112's modifications, takes Vermont's own standard deduction
+# and exemptions, and taxes the rest at 3.35% to 8.75% (params.yaml), Virginia's "from federal AGI, graduated rates"
+# shape. It reads these federal lines: line 11a (AGI), line 6b (taxable social security), line 9 (total income, for the
+# filing requirement), line 15 (taxable income, for Schedule IN-153's limit), line 27a (the earned income credit),
+# Form 2441 line 11, Schedule 1 line 21, Schedule A line 4, Schedule 2 line 8, Schedule D lines 15 and 16, Schedule SE
+# line 6, the boxes on line 12d, the dependants on Form 1040, the gifts to charity, the person's own Forms 1099-INT
+# (boxes 1, 3 and 8) and 1099-DIV (boxes 1a and 12), and their wages for work in Canada with the Canadian tax on them.
+#
+# The Department's 2026 forms aren't out (IN-111-2026.pdf and its instructions and tax tables answer 404 on 2026-12-29;
+# expected in January 2027, SUB26 p. 9): Form IN-111 follows the 2025 form's numbering, Schedules IN-112 and IN-153 the
+# 2026 numbering the substitute forms specifications give, and Finish names the forms as not out yet (formsNotOut,
+# below) until a later build lists them.
+#
+# Taxi doesn't fill in Vermont's forms (SUG-11029 §9.1, Chengjun Yuan's rule on SUG-10770, card c2f39cee): "Vermont
+# certifies vendors of both electronic software and paper tax forms", and substitute forms that don't meet its
+# specifications "will be rejected" (SUB26 p. 8). Where an agency's rule reaches any software, or says the agency may
+# reject a return produced by software, Taxi doesn't draw on its form until the agency answers. Until then Taxi lists
+# each entry for the person to type into the Department's own fill-in forms, as for North Carolina; Finish's text
+# (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that says so
+# (test/support/state-list.ts). No caution sentence.
+#
+# The short names in a source are these documents (read 2026-12-29 by Taxi Tax Analyst):
+#   IN-111 (2025), I111 (2025): the Vermont Department of Taxes's 2025 Form IN-111 (Rev. 10/25) and its instructions,
+#     https://tax.vermont.gov/sites/tax/files/documents/IN-111-2025.pdf and IN-111-Instr-2025.pdf
+#   IN-112 (2025), I112 (2025); IN-153 (2025), I153 (2025); IN-119 (2025), I119 (2025); IN-117 (2025); IN-116 (2025): the
+#     2025 schedules and their instructions, beside them on tax.vermont.gov
+#   IN-114-26: 2026 Form IN-114 Instructions, p. 2, "2026 Preliminary Vermont Tax Rates", .../IN-114-Instr-2026.pdf
+#   SUB26: "Substitute Forms Specifications for Personal Income, 2026 Tax Year" (released December 15, 2026),
+#     https://tax.vermont.gov/sites/tax/files/documents/2026%20PIT%20Substitute%20Forms%20Handbook.pdf
+#   NOSSN: "Claiming Credits with No SSN or ITIN", https://tax.vermont.gov/individuals/personal-income-tax/tax-credits/no-ssn-itin
+#   32 V.S.A.: Vermont Statutes, Title 32, chapter 151, as amended through Act 164 of 2026, https://legislature.vermont.gov/statutes/chapter/32/151
+states:
+  VT:
+    name: Vermont
+    files: VT.files
+    form: Form IN-111
+    partYearForm: Form IN-111 with Schedule IN-113, Vermont Income Adjustment Calculations
+    credit: Schedule IN-117
+    agency: Vermont Department of Taxes
+    site: tax.vermont.gov
+    joint: VT.joint
+    required: VT.required
+    # Vermont taxable income, the tax and the refundable credits (SUG-11029 §13), and the balance, on the return of a
+    # Vermont resident (the person preparing's on a joint return).
+    result: [VT111.7, VT111.8, VT111.26c, VT111.29, VT111.32]
+    resultWhen:
+      VT111.7: &vermontReturn "line.VT.return == 1"
+      VT111.8: *vermontReturn
+      VT111.26c: *vermontReturn
+      VT111.29: *vermontReturn
+      VT111.32: *vermontReturn
+    balance: { refund: VT111.29, owing: VT111.32 }
+    outcome: VT.net
+    worksheet: [VT111.1, VT111.2, VT111.6, VT111.7, VT111.8, VT111.13, VT111.23, VT111.26c]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about or prepare (disclosures) is
+    # said after it, and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Vermont's Form IN-111, with Schedules IN-112, IN-153 and IN-119 when you have them, filed with the
+      Vermont Department of Taxes apart from the federal return (the worksheet gives the address). Until the Vermont
+      Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+      instead: type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those
+      forms, not Taxi's list.
+    # SUG-11029 §7 (lines 24, 28 and 31, left to the person and the Department), §9 (the homestead declaration and the
+    # renter credit, named only: Taxi asks and works out nothing of them), and the civil union (32 V.S.A. 5812), which
+    # Taxi doesn't ask about until Chengjun Yuan approves its question (SUG-12240): said on every Vermont return.
+    disclosures: >-
+      Your Vermont return leaves out the voluntary contributions (Form IN-111, line 24), a refund applied to
+      {nextYear}'s estimated tax or your homestead property tax bill (line 28), and the interest and penalty on underpaid
+      estimated tax (line 31, Worksheet IN-152): if the tax due less withholding is under $500 there is none; otherwise
+      the Vermont Department of Taxes bills it, or you may work it out. Taxi doesn't prepare the Homestead Declaration
+      (Form HS-122) and Property Tax Credit (Schedule HI-144) of a Vermont resident who owns their home, or the Renter
+      Credit (Form RCC-146): they are claimed apart from Form IN-111, on myVTax or on paper. Partners in a civil union
+      file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A.
+      5812), which Taxi doesn't prepare: if you're in one, don't file this return.
+    # What the person types in that Taxi doesn't store (SUG-11029 §9.1.5): names, SSNs or ITINs, the mailing and 911
+    # addresses, the school district code, the healthcare coverage code, dates of birth, the children's names on Schedule
+    # IN-112 and the signatures. What goes with Form IN-111: I111 (2025), pp. 5 and 8; SUB26 pp. 8 and 11.
+    toDo:
+      alone: >-
+        Vermont: Form IN-111 comes after the federal forms, as a list of what to type into the Vermont Department of
+        Taxes's own fill-in Form IN-111 (and Schedule IN-112, IN-153 or IN-119 where the list has entries) from
+        tax.vermont.gov. Also type what Taxi doesn't have: your name, Social Security number (or ITIN), mailing and 911
+        addresses, school district code, healthcare coverage code, date of birth and telephone number; filing
+        separately, your spouse's name and Social Security number; and on Schedule IN-112 each qualifying child's name,
+        Social Security number or ITIN (if they have one) and year of birth. With no use tax due, tick line 22's box to
+        certify it. Then print, sign and mail every page of each form, with your W-2s and 1099s that show Vermont tax and
+        a copy of your federal return. If you're applying for an ITIN with this return, call the Department first
+        (802-828-6815).
+      joint: >-
+        Vermont: Form IN-111 comes after the federal forms, as a list of what to type into the Vermont Department of
+        Taxes's own fill-in Form IN-111 (and Schedule IN-112, IN-153 or IN-119 where the list has entries) from
+        tax.vermont.gov. Also type what Taxi doesn't have: your names, Social Security numbers (or ITINs), mailing and 911
+        addresses, school district code, healthcare coverage code, dates of birth and telephone number; and on Schedule
+        IN-112 each qualifying child's name, Social Security number or ITIN (if they have one) and year of birth. With no
+        use tax due, tick line 22's box to certify it. Then print, sign (both of you) and mail every page of each form,
+        with your W-2s and 1099s that show Vermont tax and a copy of your federal return. If you're applying for an ITIN
+        with this return, call the Department first (802-828-6815).
+    # I111 (2025), pp. 3, 10 and 11; SUB26 p. 10: the two addresses, the due date (32 V.S.A. 5861(b)), the federal
+    # extension and the check.
+    mail: >-
+      Mail Form IN-111 by April 15, {nextYear}: for a refund or with no tax due, to the Vermont Department of Taxes, PO
+      Box 1881, Montpelier, VT 05601-1881; with a balance due, to the Vermont Department of Taxes, PO Box 1779,
+      Montpelier, VT 05601-1779, with Form IN-116 and a check attached to the lower left side of the return. A federal
+      extension is Vermont's too, with no form of its own: it gives you until October 15, {nextYear} to file, not to pay. A
+      paper return's refund comes by check. Until the Vermont Department of Taxes says whether its rules for tax software
+      let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+      tax.vermont.gov, then print, sign and mail those forms, not Taxi's list.
+
+# Vermont's 2026 forms, the Department's fill-in PDFs (SUG-11029 §9), named as not out yet by the Vermont Department of
+# Taxes until a year lists them in `forms`. Schedule IN-112 goes with a modification or a refundable credit, IN-153 with
+# a net capital gain, IN-119 with Schedule 2 line 8, and IN-116 with a balance due (I111 (2025), pp. 10-11).
+formsNotOut:
+  VT111:
+    title: Form IN-111, Vermont Income Tax Return
+    site: tax.vermont.gov
+    applies: "line.VT.return == 1"
+  VT112:
+    title: Schedule IN-112, Vermont Tax Adjustments and Credits
+    site: tax.vermont.gov
+    applies: "line.VT.return == 1 and (line.VT112.7 > 0 or line.VT112.19 > 0 or line.VT112C.13 > 0)"
+  VT153:
+    title: Schedule IN-153, Vermont Capital Gains Exclusion Calculation
+    site: tax.vermont.gov
+    applies: "line.VT.return == 1 and line.VT153.8 > 0"
+  VT119:
+    title: Schedule IN-119, Vermont Tax Adjustments and Nonrefundable Credits
+    site: tax.vermont.gov
+    applies: "line.VT.return == 1 and line.VT119.1 > 0"
+  VT116:
+    title: Form IN-116, Vermont Income Tax Payment Voucher
+    site: tax.vermont.gov
+    applies: "line.VT.return == 1 and line.VT111.32 > 0"

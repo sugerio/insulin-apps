@@ -458,11 +458,11 @@ export function readLimits(app, raw) {
  * declares `insulin.storage`, up to STORAGE_CEILING.
  */
 export const STORAGE_DEFAULT = Object.freeze({ maxFiles: 2000, maxMiB: 10 })
-export const STORAGE_CEILING = Object.freeze({ maxFiles: 3000, maxMiB: 25 })
+export const STORAGE_CEILING = Object.freeze({ maxFiles: 3000, maxMiB: 40 })
 
 /**
  * An app's storage allowance, `insulin.storage` in its package.json: `{ maxFiles, maxMiB }`, each optional and a whole
- * number from the AppBuilder's own limit (2,000 files, 10 MiB) up to 3,000 files and 25 MiB. Without it an app keeps
+ * number from the AppBuilder's own limit (2,000 files, 10 MiB) up to 3,000 files and 40 MiB. Without it an app keeps
  * the AppBuilder's limits. An app that stores more than 2,000 files or 10 MiB still passes the repository's checks and
  * deploys from here, but can't be copied into the Insulin console until the AppBuilder allows that much. Each file
  * stays at most 1 MiB. Raising an app's allowance is the owner's decision (AGENTS.md, rule 1).
@@ -470,7 +470,7 @@ export const STORAGE_CEILING = Object.freeze({ maxFiles: 3000, maxMiB: 25 })
 export function readStorage(app, raw) {
   const at = `App ${JSON.stringify(app)}: insulin.storage`
   if (raw === undefined) return { ...STORAGE_DEFAULT }
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${at} must be an object such as { "maxFiles": 3000, "maxMiB": 25 }`)
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${at} must be an object such as { "maxFiles": ${STORAGE_CEILING.maxFiles}, "maxMiB": ${STORAGE_CEILING.maxMiB} }`)
   const { maxFiles = STORAGE_DEFAULT.maxFiles, maxMiB = STORAGE_DEFAULT.maxMiB, ...rest } = raw
   if (Object.keys(rest).length) throw new Error(`${at} has unknown fields (${Object.keys(rest).join(', ')}): maxFiles and maxMiB only`)
   for (const [field, value] of [['maxFiles', maxFiles], ['maxMiB', maxMiB]]) {

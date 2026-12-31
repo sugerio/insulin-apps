@@ -29,7 +29,7 @@ const NEW_YORK: Answers = {
   ...{ earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidForCare: false },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false },
-  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false },
+  ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false, nyTuitionPaid: false },
 };
 
 /** Rhea, 62, single in New York: $30,000 of wages, her own $14,000 pension and $6,000 from an IRA she inherited (code 4). */

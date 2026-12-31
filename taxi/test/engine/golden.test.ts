@@ -1,27 +1,22 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { readStatePart, rulesFromFiles, statePartOf, storeRules } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { goldenText } from "../../scripts/rules-source.ts";
+import { COMPILED_ROOT, GOLDEN_ROOT, RULES_ROOT, goldenGroup, planGoldenFolder, readGoldenFolder } from "../../scripts/rules-source.ts";
+import { goldenCases, goldenFolders, type Golden } from "../support/golden.ts";
 import { stateAlwaysZero } from "../support/state-fixtures.ts";
 
-// Golden cases: an input and the expected lines, one JSON file each under test/golden/<country>-<year>/. A new
-// year or a new case adds files here, not test code. Every expected line must match to the cent, and be complete, and
-// every line of the rules must be non-zero in at least one golden case, so no line goes untested. Each file is stored
-// in the golden form (`goldenText`, scripts/rules-source.ts), which `npm run golden` writes. A case of something the
-// app doesn't prepare (`refused`) gives each return's messages, and its expected lines may be null: not worked out.
-
-const ROOT = resolve(import.meta.dirname, "../golden");
-
-interface Golden {
-  about: string;
-  input: { year: number; family?: { dependants?: { id: string }[] } };
-  expected: Record<string, Record<string, string | null>>;
-  /** What each return says this app doesn't prepare (unsupported() reasons): it isn't printed. */
-  refused?: Record<string, string[]>;
-}
+// Golden cases: an input and the expected lines, under test/golden/<country>-<year>/, packed one file per group (the
+// first segment of a case's name: us-2026/ny), each person's answers stored against the pack's base
+// (taxi/AGENTS.md, "Golden cases"). A new year or a new case adds a case, not test code: a loose file, which
+// `npm run golden` packs. Every expected line must match to the cent, and be complete, and every line of the rules must
+// be non-zero in at least one golden case, so no line goes untested: a test for each scope of a year's lines, its own
+// files' and each state folder's (scopesOf, below). A case of something the app doesn't prepare (`refused`) gives each
+// return's messages, and its expected lines may be null: not worked out.
 
 /**
  * Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. A state's
@@ -33,6 +28,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
   "SCOPE.logging": "the logging tax credits of a resident of British Columbia or Quebec are not worked out: the line is zero or says so (test/engine/ca-logging.test.ts)",
+  "SCOPE.lateSpouseSplit": "a pension split with the final return of a spouse or partner who died is not prepared: the line is zero or says so (ca-2026/pension-split-with-late-spouse-refused-on, test/engine/ca-pension-split.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",
@@ -43,6 +39,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.kiddie": "the kiddie tax: zero, or says so",
   "SCOPE.care": "a household employee (Schedule H), or 2024 care paid in 2025: zero, or says so",
   "DEP.careAccountOver": "care a dependent care account paid for someone, more than their care: zero, or SCOPE.care says so (test/engine/care-account.test.ts)",
+  "SCOPE.creditHistory": "a credit claimed during a ban the IRS told you or your spouse of: zero, or says so (us-2026 eic-ban-refused.json, ctc-ban-eic-claimed-refused.json, aotc-ban-refused.json, eic-fraud-ban-refused.json, joint-spouse-ctc-ban-refused.json)",
   "SCOPE.otherIncome": "other income (unemployment, rent and the like): zero, or says so",
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",
   "SCOPE.retirement": "Forms 1099-R this app doesn't work out: zero, or says so",
@@ -82,12 +79,20 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
+  "SCOPE.provincialTuition": "provincial or territorial tuition designated to a spouse or partner who lived in another province or territory on December 31 (SUG-11756): zero, or says so (mb-tuition-to-spouse-in-bc-refused.json, test/engine/ca-tuition-transfer.test.ts)",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
   // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
   "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",
   "ED.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
   "EDX.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
   "EDD.both": "both spouses claiming the amount for an eligible dependant for this dependant: zero, or ED.scope says so",
+  // Line 30500 for a child its claimant is required to pay support for (SUG-12194): zero, or IC.scope says so
+  // (test/engine/ca-infirm-children.test.ts).
+  "IC.scope": "line 30500 for a child its claimant is required to pay support for: zero, or says so",
+  "ICD.support": "whoever claims line 30500 for this child is required to pay support for them: zero, or IC.scope says so",
+  "ICD.supportSelf": "the person preparing would claim line 30500 for this child and is required to pay support for them: zero, or IC.scope says so",
+  "ICD.supportSpouse": "their spouse or partner would claim line 30500 for this child and is required to pay support for them: zero, or IC.scope says so",
+  "ICX.support": "children the spouse or partner would claim line 30500 for and is required to pay support for: zero, or IC.scope says so",
   // A state's return Taxi prepares (2026, state-returns.yaml): each ST.scope line is zero, or says what that return doesn't
   // handle (test/engine/state-machinery.test.ts).
   "ST.scope": "situations the return of a state Taxi prepares doesn't handle: zero, or says so",
@@ -95,6 +100,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
   "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
+  "ST.nonresident": "a state return that is a nonresident's (SUG-12310): no state Taxi prepares has one yet, so zero (test/engine/state-machinery.test.ts, with Yarrow)",
 };
 for (const [id, why] of Object.entries(stateAlwaysZero())) {
   if (id in ALWAYS_ZERO) throw new Error(`${id} is both in ALWAYS_ZERO and in a state's fixture: keep it in the fixture`);
@@ -122,7 +128,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
     // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json; New York's DEP.nyCareAtin, which
-    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts.
+    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts, and DEP.nyCareLate (a
+    // number issued late, refused as it may be an ATIN; SUG-9810) for both years in us-tin-due-date.test.ts.
+    // Form 8862 and the bans (SUG-8979): non-zero in us-2026's f8862-*.json and *-ban-*.json; 2025's are tested a year back
+    // in us-credit-history.test.ts.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
@@ -147,6 +156,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
     // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
     // *-build-america-bond.json and *-gifts-trust-fund-*.json.
+    // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
+    // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
+    // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -170,10 +182,18 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
       "SCA.4C",
+      "US.eicHistory",
+      "US.ctcHistory",
+      "US.aotcHistory",
+      "US.f8862Eic",
+      "US.f8862Ctc",
+      "US.f8862Aotc",
+      "US.f8862",
       "DEP.careNoTin",
       "DEP.careNewbornNoTin",
       "US.careDeemedMonths",
       "DEP.nyCareAtin",
+      "DEP.nyCareLate",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
       "US.ownRothConversion",
@@ -207,6 +227,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ownGiftsTrustFund",
       "NYS.giftsTrustFund",
       "NYS.giftsTrustFundNote",
+      "US.noStandard",
+      "US.hohItemizes",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
@@ -231,28 +253,136 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "EDX.kind",
       "ED.addition",
       "ED.care",
+      // Line 30500 claimed for each child (SUG-12194): a child the spouse claims is in ca-2026's ab-infirm-*.json.
+      "ED.spouseClaimed",
+      "ICD.bySpouse",
+      "ICX.count",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.
-  "us-2026": { lines: only("DEP.llcItinAlone"), why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026" },
+  // Kansas's credits (lines 14, 17 and 22): refused (interim R-KS5, KSSCOPE.ssnYear) until Chengjun Yuan decides whether Taxi
+  // may ask when a social security number was issued (SUG-12278); the follow-up Fix brings their cases.
+  "us-2026": {
+    lines: only("DEP.llcItinAlone", "K40.14", "K40.17", "K40.22"),
+    why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026; Kansas's credits, refused until the answer they need is decided",
+  },
 };
 
-for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+/**
+ * A part of a year's lines whose coverage is a test of its own: the year's own files, or one state's folder
+ * (rules/us/2026/states/ny/), with the cases it tries first.
+ */
+interface Scope {
+  /** Where its lines are defined, as its test names it. */
+  name: string;
+  /** Its lines, in the order of the rules. */
+  lines: string[];
+  /** Whether a case is one of its own: a state's are its group (`ny-…`, not `nyc-…`), the year's every other group. */
+  own: (name: string) => boolean;
+}
+
+/** The year's own scope: every line no state's folder defines. */
+const YEAR_SCOPE = "the year's own files";
+
+/**
+ * A year's lines split by where each is defined: a line a state's folder defines (rules/us/2026/states/ny/) is that
+ * state's, whatever its prefix (California's DEP.caRelationshipByHand), and every other line, of the year's own files or
+ * of the years it extends, is the year's. Read from the stored files rulesFor assembles the year's lines from
+ * (node_modules/.taxi-rules/, engine/stored.ts assembleRules): the year's, read on the years it extends with their
+ * states' parts, then each of its states' parts over it, by code, so a state's entry is the line's definition, and its
+ * null removes the year's. A year without state folders is one scope.
+ * What doesn't split, each naming its line or folder: a line of the rules in no scope or in two, a scope's line that
+ * isn't a line of the rules, a state's folder without a part, and a part without a folder.
+ */
+function scopesOf(folder: string, rules: RuleSet, files: Readonly<Record<string, unknown>>): { scopes: Scope[]; problems: string[] } {
+  const [country, year] = folder.split("-") as [string, string];
+  // The year without its own parts: its file is read on the years it extends with theirs, as each file holds what
+  // differs from the year before as assembled.
+  const base = rulesFromFiles(Object.fromEntries(Object.entries(files).filter(([name]) => statePartOf(name)?.year !== folder)), country, Number(year))!;
+  const parts = Object.keys(files).filter((name) => statePartOf(name)?.year === folder).sort().map((name) => readStatePart(files[name]));
+  const statesDir = join(RULES_ROOT, country, year, "states");
+  const folders = existsSync(statesDir) ? readdirSync(statesDir, { withFileTypes: true }).filter((each) => each.isDirectory()).map((each) => each.name) : [];
+  const stateScope = (code: string) => `rules/${country}/${year}/states/${code.toLowerCase()}/`;
+
+  const claims = new Map<string, string[]>(Object.keys(base.lines).map((id) => [id, [YEAR_SCOPE]]));
+  for (const part of parts) {
+    for (const [id, entry] of Object.entries(part.lines)) {
+      const others = (claims.get(id) ?? []).filter((scope) => scope !== YEAR_SCOPE);
+      claims.set(id, entry === null ? others : [...others, stateScope(part.state)]);
+    }
+  }
+  const problems: string[] = [];
+  for (const id of rules.lines.keys()) {
+    const by = claims.get(id) ?? [];
+    if (by.length !== 1) problems.push(by.length === 0 ? `${id}: in no scope` : `${id}: in ${by.join(" and ")}`);
+  }
+  for (const [id, by] of claims) if (by.length > 0 && !rules.lines.has(id)) problems.push(`${id}: in ${by.join(" and ")}, not a line of the rules`);
+  const codes = new Set(parts.map((part) => part.state.toLowerCase()));
+  for (const code of folders) if (!codes.has(code)) problems.push(`${stateScope(code)}: no scope, as node_modules/.taxi-rules/ has no ${folder}-${code}.json (npm run rules)`);
+  for (const code of codes) if (!folders.includes(code)) problems.push(`node_modules/.taxi-rules/${folder}-${code}.json: no folder ${stateScope(code)}`);
+
+  const linesOf = (scope: string) => [...rules.lines.keys()].filter((id) => claims.get(id)?.includes(scope));
+  const scopes: Scope[] = [
+    { name: YEAR_SCOPE, lines: linesOf(YEAR_SCOPE), own: (name) => !codes.has(goldenGroup(name)) },
+    ...parts.map((part) => {
+      const code = part.state.toLowerCase();
+      return { name: stateScope(code), lines: linesOf(stateScope(code)), own: (name: string) => goldenGroup(name) === code };
+    }),
+  ];
+  return { scopes, problems };
+}
+
+/** A country's files in node_modules/.taxi-rules/ (us-2025, us-2026, us-2026-ny), by name, as rulesFor reads them. */
+function storedFiles(country: string): Record<string, unknown> {
+  const names = readdirSync(COMPILED_ROOT).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -".json".length));
+  const read = (name: string): unknown => JSON.parse(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
+  return Object.fromEntries(names.filter((name) => new RegExp(`^${country}-\\d{4}(-[a-z]{2})?$`).test(name)).map((name) => [name, read(name)]));
+}
+
+/**
+ * Those of these lines no golden case makes non-zero: each case worked out afresh, the scope's own cases first, then the
+ * others in name order, until every line is non-zero in one. A line counts for the people of a case's `expected`, or
+ * for each of its dependants when it is worked out for each (`each: dependant`).
+ */
+function uncovered(rules: RuleSet, goldens: readonly { name: string; golden: Golden }[], lines: readonly string[], own: (name: string) => boolean): string[] {
+  const left = new Set(lines);
+  const cases = [...goldens.filter(({ name }) => own(name)), ...goldens.filter(({ name }) => !own(name))];
+  for (const { golden } of cases) {
+    if (left.size === 0) break;
+    const evaluation = new Evaluation(rules, golden.input);
+    const dependants = (golden.input.family?.dependants ?? []).map((dependant) => dependant.id);
+    for (const id of left) {
+      const owners = rules.lines.get(id)!.each === "dependant" ? dependants : Object.keys(golden.expected);
+      if (owners.some((owner) => !(evaluation.line(owner, id).value?.isZero() ?? true))) left.delete(id);
+    }
+  }
+  return [...left];
+}
+
+describe("the scopes of a year's lines", () => {
+  // A year's file holds what differs from the year before as rulesFor assembles it, its states' parts included: a year
+  // that extends us-2026 and changes none of its lines has every one of them as its own, its states' too.
+  it("are read on the year before with its states' parts, as rulesFor reads them", () => {
+    const files = storedFiles("us");
+    const us2026 = rulesFromFiles(files, "us", 2026)!;
+    const later = { ...files, "us-2126": storeRules({ ...us2026, year: 2126 }, us2026) };
+    const { scopes, problems } = scopesOf("us-2126", rulesFor("us", 2026)!, later);
+    expect(problems).toEqual([]);
+    expect(scopes.map((scope) => [scope.name, scope.lines.length])).toEqual([[YEAR_SCOPE, Object.keys(us2026.lines).length]]);
+  });
+});
+
+for (const folder of goldenFolders()) {
   const [country, year] = folder.split("-") as [Country, string];
   const rules = rulesFor(country, Number(year))!;
-  const goldens = readdirSync(join(ROOT, folder))
-    .filter((name) => name.endsWith(".json"))
-    .map((file) => {
-      const text = readFileSync(join(ROOT, folder, file), "utf8");
-      return { file, text, golden: JSON.parse(text) as Golden };
-    });
+  const goldens = goldenCases(folder);
 
   describe(`golden cases ${folder}`, () => {
-    for (const { file, golden } of goldens) {
-      it(`${file}: ${golden.about}`, () => {
+    for (const { name, golden } of goldens) {
+      it(`${name}.json: ${golden.about}`, () => {
         const evaluation = new Evaluation(rules, golden.input);
         for (const [personId, lines] of Object.entries(golden.expected)) {
           const actual = Object.fromEntries(Object.keys(lines).map((id) => [id, evaluation.line(personId, id).value?.toString() ?? null]));
@@ -269,23 +399,29 @@ for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) =
       });
     }
 
-    it("are stored in the golden form (run npm run golden)", () => {
-      for (const { file, text, golden } of goldens) expect(text, file).toBe(goldenText(golden));
+    it("are packed, each pack in the golden form (run npm run golden)", () => {
+      const dir = join(GOLDEN_ROOT, folder);
+      const loose = [...readGoldenFolder(dir).loose.values()].map(({ file }) => file);
+      expect(loose, `loose cases in test/golden/${folder}/: run npm run golden to pack them`).toEqual([]);
+      const plan = planGoldenFolder(dir);
+      expect(plan.problems).toEqual([]);
+      expect([...plan.write, ...plan.remove], `packs in test/golden/${folder}/ not in the golden form: run npm run golden`).toEqual([]);
     });
 
-    it("make every line non-zero in at least one golden case", () => {
-      const covered = new Set<string>();
-      for (const { golden } of goldens) {
-        const evaluation = new Evaluation(rules, golden.input);
-        // An adult's lines on each return; a line worked out for each dependant, on each dependant.
-        const dependants = (golden.input.family?.dependants ?? []).map((dependant) => dependant.id);
-        for (const [id, line] of rules.lines) {
-          const owners = line.each === "dependant" ? dependants : Object.keys(golden.expected);
-          if (owners.some((owner) => !(evaluation.line(owner, id).value?.isZero() ?? true))) covered.add(id);
-        }
-      }
-      const uncovered = [...rules.lines.keys()].filter((id) => !covered.has(id) && !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
-      expect(uncovered).toEqual([]);
-    }, 60_000);
+    // A test for each scope of the year's lines (scopesOf), each trying its own cases first. One test of every line,
+    // trying the cases in name order, worked each state's lines out in every case before that state's own, so it grew
+    // with the states and the cases and timed us-2026 out at a minute on CI (SUG-13466). The year's own lines take a few
+    // seconds, as some are made non-zero only late in the cases; a state's a few hundredths.
+    const { scopes, problems } = scopesOf(folder, rules, storedFiles(country));
+    if (scopes.length > 1 || problems.length > 0) {
+      it("split every line into one scope: the year's own files, or a state's folder", () => {
+        expect(problems).toEqual([]);
+      });
+    }
+    for (const scope of scopes) {
+      const lines = scope.lines.filter((id) => !(id in ALWAYS_ZERO) && !NOT_YET[folder]?.lines.test(id));
+      const name = scopes.length === 1 ? "make every line non-zero in at least one golden case" : `make every line of ${scope.name} non-zero in at least one golden case, its own cases first`;
+      it(name, () => expect(uncovered(rules, goldens, lines, scope.own)).toEqual([]), scope.name === YEAR_SCOPE ? 30_000 : undefined);
+    }
   });
 }

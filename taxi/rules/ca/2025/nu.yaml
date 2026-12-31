@@ -160,10 +160,14 @@ lines:
     source: "Worksheet NU428, line 58080: for people born in {year-65} or earlier, ${param.nuAgeAmountMax} less {param.nuAgeAmountRate%} of net income over ${param.nuAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  NU428.13:
-    label: Nunavut spouse or common-law partner amount
+  NU.spouseProrated:
+    label: Nunavut spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.nuSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  NU428.13:
+    label: Nunavut spouse or common-law partner amount
+    formula: "min(line.NU.spouseProrated, max(0, param.nuSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (Income Tax Act (Nunavut), s. 2.34(2))"
 
   NU428.16:
     label: Nunavut amount for an eligible dependant
@@ -230,8 +234,8 @@ lines:
     source: "NU428 line 34 (58560): Schedule NU(S11)"
   NU428.35:
     label: Nunavut tuition, education and textbook amounts transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "NU428 line 35 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2)"
+    source: "NU428 line 35 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400), from a student who resided in your province or territory on December 31 (asked, as special rules may apply otherwise). Prorated for a part-year resident (RC4018, Appendix K)"
   NU428.36:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.NUS2.13 * line.RES.factor, 2), 0)"
@@ -319,17 +323,21 @@ lines:
   NUS11.24:
     label: Nunavut amounts transferred to your spouse or common-law partner
     formula: >-
-      if(line.HH.partner == 1 and family.partnerInYear and line.NUS11.9 > 0 and line.NUS11.23 > 0,
-      if(spouse.person.province != "NU", min(answer.tuitionTransfer, line.NUS11.23),
-      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NUS11.23,
-      unsupported("Transferring the most your Schedule NU(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
-      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NUS11.23),
-      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"))))), 0)
+      if(line.HH.partner == 1 and family.partnerInYear and line.NUS11.9 > 0 and line.NUS11.23 > 0
+      and (person.province == "NU" or spouse.person.province == "NU"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "most", line.NUS11.23, min(line.S11.24, line.NUS11.23)))))), 0)
     source: >-
       NU(S11) line 24 (59200): the territorial amount you designate on your T2202 (line (2) of the designation), up to
-      line 23: the most line 23 allows, the federal amount up to it, or none, as you answer. With a spouse or partner in
-      another province or territory, whose Schedule (S2) doesn't read this one, the federal amount up to line 23, as
-      before the question
+      line 23: the most line 23 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up
+      to it, or none, as you answer. Asked where you or your spouse or partner lived in Nunavut on December 31. With a
+      spouse or partner who lived in another province or territory on December 31, the T2202 says special rules may
+      apply (note 3), and each province's or territory's Act has its own, so only none is taken
 
   # Schedule NU(S2) – Nunavut amounts transferred from your spouse (read from their NU428, whatever their province)
   NUS2.6:

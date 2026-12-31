@@ -201,6 +201,71 @@ describe("the in-app Docs", () => {
     }
   });
 
+  it("say British Columbia and Manitoba ask for line (2), a spouse in another province takes only none, and where the student resided is asked", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Tuition and transferring it" }).closest("section")!.textContent!.replace(/\s+/g, " ");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    // SUG-11756: BC and MB ask line (2) as the seven others do (Manitoba only with a federal amount), the federal amount is
+    // federal Schedule 11 line 24, a spouse who lived in another province or territory takes only none, and line 58600
+    // asks where the student resided on December 31.
+    for (const text of [section, markdown]) {
+      expect(text).toMatch(/Nova Scotia, Prince Edward Island, British Columbia and Manitoba,/);
+      expect(text).toMatch(/line 24 of (your|the) federal Schedule 11/);
+      expect(text).toMatch(/In Manitoba it is asked only (when you transfer a federal amount|with a federal amount transferred)/);
+      expect(text).toMatch(/only none is (handled there|taken)/);
+      expect(text).toMatch(/resided in (your|the person's) province or territory on December 31/);
+      expect(text).toMatch(/a student away at school usually still resides/);
+      expect(text).not.toMatch(/transfers all the schedule allows|all the schedule allows is transferred/);
+    }
+  });
+
+  it("tell someone who printed a 2025 Canadian return with tuition, Nunavut's supplement or an eligible dependant what Taxi used to do, and how to correct one filed", () => {
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    const lead = "**A 2025 Canadian return with tuition, Nunavut's supplement for single parents or the amount for an eligible dependant, printed earlier.**";
+    const end = "Taxi doesn't prepare these.";
+    // In the Canadian part of the page, as the US notices are in the US part.
+    expect(page.indexOf(lead)).toBeGreaterThan(page.indexOf("## Who it is for"));
+    expect(page.indexOf(end, page.indexOf(lead))).toBeLessThan(page.indexOf("## United States"));
+    const notice = page.slice(page.indexOf(lead), page.indexOf(end, page.indexOf(lead)) + end.length).replace(/\*\*/g, "");
+    // Incident SUG-11373's fixes changed what a printed 2025 Canadian return says: line 58600 and the S11 transfer to a
+    // spouse (#184, #205 and SUG-11756), Yukon's S11 (#184), NU479's supplement (#192) and line 30400 (#196).
+    const items = {
+      "Tuition from a child or grandchild (line 58600 of Form 428):": [
+        /outside Manitoba, Taxi gave the provincial or territorial amount only with a federal amount/,
+        /Manitoba's line 58600 with no federal amount too, which Manitoba's Income Tax Act doesn't allow/,
+        /refuses the amount of a student who resided in a province or territory other than yours/,
+      ],
+      "Tuition transferred to a spouse or common-law partner (line 59200 of the provincial or territorial Schedule (S11)):": [
+        /in Nunavut, the Northwest Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Taxi transferred the student's federal amount/,
+        /more than the student can transfer federally \(line 24 of the federal Schedule 11, at most its line 23\)/,
+        /In British Columbia and Manitoba, it transferred all the schedule allows whenever tuition was transferred federally/,
+        /in British Columbia, it transferred nothing without a federal tuition amount/,
+        /other than the student's on December 31, it could transfer an amount: only none is taken now/,
+      ],
+      "Yukon tuition with the Canada training credit (line 45350):": [/started from the fees after the credit, not before it/],
+      "Nunavut's supplement for single parents (Form NU479, lines 9 to 13):": [/Taxi tested it on December 31/, /adjusted net income was over \$60,000 could get too little or too much/],
+      "The amount for an eligible dependant (federal line 30400, and each province's and territory's line 58160):": [
+        /Taxi tested it on December 31/,
+        /in the year a child turns 18, in the year of a marriage or a separation, and for a parent or grandparent/,
+        /a dependant you have to pay support for, a child who lived with their other parent, or a dependant someone else claims/,
+      ],
+    };
+    const closing = "If you printed a 2025 Canadian return before this changed";
+    const starts = [...Object.keys(items).map((label) => notice.indexOf(label)), notice.indexOf(closing)];
+    expect(starts.every((start, at) => start >= 0 && (at === 0 || start > starts[at - 1]!))).toBe(true);
+    for (const [at, [label, said]] of Object.entries(items).entries()) {
+      const item = notice.slice(starts[at], starts[at + 1]);
+      for (const each of said) expect(item, label).toMatch(each);
+    }
+    expect(notice.slice(starts.at(-1))).toMatch(/one of these applies to you, answer the new questions and print it again/);
+    expect(notice.slice(starts.at(-1))).toMatch(
+      /A return already filed is corrected with the CRA: Change my return in your CRA account, ReFILE in certified tax software if you filed it with certified tax software, or Form T1-ADJ by mail/,
+    );
+    // As the US notices, it names no release, pull request or date.
+    expect(notice).not.toMatch(/\bv\d+\.\d+|#\d+|\b20\d\d-\d\d|\b(January|February|March|April|May|June|July|August|September|October|November) \d/);
+  });
+
   it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
@@ -257,6 +322,40 @@ describe("the in-app Docs", () => {
     expect(states).not.toMatch(/still 2025's/);
   });
 
+  it("say a sibling's grandchild who is your qualifying child needs no year with you, in the app and in the public docs (SUG-9810)", async () => {
+    // A descendant of a brother or sister can be a qualifying child (IRC 152(c)(2)(B)): only as a qualifying relative must
+    // they live with you all year (us-2026/hoh-sibling-grandchild), so neither page says such a return claimed too much.
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
+    expect(overview).toContain("an aunt's or uncle's husband or wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year");
+    expect(overview).not.toMatch(/or a sibling's grandchild is a dependent only after living with you all year/);
+    // Head of household was given through such a relative who lived with you 7 months or more, all year included.
+    const earlier = /it counted a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived with you all year\./;
+    expect(overview).toMatch(earlier);
+    const relative = /a grandchild of your brother or sister, or a child or grandchild of a stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(relative);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(earlier);
+    expect(page).toMatch(relative);
+  });
+
+  it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
+    // An ITIN or ATIN applied for by the due date counts once issued (Instructions for Form 1040, p. 22), so the sentence
+    // on a number issued later names the numbers that don't, as the "Issued after the return's due date" answer does.
+    const later = /A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits, even on an amended return\./;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(later);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(later);
+    // New York's care credit refuses a qualifying person's number issued late, as it may be an ATIN, in 2025 and 2026.
+    expect(page).toMatch(/Taxi doesn't work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after the due date, which may be one\./);
+    const ny2026 = /and isn't worked out for someone with an ATIN, or with a number issued after the due date, which may be one\./;
+    expect(page).toMatch(ny2026);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(ny2026);
+  });
+
   it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {
     // The 2026 federal care credit works out as 2025's: the numbers, a student spouse's 5 months and the January 1 birthday.
     const federal = [
@@ -279,6 +378,32 @@ describe("the in-app Docs", () => {
     for (const each of [...federal, newYork]) expect(us2026).toMatch(each);
     expect(us2026).toMatch(/Unlike 2025, your own number and your spouse's, as the filers, don't change it/);
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
+  });
+
+  it("say when Taxi names Form 8862 or refuses a ban, and what Form 2441 asks that it doesn't work out, in the app and in the public docs (SUG-8979)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    const section = (title: string) => (screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    const f8862 = ((await screen.findByRole("heading", { level: 2, name: "A credit the IRS disallowed before (Form 8862)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(f8862).toContain("Each covers only the credit that was disallowed, so Taxi asks, for each of the three the return claims and no other,");
+    expect(f8862).toContain("a notice of deficiency whose 90 days aren't over yet doesn't count. The lifetime learning credit asks nothing.");
+    expect(f8862).toContain("Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is.");
+    expect(f8862).toContain("a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't offered then");
+    expect(f8862).toContain("Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit");
+    expect(f8862).toContain("After that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since");
+    const care = section("Child and dependent care (Form 2441)");
+    expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
+    expect(care).toContain("A plan whose yearly maximum is less than your box 10 and the grace period's benefits together makes line 21 that maximum");
+    expect(care).toContain("as a sole proprietor or a partner (lines 12, 22 and 24)");
+    // The public docs say the same: the tax basics' Form 8862, and the overview's care and Credits questions.
+    const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(basics).toContain("**A credit the IRS disallowed before (Form 8862).**");
+    expect(basics).toContain("unless the IRS allowed the credit again after you filed Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
+    expect(basics).toContain("a ban is refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with Part I and each credit's part");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
+    expect(overview).toContain("Credits also asks, for each of the earned income credit, the child tax credits (with the credit for other dependents) and the American opportunity credit the return claims,");
+    expect(overview).toContain("unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
+    for (const text of [f8862, basics, overview]) expect(text).not.toMatch(/allowed for a later year after Form 8862|documents the IRS asked for/);
   });
 
   it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {
@@ -331,13 +456,15 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/Virginia's are whole dollars, one digit to a box with no comma, and a negative one has no sign but the LOSS box beside its line filled; its ovals are filled, not marked with an X/);
     expect(howItWorks).toMatch(/A 2026 Virginia return prints on Virginia's own 2026 forms \(Form 760, with Schedule ADJ and Virginia Schedule A when the return has them\)/);
     expect(howItWorks).not.toMatch(/A 2026 Virginia, Ohio or Pennsylvania return isn't printed/);
-    // The API's docs and catalog say what the download of a Virginia, New Jersey or Arizona return holds, and that each
+    // The API's docs and catalog say what the download of a Virginia, New Jersey, Arizona, Iowa or Nebraska return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return and Wisconsin's for a Wisconsin return, as Taxi prints on no other 2026 form yet/);
-    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.wi\.gov doesn't answer/);
-    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.wi\.gov doesn't answer/);
-    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140 and for a resident of Wisconsin Form 1 \(from 2026\), with their schedules/);
+    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Indiana's for an Indiana return, Iowa's for an Iowa return, Nebraska's for a Nebraska return and Oklahoma's for an Oklahoma return, as Taxi prints on no other 2026 form yet/);
+    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/with 503 when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov or oklahoma\.gov doesn't answer or its form changed/);
+    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov or oklahoma\.gov doesn't answer/);
+    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140, for a resident of Kansas Form K-40, for a resident of Wisconsin Form 1, for a resident of Indiana Form IT-40 \(from 2026\), for a resident of Iowa Form IA 1040 \(from 2026\), for a resident of Nebraska Form 1040N \(from 2026\) and for a resident of Oklahoma Form 511 \(from 2026\), with their schedules/);
+    // Indiana's Lake County choice is the app's, like the other best decisions: saving it is refused.
+    expect(api).toMatch(/`inLakeCredit`, from 2026: whether an Indiana return claims the Lake County residential income tax credit or the property tax deduction it rules out; and `mn529Credit`, on a Minnesota return whether to claim the 529 credit or the subtraction, made for each return on its own\) can't be answered: 400/);
   });
 
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
@@ -355,6 +482,11 @@ describe("the in-app Docs", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(virginia).toMatch(each);
+  });
+
+  it("say in the API's docs that a count starts at the least its question allows, such as 1 for Form T1032's months married (SUG-11552)", () => {
+    const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
+    expect(api).toMatch(/A count is a whole number from 0, or the least its question allows \(1 for Form T1032's months married or living common-law\), to 999, or the most its question allows/);
   });
 
   it("start no wrapped line of a list item in the public docs with a year or a form number and a period or parenthesis, which the docs site shows as a numbered list (SUG-11141)", () => {
@@ -461,6 +593,8 @@ describe("the in-app Docs", () => {
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
     expect(count(page("tax-basics"), CAUTION)).toBe(1);
     expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
+    // California's and New York's agencies, and every 2026 state's with a caution.
+    expect(page("tax-basics")).toContain(`Each of the ${inWords(Object.keys(CAUTIONS).length)} agencies approves returns or forms that software prints for it`);
     for (const name of ["how-it-works", "overview"]) {
       for (const agency of Object.values(CAUTIONS).map(agencyOf)) {
         const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));
@@ -517,6 +651,18 @@ describe("the in-app Docs", () => {
     expect(page("how-it-works")).toContain(
       `${docsList("how-it-works.listedNotOut")} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not out, and the download has no list for them.`,
     );
+  });
+
+  // State returns: a state's forms print after the federal ones, and the listed states' are listed instead, to type into the
+  // agency's fill-in forms or, where its forms aren't fill-in forms (Connecticut's), to write by hand on them.
+  it("say in State returns that the listed states' entries are listed instead of printed, to type in or to write by hand", async () => {
+    const listed = `${docsList("listedPossessive")} are listed instead, to type in, and ${docsList("listedByHandPossessive")} to write by hand`;
+    expect(docsList("listedByHandPossessive")).toContain("Connecticut's");
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(`its forms print after the federal ones (${listed}), with where to mail them.`);
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain(`its forms print after the federal ones (${listed}, above), with where to mail them.`);
   });
 
   // A married head of household and a spouse filing separately, both North Carolina returns here (tax check SUG-11041).

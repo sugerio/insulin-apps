@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -7,6 +6,7 @@ import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The IRS forms a US return is printed on (rules/us/2025/forms.yaml): which forms each golden case's return gets, every
 // row that holds one of the case's expected lines, the rows the forms work out themselves, the names and ticks, and the
@@ -15,13 +15,12 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 const rules = rulesFor("us", 2025)!;
 /** The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), left out where a test lists a return's own notes. */
 const notOnEveryReturn = (note: string) => !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:");
-const GOLDEN = resolve(import.meta.dirname, "../golden/us-2025");
 
 interface Golden {
   input: EngineInput & { people: { id: string; role: string }[] };
   expected: Record<string, Record<string, string>>;
 }
-const golden = (name: string): Golden => JSON.parse(readFileSync(join(GOLDEN, `${name}.json`), "utf8")) as Golden;
+const golden = (name: string): Golden => goldenCase(`us-2025/${name}`) as Golden;
 
 /** The case's return (the person preparing's), printed. */
 function print(input: Golden["input"]): FilledForm[] {
@@ -211,7 +210,7 @@ describe("2025 US forms", () => {
   });
 
   it("prints the spouse's own Form 2555 on a joint return, with their name", () => {
-    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/abroad-feie-hoh.json"), "utf8")).input as EngineInput;
+    const input = goldenCase("us-2025/abroad-feie-hoh").input as EngineInput;
     input.people = [
       { ...input.people[0]!, id: "p1", name: "Jordan Lee" },
       { id: "p2", name: "Sam Lee", role: "spouse", birthDate: "1987-07-07", province: "ABROAD", residentAllYear: true },
@@ -409,6 +408,7 @@ describe("2025 US forms", () => {
     // With an ITIN applied for on Form W-7, the same son is listed.
     const applying = golden("hoh-married-lived-apart-no-number").input;
     applying.family.dependants[0]!.answers!.dependantTin = "applying";
+    applying.answers.p1 = { ...applying.answers.p1, w7Mailed: "onTime" };
     expect(at(formOf(print(applying), "F1040"), "firstName@1")).toBe(applying.family.dependants[0]!.name.split(" ")[0]);
   });
 
@@ -504,7 +504,7 @@ describe("2025 US forms", () => {
 
   it("prints a business's tips on Schedule 1-A line 5, in line 6, and Part II's rows with them", () => {
     // SUG-8950's case A1 (its golden case is us-2026's), with its printed lines: business tips only, none as an employee.
-    const input = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-business-tips-over-profit.json"), "utf8")).input as Golden["input"];
+    const input = goldenCase("us-2026/s1a-business-tips-over-profit").input as Golden["input"];
     const s1a = formOf(print(as2025(input)), "S1A");
     expect(["1", "3", "4", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "38"].map((key) => at(s1a, key))).toEqual([
       "41858.7",
@@ -526,7 +526,7 @@ describe("2025 US forms", () => {
 
   it("leaves each person's deducted business tips out of Form 8995 line 1(c), as line 2 does", () => {
     // SUG-8950's case A2: 12,000 of profit less 847.78 (half the SE tax) less the 2,500 of tips on Schedule 1-A line 5.
-    const a2 = as2025(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-w2-and-business-tips.json"), "utf8")).input as Golden["input"]);
+    const a2 = as2025(goldenCase("us-2026/s1a-w2-and-business-tips").input as Golden["input"]);
     const single = formOf(print(a2), "F8995");
     expect(["qbi1", "2", "4"].map((key) => at(single, key))).toEqual(["8652.22", "8652.22", "8652.22"]);
     // Filing jointly, each spouse's column (c) loses only their own tips: the spouse's business makes 2,000, less 141.30,
@@ -554,7 +554,7 @@ describe("2025 US forms", () => {
     expect(["qbi1", "2"].map((key) => at(alone, key))).toEqual(["11152.22", "11152.22"]);
     // Head of household only through a nonresident-alien spouse (SUG-10060 A7, a year back): married, no joint return,
     // so no line 5, and the business's 5,000 of tips stay in column (c) as in line 2.
-    const salon = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/s1a-hoh-nra-spouse-business-tips.json"), "utf8")).input as Golden["input"];
+    const salon = goldenCase("us-2026/s1a-hoh-nra-spouse-business-tips").input as Golden["input"];
     const marriedHoh = formOf(print({ ...salon, year: 2025 }), "F8995");
     expect(["qbi1", "2"].map((key) => at(marriedHoh, key))).toEqual(["57619.84", "57619.84"]);
   });
@@ -1063,7 +1063,7 @@ describe("2025 US forms", () => {
     // back, with 2025's limit on state and local taxes ($40,000). The lines are 2026's too, whose golden cases they have
     // (SUG-9168): 2025 has only its printed rows. Rows 9a, 9c and 10 stay blank. Finish's note on line 9b is §D.2's word
     // for word with D1's amounts, and with D2's the words §D.2 gives for the limit.
-    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const yearBack = (name: string): Golden["input"] => ({ ...(goldenCase(`us-2026/${name}`) as Golden).input, year: 2025 });
     const rows = ["1", "8", "9a", "9b", "9c", "9d", "10", "11", "12", "13", "14", "15", "16", "17"];
     const method =
       'a method the Instructions for Form 8960 name as reasonable ("Reasonable method allocations"). Property taxes on your home aren\'t allocated. You may use another reasonable method';
@@ -1092,7 +1092,7 @@ describe("2025 US forms", () => {
     // us-2026's w2-box11-nqdc-eic.json and w2-box11-nqdc-new-york.json a year back: box 1's $9,000, all such a pension
     // (box NQ), is on Schedule 1 line 8t, not line 1a, and New York's line 16, not line 1. The lines are 2026's too, whose
     // golden cases they have: 2025 has only its printed rows (Chengjun Yuan's decision, SUG-9798).
-    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const yearBack = (name: string): Golden["input"] => ({ ...(goldenCase(`us-2026/${name}`) as Golden).input, year: 2025 });
     const federal = print(yearBack("w2-box11-nqdc-eic"));
     expect(["8d", "8t", "9", "10"].map((key) => at(formOf(federal, "S1"), key))).toEqual([undefined, "9000", "9000", "9000"]);
     expect(["1a", "1z", "8", "9", "11a"].map((key) => at(formOf(federal, "F1040"), key))).toEqual([undefined, undefined, "9000", "9000", "9000"]);
@@ -1122,7 +1122,7 @@ describe("2025 US forms", () => {
     // more of HSA-paid medical expenses in column C (line 17's column C), and nothing over the SALT limit on lines 5e
     // and 7. The federal return takes the standard deduction, so Schedule A is there only for California, with the box
     // that says so ticked.
-    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const yearBack = (name: string): Golden["input"] => ({ ...(goldenCase(`us-2026/${name}`) as Golden).input, year: 2025 });
     const filled = print(yearBack("ca-hsa-medical-with-schedule-a"));
     expect(filled.map((each) => each.form.id)).toEqual(["F1040", "S1", "SA", "F8889", "F540", "SCA540"]);
     const sca = formOf(filled, "SCA540");
@@ -1318,7 +1318,7 @@ describe("2025 US forms", () => {
     // us-2026's cases a year back. Pip, with an ATIN, isn't a qualifying child (line 7): Part III is blank, and FTB 3514
     // still prints for the credit without one. Without an SSN or ITIN for you, or for your spouse filing jointly, there
     // is no credit and no FTB 3514 (Step 1 b).
-    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const yearBack = (name: string): Golden["input"] => ({ ...(goldenCase(`us-2026/${name}`) as Golden).input, year: 2025 });
     const atin = formOf(print(yearBack("ca-eitc-child-atin")), "F3514");
     expect(["20", "28", "firstName@1", "lastName@1"].map((key) => at(atin, key))).toEqual(["259", undefined, undefined, undefined]);
     for (const name of ["ca-eitc-filer-no-number", "ca-eitc-joint-spouse-no-number"]) {
@@ -1422,7 +1422,7 @@ describe("2025 US forms", () => {
     const california = rules.states.find((state) => state.code === "CA")!;
     const noteOf = (line: string) => california.notes.find((note) => note.line === line)!.text;
     const claimed = new Set<string>();
-    for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
+    for (const file of goldenNames("us-2025").map((name) => `${name}.json`)) {
       const example = golden(file.replace(/\.json$/, ""));
       const evaluation = new Evaluation(rules, example.input);
       const joint = example.input.family.maritalStatus === "married" && example.input.family.filingStatus === "joint";

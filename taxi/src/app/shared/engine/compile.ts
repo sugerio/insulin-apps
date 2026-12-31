@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
-import { percentToDecimal } from "./formula.ts";
+import { parseFormula, percentToDecimal, references } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, isRevenuQuebec, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -92,6 +92,7 @@ const sourceQuestion = z.strictObject({
   /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
   optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
+  min: z.number().int().min(1).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
   whatIf: z.strictObject({ counts: z.union([z.string().min(1), z.boolean()]), atBest: z.union([z.string().min(1), z.boolean()]) }).optional(),
@@ -389,25 +390,18 @@ const sourceNote = z.strictObject({
 });
 
 /**
- * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its
- * name, the line that says a return has it (`files`), its form and its part-year and nonresident form, its result
- * lines, with when each shows (`resultWhen`), and its balance, which come after the year's own (year.yaml's `result`,
- * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
- * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
- * its refund's `resultWhen` says); and what Finish and the worksheet say of it, with the worksheet's notes for some
- * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state). While a
- * form of its year isn't out, Finish says only its `disclosures` and the worksheet only its notes: not how to file it.
+ * What one return of a state has of its own (rules.ts StateReturn): the line that says a return has it (`files`, 1 for
+ * yes), its form, the hooks its lines fill in, its result lines, with when each shows (`resultWhen`), and its balance,
+ * which come after the year's own (year.yaml's `result`, `resultWhen` and `balances`), by code; the line hints and
+ * decisions add for it (`outcome`: its refund less the amount owed, when year.yaml's outcome line doesn't count it
+ * already, added on each return that shows its balance, as its refund's `resultWhen` says); and what Finish and the
+ * worksheet say of it, with the worksheet's notes for some returns only (`notes`, each on the returns where its line is
+ * 1, as `files` says a return has the state). While a form of its year isn't out, Finish says only its `disclosures` and
+ * the worksheet only its notes: not how to file it.
  */
-const sourceState = z.strictObject({
-  name: z.string().min(1),
+const sourceReturn = {
   files: z.string().min(1),
   form: z.string().min(1),
-  partYearForm: z.string().min(1),
-  /** The form its return claims the credit for tax paid to another state on: an unsupported() reason names it ({stateCredit}). */
-  credit: z.string().min(1).optional(),
-  /** Who publishes its forms, and the website they are on (`tax.illinois.gov`): Finish names a form of it not out yet by them. */
-  agency: z.string().min(1).optional(),
-  site: z.string().min(1).optional(),
   /**
    * Hooks its own lines fill in: `joint`, 1 when its return of a married couple is a joint one (without it, as the federal
    * return is filed); `required`, 1 when its filing requirement asks for this return (without it, always).
@@ -433,8 +427,43 @@ const sourceState = z.strictObject({
   notes: z.array(z.strictObject({ line: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
   /** Where to mail it, and how to file it online. */
   mail: z.string().min(1),
+};
+
+/**
+ * A state return Taxi prepares with the federal one, by its two-letter code (`states.IL`; rules.ts StateReturn): its
+ * name, its part-year and nonresident form, the credit for tax paid to another state it gives, who publishes its forms
+ * and the kinds of its return Taxi prepares, then its return (sourceReturn). A state's filing can hold more returns
+ * (`returns`), each named for its balance, with its own form, result lines, balance and mailing, filed where its own
+ * `files` line is 1: New Jersey's NJ-1040NR beside its NJ-1040, for a part-year resident with New Jersey income after
+ * they left. A return's name, and each of its result lines, is one return's, whichever state's (compileYear).
+ */
+const sourceState = z.strictObject({
+  name: z.string().min(1),
+  partYearForm: z.string().min(1),
+  /** The form its return claims the credit for tax paid to another state on: an unsupported() reason names it ({stateCredit}). */
+  credit: z.string().min(1).optional(),
+  /** Who publishes its forms, and the website they are on (`tax.illinois.gov`): Finish names a form of it not out yet by them. */
+  agency: z.string().min(1).optional(),
+  site: z.string().min(1).optional(),
+  /**
+   * The kinds of return Taxi prepares of the state (rules.ts STATE_KINDS): `resident` alone when it names none. A
+   * person's kind of return there is `state.kind` (evaluate.ts stateKind); a kind it doesn't prepare stays refused.
+   */
+  kinds: z
+    .array(z.enum(STATE_KINDS, { error: (issue) => `${String(issue.input)} isn't a kind of state return: ${STATE_KINDS.join(", ")}` }))
+    .min(1)
+    .optional(),
+  ...sourceReturn,
+  /** The state's other returns, after its own, each with the name its balance has: "New Jersey nonresident". */
+  returns: z.array(z.strictObject({ name: z.string().min(1), ...sourceReturn })).min(1).optional(),
 });
 type SourceState = z.infer<typeof sourceState>;
+
+/** Each return of a state's filing, its own first (named as the state is), then the others its entry holds (`returns`). */
+function returnsOfState(state: SourceState): Pick<SourceState, "name" | "result" | "resultWhen" | "balance">[] {
+  const { returns = [], ...own } = state;
+  return [own, ...returns];
+}
 
 /**
  * A US state as another state's W-2 shows it (`otherStates.OH`; rules.ts OtherState): whether it taxes the wages a
@@ -500,7 +529,7 @@ export function compileRules(chain: SourceYear[], hash: (text: string) => string
 }
 
 /**
- * Compiles a chain of years as src/app/shared/rules/ stores its last (stored.ts): that year without its own state
+ * Compiles a chain of years as node_modules/.taxi-rules/ stores its last (stored.ts): that year without its own state
  * folders (`base`), and each state folder's part, by code (`parts`); `compiled` is the two assembled (assembleRules),
  * the same as compileRules.
  */
@@ -516,6 +545,31 @@ export function compileStored(chain: SourceYear[], hash: (text: string) => strin
 function stateFolder(dir: string, path: string): string | undefined {
   const prefix = `${dir}/states/`;
   return path.startsWith(prefix) ? path.slice(prefix.length).split("/")[0]!.toUpperCase() : undefined;
+}
+
+/**
+ * Whether formulas read a shared state line (ST.*) or the state of their return (state.code, state.kind), directly or as
+ * an amount a text of theirs names (an unsupported() reason's, a form to add's words): a line's, or a form to add's.
+ * One whose formula doesn't parse reads nothing here: loading says what is wrong.
+ */
+function readsStateReturn(formulas: string[], texts: string[] = []): boolean {
+  if ([...formulas, ...texts].some((text) => /\{(?:spouse\.)?line\.ST\.[^}]+\}/.test(text))) return true;
+  return formulas.some((formula) => {
+    try {
+      return references(parseFormula(formula)).some(({ path }) => {
+        const own = path[0] === "spouse" ? path.slice(1) : path;
+        return own[0] === "state" || (own[0] === "line" && isSharedStateLine(own.slice(1).join(".")));
+      });
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Whether a form to add reads the state of its return, in its formulas or the amounts its words name (readsStateReturn). */
+function formReadsStateReturn(each: z.infer<typeof sourceFormToAdd>): boolean {
+  const more = each.more ?? [];
+  return readsStateReturn([each.applies, ...(each.when === undefined ? [] : [each.when]), ...more.map((part) => part.when)], [each.why, ...more.map((part) => part.text)]);
 }
 
 function compileYear(chain: SourceYear[], hash: (text: string) => string): { base: CompiledRules; parts: StatePart[]; where: (entry: string) => string } {
@@ -608,7 +662,16 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
             if (section === "formsNotOut" && earlierForms.has(id)) {
               throw new RuleError({ file: file.path, entry: key }, `forms.${id} is a form of an earlier year, named as not out until this year lists it: formsNotOut names a form new in this year`);
             }
-            target[section][id] = entry;
+            if (section === "lines" && state !== undefined && isSharedStateLine(id)) {
+              throw new RuleError({ file: file.path, entry: key }, "The shared state lines (ST.*) are the year's (state-returns.yaml), worked out for each state's return: a state's folder reads them");
+            }
+            // A line or a form to add of a state's folder that reads the shared state lines or the state of its return reads
+            // them for its state's return (rules.ts Line.state, FormToAdd.state).
+            const stamped =
+              state !== undefined &&
+              ((section === "lines" && readsStateReturn([(entry as z.infer<typeof sourceLine>).formula])) ||
+                (section === "formsToAdd" && formReadsStateReturn(entry as z.infer<typeof sourceFormToAdd>)));
+            target[section][id] = stamped ? { ...entry, state } : entry;
             origin.set(key, file.path);
             if (section === "forms" && target === merged) own.add(id);
           }
@@ -627,49 +690,55 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       origin.delete(`formsNotOut.${id}`);
     }
 
-    // The state returns as this year has them: no result line is two states', and no two states have one name.
+    // The state returns as this year has them: no result line is two returns', and no two returns, of one state or of
+    // two, have one name, which their balances have.
     const statesNow: Record<string, SourceState> = { ...(merged.states as Record<string, SourceState>) };
     for (const [code, folder] of folders) statesNow[code] = folder.states[code] as SourceState;
-    const lineOwner = new Map<string, string>();
-    const nameOwner = new Map<string, string>();
+    const lineOwner = new Map<string, { code: string; each: Pick<SourceState, "resultWhen"> }>();
+    const nameOwner = new Map<string, { code: string; balance: SourceState["balance"] }>();
     for (const [code, state] of Object.entries(statesNow)) {
       const at = { file: origin.get(`states.${code}`) ?? manifestFile.path, entry: `states.${code}` };
-      for (const id of state.result) {
-        const other = lineOwner.get(id);
-        if (other !== undefined) throw new RuleError(at, `${id} is in the result of states.${other} too: a result line is one state's`);
-        lineOwner.set(id, code);
+      for (const each of returnsOfState(state)) {
+        for (const id of each.result) {
+          const other = lineOwner.get(id);
+          if (other?.code === code) throw new RuleError(at, `${id} is in the result of two of its returns: a result line is one return's`);
+          if (other !== undefined) throw new RuleError(at, `${id} is in the result of states.${other.code} too: a result line is one state's`);
+          lineOwner.set(id, { code, each });
+        }
+        for (const id of Object.keys(each.resultWhen ?? {})) if (!each.result.includes(id)) throw new RuleError(at, `resultWhen names ${id}, which isn't a line of its result`);
+        const other = nameOwner.get(each.name);
+        if (other?.code === code) throw new RuleError(at, `Two of its returns are ${each.name}: each return has a name of its own, which its balance has`);
+        if (other !== undefined) throw new RuleError(at, `states.${other.code} is ${each.name} too`);
+        nameOwner.set(each.name, { code, balance: each.balance });
       }
-      for (const id of Object.keys(state.resultWhen ?? {})) if (!state.result.includes(id)) throw new RuleError(at, `resultWhen names ${id}, which isn't a line of its result`);
-      const other = nameOwner.get(state.name);
-      if (other !== undefined) throw new RuleError(at, `states.${other} is ${state.name} too`);
-      nameOwner.set(state.name, code);
     }
     // A result line or balance that year.yaml has as well as a state (2025's California and New York were in year.yaml
     // before states had files of their own) must say the same there: it is the state's, and leaves year.yaml's own.
     for (const id of result ?? []) {
-      const code = lineOwner.get(id);
-      if (code === undefined) continue;
-      if (resultWhen?.[id] !== statesNow[code]!.resultWhen?.[id]) {
-        throw new RuleError({ file: manifestFile.path, entry: `resultWhen.${id}` }, `${id} is a result line of states.${code}, shown when its resultWhen says: say the same here, or leave it to the state`);
+      const owner = lineOwner.get(id);
+      if (owner === undefined) continue;
+      if (resultWhen?.[id] !== owner.each.resultWhen?.[id]) {
+        throw new RuleError({ file: manifestFile.path, entry: `resultWhen.${id}` }, `${id} is a result line of states.${owner.code}, shown when its resultWhen says: say the same here, or leave it to the state`);
       }
     }
     for (const balance of balances ?? []) {
-      const code = nameOwner.get(balance.name);
-      if (code === undefined) continue;
-      const stateBalance = statesNow[code]!.balance;
-      if (balance.refund !== stateBalance.refund || balance.owing !== stateBalance.owing) {
-        throw new RuleError({ file: manifestFile.path, entry: `balances.${balance.name}` }, `${balance.name} is the balance of states.${code}: say the same here, or leave it to the state`);
+      const owner = nameOwner.get(balance.name);
+      if (owner === undefined) continue;
+      if (balance.refund !== owner.balance.refund || balance.owing !== owner.balance.owing) {
+        throw new RuleError({ file: manifestFile.path, entry: `balances.${balance.name}` }, `${balance.name} is the balance of states.${owner.code}: say the same here, or leave it to the state`);
       }
     }
     if (result) result = result.filter((id) => !lineOwner.has(id));
     if (resultWhen) resultWhen = Object.fromEntries(Object.entries(resultWhen).filter(([id]) => !lineOwner.has(id)));
     if (balances) balances = balances.filter((balance) => !nameOwner.has(balance.name));
-    // Errors about a state's result lines and balance name its file.
+    // Errors about a state's result lines and balances name its file.
     for (const [code, state] of Object.entries(statesNow)) {
       const file = origin.get(`states.${code}`);
       if (file === undefined) continue;
-      for (const id of state.result) origin.set(`resultWhen.${id}`, file);
-      origin.set(`balances.${state.name}`, file);
+      for (const each of returnsOfState(state)) {
+        for (const id of each.result) origin.set(`resultWhen.${id}`, file);
+        origin.set(`balances.${each.name}`, file);
+      }
     }
   });
 
@@ -857,13 +926,17 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
   if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
-    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency?.entry === "typed") fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
+    if (agency) fail(`The ${agency.name}' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
   if (!agency) {
-    const typed = LISTED_AGENCIES.flatMap((each) => (each.state === undefined ? [] : [`states.${each.state}`]));
-    const states = [typed.slice(0, -1).join(", "), typed.at(-1)].filter(Boolean).join(" and ");
-    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${states} on their agencies' sites are typed in from a list: Taxi draws on the others`);
+    const statesOf = (entry: "hand" | "typed") => {
+      const codes = LISTED_AGENCIES.flatMap((each) => (each.state === undefined || each.entry !== entry ? [] : [`states.${each.state}`]));
+      return [codes.slice(0, -1).join(", "), codes.at(-1)].filter(Boolean).join(" and ");
+    };
+    const hand = statesOf("hand");
+    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${statesOf("typed")} on their agencies' sites are typed in from a list${hand ? `, and those of ${hand} written by hand from one` : ""}: Taxi draws on the others`);
   }
   if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
   // Words in French on a form with a French version (Revenu Québec's), and in English only on another.
@@ -873,7 +946,8 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
       if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
     }
   }
-  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
+  // A US agency's list, typed in or written by hand, may say more of a form; Revenu Québec's says nothing of its own.
+  if (form.byHand.notes && agency!.state === undefined) fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +11,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PLACEHOLDER, PLACEHOLDER_MEANS } from "../../src/app/shared/engine/by-hand.ts";
 import { fontsOf, inkOf, linesOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
 // statuses, and worked out with the US rules.
@@ -155,7 +154,7 @@ describe("printing a US return", () => {
     return pages;
   }
   const W2 = (personId: string, issuer: string, wages: string) => ({ personId, type: "W2", issuer, boxes: { 1: wages, 2: "3500", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } });
-  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
+  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
   /**
    * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
@@ -219,14 +218,17 @@ describe("printing a US return", () => {
               nyOtherSubtractions: false,
               ny529: "0",
               nyEstimatedPayments: "0",
+              nyTuitionPaid: false,
               ...(index === 0 ? { nySalesTax: "0" } : {}),
             }
           : {};
       const own = index ? (spouse.answers ?? {}) : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
+    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031).
+    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false } : {};
     for (const kid of kids) {
-      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: kid.answers } }));
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...kid.answers } } }));
     }
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
@@ -301,7 +303,8 @@ describe("printing a US return", () => {
       const { alex } = await finished(true, "FL", {
         spouse: { answers: { hasValidSSN: false, tin: "applying" } },
         children: [{ name: "Lia Rivera", birthDate: "2016-07-07", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "renewing", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }],
-        answers: { paidForCare: false },
+        // The spouse's ITIN applied for, with a dependant for the credit for other dependents: mailed by the due date.
+        answers: { paidForCare: false, w7Mailed: "onTime" },
       });
       const { text, answers } = await printed(alex.id);
       const flat = text.replace(/\s+/g, " ");
@@ -1105,7 +1108,7 @@ describe("printing a US return", () => {
       ["ca-foster-youth", 4, ["36", "37", "38", "39"]],
     ] as const) {
       it(`prints FTB 3514's decimals in the boxes either side of FTB's point, with no point of its own (${name}, $${wages})`, async () => {
-        const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2025/${name}.json`), "utf8")) as { input: EngineInput };
+        const { input } = goldenCase(`us-2025/${name}`) as { input: EngineInput };
         Object.assign(input.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, { 1: wages, 5: wages, 16: wages });
         const evaluation = new Evaluation(rules, input);
         const joint = input.family.filingStatus === "joint";
@@ -1139,7 +1142,7 @@ describe("printing a US return", () => {
 
   /** ca-foster-youth's input: alone, or filing jointly with Kai Diaz, 22, with no W-2; each says whether they were in foster care. */
   function fosterYouths(you: boolean, spouse: boolean | null): EngineInput {
-    const { input } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ca-foster-youth.json"), "utf8")) as { input: EngineInput };
+    const { input } = goldenCase("us-2025/ca-foster-youth") as { input: EngineInput };
     if (spouse === null) return input;
     input.people.push({ id: "p2", name: "Kai Diaz", role: "spouse", birthDate: "2003-08-08", province: "CA", residentAllYear: true });
     input.family = { maritalStatus: "married", dependants: [], filingStatus: "joint" };
@@ -1511,7 +1514,7 @@ describe("dependants on a US return", () => {
       }),
       201,
     );
-    current = await json<TaxYear>(save(current.revision, alex.id, { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false }));
+    current = await json<TaxYear>(save(current.revision, alex.id, { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false, priorYearCare: false, priorDisallowedCtc: false }));
     // The child's questions are still to answer: Personal info isn't done.
     expect(current.returns[0]!.steps.personal).toBe("todo");
     current = await json<TaxYear>(save(current.revision, ava.id, childAnswers));
@@ -1555,7 +1558,11 @@ describe("the earned income credit", () => {
     // Then, last, whether she could be someone else's qualifying child (Step 4, question 5; SUG-8925 §B2.3).
     estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["qualifyingChildOfOther"]);
-    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { qualifyingChildOfOther: "no" } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { qualifyingChildOfOther: "no" } } }));
+    // Once the credit is claimed, whether the IRS disallowed it before (Form 8862; SUG-8979).
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["priorDisallowedEic"]);
+    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { priorDisallowedEic: false } } }));
     estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     const line = (id: string) => estimate.result.people[0]!.lines.find((each) => each.id === id)?.value;
     // $9,000 of earned income without a qualifying child: the largest credit, $649.

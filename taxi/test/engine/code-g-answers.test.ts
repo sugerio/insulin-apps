@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The two amounts asked about box 2a of a Form 1099-R with code G (incident SUG-8916 D3; Chengjun Yuan's answer to card
 // 7351a7ae, 2026-12-25): New York's line 26 part, from a government plan whose pension line 26 subtracts
@@ -14,7 +13,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // match the lines to the cent; these check who is asked, a blank against a 0, the caps and both spouses.
 
 const golden = (name: string) =>
-  (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+  goldenInput(`us-2026/${name}`);
 
 type Answers = Record<string, string | boolean | undefined>;
 type SlipBoxes = Record<string, string>;

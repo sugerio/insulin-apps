@@ -1,9 +1,8 @@
 import type { CompiledRules } from "./rules.ts";
 
-// How src/app/shared/rules/<country>-<year>.json stores a compiled rule set, and how the app reads it back. The
-// platform stores at most 10 MiB of an app and 1 MiB a file, so a rule set is stored smaller than its compiled JSON and
-// reads back to exactly that JSON (scripts/rules-source.ts checks it for each file it writes, and the tests for each
-// file there is):
+// How node_modules/.taxi-rules/<country>-<year>.json stores a compiled rule set, and how the app reads it back. The
+// app bundles every file, so a rule set is stored smaller than its compiled JSON, under 1 MiB a file, and reads back to
+// exactly that JSON (scripts/rules-source.ts checks it for each file it writes, and the tests for each file there is):
 //
 // - A year that extends another (`extends`) keeps only what differs from that year's compiled rules, read first: the
 //   entries it replaces or adds, `null` for each it removes, and its manifest's fields and forms to add where they
@@ -221,18 +220,18 @@ function namedIn(before: CompiledRules, id: string): FormNotOut | undefined {
 }
 
 /**
- * The files src/app/shared/rules/ holds, by name (`us-2026-il`), from their paths (`./us-2026-il.json`). They aren't
- * in git, so none at all means `npm run rules` never ran there (a vite or a script started without npm run): the
+ * The files npm run rules wrote, by name (`us-2026-il`), from their paths (`./us-2026-il.json`). They are build
+ * output, so none at all means `npm run rules` never ran there (a vite or a script started without npm run): the
  * first rule set asked for fails, saying so, rather than every year going missing.
  */
 export function storedFilesByName(files: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
   const named = Object.fromEntries(Object.entries(files).map(([path, stored]) => [path.slice(path.lastIndexOf("/") + 1, -".json".length), stored]));
-  if (Object.keys(named).length === 0) throw new Error("src/app/shared/rules/ holds no compiled rule set: run npm run rules (npm run dev, typecheck, test and build run it first)");
+  if (Object.keys(named).length === 0) throw new Error("node_modules/.taxi-rules/ holds no compiled rule set: run npm run rules (dev, typecheck, test and build run it first)");
   return named;
 }
 
 /**
- * A country's year as `npm run rules` compiled it, from the files src/app/shared/rules/ holds, by name: the year's
+ * A country's year as `npm run rules` compiled it, from the files it wrote, by name: the year's
  * (`us-2026`), read on the year it extends, and its states' (`us-2026-il`), by code. Undefined when there is no file for
  * the year. The app gives it the files it bundles (rules/index.ts), the scripts those on disk (scripts/rules-source.ts).
  */

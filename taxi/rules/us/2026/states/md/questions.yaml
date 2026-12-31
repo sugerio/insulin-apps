@@ -1,0 +1,241 @@
+# What Maryland's return asks a full-year resident, beyond the federal return's questions (Figures, SUG-9747 revision 2;
+# the Data of Build SUG-12604). Each is asked only when a line reads it, so only of a Maryland resident, and most only
+# where they matter: the bond interest with tax-exempt interest, the retirement answers with a pension, the capital gain
+# question over $350,000 of federal AGI with a gain, the spouse's income on a separate return, the joint return's
+# question on a joint one. Each is the person's own: on a joint Form 502 each spouse answers theirs and the return adds
+# both, and either spouse's Yes to a refusal refuses it; but the county and the joint return's question, which the person
+# preparing answers once for the return. Nothing here asks for a number that identifies anyone, and the answers stay out
+# of logs and usage counts.
+questions:
+  # §5.4: the county (or Baltimore City) of the Maryland address on December 31, the first two digits of Form 502's
+  # political subdivision code, which sets line 29's rate. The code's last two digits (the town or taxing area) set no
+  # rate and aren't asked: the person writes the full code from the booklet's list (toDo). Approved under Chengjun Yuan's
+  # rule for locality codes (SUG-12019 Q2).
+  mdCounty:
+    type: choice
+    module: about
+    ask: The Maryland county (or Baltimore City) where you lived on December 31, {year}
+    help: >-
+      The county, or Baltimore City, of your Maryland home on the last day of {year}, even if you moved there during the
+      year: its rate is your local income tax (Form 502, line 29). Baltimore City is its own choice, not Baltimore County.
+      If you are in the military, choose the county of your Maryland home of record. Filing jointly, the one you both
+      lived in.
+    options: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"]
+    optionLabels:
+      "01": 01 Allegany
+      "02": 02 Anne Arundel
+      "03": 03 Baltimore County
+      "04": 04 Baltimore City
+      "05": 05 Calvert
+      "06": 06 Caroline
+      "07": 07 Carroll
+      "08": 08 Cecil
+      "09": 09 Charles
+      "10": 10 Dorchester
+      "11": 11 Frederick
+      "12": 12 Garrett
+      "13": 13 Harford
+      "14": 14 Howard
+      "15": 15 Kent
+      "16": 16 Montgomery
+      "17": 17 Prince George's
+      "18": 18 Queen Anne's
+      "19": 19 St. Mary's
+      "20": 20 Somerset
+      "21": 21 Talbot
+      "22": 22 Washington
+      "23": 23 Wicomico
+      "24": 24 Worcester
+  # Instruction 19's SPECIAL NOTE (R-MD4): approved by Taxi Lead in place of asking the spouse's county (SUG-12019).
+  mdJointDifferentArea:
+    type: boolean
+    module: about
+    default: false
+    ask: You and your spouse lived in different Maryland counties, cities, towns or taxing areas on December 31, {year}
+    help: >-
+      Maryland asks spouses who lived in different counties, cities, towns or taxing areas on the last day of the year to
+      file separate returns, or to split the local tax between them on a joint one (Form 502 instructions, Instruction
+      19), which Taxi doesn't prepare.
+  # Line 2: only other states' bonds, not Maryland's own nor the U.S. territories' (SUG-11276).
+  mdBondInterestNotAdded:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from Maryland's own bonds or bonds of a U.S. territory
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV), the
+      part from bonds of Maryland and its cities and counties, or of Puerto Rico, Guam, the U.S. Virgin Islands, American
+      Samoa or the Northern Mariana Islands, a fund's share included (your broker's or the fund's year-end statement shows
+      it by state). Maryland adds the rest, the interest from other states' bonds, back on Form 502, line 2. Enter 0 if
+      none of it is.
+  mdStatePickup:
+    type: money
+    module: income
+    default: 0
+    ask: Your Maryland state retirement pickup (Form W-2, box 14)
+    help: >-
+      If you work for the State of Maryland or a Maryland county or city, box 14 of your W-2 may show a "pickup": the
+      retirement contributions your employer took out before tax. Maryland adds it back (Form 502, line 3). Enter 0 if
+      none.
+  mdUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your fund dividends, the part paid from U.S. Treasury securities and savings bonds
+    help: >-
+      Maryland doesn't tax interest on U.S. obligations (Form 502SU, code ab). Taxi subtracts the interest in box 3 of
+      your Forms 1099-INT itself. Enter here the part of a mutual fund's dividends that came from U.S. Treasury bills,
+      notes, bonds and savings bonds (the fund's year-end statement gives it), not from Ginnie Mae, Fannie Mae or Freddie
+      Mac securities. Enter 0 if none.
+  mdMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is military retirement income
+    help: >-
+      Retired pay from the U.S. armed forces, the National Guard or the Reserves for your own service. Maryland subtracts
+      up to ${param.mdMilitaryMax55} of it from the year you reach 55, ${param.mdMilitaryMaxUnder55} before (Form 502SU,
+      code u). Enter the taxable amount (box 2a), or 0 if none.
+  mdPublicSafetyRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is retirement income for service as a public safety employee
+    help: >-
+      Retirement income from an employee retirement system for your service as a correctional officer, law enforcement
+      officer, or fire, rescue or emergency services worker of the United States, Maryland, a Maryland county or city, or
+      the District of Columbia. From the year you reach 55, Maryland subtracts up to ${param.mdPublicSafetyMax} of it
+      (Form 502SU, code v). Enter the taxable amount (box 2a), or 0 if none.
+  mdCollegeSavings:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to Maryland 529 (College Investment Plan) accounts
+    help: >-
+      Maryland subtracts up to $2,500 a year for each beneficiary you contribute for (Form 502SU, code xb): enter what
+      you contributed, up to $2,500 for each beneficiary, to Maryland 529's College Investment Plan, not another state's
+      plan or the Prepaid College Trust. Enter 0 if none.
+  mdTeacherSupplies:
+    type: money
+    module: deductions
+    default: 0
+    ask: Classroom supplies you bought as a teacher in {year} and didn't deduct on your federal return
+    help: >-
+      A teacher in a Maryland public or nonpublic school, kindergarten to grade 12, or from {year} a pre-kindergarten
+      teacher at an eligible public or private provider, subtracts up to ${param.mdTeacherSuppliesMax} of classroom
+      supplies bought without reimbursement (Form 502SU, code tt). Not what your federal return already deducted as
+      educator expenses. Enter 0 if none.
+  # Line 10a: a status answer, approved by Chengjun Yuan (card 3f5aa97b on SUG-12240).
+  mdTotallyDisabled:
+    type: boolean
+    module: income
+    default: false
+    ask: You, or your spouse, were totally disabled in {year}
+    help: >-
+      Maryland's pension exclusion is for someone 65 or older, or totally disabled, or whose spouse is totally disabled
+      (Form 502, line 10a; Form 502R). If you claim it this way, attach a physician's certification of the disability to
+      your Form 502, or a statement that one was sent with an earlier return.
+  # Line 10a: only an employee retirement system's payments (Instruction 13, line 10a; Tax-General 10-209(a); Form 502R,
+  # Part 4). A short choice with no default, each person's own, asked only where the exclusion would otherwise be more
+  # than 0; "some" (or not sure) is refused (R-MD8). Approved by Taxi Lead under SUG-4212 / SUG-9138's rule (SUG-13422).
+  mdPensionPlan:
+    type: choice
+    module: income
+    ask: >-
+      Your taxable pensions and annuities on Forms 1099-R (not from an IRA), apart from the military and public safety
+      retirement income Maryland subtracts, are paid by a retirement plan an employer set up for its employees
+    help: >-
+      Maryland's pension exclusion (Form 502, line 10a) is only for pensions and annuities from an employer's plan for its
+      employees, qualified under section 401(a), 403 or 457(b) of the Internal Revenue Code. That covers a pension, a
+      401(k), 403(b) or 457(b) plan, and a federal, state, local or military retirement system (the Thrift Savings Plan,
+      CSRS and FERS included), including payments you receive as a beneficiary. It doesn't cover Keogh retirement plans
+      for self-employed individuals (also known as an HR-10 plan), an annuity or life insurance contract bought outside
+      an employer's plan, a 457(f) plan, or foreign retirement income. Leave out only what Maryland subtracts on its own
+      (Form 502SU): up to ${param.mdMilitaryMax55} of military retirement income from age 55
+      (${param.mdMilitaryMaxUnder55} before) and, from age 55, up to ${param.mdPublicSafetyMax} of public safety
+      retirement income. The rest of that income counts as paid by an employer's plan. Ask the payer if you aren't sure.
+    options: ["all", "none", "some"]
+    optionLabels:
+      all: All of them
+      none: None of them
+      some: Some of them, or I'm not sure
+  mdEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Maryland estimated tax you paid for {year}, with your {lastYear} overpayment applied to it and any extension payment
+    help: >-
+      Your {year} Form PV payments (estimated tax, including one made in January {nextYear}, and a payment with an
+      extension request), and the {lastYear} overpayment you asked to apply to {year} (Form 502, line 44). On a joint
+      return, each of you enters your own; a payment you made together, only one of you. Enter 0 if none.
+  mdCapitalGainExcluded:
+    type: boolean
+    module: income
+    default: false
+    ask: >-
+      Some of your capital gain is from the sale of your main home for less than $1,500,000, of a retirement plan's assets,
+      of livestock, of land under a conservation easement, of section 179 property, or of property sold to a nonprofit for
+      affordable housing
+    help: >-
+      Maryland's additional 2% tax on net capital gain (Form 502CG) leaves these gains out, which Taxi doesn't work out.
+      Most sales of stocks, bonds and funds aren't any of these.
+  mdSpouseNoIncome:
+    type: boolean
+    module: about
+    default: false
+    ask: Your spouse had no income at all in {year} (no wages, interest, benefits or other gross income)
+    help: >-
+      Maryland may then let you claim your spouse's exemption on your own return (Form 502, filing status 2, "spouse had
+      no income"), which Taxi doesn't work out.
+  mdOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Maryland addition to your income
+    help: >-
+      Such as a lump-sum distribution (federal Form 4972), additions from a partnership, S corporation or trust, S
+      corporation taxes, business credits added back, oil depletion, income exempt federally by a treaty, a net operating
+      loss, tax preference items (Form 502TP), unlicensed day care, a refund from a Maryland 529 or ABLE account not used for
+      qualified expenses, a first-time homebuyer savings account withdrawal, or decoupling from federal depreciation
+      (Form 500DM). Taxi doesn't work these out. Interest from other states' bonds and the state retirement pickup aren't:
+      Taxi adds them.
+  mdOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Maryland subtraction from your income
+    help: >-
+      Such as the Legislative Energy Relief Refunds on an electricity bill (yf), a police or fire disability pension,
+      items from a partnership or trust, gains on Maryland bonds, a pre-1967 Keogh, the work opportunity wage, readers for
+      the blind, reforestation, adoption expenses, farm equipment, artists' contributions, volunteer awards and travel,
+      overseas military pay, relocation payments, a child's investment income, the ranger exclusion (line 10b), the prepaid
+      tuition contract (xa), ABLE accounts (xc, xd), the volunteer police and fire subtraction (va), foster parents (w),
+      conservation, a living organ donor, a first-time homebuyer account or union dues. Taxi doesn't work these out. Care
+      expenses, the pension exclusion, taxable social security, U.S. obligation interest, military and public safety
+      retirement, Maryland 529 contributions, teachers' classroom supplies and the two-income subtraction aren't: Taxi
+      subtracts them.
+  mdOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You claim a Maryland credit other than the earned income, poverty level, senior, child and dependent care and child
+      tax credits
+    help: >-
+      Such as the quality teacher, oyster float, long-term care insurance, conservation easement, venison donation,
+      community investment, Endow Maryland, preceptor, independent living, HBCU endowment or retired 9-1-1 specialist credit
+      (Form 502CR), business credits (Form 500CR), the student loan debt relief credit or its recapture, historic
+      revitalization, a repayment of income taxed in an earlier year, pass-through entity tax, or the credit for parents of
+      a stillborn child. Taxi doesn't work these out. For the credit for taxes paid to another state, Taxi checks the state
+      on each of your forms.
+  # Part CC line 8: a status answer, approved by Chengjun Yuan (card 3f5aa97b on SUG-12240), asked of each dependant 6 to
+  # 16 only where the Maryland child tax credit can be more than 0.
+  mdChildDisability:
+    type: boolean
+    module: about
+    dependant: true
+    default: false
+    ask: They have a disability, assessed under Maryland's Education Article, section 8-401
+    help: >-
+      Maryland's child tax credit is for a child under 6, or a child 6 to 16 with a disability as defined in Education
+      Article 8-401 (Form 502CR, Part CC, line 8). If you claim it this way, attach the assessment to your Form 502.

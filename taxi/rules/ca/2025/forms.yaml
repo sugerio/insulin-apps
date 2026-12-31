@@ -130,6 +130,7 @@ forms:
       "80": line.T1.30400
       "81": line.T1.30425
       "82": line.T1.30450
+      "30499": { count: line.IC.count, when: "line.IC.count > 0" }
       "83": line.T1.30500
       "84": line.T1.T84
       "85": line.T1.T84
@@ -322,6 +323,7 @@ forms:
       "81": line.T1.30400
       "82": line.T1.30425
       "83": line.T1.30450
+      "30499": { count: line.IC.count, when: "line.IC.count > 0" }
       "84": line.T1.30500
       "85": line.T1.T84
       "86": line.T1.T84
@@ -478,11 +480,22 @@ forms:
     applies: "line.T1.30300 + line.T1.30400 + line.T1.30425 + line.T1.30450 > 0"
     fields:
       # Line 30300. Also worked out when only the caregiver amount (30425) is claimed: it starts from line 2 here. For a
-      # part-year resident, line 1 (line 30000) and the $2,687 on line 2 are prorated, and their net income isn't.
-      "1": { value: line.T1.30000, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
-      "2": { value: "round(param.caregiverChildAmount * line.RES.factor, 2)", when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0 and answer.spouseInfirm" }
-      "3": { value: line.S5.3, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
-      "4": { value: line.HH.spouseIncomeForCredits, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
+      # part-year resident, line 1 (line 30000) and the $2,687 on line 2 are prorated, and their net income isn't. When the
+      # amount is limited to a full-year resident's (federal.yaml CAP.30300, ITA 118.91), lines 1 to 4 are a full-year
+      # resident's instead: the basic personal amount on your net world income, the $2,687 whole, and their net world
+      # income for the year, so that line 3 less line 4 is line 5 (a note on Finish and the worksheet says why).
+      "1":
+        value: "if(line.SP.amount < line.SP.prorated, line.CAP.30000, line.T1.30000)"
+        when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0"
+      "2":
+        value: "if(line.SP.amount < line.SP.prorated, param.caregiverChildAmount, round(param.caregiverChildAmount * line.RES.factor, 2))"
+        when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0 and answer.spouseInfirm"
+      "3":
+        value: "if(line.SP.amount < line.SP.prorated, line.CAP.30000 + if(answer.spouseInfirm, param.caregiverChildAmount, 0), line.S5.3)"
+        when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0"
+      "4":
+        value: "if(line.SP.amount < line.SP.prorated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits)"
+        when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0"
       "5": line.T1.30300
       # Line 30400, with the infirmity amount (51100, line 2) for a dependant with an infirmity.
       "p4:1": { value: line.T1.30000, when: "line.ED.claimed == 1" }
@@ -494,12 +507,21 @@ forms:
       "p4:5": line.T1.30400
       # Line 30425, for the spouse claimed on line 30300 or the eligible dependant 18 or older claimed on line 30400:
       # worked out only when it gives an amount, as the form asks. Line 1 has $28,798 printed (so does line 30450's line
-      # 1): for a part-year resident it is prorated in line 3, with the $8,601 cap, as on the return.
-      "p4:2.2": { value: "if(line.ED.claimed == 1, answer.dependantNetIncome, line.HH.spouseIncomeForCredits)", when: "line.T1.30425 > 0" }
+      # 1): for a part-year resident it is prorated in line 3, with the $8,601 cap, as on the return. When both line 30300
+      # and this line are limited to a full-year resident's (CAP.30425), lines 2 and 3 are a full-year resident's, on the
+      # spouse's net world income for the year, and line 3 less line 4 is line 5 again. When only this line is, they
+      # stay as worked out for your days, and the note on Finish and the worksheet says line 5 is lower.
+      "p4:2.2":
+        value: >-
+          if(line.ED.claimed == 1, answer.dependantNetIncome,
+          if(line.SP.care < line.SP.careProrated and line.SP.amount < line.SP.prorated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits))
+        when: "line.T1.30425 > 0"
       "p4:3.2":
         value: >-
+          if(line.ED.claimed == 0 and line.SP.care < line.SP.careProrated and line.SP.amount < line.SP.prorated,
+          min(param.caregiverMax, max(0, param.caregiverBase - line.HH.spouseWorldIncome)),
           min(round(param.caregiverMax * line.RES.factor, 2), max(0, round(param.caregiverBase * line.RES.factor, 2)
-          - if(line.ED.claimed == 1, answer.dependantNetIncome, line.HH.spouseIncomeForCredits)))
+          - if(line.ED.claimed == 1, answer.dependantNetIncome, line.HH.spouseIncomeForCredits))))
         when: "line.T1.30425 > 0"
       "p4:4.2": { value: "if(line.ED.claimed == 1, line.T1.30400, line.T1.30300)", when: "line.T1.30425 > 0" }
       "p4:5.2": line.T1.30425
@@ -1071,7 +1093,10 @@ forms:
   # out from the prorated base and maximum, less the net income (canada.ca, completing a return for newcomers, Example
   # 3), so it is less than the printed base minus the net income row: the form has no place for the proration (nor
   # has Schedule 5's line 30425). The net income row stays the income (on Nova Scotia's, whichever is more, the
-  # prorated $874 or the income), as the CRA can check it against the spouse's or dependant's return.
+  # prorated $874 or the income), as the CRA can check it against the spouse's or dependant's return. When the spouse
+  # amount is limited to a full-year resident's (each province's <P>.spouseProrated and its 428 line, ITA 118.91), the
+  # row is the spouse's net world income for the year (on Nova Scotia's, or the $874 whole), so that the printed base
+  # less the row, up to the maximum, is the amount.
   ON428:
     title: Form ON428, Ontario Tax
     url: https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5006-c/5006-c-25e.pdf
@@ -1081,7 +1106,7 @@ forms:
       # Part B – Ontario non-refundable tax credits
       "9": line.ON428.9
       "10": line.ON428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.ON428.13 < line.ON.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.ON428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.ON428.16
@@ -1195,7 +1220,7 @@ forms:
       # Part B – British Columbia non-refundable tax credits
       "16": line.BC428.16
       "17": line.BC428.17
-      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.BC428.20 < line.BC.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "20": line.BC428.20
       "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "23": line.BC428.23
@@ -1295,7 +1320,7 @@ forms:
       # to the right column: both boxes are filled.
       "16": line.AB428.16
       "17": line.AB428.17
-      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.AB428.20 < line.AB.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "58120": line.AB428.20
       "20": line.AB428.20
       "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
@@ -1386,7 +1411,7 @@ forms:
       # to the right column: both boxes are filled.
       "9": line.MB428.9
       "10": line.MB428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.MB428.13 < line.MB.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "58120": line.MB428.13
       "13": line.MB428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
@@ -1522,19 +1547,19 @@ forms:
     applies: 'person.province == "MB" and line.MB479.81 > 0'
     fields:
       "6": line.MB479.6
-      # Personal tax credit, on the return that claims it for the family (line 7, $195, is printed)
-      "8": { value: "if(person.age >= 65, param.mbPersonalCreditAge, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "9": { value: "if(line.HH.partner == 1, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "10": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.mbPersonalCreditAge, 0), 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "11": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "60900": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
-      "12": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
-      "13": { value: "if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "14": { value: "line.MB479.14", when: "line.MB.claimsPersonalCredit == 1" }
-      "15": { value: "line.MB479.15", when: "line.MB.claimsPersonalCredit == 1" }
-      "16": { value: "line.MB479.16", when: "line.MB.claimsPersonalCredit == 1" }
-      "17": { value: "line.MB479.17", when: "line.MB.claimsPersonalCredit == 1" }
-      "18": { value: "round(line.MB479.6 * param.mbPersonalCreditRate, 2)", when: "line.MB.claimsPersonalCredit == 1" }
+      # Personal tax credit, on the return that claims it for the family, if eligible (line 7, $195, is printed)
+      "8": { value: "if(person.age >= 65, param.mbPersonalCreditAge, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "9": { value: "if(line.HH.partner == 1, param.mbPersonalCreditBasic, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "10": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.mbPersonalCreditAge, 0), 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "11": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "60900": { value: "line.MB479.12", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "12": { value: "line.MB479.12", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "13": { value: "if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "14": { value: "line.MB479.14", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "15": { value: "line.MB479.15", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "16": { value: "line.MB479.16", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "17": { value: "line.MB479.17", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "18": { value: "round(line.MB479.6 * param.mbPersonalCreditRate, 2)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
       "19": line.MB479.19
       # Homeowners affordability tax credit (line 23, $1,500, is printed)
       "20": max(0, line.MB479.22 - line.MB479.27)
@@ -1592,7 +1617,7 @@ forms:
       # write: its box is narrower than an amount's.
       "9": line.SK428.9
       "10": line.SK428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.SK428.13 < line.SK.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.SK428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.SK428.16
@@ -1703,7 +1728,7 @@ forms:
       # Part B – New Brunswick non-refundable tax credits
       "9": line.NB428.9
       "10": line.NB428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.NB428.13 < line.NB.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.NB428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NB428.16
@@ -1843,7 +1868,7 @@ forms:
       # Part B – Newfoundland and Labrador non-refundable tax credits
       "16": line.NL428.16
       "17": line.NL428.17
-      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.NL428.20 < line.NL.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "20": line.NL428.20
       "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "23": line.NL428.23
@@ -1999,7 +2024,9 @@ forms:
       # Part B – Nova Scotia non-refundable tax credits
       "9": line.NS428.9
       "10": line.NS428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits), 0)"
+      "12": >-
+        if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.NS428.13 < line.NS.spouseProrated, max(param.nsSpouseIncomeFloor, line.HH.spouseWorldIncome),
+        max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits)), 0)
       "13": line.NS428.13
       "15": "if(line.ED.claimed == 1, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), answer.dependantNetIncome), 0)"
       "16": line.NS428.16
@@ -2154,7 +2181,7 @@ forms:
       # Part B – Prince Edward Island non-refundable tax credits
       "9": line.PE428.9
       "10": line.PE428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.PE428.13 < line.PE.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.PE428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.PE428.16
@@ -2440,7 +2467,7 @@ forms:
       # Part B – Northwest Territories non-refundable tax credits
       "9": line.NT428.9
       "10": line.NT428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.NT428.13 < line.NT.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.NT428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NT428.16
@@ -2587,7 +2614,7 @@ forms:
       # holds a count, not an amount.
       "9": line.NU428.9
       "10": line.NU428.10
-      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, if(line.NU428.13 < line.NU.spouseProrated, line.HH.spouseWorldIncome, line.HH.spouseIncomeForCredits), 0)"
       "13": line.NU428.13
       "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NU428.16
@@ -3574,6 +3601,43 @@ formsToAdd:
 # What Finish and the worksheet say about filing that names no form to add. Each applies when its formula is yes; one
 # with `worksheet: false` is for the person and stays on Finish, as it doesn't go with the return.
 notes:
+  # A part-year resident's spouse amounts, each limited to what a full-year resident could claim (ITA 118.91;
+  # federal.yaml CAP.30300 and CAP.30425, each province's spouse amount and British Columbia's caregiver amount for a
+  # spouse): said where a limit lowered one, as Schedule 5 and the Form 428 then print a full-year resident's working
+  # (Figures SUG-11591 §3). Yukon's lines 58120 and 58170 are lines 30300 and 30425. Each line has its own limit, so
+  # line 30425 can fall to nothing with line 30300 as it was, even with a spouse who earned nothing outside your days in
+  # Canada: a full-year resident's line 30300 already covers it (Taxi Lead's decision on SUG-11634).
+  SPOUSECAP:
+    text: "Your spouse or common-law partner amounts are limited to what a full-year resident of Canada could claim (Income Tax Act, s. 118.91), which your spouse's or partner's net world income for all of {year} reduces"
+    applies: >-
+      not person.residentAllYear and line.HH.partner == 1 and line.ED.claimed == 0
+      and (line.SP.amount < line.SP.prorated or line.SP.care < line.SP.careProrated
+      or (person.province == "BC" and (line.BC428.20 < line.BC.spouseProrated or line.BC.spouseCare < line.BC.careProrated))
+      or (person.province == "ON" and line.ON428.13 < line.ON.spouseProrated)
+      or (person.province == "MB" and line.MB428.13 < line.MB.spouseProrated)
+      or (person.province == "SK" and line.SK428.13 < line.SK.spouseProrated)
+      or (person.province == "NL" and line.NL428.20 < line.NL.spouseProrated)
+      or (person.province == "PE" and line.PE428.13 < line.PE.spouseProrated)
+      or (person.province == "NB" and line.NB428.13 < line.NB.spouseProrated)
+      or (person.province == "NS" and line.NS428.13 < line.NS.spouseProrated)
+      or (person.province == "NT" and line.NT428.13 < line.NT.spouseProrated)
+      or (person.province == "NU" and line.NU428.13 < line.NU.spouseProrated)
+      or (person.province == "AB" and line.AB428.20 < line.AB.spouseProrated))
+    worksheet: true
+    more:
+      - when: "line.SP.care < line.SP.careProrated and line.SP.amount == line.SP.prorated and line.T1.30425 > 0"
+        text: "On Schedule 5, line 30425 is less than its line 3 minus line 4: it is the Canada caregiver amount a full-year resident could claim"
+      # Only with a full-year resident's line 30300 above nothing: line 30425 is then nothing because that amount is at
+      # least the caregiver amount. With it at nothing, their net world income for the year took the caregiver amount.
+      - when: "line.SP.care < line.SP.careProrated and line.SP.amount == line.SP.prorated and line.T1.30425 == 0 and line.CAP.30300 > 0"
+        text: "Line 30425, the Canada caregiver amount for your spouse or partner, is nothing: the spouse or common-law partner amount a full-year resident could claim would already cover it"
+  # A yes to hasInfirmChildren with no dependant under 18 in the year: line 30500 is claimed for each child, asked about
+  # on Personal info, so it is $0 until the child is in the year (figures, SUG-11564; SUG-12194). A message, not a
+  # refusal: for the person, not the return.
+  INFIRMCHILD:
+    text: "Add your child under 18 with an impairment to this year on Profile: line 30500 is claimed for each child, and is $0 while no dependant under 18 is in {year}"
+    applies: "answer.hasInfirmChildren and line.IC.minors == 0"
+    worksheet: false
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

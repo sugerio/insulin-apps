@@ -11,7 +11,7 @@ both before changing anything.
    `--built` after `NITRO_PRESET=cloudflare_module npm run build`. An app's engine, if it has one, is a second package
    in its own directory, checked by rules of its own (below, "Beyond D1"). An app stores at most 2,000 files and
    10 MiB, the AppBuilder's limits, unless its `package.json` allows more in `insulin.storage`
-   (`{ "maxFiles": 3000, "maxMiB": 25 }` at most). Raising an app's allowance is the owner's decision. An app that
+   (`{ "maxFiles": 3000, "maxMiB": 40 }` at most). Raising an app's allowance is the owner's decision. An app that
    stores more than 2,000 files or 10 MiB still deploys from here, but can't be copied into the Insulin console until
    the AppBuilder allows as much.
 2. **In-app Docs, required by default.** Every app ships a **Docs** entry in its navigation:

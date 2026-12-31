@@ -157,6 +157,33 @@ return prints the number of children.
 Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay
 support for (the exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
 
+## An adult relative with an impairment, and Manitoba's family tax benefit
+
+The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult
+child or grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who
+depends on you because of an impairment. A relative other than a child or grandchild must have been resident in Canada
+at some time in the year. Each province and territory has its own amount for them.
+
+In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net
+income, up to $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax
+credit (line 15 of Form MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428,
+by you or your spouse or partner: none once the dependant's net income reaches $8,720. A spouse or partner who lived in
+another province or territory on December 31 files no Form MB428, so neither their infirm dependant nor the dependants
+whose disability amount they claim (line 7 of Schedule MB428-A, line 14 of Form MB479) are counted there. When you both
+lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule MB428-A), and the spouse or partner with the
+higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who lived in Manitoba claims those.
+A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment, or on line 9 as a
+child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+
+In Taxi, Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner
+also supports them, only one of you names them: Taxi doesn't split the claim between you. For a Manitoba return that
+claims line 58200, Personal info then asks about each dependant who turned 18 in the year and is counted on line 9 (not
+the one claimed as an eligible dependant on line 58160), once for both of you, on the return of the person preparing:
+whether they are the relative named on Credits, by one of you who lived in Manitoba on December 31, for whom an amount
+above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a relative whose line 58200 is $0 isn't that
+relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return isn't worked out until it is
+answered.
+
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
@@ -1811,9 +1838,15 @@ to attach are among the worksheet's steps for filing, once FTB's forms are out. 
 return say what is left to write by hand on California's forms: the year your spouse died on line 5, for a qualifying
 surviving spouse; a dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line
 2's five columns for each qualifying person (their name, number, date of birth, your custody and the care's cost) and
-the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e
-with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
-goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, line 1b, and lines 18a to 18e with
+business income; and, when your HSA earned something, that a gain or loss from selling investments inside it goes on
+Schedule D (540) and Schedule CA's line 7a rather than line 2b. FTB 3514's line 1a, whether the IRS has disallowed your
+federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you,
+or your spouse on a joint return, answered Yes to the federal question about the earned income credit (Form 8862's).
+Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't asked without the
+federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your answer is
+Yes: whether the IRS ever disallowed your federal earned income credit, in whole or in part, for any year and any
+reason, a math or clerical error included. A question left unanswered is one the return waits for.
 
 On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on
 **Credits** only where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a
@@ -2177,25 +2210,27 @@ contributions for each beneficiary ($6,000 filing jointly). Kansas then takes it
 $8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or Kansas Schedule A,
 which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
 personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
-allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant, each
+dependant born in the year, each disabled veteran (honorably discharged, receiving VA disability compensation at the 100% rate for a permanent service-connected disability) and each certificate
+of stillbirth issued in the year. It taxes the
 rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
 child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
 beyond the tax; both need a social security number for you, your spouse and each dependant, yours had all year (filing
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
 Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
 they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
-spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
-Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
-and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
-return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
-service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
+each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
+in the year for a child of yours, for page 1's exemptions. Where a credit would be more than 0, it asks whether your social security number was issued during the year or after it
+(filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
+all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
 and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
 Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to

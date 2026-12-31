@@ -5,11 +5,14 @@
 // and Google sign-in" has its own file (sso-required.test.mjs). All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { SECRET_KEY, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signResponse } from './helpers/saml-idp.mjs'
 import { seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
+import { emailKey } from '../src/owner-domain.ts'
+import { joinOrgBySso } from '../src/db/sso.ts'
+import { insertSession } from '../src/db/sessions.ts'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
@@ -862,6 +865,248 @@ test("the login page offers single sign-on, and the Identity providers list's De
   assert.ok(!page.text.includes(`/sso/saml/${oidc.id}`), 'no SAML endpoints for the OIDC provider')
   assert.ok(!page.text.includes(`/sso/oidc/${saml.id}/callback`), 'no redirect URI for the SAML provider')
   assert.ok(!page.text.includes('synthetic-client-secret'))
+})
+
+// SUG-11046: an address reaches its one confirmed account in any spelling of its domain (DESIGN.md §5.1), and SCIM
+// sees a member whatever spelling single sign-on made it in. Domains are written with escapes, so the source says
+// which form each is in: `b\u00fccher` is NFC, `bu\u0308cher` NFD.
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
+const DAY = 24 * 60 * 60 * 1000
+/** A Unicode domain's punycode form, as the WHATWG host parser writes it (the form domains are stored and verified in). */
+const ascii = (domain) => new URL(`http://${domain}`).hostname
+const echoOf = async (client) => {
+  const response = await client.get(h.url('captable', '/api/echo'))
+  return { status: response.status, headers: response.status === 200 ? JSON.parse(response.text).headers : {} }
+}
+const credentialsOf = async (id) => (await h.sql(
+  'SELECT email, email_key, name, password_hash, email_verified_at, credential_version, google_sub FROM users WHERE id = ?1', id))[0]
+
+/** A confirmed account straight in the database, with its key, no password and no organization. */
+async function seedConfirmed(email, name) {
+  const id = randomUUID()
+  const now = Date.now() - DAY
+  await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, created_at, updated_at)
+    VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?5, ?5)`, id, email, emailKey(email), name, now)
+  return { id, email, name }
+}
+
+const SCIM_PATCH = 'urn:ietf:params:scim:api:messages:2.0:PatchOp'
+/** A SCIM token, created on the settings page as scim.test.mjs's provisioned() does. */
+async function scimToken(owner, orgId) {
+  const created = await owner.client.post(h.url('auth', `/orgs/${orgId}/sso/scim-tokens`), { name: 'Test IdP' })
+  assert.equal(created.status, 201, created.text.slice(0, 300))
+  return /<code[^>]*>([A-Za-z0-9_-]{43})<\/code>/.exec(created.text)[1]
+}
+function scim(token, method, path, body) {
+  return h.client().request(h.url('apex', `/scim/v2${path}`), {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/scim+json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+}
+const scimJson = (response) => JSON.parse(response.text)
+const byUserName = (token, value) => scim(token, 'GET', `/Users?filter=${encodeURIComponent(`userName eq "${value}"`)}`)
+
+test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to the confirmed account, and the join, the code step and the session get its stored address', async () => {
+  const unicode = 'b\u00fccher-t18.test'
+  const domain = ascii(unicode)
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const sp = await addProvider(owner, orgId, { domain })
+  const authority = { provider: sp.id, version: await versionOf(sp.id) }
+  const sessionsOf = (userId) => count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', userId)
+
+  // A confirmed account in punycode, with its own password; the identity provider asserts the Unicode form.
+  const ida = await h.user({ email: `ida@${domain}`, name: 'Ida Example' })
+  const idaBefore = await credentialsOf(ida.id)
+  const idaSessions = await sessionsOf(ida.id)
+  const client = h.client()
+  const signed = await finishSaml(await beginSaml(sp, `ida@${unicode}`, client))
+  assert.equal(signed.status, 303, signed.text.slice(0, 300))
+  assert.ok(sessionCookies(signed).length > 0)
+  assert.equal(await userByEmail(`ida@${unicode}`), null, 'no account in the asserted spelling')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', ida.email), 1)
+  assert.deepEqual(await credentialsOf(ida.id), idaBefore, 'the account is as it was: password, version, address')
+  assert.equal(await roleIn(orgId, ida.id), 'VIEWER', 'joinOrgBySso had the stored address (its users.email check)')
+  assert.ok((await userByEmail(ida.email)).sso_linked_at > 0, 'markSsoLinked had the stored address')
+  assert.equal((await ssoMails(ida.email)).length, 1, 'mailed at the stored address')
+  assert.equal((await h.mails(`ida@${unicode}`)).length, 0)
+  assert.equal(await sessionsOf(ida.id), idaSessions + 1, "the session's insert had the stored address")
+  const echo = await echoOf(client)
+  assert.equal(echo.status, 200)
+  assert.equal(echo.headers['x-suger-user-id'], ida.id)
+  assert.equal(decodeURIComponent(echo.headers['x-suger-user-email']), ida.email, 'the apps receive the stored address')
+  assert.equal(echo.headers['x-suger-organization-id'], orgId)
+  // The guards that make this mean something: each refuses the asserted spelling, and accepts the stored one.
+  const now = Date.now()
+  assert.equal(await joinOrgBySso(h.db, { orgId, userId: ida.id, email: `ida@${unicode}`, role: 'VIEWER', authority, now, limit: 100 }), 'refused')
+  assert.equal(await joinOrgBySso(h.db, { orgId, userId: ida.id, email: ida.email, role: 'VIEWER', authority, now, limit: 100 }), 'member')
+  const session = (email, idHash) => insertSession(h.db, {
+    idHash, userId: ida.id, activeOrgId: orgId, credentialVersion: idaBefore.credential_version, now, expiresAt: now + DAY, signIn: { method: 'sso', email, authority },
+  })
+  assert.equal(await session(`ida@${unicode}`, sha256('t18 asserted spelling')), false)
+  assert.equal(await session(ida.email, sha256('t18 stored spelling')), true)
+  assert.equal(await sessionsOf(ida.id), idaSessions + 2)
+
+  // The other way round, with two-step sign-in on: a confirmed Unicode-form account, the identity provider asserting
+  // punycode. The code step's challenge, and the session after it, are made for the stored address.
+  const ivy = await h.user({ email: `ivy@${unicode}`, name: 'Ivy Example' })
+  await withMfa(ivy.id)
+  const ivyBefore = await credentialsOf(ivy.id)
+  const second = h.client()
+  const challenged = await finishSaml(await beginSaml(sp, `ivy@${domain}`, second))
+  assert.equal(challenged.status, 303, challenged.text.slice(0, 300))
+  assert.equal(challenged.location, h.url('apex', '/login/mfa'))
+  assert.equal(sessionCookies(challenged).length, 0)
+  assert.equal(await userByEmail(`ivy@${domain}`), null, 'no account in the asserted spelling')
+  assert.deepEqual(await h.sql('SELECT method, active_org_id, sso_connection_id FROM mfa_challenges WHERE user_id = ?1', ivy.id),
+    [{ method: 'sso', active_org_id: orgId, sso_connection_id: sp.id }])
+  assert.equal(await roleIn(orgId, ivy.id), 'VIEWER')
+  const answered = await second.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
+  assert.equal(answered.status, 303, answered.text.slice(0, 300))
+  const ivyEcho = await echoOf(second)
+  assert.equal(ivyEcho.status, 200)
+  assert.equal(ivyEcho.headers['x-suger-user-id'], ivy.id)
+  assert.equal(decodeURIComponent(ivyEcho.headers['x-suger-user-email']), ivy.email)
+  assert.equal(ivyEcho.headers['x-suger-organization-id'], orgId)
+  assert.deepEqual(await credentialsOf(ivy.id), ivyBefore)
+
+  // providerAuthority still refuses another domain: an ASCII look-alike, and another internationalized domain.
+  for (const outside of ['ida@bucher-t18.test', 'ida@b\u00fccher-t18-other.test']) {
+    const refused = await finishSaml(await beginSaml(sp, `ida@${unicode}`), outside)
+    assert.equal(refused.status, 403, outside)
+    assert.match(refused.text, OUTSIDE_DOMAIN, outside)
+    assert.equal(sessionCookies(refused).length, 0, outside)
+    assert.equal(await userByEmail(outside), null, outside)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', emailKey(outside)), 0, outside)
+  }
+  assert.equal(await sessionsOf(ida.id), idaSessions + 2, 'the refusals signed nobody in')
+})
+
+test('T18 (SUG-11046): for a pair, single sign-on with an exact spelling signs in to that member, and a third spelling is refused with its message', async () => {
+  const unicode = 'b\u00fccher-t18-pair.test'
+  const domain = ascii(unicode)
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const sp = await addProvider(owner, orgId, { domain })
+  const key = `ida@${domain}`
+  // Two confirmed accounts holding one key, as the previous release could leave them: single sign-on made the Unicode
+  // form, SCIM the punycode one.
+  const first = await seedConfirmed(`ida@${unicode}`, 'Ida Example')
+  const second = await seedConfirmed(key, 'Ida Sample')
+  const third = `ida@${unicode}`.normalize('NFD')
+  assert.notEqual(third, first.email)
+  assert.equal(emailKey(third), key)
+  const pair = () => h.sql('SELECT id, email, email_key, password_hash, email_verified_at, credential_version FROM users WHERE email_key = ?1 ORDER BY id', key)
+  const seeded = await pair()
+  assert.equal(seeded.length, 2)
+  const sessionsOf = (userId) => count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', userId)
+
+  const refused = await finishSaml(await beginSaml(sp, third))
+  assert.equal(refused.status, 409, refused.text.slice(0, 300))
+  assert.match(refused.text, /Two accounts use your email address in different forms, so single sign-on can(?:'|&#x27;)t choose one\./)
+  assert.doesNotMatch(refused.text, /turned this sign-in off/)
+  assert.equal(sessionCookies(refused).length, 0)
+  const logged = h.logText().split('\n').filter((line) => line.includes('"event":"sso_account_pair"'))
+  assert.equal(logged.length, 1)
+  assert.ok(logged[0].includes(sp.id), 'the provider id')
+  assert.doesNotMatch(logged[0], /@/, 'no address')
+  assert.deepEqual(await pair(), seeded, 'no account made or changed')
+  for (const account of [first, second]) {
+    assert.equal(await roleIn(orgId, account.id), null, 'nobody joined')
+    assert.equal(await sessionsOf(account.id), 0, 'nobody signed in')
+  }
+
+  // Positive controls: each exact spelling signs in to its own member.
+  for (const account of [first, second]) {
+    const client = h.client()
+    const signed = await finishSaml(await beginSaml(sp, account.email, client))
+    assert.equal(signed.status, 303, `${account.name}: ${signed.text.slice(0, 300)}`)
+    assert.ok(sessionCookies(signed).length > 0)
+    const echo = await echoOf(client)
+    assert.equal(echo.headers['x-suger-user-id'], account.id, account.name)
+    assert.equal(decodeURIComponent(echo.headers['x-suger-user-email']), account.email, account.name)
+    assert.equal(await roleIn(orgId, account.id), 'VIEWER', account.name)
+    assert.equal(await sessionsOf(account.id), 1, account.name)
+  }
+  assert.deepEqual(await pair(), seeded, 'still two accounts, unchanged')
+})
+
+test('T4 (SUG-11046): a member single sign-on made in the Unicode form is listed, found in every spelling, deactivated, reactivated and deleted through SCIM', async () => {
+  const unicode = 'b\u00fccher-t4.test'
+  const domain = ascii(unicode)
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const sp = await addProvider(owner, orgId, { domain })
+  const email = `ida@${unicode}`
+  const key = `ida@${domain}`
+
+  // Single sign-on asserts the Unicode form: the account is made in it, keyed by the punycode form, and joins.
+  const client = h.client()
+  const signed = await finishSaml(await beginSaml(sp, email, client))
+  assert.equal(signed.status, 303, signed.text.slice(0, 300))
+  assert.ok(sessionCookies(signed).length > 0)
+  const member = await userByEmail(email)
+  assert.equal(member.email_key, key)
+  assert.equal(member.password_hash, null)
+  assert.ok(member.email_verified_at > 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email_key = ?1', key), 1)
+  assert.equal(await roleIn(orgId, member.id), 'VIEWER')
+  assert.equal((await echoOf(client)).headers['x-suger-organization-id'], orgId, 'its session acts in the organization')
+  const sessions = await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', member.id)
+  assert.equal(sessions, 1)
+  const token = await scimToken(owner, orgId)
+
+  // Listed, under the key; the owner's address isn't in the verified domain.
+  const list = scimJson(await scim(token, 'GET', '/Users'))
+  assert.equal(list.totalResults, 1)
+  assert.deepEqual(list.Resources.map((user) => [user.id, user.userName, user.emails[0].value, user.active]), [[member.id, key, key, true]])
+  // GET by id.
+  const got = await scim(token, 'GET', `/Users/${member.id}`)
+  assert.equal(got.status, 200)
+  assert.deepEqual([scimJson(got).userName, scimJson(got).emails[0].value, scimJson(got).active], [key, key, true])
+  // Filtered by userName in punycode, in the Unicode form, in upper case and in NFD: one result, the same id, the key.
+  const spellings = [key, email, email.toUpperCase(), email.normalize('NFD')]
+  assert.equal(new Set(spellings).size, 4)
+  for (const spelling of spellings) {
+    const found = await byUserName(token, spelling)
+    assert.equal(found.status, 200, spelling)
+    assert.equal(scimJson(found).totalResults, 1, spelling)
+    assert.deepEqual(scimJson(found).Resources.map((user) => [user.id, user.userName]), [[member.id, key]], spelling)
+  }
+  // Control: another person at that domain is nobody.
+  assert.equal(scimJson(await byUserName(token, `nobody@${unicode}`)).totalResults, 0)
+  assert.equal(scimJson(await byUserName(token, `nobody@${domain}`)).totalResults, 0)
+
+  // The organization's role for new members is now Editor; the member stays a Viewer until they rejoin.
+  await saveSettings(owner, orgId, { default_role: 'EDITOR' })
+  assert.equal(await roleIn(orgId, member.id), 'VIEWER')
+
+  // PATCH active:false removes the membership, and the member's session can no longer act in the organization.
+  const off = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [SCIM_PATCH], Operations: [{ op: 'replace', path: 'active', value: false }] })
+  assert.equal(off.status, 200, off.text)
+  assert.deepEqual([scimJson(off).id, scimJson(off).userName, scimJson(off).active], [member.id, key, false])
+  assert.equal(await roleIn(orgId, member.id), null)
+  assert.equal((await echoOf(client)).status, 403, 'its next request is refused')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', member.id), sessions, 'the session stays; it acts nowhere it is not a member')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, member.id), 1, 'SCIM linked them')
+  assert.equal(scimJson(await scim(token, 'GET', `/Users/${member.id}`)).active, false)
+  assert.equal(scimJson(await byUserName(token, email.normalize('NFD'))).Resources[0].id, member.id, 'still found, inactive')
+
+  // PATCH active:true rejoins with the organization's role for new members.
+  const on = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [SCIM_PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
+  assert.equal(on.status, 200, on.text)
+  assert.deepEqual([scimJson(on).userName, scimJson(on).active], [key, true])
+  assert.equal(await roleIn(orgId, member.id), 'EDITOR')
+  const back = await echoOf(client)
+  assert.equal(back.status, 200)
+  assert.equal(back.headers['x-suger-organization-id'], orgId)
+
+  // DELETE gives 204, then GET gives 404; the membership and the link go, the account stays.
+  assert.equal((await scim(token, 'DELETE', `/Users/${member.id}`)).status, 204)
+  assert.equal((await scim(token, 'GET', `/Users/${member.id}`)).status, 404)
+  assert.equal(await roleIn(orgId, member.id), null)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, member.id), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE id = ?1', member.id), 1)
+  assert.equal(scimJson(await byUserName(token, key)).totalResults, 0)
+  assert.equal((await echoOf(client)).status, 403)
 })
 
 test("Single sign-on didn't work's Try again keeps an outline button's look: the message's link underline doesn't reach it", async () => {

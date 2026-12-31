@@ -395,12 +395,13 @@ federal adjusted gross income, takes off your social security, U.S. bond interes
 (federal, military, KPERS and other Kansas public pensions) and up to $3,000 of 529 contributions per beneficiary. Then
 it subtracts its standard deduction ($3,605, $8,240 for a couple, $6,180 for a head of household), or your Kansas
 itemized deductions (allowed even if you don't itemize federally), and an exemption allowance of $9,160 ($18,320 for a
-couple) plus $2,320 for each dependant, and taxes the rest at 5.2% and 5.58%. Kansas's credit for child and dependent
-care (half the federal one) and its earned income tax credit (17% of the federal one) need social security numbers for
-you, your spouse and your dependants, yours had all year: until Taxi asks when a number was issued, it doesn't prepare a
-Kansas return that claims either credit, and says so. Taxi prints the return on the Kansas Department of Revenue's own
-forms. It doesn't prepare a part-year or nonresident return, the credit for tax paid to another state, Kansas's other
-credits and less common Schedule S items, or the Homestead and property tax refunds. See
+couple) plus $2,320 for each dependant, each disabled veteran and each certificate of stillbirth, and taxes the rest at
+5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
+(17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
+(filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
+issued during the year or after it. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
+part-year or nonresident return, the credit for tax paid to another state, Kansas's other credits and less common
+Schedule S items, or the Homestead and property tax refunds. See
 [Tax basics](/docs/taxi/tax-basics#kansass-form-k-40-2026).
 
 For 2026, Taxi prepares Kentucky's return (Form 740, with Schedules M, A, ITC and KW-2 where they apply) for a full-year
@@ -1395,8 +1396,15 @@ federal return when it has forms or schedules other than Schedules A and B, a st
 payments made under each of their numbers (line 72), and the doctor's statement for the first year of the blind
 exemption credit (line 8). The worksheet's notes on the California return say what is left to write by hand: line 5's
 year for a qualifying surviving spouse, line 10's relationship for a dependent other than a child or foster child,
-FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's lines 1a and 1b (and 18a to 18e
+FTB 3506's line 2 (its five columns for each qualifying person) and Part I, FTB 3514's line 1b (and 18a to 18e
 with business income), and where an HSA's gains go on Schedule CA.
+FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers,
+and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal
+question about the earned income credit (Form 8862's). Otherwise, as that question leaves out a math or clerical error
+and years before 1997, and isn't asked without the federal credit, Taxi asks California's own question of you, and of
+your spouse on a joint return unless your answer is Yes: whether the IRS ever disallowed your federal earned income
+credit, in whole or in part, for any year and any reason, a math or clerical error included. A question left
+unanswered is one the return waits for.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California

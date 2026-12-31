@@ -50,7 +50,7 @@
 {"id":"p1","name":"Morgan Ellis","role":"self","birthDate":"1979-04-12","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -99,7 +99,7 @@
 {"id":"p1","name":"Morgan Ellis","role":"self","birthDate":"1979-04-12","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

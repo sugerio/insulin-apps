@@ -97,7 +97,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Tremblay","role":"self","birthDate":"1980-05-05","province":"ON"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{
+"p1":{"differ":{"rentalBuildingSeparateClass":"no","rentalManufacturingBuilding":"no","rentalPurposeBuilt":"no"}}
+},
 "slips":[
 {
 "id":"s1",

@@ -1547,19 +1547,19 @@ forms:
     applies: 'person.province == "MB" and line.MB479.81 > 0'
     fields:
       "6": line.MB479.6
-      # Personal tax credit, on the return that claims it for the family (line 7, $195, is printed)
-      "8": { value: "if(person.age >= 65, param.mbPersonalCreditAge, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "9": { value: "if(line.HH.partner == 1, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "10": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.mbPersonalCreditAge, 0), 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "11": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "60900": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
-      "12": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
-      "13": { value: "if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
-      "14": { value: "line.MB479.14", when: "line.MB.claimsPersonalCredit == 1" }
-      "15": { value: "line.MB479.15", when: "line.MB.claimsPersonalCredit == 1" }
-      "16": { value: "line.MB479.16", when: "line.MB.claimsPersonalCredit == 1" }
-      "17": { value: "line.MB479.17", when: "line.MB.claimsPersonalCredit == 1" }
-      "18": { value: "round(line.MB479.6 * param.mbPersonalCreditRate, 2)", when: "line.MB.claimsPersonalCredit == 1" }
+      # Personal tax credit, on the return that claims it for the family, if eligible (line 7, $195, is printed)
+      "8": { value: "if(person.age >= 65, param.mbPersonalCreditAge, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "9": { value: "if(line.HH.partner == 1, param.mbPersonalCreditBasic, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "10": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.mbPersonalCreditAge, 0), 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "11": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "60900": { value: "line.MB479.12", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "12": { value: "line.MB479.12", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "13": { value: "if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "14": { value: "line.MB479.14", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "15": { value: "line.MB479.15", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "16": { value: "line.MB479.16", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "17": { value: "line.MB479.17", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
+      "18": { value: "round(line.MB479.6 * param.mbPersonalCreditRate, 2)", when: "line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1" }
       "19": line.MB479.19
       # Homeowners affordability tax credit (line 23, $1,500, is printed)
       "20": max(0, line.MB479.22 - line.MB479.27)

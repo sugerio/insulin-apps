@@ -161,6 +161,11 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(twenty, "MD502.20")).toBe("20");
     expect(lineOf(twenty, "MD502.21a")).toBe("0");
     expect(lineOf(twenty, "MD502.29")).toBe("1");
+    for (const [amount, income] of [["3401", "1"], ["3449", "49"]]) {
+      const input = wages("md-anne-arundel-under-50", "p1", amount);
+      expect(lineOf(input, "MD502.20"), amount).toBe(income);
+      expect(lineOf(input, "MD502.29"), amount).toBe("1");
+    }
     // At $0 of taxable net income there is no local tax (Instruction 19: "at least $1").
     expect(lineOf(golden("md-dependent-negative-line-18", { p1: { mdCounty: "02" } }), "MD502.29")).toBe("0");
   });
@@ -453,6 +458,14 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(military, "MD502SU.u")).toBe("20000");
     expect(asked(military)).not.toContain("mdPensionPlan");
     expect(lineOf(military, "MD502.10a")).toBe("0");
+    // A public safety pension over code v's $16,000 is from an employee retirement system: the rest is asked about and
+    // excluded (md-public-safety-retirement's $30,000, at 71).
+    const safety = golden("md-public-safety-retirement", { p1: { mdPensionPlan: "all" } });
+    safety.people = safety.people.map((each) => ({ ...each, birthDate: "1955-08-08" }));
+    expect(lineOf(safety, "MD502SU.v")).toBe("16000");
+    expect(lineOf(safety, "MDR.ownPensionBase")).toBe("14000");
+    expect(asked(safety)).toContain("mdPensionPlan");
+    expect(lineOf(safety, "MD502.10a")).toBe("14000");
     // On a joint return, the spouse's own pension asks the spouse, whose "some" refuses the return.
     const joint = (answer: string): EngineInput => {
       const input = golden("md-joint-two-children-and-a-teen", { p2: { hasPension: true, mdTotallyDisabled: false, mdPensionPlan: answer } });

@@ -906,7 +906,7 @@ until Taxi works it out. Credits also asks, for each of the earned income credit
 for other dependents) and the American opportunity credit the return claims, whether the IRS reduced or disallowed it
 for an earlier year, other than for a math or clerical error, by a decision final before you file; after a yes, a ban
 the IRS has told you of keeps the return from printing, and otherwise Finish names Form 8862 with that credit's part,
-unless the credit was allowed for a later year after Form 8862 and not reduced or disallowed again since (other than for a
+unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
 math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them

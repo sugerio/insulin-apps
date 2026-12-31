@@ -355,6 +355,7 @@ describe("the in-app Docs", () => {
     expect(f8862).toContain("Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is.");
     expect(f8862).toContain("a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't offered then");
     expect(f8862).toContain("Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit");
+    expect(f8862).toContain("After that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since");
     const care = section("Child and dependent care (Form 2441)");
     expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
     expect(care).toContain("A plan whose yearly maximum is less than your box 10 and the grace period's benefits together makes line 21 that maximum");
@@ -362,10 +363,13 @@ describe("the in-app Docs", () => {
     // The public docs say the same: the tax basics' Form 8862, and the overview's care and Credits questions.
     const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
     expect(basics).toContain("**A credit the IRS disallowed before (Form 8862).**");
+    expect(basics).toContain("unless the IRS allowed the credit again after you filed Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
     expect(basics).toContain("a ban is refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with Part I and each credit's part");
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
     expect(overview).toContain("Credits also asks, for each of the earned income credit, the child tax credits (with the credit for other dependents) and the American opportunity credit the return claims,");
+    expect(overview).toContain("unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
+    for (const text of [f8862, basics, overview]) expect(text).not.toMatch(/allowed for a later year after Form 8862|documents the IRS asked for/);
   });
 
   it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {

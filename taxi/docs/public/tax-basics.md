@@ -420,8 +420,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
 - **A credit the IRS disallowed before (Form 8862).** When the IRS reduced or disallowed your earned income credit,
   child tax credit (with the additional child tax credit and the credit for other dependents, and 2021's refundable child
   tax credit) or American opportunity credit for an earlier year, for a reason other than a math or clerical error, you
-  attach Form 8862 to claim that credit again, unless the credit was allowed for a later year after Form 8862 (or the
-  documents the IRS asked for) and hasn't been reduced or disallowed again since, other than for a math or clerical
+  attach Form 8862 to claim that credit again, unless the IRS allowed the credit again after you filed Form 8862 (or
+  other documents) and it hasn't been reduced or disallowed again since, other than for a math or clerical
   error, or, for the earned income credit claimed without a qualifying child, a
   child on your Schedule EIC was the only reason before. Each covers only the credit that was disallowed. During a 2- or
   10-year ban the IRS has told you of, you can't claim the credit; the Instructions for Form 8862 say to contest a ban by

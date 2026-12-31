@@ -360,8 +360,8 @@ export const usTaxBasics: DocTopic = {
             or 10-year ban, after a final decision of reckless or intentional disregard of the rules, or of fraud; its notice names the
             years): Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is. To
             contest a ban, the Instructions for Form 8862 say to claim the credit with Form 8862 on a return you mail. A ban on the American
-            opportunity credit doesn't stop the lifetime learning credit. You filed Form 8862 (or sent the documents the IRS asked for) for
-            a later year, the credit was allowed, and it hasn't been reduced or disallowed again since, other than for a math or clerical error: no Form 8862. For the earned income
+            opportunity credit doesn't stop the lifetime learning credit. After that decision you filed Form 8862 (or other documents), the
+            IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a math or clerical error: no Form 8862. For the earned income
             credit claimed without a qualifying child, the only reason before was that a child on your Schedule EIC wasn't your qualifying
             child: no Form 8862 (a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't
             offered then). Otherwise, Finish and the worksheet name one Form 8862 for the return, with Part I and the part of each credit

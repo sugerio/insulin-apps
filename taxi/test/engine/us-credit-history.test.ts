@@ -98,6 +98,16 @@ describe("Form 8862's questions, for each credit the return claims (SUG-9518 § 
     expect(person(unanswered, "p2").missing.map((each) => each.question)).toEqual(["priorDisallowedCtc"]);
     expect(new Evaluation(rules2026, unanswered).line("p1", "F1040.24").status).toBe("missing");
   });
+
+  it("says \"allowed again\" in i8862's words: Form 8862 or other documents, then the credit allowed, in no particular year (SUG-13226)", () => {
+    for (const id of ["priorDisallowedEicNow", "priorDisallowedEicNowNoChild", "priorDisallowedCtcNow", "priorDisallowedAotcNow"]) {
+      const question = rules2026.questions.get(id)!;
+      const help = question.help!.replace(/\s+/g, " ");
+      expect(help, id).toContain("Allowed again: after that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a math or clerical error.");
+      expect(question.optionLabels!.allowedSince, id).toBe("Allowed again after Form 8862 (or other documents), and not reduced or disallowed since but for a math or clerical error");
+      expect(`${help} ${question.optionLabels!.allowedSince}`, id).not.toMatch(/later year|documents the IRS asked for/);
+    }
+  });
 });
 
 describe("a ban refuses, naming the credit and whose it is", () => {

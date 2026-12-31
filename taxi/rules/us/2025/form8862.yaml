@@ -2,7 +2,7 @@
 # cared-G14 (SUG-8913), as Taxi Tax Analyst's audit SUG-9518 (`figures`, revision 322a806d; "§" is its sections) and
 # hand-over SUG-11435 rescoped them (SUG-8979). The rules are 2026's (2026 extends them): "i8862" is the Instructions for
 # Form 8862 (Rev. December 2026, draft of November 10, 2026), "Pub. 596" Publication 596 (2026), "i1040" the 2026
-# Instructions for Form 1040 (draft of November 24, 2026), "i1040s8" the 2026 Instructions for Schedule 8812 (draft) and
+# Instructions for Form 1040 (draft of November 24, 2026), "i1040s8" the 2026 Instructions for Schedule 8812 and
 # "i8863" the 2026 Instructions for Form 8863 (draft). Recheck the drafts' pages on the final editions.
 #
 # Form 8862 and each ban cover only the credit that was disallowed (§ 1), in three groups: the earned income credit; the
@@ -50,13 +50,13 @@ questions:
     options: [ban, allowedSince, none]
     optionLabels: &nowLabels
       ban: "The IRS has told you that you can't claim it for {year} (a 2- or 10-year ban)"
-      allowedSince: "Allowed for a later year after Form 8862, and not reduced or disallowed since but for a math or clerical error"
+      allowedSince: "Allowed again after Form 8862 (or other documents), and not reduced or disallowed since but for a math or clerical error"
       none: "None of these: Form 8862 goes with this return"
     help: &banHelp >-
       A ban follows a final decision that a claim was due to reckless or intentional disregard of the rules (2 years) or
       to fraud (10 years); the IRS's notice, such as a CP79A, names the years you can't claim the credit. Allowed again:
-      you filed Form 8862 (or sent the documents the IRS asked for) for a later year, the credit was allowed for that
-      year, and it hasn't been reduced or disallowed again since, other than for a math or clerical error.
+      after that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been
+      reduced or disallowed again since, other than for a math or clerical error.
   # After a yes, with no qualifying child for the credit (US.eicSelfOnly).
   priorDisallowedEicNowNoChild:
     type: choice
@@ -67,7 +67,7 @@ questions:
     options: [ban, allowedSince, childOnly, none]
     optionLabels:
       ban: "The IRS has told you that you can't claim it for {year} (a 2- or 10-year ban)"
-      allowedSince: "Allowed for a later year after Form 8862, and not reduced or disallowed since but for a math or clerical error"
+      allowedSince: "Allowed again after Form 8862 (or other documents), and not reduced or disallowed since but for a math or clerical error"
       childOnly: The only reason was that a child on your Schedule EIC wasn't your qualifying child
       none: "None of these: Form 8862 goes with this return"
     help: *banHelp
@@ -121,9 +121,9 @@ questions:
     help: >-
       A ban follows a final decision that a claim was due to reckless or intentional disregard of the rules (2 years) or
       to fraud (10 years); the IRS's notice names the years you can't claim the credit. A ban on the American opportunity
-      credit doesn't stop the lifetime learning credit. Allowed again: you filed Form 8862 (or sent the documents the IRS
-      asked for) for a later year, the credit was allowed for that year, and it hasn't been reduced or disallowed again
-      since, other than for a math or clerical error.
+      credit doesn't stop the lifetime learning credit. Allowed again: after that decision you filed Form 8862 (or other
+      documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a
+      math or clerical error.
 
 lines:
   # Each person's own history, from their side: 0 names nothing, 1 names Form 8862 (its group's part), 2 is a ban. Read only
@@ -157,8 +157,8 @@ lines:
     formula: >-
       if(answer.priorDisallowedCtc, if(answer.priorDisallowedCtcNow == "ban", 2, if(answer.priorDisallowedCtcNow == "none", 1, 0)), 0)
     source: >-
-      i8862 pp. 1-3: the CTC, the refundable CTC of 2021, the ACTC and the ODC are one group; i1040 pp. 42, 44 (line 19)
-      and 65 (line 28); i1040s8 p. 2, Improper Claims; IRC 24(g)
+      i8862 pp. 1-3: the CTC, the refundable CTC of 2021, the ACTC and the ODC are one group; i1040 p. 42 (line 19)
+      and p. 65 (line 28); i1040s8 p. 2, Improper Claims; IRC 24(g)
   US.aotcHistory:
     label: Your American opportunity credit reduced or disallowed before (1 names Form 8862, 2 is a ban)
     formula: >-
@@ -207,7 +207,7 @@ lines:
       if(line.US.aotcHistory == 2, unsupported("The IRS has told you that you can't claim the American opportunity credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. The ban doesn't stop the lifetime learning credit, which you can choose for the student instead if its own conditions are met. If you disagree with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0)
       + if(line.US.joint == 1, if(spouse.line.US.aotcHistory == 2, unsupported("The IRS has told your spouse that they can't claim the American opportunity credit for {year} (a 2- or 10-year ban), and this app doesn't prepare a return that claims a credit during a ban. The ban doesn't stop the lifetime learning credit, which you can choose for the student instead if its own conditions are met. If your spouse disagrees with the ban, the Instructions for Form 8862 say to contest it by claiming the credit with Form 8862 and the forms it needs, on a return you mail: the IRS rejects an e-filed return that claims a credit during a ban"), 0), 0)), 0)
     source: >-
-      i8862 pp. 2-3: "the final determination means that you cannot take the credit(s). However, if you disagree with the
+      i8862 p. 2: "the final determination means that you cannot take the credit(s). However, if you disagree with the
       final determination, and want to appeal the imposition of the 2- or 10-year disallowance period (sometimes called a
       ban), you should file Form 8862"; "You must mail this tax return to the IRS because we will reject an e-filed return
       that attempts to claim a credit during a ban period". The AOTC's ban leaves the lifetime learning credit (IRC

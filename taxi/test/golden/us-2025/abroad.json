@@ -93,7 +93,9 @@
 "heldCommunityProperty":false,
 "exclusionEarlierYear":false,
 "livedApartLastSixMonths":false,
-"spouseItemizes":false
+"spouseItemizes":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },
@@ -275,7 +277,8 @@
 "canadianInvestmentTax":"5000",
 "foreignBonaFide":true,
 "usGovernmentPay":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"priorYearCare":false
 }
 }
 },

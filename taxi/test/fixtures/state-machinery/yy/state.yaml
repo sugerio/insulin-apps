@@ -1,6 +1,7 @@
-# Yarrow, a fictional state (../README.md), beside Zephyr: its Form YY-40 taxes a resident's federal AGI, and a
-# nonresident's wages reported to Yarrow, at a flat rate. Taxi prepares both kinds of its return (`kinds`); a married
-# couple files it as their federal return is filed.
+# Yarrow, a fictional state (../README.md), beside Zephyr: Taxi prepares both kinds of its return (`kinds`), each a return
+# of its own in its entry. Its Form YY-40 taxes a resident's federal AGI at a flat rate; its Form YY-40NR (`returns`)
+# taxes the wages a nonresident's Forms W-2 report to Yarrow at the same rate, with its own balance and mailing. A married
+# couple files either as their federal return is filed.
 states:
   YY:
     name: Yarrow
@@ -26,28 +27,68 @@ states:
       alone: "Yarrow: Form YY-40 comes after the federal forms. Still to do by hand: your county; then sign it."
       joint: "Yarrow: Form YY-40 comes after the federal forms. Still to do by hand: your county; then sign it (both of you)."
     mail: Mail Form YY-40 to the Yarrow Department of Taxation, PO Box 400, Yarrow City YY 00004 (an invented address).
+    returns:
+      - name: Yarrow nonresident
+        files: YYNR.files
+        form: Form YY-40NR
+        joint: YY.joint
+        required: YYNR.required
+        result: [YYNR.tax, YYNR.payments, YYNR.refund, YYNR.owing]
+        resultWhen:
+          YYNR.tax: &yarrowNonresident 'line.YYNR.files == 1 and (person.role == "self" or line.YY.joint == 0)'
+          YYNR.payments: *yarrowNonresident
+          YYNR.refund: *yarrowNonresident
+          YYNR.owing: *yarrowNonresident
+        balance: { refund: YYNR.refund, owing: YYNR.owing }
+        outcome: YYNR.net
+        worksheet: [YYNR.wages, YYNR.tax, YYNR.payments]
+        finish: After them comes Yarrow's Form YY-40NR, a nonresident's return; sign it and mail it to the Yarrow Department of Taxation's nonresident unit.
+        disclosures: Taxi works out Yarrow's nonresident tax on the wages your Forms W-2 report to Yarrow alone.
+        toDo:
+          alone: "Yarrow: Form YY-40NR comes after the federal forms. Still to do by hand: your home address; then sign it."
+          joint: "Yarrow: Form YY-40NR comes after the federal forms. Still to do by hand: your home address; then sign it (both of you)."
+        notes:
+          - { line: YYNR.files, text: "Yarrow: attach a copy of your federal return to Form YY-40NR." }
+        mail: Mail Form YY-40NR to the Yarrow Department of Taxation, Nonresident Returns, PO Box 401, Yarrow City YY 00004 (an invented address).
 params:
   yarrowRate: { label: Yarrow rate, value: 5%, source: "Synthetic: a test fixture" }
+  yarrowNonresidentThreshold: { label: Yarrow nonresident filing threshold, value: 25000, source: "Synthetic: a test fixture" }
 lines:
   YY.files:
-    label: A Yarrow return is filed with this one (1 for yes)
-    formula: 'if(state.kind != "none" or (line.US.joint == 1 and spouse.state.kind != "none"), 1, 0)'
+    label: A Yarrow resident's return is filed with this one (1 for yes)
+    formula: 'if(state.kind == "resident" or (line.US.joint == 1 and spouse.state.kind == "resident"), 1, 0)'
+  YYNR.files:
+    label: A Yarrow nonresident's return is filed with this one (1 for yes)
+    formula: 'if(state.kind == "nonresident" or (line.US.joint == 1 and spouse.state.kind == "nonresident"), 1, 0)'
   YY.joint: { label: Yarrow's return is a joint one (1 for yes), formula: "line.US.joint" }
-  YY.nonresident:
-    label: Yarrow's return is a nonresident's (1 for yes)
-    formula: 'if(state.kind == "nonresident" or (line.YY.joint == 1 and spouse.state.kind == "nonresident"), 1, 0)'
   YY.scope: { label: What Yarrow's return doesn't handle, formula: "line.ST.scope" }
-  YY.base:
-    label: What Yarrow taxes, a resident's federal AGI or a nonresident's Yarrow wages
-    formula: >-
-      if(line.YY.nonresident == 1, line.ST.ownWages + if(line.YY.joint == 1, spouse.line.ST.ownWages, 0),
-      max(0, line.F1040.11a))
   YY.tax:
     label: Yarrow tax
-    formula: "if(line.YY.files == 1, round(line.YY.base * param.yarrowRate, 0) + line.YY.scope, 0)"
+    formula: "if(line.YY.files == 1, round(max(0, line.F1040.11a) * param.yarrowRate, 0) + line.YY.scope, 0)"
   YY.payments:
     label: Yarrow tax withheld
     formula: "if(line.YY.files == 1, line.ST.ownWithheld + if(line.YY.joint == 1, spouse.line.ST.ownWithheld, 0), 0)"
   YY.refund: { label: Yarrow refund, formula: "max(0, line.YY.payments - line.YY.tax)" }
   YY.owing: { label: Yarrow amount owed, formula: "max(0, line.YY.tax - line.YY.payments)" }
   YY.net: { label: Yarrow refund less the amount owed, formula: "line.YY.refund - line.YY.owing" }
+  YYNR.wages:
+    label: Wages reported to Yarrow
+    formula: "if(line.YYNR.files == 1, line.ST.ownWages + if(line.YY.joint == 1, spouse.line.ST.ownWages, 0), 0)"
+  YYNR.required:
+    label: Yarrow requires a nonresident's return (1 for yes)
+    formula: "if(line.YYNR.wages > param.yarrowNonresidentThreshold, 1, 0)"
+  YYNR.tax:
+    label: Yarrow nonresident tax
+    formula: "if(line.YYNR.files == 1, round(line.YYNR.wages * param.yarrowRate, 0) + line.YY.scope, 0)"
+  YYNR.payments:
+    label: Yarrow tax withheld on the nonresident return
+    formula: "if(line.YYNR.files == 1, line.ST.ownWithheld + if(line.YY.joint == 1, spouse.line.ST.ownWithheld, 0), 0)"
+  YYNR.refund: { label: Yarrow nonresident refund, formula: "max(0, line.YYNR.payments - line.YYNR.tax)" }
+  YYNR.owing: { label: Yarrow nonresident amount owed, formula: "max(0, line.YYNR.tax - line.YYNR.payments)" }
+  YYNR.net: { label: Yarrow nonresident refund less the amount owed, formula: "line.YYNR.refund - line.YYNR.owing" }
+formsToAdd:
+  # Read for Yarrow's return (FormToAdd.state): a Zephyr resident's Yarrow withholding, not their Zephyr withholding.
+  YYNRW2:
+    form: Copy 2 of each Form W-2 that reports Yarrow wages
+    why: because your Forms W-2 show {line.ST.ownWithheld} of Yarrow tax withheld, which Form YY-40NR claims
+    applies: 'line.YYNR.files == 1 and (person.role == "self" or line.YY.joint == 0) and line.ST.ownWithheld > 0'

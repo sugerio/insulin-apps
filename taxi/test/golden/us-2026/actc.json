@@ -97,7 +97,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {"id":"p1-w2-0","person":"p1","type":"W2","issuer":"School","boxes":{"1":"4000","2":"0","4":"248","5":"4000","6":"58"}},
 {"id":"p1-int-0","person":"p1","type":"INT","issuer":"Bonds Inc","boxes":{"1":"12500"}}

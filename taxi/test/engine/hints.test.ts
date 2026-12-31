@@ -372,9 +372,9 @@ describe("2025 US hints", () => {
     // household, still a separate return from Sam's. With Sam's wages at $150,000, filing jointly still costs less.
     const input = answeredFor(golden("care-separate-living-apart"), "joint");
     // Filed jointly, the care credit also asks whether Sam needed care, and each spouse's months as a student or unable
-    // to care for themselves (none).
+    // to care for themselves (none); and the child tax credit asks Sam, too, whether it was disallowed before (no).
     input.answers.p1 = { ...input.answers.p1, spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" };
-    input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
+    input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0", priorDisallowedCtc: false };
     input.slips = input.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
     const evaluation = new Evaluation(us, input);
     expect(["US.hoh", "US.separate"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0"]);
@@ -388,7 +388,7 @@ describe("2025 US hints", () => {
     const next = goldenInput("us-2026/care-separate-living-apart");
     const answered = answeredFor(next, "joint");
     answered.answers.p1 = { ...answered.answers.p1, spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" };
-    answered.answers.p2 = { ...answered.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
+    answered.answers.p2 = { ...answered.answers.p2, careStudentMonths: "0", careDisabledMonths: "0", priorDisallowedCtc: false };
     answered.slips = answered.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, 1: "150000", 5: "150000" } } : slip));
     expect(new Evaluation(us2026, answered).line("p1", "US.hoh").value?.toString()).toBe("1");
     expect(findHints(us2026, answered).map((hint) => hint.id)).toContain("fileJointly");

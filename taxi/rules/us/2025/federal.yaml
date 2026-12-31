@@ -693,7 +693,7 @@ lines:
       + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
       + line.SCOPE.separateSpouse + line.SCOPE.multipleSupport
       + line.SCOPE.schedule2 + line.SCOPE.disabilityPension + line.SCOPE.inmateWages
-      + line.SCOPE.qcd + line.SCOPE.itemized
+      + line.SCOPE.qcd + line.SCOPE.itemized + line.SCOPE.creditHistory
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

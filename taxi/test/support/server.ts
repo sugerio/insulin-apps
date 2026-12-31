@@ -1,8 +1,11 @@
 import { drizzle } from "drizzle-orm/d1";
 import { migrate } from "drizzle-orm/d1/migrator";
 import { resolve } from "node:path";
-import type { ShareRole } from "#shared";
+import { PDFDocument } from "pdf-lib";
+import type { Country, ShareRole } from "#shared";
 import { createApp, type AppEnv, type AppOptions } from "../../src/app/server/app.ts";
+import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { type LocalD1, openLocalD1 } from "../../src/local-d1.ts";
 
 // The real server against a fresh in-memory D1 (src/local-d1.ts: foreign keys on, `batch()` atomic), with every
@@ -74,10 +77,45 @@ export interface TestServer {
   close(): void;
 }
 
-/** The real server on a fresh database; `env` adds variables to its Worker's environment (none by default). */
+/**
+ * The forms a test server prints on unless the test gives its own source: blank pages, as many as the layout measured
+ * on the form published at the url (or on its French version), never downloaded and never checked against the PDF's
+ * SHA-256. It keeps nothing between calls. So no test depends on a publisher's site, or on a publisher leaving its PDF
+ * as it was measured (incident SUG-13400). A test that means to download the forms passes `officialForms` itself
+ * (server/lib/forms.ts), with a stand-in for fetch, as test/server/forms.test.ts does.
+ */
+export const STAND_IN_FORMS: FormSource = {
+  checkHash: false,
+  async fetch(url) {
+    const pages = measuredPages(url);
+    if (pages === undefined) throw new Error(`No compiled rule set has a form published at ${url}`);
+    const pdf = await PDFDocument.create();
+    for (let page = 0; page < pages; page += 1) pdf.addPage([612, 792]);
+    return pdf.save();
+  },
+};
+
+/** The pages the layout measured on the form, or its French version, published at `url`, in any compiled year. */
+function measuredPages(url: string): number | undefined {
+  // A year's own file (`us-2026`) is read with its states' (`us-2026-il`), so its forms are theirs too.
+  for (const name of storedRuleFiles()) {
+    const year = /^([a-z]{2})-(\d{4})$/.exec(name);
+    if (!year) continue;
+    for (const form of rulesFor(year[1] as Country, Number(year[2]))!.forms.values()) {
+      if (form.url === url) return form.pages;
+      if (form.french?.url === url) return form.french.pages;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The real server on a fresh database; `env` adds variables to its Worker's environment (none by default). It prints on
+ * `STAND_IN_FORMS` unless `options.forms` is a source.
+ */
 export async function startServer(options: AppOptions = {}, env: Omit<TestBindings, "DB"> = {}): Promise<TestServer> {
   const db = await openMigratedDatabase();
-  const app = createApp({ enforceSameOrigin: true, ...options });
+  const app = createApp({ enforceSameOrigin: true, ...options, forms: options.forms ?? STAND_IN_FORMS });
   const bindings: TestBindings = { ...env, DB: db };
   const send = (method: string, path: string, as: Identity | null, body: unknown, raw: Uint8Array<ArrayBuffer> | undefined, headers: Record<string, string>) =>
     Promise.resolve(

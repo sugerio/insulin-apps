@@ -7,8 +7,8 @@ import { officialForms, type FormSource } from "../../src/app/server/lib/forms.t
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { inkOf } from "../support/pdf.ts";
-import { VIEWER, startServer, type TestServer } from "../support/server.ts";
+import { inkOf, textsOf } from "../support/pdf.ts";
+import { STAND_IN_FORMS, VIEWER, startServer, type TestServer } from "../support/server.ts";
 
 // Printing a return on the CRA's forms, with the list to copy by hand onto Revenu Québec's for a resident of Quebec. The
 // PDFs aren't in the repository, so these tests print on blank stand-in pages of the same size and count, and read the
@@ -514,6 +514,129 @@ describe("downloading the forms from canada.ca and revenuquebec.ca", () => {
     expect(refused.error).toMatchObject({ code: "unavailable", message: expect.stringMatching(/canada\.ca didn't answer in time/) });
   });
 });
+
+describe("the copies of the forms kept in form_files", () => {
+  const NOW = 1_767_225_600_000;
+  const t1 = rules.forms.get("T1")!;
+  const on428 = rules.forms.get("ON428")!;
+  /** A blank PDF of `pages` pages. */
+  const blankPdf = async (pages: number) => {
+    const pdf = await PDFDocument.create();
+    for (let page = 0; page < pages; page += 1) pdf.addPage([612, 792]);
+    return pdf.save();
+  };
+  /** Keeps a copy of the form published at `url`, as a print on 1 January 1970 kept it, with the SHA-256 it was kept with. */
+  const keep = (url: string, sha256: string, bytes: Uint8Array) =>
+    server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, ?, ?, 1)").bind(url, sha256, bytes).run();
+  /** The copy kept of the form published at `url`: the SHA-256 it was kept with, its bytes' own, and when it was fetched. */
+  async function keptCopy(url: string) {
+    const row = await server.db.prepare("SELECT sha256, bytes, fetched_at FROM form_files WHERE org_id = '*' AND url = ?").bind(url).first<{ sha256: string; bytes: ArrayBuffer | Uint8Array; fetched_at: number }>();
+    return row && { sha256: row.sha256, bytes: await sha256Of(new Uint8Array(row.bytes)), fetchedAt: row.fetched_at };
+  }
+  /** Alex's finished return, printed. */
+  async function printAlex() {
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision);
+    return { alex, response: await download(alex.id) };
+  }
+
+  it("prints on a copy kept with the layout's SHA-256, downloading nothing", async () => {
+    const source = { ...standIn(), checkHash: true };
+    server = await startServer({ now: () => NOW, forms: source });
+    for (const form of [t1, on428]) await keep(form.url, form.sha256, await blankPdf(form.pages));
+    expect((await printAlex()).response.status).toBe(200);
+    expect(source.fetched).toEqual([]);
+    expect(await keptCopy(t1.url)).toMatchObject({ sha256: t1.sha256, fetchedAt: 1 });
+  });
+
+  it("replaces a copy kept with an earlier SHA-256 by a download that is the layout's PDF, and prints on it", async () => {
+    // The layout's SHA-256 is the CRA's PDF's, which isn't in the repository: here it is a blank stand-in's.
+    const published = await blankPdf(t1.pages);
+    const measured = t1.sha256;
+    t1.sha256 = await sha256Of(published);
+    try {
+      const fetched: string[] = [];
+      const source: FormSource = {
+        checkHash: true,
+        async fetch(url) {
+          fetched.push(url);
+          return published;
+        },
+      };
+      server = await startServer({ now: () => NOW, forms: source });
+      const earlier = await blankPdf(1);
+      await keep(t1.url, await sha256Of(earlier), earlier);
+      await keep(on428.url, on428.sha256, await blankPdf(on428.pages));
+      const { alex, response } = await printAlex();
+      expect(response.status).toBe(200);
+      expect(fetched).toEqual([t1.url]);
+      expect(await keptCopy(t1.url)).toEqual({ sha256: t1.sha256, bytes: t1.sha256, fetchedAt: NOW });
+      // Printed again, on the copy kept now.
+      expect((await download(alex.id)).status).toBe(200);
+      expect(fetched).toEqual([t1.url]);
+    } finally {
+      t1.sha256 = measured;
+    }
+  });
+
+  it("answers 503 to a download that isn't the layout's PDF, and keeps the copy it had", async () => {
+    const source = { ...standIn(), checkHash: true };
+    server = await startServer({ now: () => NOW, forms: source });
+    const earlier = await blankPdf(1);
+    const kept = await sha256Of(earlier);
+    await keep(t1.url, kept, earlier);
+    const refused = await json<{ error: { code: string; message: string } }>((await printAlex()).response, 503);
+    expect(refused.error).toMatchObject({ code: "unavailable", message: expect.stringMatching(/^The CRA has changed T1 Income Tax and Benefit Return on canada\.ca since this app measured it/) });
+    expect(source.fetched).toEqual([t1.url]);
+    expect(await keptCopy(t1.url)).toEqual({ sha256: kept, bytes: kept, fetchedAt: 1 });
+  });
+
+  it("answers 503 when the download fails, and keeps the copy it had", async () => {
+    server = await startServer({ now: () => NOW, forms: officialForms(async () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/html" } })) });
+    const earlier = await blankPdf(1);
+    const kept = await sha256Of(earlier);
+    await keep(t1.url, kept, earlier);
+    const refused = await json<{ error: { code: string; message: string } }>((await printAlex()).response, 503);
+    expect(refused.error).toEqual({ code: "unavailable", message: "The CRA's form couldn't be downloaded from canada.ca (HTTP 404). Try again later." });
+    expect(await keptCopy(t1.url)).toEqual({ sha256: kept, bytes: kept, fetchedAt: 1 });
+  });
+});
+
+// The forms a test server prints on when its test gives none (test/support/server.ts): never a publisher's site, so no
+// test depends on one, or on its PDF staying the one measured (incident SUG-13400).
+describe("the forms of a test server started without a source", () => {
+  const t1 = rules.forms.get("T1")!;
+  const on428 = rules.forms.get("ON428")!;
+
+  it("are blank pages, as many as the layout of the form at the url, of any compiled year, never downloaded or checked against its SHA-256", async () => {
+    server = await startServer();
+    const { alex, revision } = await alexWithT4();
+    await finish(alex, revision);
+    expect((await download(alex.id)).status).toBe(200);
+    const kept = (await server.db.prepare("SELECT url, sha256, bytes FROM form_files ORDER BY url").all<{ url: string; sha256: string; bytes: ArrayBuffer | Uint8Array }>()).results;
+    expect(kept.map((row) => row.url)).toEqual([on428.url, t1.url].sort());
+    for (const row of kept) {
+      const form = versionAt(row.url);
+      const pages = await textsOf(row.bytes);
+      expect([pages.length, pages.flat()]).toEqual([form.pages, []]);
+      expect(row.sha256).not.toBe(form.sha256);
+    }
+
+    // Any compiled year's form, a French version at its own url, and nothing for a url no layout has.
+    const tp1 = rules.forms.get("TP1")!;
+    const it2 = rulesFor("us", 2025)!.forms.get("IT2")!;
+    const az140 = rulesFor("us", 2026)!.forms.get("AZ140")!;
+    for (const { url, pages } of [t1, tp1.french!, it2, az140]) {
+      expect([url, (await PDFDocument.load(await STAND_IN_FORMS.fetch(url))).getPageCount()]).toEqual([url, pages]);
+    }
+    await expect(STAND_IN_FORMS.fetch("https://forms.example.test/t1.pdf")).rejects.toThrow("No compiled rule set has a form published at https://forms.example.test/t1.pdf");
+  });
+});
+
+/** The SHA-256 of `bytes`, as the server keeps it. */
+async function sha256Of(bytes: Uint8Array): Promise<string> {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 /** The worksheet's text, its rows' wrapped lines joined: the pages after the forms. */
 async function worksheetOf(bytes: ArrayBuffer): Promise<string> {

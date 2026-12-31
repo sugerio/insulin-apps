@@ -322,6 +322,40 @@ describe("the in-app Docs", () => {
     expect(states).not.toMatch(/still 2025's/);
   });
 
+  it("say a sibling's grandchild who is your qualifying child needs no year with you, in the app and in the public docs (SUG-9810)", async () => {
+    // A descendant of a brother or sister can be a qualifying child (IRC 152(c)(2)(B)): only as a qualifying relative must
+    // they live with you all year (us-2026/hoh-sibling-grandchild), so neither page says such a return claimed too much.
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
+    expect(overview).toContain("an aunt's or uncle's husband or wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year");
+    expect(overview).not.toMatch(/or a sibling's grandchild is a dependent only after living with you all year/);
+    // Head of household was given through such a relative who lived with you 7 months or more, all year included.
+    const earlier = /it counted a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived with you all year\./;
+    expect(overview).toMatch(earlier);
+    const relative = /a grandchild of your brother or sister, or a child or grandchild of a stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(relative);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(earlier);
+    expect(page).toMatch(relative);
+  });
+
+  it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
+    // An ITIN or ATIN applied for by the due date counts once issued (Instructions for Form 1040, p. 22), so the sentence
+    // on a number issued later names the numbers that don't, as the "Issued after the return's due date" answer does.
+    const later = /A social security number issued later, or an ITIN or ATIN issued later and not applied for by then, still goes on the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for those credits, even on an amended return\./;
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(later);
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(later);
+    // New York's care credit refuses a qualifying person's number issued late, as it may be an ATIN, in 2025 and 2026.
+    expect(page).toMatch(/Taxi doesn't work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name, or with a number issued after the due date, which may be one\./);
+    const ny2026 = /and isn't worked out for someone with an ATIN, or with a number issued after the due date, which may be one\./;
+    expect(page).toMatch(ny2026);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(ny2026);
+  });
+
   it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {
     // The 2026 federal care credit works out as 2025's: the numbers, a student spouse's 5 months and the January 1 birthday.
     const federal = [
@@ -344,6 +378,32 @@ describe("the in-app Docs", () => {
     for (const each of [...federal, newYork]) expect(us2026).toMatch(each);
     expect(us2026).toMatch(/Unlike 2025, your own number and your spouse's, as the filers, don't change it/);
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
+  });
+
+  it("say when Taxi names Form 8862 or refuses a ban, and what Form 2441 asks that it doesn't work out, in the app and in the public docs (SUG-8979)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    const section = (title: string) => (screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    const f8862 = ((await screen.findByRole("heading", { level: 2, name: "A credit the IRS disallowed before (Form 8862)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(f8862).toContain("Each covers only the credit that was disallowed, so Taxi asks, for each of the three the return claims and no other,");
+    expect(f8862).toContain("a notice of deficiency whose 90 days aren't over yet doesn't count. The lifetime learning credit asks nothing.");
+    expect(f8862).toContain("Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is.");
+    expect(f8862).toContain("a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't offered then");
+    expect(f8862).toContain("Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit");
+    expect(f8862).toContain("After that decision you filed Form 8862 (or other documents), the IRS then allowed the credit, and it hasn't been reduced or disallowed again since");
+    const care = section("Child and dependent care (Form 2441)");
+    expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
+    expect(care).toContain("A plan whose yearly maximum is less than your box 10 and the grace period's benefits together makes line 21 that maximum");
+    expect(care).toContain("as a sole proprietor or a partner (lines 12, 22 and 24)");
+    // The public docs say the same: the tax basics' Form 8862, and the overview's care and Credits questions.
+    const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(basics).toContain("**A credit the IRS disallowed before (Form 8862).**");
+    expect(basics).toContain("unless the IRS allowed the credit again after you filed Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
+    expect(basics).toContain("a ban is refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with Part I and each credit's part");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2 has box 10");
+    expect(overview).toContain("Credits also asks, for each of the earned income credit, the child tax credits (with the credit for other dependents) and the American opportunity credit the return claims,");
+    expect(overview).toContain("unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since");
+    for (const text of [f8862, basics, overview]) expect(text).not.toMatch(/allowed for a later year after Form 8862|documents the IRS asked for/);
   });
 
   it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {

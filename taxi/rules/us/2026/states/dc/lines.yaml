@@ -397,7 +397,7 @@ lines:
   # (the worksheet, [B25] pp. 24-26). None for "Dependent claimed by someone else" ([B25] p. 13).
   DC.ownNumber:
     label: This person has an SSN or an IRS-issued ITIN for the DC earned income tax credit (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "late", 1, 0))'
     source: >-
       D.C. Code 47-1806.04(f)(1)(D)(ii); [B25] p. 24, Section A, question 2: a social security number (one not valid for
       employment counts, as section 32(m) is set aside) or an ITIN the IRS issued; not one applied for with Form W-7

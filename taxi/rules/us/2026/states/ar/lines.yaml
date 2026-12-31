@@ -1,0 +1,872 @@
+# Arkansas's 2026 Form AR1000F and its schedules (SUG-11016 §3 to §7 and §13): AR1000ADJ, AR1000D, AR3, AR2441 and AR1000TC
+# line 6. Form AR1000F doesn't start from federal AGI: lines 8 to 22 are the person's own income as Arkansas counts it,
+# from the Forms W-2, 1099 and Schedule C, with its exclusions (social security, U.S. and Arkansas bond interest, half of a
+# net capital gain, each taxpayer's first $6,000 of employer pension and qualified IRA income, active-duty military pay).
+#
+# Who holds which line. Form AR1000F is on the return's filer (AR.return): the person preparing's on a joint federal
+# return, each spouse's own on separate ones. On a joint federal return Taxi works out Filing Status 2 (a joint return,
+# one column) and Filing Status 4 (separately on the same return: column A the person preparing's income, column B the
+# spouse's) and prepares the one with the smaller line 38 (on a tie, 2). Lines 8 to 29 are then each person's own column:
+# on Filing Status 4 the spouse's lines are column B, and on Filing Status 2 they are 0. Line 7A and lines 30 on are the
+# filer's, for the whole return.
+#
+# Then the tax table (line 26; SUG-11016 §5.2): the Regular Tax Table after the standard deduction or Form AR3 (R), or a
+# Low Income Tax Table on Arkansas AGI, the standard deduction built in (L), for Filing Status 1, 2, 3 or 6 within its
+# limit on total income from all sources, giving up the active-duty pay and $6,000 exclusions. Taxi prepares L when its
+# line 38 is at most R's (Taxi Lead's answer Q2 on SUG-11016, card 22dedbfa).
+#
+# Lines that are always 0 in Taxi's scope aren't defined (SUG-11016 §10.5): Form AR1000F lines 12, 15, 17, 19 to 22
+# (R-AR1, R-AR5 and the federal return's refusals), 31 (R-AR3), 42, 43, 45, 48, 49 and 52A to 52C; AR3 lines 9, 11, 14, 16
+# and 18 to 29; AR1000TC lines 1 to 5, 7 and 8; AR1000D lines 2, 5 and 10; AR1000ADJ lines 1, 2, 4 and 7 to 18 (R-AR2;
+# the federal return asks no self-employed health insurance or retirement plan, and doesn't handle an early withdrawal
+# penalty, Form 1099-INT box 2: no line reads that box, so every 2026 return that has one says so and isn't printed).
+#
+# Whole dollars on every line ([F]: "ROUND ALL AMOUNTS TO WHOLE DOLLARS"; [I], line 8: $10,897.50 is $10,898), 50 cents up.
+lines:
+  # The hooks the shared machinery reads (states.AR, state.yaml).
+  AR.files:
+    label: An Arkansas return is filed with this one (1 for yes)
+    formula: 'if(person.province == "AR" or (line.US.joint == 1 and spouse.person.province == "AR"), 1, 0)'
+  AR.joint:
+    label: Arkansas's Form AR1000F of a couple is one return, Filing Status 2 or 4 (1 for yes)
+    formula: "line.US.joint"
+    source: "[I], Filing status: a joint federal return files Filing Status 2, or 4 (separately on the same return); separate federal returns, Filing Status 5"
+  AR.return:
+    label: This return holds the Form AR1000F (1 for yes)
+    formula: 'if(line.AR.files == 1 and (person.role == "self" or line.AR.joint == 0), 1, 0)'
+  AR.net:
+    label: Arkansas refund less the amount owed
+    formula: "line.AR1000F.50 - line.AR1000F.51"
+  AR.baseStatus:
+    label: "Arkansas filing status before Taxi compares Filing Statuses 2 and 4: 1 single, 2 joint, 3 head of household, 5 separate, 6 qualifying surviving spouse"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.joint == 1, 2, if(line.US.separate == 1, 5, if(line.US.qss == 1, 6,
+      if(line.US.hoh == 1, 3, 1)))))
+    source: >-
+      [I], Filing status: Status 1 single; 2 married filing jointly; 3 head of household, a married person who lived apart
+      as the IRS's rules for head of household say included; 5 married filing separately on different returns; 6
+      qualifying surviving spouse
+
+  # Each person's own amounts, from their own record (lines 8 to 18; SUG-11016 §3.1). On a joint federal return the
+  # spouse's are added (Filing Status 2) or make column B (Filing Status 4).
+  AR.ownActiveDuty:
+    label: This person's active-duty military pay in their Arkansas W-2 wages
+    formula: "if(line.AR.files == 1 and line.ST.ownWages > 0, round(min(answer.arActiveDutyPay, line.ST.ownWages), 0), 0)"
+    source: >-
+      [I], line 9: "Service pay or allowance received by an active-duty member of the armed services is exempt ... enter
+      gross amount in the space provided. Do not enter an amount in column A"; the National Guard and reserves included
+      (Act 1408 of 2013)
+  AR.ownWages:
+    label: This person's wages, salaries and tips on their Forms W-2 for Arkansas (box 16), less active-duty pay
+    formula: "if(line.AR.files == 1, round(line.ST.ownWages, 0) - line.AR.ownActiveDuty, 0)"
+    source: "[I], line 8: \"Add the wages, salaries, tips, etc. reported on your W-2(s)\"; a W-2 for another state, or naming none, is refused (ST.scopeOtherState)"
+  AR.ownExempt:
+    label: This person's tax-exempt interest and exempt-interest dividends from Arkansas's bonds or U.S. possessions'
+    formula: "if(line.AR.files == 1 and line.US.ownExemptInterest > 0, min(answer.arExemptInterest, line.US.ownExemptInterest), 0)"
+    source: >-
+      [I], line 10: "Interest you received from direct United States obligations, its possessions, the State of Arkansas,
+      or any political subdivision of the State of Arkansas is exempt"; other states' bond interest is taxed (SUG-10842)
+  AR.ownExemptOnInterest:
+    label: Of it, the part on this person's Forms 1099-INT (box 8)
+    formula: "min(line.AR.ownExempt, sum(INT.box8))"
+  AR.ownInterest:
+    label: "This person's interest Arkansas taxes: Forms 1099-INT boxes 1 and 8, less Arkansas's and U.S. possessions' bond interest"
+    formula: "if(line.AR.files == 1, round(sum(INT.box1) + sum(INT.box8) - line.AR.ownExemptOnInterest, 0), 0)"
+    source: "[I], line 10: interest on U.S. savings bonds and Treasury obligations (box 3) is left out; AR4 when the line is $1,500 or more"
+  AR.ownFundUsInterest:
+    label: This person's mutual fund dividends from interest on U.S. government obligations
+    formula: "if(line.AR.files == 1 and sum(DIV.box1A) > 0, min(answer.arFundUsInterest, sum(DIV.box1A)), 0)"
+    source: "[I], line 11: \"Interest from government securities paid to individuals through a mutual fund is exempt\""
+  AR.ownDividends:
+    label: "This person's dividends Arkansas taxes: Forms 1099-DIV boxes 1a and 12, less what Arkansas exempts"
+    formula: >-
+      if(line.AR.files == 1, round(sum(DIV.box1A) + sum(DIV.box12) - (line.AR.ownExempt - line.AR.ownExemptOnInterest)
+      - line.AR.ownFundUsInterest, 0), 0)
+    source: "[I], line 11: \"amounts received as dividends\"; exempt-interest dividends of other states' bonds are taxed"
+  AR.ownBusiness:
+    label: This person's net profit or loss on federal Schedule C (line 31)
+    formula: "if(line.AR.files == 1, round(line.SC.31, 0), 0)"
+    source: "[I], line 13: \"net income (or loss) from your federal Schedule C\"; no deduction for half of the self-employment tax"
+  AR.ownShort:
+    label: This person's net short-term capital gain or loss
+    formula: "if(line.AR.files == 1, line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort, 0)"
+  AR.ownLong:
+    label: This person's net long-term capital gain or loss, with capital gain distributions
+    formula: >-
+      if(line.AR.files == 1, line.US.ownLongProceeds - line.US.ownLongCost - line.US.ownCarryoverLong
+      + line.US.ownCapitalGainDistributions, 0)
+  AR.ownEarlyIra:
+    label: This person's early IRA distributions (Forms 1099-R from an IRA, code 1 or 2, box 2a)
+    formula: 'if(line.AR.files == 1, round(sumWhere(RIRA.box2A, RIRA.box7A, "1", "2"), 0), 0)'
+    source: >-
+      [I], line 16: IRA distributions "before you were either age 59 1/2 or disabled", with no $6,000 exemption; Taxi reads
+      code 1 or 2 as early (SUG-11016, open point 6)
+  AR.ownRetirement:
+    label: This person's employer pension and qualified IRA income (Forms 1099-R box 2a; from an IRA, code 3, 4 or 7)
+    formula: >-
+      if(line.AR.files == 1, round(sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7")
+      + sumWhere(RIRA.box2A, RIRA.box7A, "3", "4", "7"), 0), 0)
+    source: >-
+      [I], lines 18A and 18B: employer plans "The recipient does not have to be retired"; a qualified IRA distribution
+      "after reaching age fifty-nine and one-half", or on death or disability (code 7, 4 or 3: SUG-11016, open point 6)
+  AR.ownExemption:
+    label: This person's $6,000 exemption of employer pension and qualified IRA income
+    formula: "min(param.arRetirementExemption, line.AR.ownRetirement)"
+    source: "Ark. Code 26-51-307; [I], lines 18A and 18B: \"You are entitled to a $6,000 exemption from the taxable amount; the balance is taxable\""
+  AR.ownRetirementTaxed:
+    label: This person's employer pension and qualified IRA income Arkansas taxes, after their $6,000
+    formula: "line.AR.ownRetirement - line.AR.ownExemption"
+  # AR1000ADJ line 3 ([I], IRA Phase-Out Chart): the federal deduction of someone neither covered by a workplace plan nor
+  # married to someone who is; otherwise the contribution up to the limit while the return's Arkansas AGI (before the IRA
+  # deductions) is at most the chart's start, none from its end, and R-AR4 between, where the chart sends you to IRS
+  # Publication 590.
+  AR.ownIraStart:
+    label: Where the IRA Phase-Out Chart starts to reduce this person's traditional IRA deduction
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0 or line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan,
+      if(line.US.jointRates == 1, param.arIraStartJoint, if(line.US.iraSeparate == 1, param.arIraStartSeparate, param.arIraStartSingle)),
+      if(line.US.joint == 1, param.arIraStartSpouse, param.arIraStartSeparate)))
+    source: >-
+      [I], IRA Phase-Out Chart: single or head of household $81,000; Filing Status 2, 4 or 6 $129,000; Filing Status 5 $0;
+      a spouse not covered, income computed jointly, $242,000
+  AR.ownIraEnd:
+    label: Where the IRA Phase-Out Chart leaves this person no traditional IRA deduction
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0 or line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan,
+      if(line.US.jointRates == 1, param.arIraEndJoint, if(line.US.iraSeparate == 1, param.arIraEndSeparate, param.arIraEndSingle)),
+      if(line.US.joint == 1, param.arIraEndSpouse, param.arIraEndSeparate)))
+    source: "[I], IRA Phase-Out Chart: $100,000; $149,000; $10,000; $252,000"
+  AR.ownAdjustOther:
+    label: "This person's AR1000ADJ adjustments but the traditional IRA and student loan interest: the HSA"
+    formula: "if(line.AR.files == 1, round(line.F8889.13, 0), 0)"
+    source: "[ADJ], line 5: Form 8889 line 13; line 11, the early withdrawal penalty (Form 1099-INT box 2), isn't handled"
+  AR.ownIraIncome:
+    label: The return's Arkansas AGI before the traditional IRA and student loan interest deductions, for the IRA Phase-Out Chart
+    formula: >-
+      if(line.AR.ownIraStart + line.AR.ownIraEnd == 0, 0, if(line.AR.return == 1, line.AR.w23 - line.AR.wAdjustOther,
+      spouse.line.AR.w23 - spouse.line.AR.wAdjustOther))
+  AR.ownIra:
+    label: This person's traditional IRA deduction (AR1000ADJ line 3)
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0, 0, round(if(line.US.iraPhasedOut == 0, line.US.ownIraDeduction,
+      if(line.AR.ownIraIncome <= line.AR.ownIraStart, min(line.US.ownIraContribution, line.US.ownIraLimit), 0)), 0))
+    source: '[ADJ], line 3; [I], IRA Phase-Out Chart: "If your Arkansas AGI is within one of the above phaseout ranges, see IRS Publication 590" (R-AR4)'
+  AR.ownAdjust:
+    label: "This person's AR1000ADJ adjustments but student loan interest: traditional IRA and HSA"
+    formula: "line.AR.ownIra + line.AR.ownAdjustOther"
+  AR.ownLoanPaid:
+    label: Student loan interest this person paid, for Arkansas's worksheet
+    formula: "if(line.AR.files == 0 or line.US.ownStudentLoan == 0, 0, if(line.US.ownClaimedOnAnother == 1, 0, line.US.ownStudentLoan))"
+    source: "[I], Student Loan Interest Deduction Worksheet: \"You are not claimed as a dependent on another taxpayer's tax return\""
+  AR.ownBoxes:
+    label: This person's boxes on line 7A, taking their retirement exemption (65 or over, 65 Special, blind, deaf), with their own
+    formula: >-
+      if(line.AR.files == 0, 0, 1 + if(person.ageDayBefore >= 65, 1, 0) + if(person.ageDayBefore >= 65 and line.AR.ownExemption == 0, 1, 0)
+      + if(answer.isBlind, 1, 0) + if(answer.arDeaf, 1, 0))
+    source: >-
+      Ark. Code 26-51-501(a); [I], line 7A: each taxpayer; "On January 1, {nextYear}, were you age 65 or over?" (the
+      federal meaning, SUG-11016 open point 3); "Any taxpayer age 65 or over not claiming a retirement income exemption on
+      line 18 is eligible for an additional $29"; blind; deaf
+  AR.ownBoxesLow:
+    label: This person's boxes on line 7A on a Low Income Tax Table, which takes no retirement exemption
+    formula: >-
+      if(line.AR.files == 0, 0, 1 + if(person.ageDayBefore >= 65, 2, 0) + if(answer.isBlind, 1, 0) + if(answer.arDeaf, 1, 0))
+    source: "[I], line 7A, 65 Special; line 26: a Low Income Tax Table is for someone who uses no exclusion of employer pension or qualified IRA income"
+  AR.ownTotalIncome:
+    label: This person's income from all sources, taxable to Arkansas or not, for the Low Income Tax Tables
+    formula: >-
+      if(line.AR.files == 0, 0, sum(W2.box16) + sum(INT.box1) + sum(INT.box3) + sum(INT.box8) + sum(DIV.box1A) + sum(DIV.box12)
+      + line.SC.31 + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7")
+      + line.US.ownBenefits)
+    source: >-
+      [I], Low Income Tax Tables: "Your total income from all sources (regardless of whether the income is taxable to
+      Arkansas) must fall within the limits"; Taxi's reading (SUG-11016 §5.2 and open point 10): wages, interest (U.S. and
+      tax-exempt too), dividends, Schedule C, the taxable amount of each pension and IRA distribution and net social
+      security benefits; the return's capital gain or loss (Form 1040 line 7a) is added once, on the return (AR.totalIncomeAllSources)
+  AR.ownWithheld39A:
+    label: Arkansas tax withheld on this person's Forms W-2 (box 17, where box 15 is AR)
+    formula: 'if(line.AR.files == 1, sumWhere(W2.box17, W2.box15, "AR"), 0)'
+    source: "[I], line 39A: \"Enter Arkansas tax withheld from your W-2(s) and/or W-2G(s)\""
+  AR.ownWithheld39B:
+    label: Arkansas tax withheld on this person's Forms 1099 (1099-R box 14, and 1099-INT, 1099-DIV and 1099-NEC, where the state is AR)
+    formula: "if(line.AR.files == 1, line.ST.ownWithheld - line.AR.ownWithheld39A, 0)"
+    source: >-
+      [I], line 39B: Forms 1099-R, 1099-PT and AR-K1; Arkansas tax withheld on Forms 1099-INT, 1099-DIV and 1099-NEC too, as
+      Arkansas income tax withheld the instructions give no other line (Taxi's rule, SUG-11016 §7)
+
+  # Filing Status 4's columns on a joint federal return (SUG-11016 §2): each spouse's own income, with the part of the
+  # interest, dividends and gains on one spouse's forms that is the other's (arSpouseShareIncome) moved to the other's
+  # column, taken from interest, then dividends, then long-term and short-term gains (Taxi's rule: Arkansas has none).
+  AR.ownInvestment:
+    label: This person has interest, dividends or capital gains on their own forms, on a joint federal return (1 for yes)
+    formula: >-
+      if(line.AR.files == 1 and line.AR.joint == 1 and line.AR.ownInterest + line.AR.ownDividends
+      + max(0, line.AR.ownShort) + max(0, line.AR.ownLong) > 0, 1, 0)
+  AR.ownShareGiven:
+    label: Of the interest, dividends and capital gains on this person's forms, the part that is the spouse's
+    formula: >-
+      if(line.AR.ownInvestment == 1, round(min(answer.arSpouseShareIncome, line.AR.ownInterest + line.AR.ownDividends
+      + max(0, line.AR.ownShort) + max(0, line.AR.ownLong)), 0), 0)
+    source: "SUG-11016 §2 and open point 7: Arkansas has no rule for a joint account's income; Kentucky's question (103 KAR 17:100's \"actual ownership\")"
+  AR.ownShareInterest:
+    label: Of it, the part from interest
+    formula: "min(line.AR.ownShareGiven, line.AR.ownInterest)"
+  AR.ownShareDividends:
+    label: Of it, the part from dividends
+    formula: "min(line.AR.ownShareGiven - line.AR.ownShareInterest, line.AR.ownDividends)"
+  AR.ownShareLong:
+    label: Of it, the part from long-term capital gains
+    formula: "min(line.AR.ownShareGiven - line.AR.ownShareInterest - line.AR.ownShareDividends, max(0, line.AR.ownLong))"
+  AR.ownShareShort:
+    label: Of it, the part from short-term capital gains
+    formula: "line.AR.ownShareGiven - line.AR.ownShareInterest - line.AR.ownShareDividends - line.AR.ownShareLong"
+  AR.c10:
+    label: "Filing Status 4: this person's column, line 10"
+    formula: "if(line.AR.joint == 1, line.AR.ownInterest - line.AR.ownShareInterest + spouse.line.AR.ownShareInterest, 0)"
+  AR.c11:
+    label: "Filing Status 4: this person's column, line 11"
+    formula: "if(line.AR.joint == 1, line.AR.ownDividends - line.AR.ownShareDividends + spouse.line.AR.ownShareDividends, 0)"
+  AR.c14:
+    label: "Filing Status 4: this person's column, line 14 (AR1000D, with $1,500 of a loss at most)"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, round(max(0 - param.arCapitalLossLimitSeparate, if(line.AR.ownShort - line.AR.ownShareShort + spouse.line.AR.ownShareShort >= 0, if(line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong > 0, round(param.arCapitalGainShare * min(line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong, param.arCapitalGainCap), 2), line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong) + line.AR.ownShort - line.AR.ownShareShort + spouse.line.AR.ownShareShort, if(line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong + line.AR.ownShort - line.AR.ownShareShort + spouse.line.AR.ownShareShort > 0, round(param.arCapitalGainShare * min(line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong + line.AR.ownShort - line.AR.ownShareShort + spouse.line.AR.ownShareShort, param.arCapitalGainCap), 2), line.AR.ownLong - line.AR.ownShareLong + spouse.line.AR.ownShareLong + line.AR.ownShort - line.AR.ownShareShort + spouse.line.AR.ownShareShort))), 0))
+    source: "[D]: 50% of the net capital gain; a loss \"limited to $3,000 ($1,500 per taxpayer for filing Status 4 or 5)\""
+  AR.c23:
+    label: "Filing Status 4: this person's column, total income (line 23)"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, line.AR.ownWages + line.AR.c10 + line.AR.c11 + line.AR.ownBusiness + line.AR.c14
+      + line.AR.ownEarlyIra + line.AR.ownRetirementTaxed)
+  # The student loan worksheet on Filing Status 4: the joint thresholds, on both columns' income, and the deduction
+  # divided by the interest each spouse paid (worksheet lines 11 to 15).
+  AR.fs4Loan:
+    label: "Filing Status 4: the student loan interest deduction of both columns"
+    formula: >-
+      if(line.AR.return == 0 or line.AR.joint == 0, 0, min(line.AR.ownLoanPaid + spouse.line.AR.ownLoanPaid, param.arStudentLoanMax) - round(min(line.AR.ownLoanPaid + spouse.line.AR.ownLoanPaid, param.arStudentLoanMax) * min(1, round(max(0, line.AR.c23 + spouse.line.AR.c23 - line.AR.ownAdjust - spouse.line.AR.ownAdjust - param.arStudentLoanStartJoint) / param.arStudentLoanRangeJoint, 3)), 0))
+    source: "[I], Student Loan Interest Deduction Worksheet: Filing Status 2 and 4's amounts; lines 11 to 15 divide it by each spouse's interest"
+  AR.fs4LoanA:
+    label: "Filing Status 4: column A's part of the student loan interest deduction, by the interest each spouse paid"
+    source: "[I], Student Loan Interest Worksheet, lines 11 to 15: line 10 times column A's share of the interest, rounded to three places"
+    formula: >-
+      if(line.AR.fs4Loan == 0, 0, round(line.AR.fs4Loan * round(line.AR.ownLoanPaid / (line.AR.ownLoanPaid + spouse.line.AR.ownLoanPaid), 3), 0))
+  AR.cLoan:
+    label: "Filing Status 4: this person's column's student loan interest deduction"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(person.role == "self", line.AR.fs4LoanA,
+      spouse.line.AR.fs4Loan - spouse.line.AR.fs4LoanA))
+  AR.c25:
+    label: "Filing Status 4: this person's column, Arkansas AGI (line 25)"
+    formula: "line.AR.c23 - line.AR.ownAdjust - line.AR.cLoan"
+  AR.c28std:
+    label: "Filing Status 4: this person's column, net taxable income with the standard deduction"
+    formula: "if(line.AR.joint == 0 or line.AR.files == 0, 0, line.AR.c25 - min(param.arStandard, max(0, line.AR.c25)))"
+  AR.c28stdRow:
+    label: "Filing Status 4: the middle of this person's column's Regular Tax Table row, with the standard deduction"
+    formula: >-
+      if(min(line.AR.c28std, param.arTableLimit) <= param.arTableShift, floor(min(min(line.AR.c28std, param.arTableLimit), param.arTableShift - 1), 100) + 50, floor(min(line.AR.c28std, param.arTableLimit) - 1, 100) + 51)
+  AR.c29std:
+    label: "Filing Status 4: this person's column, tax with the standard deduction"
+    formula: >-
+      if(line.AR.c28std <= 0, 0, if(line.AR.c28std > param.arTableLimit, round(param.arTableAnchor + param.arTopRate * (line.AR.c28std - param.arTableLimit), 0), round(if(line.AR.c28stdRow <= param.arBracketsTop, bracket(param.arBrackets, line.AR.c28stdRow), bracket(param.arUpperBrackets, line.AR.c28stdRow) - max(0, param.arAdjustmentFirst - param.arAdjustmentStep * floor(line.AR.c28stdRow - param.arBracketsTop - 1, 100) / 100)), 0)))
+  AR.cDed:
+    label: "Filing Status 4: this person's column's share of Form AR3"
+    formula: 'if(line.AR.joint == 0 or line.AR.files == 0, 0, if(person.role == "self", line.AR.fs4DedA, spouse.line.AR.fs4DedB))'
+  AR.c28item:
+    label: "Filing Status 4: this person's column, net taxable income with Form AR3"
+    formula: "line.AR.c25 - line.AR.cDed"
+  AR.c28itemRow:
+    label: "Filing Status 4: the middle of this person's column's Regular Tax Table row, with Form AR3"
+    formula: >-
+      if(min(line.AR.c28item, param.arTableLimit) <= param.arTableShift, floor(min(min(line.AR.c28item, param.arTableLimit), param.arTableShift - 1), 100) + 50, floor(min(line.AR.c28item, param.arTableLimit) - 1, 100) + 51)
+  AR.c29item:
+    label: "Filing Status 4: this person's column, tax with Form AR3"
+    formula: >-
+      if(line.AR.c28item <= 0, 0, if(line.AR.c28item > param.arTableLimit, round(param.arTableAnchor + param.arTopRate * (line.AR.c28item - param.arTableLimit), 0), round(if(line.AR.c28itemRow <= param.arBracketsTop, bracket(param.arBrackets, line.AR.c28itemRow), bracket(param.arUpperBrackets, line.AR.c28itemRow) - max(0, param.arAdjustmentFirst - param.arAdjustmentStep * floor(line.AR.c28itemRow - param.arBracketsTop - 1, 100) / 100)), 0)))
+  AR.c28:
+    label: "Filing Status 4: this person's column's net taxable income, with the columns' deduction"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(if(person.role == "self", line.AR.fs4Itemizes, spouse.line.AR.fs4Itemizes) == 1,
+      line.AR.c28item, line.AR.c28std))
+  AR.c29:
+    label: "Filing Status 4: this person's column's tax"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(if(person.role == "self", line.AR.fs4Itemizes, spouse.line.AR.fs4Itemizes) == 1,
+      line.AR.c29item, line.AR.c29std))
+  AR.cQualified:
+    label: "Filing Status 4: the additional tax credit for qualified individuals on this person's column's line 28"
+    formula: >-
+      if(line.AR.joint == 0 or line.AR.files == 0, 0, if(line.AR.c28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.c28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.c28, 100) / 100)))
+    source: '[I], AR1000TC line 6 worksheet, Filing Status 4: "Find your net taxable income in the table below. Enter corresponding credit for each spouse"'
+
+  # The return as one column (R): Filing Status 2 on a joint federal return (both spouses' income), and 1, 3, 5 or 6.
+  AR.w8:
+    label: "One column: wages (line 8)"
+    formula: "if(line.AR.return == 1, line.AR.ownWages + if(line.AR.joint == 1, spouse.line.AR.ownWages, 0), 0)"
+  AR.w9:
+    label: "One column: active-duty military pay (line 9's space)"
+    formula: "if(line.AR.return == 1, line.AR.ownActiveDuty + if(line.AR.joint == 1, spouse.line.AR.ownActiveDuty, 0), 0)"
+  AR.w10:
+    label: "One column: interest (line 10)"
+    formula: "if(line.AR.return == 1, line.AR.ownInterest + if(line.AR.joint == 1, spouse.line.AR.ownInterest, 0), 0)"
+  AR.w11:
+    label: "One column: dividends (line 11)"
+    formula: "if(line.AR.return == 1, line.AR.ownDividends + if(line.AR.joint == 1, spouse.line.AR.ownDividends, 0), 0)"
+  AR.w13:
+    label: "One column: business income (line 13)"
+    formula: "if(line.AR.return == 1, line.AR.ownBusiness + if(line.AR.joint == 1, spouse.line.AR.ownBusiness, 0), 0)"
+  AR.w14:
+    label: "One column: capital gain or loss (line 14, AR1000D)"
+    formula: >-
+      if(line.AR.return == 0, 0, round(max(0 - if(line.AR.baseStatus == 5, param.arCapitalLossLimitSeparate, param.arCapitalLossLimit), if(line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0) >= 0, if(line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0) > 0, round(param.arCapitalGainShare * min(line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0), param.arCapitalGainCap), 2), line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0)) + line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0), if(line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0) + line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0) > 0, round(param.arCapitalGainShare * min(line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0) + line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0), param.arCapitalGainCap), 2), line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0) + line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0)))), 0))
+    source: "[D]: 50% of the net long-term gain, short-term in full; a loss at most $3,000 ($1,500 on Filing Status 5)"
+  AR.w16:
+    label: "One column: early IRA distributions (line 16)"
+    formula: "if(line.AR.return == 1, line.AR.ownEarlyIra + if(line.AR.joint == 1, spouse.line.AR.ownEarlyIra, 0), 0)"
+  AR.w23:
+    label: "One column: total income (line 23)"
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.w8 + line.AR.w10 + line.AR.w11 + line.AR.w13 + line.AR.w14 + line.AR.w16
+      + line.AR.ownRetirementTaxed + if(line.AR.joint == 1, spouse.line.AR.ownRetirementTaxed, 0))
+  AR.wAdjustOther:
+    label: "One column: the HSA adjustment"
+    formula: "if(line.AR.return == 1, line.AR.ownAdjustOther + if(line.AR.joint == 1, spouse.line.AR.ownAdjustOther, 0), 0)"
+  AR.wAdjust:
+    label: "One column: AR1000ADJ adjustments but student loan interest"
+    formula: "if(line.AR.return == 1, line.AR.ownAdjust + if(line.AR.joint == 1, spouse.line.AR.ownAdjust, 0), 0)"
+  AR.wLoan:
+    label: "One column: student loan interest deduction (AR1000ADJ line 6)"
+    formula: >-
+      if(line.AR.return == 0 or line.AR.baseStatus == 5, 0, min(line.AR.ownLoanPaid + if(line.AR.joint == 1, spouse.line.AR.ownLoanPaid, 0), param.arStudentLoanMax) - round(min(line.AR.ownLoanPaid + if(line.AR.joint == 1, spouse.line.AR.ownLoanPaid, 0), param.arStudentLoanMax) * min(1, round(max(0, line.AR.w23 - line.AR.wAdjust - if(line.AR.joint == 1, param.arStudentLoanStartJoint, param.arStudentLoanStart)) / if(line.AR.joint == 1, param.arStudentLoanRangeJoint, param.arStudentLoanRange), 3)), 0))
+    source: >-
+      [ADJ], line 6; [I], Student Loan Interest Deduction Worksheet: at most $2,500, none on Filing Status 5; reduced for
+      modified AGI (line 23 less the other adjustments) over the start, the share rounded to three places
+  AR.w25:
+    label: "One column: Arkansas AGI (line 25)"
+    formula: "line.AR.w23 - line.AR.wAdjust - line.AR.wLoan"
+  AR.wStandard:
+    label: "One column: the standard deduction"
+    formula: "if(line.AR.return == 0, 0, if(line.AR.joint == 1, 2 * param.arStandard, param.arStandard))"
+    source: "Ark. Code 26-51-430; [I], line 27: twice it on Filing Status 2"
+  AR.w28std:
+    label: "One column: net taxable income with the standard deduction"
+    formula: "if(line.AR.return == 0, 0, line.AR.w25 - min(line.AR.wStandard, max(0, line.AR.w25)))"
+    source: "[I], line 27: \"If the amount on line 25 is less than the Standard Deduction, enter the amount from line 25 on line 27\""
+  AR.w28stdRow:
+    label: "One column: the middle of the Regular Tax Table row, with the standard deduction"
+    formula: >-
+      if(min(line.AR.w28std, param.arTableLimit) <= param.arTableShift, floor(min(min(line.AR.w28std, param.arTableLimit), param.arTableShift - 1), 100) + 50, floor(min(line.AR.w28std, param.arTableLimit) - 1, 100) + 51)
+  AR.w29std:
+    label: "One column: tax with the standard deduction"
+    formula: >-
+      if(line.AR.w28std <= 0, 0, if(line.AR.w28std > param.arTableLimit, round(param.arTableAnchor + param.arTopRate * (line.AR.w28std - param.arTableLimit), 0), round(if(line.AR.w28stdRow <= param.arBracketsTop, bracket(param.arBrackets, line.AR.w28stdRow), bracket(param.arUpperBrackets, line.AR.w28stdRow) - max(0, param.arAdjustmentFirst - param.arAdjustmentStep * floor(line.AR.w28stdRow - param.arBracketsTop - 1, 100) / 100)), 0)))
+  AR.w28item:
+    label: "One column: net taxable income with Form AR3"
+    formula: "if(line.AR.return == 0, 0, line.AR.w25 - line.AR.wItem)"
+  AR.w28itemRow:
+    label: "One column: the middle of the Regular Tax Table row, with Form AR3"
+    formula: >-
+      if(min(line.AR.w28item, param.arTableLimit) <= param.arTableShift, floor(min(min(line.AR.w28item, param.arTableLimit), param.arTableShift - 1), 100) + 50, floor(min(line.AR.w28item, param.arTableLimit) - 1, 100) + 51)
+  AR.w29item:
+    label: "One column: tax with Form AR3"
+    formula: >-
+      if(line.AR.w28item <= 0, 0, if(line.AR.w28item > param.arTableLimit, round(param.arTableAnchor + param.arTopRate * (line.AR.w28item - param.arTableLimit), 0), round(if(line.AR.w28itemRow <= param.arBracketsTop, bracket(param.arBrackets, line.AR.w28itemRow), bracket(param.arUpperBrackets, line.AR.w28itemRow) - max(0, param.arAdjustmentFirst - param.arAdjustmentStep * floor(line.AR.w28itemRow - param.arBracketsTop - 1, 100) / 100)), 0)))
+
+  # Form AR3 (SUG-11016 §4; [AR3]): medical expenses over 10% of Arkansas AGI, real estate and personal property taxes in
+  # full, home mortgage interest and points, and gifts, from the federal Schedule A answers (hasItemized) and the Forms
+  # 1098, whether or not the federal return itemizes ("Arkansas itemizing doesn't depend on the federal choice"). One AR3
+  # for the return, both spouses' on a joint federal return; on Filing Status 4, divided by each column's share of line 25.
+  AR.itemizable:
+    label: The return has amounts for Form AR3 (1 for yes)
+    formula: >-
+      if(line.AR.return == 1, if(answer.hasItemized or sum(F1098.box1) + sum(F1098.box6) > 0
+      or (line.AR.joint == 1 and (spouse.answer.hasItemized or sum(spouse.F1098.box1) + sum(spouse.F1098.box6) > 0)), 1, 0), 0)
+  AR3.1:
+    label: "Form AR3, line 1: medical and dental expenses"
+    formula: "if(line.AR.itemizable == 0, 0, round(line.US.ownMedical + if(line.AR.joint == 1, spouse.line.US.ownMedical, 0), 0))"
+  AR3.5:
+    label: "Form AR3, line 5: real estate taxes"
+    formula: "if(line.AR.itemizable == 0, 0, round(line.US.ownRealEstateTax + if(line.AR.joint == 1, spouse.line.US.ownRealEstateTax, 0), 0))"
+    source: "[AR3], line 5; [I], Form AR3: no limit; \"Some taxes you CANNOT deduct are: Arkansas income taxes ... Sales taxes\""
+  AR3.6:
+    label: "Form AR3, line 6: personal property taxes"
+    formula: "if(line.AR.itemizable == 0, 0, round(line.US.ownPersonalPropertyTax + if(line.AR.joint == 1, spouse.line.US.ownPersonalPropertyTax, 0), 0))"
+  AR3.7:
+    label: "Form AR3, line 7: total taxes"
+    formula: "line.AR3.5 + line.AR3.6"
+  AR3.8:
+    label: "Form AR3, line 8: home mortgage interest paid to financial institutions (Form 1098, box 1)"
+    formula: "if(line.AR.itemizable == 0, 0, round(sum(F1098.box1) + if(line.AR.joint == 1, sum(spouse.F1098.box1), 0), 0))"
+  AR3.10:
+    label: "Form AR3, line 10: deductible points (Form 1098, box 6)"
+    formula: "if(line.AR.itemizable == 0, 0, round(sum(F1098.box6) + if(line.AR.joint == 1, sum(spouse.F1098.box6), 0), 0))"
+  AR3.12:
+    label: "Form AR3, line 12: total interest"
+    formula: "line.AR3.8 + line.AR3.10"
+  AR3.13:
+    label: "Form AR3, line 13: gifts by cash or check"
+    formula: "if(line.AR.itemizable == 0, 0, round(line.US.ownCashGifts + if(line.AR.joint == 1, spouse.line.US.ownCashGifts, 0), 0))"
+  AR3.15:
+    label: "Form AR3, line 15: gifts other than by cash or check"
+    formula: "if(line.AR.itemizable == 0, 0, round(line.US.ownNoncashGifts + if(line.AR.joint == 1, spouse.line.US.ownNoncashGifts, 0), 0))"
+  AR3.17:
+    label: "Form AR3, line 17: total gifts"
+    formula: "line.AR3.13 + line.AR3.15"
+  AR.wFloor:
+    label: "One column: 10% of Arkansas AGI, the floor on medical expenses"
+    formula: "if(line.AR.itemizable == 0, 0, round(max(0, line.AR.w25) * param.arMedicalFloor, 0))"
+  AR.wItem:
+    label: "One column: Form AR3's total itemized deductions"
+    formula: "max(0, line.AR3.1 - line.AR.wFloor) + line.AR3.7 + line.AR3.12 + line.AR3.17"
+  AR.wItemizes:
+    label: "One column: Form AR3 is the deduction (1 for yes)"
+    formula: "if(line.AR.itemizable == 1 and line.AR.wItem > line.AR.wStandard, 1, 0)"
+    source: "[I], line 27: \"enter the larger of your itemized deductions ... or your Standard Deduction\""
+  AR.w28:
+    label: "One column: net taxable income, with the larger deduction"
+    formula: "if(line.AR.wItemizes == 1, line.AR.w28item, line.AR.w28std)"
+  AR.w29:
+    label: "One column: tax from the Regular Tax Table"
+    formula: "if(line.AR.wItemizes == 1, line.AR.w29item, line.AR.w29std)"
+  AR.wQualified:
+    label: "One column: the additional tax credit for qualified individuals on line 28, for one taxpayer"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.w28 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.w28 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.w28, 100) / 100)))
+    source: "Ark. Code 26-51-501(a)(6); [I], AR1000TC line 6 worksheet and table: Filing Status 2 doubles it"
+  AR.fs4Agi:
+    label: "Filing Status 4: line 25 of both columns"
+    formula: 'if(line.AR.return == 1 and line.AR.joint == 1, line.AR.c25 + spouse.line.AR.c25, 0)'
+  AR.fs4Floor:
+    label: "Filing Status 4: 10% of both columns' Arkansas AGI, the floor on medical expenses"
+    formula: "if(line.AR.itemizable == 0 or line.AR.joint == 0, 0, round(max(0, line.AR.fs4Agi) * param.arMedicalFloor, 0))"
+  AR.fs4Item:
+    label: "Filing Status 4: Form AR3's total itemized deductions"
+    formula: "if(line.AR.joint == 0, 0, max(0, line.AR3.1 - line.AR.fs4Floor) + line.AR3.7 + line.AR3.12 + line.AR3.17)"
+  AR.fs4Share:
+    label: "Filing Status 4: column A's share of line 25, to the nearest whole percent"
+    formula: "if(line.AR.fs4Agi > 0, round(line.AR.c25 / line.AR.fs4Agi, 2), 0)"
+    source: "[AR3], lines 31 to 35: \"Round to the nearest whole percent\""
+  AR.fs4DedA:
+    label: "Filing Status 4: column A's itemized deductions"
+    formula: "round(line.AR.fs4Item * line.AR.fs4Share, 0)"
+  AR.fs4DedB:
+    label: "Filing Status 4: column B's itemized deductions"
+    formula: "line.AR.fs4Item - line.AR.fs4DedA"
+  AR.fs4Itemizes:
+    label: "Filing Status 4: both columns take Form AR3 (1 for yes)"
+    formula: "if(line.AR.itemizable == 1 and line.AR.joint == 1 and line.AR.fs4Item > 2 * param.arStandard, 1, 0)"
+    source: "[I], line 27: \"If you are filing status 4 or 5 and one spouse itemizes, then both spouses must itemize\"; Ark. Code 26-51-430(a)(2)"
+
+  # Form AR3 as the return prepared gives it: the floor on the AGI of the filing status prepared, and on Filing Status
+  # 4 the division between the columns (lines 31 to 35).
+  AR3.3:
+    label: "Form AR3, line 3: 10% of Arkansas AGI"
+    formula: "if(line.AR.itemizable == 0, 0, if(line.AR.status == 4, line.AR.fs4Floor, line.AR.wFloor))"
+    source: "[AR3], line 3: medical expenses over 10% of Arkansas AGI (line 25, both columns' on Filing Status 4)"
+  AR3.4:
+    label: "Form AR3, line 4: medical and dental expenses over 10% of Arkansas AGI"
+    formula: "max(0, line.AR3.1 - line.AR3.3)"
+  AR3.30:
+    label: "Form AR3, line 30: total itemized deductions"
+    formula: "line.AR3.4 + line.AR3.7 + line.AR3.12 + line.AR3.17"
+    source: "[AR3], line 30 (lines 18 to 29 are 0 in Taxi's scope)"
+  AR3.33:
+    label: "Form AR3, line 33: column A's share of line 25 (Filing Status 4)"
+    formula: "if(line.AR.itemizes == 1 and line.AR.status == 4, line.AR.fs4Share, 0)"
+  AR3.34:
+    label: "Form AR3, line 34: column A's itemized deductions (Filing Status 4)"
+    formula: "if(line.AR.itemizes == 1 and line.AR.status == 4, line.AR.fs4DedA, 0)"
+  AR3.35:
+    label: "Form AR3, line 35: column B's itemized deductions (Filing Status 4)"
+    formula: "if(line.AR.itemizes == 1 and line.AR.status == 4, line.AR.fs4DedB, 0)"
+
+  # The credits the return takes on every table (lines 7B, 32 and 35) and those that depend on it (7A, 36).
+  AR.boxesRegular:
+    label: Boxes on line 7A, taking the retirement exemptions
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.ownBoxes + if(line.AR.joint == 1, spouse.line.AR.ownBoxes, 0)
+      + if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6, 1, 0))
+    source: "[I], line 7A: each taxpayer's boxes, and one for a head of household or a qualifying surviving spouse"
+  AR.boxesLow:
+    label: Boxes on line 7A on a Low Income Tax Table
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.ownBoxesLow + if(line.AR.joint == 1, spouse.line.AR.ownBoxesLow, 0)
+      + if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6, 1, 0))
+  AR.dependants:
+    label: Dependants on line 7B
+    formula: "if(line.AR.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
+    source: "[I], line 7B: $29 for each dependant listed; Taxi takes the federal return's dependants (SUG-11016, open point 8)"
+  AR.credits:
+    label: Credits of lines 7B and 35 with the Regular Tax Table
+    formula: "line.AR1000F.7B + line.AR.careRegular"
+  AR.lCredits:
+    label: "Low Income Tax Table: credits of lines 7B and 35, active-duty pay counted as earned income on AR2441"
+    formula: "line.AR1000F.7B + line.AR.careLow"
+  AR.fs2Line38:
+    label: Line 38 on a joint Arkansas return (Filing Status 2) with the Regular Tax Table
+    formula: >-
+      if(line.AR.return == 0 or line.AR.joint == 0, 0, max(0, line.AR.w29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + 2 * line.AR.wQualified)))
+    source: "[I], Married couples choosing the best filing status; AR1000TC line 6: on Filing Status 2, the joint line 28's credit doubled"
+  AR.fs4Possible:
+    label: Filing Status 4 is open, neither column's total income being below zero (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.joint == 1, if(line.AR.c23 >= 0 and spouse.line.AR.c23 >= 0, 1, 0), 0)"
+    source: "[I], Box 4: \"IF ONE SPOUSE HAD A TOTAL NEGATIVE INCOME, YOU MUST FILE MARRIED FILING JOINTLY\""
+  AR.fs4Line38:
+    label: Line 38 on an Arkansas return filed separately on the same return (Filing Status 4)
+    formula: >-
+      if(line.AR.fs4Possible == 0, 0, max(0, line.AR.c29 + spouse.line.AR.c29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + line.AR.cQualified + spouse.line.AR.cQualified)))
+    source: "[I], Box 4: \"Figure your tax separately and then add your taxes together\"; AR1000TC line 6 for each spouse's line 28"
+  AR.wLine38:
+    label: Line 38 of a return of one column with the Regular Tax Table (Filing Status 1, 3, 5 or 6)
+    formula: >-
+      if(line.AR.return == 0 or line.AR.joint == 1, 0, max(0, line.AR.w29 + line.AR1000F.32
+      - (line.AR.boxesRegular * param.arCredit + line.AR.credits + line.AR.wQualified)))
+  AR.regularStatus:
+    label: "The filing status of the regular return: on a joint federal return, 4 when it owes less than 2"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.joint == 1, if(line.AR.fs4Possible == 1 and line.AR.fs4Line38 < line.AR.fs2Line38, 4, 2),
+      line.AR.baseStatus))
+    source: "[I], Married couples choosing the best filing status: Taxi prepares the smaller line 38, on a tie Filing Status 2 (SUG-11016 §2)"
+  AR.regularLine38:
+    label: Line 38 with the Regular Tax Table, on the better of Filing Statuses 2 and 4 on a joint federal return
+    formula: "if(line.AR.regularStatus == 4, line.AR.fs4Line38, if(line.AR.joint == 1, line.AR.fs2Line38, line.AR.wLine38))"
+
+  # A Low Income Tax Table (L; SUG-11016 §5.2): Filing Status 1, 2, 3 or 6, with total income from all sources within the
+  # table's limit; active-duty pay stays in line 8 and neither $6,000 is taken, AR1000ADJ is worked out again on L's own
+  # line 23, line 27 is 0, and line 29 is the table's tax on line 25.
+  AR.totalIncomeAllSources:
+    label: Total income from all sources, taxable to Arkansas or not, for the Low Income Tax Tables
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.ownTotalIncome + if(line.AR.joint == 1, spouse.line.AR.ownTotalIncome, 0) + line.F1040.7a)
+    source: >-
+      [I], Low Income Tax Tables, rule 1; the return's capital gain or loss as Form 1040 line 7a gives it, with its $3,000
+      limit on a loss (Taxi's choice, SUG-11016 open point 10)
+  AR.l23:
+    label: "Low Income Tax Table: total income (line 23), no exclusion taken"
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.w23 + line.AR.w9 + line.AR.ownExemption + if(line.AR.joint == 1, spouse.line.AR.ownExemption, 0))
+    source: >-
+      [I], line 26: "You may elect NOT TO USE the exclusion(s) to which you are entitled and use a Low Income Tax Table";
+      the active-duty pay stays in line 8, and lines 18A and 18B take each distribution's taxable amount in full
+  AR.lLoan:
+    label: "Low Income Tax Table: student loan interest deduction, on its own line 23"
+    formula: >-
+      if(line.AR.return == 0 or line.AR.baseStatus == 5, 0, min(line.AR.ownLoanPaid + if(line.AR.joint == 1, spouse.line.AR.ownLoanPaid, 0), param.arStudentLoanMax) - round(min(line.AR.ownLoanPaid + if(line.AR.joint == 1, spouse.line.AR.ownLoanPaid, 0), param.arStudentLoanMax) * min(1, round(max(0, line.AR.l23 - line.AR.wAdjust - if(line.AR.joint == 1, param.arStudentLoanStartJoint, param.arStudentLoanStart)) / if(line.AR.joint == 1, param.arStudentLoanRangeJoint, param.arStudentLoanRange), 3)), 0))
+  AR.l25:
+    label: "Low Income Tax Table: Arkansas AGI (line 25)"
+    formula: "line.AR.l23 - line.AR.wAdjust - line.AR.lLoan"
+  AR.lowLimit:
+    label: The Low Income Tax Table's limit on total income from all sources for this return
+    formula: >-
+      if(line.AR.baseStatus == 1, param.arLowLimitSingle, if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6,
+      if(line.AR.dependants >= 2, param.arLowLimitHoh2, param.arLowLimitHoh1),
+      if(line.AR.baseStatus == 2, if(line.AR.dependants >= 2, param.arLowLimitJoint2, param.arLowLimitJoint1), 0)))
+    source: "[I], Low Income Tax Tables: one table for Filing Status 1, 3 and 6 (1 or no dependants, 2 or more) and 2 (the same); none for 4 or 5"
+  AR.lowQualifies:
+    label: The return may use a Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.lowLimit > 0 and line.AR.totalIncomeAllSources <= line.AR.lowLimit, 1, 0)"
+    source: "[I], Low Income Tax Tables, rules 1 and 2: total income from all sources within the limits; married couples must file Filing Status 2"
+  AR.lowTax:
+    label: "Low Income Tax Table: the tax on line 25"
+    formula: >-
+      if(line.AR.lowQualifies == 0, 0, if(line.AR.baseStatus == 1, step(param.arLowTableSingle, line.AR.l25),
+      if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6, if(line.AR.dependants >= 2, step(param.arLowTableHoh2, line.AR.l25),
+      step(param.arLowTableHoh1, line.AR.l25)), if(line.AR.dependants >= 2, step(param.arLowTableJoint2, line.AR.l25),
+      step(param.arLowTableJoint1, line.AR.l25)))))
+    source: '[I], Low Income Tax Tables, rule 5: "Find your Adjusted Gross Income from line 25 ... in the appropriate table below"'
+  AR.lQualified:
+    label: "Low Income Tax Table: the additional tax credit for qualified individuals on line 25, for one taxpayer"
+    formula: >-
+      if(line.AR.lowQualifies == 0, 0, if(line.AR.l25 <= param.arQualifiedCreditStart, param.arQualifiedCredit, if(line.AR.l25 > param.arQualifiedCreditEnd, 0, param.arQualifiedCredit + param.arQualifiedCreditStep * floor(param.arQualifiedCreditStart - line.AR.l25, 100) / 100)))
+    source: "[I], line 28 is line 25 on a Low Income Tax Table; AR1000TC line 6 worksheet"
+  AR.lowIncomeLine38:
+    label: Line 38 with a Low Income Tax Table (0 when the return can't use one)
+    formula: >-
+      if(line.AR.lowQualifies == 0, 0, max(0, line.AR.lowTax + line.AR1000F.32 - (line.AR.boxesLow * param.arCredit + line.AR.lCredits
+      + if(line.AR.joint == 1, 2, 1) * line.AR.lQualified)))
+  AR.table:
+    label: "The tax table Taxi uses (line 26): 1 a Low Income Tax Table, 2 the standard deduction, 3 itemized deductions"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.lowQualifies == 1 and line.AR.lowIncomeLine38 <= line.AR.regularLine38, 1,
+      if(if(line.AR.regularStatus == 4, line.AR.fs4Itemizes, line.AR.wItemizes) == 1, 3, 2)))
+    source: >-
+      [I], line 26: "Select only one tax table"; Taxi Lead's answer Q2 on SUG-11016 (card 22dedbfa): the smaller line 38,
+      the Low Income Tax Table on a tie
+  AR.status:
+    label: "Arkansas filing status: 1 single, 2 joint, 3 head of household, 4 separately on the same return, 5 separate returns, 6 qualifying surviving spouse"
+    formula: "if(line.AR.return == 0, 0, if(line.AR.table == 1, line.AR.baseStatus, line.AR.regularStatus))"
+  AR.colB:
+    label: This person's lines are column B of a Form AR1000F filed separately on the same return (1 for yes)
+    formula: 'if(person.role == "spouse" and line.AR.files == 1 and line.AR.joint == 1, if(spouse.line.AR.status == 4, 1, 0), 0)'
+  AR.column:
+    label: This person's lines are a column of a Form AR1000F filed separately on the same return, A or B (1 for yes)
+    formula: "if(line.AR.return == 1, if(line.AR.status == 4, 1, 0), line.AR.colB)"
+  AR.low:
+    label: The return uses a Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.table == 1, 1, 0)"
+  AR.itemizes:
+    label: The return takes Form AR3 (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.table == 3, 1, 0)"
+
+  # Form AR1000F, lines 7A to 29: this person's column (Filing Status 4), or the whole return.
+  AR1000F.7A:
+    label: Personal tax credits (line 7A)
+    formula: "if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.boxesLow, line.AR.boxesRegular) * param.arCredit)"
+    source: "Ark. Code 26-51-501(a); [I], line 7A: $29 for each box"
+  AR1000F.7B:
+    label: Dependant tax credits (line 7B)
+    formula: "line.AR.dependants * param.arCredit"
+    source: "Ark. Code 26-51-501(a)(1)(B); [I], line 7B"
+  AR1000F.7C:
+    label: Total personal tax credits (line 7C)
+    formula: "line.AR1000F.7A + line.AR1000F.7B"
+  AR1000F.8:
+    label: Wages, salaries, tips, etc.
+    formula: "if(line.AR.column == 1, line.AR.ownWages, if(line.AR.low == 1, line.AR.w8 + line.AR.w9, line.AR.w8))"
+    source: "[I], line 8; on a Low Income Tax Table active-duty pay stays here ([I], line 26)"
+  AR1000F.9:
+    label: Active-duty military pay, exempt (line 9's space)
+    formula: "if(line.AR.column == 1, line.AR.ownActiveDuty, if(line.AR.low == 1, 0, line.AR.w9))"
+    source: "[I], line 9: \"enter gross amount in the space provided. Do not enter an amount in column A\""
+  AR1000F.10:
+    label: Interest
+    formula: "if(line.AR.column == 1, line.AR.c10, line.AR.w10)"
+    source: "[I], line 10; AR4 when it is $1,500 or more"
+  AR1000F.11:
+    label: Dividends
+    formula: "if(line.AR.column == 1, line.AR.c11, line.AR.w11)"
+    source: "[I], line 11; AR4 when it is $1,500 or more"
+  AR1000F.13:
+    label: Business or professional income or loss (federal Schedule C)
+    formula: "if(line.AR.column == 1, line.AR.ownBusiness, line.AR.w13)"
+  AR1000F.14:
+    label: Capital gains and losses (AR1000D)
+    formula: "if(line.AR.column == 1, line.AR.c14, line.AR.w14)"
+  AR1000F.16:
+    label: Non-qualified IRA distributions (early)
+    formula: "if(line.AR.column == 1, line.AR.ownEarlyIra, line.AR.w16)"
+  AR1000F.18A:
+    label: Employer pension and qualified IRA income, primary (line 18A, taxable amount)
+    formula: >-
+      if(line.AR.column == 1, if(person.role == "self", line.AR.ownRetirementTaxed, 0),
+      if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.ownRetirement, line.AR.ownRetirementTaxed)))
+    source: "[I], line 18A: the primary's taxable amount less their $6,000; on a Low Income Tax Table, all of it"
+  AR1000F.18B:
+    label: Employer pension and qualified IRA income, spouse (line 18B, taxable amount)
+    formula: >-
+      if(line.AR.column == 1, if(person.role == "spouse", line.AR.ownRetirementTaxed, 0),
+      if(line.AR.return == 0 or line.AR.joint == 0, 0, if(line.AR.low == 1, spouse.line.AR.ownRetirement, spouse.line.AR.ownRetirementTaxed)))
+    source: "[I], line 18B: the spouse's, in column A on Filing Status 2 and column B on Filing Status 4"
+  AR1000F.18:
+    label: Employer pension and qualified IRA income (lines 18A and 18B)
+    formula: "line.AR1000F.18A + line.AR1000F.18B"
+  AR1000F.23:
+    label: Total income
+    formula: "if(line.AR.column == 1, line.AR.c23, if(line.AR.low == 1, line.AR.l23, line.AR.w23))"
+    source: "[F], line 23: lines 8 and 10 to 22"
+  AR1000ADJ.6:
+    label: Student loan interest deduction (AR1000ADJ line 6)
+    formula: >-
+      if(line.AR.column == 1, line.AR.cLoan, if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.lLoan, line.AR.wLoan)))
+    source: "[ADJ], line 6: this column's on Filing Status 4 (the worksheet's lines 11 to 15), the return's otherwise"
+  AR1000F.24:
+    label: Adjustments to income (AR1000ADJ)
+    formula: "if(line.AR.column == 1, line.AR.ownAdjust, if(line.AR.return == 0, 0, line.AR.wAdjust)) + line.AR1000ADJ.6"
+  AR1000F.25:
+    label: Adjusted gross income
+    formula: "line.AR1000F.23 - line.AR1000F.24"
+    source: "[F], line 25: line 23 less line 24; it can be below zero"
+  AR1000F.26:
+    label: "Tax table used (line 26): 1 Low Income Tax Table, 2 standard deduction, 3 itemized deductions"
+    formula: "line.AR.table"
+  AR1000F.27:
+    label: Standard deduction or itemized deductions (Form AR3)
+    formula: >-
+      if(line.AR.column == 1, line.AR.c25 - line.AR.c28, if(line.AR.return == 0 or line.AR.low == 1, 0, line.AR.w25 - line.AR.w28))
+    source: "[I], line 27: 0 on a Low Income Tax Table (\"The Standard Deduction is already built into the table\")"
+  AR1000F.28:
+    label: Net taxable income
+    formula: "line.AR1000F.25 - line.AR1000F.27"
+  AR1000F.29:
+    label: Tax from the tax table
+    formula: >-
+      if(line.AR.column == 1, line.AR.c29, if(line.AR.return == 0, 0, if(line.AR.low == 1, line.AR.lowTax, line.AR.w29)))
+    source: "[I], line 29: the Regular Tax Table on line 28, or a Low Income Tax Table on line 25"
+  AR1000F.30:
+    label: Combined tax (columns A and B, line 29)
+    # The refusals (scope.yaml) stop the filer's tax, and with it the printing.
+    formula: "if(line.AR.return == 1, line.AR1000F.29 + if(line.AR.status == 4, spouse.line.AR1000F.29, 0) + line.ARSCOPE.return, 0)"
+  AR1000F.32:
+    label: Additional tax on IRA and qualified plan withdrawals (10% of federal Form 5329, Part I)
+    formula: "if(line.AR.return == 1, round(line.S2.8 * param.arEarlyDistributionShare, 0), 0)"
+    source: "[I], line 32: \"Enter ten percent (10%) of the federal amount from Part I of federal Form 5329\" (Schedule 2, line 8)"
+  AR1000F.33:
+    label: Total tax
+    formula: "line.AR1000F.30 + line.AR1000F.32"
+    source: "[F], line 33: lines 30 to 32 (line 31, lump-sum averaging, is R-AR3's)"
+  AR1000F.34:
+    label: Total personal tax credits (line 7C)
+    formula: "line.AR1000F.7C"
+  # AR2441 with the Regular Tax Table, which leaves active-duty pay out of line 8, and with a Low Income Tax Table, which
+  # keeps it there: each spouse's earned income starts from line 8, so each table has its own credit.
+  AR.care6Regular:
+    label: "AR2441, line 6 with the Regular Tax Table: the smallest of the expenses and each spouse's earned income less active-duty pay"
+    formula: >-
+      if(line.AR.return == 0 or line.F2441.6 == 0, 0, round(max(0, min(line.F2441.6, line.F2441.4 - line.AR.ownActiveDuty,
+      line.F2441.5 - if(line.AR.joint == 1, spouse.line.AR.ownActiveDuty, line.AR.ownActiveDuty))), 0))
+    source: >-
+      [2441], lines 3 to 6; [2441I]: each spouse's earned income starts from Form AR1000F line 8, without the active-duty
+      pay Arkansas exempts on line 9
+  AR.careRate:
+    label: "AR2441, line 8: the decimal for federal AGI"
+    formula: >-
+      if(line.AR.return == 0 or line.F2441.6 == 0, 0, max(param.arCareRateMin, param.arCareRateMax
+      - param.arCareRateStep * max(0, 0 - floor(param.arCareRateStart - line.F1040.11a, 2000)) / 2000))
+    source: "[2441], lines 7 and 8: \"Enter the amount from Form 1040, 1040-SR, or 1040-NR, line 11\"; .35 up to $15,000, .01 less each $2,000 or part of it, .20 over $43,000"
+  AR.careRegular:
+    label: "The child care credit (line 35) with the Regular Tax Table"
+    formula: "round(round(line.AR.care6Regular * line.AR.careRate, 0) * param.arCareShare, 0)"
+  AR.careLow:
+    label: "Low Income Tax Table: the child care credit (line 35), active-duty pay staying in line 8"
+    formula: "if(line.AR.return == 0, 0, round(round(round(line.F2441.6, 0) * line.AR.careRate, 0) * param.arCareShare, 0))"
+    source: "[2441], lines 3 to 10; [I], line 26: on a Low Income Tax Table active-duty pay stays in line 8, which AR2441's earned income starts from"
+  AR2441.6:
+    label: "AR2441, line 6: the smallest of the expenses and each spouse's earned income"
+    formula: "if(line.AR.return == 0, 0, if(line.AR.low == 1, round(line.F2441.6, 0), line.AR.care6Regular))"
+    source: "[2441], lines 3 to 6: each spouse's earned income from Form AR1000F line 8, with active-duty pay on a Low Income Tax Table"
+  AR2441.8:
+    label: "AR2441, line 8: the decimal for federal AGI"
+    formula: "if(line.AR2441.6 == 0, 0, line.AR.careRate)"
+  AR2441.9:
+    label: "AR2441, line 9: line 6 times line 8"
+    formula: "round(line.AR2441.6 * line.AR2441.8, 0)"
+  AR2441.10:
+    label: "AR2441, line 10: 20% of line 9"
+    formula: "round(line.AR2441.9 * param.arCareShare, 0)"
+  AR1000F.35:
+    label: Child care credit (AR2441)
+    formula: "line.AR2441.10"
+  AR1000TC.6:
+    label: "AR1000TC, line 6: additional tax credit for qualified individuals"
+    formula: >-
+      if(line.AR.return == 0, 0, if(line.AR.low == 1, if(line.AR.joint == 1, 2, 1) * line.AR.lQualified,
+      if(line.AR.status == 4, line.AR.cQualified + spouse.line.AR.cQualified, if(line.AR.joint == 1, 2, 1) * line.AR.wQualified)))
+    source: "Ark. Code 26-51-501(a)(6); [I], AR1000TC line 6 worksheet: on Filing Status 2 the joint line 28's credit doubled; on Filing Status 4 each spouse's line 28"
+  AR1000F.36:
+    label: Other credits (AR1000TC)
+    formula: "line.AR1000TC.6"
+  AR1000F.37:
+    label: Total credits
+    formula: "line.AR1000F.34 + line.AR1000F.35 + line.AR1000F.36"
+  AR1000F.38:
+    label: Net tax
+    formula: "max(0, line.AR1000F.33 - line.AR1000F.37)"
+    source: "[F], line 38: \"If line 37 is greater than line 33, enter zero (0)\"; the difference isn't refundable"
+
+  # Payments and the balance ([F] lines 39A to 51).
+  AR1000F.39A:
+    label: Arkansas income tax withheld (Forms W-2 and W-2G)
+    formula: "if(line.AR.return == 1, round(line.AR.ownWithheld39A + if(line.AR.joint == 1, spouse.line.AR.ownWithheld39A, 0), 0), 0)"
+    source: "[I], line 39A: on Filing Status 2 or 4, \"add the Arkansas state income tax withheld from all of your W-2(s)\"; not another state's tax"
+  AR1000F.39B:
+    label: Arkansas income tax withheld (Forms 1099-R, 1099-PT and AR-K1, and other Forms 1099)
+    formula: "if(line.AR.return == 1, round(line.AR.ownWithheld39B + if(line.AR.joint == 1, spouse.line.AR.ownWithheld39B, 0), 0), 0)"
+  AR1000F.40:
+    label: Estimated tax paid or credit brought forward
+    formula: >-
+      if(line.AR.return == 1, round(answer.arEstimatedPayments + if(line.AR.joint == 1, spouse.answer.arEstimatedPayments, 0), 0), 0)
+    source: "[I], line 40: \"payments you made on a {year} Declaration of Estimated Income Tax (includes January 15, {nextYear} installment and/or credit brought forward from {lastYear} tax return)\""
+  AR1000F.41:
+    label: Payment made with an extension request (AR1055-IT)
+    formula: >-
+      if(line.AR.return == 1, round(answer.arExtensionPayment + if(line.AR.joint == 1, spouse.answer.arExtensionPayment, 0), 0), 0)
+    source: "[I], line 41"
+  AR1000F.44:
+    label: Total payments
+    formula: "line.AR1000F.39A + line.AR1000F.39B + line.AR1000F.40 + line.AR1000F.41"
+    source: "[F], line 44: lines 39A to 43 (42, an amended return's, and 43, the early childhood credit, R-AR3's, are 0)"
+  AR1000F.46:
+    label: Adjusted total payments (line 45, an amended return's refund, is 0)
+    formula: "line.AR1000F.44"
+  AR1000F.47:
+    label: Amount overpaid
+    formula: "max(0, line.AR1000F.46 - line.AR1000F.38)"
+  AR1000F.50:
+    label: Amount to be refunded to you
+    formula: "line.AR1000F.47"
+    source: "[F], line 50: line 47 less lines 48 and 49, which Taxi leaves to you"
+  AR1000F.51:
+    label: Amount due
+    formula: "max(0, line.AR1000F.38 - line.AR1000F.46)"
+    source: "[F], line 51: line 38 less line 46"
+
+  # What the worksheet says on some returns (states.AR.notes; SUG-11016 §1 and §8).
+  AR.fs4Note:
+    label: The worksheet says Taxi prepared Filing Status 4 after comparing (1 for yes)
+    formula: "if(line.AR.status == 4, 1, 0)"
+  # On a Low Income Tax Table its own note compares it with the better of Filing Statuses 2 and 4 (AR.regularLine38).
+  AR.fs2Note:
+    label: The worksheet says Taxi prepared Filing Status 2 after comparing (1 for yes)
+    formula: "if(line.AR.status == 2 and line.AR.fs4Possible == 1 and line.AR.low == 0, 1, 0)"
+  AR.lossNote:
+    label: The worksheet says a loss for one spouse has the couple file jointly (1 for yes)
+    formula: "if(line.AR.status == 2 and line.AR.fs4Possible == 0, 1, 0)"
+  AR.separateNote:
+    label: The worksheet says Arkansas lets a couple on separate federal returns file Filing Status 2 or 4 instead (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.baseStatus == 5, 1, 0)"
+    source: "[I], Married couples choosing the best filing status, Method B: a couple filing separate federal returns may file Filing Status 2, 4 or 5 (SUG-11016 §2)"
+  AR.setOffNote:
+    label: The worksheet names Filing Status 5's debt set-off rule (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.joint == 1 and line.AR1000F.50 > 0, 1, 0)"
+    source: "[I], Debt set-off: \"the taxpayer who is not liable can avoid having his/her portion of the joint refund applied to the debt if BOTH taxpayers file using status 5\""
+  AR.penaltyNote:
+    label: The worksheet names the underestimate penalty (1 for yes)
+    formula: >-
+      if(line.AR.return == 1 and line.AR1000F.38 >= param.arPenaltyTax
+      and line.AR1000F.39A + line.AR1000F.39B + line.AR1000F.40 < line.AR1000F.38 * param.arPenaltyPaid, 1, 0)
+  AR.grossIncome:
+    label: Gross income for Arkansas's filing requirement, the exempt pension and active-duty pay included
+    formula: >-
+      if(line.AR.return == 0, 0, line.AR.l23 - line.AR.w13 - line.AR.w14 + max(0, line.SC.7) + if(line.AR.joint == 1, max(0, spouse.line.SC.7), 0)
+      + max(0, line.US.ownShortProceeds - line.US.ownShortCost)
+      + max(0, line.US.ownLongProceeds - line.US.ownLongCost + line.US.ownCapitalGainDistributions)
+      + if(line.AR.joint == 1, max(0, spouse.line.US.ownShortProceeds - spouse.line.US.ownShortCost)
+      + max(0, spouse.line.US.ownLongProceeds - spouse.line.US.ownLongCost + spouse.line.US.ownCapitalGainDistributions), 0))
+    source: >-
+      [I], Who must file: "Gross Income is all income (before deductions) other than income specifically described as
+      exempt", and the 50% of a gain Form AR1000D leaves out isn't: each net gain in full and no loss, and Schedule C's gross
+      income (line 7) before its expenses; the $6,000 retirement exemption and active-duty pay count (tax check SUG-13540, M1).
+      Each person's gains count before a loss carried over from an earlier year, and one spouse's loss doesn't hide the
+      other's gain (tax check SUG-13588, L3)
+  AR.threshold:
+    label: Arkansas's filing threshold for the return
+    formula: >-
+      if(line.AR.baseStatus == 1, param.arFileSingle, if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6,
+      if(line.AR.dependants >= 2, param.arFileHoh2, param.arFileHoh1), if(line.AR.baseStatus == 5, param.arFileSeparate,
+      if(line.AR.dependants >= 2, param.arFileJoint2, param.arFileJoint1))))
+  # The filing requirement (states.AR.required): under it, Finish and the worksheet say the return isn't required, and that
+  # Taxi prepared it to get the withholding back or to pay the tax due (print.ts notRequired; Taxi Lead, card 346b9790).
+  AR.required:
+    label: Arkansas requires this Form AR1000F (1 for yes)
+    formula: "if(line.AR.return == 0, 0, if(line.AR.grossIncome < line.AR.threshold, 0, 1))"
+    source: >-
+      [I], Who must file a tax return: gross income at or over the threshold for the filing status and dependants; "you must
+      file a return to claim any refund due"
+  AR.lowNote:
+    label: The worksheet says Taxi used a Low Income Tax Table (1 for yes)
+    formula: "line.AR.low"
+  AR.lowGaveUpNote:
+    label: The worksheet says Taxi gave up the retirement exemption for the Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.low == 1 and line.AR.ownExemption + if(line.AR.joint == 1, spouse.line.AR.ownExemption, 0) > 0, 1, 0)"
+  AR.lowGaveUpDutyNote:
+    label: The worksheet says Taxi gave up the active-duty pay exclusion for the Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.low == 1 and line.AR.w9 > 0, 1, 0)"
+  AR.regularQualifiedNote:
+    label: The worksheet says Taxi used the Regular Tax Table though the return could use a Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.low == 0 and line.AR.lowQualifies == 1, 1, 0)"
+  AR.overLimitNote:
+    label: The worksheet says the return's total income is over the Low Income Tax Table's limit (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.lowLimit > 0 and line.AR.lowQualifies == 0, 1, 0)"
+  AR.jointOnlyTableNote:
+    label: The worksheet says only a joint return can use a Low Income Tax Table (1 for yes)
+    formula: "if(line.AR.return == 1 and (line.AR.status == 4 or line.AR.status == 5), 1, 0)"

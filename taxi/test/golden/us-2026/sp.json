@@ -229,7 +229,8 @@
 "careBenefitsCarriedOver":"0",
 "caCareInCalifornia":true,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"careOwnBusinessBenefits":false
 },
 "absent":["nomineeAmounts"]
 }

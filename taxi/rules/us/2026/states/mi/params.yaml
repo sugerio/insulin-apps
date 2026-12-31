@@ -1,0 +1,94 @@
+# Michigan's 2026 figures (SUG-9734 §1 to §7 and §13), from Treasury's 2026 forms (MI-1040 Rev. 10-26, Schedule 1 Rev.
+# 07-26, Form 4884 Rev. 05-26), Form 446 (Rev. 02-26) and the Income Tax Act (state.yaml names the documents). The
+# rest of the 2026 MI-1040 book isn't out: the tax check of SUG-9750's PR compares these with it (SUG-13934).
+params:
+  miRate:
+    label: Michigan income tax rate
+    value: 0.0425
+    source: >-
+      [MI1040] line 17: "Multiply line 16 by 4.25% (0.0425)"; Treasury, State Individual Income Tax Rate for 2026 Tax Year
+      Determined (2026-04-15): "the individual income tax rate for the {year} tax year will remain at 4.25%"; MCL
+      206.51(1)(b), (c)
+  miExemption:
+    label: Michigan personal exemption, for you, your spouse filing jointly and each dependent
+    value: 5900
+    source: "[MI1040] line 9a: \"x $5,900\"; Form 446 (Rev. 02-26), p. 1: \"Personal Exemption Amount: $5,900\"; MCL 206.30(2), (7)"
+  miStillbirthExemption:
+    label: Michigan exemption for each certificate of stillbirth
+    value: 5900
+    source: "[MI1040] line 9d: \"x $5,900\"; MCL 206.30(2)(c): an additional personal exemption"
+  miClaimedDependent:
+    label: Michigan's amount for someone another taxpayer can claim as a dependent, instead of their exemption
+    value: 1500
+    source: "[MI1040] line 9e; MCL 206.30(4): \"is not entitled to an exemption … but may subtract $1,500.00\""
+  miSpecialExemptionAmount:
+    label: Michigan special exemption (deaf, blind, hemiplegic, paraplegic, quadriplegic, or totally and permanently disabled)
+    value: 3500
+    source: "[MI1040] line 9b: \"x $3,500\" (2025: $3,400); MCL 206.30(3)(a), indexed by (7)"
+  miVeteranExemption:
+    label: Michigan qualified disabled veteran exemption
+    value: 500
+    source: "[MI1040] line 9c: \"x $500\"; MCL 206.30(3)(b), indexed by (7)"
+  miSeniorInvestmentLimit:
+    label: Michigan's limit on the deduction of dividends, interest and capital gains for someone born before 1946
+    value: 15070
+    source: >-
+      [SCH1] line 32: "This deduction is limited to $15,070 on a single return or $30,140 on a joint return, and must be
+      reduced by any deduction for retirement/pension benefits"; MCL 206.30(1)(p), indexed
+  miSeniorInvestmentLimitJoint:
+    label: Michigan's limit on the deduction of dividends, interest and capital gains for someone born before 1946, filing jointly
+    value: 30140
+    source: "[SCH1] line 32; MCL 206.30(1)(p), indexed"
+  miRetirementLimit:
+    label: Michigan's limit on the retirement and pension subtraction
+    value: 67610
+    source: "[4884] lines 9 and 17: \"Enter $67,610 if single\"; Form 446 (Rev. 02-26), p. 2; MCL 206.30(1)(f), (10)(d)"
+  miRetirementLimitJoint:
+    label: Michigan's limit on the retirement and pension subtraction, filing jointly
+    value: 135220
+    source: "[4884] lines 9 and 17: \"or $135,220 if filing jointly\"; Form 446 (Rev. 02-26), p. 2; MCL 206.30(1)(f), (10)(d)"
+  miTierBase:
+    label: Michigan standard deduction (Tier 2 and Tier 3) before its reductions
+    value: 20000
+    source: "MCL 206.30(9)(b), (e): $20,000.00 for a single return; MI-1040 book (2025), p. 18, Worksheet 2, line 1"
+  miTierBaseJoint:
+    label: Michigan standard deduction (Tier 2 and Tier 3) before its reductions, filing jointly
+    value: 40000
+    source: "MCL 206.30(9)(b), (e): $40,000.00 for a joint return; MI-1040 book (2025), p. 18, Worksheet 2, line 1"
+  miMespLimit:
+    label: Michigan's limit on the subtraction of MESP and MI 529 Advisor Plan contributions
+    value: 5000
+    source: "MCL 206.30(1)(t)(i); [SCH1] line 20; MI-1040 book (2025), p. 15: $5,000 for a single return"
+  miMespLimitJoint:
+    label: Michigan's limit on the subtraction of MESP and MI 529 Advisor Plan contributions, filing jointly
+    value: 10000
+    source: "MCL 206.30(1)(t)(i); [SCH1] line 20; MI-1040 book (2025), p. 15: $10,000 for a joint return"
+  miAbleLimit:
+    label: Michigan's limit on the subtraction of MiABLE contributions
+    value: 5000
+    source: "MCL 206.30(1)(x)(i); [SCH1] line 20; MI-1040 book (2025), p. 15: $5,000 for a single return"
+  miAbleLimitJoint:
+    label: Michigan's limit on the subtraction of MiABLE contributions, filing jointly
+    value: 10000
+    source: "MCL 206.30(1)(x)(i); [SCH1] line 20; MI-1040 book (2025), p. 15: $10,000 for a joint return"
+  miEitcRate:
+    label: Michigan earned income tax credit, as a share of the federal one
+    value: 0.30
+    source: "[MI1040] line 28b: \"Multiply line 28a by 30% (0.30)\"; MCL 206.272(1)(d)"
+  # The birth years Michigan's retirement rules turn on (MCL 206.30(9)), as ages on December 31, {year} (person.age is the
+  # year less the year of birth): born before 1946 is 81 or older in 2026; born 1946 to 1952, 74 to 80; born 1953 or
+  # later, 73 or younger. A later year moves each age by one.
+  miBornBefore1946Age:
+    label: The youngest age on December 31, {year} of someone born before 1946
+    value: 81
+    source: "MCL 206.30(9)(a), (10)(e); [4884] Section A: \"Taxpayers born prior to 1946\"; [SCH1] line 32: born before 1946"
+  miBornBefore1953Age:
+    label: The youngest age on December 31, {year} of someone born before 1953 (Tier 2 is born 1946 to 1952)
+    value: 74
+    source: "MCL 206.30(9)(b); [SCH1] line 29: Tier 2, born 1946 to 1952"
+  miTierAge:
+    label: The age by December 31, {year} for the Michigan standard deduction (Tier 2 and Tier 3)
+    value: 67
+    source: >-
+      MCL 206.30(9)(b), (e); [SCH1] line 30: "born January 1, 1953 to January 1, 1960, 67 by December 31, 2026"; MI-1040
+      book (2025), p. 17: "You are considered to turn 67 the day before your 67th birthday"

@@ -1,0 +1,221 @@
+# What Michigan's return asks a full-year resident, beyond the federal return's questions (SUG-9734 §13, Questions).
+# Each is asked only when a line reads it, so only of a Michigan resident. The amounts and the yes/no questions about a
+# person's own money are asked of each spouse on a joint MI-1040, and added; the use tax, the property tax credit, the
+# stillbirths and the cities, of the return's filer only; a dependant's, of each dependant claimed on a Michigan return.
+questions:
+  miMichiganBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
+      Michigan doesn't tax: from bonds of Michigan or of a U.S. territory
+    help: >-
+      Michigan doesn't tax interest on bonds of Michigan and its cities, counties, townships, school districts and
+      authorities. Federal law doesn't let it tax interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the
+      Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development
+      bonds), a fund's share from such bonds included (its year-end statement gives its income by state or territory).
+      Michigan adds the rest, interest from other states' bonds included (Schedule 1, line 1). Enter 0 if none of it is.
+  miMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay for service in the U.S. Armed Forces
+    help: >-
+      Michigan doesn't tax military pay (Schedule 1, line 13). Not pay from the U.S. Public Health Service, as a
+      contractor or as a civilian employee. Enter 0 if none.
+  miMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your Forms 1099-R, the retirement pay for service in the U.S. Armed Forces or the Michigan National Guard
+    help: >-
+      Michigan subtracts it in full (Schedule 1, line 12), and it lowers the limit of the retirement and pension
+      subtraction. Enter 0 if none.
+  miRetirementNotDeductible:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable amounts of your Forms 1099-R, the part Michigan doesn't count as a retirement benefit
+    help: >-
+      From a 457 plan or the federal Thrift Savings Plan; from a 401(k), your own contributions the plan didn't require
+      (employer contributions, and yours required to get the employer's match, count); from a 403(b) not bought by a
+      tax-exempt charity (IRC 501(c)(3)) or a public school system, your unmatched contributions (a charity's or public
+      school system's 403(b) isn't left out just because your contributions were voluntary or unmatched: the other rules
+      still apply); paid before you could retire under the plan; an early-retirement incentive not from a pension trust;
+      received as a beneficiary other than the surviving spouse (Form 4884). Leave out box 2a of a Form 1099-R with code
+      G: it is asked on its own. Enter 0 if all of it counts.
+  # Chengjun Yuan's answer on card e4e11110 (SUG-9734 §4.2 and §13), on the terms of card 7351a7ae for New York: asked
+  # only on a Michigan return where the person's taxable code G is above 0 (MI.ownRothRolloverRetirement), required,
+  # with no default, and stored only as the answer.
+  miRothRolloverRetirement:
+    type: money
+    module: income
+    required: true
+    ask: Of the taxable amount in box 2a of your Forms 1099-R with code G, the part Michigan counts as a retirement benefit
+    help: >-
+      Count what a qualifying plan rolled into a Roth IRA, or into a Roth account in the same plan, on or after the
+      earliest date you could retire under that plan: a pension; a 401(k)'s employer contributions and the contributions
+      it required of you (to get the employer's match, for instance); a 403(b) bought by a tax-exempt charity or a public
+      school system. Leave out money from a 457 plan or the federal Thrift Savings Plan, your own 401(k) contributions the
+      plan didn't require, anything rolled over before you could retire under the plan (on leaving a job, for instance),
+      an early-retirement incentive not paid from a pension trust, what you received as a beneficiary other than the
+      surviving spouse, and employer contributions you chose to make Roth. Enter 0 if none of it counts.
+  miPublicRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your retirement benefits, those from a federal public retirement system (such as the federal civil service), the
+      State of Michigan or a Michigan local government (a county, city or school district, for instance)
+    help: >-
+      Michigan subtracts them in full for someone born before 1946 (Form 4884, Section A). Include the part of your code G
+      answer that came from such a plan. Leave out military retirement (asked on its own) and anything Michigan doesn't
+      count, such as the federal Thrift Savings Plan or a 457 plan. Enter 0 if none.
+  miEducationSavings:
+    type: money
+    module: deductions
+    default: 0
+    ask: >-
+      Your contributions to Michigan Education Savings Program (MESP) or MI 529 Advisor Plan accounts in {year}, less
+      qualified withdrawals
+    help: >-
+      Each account's contributions less its qualified withdrawals, not below 0, and not rollovers. Michigan subtracts up to
+      ${param.miMespLimit} (${param.miMespLimitJoint} filing jointly) on Schedule 1, line 20. Enter 0 if none.
+  miAbleContributions:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions to MiABLE accounts in {year}, less qualified withdrawals
+    help: >-
+      Each account's contributions less its qualified withdrawals, not below 0. Michigan subtracts up to
+      ${param.miAbleLimit} (${param.miAbleLimitJoint} filing jointly) on Schedule 1, line 20. Enter 0 if none.
+  miSpecialExemption:
+    type: boolean
+    module: about
+    ask: You are deaf, blind, hemiplegic, paraplegic, quadriplegic, or totally and permanently disabled
+    help: >-
+      Michigan's special exemption of ${param.miSpecialExemptionAmount} (Form MI-1040, line 9b), one for you however many
+      apply. Blind: your better eye sees 20/200 or less with correction, or its field of vision is 20 degrees or less.
+      Totally and permanently disabled as Social Security defines it (42 USC 416), which stops counting at an age the
+      MI-1040 instructions give. A dependant who files their own Michigan return claims it there or on yours, not both.
+  miDependantSpecialExemption:
+    type: boolean
+    module: about
+    dependant: true
+    ask: This dependent is deaf, blind, hemiplegic, paraplegic, quadriplegic, or totally and permanently disabled
+    help: >-
+      Michigan's special exemption for them (Form MI-1040, line 9b), one however many apply. If they file their own
+      Michigan return, it is claimed on one return only. The same limits apply as to yours.
+  miDisabledVeteran:
+    type: boolean
+    module: about
+    ask: You are a qualified disabled veteran
+    help: >-
+      A veteran discharged honorably or under honorable conditions, with a disability connected with service (38 USC
+      101(16)): Michigan's exemption of ${param.miVeteranExemption} (Form MI-1040, line 9c).
+  miDependantDisabledVeteran:
+    type: boolean
+    module: about
+    dependant: true
+    ask: This dependent is a qualified disabled veteran
+    help: >-
+      Michigan's exemption of ${param.miVeteranExemption} for them (Form MI-1040, line 9c), which may not be claimed on
+      more than one tax return.
+  miStillbirths:
+    type: count
+    module: about
+    default: 0
+    ask: Certificates of stillbirth the Michigan Department of Health and Human Services issued you for {year}
+    help: >-
+      An exemption of ${param.miStillbirthExemption} for each (Form MI-1040, line 9d). Include a copy of each certificate
+      with your MI-1040. Enter 0 if none.
+  miEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Michigan estimated tax and extension payments for {year}, and your {lastYear} credit forward
+    help: >-
+      What you paid Michigan Treasury for {year} with Form MI-1040ES or with your extension request (Form 4, or a copy of
+      your federal Form 4868), and the credit forward from your {lastYear} MI-1040 (Form MI-1040, line 32). Not a refund
+      you received, or what you paid the IRS. Filing jointly, your answers are added: count each payment once. Enter 0 if
+      none.
+  miUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Michigan use tax you owe on {year} purchases
+    help: >-
+      Michigan's 6% use tax on things you bought online, by mail or out of state without Michigan sales tax (Form MI-1040,
+      line 24): the MI-1040 instructions give a worksheet, and a table by income for purchases under $1,000. Enter 0 if
+      you owe none.
+  miPropertyTaxCredit:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Homestead property tax credit from your own Form MI-1040CR (line 44) or MI-1040CR-2 (line 33), if you mail that
+      claim with this return
+    help: >-
+      Only if you mail your homestead property tax credit claim with this MI-1040: Taxi puts its credit on line 26 and
+      adds it to your refundable credits and payments (line 34). Leave it at 0 if you don't claim the credit, or if you
+      file the claim by itself, so it isn't claimed twice. Taxi doesn't prepare the claim: work out the credit on
+      Treasury's form, in whole dollars. If you and your spouse file separate returns and share the credit, enter only
+      your share, as on your own claim, and include a copy of the claim showing each spouse's share with each return.
+  miCityDetroit:
+    type: boolean
+    module: about
+    ask: You (or, filing jointly, your spouse) lived or worked in Detroit in {year}
+    help: Detroit has an income tax of its own, with its own return, which Taxi doesn't prepare. Finish says what to file.
+  miCityFlint:
+    type: boolean
+    module: about
+    ask: You (or, filing jointly, your spouse) lived or worked in Flint in {year}
+    help: Flint has an income tax of its own, with its own return, which Taxi doesn't prepare. Finish says what to file.
+  miCityOther:
+    type: boolean
+    module: about
+    ask: You (or, filing jointly, your spouse) lived or worked in another Michigan city with an income tax in {year}
+    help: >-
+      Albion, Battle Creek, Benton Harbor, Big Rapids, East Lansing, Grand Rapids, Grayling, Hamtramck, Highland Park,
+      Hudson, Ionia, Jackson, Lansing, Lapeer, Muskegon, Muskegon Heights, Pontiac, Port Huron, Portland, Saginaw,
+      Springfield and Walker. Each has its own return, which Taxi doesn't prepare. Finish says what to file.
+  miRetirementOther:
+    type: boolean
+    module: income
+    ask: >-
+      You have retirement benefits Michigan treats apart from its general limit: a police, fire, state police or county
+      corrections retirement, a government pension not covered by social security, a code 2 distribution that is part of
+      a series of substantially equal payments or an early retirement under the plan, or a deduction by a deceased
+      spouse's year of birth
+    help: >-
+      Michigan figures these on Form 4884 by rules of their own, which Taxi doesn't work out: answer Yes and it says so.
+      On a joint return, answer for yourself.
+  miOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Michigan addition, such as a withdrawal from a Michigan education savings, MiABLE or first-time
+      home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund
+    help: >-
+      The additions of Schedule 1 besides other states' bond interest and the self-employment tax deduction, which Taxi
+      works out. Taxi doesn't work out the others: answer Yes and it says so. On a joint return, answer for yourself.
+  miOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Michigan subtraction, such as a Michigan Education Trust contract, a first-time home buyer savings
+      account, a Renaissance Zone, income of a resident tribal member, or wagering losses
+    help: >-
+      The subtractions of Schedule 1 besides those Taxi works out (U.S. obligations, military pay and retirement, tips and
+      overtime, social security, MESP and MiABLE, the retirement subtraction and the Michigan standard deduction). Taxi
+      doesn't work out the others: answer Yes and it says so. On a joint return, answer for yourself.
+  miOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You have a Michigan credit for historic preservation, live organ donation expenses, paid organ donation leave you
+      gave an employee, or tax paid by a flow-through entity
+    help: >-
+      Form MI-1040's lines 19a to 21b, 29 and 30. Taxi doesn't work them out: answer Yes and it says so. On a joint return,
+      answer for yourself.

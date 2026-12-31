@@ -1,0 +1,169 @@
+# Michigan's 2026 forms Taxi prints (SUG-9734 §9 and § The 2026 forms; Build SUG-9750): Form MI-1040, its three pages,
+# then Schedule 1, Schedule W and Form 4884, each when it has a line, in Treasury's attachment order (01, 13, 23). They
+# are Treasury's fill-in PDFs under https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2026/,
+# whose SHA-256 are SUG-9734's (§ The 2026 forms): npm run form-layout placed each amount by the line its field's name
+# begins with (the names, not the tooltips, which on Schedule 1 still give other lines), and the boxes it doesn't by
+# their fields, named in scripts/form-layout.ts. Treasury's PDFs are encrypted with an empty password to open them: Taxi
+# reads them as Revenu Québec's (server/lib/pdf-decrypt.ts). Each amount is a line of this folder.
+#
+# How they are written in ([BOOK] p. 5, "If completing a paper return"; SUG-9734 §9 and §13):
+#   - whole dollars, the "00" printed beside each box ("Do not write … cents, dashes, decimal points, commas, or dollar
+#     signs"): wholeDollars, separators: false, every line rounded where it is worked out;
+#   - a minus sign for a negative amount (lines 10 and 12, with an AGI below 0), as the book's one example ("-$100");
+#     no MI-1040 line has a LOSS box;
+#   - in capitals ("Print using capital letters (UPPERCASE)"), each tick an X ("Fill check boxes with an [X]");
+#   - a line at 0 left blank ("Leave lines/boxes blank if they do not apply or if the amount is zero");
+#   - every page of each form ("If a form is multiple pages, all pages must be filed"): no printPages. Schedule W's page
+#     2 holds Table 3 and line 7, the total carried to MI-1040 line 31.
+#
+# The Social Security numbers, the address, the school district code (line 4), lines 5 and 6, direct deposit, the
+# signatures, the years of birth and ages (Schedule 1 line 28, Form 4884 lines 4 and 5), Schedule W's employer
+# identification numbers, its filer-or-spouse boxes, Table 1's column E and Table 2, and Form 4884's line 8 rows stay
+# for the person
+# (states.MI.toDo).
+forms:
+  MI1040:
+    title: Form MI-1040, Michigan Individual Income Tax Return
+    url: https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2026/MI-1040.pdf
+    # This person's MI-1040, theirs alone or the joint one, printed once on the person preparing's PDF.
+    applies: "line.MI.return == 1"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      # Line 1, the names: the spouse's on a joint return, and on a separate return beside line 7c.
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.MI.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.MI.joint == 1" }
+      separateSpouseName: { text: spouseName, when: "line.US.separate == 1" }
+      # Line 7, the filing status: head of household and qualifying surviving spouse file as single ([BOOK] p. 10).
+      single: { tick: "line.MI.joint == 0 and line.US.separate == 0" }
+      joint: { tick: "line.MI.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      # Line 8, a full-year resident's return (ST.scope refuses the others).
+      resident: { tick: "line.MI.return == 1" }
+      # Line 9: each count beside its amount, and 9e's box for someone another taxpayer can claim.
+      9aNumber: { count: line.MI.exemptions }
+      "9a": line.MI1040.9a
+      9bNumber: { count: line.MI.special }
+      "9b": line.MI1040.9b
+      9cNumber: { count: line.MI.veterans }
+      "9c": line.MI1040.9c
+      9dNumber: { count: "answer.miStillbirths", when: "line.MI1040.9d > 0" }
+      "9d": line.MI1040.9d
+      9eClaimed: { tick: "answer.canBeClaimed or (line.MI.joint == 1 and spouse.answer.canBeClaimed)" }
+      "9e": line.MI1040.9e
+      9f: line.MI1040.9f
+      "10": line.MI1040.10
+      "11": line.MI1040.11
+      "12": line.MI1040.12
+      "13": line.MI1040.13
+      "14": line.MI1040.14
+      "15": line.MI1040.15
+      "16": line.MI1040.16
+      "17": line.MI1040.17
+      "22": line.MI1040.22
+      "24": line.MI1040.24
+      "25": line.MI1040.25
+      "26": line.MI1040.26
+      28a: line.MI1040.28a
+      28b: line.MI1040.28b
+      "31": line.MI1040.31
+      "32": line.MI1040.32
+      "34": line.MI1040.34
+      "36": line.MI1040.36
+      "39": line.MI1040.39
+      "40": line.MI1040.40
+      "42": line.MI1040.42
+      # Line 43, the digital asset question: the federal return's answer (either spouse's on a joint return).
+      digitalAssets: { tick: "answer.digitalAssets or (line.MI.joint == 1 and spouse.answer.digitalAssets)" }
+  # Schedule 1, when MI-1040 line 11 or 13 isn't 0.
+  MIS1:
+    title: Schedule 1 (Form MI-1040), Additions and Subtractions
+    url: https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2026/Schedule-1.pdf
+    applies: "line.MI.return == 1 and (line.MI1040.11 != 0 or line.MI1040.13 != 0)"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      firstName2: { text: firstName }
+      lastName2: { text: lastName }
+      "1": line.MIS1.1
+      "2": line.MIS1.2
+      "10": line.MIS1.10
+      "11": line.MIS1.11
+      "12": line.MIS1.12
+      "13": line.MIS1.13
+      14a: line.MIS1.14a
+      14b: line.MIS1.14b
+      "17": line.MIS1.17
+      "20": line.MIS1.20
+      "29": line.MIS1.29
+      "30": line.MIS1.30
+      "31": line.MIS1.31
+      "32": line.MIS1.32
+      "33": line.MIS1.33
+      "35": line.MIS1.35
+  # Schedule W, with Michigan tax withheld, military pay or military retirement, or qualified tips or overtime: Table 1
+  # is "reported even if no Michigan tax was withheld" for "military pay, qualified tips and qualified overtime" ([SCHW]). Table 1 has a row for each Form W-2 with Michigan in box 15, the person's then the spouse's
+  # on a joint return, seven on the form: its employer, wages (box 1) and Michigan tax withheld (box 17), each in whole
+  # dollars as line 4 adds them; past seven, the worksheet names the others for another Schedule W. Table 2's Forms 1099
+  # stay for the person, as do the EINs, the filer-or-spouse boxes and column E.
+  MISW:
+    title: Schedule W (Form MI-1040), Withholding Tax Schedule
+    url: https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2026/Schedule-W.pdf
+    applies: "line.MI.return == 1 and (line.MI1040.31 > 0 or line.MIS1.12 > 0 or line.MIS1.13 > 0 or line.MIS1.14a > 0 or line.MIS1.14b > 0)"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.MI.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.MI.joint == 1" }
+      "4": line.MISW.4
+      "5": line.MISW.5
+      "7": line.MISW.7
+    slips:
+      type: W2
+      which: { box: "15", is: [MI] }
+      spouse: "line.MI.joint == 1"
+      columns: 7
+      fields:
+        employer: { issuer: true }
+        wages: { box: "1" }
+        withheld: { box: "17" }
+  # Form 4884, when Schedule 1 line 31 takes its subtraction: Section A's lines for a key person born before 1946,
+  # Section B's for everyone else, the other section's left blank.
+  MI4884:
+    title: Form 4884, Retirement and Pension Schedule
+    url: https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2026/4884.pdf
+    applies: "line.MI.return == 1 and line.MIS1.31 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.MI.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.MI.joint == 1" }
+      "9": line.MI4884.9
+      "10": line.MI4884.10
+      "11": line.MI4884.11
+      "12": line.MI4884.12
+      "13": line.MI4884.13
+      "14": line.MI4884.14
+      "15": line.MI4884.15
+      "16": line.MI4884.16
+      "17": line.MI4884.17
+      "18": line.MI4884.18
+      "19": line.MI4884.19
+      "20": line.MI4884.20
+      "21": line.MI4884.21

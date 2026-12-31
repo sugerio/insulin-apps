@@ -1090,7 +1090,7 @@ it is refused, as above. On the 2026 state returns, {{list canadaFromFederal}} t
 {{run canadaOwnRule}} {{list canadaWages}} add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. {{list canadaCreditUnused}} may credit the Canadian tax the
-federal credit doesn't use, {{list canadaCreditProvince}} a province's tax on wages (Minnesota and New York only what
+federal credit doesn't use, {{list canadaCreditProvince}} a province's tax on wages (Michigan, Minnesota and New York only what
 the federal credit doesn't use), and {{list canadaCreditAny}} any Canadian tax: Taxi doesn't work out those credits, so those
 returns are refused.
 

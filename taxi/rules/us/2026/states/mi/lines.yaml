@@ -1,0 +1,458 @@
+# Michigan's 2026 Form MI-1040 and its schedules (SUG-9734 §3 to §7 and §13), on the 2026 forms' line numbers: Schedule
+# 1 (MIS1), Form 4884 (MI4884), Worksheet 2 of the MI-1040 book (MIW2, the Michigan standard deduction's) and Schedule W
+# (MISW). Lines that are always 0 in Taxi's scope aren't defined (SUG-9734 §10.5): MI-1040 lines 18a to 21b (credits
+# Taxi refuses: another state's or a province's tax, organ donation, historic preservation), 23 (voluntary
+# contributions, not asked), 27, 29 and 30 (farmland, historic and flow-through entity credits), 33 (amended returns),
+# 37 and 38 (interest and penalty, which Treasury bills) and 41 (a credit forward); Schedule 1 lines 3 to 9, 15, 16, 18,
+# 19, 21 to 27 and 34 (refused, or outside Taxi's scope); Schedule W's Table 3 (line 6: a claim of right or a composite
+# return).
+#
+# Who holds which line: the MI-1040 and its schedules are on the return's filer (MI.return): the person preparing's on a
+# joint return, each spouse's own on separate ones. Each spouse's own answers and forms are read from their own record
+# (MI.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line, half up ([BOOK] p. 5: "Report all amounts in whole dollars. Round down amounts of 49
+# cents or less. Round up amounts of 50 cents or more"): a line's amounts are added with their cents, and only its total
+# rounded; but each Schedule W row has its own "00", so each form's withholding is rounded first and the totals add the
+# rounded rows ([SCHW]).
+#
+# On a joint return the older spouse's year of birth decides the retirement deduction and the Michigan standard
+# deduction (MCL 206.30(9)(f), (10)(e); [BOOK] p. 19): the key person (MI.keyAge).
+lines:
+  # The hooks the shared machinery reads (states.MI, state.yaml).
+  MI.files:
+    label: A Michigan return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MI" or (line.US.joint == 1 and spouse.person.province == "MI"), 1, 0)'
+  MI.joint:
+    label: The MI-1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      MCL 206.311(3); [BOOK] p. 3 (Who Must File a Joint Return) and p. 10, line 7: a joint MI-1040 for a joint federal
+      return; separate federal returns, separate MI-1040s here; head of household and qualifying surviving spouse file as
+      single
+  MI.return:
+    label: This return holds the MI-1040 (1 for yes)
+    formula: 'if(line.MI.files == 1 and (person.role == "self" or line.MI.joint == 0), 1, 0)'
+  MI.net:
+    label: Michigan refund less the amount owed
+    formula: "line.MI1040.42 - line.MI1040.39"
+
+  # The key person's age on December 31: the older spouse's on a joint return.
+  MI.keyAge:
+    label: Age on December 31, {year} of the person whose year of birth Michigan's retirement rules use (the older spouse filing jointly)
+    formula: "if(line.MI.joint == 1, max(person.age, spouse.person.age), person.age)"
+  MI.keyAgeDayBefore:
+    label: Age by December 31, {year}, reached the day before the birthday, of the person whose year of birth Michigan's retirement rules use
+    formula: "if(line.MI.joint == 1, max(person.ageDayBefore, spouse.person.ageDayBefore), person.ageDayBefore)"
+    source: "[BOOK] p. 17: \"You are considered to turn 67 the day before your 67th birthday\""
+  MI.keyBornBefore1946:
+    label: The key person was born before 1946 (1 for yes)
+    formula: "if(line.MI.files == 1 and line.MI.keyAge >= param.miBornBefore1946Age, 1, 0)"
+    source: "MCL 206.30(9)(a), (f), (10)(e); [4884] Section A: \"Taxpayers born prior to 1946\""
+  MI.tier2:
+    label: The key person was born from 1946 to 1952, so has the Tier 2 Michigan standard deduction (1 for yes)
+    formula: >-
+      if(line.MI.return == 1 and line.MI.keyBornBefore1946 == 0 and line.MI.keyAge >= param.miBornBefore1953Age
+      and line.MI.keyAgeDayBefore >= param.miTierAge, 1, 0)
+    source: "MCL 206.30(9)(b); [SCH1] line 29: born 1946 to 1952, who reached 67"
+  MI.tier3:
+    label: The key person was born in 1953 or later and reached 67 by December 31, {year}, so has the Tier 3 Michigan standard deduction (1 for yes)
+    formula: "if(line.MI.return == 1 and line.MI.keyAge < param.miBornBefore1953Age and line.MI.keyAgeDayBefore >= param.miTierAge, 1, 0)"
+    source: "MCL 206.30(9)(e); [SCH1] line 30: born January 1, 1953 to January 1, 1960, 67 by December 31, 2026; [BOOK] p. 17"
+
+  # Each person's own answers and forms, read from their own record: on a joint MI-1040 the spouse's are added.
+  MI.ownBondInterestAdded:
+    label: This person's tax-exempt interest Michigan adds (other states' bonds, and American Samoa's issued on or before October 16, 2004 that aren't industrial development bonds)
+    formula: "if(line.MI.files == 0 or line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.miMichiganBondInterest))"
+    source: >-
+      [SCH1] line 1; [BOOK] p. 13; MCL 206.30(1)(a) and 206.20(2) (a "state" includes the District of Columbia and the
+      territories); 48 USC 745, 1423a, 1403 and 1670(b) and the Covenant with the Northern Mariana Islands, §607(a): no
+      state taxes their bonds' interest (American Samoa's issued after October 16, 2004, and its industrial development
+      bonds)
+  MI.ownTreasuryInterest:
+    label: This person's interest on U.S. Treasury bonds, bills, notes and savings bonds (Form 1099-INT, box 3)
+    formula: "if(line.MI.files == 1, sum(INT.box3), 0)"
+  MI.ownCountedRetirement:
+    label: The taxable amounts (box 2a) of this person's Forms 1099-R with code 3, 4 or 7, which Michigan may count as retirement benefits
+    formula: 'if(line.MI.files == 1, sumWhere(R.box2A, R.box7A, "3", "4", "7") + sumWhere(RIRA.box2A, RIRA.box7A, "3", "4", "7"), 0)'
+    source: >-
+      Treasury, "Are distributions from a deferred compensation plan an allowable subtraction?" (its chart of Form 1099-R
+      codes: 3 and 7 yes, 4 for a surviving spouse, 1 and 2 no); MCL 206.30(8)
+  MI.ownMilitaryRetirement:
+    label: This person's U.S. Armed Forces and Michigan National Guard retirement pay (at most their counted Forms 1099-R)
+    formula: "if(line.MI.files == 1 and line.MI.ownCountedRetirement > 0, max(0, min(answer.miMilitaryRetirement, line.MI.ownCountedRetirement)), 0)"
+    source: "[SCH1] line 12; [BOOK] p. 14; MCL 206.30(1)(e)"
+  # The part of a taxable code G amount the person says Michigan counts (Chengjun Yuan, card e4e11110, on the terms of
+  # card 7351a7ae for New York): asked only where the person's own taxable code G is above 0, with no default (a blank is
+  # never 0), capped at it and never below 0. An answer left from before counts for nothing.
+  MI.ownRothRolloverRetirement:
+    label: This person's code G amount that Michigan counts as a retirement benefit (Form 4884, line 8)
+    formula: "if(line.MI.files == 0, 0, if(line.US.ownRothRolloverTaxable == 0, 0, max(0, min(answer.miRothRolloverRetirement, line.US.ownRothRolloverTaxable))))"
+    source: >-
+      MCL 206.30(8)(a)(iv), (d)(i) and (d)(ii); Letter Ruling 2025-1 (a code G rollover to a Roth IRA judged by its plan);
+      [BOOK] p. 19. Taxi's readings, not Michigan rulings (Chengjun Yuan, card e4e11110): an in-plan Roth rollover counts
+      by its plan (IRC 402A(c)(4)), and employer contributions designated Roth never count
+  MI.ownRetirementBenefits:
+    label: This person's retirement and pension benefits Michigan counts (Form 4884, line 8)
+    formula: >-
+      if(line.MI.files == 1, if(line.MI.ownCountedRetirement > 0, max(0, line.MI.ownCountedRetirement
+      - line.MI.ownMilitaryRetirement - answer.miRetirementNotDeductible), 0) + line.MI.ownRothRolloverRetirement, 0)
+    source: >-
+      [4884] line 8: "only report your qualifying retirement benefits"; MCL 206.30(8)(d): 457 plans, the Thrift Savings
+      Plan, a 401(k)'s and a 403(b)'s unmatched contributions (but a 501(c)(3)'s or a public school system's 403(b)),
+      amounts paid before the recipient could retire under the plan, and a beneficiary's other than the surviving spouse
+      aren't benefits ([BOOK] p. 19)
+  MI.ownPublicRetirement:
+    label: This person's public retirement benefits, for someone born before 1946 (at most their own Form 4884, line 8 amount)
+    formula: >-
+      if(line.MI.files == 1 and line.MI.keyBornBefore1946 == 1 and line.MI.ownRetirementBenefits > 0,
+      max(0, min(answer.miPublicRetirement, line.MI.ownRetirementBenefits)), 0)
+    source: "[4884] line 12; MCL 206.30(1)(f)(i), (9)(a); the 2025 Form 4884 instructions, p. 2: the federal civil service, the State of Michigan and Michigan local governments"
+  MI.ownEstimated:
+    label: Michigan estimated tax and extension payments this person made for {year}, and their credit forward
+    formula: "if(line.MI.files == 1, answer.miEstimatedPayments, 0)"
+  MI.ownW2Withheld:
+    label: Michigan income tax withheld on this person's Forms W-2, each in whole dollars
+    formula: 'if(line.MI.files == 1, sumRoundedWhere(W2.box17, W2.box15, "MI"), 0)'
+    source: "[SCHW] Table 1: each W-2 with Michigan in box 15, its box 17, in whole dollars"
+  MI.ownOtherWithheld:
+    label: Michigan income tax withheld on this person's Forms 1099, each in whole dollars
+    formula: >-
+      if(line.MI.files == 1, sumRoundedWhere(INT.box17, INT.box15, "MI") + sumRoundedWhere(DIV.box16, DIV.box14, "MI")
+      + sumRoundedWhere(NEC.box5, NEC.box6, "MI") + sumRoundedWhere(RIRA.box14, RIRA.box15, "MI")
+      + sumRoundedWhere(R.box14, R.box15, "MI"), 0)
+    source: "[SCHW] Table 2: 1099-INT box 17, 1099-DIV box 16, 1099-NEC box 5 and 1099-R box 14, where the form's state is MI, each in whole dollars"
+
+  # The exemption allowance (MI-1040, line 9): no income limit (MCL 206.30(2)).
+  MI.dependants:
+    label: Dependents claimed on this return, for the Michigan exemption
+    formula: "if(line.MI.return == 1 and line.US.claimsDependants == 1, sum(dependants.DEP.listed), 0)"
+    source: "[BOOK] p. 10, line 9a: \"Dependents include both qualifying children and qualifying relatives under the Internal Revenue Code\""
+  MI.exemptions:
+    label: Exemptions on line 9a (you, your spouse filing jointly, and your dependents; none for someone another taxpayer can claim)
+    formula: >-
+      if(line.MI.return == 1, if(answer.canBeClaimed, 0, 1) + if(line.MI.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), 0)
+      + line.MI.dependants, 0)
+    source: "[MI1040] line 9a; MCL 206.30(2), (4)"
+  MI1040.9a:
+    label: Personal exemptions
+    formula: "param.miExemption * line.MI.exemptions"
+    source: "[MI1040] line 9a: \"Enter the number of exemptions you are claiming … x $5,900\""
+  DEP.miSpecial:
+    each: dependant
+    label: This dependent has Michigan's special exemption (1 for yes)
+    formula: "if(line.DEP.listed == 1, if(dependant.answer.miDependantSpecialExemption, 1, 0), 0)"
+  DEP.miVeteran:
+    each: dependant
+    label: This dependent is a qualified disabled veteran (1 for yes)
+    formula: "if(line.DEP.listed == 1, if(dependant.answer.miDependantDisabledVeteran, 1, 0), 0)"
+  MI.special:
+    label: Special exemptions on line 9b
+    formula: >-
+      if(line.MI.return == 1, if(answer.miSpecialExemption, 1, 0) + if(line.MI.joint == 1, if(spouse.answer.miSpecialExemption, 1, 0), 0)
+      + if(line.MI.dependants > 0, sum(dependants.DEP.miSpecial), 0), 0)
+  MI1040.9b:
+    label: Special exemptions (deaf, blind, hemiplegic, paraplegic, quadriplegic, or totally and permanently disabled)
+    formula: "param.miSpecialExemptionAmount * line.MI.special"
+    source: "[MI1040] line 9b; MCL 206.30(3)(a): one for each such person, you, your spouse or a dependent"
+  MI.veterans:
+    label: Qualified disabled veterans on line 9c
+    formula: >-
+      if(line.MI.return == 1, if(answer.miDisabledVeteran, 1, 0) + if(line.MI.joint == 1, if(spouse.answer.miDisabledVeteran, 1, 0), 0)
+      + if(line.MI.dependants > 0, sum(dependants.DEP.miVeteran), 0), 0)
+  MI1040.9c:
+    label: Qualified disabled veteran exemptions
+    formula: "param.miVeteranExemption * line.MI.veterans"
+    source: "[MI1040] line 9c; MCL 206.30(3)(b); 38 USC 101(16)"
+  MI1040.9d:
+    label: Exemptions for certificates of stillbirth
+    formula: "if(line.MI.return == 1, param.miStillbirthExemption * answer.miStillbirths, 0)"
+    source: "[MI1040] line 9d; [BOOK] p. 10: a certificate of stillbirth from the Michigan Department of Health and Human Services; MCL 206.30(2)(c)"
+  MI1040.9e:
+    label: Amount for someone another taxpayer can claim as a dependent
+    formula: >-
+      if(line.MI.return == 1, param.miClaimedDependent * (if(answer.canBeClaimed, 1, 0)
+      + if(line.MI.joint == 1, if(spouse.answer.canBeClaimed, 1, 0), 0)), 0)
+    source: "[MI1040] line 9e; MCL 206.30(4): each individual another taxpayer can claim, $1,500 instead of the exemption; [BOOK] p. 3: $3,000 on a joint return when both can be claimed"
+  MI1040.9f:
+    label: Total exemption allowance
+    formula: "line.MI1040.9a + line.MI1040.9b + line.MI1040.9c + line.MI1040.9d + line.MI1040.9e"
+
+  # Lines 10 to 14: federal AGI with Schedule 1's additions, less its subtractions.
+  MI1040.10:
+    label: Adjusted gross income from your federal return
+    formula: "if(line.MI.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[MI1040] line 10: Form 1040, line 11a; [BOOK] p. 10"
+
+  # Schedule 1, additions (lines 1 to 10). Lines 3 to 9 are 0 in Taxi's scope (SUG-9734 §3.2): the questions in
+  # scope.yaml refuse what would fill them.
+  MIS1.1:
+    label: "Schedule 1, line 1: interest and dividends from obligations of states other than Michigan"
+    formula: "if(line.MI.return == 1, round(line.MI.ownBondInterestAdded + if(line.MI.joint == 1, spouse.line.MI.ownBondInterestAdded, 0), 0), 0)"
+    source: "[SCH1] line 1; [BOOK] p. 13"
+  MIS1.2:
+    label: "Schedule 1, line 2: taxes on or measured by income deducted in AGI, including self-employment tax"
+    formula: "if(line.MI.return == 1, round(line.S1.15, 0), 0)"
+    source: "[SCH1] line 2: \"including self-employment tax\"; [BOOK] p. 13; MCL 206.30(1)(b)"
+  MIS1.10:
+    label: "Schedule 1, line 10: total additions"
+    formula: "line.MIS1.1 + line.MIS1.2"
+  MI1040.11:
+    label: Additions (Schedule 1, line 10)
+    formula: "line.MIS1.10"
+  MI1040.12:
+    label: Total
+    formula: "line.MI1040.10 + line.MI1040.11"
+
+  # Schedule 1, subtractions (lines 11 to 35).
+  MIS1.11:
+    label: "Schedule 1, line 11: income from U.S. government bonds and other U.S. obligations"
+    formula: "if(line.MI.return == 1, round(line.MI.ownTreasuryInterest + if(line.MI.joint == 1, spouse.line.MI.ownTreasuryInterest, 0), 0), 0)"
+    source: "[SCH1] line 11; [BOOK] p. 14; MCL 206.30(1)(d)"
+  MIS1.12:
+    label: "Schedule 1, line 12: military and railroad retirement"
+    formula: "if(line.MI.return == 1, round(line.MI.ownMilitaryRetirement + if(line.MI.joint == 1, spouse.line.MI.ownMilitaryRetirement, 0), 0), 0)"
+    source: "[SCH1] line 12; [BOOK] p. 14; MCL 206.30(1)(e)"
+  MIS1.13:
+    label: "Schedule 1, line 13: military pay (not retirement)"
+    # Each spouse's answer at most their own W-2 wages.
+    formula: >-
+      if(line.MI.return == 1, round(if(sum(W2.box1) > 0, max(0, min(answer.miMilitaryPay, sum(W2.box1))), 0)
+      + if(line.MI.joint == 1 and sum(spouse.W2.box1) > 0, max(0, min(spouse.answer.miMilitaryPay, sum(spouse.W2.box1))), 0), 0), 0)
+    source: "[SCH1] line 13; [BOOK] p. 14: military pay (not retirement) included in AGI; MCL 206.30(1)(e)(i)"
+  MIS1.14a:
+    label: "Schedule 1, line 14a: qualified tips"
+    formula: "if(line.MI.return == 1, round(line.S1A.13, 0), 0)"
+    source: >-
+      [SCH1] line 14a; MCL 206.30(1)(ee); RAB 2026-14 §§ 1B, 3A: the qualified tips deduction claimed on the federal return
+      (Schedule 1-A, line 13)
+  MIS1.14b:
+    label: "Schedule 1, line 14b: qualified overtime compensation"
+    formula: "if(line.MI.return == 1, round(line.S1A.21, 0), 0)"
+    source: "[SCH1] line 14b; MCL 206.30(1)(ee); RAB 2026-14 § 3B: the qualified overtime deduction claimed on the federal return (Schedule 1-A, line 21)"
+  MIS1.17:
+    label: "Schedule 1, line 17: taxable social security benefits"
+    formula: "if(line.MI.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[SCH1] line 17; MCL 206.30(1)(f)(iii)"
+  MIS1.20:
+    label: "Schedule 1, line 20: contributions to MESP, MAP and MiABLE accounts, less qualified withdrawals"
+    formula: >-
+      if(line.MI.return == 1, min(round(answer.miEducationSavings + if(line.MI.joint == 1, spouse.answer.miEducationSavings, 0), 0),
+      if(line.MI.joint == 1, param.miMespLimitJoint, param.miMespLimit))
+      + min(round(answer.miAbleContributions + if(line.MI.joint == 1, spouse.answer.miAbleContributions, 0), 0),
+      if(line.MI.joint == 1, param.miAbleLimitJoint, param.miAbleLimit)), 0)
+    source: "[SCH1] line 20; [BOOK] p. 15; MCL 206.30(1)(t)(i), (x)(i)"
+
+  # Form 4884, Retirement and Pension Schedule: Section A for a key person born before 1946 (public benefits in full,
+  # private up to what's left of the limit), Section B for everyone else (public and private together up to the limit,
+  # fully phased in for {year}: MCL 206.30(10)(d)). Worked on every Michigan return; it prints when Schedule 1 line 31
+  # takes it.
+  MI4884.8:
+    label: "Form 4884, line 8: qualifying retirement and pension benefits included in AGI"
+    formula: "if(line.MI.return == 1, round(line.MI.ownRetirementBenefits + if(line.MI.joint == 1, spouse.line.MI.ownRetirementBenefits, 0), 0), 0)"
+    source: "[4884] line 8: the taxable amount of each qualifying benefit in federal AGI"
+  MI.sectionA:
+    label: Form 4884's Section A applies (the key person born before 1946, with benefits on line 8; 1 for yes)
+    formula: "if(line.MI.keyBornBefore1946 == 1 and line.MI4884.8 > 0, 1, 0)"
+  MI.sectionB:
+    label: Form 4884's Section B applies (the key person born after 1945, with benefits on line 8; 1 for yes)
+    formula: "if(line.MI.keyBornBefore1946 == 0 and line.MI4884.8 > 0, 1, 0)"
+  MI.retirementLimit:
+    label: Michigan's limit on the retirement and pension subtraction for this return
+    formula: "if(line.MI.joint == 1, param.miRetirementLimitJoint, param.miRetirementLimit)"
+  MI4884.9:
+    label: "Form 4884, line 9: the limit (Section A)"
+    formula: "if(line.MI.sectionA == 1, line.MI.retirementLimit, 0)"
+    source: "[4884] line 9: \"Enter $67,610 if single or $135,220 if filing jointly\""
+  MI4884.10:
+    label: "Form 4884, line 10: military and railroad retirement (Schedule 1, line 12)"
+    formula: "if(line.MI.sectionA == 1, line.MIS1.12, 0)"
+  MI4884.11:
+    label: "Form 4884, line 11: line 9 less line 10"
+    formula: "max(0, line.MI4884.9 - line.MI4884.10)"
+  MI4884.12:
+    label: "Form 4884, line 12: public retirement benefits (born before 1946)"
+    formula: "if(line.MI.sectionA == 1, min(line.MI4884.8, round(line.MI.ownPublicRetirement + if(line.MI.joint == 1, spouse.line.MI.ownPublicRetirement, 0), 0)), 0)"
+    source: "[4884] line 12; MCL 206.30(1)(f)(i), (9)(a): subtracted in full for someone born before 1946"
+  MI4884.13:
+    label: "Form 4884, line 13: line 11 less line 12"
+    formula: "max(0, line.MI4884.11 - line.MI4884.12)"
+  MI4884.14:
+    label: "Form 4884, line 14: private retirement benefits (line 8 less line 12)"
+    formula: "if(line.MI.sectionA == 1, line.MI4884.8 - line.MI4884.12, 0)"
+  MI4884.15:
+    label: "Form 4884, line 15: the smaller of lines 13 and 14"
+    formula: "min(line.MI4884.13, line.MI4884.14)"
+  MI4884.16:
+    label: "Form 4884, line 16: retirement and pension subtraction (Section A)"
+    formula: "line.MI4884.12 + line.MI4884.15"
+  MI4884.17:
+    label: "Form 4884, line 17: the limit (Section B)"
+    formula: "if(line.MI.sectionB == 1, line.MI.retirementLimit, 0)"
+    source: "[4884] line 17: \"Enter $67,610 if single or $135,220 if filing jointly\""
+  MI4884.18:
+    label: "Form 4884, line 18: military and railroad retirement (Schedule 1, line 12)"
+    formula: "if(line.MI.sectionB == 1, line.MIS1.12, 0)"
+  MI4884.19:
+    label: "Form 4884, line 19: line 17 less line 18"
+    formula: "max(0, line.MI4884.17 - line.MI4884.18)"
+  MI4884.20:
+    label: "Form 4884, line 20: total public and private retirement and pension benefits (line 8)"
+    formula: "if(line.MI.sectionB == 1, line.MI4884.8, 0)"
+  MI4884.21:
+    label: "Form 4884, line 21: retirement and pension subtraction (Section B)"
+    formula: "min(line.MI4884.19, line.MI4884.20)"
+    source: "[4884] line 21: the smaller of lines 19 and 20; MCL 206.30(1)(f)(iv), (10)(d)"
+  MI.retirementDeduction:
+    label: Michigan's retirement and pension subtraction from Form 4884
+    formula: "if(line.MI.keyBornBefore1946 == 1, line.MI4884.16, line.MI4884.21)"
+
+  # Worksheet 2 of the MI-1040 book, the Michigan standard deduction (Tier 2 and Tier 3), on the 2025 book's lines until
+  # the 2026 book is out (SUG-9734 §4.3): for 2026 to 2028 social security no longer reduces it (2025 PA 24), and Tier 3's
+  # exemptions still do. It is taken instead of Form 4884 when it is more ([BOOK] p. 23).
+  MIW2.1:
+    label: "Worksheet 2, line 1: Michigan standard deduction before its reductions"
+    formula: "if(line.MI.tier2 == 1 or line.MI.tier3 == 1, if(line.MI.joint == 1, param.miTierBaseJoint, param.miTierBase), 0)"
+    source: "[BOOK] p. 18, Worksheet 2, line 1; MCL 206.30(9)(b), (e)"
+  MIW2.6:
+    label: "Worksheet 2, line 6: military pay and military retirement subtracted (Schedule 1, lines 13 and 12)"
+    formula: "if(line.MI.tier2 == 1 or line.MI.tier3 == 1, line.MIS1.13 + line.MIS1.12, 0)"
+    source: "[BOOK] p. 18, Worksheet 2, lines 4 to 6"
+  MIW2.7:
+    label: "Worksheet 2, line 7: line 1 less line 6 (Tier 2's deduction)"
+    formula: "max(0, line.MIW2.1 - line.MIW2.6)"
+  MIW2.9:
+    label: "Worksheet 2, line 9: personal and stillbirth exemptions (MI-1040, lines 9a and 9d), for Tier 3"
+    formula: "if(line.MI.tier3 == 1, line.MI1040.9a + line.MI1040.9d, 0)"
+    source: "[BOOK] p. 18, Worksheet 2, line 9; MCL 206.30(9)(e), as amended by 2025 PA 24: a person who takes the deduction doesn't take the personal exemption"
+  MIW2.11:
+    label: "Worksheet 2, line 11: line 7 less line 9 (Tier 3's deduction)"
+    formula: "if(line.MI.tier3 == 1, max(0, line.MIW2.7 - line.MIW2.9), 0)"
+  MI.tierDeduction:
+    label: The Michigan standard deduction Worksheet 2 gives
+    formula: "if(line.MI.tier2 == 1, line.MIW2.7, if(line.MI.tier3 == 1, line.MIW2.11, 0))"
+  MI.takesTier:
+    label: The Michigan standard deduction is more than Form 4884's subtraction, so Schedule 1 takes it (1 for yes)
+    formula: "if((line.MI.tier2 == 1 or line.MI.tier3 == 1) and line.MI.tierDeduction > line.MI.retirementDeduction, 1, 0)"
+    source: "[BOOK] p. 23: \"If your Michigan Standard Deduction results in a more beneficial subtraction, do not file Form 4884\""
+  MIS1.29:
+    label: "Schedule 1, line 29: Tier 2 Michigan standard deduction"
+    formula: "if(line.MI.takesTier == 1 and line.MI.tier2 == 1, line.MI.tierDeduction, 0)"
+    source: "[SCH1] line 29"
+  MIS1.30:
+    label: "Schedule 1, line 30: Tier 3 Michigan standard deduction"
+    formula: "if(line.MI.takesTier == 1 and line.MI.tier3 == 1, line.MI.tierDeduction, 0)"
+    source: "[SCH1] line 30"
+  MIS1.31:
+    label: "Schedule 1, line 31: retirement and pension benefits (Form 4884, line 16 or 21)"
+    formula: "if(line.MI.takesTier == 1, 0, line.MI.retirementDeduction)"
+    source: "[SCH1] line 31: \"line 16 or 21 of Form 4884\""
+  MIS1.32:
+    label: "Schedule 1, line 32: dividends, interest and capital gains for someone born before 1946"
+    # Only the amounts above 0: a net capital loss isn't a gain. The Schedule R amount the instructions also subtract
+    # from the limit isn't in Taxi's scope.
+    formula: >-
+      if(line.MI.return == 1 and line.MI.keyBornBefore1946 == 1,
+      min(round(max(0, line.F1040.2b) + max(0, line.F1040.3b) + max(0, line.F1040.7a), 0),
+      max(0, if(line.MI.joint == 1, param.miSeniorInvestmentLimitJoint, param.miSeniorInvestmentLimit) - line.MIS1.12 - line.MIS1.31)), 0)
+    source: >-
+      [SCH1] line 32: "limited to $15,070 on a single return or $30,140 on a joint return, and must be reduced by any
+      deduction for retirement/pension benefits"; the 2025 Schedule 1 instructions, line 28: the limit less military and
+      railroad retirement and the retirement and pension subtraction; MCL 206.30(1)(p)
+  MIS1.33:
+    label: "Schedule 1, line 33: subtotal of subtractions"
+    formula: >-
+      line.MIS1.11 + line.MIS1.12 + line.MIS1.13 + line.MIS1.14a + line.MIS1.14b + line.MIS1.17 + line.MIS1.20
+      + line.MIS1.29 + line.MIS1.30 + line.MIS1.31 + line.MIS1.32
+  MIS1.35:
+    label: "Schedule 1, line 35: total subtractions"
+    formula: "line.MIS1.33"
+  MI1040.13:
+    label: Subtractions (Schedule 1, line 35)
+    formula: "line.MIS1.35"
+  MI1040.14:
+    label: Income subject to tax
+    formula: "max(0, line.MI1040.12 - line.MI1040.13)"
+  MI1040.15:
+    label: Exemption allowance (line 9f)
+    formula: "line.MI1040.9f"
+  MI1040.16:
+    label: Taxable income
+    formula: "max(0, line.MI1040.14 - line.MI1040.15)"
+  MI1040.17:
+    label: Tax
+    # The refusals (scope.yaml) stop the tax, and with it the printing.
+    formula: "if(line.MI.return == 1, round(line.MI1040.16 * param.miRate, 0) + line.MISCOPE.return, 0)"
+    source: "[MI1040] line 17; MCL 206.51(1)"
+  MI1040.22:
+    label: Income tax
+    # Line 17 less lines 18b, 19b, 20 and 21b, each refused (scope.yaml).
+    formula: "max(0, line.MI1040.17)"
+    source: "[MI1040] line 22: \"If negative, enter '0'\""
+  MI1040.24:
+    label: Use tax due on internet, mail-order or other out-of-state purchases
+    formula: "if(line.MI.return == 1, round(answer.miUseTax, 0), 0)"
+    source: "[MI1040] line 24; [BOOK] p. 9"
+  MI1040.25:
+    label: Total tax liability
+    formula: "line.MI1040.22 + line.MI1040.24"
+
+  # Refundable credits and payments (lines 26 to 34). Line 26 is the homestead property tax credit the person worked out
+  # on their own claim and mails with the MI-1040 (Taxi Lead, card f68b3336): Taxi doesn't prepare the claim.
+  MI1040.26:
+    label: Homestead property tax credit from your own Form MI-1040CR or MI-1040CR-2
+    formula: "if(line.MI.return == 1, max(0, round(answer.miPropertyTaxCredit, 0)), 0)"
+    source: "[MI1040] line 26: \"Include MI-1040CR or MI-1040CR-2\"; MI-1040CR line 44 and MI-1040CR-2 line 33: \"if you file an MI-1040, carry this amount to MI-1040, line 26\""
+  MI1040.28a:
+    label: Federal earned income credit
+    formula: "if(line.MI.return == 1, round(line.F1040.27a, 0), 0)"
+    source: "[MI1040] line 28a: Form 1040, line 27a"
+  MI1040.28b:
+    label: Michigan earned income tax credit
+    formula: "round(line.MI1040.28a * param.miEitcRate, 0)"
+    source: "[MI1040] line 28b; MCL 206.272(1)(d)"
+  MISW.4:
+    label: "Schedule W, line 4: Michigan tax withheld on Forms W-2 (Table 1)"
+    formula: "if(line.MI.return == 1, line.MI.ownW2Withheld + if(line.MI.joint == 1, spouse.line.MI.ownW2Withheld, 0), 0)"
+  MISW.5:
+    label: "Schedule W, line 5: Michigan tax withheld on Forms 1099 (Table 2)"
+    formula: "if(line.MI.return == 1, line.MI.ownOtherWithheld + if(line.MI.joint == 1, spouse.line.MI.ownOtherWithheld, 0), 0)"
+  MISW.7:
+    label: "Schedule W, line 7: total Michigan tax withheld"
+    # Line 6, Table 3 (a claim of right or a composite return), is 0 in Taxi's scope.
+    formula: "line.MISW.4 + line.MISW.5"
+    source: "[SCHW] line 7: \"Add lines 4, 5, and 6. Enter here and carry to MI-1040, line 31\""
+  MI1040.31:
+    label: Michigan tax withheld (Schedule W, line 7)
+    formula: "line.MISW.7"
+  MI1040.32:
+    label: Estimated tax, extension payments and credit forward from {lastYear}
+    formula: "if(line.MI.return == 1, round(line.MI.ownEstimated + if(line.MI.joint == 1, spouse.line.MI.ownEstimated, 0), 0), 0)"
+    source: "[MI1040] line 32; [BOOK] pp. 6 and 12"
+  MI1040.34:
+    label: Total refundable credits and payments
+    formula: "line.MI1040.26 + line.MI1040.28b + line.MI1040.31 + line.MI1040.32"
+    source: "[MI1040] line 34: \"Add lines 26, 27, 28b, 29, 30, 31, 32, and 33c\""
+  MI1040.36:
+    label: Tax due
+    formula: "max(0, line.MI1040.25 - line.MI1040.34)"
+  MI1040.39:
+    label: You owe
+    # Lines 37 and 38, interest and penalty, are Treasury's to work out.
+    formula: "line.MI1040.36"
+    source: "[MI1040] line 39: \"Add lines 36, 37, and 38. YOU OWE\""
+  MI1040.40:
+    label: Overpayment
+    formula: "max(0, line.MI1040.34 - line.MI1040.25)"
+  MI1040.42:
+    label: Refund
+    # Line 41, an overpayment credited forward to {nextYear}, isn't asked.
+    formula: "line.MI1040.40"
+    source: "[MI1040] line 42: line 40 less line 41"
+
+  # The worksheet's note for a return Michigan's law may not require (SUG-9734 §1): federal AGI, before line 10's
+  # rounding, not more than the exemption allowance, and no Michigan tax.
+  MI.mayNotFile:
+    label: Michigan's law may not require this return (1 for yes)
+    formula: "if(line.MI.return == 1 and line.F1040.11a <= line.MI1040.9f and line.MI1040.25 == 0, 1, 0)"
+    source: "MCL 206.315(1): a return \"if his or her adjusted gross income is in excess of the personal exemptions allowed\"; [BOOK] p. 3, Who Must File a Return"

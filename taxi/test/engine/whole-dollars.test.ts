@@ -105,6 +105,16 @@ function minnesotaW2s(): Case {
   return { name: "Minnesota's Schedule M1W with five W-2s", rules: rulesFor("us", 2026)!, input };
 }
 
+/** mi-joint-children-mesp with seven Michigan W-2s: Schedule W's Table 1, every one of its seven records (SUG-9750). */
+function michiganW2s(): Case {
+  const { input } = goldenCase("us-2026/mi-joint-children-mesp");
+  const w2 = input.slips.find((slip) => slip.type === "W2" && slip.person === "p1")!;
+  input.slips.push(
+    ...["Fabrikam", "Litware", "Tailspin", "Northwind", "Proseware"].map((issuer, index) => ({ ...w2, id: `p1-mi-w2-${index + 1}`, issuer, boxes: { ...w2.boxes, "1": "2000.50", "16": "2000.50", "17": "100.25" } })),
+  );
+  return { name: "Michigan's Schedule W with seven W-2s", rules: rulesFor("us", 2026)!, input };
+}
+
 /** az-joint-children-529 with fourteen children: Form 140's three dependents on page 1 and eleven on page 4 (lines 10c to 10p). */
 function arizonaDependants(): Case {
   const { input } = goldenCase("us-2026/az-joint-children-529");
@@ -173,6 +183,7 @@ describe("amounts on a whole-dollar form", () => {
     { name: "New York's 2026 IT-2 and IT-1099-R, every record", rules: rulesFor("us", 2026)!, input: nySlipsReturn2026() },
     itemisedCare(),
     minnesotaW2s(),
+    michiganW2s(),
     arizonaDependants(),
     tuitionStudents(),
   ];

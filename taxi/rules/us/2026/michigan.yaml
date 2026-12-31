@@ -1,0 +1,33 @@
+# Michigan's note of the year (SUG-9734 §7.3; Build SUG-9750): a state's folder holds no notes (compile.ts), so it is
+# here, as California's 2026 notes are in california.yaml. Finish and the worksheet say it on every Michigan resident's
+# return: Taxi doesn't prepare the homestead property tax credit or the home heating credit claims (Taxi Lead, card
+# 1a1f17e6), and line 26 takes the property tax credit the person worked out on their own claim (card f68b3336). The
+# deadlines are four years from the return's due date for the property tax credit, and September 30 of the next year
+# for the heating credit, with no extension (Treasury, How to File; When should I file for the home heating credit?).
+notes:
+  MICREDITCLAIMS:
+    text: >-
+      Homestead property tax credit and home heating credit: if your home was in Michigan, whether you own it or rent
+      it, you may be able to claim Michigan's homestead property tax credit on Form MI-1040CR (Form MI-1040CR-2 for some
+      veterans and blind people) and, with a low household income, the home heating credit on Form MI-1040CR-7. Both
+      depend on your total household resources, which include income that isn't taxed. Taxi doesn't prepare these claims
+    applies: "line.MI.return == 1"
+    more:
+      - when: "line.MI1040.26 == 0"
+        text: >-
+          If you claim the property tax credit, work out the credit on Form MI-1040CR (line 44) or MI-1040CR-2 (line 33).
+          Treasury asks you to include the claim with your MI-1040, by April 15, {nextYear}: enter the credit in Taxi so it
+          goes on line 26, and mail the claim with your MI-1040. You can also file the claim by itself, up to four years from
+          the MI-1040's due date; then leave it at 0 in Taxi, so it isn't claimed twice
+      - when: "line.MI1040.26 > 0"
+        text: >-
+          Line 26 of your MI-1040 has the {line.MI1040.26} you entered from your own Form MI-1040CR or MI-1040CR-2. Mail
+          that claim with your MI-1040 (Treasury asks for both by April 15, {nextYear}), and don't also file it by itself,
+          so it isn't claimed twice. To correct the claim later, Treasury asks for an amended claim, not a new MI-1040. If
+          you and your spouse file separate returns and share the credit, include a copy of the claim showing each
+          spouse's share with each return
+      - when: "true"
+        text: >-
+          You can file the home heating credit claim, Form MI-1040CR-7, by itself. File it by September 30, {nextYear}: a
+          late claim is denied, and there's no extension. If you mail it with your MI-1040, fold it and leave it loose in
+          the envelope

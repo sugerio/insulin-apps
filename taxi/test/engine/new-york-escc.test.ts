@@ -8,10 +8,11 @@ import { goldenInput, goldenNames } from "../support/golden.ts";
 
 // New York's Empire State child credit (Form IT-213) for New York's own qualifying child (Tax Law 606(c-1)(1-a)(D)), not
 // the federal one: incident SUG-9159, E1 to E3, with point 4 (Chengjun Yuan's card e664fef4, the literal reading of
-// (D)(vi)) and Taxi Lead's decisions Q1 to Q3; figures SUG-9187 and SUG-11288. The amounts are the golden cases'
-// (us-2026/ny-escc-*.json, ny-hoh-household-credit-no-number.json); this checks what they can't: who is asked the
-// citizen-or-national question, who Part 2 lists, the notes, and a return saved before the question. People and amounts
-// are fictional.
+// (D)(vi)) and Taxi Lead's decisions Q1 to Q3; figures SUG-9187 and SUG-11288. A child whose number was issued after the
+// return's due date (dependantTin `late`, SUG-9810) is asked which number it is (Taxi Lead's answer on SUG-9189; figures
+// SUG-9811 §3.3). The amounts are the golden cases' (us-2026/ny-escc-*.json, ny-hoh-household-credit-no-number.json); this
+// checks what they can't: who is asked each question, who Part 2 lists, the notes, and a return saved before a question.
+// People and amounts are fictional.
 
 const rules = { 2025: rulesFor("us", 2025)!, 2026: rulesFor("us", 2026)! };
 const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
@@ -19,11 +20,12 @@ const evaluate = (input: EngineInput) => new Evaluation(rules[input.year as 2025
 const line = (input: EngineInput, id: string, who = "p1") => evaluate(input).line(who, id).value?.toString() ?? null;
 const CASES = goldenNames("us-2026").filter((name) => name.startsWith("ny-escc-") || name === "ny-hoh-household-credit-no-number");
 const QUESTION = "nyCitizenOrNational";
+const LATE = "nyLateTin";
 
-/** The dependants asked the citizen-or-national question, by name. */
-function asked(input: EngineInput): string[] {
+/** The dependants asked a question (the citizen-or-national one unless another is named), by name. */
+function asked(input: EngineInput, question = QUESTION): string[] {
   const result = evaluate(input).result();
-  return result.dependants.filter((each) => each.questions.includes(QUESTION)).map((each) => input.family.dependants.find((child) => child.id === each.dependantId)!.name);
+  return result.dependants.filter((each) => each.questions.includes(question)).map((each) => input.family.dependants.find((child) => child.id === each.dependantId)!.name);
 }
 
 /** The children Form IT-213's Part 2 lists, by name (none when the form isn't printed). */
@@ -55,7 +57,7 @@ function aYearBack(input: EngineInput): EngineInput {
 
 describe("New York's Empire State child credit, New York's own qualifying child", () => {
   it("asks whether a child is a U.S. citizen or national only of each child the figures say, the children the cases answer it for", () => {
-    expect(CASES).toHaveLength(21);
+    expect(CASES).toHaveLength(29);
     for (const name of CASES) {
       const input = golden(name);
       const answered = input.family.dependants.filter((child) => QUESTION in (child.answers ?? {})).map((child) => child.name);
@@ -88,11 +90,19 @@ describe("New York's Empire State child credit, New York's own qualifying child"
       "ny-escc-resident-alien-child-ssn": ["Ana Quinn"],
       "ny-escc-phase-out-asked-itin-and-ssn": ["Rosa Vale", "Leo Vale"],
       "ny-escc-age-edges": ["Zoe Brooks", "Kit Brooks"],
+      "ny-escc-late-itin-child": ["Ari Moss", "Bo Moss"],
+      "ny-escc-late-ssn-citizen": ["Noa Lind"],
+      "ny-escc-late-ssn-not-citizen": ["Ana Quinn"],
+      "ny-escc-late-atin-child": ["Max Hale"],
+      "ny-escc-late-children-together": ["Rosa Vale", "Leo Vale"],
+      "ny-escc-itin-applied-in-time": ["Noa Lind"],
+      "ny-escc-joint-spouse-late": ["Noa Lind"],
       // Not filed: line 9 is 0.
       "ny-hoh-household-credit-no-number": [],
       "ny-escc-child-applying": [],
       "ny-escc-joint-spouse-applying": [],
       "ny-escc-phase-out-not-asked": [],
+      "ny-escc-late-phase-out-not-asked": [],
     };
     for (const [name, children] of Object.entries(listed)) {
       const input = golden(name);
@@ -258,6 +268,121 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     expect(fileJointly(no)).toEqual(fileJointly(separate));
     // Nothing is kept: the answer is still not given.
     expect(separate.family.dependants[0]!.answers).not.toHaveProperty(QUESTION);
+  });
+
+  it("asks which number was issued after the due date only of a `late` child whose credit is at stake, the children the cases answer it for", () => {
+    for (const name of CASES) {
+      const input = golden(name);
+      const answered = input.family.dependants.filter((child) => LATE in (child.answers ?? {})).map((child) => child.name);
+      expect(asked(input, LATE), name).toEqual(answered);
+    }
+    expect(asked(golden("ny-escc-late-itin-child"), LATE)).toEqual(["Bo Moss"]);
+    // Either child's $500 alone is under Iris's $512 reduction, both together aren't: every `late` child counts as one
+    // that could qualify until it is answered, so each is asked, and the child with the SSN then whether a U.S. citizen
+    // or national.
+    const together = golden("ny-escc-late-children-together");
+    expect(asked(together, LATE)).toEqual(["Rosa Vale", "Leo Vale"]);
+    expect(asked(together)).toEqual(["Leo Vale"]);
+    // Never where the credit is 0 whatever it says, of an ITIN applied for by the due date (`itin`), of a child of 17, of a
+    // sibling of a filer someone can claim (Q3), or where the filers' numbers fail.
+    expect(asked(golden("ny-escc-late-phase-out-not-asked"), LATE)).toEqual([]);
+    expect(asked(golden("ny-escc-itin-applied-in-time"), LATE)).toEqual([]);
+    expect(asked(golden("ny-escc-itin-applied-in-time"))).toEqual([]);
+    const edges = golden("ny-escc-age-edges");
+    edges.family.dependants[2]!.answers = { ...edges.family.dependants[2]!.answers, hasSSN: false, dependantTin: "late" };
+    expect(asked(edges, LATE)).toEqual([]);
+    const claimable = golden("ny-escc-claimable-own-child-and-sibling");
+    claimable.family.dependants[0]!.answers = { ...claimable.family.dependants[0]!.answers, hasSSN: false, dependantTin: "late", [LATE]: "ssn" };
+    claimable.family.dependants[1]!.answers = { ...claimable.family.dependants[1]!.answers, hasSSN: false, dependantTin: "late" };
+    expect(asked(claimable, LATE)).toEqual(["Tom Chen"]);
+    expect(asked(claimable)).toEqual(["Tom Chen"]);
+    expect(line(claimable, "IT213.9")).toBe("500");
+    // Q3's note still says why the sister is left out, whichever number was issued late.
+    expect(notes(claimable)).toEqual([expect.stringMatching(/^Taxi leaves Ivy Chen out of New York's Empire State child credit\. Someone can claim you/)]);
+    const applying = golden("ny-escc-joint-spouse-applying");
+    applying.family.dependants[0]!.answers = { ...applying.family.dependants[0]!.answers, hasSSN: false, dependantTin: "late" };
+    expect(asked(applying, LATE)).toEqual([]);
+  });
+
+  it("reads a `late` child's number as that number issued in time: an ITIN counts, an SSN only for a U.S. citizen or national, an ATIN never", () => {
+    // An ITIN: counted without the citizen-or-national question.
+    expect(asked(golden("ny-escc-late-itin-child"))).toEqual(["Ari Moss"]);
+    expect(notes(golden("ny-escc-late-itin-child"))).toEqual([]);
+    // An SSN: every question a child with an SSN is asked, and point 4's note when neither a citizen nor a national.
+    expect(asked(golden("ny-escc-late-ssn-citizen"))).toEqual(["Noa Lind"]);
+    expect(asked(golden("ny-escc-late-ssn-not-citizen"))).toEqual(["Ana Quinn", "Lia Quinn", "Kai Quinn"]);
+    expect(notes(golden("ny-escc-late-ssn-not-citizen"))).toEqual([
+      expect.stringMatching(/^Taxi leaves Lia Quinn out/),
+      expect.stringMatching(/^Taxi leaves Kai Quinn out of New York's Empire State child credit\. It counts a child who is a citizen or national/),
+    ]);
+    // An SSN answered No to "A U.S. citizen, U.S. national or U.S. resident alien" is out before point 4's question, as
+    // any child with an SSN is.
+    const alien = golden("ny-escc-late-ssn-citizen");
+    alien.family.dependants[0]!.answers = { ...alien.family.dependants[0]!.answers, citizenOrResident: false, residentCanadaMexico: false, grossIncome: "0", supportedByYou: true, childMarried: false };
+    expect(asked(alien)).toEqual([]);
+    expect(["IT213.1", "IT213.9"].map((id) => line(alien, id))).toEqual(["0", "0"]);
+    // An ATIN: never counted, and nothing to say.
+    expect(asked(golden("ny-escc-late-atin-child"))).toEqual(["Max Hale"]);
+    expect(notes(golden("ny-escc-late-atin-child"))).toEqual([]);
+    // 2025's rule is the same rule: a year back, the child of 10 whose ITIN was issued late counts at 2025's $330.
+    const back = aYearBack(golden("ny-escc-late-itin-child"));
+    expect(asked(back, LATE)).toEqual(["Bo Moss"]);
+    expect(["IT213.3", "IT213.9"].map((id) => line(back, id))).toEqual(["2", "660"]);
+    expect(partTwo(back)).toEqual(["Ari Moss", "Bo Moss"]);
+  });
+
+  it("counts a number issued after the due date for you, and for your spouse on a joint return", () => {
+    // IT-213 has no date test (figures SUG-9811 §3.3): the spouse's (us-2026/ny-escc-joint-spouse-late), and yours.
+    expect(line(golden("ny-escc-joint-spouse-late"), "NYS.esccNumbers")).toBe("1");
+    const own = golden("ny-escc-joint-spouse-late");
+    own.answers.p1 = { ...own.answers.p1, hasValidSSN: false, tin: "late" };
+    own.answers.p2 = { ...own.answers.p2, tin: "renewing" };
+    expect(["NYS.esccNumbers", "IT213.1", "IT213.9"].map((id) => line(own, id))).toEqual(["1", "1", "1000"]);
+  });
+
+  it("shows which number was issued late as missing on a return saved before it was asked, and never counts the child until then", () => {
+    const saved = golden("ny-escc-late-itin-child");
+    delete saved.family.dependants[1]!.answers![LATE];
+    const result = evaluate(saved).result();
+    expect(result.dependants[1]!.missing.map((each) => (each as { question?: string }).question)).toContain(LATE);
+    expect(evaluate(saved).line("p1", "IT213.9").status).toBe("missing");
+    expect(evaluate(saved).line("p1", "IT213.9").value).toBeNull();
+  });
+
+  it("ignores which number was issued late once the number isn't `late`, or where the credit is 0 whatever it says", () => {
+    const itin = golden("ny-escc-itin-applied-in-time");
+    itin.family.dependants[0]!.answers![LATE] = "atin";
+    expect(asked(itin, LATE)).toEqual([]);
+    expect(line(itin, "IT213.9")).toBe("1000");
+    const phased = golden("ny-escc-late-phase-out-not-asked");
+    phased.family.dependants[0]!.answers![LATE] = "itin";
+    expect(asked(phased, LATE)).toEqual([]);
+    expect(["IT213.3", "IT213.9"].map((id) => line(phased, id))).toEqual(["0", "0"]);
+    expect(notes(phased)).toEqual([]);
+  });
+
+  it("counts which number was issued late as an ATIN in a what-if filed the other way, so the filing-status hint still shows", () => {
+    // As for the citizen-or-national question: Theo ($120,000) and Rosa file separately, Theo claiming Noa, 2, whose SSN
+    // was issued late. Separately his $1,073 reduction takes the whole $1,000, so Noa isn't asked; jointly it is $165, so
+    // the joint what-if reads the question, counted as an ATIN while unanswered.
+    const separate = golden("ny-escc-late-ssn-citizen");
+    separate.family.filingStatus = "separate";
+    for (const slip of separate.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "120000", "5": "120000", "16": "120000" };
+    const community = { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, earlierMarriageInCommunityState: false, registeredPartnerInCommunityState: false };
+    Object.assign(separate.answers.p1!, community, { livedApartLastSixMonths: false, qualifiedOvertime: "0" });
+    Object.assign(separate.answers.p2!, community);
+    delete separate.family.dependants[0]!.answers![LATE];
+    delete separate.family.dependants[0]!.answers![QUESTION];
+    expect(["IT213.8", "IT213.9"].map((id) => line(separate, id))).toEqual(["1073", "0"]);
+    expect(asked(separate, LATE)).toEqual([]);
+    expect(evaluate(separate).result().people.flatMap((each) => each.missing)).toEqual([]);
+    const fileJointly = (input: EngineInput) => findHints(rules[2026], input).filter((hint) => hint.id === "fileJointly").map((hint) => [hint.title, hint.effect]);
+    const atin = structuredClone(separate);
+    atin.family.dependants[0]!.answers![LATE] = "atin";
+    expect(fileJointly(separate)).toHaveLength(1);
+    expect(fileJointly(separate)[0]![1]).toMatch(/^\d+$/);
+    expect(fileJointly(separate)).toEqual(fileJointly(atin));
+    expect(separate.family.dependants[0]!.answers).not.toHaveProperty(LATE);
   });
 
   it("counts a qualifying child of a filer someone can claim, no longer gated on claiming dependants (E1)", () => {

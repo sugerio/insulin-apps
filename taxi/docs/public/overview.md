@@ -1478,10 +1478,11 @@ Form IT-201 yourself.
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
-  or a child with an ITIN, with a social security number or ITIN (not an ATIN, nor an ITIN applied for until it is
-  issued), as you and your spouse on a joint return need. Personal info asks whether a child with a social security
-  number is a U.S. citizen or national, only where it can change the credit, and keeps only the Yes or No: unlike New York's 2026 care credit, which
-  counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  or a child with an ITIN, with a social security number or ITIN, whenever it was issued (not an ATIN, nor an ITIN
+  applied for until it is issued), as you and your spouse on a joint return need. Personal info asks which number a child's
+  is when it was issued after the return's due date, and whether a child with a social security number is a U.S. citizen
+  or national, each only where the credit, counting every child who could qualify, is more than 0, and keeps only the
+  answers: unlike New York's 2026 care credit, which counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
   another person can claim as a dependent gets it, for their own or foster child only. Where a credit is still at stake,
   Finish says why it leaves out a sibling or grandchild of such a filer, a child who isn't a U.S. citizen or national, or one whose ITIN is applied for; the earned income
   credits (30% of the federal credit for New York State, 10% to 30% for New York

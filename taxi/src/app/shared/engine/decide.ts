@@ -54,8 +54,8 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
 /**
  * The year as a what-if works it out: each person's questions that have a `whatIf` and no answer, answered with its
  * `counts` answer (or, with `atBest`, its better one), so a what-if that reads one has an outcome that rests on no answer
- * anybody gave. A dependant's question with a `whatIf` (New York's nyCitizenOrNational, which a return filed the other
- * way may ask) is answered with its `counts` answer either way: a hint's `unanswered` words speak of the person's own
+ * anybody gave. A dependant's question with a `whatIf` (New York's nyCitizenOrNational and nyLateTin, which a return
+ * filed the other way may ask) is answered with its `counts` answer either way: a hint's `unanswered` words speak of the person's own
  * answers (Schedule 3-A's), never a dependant's. Never stored: only what-ifs and the best decisions are worked out with
  * it. The same input when nothing is added.
  */

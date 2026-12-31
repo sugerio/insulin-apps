@@ -157,6 +157,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
     // A child with an SSN who is neither a U.S. citizen nor a U.S. national, not counted for New York's Empire State
     // child credit (incident SUG-9159, point 4; figures SUG-11288): non-zero in us-2026's ny-escc-resident-alien-child-ssn.json.
+    // A child whose number was issued after the return's due date (dependantTin late, SUG-9810), asked which for that credit
+    // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -220,6 +222,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.noStandard",
       "US.hohItemizes",
       "DEP.esccNotCitizen",
+      "DEP.esccLate",
+      "DEP.esccLateAsk",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

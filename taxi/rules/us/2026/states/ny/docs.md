@@ -102,10 +102,11 @@ Form IT-201 yourself.
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
-  or a child with an ITIN, with a social security number or ITIN (not an ATIN, nor an ITIN applied for until it is
-  issued), as you and your spouse on a joint return need. Personal info asks whether a child with a social security
-  number is a U.S. citizen or national, only where it can change the credit, and keeps only the Yes or No: unlike New York's 2026 care credit, which
-  counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  or a child with an ITIN, with a social security number or ITIN, whenever it was issued (not an ATIN, nor an ITIN
+  applied for until it is issued), as you and your spouse on a joint return need. Personal info asks which number a child's
+  is when it was issued after the return's due date, and whether a child with a social security number is a U.S. citizen
+  or national, each only where the credit, counting every child who could qualify, is more than 0, and keeps only the
+  answers: unlike New York's 2026 care credit, which counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
   another person can claim as a dependent gets it, for their own or foster child only. Where a credit is still at stake,
   Finish says why it leaves out a sibling or grandchild of such a filer, a child who isn't a U.S. citizen or national, or one whose ITIN is applied for; the earned income
   credits (30% of the federal credit for New York State, 10% to 30% for New York
@@ -390,9 +391,12 @@ The Empire State child credit (Form IT-213) counts New York's own qualifying chi
 foster child, sibling or stepsibling, or a descendant of one, under 17 at the end of the year, who lived with you more than half of
 it, didn't provide over half of their own support and filed no joint return, and who is a U.S. citizen or national or has an ITIN.
 Each child needs a social security number or an ITIN (an ITIN being renewed counts; one applied for doesn't until it is issued, nor
-does an ATIN), and so do you and your spouse on a joint return. Personal info asks, under the child's name, whether a child with a
-social security number is a U.S. citizen or national, only where the answer can change the credit; the return can't be finished
-until it is answered, and Taxi keeps only the Yes or No, with the return, never listing it on the worksheet. A lawful permanent
+does an ATIN), and so do you and your spouse on a joint return. New York has no due-date test for these numbers, so one issued
+after the return's due date counts as one issued in time. Personal info asks, under the child's name, which number was issued after
+the due date (a social security number, an ITIN or an ATIN) when the child's was, and whether a child with a social security number
+is a U.S. citizen or national, each only where the credit, counting every child who could qualify, is more than 0; the
+return can't be finished until they are answered, and Taxi keeps only the answers, with the return, never listing them on the
+worksheet. A lawful permanent
 resident or another resident alien with a social security number and no ITIN isn't counted (Tax Law 606(c-1)(1-a)(D)(vi)), though
 New York's 2026 care credit counts such a child, as it takes any federal dependent (606(c-2)(2)(B)(iii)). Someone another person can
 claim as a dependent still gets the credit, for their own or foster child only: New York gives the credit for a sibling or

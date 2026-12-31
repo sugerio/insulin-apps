@@ -180,9 +180,10 @@ forms:
         childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
         # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
         # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
-        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
-        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
-        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6). Each number
+        # issued, or applied for with a Form W-7 mailed, by the due date (DEP.tinInTime, US.filersTinInTime; SUG-9810).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTinInTime == 1" }
+        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTinInTime == 1", place: otherDependents }
 
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income

@@ -39,7 +39,7 @@ async function seedAna(server: TestServer, wages: number): Promise<Person> {
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false },
     ...{ registeredPartnerInCommunityState: false, livedInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifyingChildOfOther: "no" },
     ...{ qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" },
-    ...{ hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false },
+    ...{ hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false },
     ...{ livedInStateAllYear: true, vaSubtractions: false, vaCredits: false, vaOtherStateInterest: "0", va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0" },
   };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: ana.id, answers });

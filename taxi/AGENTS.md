@@ -91,7 +91,7 @@ Run from `taxi/` unless noted.
 | `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic; `states.tsx` places the states' Docs text in them |
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/`: overview, tax basics and how it works are written from `docs/templates/` by `npm run docs` |
 | `docs/templates/`, `docs/fragments.md`, `rules/us/<year>/states/<code>/docs.md` | The public pages that speak of the states, with a `{{…}}` where each slot's states go (`scripts/docs-source.ts`); each state's Docs text, by slot (`src/app/shared/docs/state-docs.ts`); Washington's, which has no rules folder |
-| `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them (`test/support/stored-files.ts`; never the compiled rule sets, which are in `node_modules`), stay within 24 MiB and 2,900 files, under Taxi's allowance of 25 MiB and 3,000 files (`insulin.storage` in `package.json`). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
+| `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them (`test/support/stored-files.ts`; never the compiled rule sets, which are in `node_modules`), stay within 38 MiB and 2,900 files, under Taxi's allowance of 40 MiB and 3,000 files (`insulin.storage` in `package.json`, the owner's decision of 2026-12-30). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
 | `test/support/states/`, `test/support/state-fixtures.ts` | Each US state's test fixture, `<code>.ts`, which the shared tests build their lists of the states from ("A US state's rules") |
 
@@ -108,7 +108,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
   for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
-  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to;
+  `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to. Its
+  filing can hold more than one return (`returns`: New Jersey's NJ-1040NR beside its NJ-1040), each with a name its
+  balance has and its own form, result lines, balance, outcome line and mailing (rules.ts StateReturn.title): Finish,
+  the worksheet, the PDF, the estimate and the hints list and count each return a person files once (SUG-12311);
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
   writes a state's form's layout in that state's folder;
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
@@ -116,8 +119,10 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   (`ST.*`) is worked out for the return of the state whose line reads it (SUG-12310): a line of `states/<code>/` that
   reads `line.ST.x`, or `spouse.line.ST.x` on a joint return, gets that state's, its `state.code` and the person's kind of
   return there, `state.kind` (`resident`, `partYear`, `nonresident`, or `none`: `Evaluation.stateKind`), so one
-  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; anything
-  else reads them for the person's state on December 31, as does a person who files no return of that state (a
+  person's resident and nonresident returns each count their own state's boxes 16 and 17 in one evaluation; a form to
+  add of the folder that reads them is that state's too (`FormToAdd.state`), the amounts its words name included, but
+  for the `applies` of one for each dependant, worked out from the dependant's side; anything else reads them for the
+  person's state on December 31, as does a person who files no return of that state (a
   state's lines worked out for the other spouse). A kind a state doesn't prepare stays refused on the home state's
   return. The refusals are a part-year resident or nonresident (the question `livedInStateAllYear`), income another
   state taxes, and spouses filing jointly who lived in two states, each in a nonresident's words on a nonresident's
@@ -144,7 +149,10 @@ fragment that applies. `test/shared/state-docs.test.ts` checks every state folde
 `npm run rules` compiles the folder to a file of its own (`node_modules/.taxi-rules/us-<year>-il.json`), added to the year's
 by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state
 picker and its messages, and the state's notes and mailing on Finish and the worksheet, come from the year's `states`
-(`preparedStates`); a state without an entry gets the federal return only, as before. To add a state: its folder, from
+(`preparedStates`: the picker lists those that prepare a resident's return); a state without an entry gets the federal
+return only, as before, but for someone Taxi prepares another state's return for (a nonresident's), whom Personal info
+and the worksheet tell instead that Taxi doesn't prepare their own state's (a state with no income tax return keeps
+its "no state income tax" words). To add a state: its folder, from
 its `Figures:` task's figures and golden cases, then `npm run rules`; its `docs.md`, then `npm run docs`; and its test
 fixture, `test/support/states/<code>.ts` (below). `rules/README.md` has the details, and `test/fixtures/state-files/` two
 fictional states as an example (`test/engine/state-files.test.ts`).
@@ -186,9 +194,9 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
   `<a download>`; no fonts, scripts or images from CDNs.
 - **Dependencies:** exact versions from registry.npmjs.org, pure JavaScript, no install scripts.
 - **Stored files:** 1 MiB a file at most. The Insulin AppBuilder stores at most 2,000 files and 10 MiB of an app;
-  Taxi declares more, 3,000 files and 25 MiB (`insulin.storage` in `package.json`, the owner's decision of 2026-12-21),
+  Taxi declares more, 3,000 files and 40 MiB (`insulin.storage` in `package.json`, the owner's decision of 2026-12-30),
   so every jurisdiction fits. Until the AppBuilder allows that much, a Taxi that stores more than 2,000 files or 10 MiB
-  can't be copied into the Insulin console; it still deploys from this repository. Taxi keeps within 24 MiB and 2,900 files
+  can't be copied into the Insulin console; it still deploys from this repository. Taxi keeps within 38 MiB and 2,900 files
   (`test/server/stored-size.test.ts`), with its golden cases in their stored form; its compiled rule sets are build output in
   `node_modules`, which the platform never stores.
 

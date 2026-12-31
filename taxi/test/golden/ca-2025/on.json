@@ -90,8 +90,13 @@
 "family":{
 "maritalStatus":"married",
 "dependants":[
-{"id":"k1","name":"Robin Reyes","birthDate":"2019-07-01"},
-{"id":"k2","name":"Sky Reyes","birthDate":"2015-02-10"}
+{"id":"k1","name":"Robin Reyes","birthDate":"2019-07-01","answers":{"childImpairment":false}},
+{
+"id":"k2",
+"name":"Sky Reyes",
+"birthDate":"2015-02-10",
+"answers":{"childImpairment":true,"childImpairmentClaim":"either"}
+}
 ]
 },
 "answers":{
@@ -105,7 +110,6 @@
 "unusedProvincialTuition":"3000",
 "infirmDependants":"1",
 "infirmDependantIncome":"14000",
-"infirmChildren":"1",
 "disabledChildren":"1",
 "disabledChildCare":"0",
 "disabledAdults":"1",

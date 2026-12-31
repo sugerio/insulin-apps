@@ -131,7 +131,9 @@
 "itemizedNotTaken":"no",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["separateSpouseBoxes"]
 },
@@ -250,7 +252,9 @@
 "itemizedNotTaken":"no",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["separateSpouseBoxes"]
 },
@@ -354,7 +358,9 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "absent":["separateSpouseBoxes"]
 },

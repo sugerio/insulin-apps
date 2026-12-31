@@ -1,0 +1,146 @@
+# Nebraska's 2026 figures (SUG-11019 §3 to §7, "The build": Params), each from DOR's 2026 forms and booklet or the
+# Nebraska Revised Statutes (state.yaml names the documents).
+params:
+  # Line 15: the 2026 Tax Calculation Schedule, its four brackets and printed bases as [TCS] prints them ("This
+  # calculation represents Nebraska income tax before any credits are applied"); the last two rates are both 4.55% for
+  # 2026 (LB 754's phase-down). Single and married filing separately share a schedule; a qualifying surviving spouse
+  # takes the joint one. The schedule, not the Tax Table: "Paper filers may use the Nebraska Tax Table. All others must
+  # use Tax Calculation Schedule" ([1040N] line 15), and every filer may use it.
+  neBracketsSingle:
+    label: Nebraska tax rates, single and married filing separately
+    value:
+      - { upTo: 4130, rate: 2.46%, base: 0 }
+      - { upTo: 24760, rate: 3.51%, base: 101.60 }
+      - { upTo: 39900, rate: 4.55%, base: 825.71 }
+      - { rate: 4.55%, base: 1514.58 }
+    source: "[TCS] single and married filing separately; Neb. Rev. Stat. 77-2715.03(2)(b)(ii), (c)(v): 4.55% for 2026"
+  neBracketsJoint:
+    label: Nebraska tax rates, married filing jointly and qualifying surviving spouse
+    value:
+      - { upTo: 8250, rate: 2.46%, base: 0 }
+      - { upTo: 49530, rate: 3.51%, base: 202.95 }
+      - { upTo: 79800, rate: 4.55%, base: 1651.88 }
+      - { rate: 4.55%, base: 3029.16 }
+    source: "[TCS] married filing jointly and qualifying surviving spouse; Neb. Rev. Stat. 77-2715.03(2)"
+  neBracketsHead:
+    label: Nebraska tax rates, head of household
+    value:
+      - { upTo: 7700, rate: 2.46%, base: 0 }
+      - { upTo: 39620, rate: 3.51%, base: 189.42 }
+      - { upTo: 59160, rate: 4.55%, base: 1309.81 }
+      - { rate: 4.55%, base: 2198.88 }
+    source: "[TCS] head of household; Neb. Rev. Stat. 77-2715.03(2)"
+
+  # Line 6: the Nebraska Standard Deduction Chart ([BOOK] p. 11): the amount for the filing status, and one more for each
+  # box of line 2a (65 or older, blind).
+  neStandardSingle:
+    label: Nebraska standard deduction, single
+    value: 8850
+    source: "[1040N] line 6; [BOOK] p. 11, Nebraska Standard Deduction Chart"
+  neStandardJoint:
+    label: Nebraska standard deduction, married filing jointly and qualifying surviving spouse
+    value: 17700
+    source: "[1040N] line 6; [BOOK] p. 11"
+  neStandardSeparate:
+    label: Nebraska standard deduction, married filing separately
+    value: 8850
+    source: "[1040N] line 6; [BOOK] p. 11"
+  neStandardHead:
+    label: Nebraska standard deduction, head of household
+    value: 12950
+    source: "[1040N] line 6; [BOOK] p. 11"
+  neStandardExtraUnmarried:
+    label: Nebraska standard deduction for each box of line 2a, single and head of household
+    value: 2050
+    source: "[BOOK] p. 11 chart: single $10,900 and $12,950, head of household $15,000 and $17,050; Neb. Rev. Stat. 77-2716.01(3)(a)"
+  neStandardExtraMarried:
+    label: Nebraska standard deduction for each box of line 2a, married and qualifying surviving spouse
+    value: 1700
+    source: "[BOOK] p. 11 chart: joint $19,400 to $24,500, separate $10,550 to $15,650, qualifying surviving spouse $19,400 and $21,100"
+
+  # Lines 16 and 18.
+  nePersonalCredit:
+    label: Nebraska personal exemption credit, each
+    value: 176
+    source: "[1040N] line 18: line 4 times $176; Neb. Rev. Stat. 77-2716.01(1)(b)"
+  neOtherTaxRate:
+    label: Nebraska tax on the federal tax on early distributions
+    value: 29.6%
+    source: "[1040N] line 16; Neb. Rev. Stat. 77-2715.03(6): \"the tax rate applied to other federal taxes ... shall be 29.6 percent\""
+
+  # Line 35: the Federal Tax Liability Worksheet ([BOOK] p. 15).
+  neFederalTaxLimitAdjustments:
+    label: Net Nebraska adjustments from which the federal tax no longer limits the Nebraska tax
+    value: 5000
+    source: "[BOOK] p. 15, Federal Tax Liability Worksheet line 1: \"If the amount on line 1 is $5,000 or more Stop\""
+
+  # Lines 23 and 42, and Form 2441N.
+  neCareAgi:
+    label: Federal AGI over which the Nebraska child and dependent care credit is nonrefundable
+    value: 29000
+    source: "[1040N] lines 23 and 42; [BOOK] p. 13: over $29,000, line 23; $29,000 or less, Form 2441N; Neb. Rev. Stat. 77-2715.07(2)(a), (b)"
+  neCareRate:
+    label: Nebraska nonrefundable child and dependent care credit, as a share of the federal credit
+    value: 25%
+    source: "[BOOK] p. 13, line 23: \"Multiply the amount on line 2 of Schedule 3, Federal Form 1040 by 25%\"; Neb. Rev. Stat. 77-2715.07(2)(a)"
+  # Line 8, the federal decimal from the table Form 2441N prints, by its line 7 (Form 1040N line 5, whole dollars): not
+  # the federal Form 2441's line 8, which is worked out from federal AGI with its cents (tax check SUG-12818, M1).
+  neCareFederalDecimal:
+    label: Form 2441N line 8, the federal decimal, by federal AGI
+    value:
+      - { upTo: 15000, rate: 0.5 }
+      - { upTo: 17000, rate: 0.49 }
+      - { upTo: 19000, rate: 0.48 }
+      - { upTo: 21000, rate: 0.47 }
+      - { upTo: 23000, rate: 0.46 }
+      - { upTo: 25000, rate: 0.45 }
+      - { upTo: 27000, rate: 0.44 }
+      - { upTo: 29000, rate: 0.43 }
+      - { rate: 0 }
+    source: >-
+      [2441N] line 8: "Enter the federal decimal amount shown below that applies to the dollar amount on line 7": .50 for
+      $15,000 or less, .49 over $15,000 to $17,000, down to .43 over $27,000 to $29,000. Over $29,000 the credit is line 23
+      instead
+  neCareDecimal:
+    label: Form 2441N line 9, the state decimal, by federal AGI
+    value:
+      - { upTo: 22000, rate: 1 }
+      - { upTo: 23000, rate: 0.9 }
+      - { upTo: 24000, rate: 0.8 }
+      - { upTo: 25000, rate: 0.7 }
+      - { upTo: 26000, rate: 0.6 }
+      - { upTo: 27000, rate: 0.5 }
+      - { upTo: 28000, rate: 0.4 }
+      - { upTo: 29000, rate: 0.3 }
+      - { rate: 0 }
+    source: >-
+      [2441N] line 9: 1.00 for $22,000 or less ("$0 or less" too), .90 over $22,000 to $23,000, down to .30 over $28,000
+      to $29,000; Neb. Rev. Stat. 77-2715.07(2)(b): "reduced by ten percent for each one thousand dollars, or fraction
+      thereof". Over $29,000 the credit is line 23 instead
+
+  # Line 44.
+  neEitcRate:
+    label: Nebraska earned income credit, as a share of the federal credit
+    value: 10%
+    source: "[1040N] line 44; [BOOK] pp. 16-17; Neb. Rev. Stat. 77-2715.07(2)(e)"
+
+  # Schedule I line 22.
+  neCollegeSavingsMax:
+    label: Most NEST contributions subtracted on a return
+    value: 10000
+    source: "[SCH] Schedule I line 22; [BOOK] p. 23: \"up to a maximum of $10,000 ($5,000 if married, filing separately)\"; Neb. Rev. Stat. 77-2716(8)(b)"
+  neCollegeSavingsMaxSeparate:
+    label: Most NEST contributions subtracted, married filing separately
+    value: 5000
+    source: "[BOOK] p. 23; Neb. Rev. Stat. 77-2716(8)(b)"
+
+  # Line 48: the Child Care Tax Credit DOR reserved and certified (Form 7203), for a federal dependant five or under on
+  # December 31, with federal AGI at most $150,000.
+  neChildCareCreditAgi:
+    label: Most federal AGI for the Child Care Tax Credit (line 48)
+    value: 150000
+    source: "[BOOK] p. 17, line 48: \"Do not claim this credit if your federal AGI reported on line 5 exceeds $150,000\"; Neb. Rev. Stat. 77-7203(3)"
+  neChildCareChildAge:
+    label: Age on December 31 under which a dependant counts for the Child Care Tax Credit
+    value: 6
+    source: "[7203I] p. 1: \"children 5 years old or younger on December 31 of the applicable tax year\"; p. 2: \"five years of age or less at the end of the calendar year\"; Neb. Rev. Stat. 77-7202(1)"

@@ -87,7 +87,17 @@
 {"id":"p1","name":"Morgan Silver","role":"self","birthDate":"1981-02-14","province":"YT"},
 {"id":"p2","name":"Pat Silver","role":"spouse","birthDate":"1983-09-30","province":"YT"}
 ],
-"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Lee Silver","birthDate":"2016-03-03"}]},
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{
+"id":"d1",
+"name":"Lee Silver",
+"birthDate":"2016-03-03",
+"answers":{"childImpairment":true,"childImpairmentClaim":"either"}
+}
+]
+},
 "answers":{
 "p1":{
 "differ":{
@@ -104,7 +114,6 @@
 "medicalExpenses":"4000",
 "fertilityExpenses":"4000",
 "childProvincialTuitionTransfer":"2000",
-"infirmChildren":"1",
 "infirmDependants":"1",
 "infirmDependantIncome":"12000",
 "disabledChildren":"0",

@@ -357,8 +357,8 @@ lines:
     formula: "line.VT111.23"
     source: "I111 (2025), p. 8, lines 24a to 24e: the contributions are left to the person (disclosures)"
 
-  # Schedule IN-112, Part II, the refundable credits (Figures §6). The veteran tax credit (lines 8 to 12) waits for its
-  # question's approval (SUG-12240): a Vermont return where it can be more than $0 is refused (R-VT8, scope.yaml).
+  # Schedule IN-112, Part II, the refundable credits (Figures §6), with the veteran tax credit (lines 8 to 12) since
+  # Chengjun Yuan approved its question (SUG-12600).
   VT112C.1:
     label: "Schedule IN-112, Part II, line 1: federal child and dependent care credit (Form 2441, line 11)"
     formula: "if(line.VT.return == 0, 0, round(line.F2441.11, 0))"
@@ -398,9 +398,40 @@ lines:
     label: "Schedule IN-112, Part II, line 7: Vermont earned income credit"
     formula: "if(line.VT112C.5 > 0, round(param.vtEitcRateChildren * line.VT112C.6, 0), round(param.vtEitcRateNone * line.VT112C.6, 0))"
     source: "32 V.S.A. 5828b(a): 38% of the federal credit with a qualifying child, 100% without; I112 (2025), p. 5"
+  # The veteran tax credit (32 V.S.A. 5830g; Figures §6, reading 9): each adult on the return with a discharge record,
+  # asked only where federal AGI is under $30,000 (from $30,000 the credit is $0). The question has no default, so a
+  # return where it is asked and unanswered works out nothing from here on until it is answered.
+  VT.veterans:
+    label: Veterans on Vermont's return, for the veteran tax credit (Schedule IN-112, Part II)
+    formula: >-
+      if(line.VT.return == 0, 0, if(line.VT111.1 < param.vtVeteranAgi,
+      if(answer.vtVeteran, 1, 0) + if(line.VT.joint == 1, if(spouse.answer.vtVeteran, 1, 0), 0), 0))
+    source: "32 V.S.A. 5830g(b): an individual \"who has a discharge record or other record of separation from active duty\"; I112 (2025), p. 5; SUB26, p. 4: \"for each eligible veteran\""
+  VT112C.8:
+    label: "Schedule IN-112, Part II, line 8: federal adjusted gross income (Form IN-111, line 1), for the veteran tax credit"
+    formula: "if(line.VT.veterans > 0, line.VT111.1, 0)"
+    source: "IN-112 (2025), Part II, line 8: \"Enter your AGI from Form IN-111, Line 1\""
+  VT112C.9:
+    label: "Schedule IN-112, Part II, line 9: federal adjusted gross income over the veteran tax credit's start"
+    formula: "if(line.VT.veterans > 0, max(0, line.VT112C.8 - param.vtVeteranStart), 0)"
+    source: "IN-112 (2025), Part II, line 9: \"If Line 8 is $25,000 or less, enter -0- and skip to Line 12. Otherwise, SUBTRACT $25,000 from Line 8\""
+  VT112C.10:
+    label: "Schedule IN-112, Part II, line 10: line 9 divided by 100, rounded down"
+    formula: "floor(line.VT112C.9, 100) / 100"
+    source: "IN-112 (2025), Part II, line 10: \"DIVIDE Line 9 by 100, rounding down to the nearest whole number\""
+  VT112C.11:
+    label: "Schedule IN-112, Part II, line 11: line 10 multiplied by $5"
+    formula: "param.vtVeteranPer100 * line.VT112C.10"
+    source: "IN-112 (2025), Part II, line 11"
+  VT112C.12:
+    label: "Schedule IN-112, Part II, line 12: Vermont veteran tax credit"
+    formula: >-
+      line.VT.veterans * if(line.VT112C.9 == 0, param.vtVeteranCredit, max(0, param.vtVeteranCredit - line.VT112C.11))
+    source: "IN-112 (2025), Part II, line 12: \"If Line 9 is zero, enter $250. Otherwise, enter $250 MINUS Line 11\"; SUB26, p. 4 (2026): \"for each eligible veteran\" (Figures §12.1, reading 9: each with the same reduction)"
   VT112C.13:
     label: "Schedule IN-112, Part II, line 13: total refundable credits"
-    formula: "line.VT112C.2 + line.VT112C.4 + line.VT112C.7"
+    formula: "line.VT112C.2 + line.VT112C.4 + line.VT112C.7 + line.VT112C.12"
+    source: "I112 (2025), p. 5, line 13: \"Add Lines 2, 4, 7, and 12\""
 
   # Payments and the balance (Figures §7). Lines 26d and 26e are a nonresident's; 28a and 28b (a refund applied to next
   # year's estimated tax or the homestead property tax bill) and 31 (underpayment interest) are left to the person and

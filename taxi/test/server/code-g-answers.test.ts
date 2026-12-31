@@ -58,7 +58,7 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     let estimate = await json<Estimate>(server.call("GET", "/api/years/2025-us/estimate"));
     expect(line(estimate, "F1040.24")!.status).toBe("missing");
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).toBe(409);
 
     // A blank isn't an amount: refused, and both still unanswered.
     const refused = await server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: "", rothIraRollover: "" } } });
@@ -76,7 +76,7 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: null } } }));
     expect(await missing()).toEqual(asked);
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).toBe(409);
 
     // The amounts are kept as their answers and nowhere else, no log line holds them, and the usage report counts nothing
     // of them.

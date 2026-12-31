@@ -62,18 +62,16 @@ states:
       Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
       instead: type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those
       forms, not Taxi's list.
-    # SUG-11029 §7 (lines 24, 28 and 31, left to the person and the Department), §9 (the homestead declaration and the
-    # renter credit, named only: Taxi asks and works out nothing of them), and the civil union (32 V.S.A. 5812), which
-    # Taxi doesn't ask about until Chengjun Yuan approves its question (SUG-12240): said on every Vermont return.
+    # SUG-11029 §7 (lines 24, 28 and 31, left to the person and the Department) and §9 (the homestead declaration and the
+    # renter credit, named only: Taxi asks and works out nothing of them). A civil union is asked about instead
+    # (vtCivilUnion, R-VT6; SUG-12600), so these say nothing of it.
     disclosures: >-
       Your Vermont return leaves out the voluntary contributions (Form IN-111, line 24), a refund applied to
       {nextYear}'s estimated tax or your homestead property tax bill (line 28), and the interest and penalty on underpaid
       estimated tax (line 31, Worksheet IN-152): if the tax due less withholding is under $500 there is none; otherwise
       the Vermont Department of Taxes bills it, or you may work it out. Taxi doesn't prepare the Homestead Declaration
       (Form HS-122) and Property Tax Credit (Schedule HI-144) of a Vermont resident who owns their home, or the Renter
-      Credit (Form RCC-146): they are claimed apart from Form IN-111, on myVTax or on paper. Partners in a civil union
-      file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A.
-      5812), which Taxi doesn't prepare: if you're in one, don't file this return.
+      Credit (Form RCC-146): they are claimed apart from Form IN-111, on myVTax or on paper.
     # What the person types in that Taxi doesn't store (SUG-11029 §9.1.5): names, SSNs or ITINs, the mailing and 911
     # addresses, the school district code, the healthcare coverage code, dates of birth, the children's names on Schedule
     # IN-112 and the signatures. What goes with Form IN-111: I111 (2025), pp. 5 and 8; SUB26 pp. 8 and 11.

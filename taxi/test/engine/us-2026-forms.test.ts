@@ -100,6 +100,17 @@ describe("Form 1040 (2026)", () => {
     expect([marks(f1040)["livedWithYou@1"], marks(f1040)["relationship@1"]]).toEqual(["X", "Child"]);
   });
 
+  it("ticks the credit for other dependents in a Dependents row only with the filers' numbers in time, as 2025 does (SUG-9810)", () => {
+    // Your Form W-7 mailed after the due date: no credit for other dependents (Schedule 8812 line 6 is 0), so no tick.
+    const late = golden("odc-filer-applying-late");
+    expect(line(late, "S8812.6")).toBe("0");
+    expect(marks(form(late, "F1040"))["otherDependents@1"]).toBeUndefined();
+    // The dependant's own Form W-7 mailed on time, with your number: the credit, and its tick.
+    const onTime = golden("odc-dependant-applying");
+    expect(Number(line(onTime, "S8812.6"))).toBeGreaterThan(0);
+    expect(marks(form(onTime, "F1040"))["otherDependents@1"]).toBe("X");
+  });
+
   it("ticks Yes to work authorization for each adult with a social security number valid for employment, and says so on Finish", () => {
     const joint = golden("capital-gains-broker-joint");
     for (const id of ["p1", "p2"]) joint.answers[id] = { ...joint.answers[id], hasValidSSN: true };
@@ -150,6 +161,15 @@ describe("the 2026 schedules", () => {
     // The net investment income tax, line 6.
     const investments = golden("abroad-feie-amt-worksheet-form-1116");
     expect(amounts(form(investments, "S2"))).toEqual(rows(investments, { "6": "F8960.17", "15": "F8960.17", "21": "S2.21" }));
+  });
+
+  it("print Form 2441 line 21 as worked out, and a plan's maximum below the benefits refuses the return instead (SUG-8979)", () => {
+    for (const [name, most] of [["care-benefits-7500", "7500"], ["care-separate-student-spouse-no", "3750"]] as const) {
+      expect(line(golden(name), "F2441.21"), name).toBe(most);
+      expect(amounts(form(golden(name), "F2441"))["21"], name).toBe(most);
+    }
+    const unhandled = new Evaluation(rules, golden("cared-care-plan-limit-4000")).result().people.find((each) => each.personId === "p1")!.unhandled;
+    expect(unhandled.join("\n")).toContain("Form 2441, line 21 is then the plan's maximum, which this app doesn't ask for or work out yet");
   });
 
   it("print Schedule 3 line 10 with lines 10 and 15 when it is the only payment (SUG-8973), and Form 6251's line 3", () => {

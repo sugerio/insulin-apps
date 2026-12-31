@@ -70,7 +70,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{"qualifyingChildOfOther":"no","priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -130,7 +134,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -193,7 +197,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -256,7 +260,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -313,7 +317,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -369,7 +373,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -425,7 +429,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer"}}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -484,7 +492,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -540,7 +548,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"couldFileJointlyYearOfDeath":false}}},
+"answers":{"p1":{"differ":{"couldFileJointlyYearOfDeath":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -596,7 +604,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -652,7 +660,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseDiedIn2023Or2024":false}}},
+"answers":{"p1":{"differ":{"spouseDiedIn2023Or2024":false,"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

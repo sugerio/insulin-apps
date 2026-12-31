@@ -92,10 +92,13 @@ lines:
   COSIT.8:
     label: "State income tax addback worksheet, line 8: itemized deductions over the standard deduction"
     formula: >-
-      if(line.CO.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.17 - if(line.US.separate == 1, 0, line.US.standard), 0)), 0)
+      if(line.CO.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.17 - if(line.US.marriedNotJoint == 1, 0, line.US.standard), 0)), 0)
     source: >-
-      [SIT] pp. 1-2, lines 6 to 8: Schedule A line 17 less the standard deduction you could have claimed, 0 when filing
-      separately and either spouse itemizes
+      [SIT] pp. 1-2, lines 6 to 8: Schedule A line 17 less the standard deduction you could have claimed, "the standard
+      deduction otherwise allowable to the taxpayer", 0 when filing separately and either spouse itemizes. So 0 too for a
+      head of household only through a nonresident-alien spouse, not unmarried under 7703(b), whose return itemizes: "a
+      married individual filing a separate return" under IRC 63(c)(6)(A) with 63(g) (US.marriedNotJoint; Chengjun Yuan's
+      CQ1, SUG-10278; SUG-13567). A head of household under 7703(b) keeps the standard deduction on line 7
   CO104.2:
     label: "DR 0104, line 2: state income tax addback"
     formula: "min(line.COSIT.5, line.COSIT.8)"

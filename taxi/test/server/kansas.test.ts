@@ -9,10 +9,11 @@ import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { goldenCase } from "../support/golden.ts";
 
-// Kansas's 2026 Form K-40 through the API (SUG-12278): golden cases entered as a person would, worked out as each case
-// says, and printed on the Kansas Department of Revenue's own forms: Form K-40's two pages, Schedule S's page 1 when line
-// 2 isn't 0 (its page 2 never), Kansas Schedule A when the K-40 itemizes; a refusal keeps the return from printing. The
-// PDFs are stand-ins with KDOR's page counts, each page saying which it is: the official PDFs are never committed.
+// Kansas's 2026 Form K-40 through the API (SUG-12278, SUG-12598): golden cases entered as a person would, worked out as
+// each case says, and printed on the Kansas Department of Revenue's own forms: Form K-40's two pages, Schedule S's page 1
+// when line 2 isn't 0 (its page 2 never), Kansas Schedule A when the K-40 itemizes; a refusal keeps the return from
+// printing. The PDFs are stand-ins with KDOR's page counts, each page saying which it is: the official PDFs are never
+// committed.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -99,6 +100,13 @@ async function printed(personId: string): Promise<PageText[][]> {
 /** Each printed page's form and source page ("K40 page 1"), or "worksheet" for one of Taxi's own. */
 const sources = (pages: PageText[][]) => pages.map((texts) => texts.find((text) => /^(K40|SchS|SchA) page \d$/.test(text.text))?.text ?? "worksheet");
 
+/** Kansas's own pages of the return's PDF, from Form K-40's first: the IRS's 2026 forms the return uses print before them
+ * (SUG-8864). */
+async function kansasPages(personId: string): Promise<PageText[][]> {
+  const all = await printed(personId);
+  return all.slice(sources(all).indexOf("K40 page 1"));
+}
+
 /** The texts written on a page at about a baseline, left to right. */
 const onLine = (texts: PageText[], y: number) => texts.filter((text) => Math.abs(text.y - y) < 1.5).sort((a, b) => a.x - b.x).map((text) => text.text);
 
@@ -181,11 +189,53 @@ describe("a 2026 Form K-40 through the API", () => {
     expect(refused.error.message).toContain("Taxi works out Kansas's credit for child and dependent care expenses and its earned income tax credit only");
   });
 
-  it("isn't printed while a Kansas credit waits on the year a number was issued (interim R-KS5)", async () => {
-    const { ids } = await enter(goldenOf("ks-hoh-care"));
-    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
-    expect(refused.error.message).toContain("Kansas allows its credits only to someone whose social security number wasn't issued during 2026");
-  });
+  it("asks whether the social security number was issued during the year where a credit would be over 0, and prints the credits", async () => {
+    // ks-hoh-care: a head of household with day care and the federal earned income credit, the number had all year.
+    const { ids, year } = await enter(goldenOf("ks-hoh-care"));
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    let estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.questions).toContain("ksSsnIssuedInYear");
+    expect(self.unhandled).toEqual([]);
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ ksSsnIssuedInYear: false });
+    const valueOf = (id: string) => self.lines.find((line) => line.id === id)?.value;
+    expect(["K40.18", "K40.27", "K40.43"].map(valueOf)).toEqual(["172", "1250", "1078"]);
+    // Page 2: line 14's care credit and line 17's earned income tax credit, before the printed "00".
+    const pages = await kansasPages(ids.p1!);
+    expect(onLine(pages[1]!, 546.6)).toEqual(["555"]);
+    expect(onLine(pages[1]!, 505.7)).toEqual(["314"]);
+    // Issued during 2026: no Kansas credit, and the return still prints.
+    await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: (await json<TaxYear>(server.call("GET", "/api/years/2026-us"))).revision, personId: ids.p1, answers: { ksSsnIssuedInYear: true } } }));
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ ksSsnIssuedInYear: true });
+    expect(["K40.18", "K40.27", "K40.43"].map(valueOf)).toEqual(["1041", "1250", "209"]);
+    expect(self.unhandled).toEqual([]);
+    await printed(ids.p1!);
+  }, 30_000);
+
+  it("is worked out and printed with the exemptions for a disabled veteran and a stillborn child, the counts on page 1", async () => {
+    // ks-disabled-veteran-stillbirth: a couple filing jointly, the spouse a disabled veteran, a certificate of stillbirth in 2026.
+    const { ids } = await enter(goldenOf("ks-disabled-veteran-stillbirth"));
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    const spouse = estimate.result.people.find((each) => each.personId === ids.p2)!;
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    // $18,320 + $2,320 + $2,320 of exemptions: taxable income $120,000 - $8,240 - $22,960 = $88,800, its table row's tax
+    // $4,779; $5,400 withheld, a refund of $621.
+    expect([lines["K40.7"], lines["K40.8"], lines["K40.43"]]).toEqual(["88800", "4779", "621"]);
+    // Each spouse is asked about themselves; the certificates once, of the person preparing. Only the answers are stored.
+    expect(self.questions).toEqual(expect.arrayContaining(["ksDisabledVeteran", "ksStillbirths"]));
+    expect(spouse.questions).toContain("ksDisabledVeteran");
+    expect(spouse.questions).not.toContain("ksStillbirths");
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ ksDisabledVeteran: false, ksStillbirths: "1" });
+    expect(estimate.input.answers[ids.p2!]).toMatchObject({ ksDisabledVeteran: true });
+    const [page1] = await kansasPages(ids.p1!);
+    // Page 1: the stillborn child's line and the disabled veterans', each a count of 1 and $2,320, and the totals.
+    expect(onLine(page1!, 270.2)).toEqual(["1", "2,320"]);
+    expect(onLine(page1!, 240.5)).toEqual(["1", "2,320"]);
+    expect(onLine(page1!, 214.2)).toEqual(["4", "22,960"]);
+  }, 30_000);
 
   it("isn't printed on a Form K-40 that isn't the PDF its layout was measured on, naming the Kansas Department of Revenue and ksrevenue.gov", async () => {
     server.close();

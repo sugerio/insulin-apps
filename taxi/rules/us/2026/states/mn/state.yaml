@@ -11,7 +11,11 @@
 # 26; Schedule A lines 1, 5b, 5c, 8a, 11 and 12; Schedule C line 31 and Schedule SE line 13; Form 6251 line 2g; Form 2441
 # lines 3 to 5; Form 8960 line 12; whether someone can be claimed (US.claimable), earned income (US.earnedIncome,
 # US.dependentEarned), each person's wages and taxable IRA and pension amounts, and the person's own Forms 1099-INT (boxes
-# 3 and 8), 1099-DIV (box 12) and SSA-1099 (box 5), with the state tax withheld for Minnesota (ST.ownWithheld).
+# 3 and 8), 1099-DIV (box 12) and SSA-1099 (box 5), with the state tax withheld for Minnesota (ST.ownWithheld). Its
+# filing requirement also reads the federal one as Colorado's does, and a business's gross income (MN.federalRequired):
+# Form 1040 lines 8, 17 and 23, Schedule 1 line 3, Schedule C line 7 (each spouse's), Schedule D lines 6 and 14, Form
+# 8889 line 14a, the foreign earned income exclusion (US.feie), the filing status and its basic standard deduction, and
+# whether anyone on the return has a Form 1099-B.
 #
 # Taxi doesn't fill in Minnesota's forms (Taxi Lead on SUG-6875, 2026-12-26: Chengjun Yuan's decision on SUG-10770, card
 # c2f39cee, from SUG-10763 §11.1). DOR's Software Providers page says "If you provide tax preparation software for …

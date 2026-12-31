@@ -253,8 +253,9 @@ function showValue(explanation: Explanation, rules: RuleSet): string {
     if (question?.type === "percent") return `${value}%`;
     return question?.optionLabels?.[value] ?? value;
   }
-  // A person's, a dependant's or the family's facts (an age, a month of birth, the marital status) aren't money.
-  if (path.startsWith("person.") || path.startsWith("dependant.") || path.startsWith("family.")) return value;
+  // A person's, a dependant's or the family's facts (an age, a month of birth, the marital status) aren't money, nor are
+  // the state of a return's (its kind, the days someone lived there).
+  if (path.startsWith("person.") || path.startsWith("dependant.") || path.startsWith("family.") || path.startsWith("state.")) return value;
   // Nor is any other value that isn't a number, such as a yes or no: shown as money, it would throw.
   return DECIMAL.test(value) ? formatMoney(value) : value;
 }

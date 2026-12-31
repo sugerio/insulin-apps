@@ -1,0 +1,155 @@
+# What Kentucky's return asks a full-year resident, beyond the federal return's questions (SUG-11012 §13). Each is asked
+# only where a line reads it, so only of a Kentucky resident, and only where it changes the return. The amounts and the
+# yes/no questions about a person's own money are asked of each spouse on a joint or combined Form 740; the use tax and
+# the part of mortgage interest on another home, of the return's filer only.
+#
+# The amounts are for lines of Kentucky's own forms, approved by Taxi Lead under Chengjun Yuan's rule of 2026-12-28
+# (SUG-11544 Q4); the yes/no answers gate a refusal or a line (SUG-4212, SUG-9138; kyChildNotOnReturn, Taxi Lead on
+# SUG-12365). Kentucky National Guard membership, a status answer, Chengjun Yuan approved (card 89fa6a0a on SUG-12240,
+# ky_guard): asked of each person on a Kentucky return, for Schedule ITC's $20 credit (SUG-12599). The federal
+# livedApartAllYear (rules/us/2025/retirement.yaml) is read too, on a joint return (R-KY10) and a married one that isn't
+# (the family size, R-KY6).
+questions:
+  kyExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Forms 1099-INT box 8 and 1099-DIV box 12), the part from
+      Kentucky's own bonds or its local governments', or from Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa
+      or the Northern Mariana Islands
+    help: >-
+      Kentucky taxes the interest on other states' bonds and their local governments' (Schedule M, line 1), but not on
+      Kentucky's or on the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana
+      Islands, which federal law exempts. A fund's year-end statement gives its Kentucky and territory share. Enter 0 if
+      all of it is from other states' bonds.
+  kyActiveDutyPay:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your W-2 wages, your military pay as a member of the U.S. Armed Forces, their reserves or the National Guard: for
+      active duty, active duty for training (such as annual training) and inactive duty training (drills)
+    help: >-
+      Kentucky doesn't tax military pay for active duty, which for Kentucky includes active duty for training and inactive
+      duty training (drills) in the reserves and the National Guard (KRS 141.175; Schedule M, line 13). Enter 0 if none.
+  # Read for each person on a Kentucky return, with or without military pay (KY.ownCredits): Schedule ITC, Section B's
+  # $20 credit, for membership at the close of the year (KRS 141.020(3)(a)8).
+  kyNationalGuard:
+    type: boolean
+    module: credits
+    ask: You were a member of the Kentucky National Guard at the end of {year}
+    help: >-
+      Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of the year (Schedule ITC,
+      Section B), whether or not you had military pay. Membership in a federal reserve alone (such as the Army Reserve or
+      the Air Force Reserve), or in another state's National Guard, doesn't count. On a joint return, answer for yourself.
+  kyGovernmentPension:
+    type: boolean
+    module: income
+    ask: >-
+      Your pension and retirement income includes retirement income from the federal government (military retirement
+      too), the Commonwealth of Kentucky or a Kentucky local government, or supplemental U.S. Railroad Retirement Board
+      benefits
+    help: >-
+      Kentucky excludes up to ${param.kyPensionMax} of each person's pension and retirement income (Schedule M, line 9).
+      Over that, with such government retirement income, the exclusion is figured on Schedule P, which Taxi doesn't
+      prepare: answer Yes and it says so. On a joint return, answer for yourself.
+  kyNotMainHomeInterest:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of your mortgage interest, points and mortgage insurance premiums, the part on a home that isn't your main home
+    help: >-
+      From {year}, Kentucky deducts mortgage interest, points and mortgage insurance premiums on your principal residence
+      only, and on one home (Kentucky Schedule A). Enter 0 if all of it is on your main home.
+  kySpouseShareIncome:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of the taxable interest (leaving out interest on U.S. savings bonds and Treasury obligations, Form 1099-INT box 3),
+      dividends and capital gains on your forms, the part that belongs to your spouse
+    help: >-
+      From an account you hold jointly, half, unless you own it in other shares. Taxi puts it in your spouse's column of
+      a combined Kentucky return (Filing Status 2), as Kentucky divides income from property by who owns it (103 KAR
+      17:100). Enter 0 if all of it is yours.
+  kySpouseItemizes:
+    type: boolean
+    module: deductions
+    ask: Your spouse itemizes deductions on their {year} Kentucky return
+    help: >-
+      Married and filing separately, if one of you itemizes on a Kentucky return the other must itemize too (KRS
+      141.081(4)): your Kentucky deduction is then your Kentucky itemized deductions, even if they are less than the
+      ${param.kyStandard} standard deduction.
+  # Asked only where R-KY6 doesn't already refuse but would with the couple's children counted (scope.yaml): living
+  # together, not filing jointly, the spouse's return elsewhere, a tax for the credit to reduce, and a decimal of 0 at the
+  # family size Taxi sees but not at 4 (KRS 141.066(4) and (1)(e); tax check SUG-12451, M5).
+  kyChildNotOnReturn:
+    type: boolean
+    module: credits
+    ask: >-
+      A qualifying child of yours or your spouse's lived with you in {year} but isn't on this return (for example, your
+      spouse claims them on their own return)
+    help: >-
+      Kentucky's family size tax credit counts you, your spouse and your qualifying children who lived with you, whichever
+      of your returns claims them (KRS 141.066(4)). Taxi doesn't have your spouse's return, so it can't count a child on
+      it: answer Yes and it says so.
+  kyEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Kentucky estimated tax you paid for {year}, with any paid in January {nextYear}, your {lastYear} overpayment
+      applied to {year} and any payment with an extension
+    help: >-
+      Form 740, line 31(b). On a joint return, enter only your own payments. Enter 0 if none.
+  kyUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Kentucky use tax you owe on {year} purchases you paid no Kentucky sales tax on
+    help: >-
+      Use tax is 6% of things bought online, by mail or out of state without Kentucky sales tax (Form 740, line 27).
+      Without your receipts, the {lastYear} instructions' Optional Use Tax Table gives it by Kentucky AGI for purchases under
+      $1,000 each: up to $10,000, $5; $10,001 to $20,000, $15; $20,001 to $30,000, $20; $30,001 to $40,000, $30; $40,001
+      to $50,000, $40; $50,001 to $75,000, $60; $75,001 to $100,000, $80; above, 0.08% of your Kentucky AGI. A purchase of
+      $1,000 or more is always at 6%. Enter 0 if you owe none.
+  kyTuitionCredit:
+    type: boolean
+    module: credits
+    ask: You claim Kentucky's education tuition tax credit for study at a college in Kentucky
+    help: >-
+      Kentucky's credit is part of the federal American opportunity or lifetime learning credit, for undergraduate study
+      at an eligible school physically located in Kentucky, figured on Form 8863-K, which Taxi doesn't prepare: answer Yes
+      and it says so. On a joint return, answer for yourself.
+  kyOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Kentucky addition to income, such as from a partnership, an S corporation or a trust (Schedule K-1),
+      depreciation, a net operating loss, or a lump-sum distribution
+    help: >-
+      The additions of Schedule M, lines 2 to 5, which Taxi doesn't work out: answer Yes and it says so. Other states'
+      bond interest is added already. On a joint return, answer for yourself.
+  kyOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Kentucky subtraction from income, such as pay as a precinct worker, a gain from a sale under eminent
+      domain, a state income tax refund in your federal AGI, or a Kentucky net operating loss
+    help: >-
+      The subtractions of Schedule M, lines 7, 11, 12, 14 and 16, which Taxi doesn't work out: answer Yes and it says so.
+      Social security, your pension and retirement income up to ${param.kyPensionMax}, interest on U.S. bonds (Forms
+      1099-INT, box 3) and active duty military pay are subtracted already. On a joint return, answer for yourself.
+  kyOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You claim a Kentucky credit with a certificate or from a business (Schedule ITC, Section A, or a refundable credit on
+      Form 740, lines 31(c) to 31(g)) or a Kentucky education tuition tax credit carried forward from an earlier year
+      (Form 8863-K, Part V), or owe a Kentucky recapture tax (Form 740, line 13)
+    help: >-
+      Such as Kentucky's business incentive credits, the historic rehabilitation, film or pass-through entity tax credits,
+      an education tuition tax credit from an earlier year that you haven't used up (it can be carried forward five years,
+      even with no federal education credit this year), or Form 4972-K's tax on a lump-sum distribution. Taxi doesn't work
+      them out: answer Yes and it says so. On a joint return, answer for yourself.

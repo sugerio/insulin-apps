@@ -296,10 +296,14 @@ lines:
     source: "Worksheet ON428, line 58080: for people born in {year-65} or earlier, ${param.onAgeAmountMax} less {param.onAgeAmountRate%} of net income over ${param.onAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
-  ON428.13:
-    label: Ontario spouse or common-law partner amount
+  ON.spouseProrated:
+    label: Ontario spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.onSpouseMax * line.RES.factor, 2), max(0, round(param.onSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+  ON428.13:
+    label: Ontario spouse or common-law partner amount
+    formula: "min(line.ON.spouseProrated, min(param.onSpouseMax, max(0, param.onSpouseBase - line.HH.spouseWorldIncome)))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year}, up to the maximum (Taxation Act, 2007 (Ontario), s. 8, paragraph 10, which limits the sum of the amounts: limiting each one never gives more)"
 
   ON428.16:
     label: Ontario amount for an eligible dependant
@@ -437,10 +441,11 @@ lines:
   # dependent child with an impairment counted on line 75, and a spouse whose disability amount moves on ON(S2). One
   # child or adult is often both infirm and approved for the disability tax credit: the app counts the larger of the
   # two numbers, not their sum.
+  # The children with an impairment are the couple's, whoever claims line 30500 for them (federal.yaml IC.impaired).
   ON.impairedChildren:
-    label: Children under 18 with an impairment claimed on this return
-    formula: "max(if(answer.hasInfirmChildren, answer.infirmChildren, 0), if(answer.hasDisabledDependant, answer.disabledChildren, 0))"
-    source: "Ontario tax information (5006-PC), line 76: dependent children with an impairment counted on line 75"
+    label: Children under 18 with an impairment in the year (either spouse's), or with the disability amount claimed on this return
+    formula: "max(line.IC.impaired, if(answer.hasDisabledDependant, answer.disabledChildren, 0))"
+    source: "Ontario tax information (5006-PC), line 76: dependent children with an impairment counted on line 75, whoever claims line 30500 for them"
   ON.impairedAdults:
     label: Dependants 18 or older with an impairment claimed on this return (the infirm dependant and those with the disability tax credit, who have no income, are different people)
     formula: >-

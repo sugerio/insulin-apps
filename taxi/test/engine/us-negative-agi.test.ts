@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { parseFormula } from "../../src/app/shared/engine/formula.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // An AGI of zero or less (SUG-4943, the figures of SUG-4944): a floor or a limit that is a share of it is 0, never
 // negative. 2026 takes these lines from 2025 (rules/us/2025/itemized.yaml, california.yaml and new-york.yaml), so the
@@ -33,7 +32,7 @@ function federalGiftsAsEntered(ruleSet: RuleSet): RuleSet {
 const giftsAsEntered = federalGiftsAsEntered(rules);
 
 const golden = (name: string) =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput };
+  goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /**
  * A golden case's input with p1's answers changed. Cash gifts also answer that none went where Form 1040 line 12f

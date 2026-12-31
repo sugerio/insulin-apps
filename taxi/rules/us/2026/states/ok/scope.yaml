@@ -1,0 +1,153 @@
+# What Taxi's 2026 Form 511 refuses (SUG-11010 §8, with Taxi Lead's answers to open points 1 and 2, card c0b4e6ea): the
+# shared refusals every state's return makes (line.ST.scope: part-year residents and nonresidents, Form 511-NR; income
+# another state taxes, Form 511-TX; spouses filing jointly who lived in two states), and Oklahoma's own. Each says what
+# Taxi doesn't prepare, and stops the printing: Form 511's tax (line 14) adds them, so the not-required path can't skip
+# them, but R-OK6, which Schedule 511-D line 2 adds, and R-OK15 and R-OK16, which Form 538-S line 15 adds (lines.yaml). Each
+# question is per person, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  OKSCOPE.return:
+    label: Situations Taxi's Oklahoma return doesn't handle
+    formula: >-
+      if(line.OKR.return == 1, line.ST.scope + line.OKSCOPE.subtractions + line.OKSCOPE.additions + line.OKSCOPE.outOfState
+      + line.OKSCOPE.adjustments + line.OKSCOPE.credits + line.OKSCOPE.publicBenefit + line.OKSCOPE.otherDependents
+      + line.OKSCOPE.prorate + line.OKSCOPE.hohSpouse, 0)
+  # R-OK1.
+  OKSCOPE.subtractions:
+    label: Oklahoma subtractions on Schedule 511-A that Taxi doesn't work out
+    formula: >-
+      if(answer.okOtherSubtractions or (line.OKR.joint == 1 and spouse.answer.okOtherSubtractions),
+      unsupported("Oklahoma subtracts some income on its Schedule 511-A that Taxi doesn't work out: Oklahoma depletion, an Oklahoma net operating loss, exempt tribal income, U.S. Railroad Retirement Board benefits, gains from selling exempt government obligations, the Oklahoma capital gain deduction (Form 561), income distributed by an electing pass-through entity, Oklahoma bonus depreciation, an investment in an Oklahoma venture capital company, or the other subtractions of line 17"), 0)
+    source: "[F26] Schedule 511-A lines 7 to 17; [P26] pp. 16-18"
+  # R-OK2.
+  OKSCOPE.additions:
+    label: Oklahoma additions on Schedule 511-B that Taxi doesn't work out
+    formula: >-
+      if(answer.okOtherAdditions or (line.OKR.joint == 1 and spouse.answer.okOtherAdditions),
+      unsupported("Oklahoma adds back some income on its Schedule 511-B that Taxi doesn't work out: losses from a business or property in another state, a lump-sum distribution left out of federal adjusted gross income, a federal net operating loss, depletion recaptured, Oklahoma 529 or OklahomaDream 529 contributions rolled over or withdrawn for other than their purposes, a loss distributed by an electing pass-through entity, the Oklahoma bonus depreciation add-back, or the other additions of line 9"), 0)
+    source: "[F26] Schedule 511-B lines 2 to 9; [P26] pp. 18-20"
+  # R-OK3.
+  OKSCOPE.outOfState:
+    label: Income from property or a business in another state (Form 511, line 4)
+    formula: >-
+      if(answer.okOutOfStateIncome or (line.OKR.joint == 1 and spouse.answer.okOutOfStateIncome),
+      unsupported("You had income from property or a business in another state (Form 511, line 4): Oklahoma takes it off and prorates your deductions, exemptions and credits on Schedules 511-E, 511-F and 511-G, which Taxi doesn't prepare"), 0)
+    source: "[P26] pp. 9 and 23"
+  # R-OK4.
+  OKSCOPE.adjustments:
+    label: Oklahoma adjustments on Schedule 511-C that Taxi doesn't work out
+    formula: >-
+      if(answer.okOtherAdjustments or (line.OKR.joint == 1 and spouse.answer.okOtherAdjustments),
+      unsupported("Oklahoma's other adjustments on Schedule 511-C aren't worked out by Taxi: the deduction for changing a vehicle, home or workplace for a disability, foster care expenses, Parental Choice Tax Credit payments in your income, and the adjustments of line 6 (such as an Oklahoma medical or health savings account, an ABLE account, a homebuyer savings account or a living organ donation)"), 0)
+    source: "[P26] pp. 20-22"
+  # R-OK5.
+  OKSCOPE.credits:
+    label: Oklahoma credits Taxi doesn't work out
+    formula: >-
+      if(answer.okOtherCredits or (line.OKR.joint == 1 and spouse.answer.okOtherCredits),
+      unsupported("Taxi works out Oklahoma's child care/child tax credit, earned income credit and sales tax relief credit only: the credits of Form 511-CR, the low income property tax credit (Form 538-H), the natural disaster tax credit (Form 576), the zero-emission electricity credit (Form 578) and the Parental Choice Tax Credit for homeschool expenses (Form 591-D) aren't worked out"), 0)
+    source: "[P26] pp. 11 and 13-14"
+  # R-OK6 (open point 1, kept by Taxi Lead until the OTC says): Schedule 511-D line 2 adds it, so lines 2 to 11 and Form
+  # 511's lines 10 and 12 to 14 aren't worked out.
+  OKSCOPE.salt:
+    label: A limited federal SALT deduction with property taxes as well as income or sales taxes
+    formula: >-
+      if(line.OKR.itemizes == 1 and line.SA.5e < line.SA.5d and line.SA.5a > 0 and line.SA.5b + line.SA.5c > 0,
+      unsupported("Your federal deduction for state and local taxes is limited (Schedule A, line 5e) and includes real estate or personal property taxes as well as income or sales taxes: Oklahoma adds back only the part of line 5e that is income or sales tax (Schedule 511-D, line 2) and hasn't said how to work it out, so Taxi doesn't prepare this Oklahoma return yet"), 0)
+    source: "[F26] Schedule 511-D line 2; 68 O.S. 2358(E)(23) [2358]: neither says how a limited line 5e divides"
+  # R-OK7, a product limitation as Virginia's R4 and Louisiana's R-LA5 (Taxi Lead, 2026-12-20): only where the 5% route
+  # is the larger.
+  OKSCOPE.publicBenefit:
+    label: Schedule 3-A's refundable credits given back, with the 5% of the child tax credit the larger
+    formula: >-
+      if(line.F1040.32b > 0 and line.OKF.7 > 0 and line.OKF.4 > line.OKF.2,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Oklahoma hasn't said whether its child care/child tax credit (5% of the federal child tax credit and additional child tax credit allowed) starts from the credits before or after that: Taxi doesn't prepare this Oklahoma return yet"), 0)
+    source: "SUG-11010 §8, R-OK7: no source settles it"
+  # R-OK8 (open point 2, kept by Taxi Lead until the OTC says): only where the 5% route, worked with line 19 as printed,
+  # is the larger.
+  OKSCOPE.otherDependents:
+    label: The credit for other dependents in Form 1040 line 19, with the 5% of the child tax credit the larger
+    formula: >-
+      if(line.S8812.7 > 0 and line.F1040.19 > 0 and line.OKF.7 > 0 and line.OKF.4 > line.OKF.2,
+      unsupported("Your federal child tax credit on Form 1040 line 19 includes the credit for other dependents, and Oklahoma hasn't said whether its 5% of the federal child tax credit (Schedule 511-F) counts that credit: Taxi doesn't prepare this Oklahoma return yet"), 0)
+    source: "[F26] Schedule 511-F line 3 names \"child tax credit and additional child tax credit\"; Form 1040 line 19 holds both IRC 24 credits"
+  # R-OK11. A credit Schedules 511-F and 511-G prorate: "The credit must be prorated based on the ratio of Oklahoma
+  # Adjusted Gross Income to Federal Adjusted Gross Income" (line 6 and line 3: line 7 divided by line 1, at most 100%).
+  # SUG-11010 took the ratio as 100% without out-of-state income; the form prorates whenever line 7 is less than line 1 (a
+  # subtraction on Schedule 511-A, such as social security or U.S. interest). The percentage's precision isn't given, so
+  # the build refuses it (Taxi Lead, card 66564a58: a Figures task sources the precision, then a Fix computes and prints
+  # it), and so does a federal AGI of $0 or less, where the ratio isn't defined (Taxi Lead, 2026-12-29, SUG-12289). Line 7
+  # above line 1 (Schedule 511-B's additions) is 100%: nothing to refuse. No other credit Taxi works out is prorated: Form
+  # 538-S isn't, and Schedule 511-E's deductions and exemptions are R-OK3's.
+  OKSCOPE.prorate:
+    label: A child care/child tax credit or earned income credit that Oklahoma prorates
+    formula: >-
+      if(line.OKF.5 + line.OKG.2 > 0 and line.F511.1 <= 0,
+      unsupported("Your federal adjusted gross income (Form 511, line 1) is $0 or less, where the share of your income that Oklahoma prorates its child care/child tax credit and earned income credit by (line 7 divided by line 1, on Schedule 511-F, line 6, and Schedule 511-G, line 3) isn't a percentage Taxi works out: Taxi doesn't prepare this Oklahoma return yet"),
+      if(line.OKF.5 + line.OKG.2 > 0 and line.F511.7 < line.F511.1,
+      unsupported("Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income (Schedule 511-F, line 6, and Schedule 511-G, line 3), and Taxi doesn't prorate them yet: Taxi doesn't prepare this Oklahoma return yet"), 0))
+    source: "[F26] Schedules 511-F (line 6) and 511-G (line 3); [P26] p. 23: \"Complete Schedule 511-F if your Oklahoma AGI (Form 511, line 7) is less than your Federal AGI (Form 511, line 1). Your Oklahoma child care/child tax credit must be prorated\""
+  # R-OK14 (the tax check's L5, SUG-12434; Taxi Lead, 2026-12-29, card c0974a91): a married head of household claiming
+  # the spouse's exemption (okSpouseExemption) can claim the spouse's special (65 or older) and blind exemptions too
+  # ([P26] p. 8, F), which Taxi doesn't ask about, and the federal return doesn't ask its separateSpouseBoxes of a head of
+  # household. It refuses whatever the spouse's age and sight, so also a filer whose spouse is under 65 and not blind,
+  # until a Fix asks them. Filing separately, the federal refusal covers it (SCOPE.separateSpouse; F511.specialSpouse).
+  OKSCOPE.hohSpouse:
+    label: A married head of household's spouse exemption, whose special and blind exemptions Taxi doesn't ask about
+    formula: >-
+      if(family.maritalStatus == "married" and line.US.hoh == 1, if(family.partnerInYear, 0, if(answer.okSpouseExemption,
+      unsupported("Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0)), 0)
+    source: "[P26] p. 8, F: the exemptions for the spouse of a married filer not filing jointly; tax check SUG-12434, L5; Taxi Lead, 2026-12-29 (card c0974a91)"
+  # R-OK15 (the tax re-check's question 1, SUG-12577; Taxi Lead, 2026-12-29, card 6cf3a853): Form 538-S (Step 3, Part 1)
+  # gives the $50,000 limit when "you and/or your spouse" are 65 or older, 68 O.S. 5011(C)(2) to "an individual who is
+  # sixty-five (65) years of age or older": they differ for a married filer not filing jointly whose spouse is 65 or
+  # older, whom OKR.anyone65 doesn't count. Taxi takes neither side: Form 538-S line 15 adds it, as R-OK9 did, where the
+  # limit decides the credit (an exemption, no dependant, no one on the return 65 or older, no disability, line 14 over
+  # $20,000 and at most $50,000) and the spouse's return is in Taxi and 65 or older, or isn't in Taxi, whose age Taxi
+  # doesn't know; so also some filers whose spouse is under 65, until a Fix asks it.
+  OKSCOPE.spouse65:
+    label: A sales tax relief credit a separate or married head of household filer's spouse 65 or older could give, which Taxi doesn't settle
+    formula: >-
+      if(line.OKR.return == 1 and family.maritalStatus == "married" and line.OKR.joint == 0 and line.OK538S.D > 0
+      and line.F511.dependents == 0 and line.OKR.anyone65 == 0 and line.OK538S.14 > param.okSalesTaxLimit
+      and line.OK538S.14 <= param.okSalesTaxLimitHigh and line.OK538S.disabled == 0,
+      if(family.partnerInYear and spouse.person.ageDayBefore < 65, 0,
+      unsupported("Married and not filing jointly, Form 538-S raises its sales tax relief credit's limit to ${param.okSalesTaxLimitHigh} of household income when your spouse is 65 or older by December 31, {year}, while Oklahoma's law (68 O.S. 5011) tests only your own age, and Taxi doesn't settle which applies (nor does it know your spouse's age when your spouse's return isn't in Taxi): Taxi doesn't prepare this Oklahoma return yet")), 0)
+    source: "[S26] p. 3, Step 3, and Part 1; 68 O.S. 5011(C)(2) [5011]; tax re-check SUG-12577, question 1; Taxi Lead, 2026-12-29 (card 6cf3a853)"
+  # R-OK16 (the tax check's M2, SUG-12644; Chengjun Yuan, 2026-12-30, card b484eefa on SUG-12696): Form 538-S line 15
+  # counts every federal dependant (OK538S.C) and a claimed spouse on a return not filed jointly (OK538S.B), but 68 O.S.
+  # 5011(D)(3) leaves out the exemption of anyone who "resided outside of this state" for any part of the year, and Form
+  # 538-S p. 3 asks that dependants be residents of Oklahoma for the entire year. Taxi doesn't know which of them lived
+  # elsewhere, so it asks once per return, only where line 15 before it is above $0 (the credit, not barred) and counts
+  # such a person, and refuses a Yes. A joint return's spouse is a filer, whose residence the shared refusals settle
+  # (line.ST.scope). Not asked: a dependant's custody of the Department of Corrections or visa (the Docs say so).
+  OKSCOPE.elsewhere:
+    label: A dependant or a claimed spouse who lived outside Oklahoma, whose exemption Form 538-S doesn't count
+    formula: >-
+      if(line.OK538S.credit > 0 and line.OK538S.barred == 0
+      and line.OK538S.C + if(line.OKR.joint == 1, 0, line.OK538S.B) > 0,
+      if(answer.okClaimedLivedOutside,
+      unsupported("A dependent you claim, or your spouse claimed on this return, lived outside Oklahoma at some time in {year}, and Oklahoma's sales tax relief credit (Form 538-S) counts the exemption only of someone who lived in Oklahoma all year (68 O.S. 5011(D)(3)), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0), 0)
+    source: "68 O.S. 5011(D)(3) [5011]; [S26] p. 3: dependants \"Resident of Oklahoma for the entire year\"; tax check SUG-12644, M2; Chengjun Yuan, 2026-12-30 (SUG-12696, card b484eefa)"
+  # R-OK12 and R-OK13, the special exemption for someone 65 or older (tax check SUG-12434, M1 and M2), which
+  # OKR.specialAllowed adds (lines.yaml): read only for someone 65 or older. R-OK12: its AGI test leaves out the income
+  # of a conversion to a Roth IRA, and Taxi doesn't hold the part of a distribution (code 2 or 7) that was converted, so
+  # it refuses where that can decide: federal AGI over the status's limit, but not over it less every code 2 or 7
+  # distribution of the person who converted (both spouses' on a joint return). R-OK13: 2358(E)(1)(c) lists the AGI
+  # limits of four statuses, not a qualifying surviving spouse's, so whether one may claim it isn't settled (Taxi
+  # Lead's call, the tax check's option (a)).
+  OKSCOPE.special:
+    label: A special exemption for 65 or older that Taxi can't settle (a Roth conversion, or a qualifying surviving spouse)
+    formula: >-
+      if(line.US.qss == 1,
+      unsupported("Oklahoma's special exemption for someone 65 or older (Form 511, line 11) lists federal adjusted gross income limits for single, joint, separate and head of household returns, but not for a qualifying surviving spouse, and Oklahoma hasn't said whether a qualifying surviving spouse can claim it: Taxi doesn't prepare this Oklahoma return yet"),
+      if(line.OKR.specialLimit > 0 and line.F511.1 > line.OKR.specialLimit
+      and line.F511.1 - line.OKR.convertedMost <= line.OKR.specialLimit,
+      unsupported("Oklahoma's special exemption for someone 65 or older (Form 511, line 11) tests your federal adjusted gross income without the income of a conversion to a Roth IRA, and Taxi doesn't know how much of the IRA distribution was converted: Taxi doesn't prepare this Oklahoma return yet"), 0))
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] pp. 8-9: \"this income shall be excluded in determining the Federal AGI limits\"; tax check SUG-12434, M1 and M2"
+  OKR.convertedMost:
+    label: The most of federal AGI that a conversion to a Roth IRA can be (each code 2 or 7 IRA distribution of someone who converted)
+    formula: >-
+      if(line.US.ownRothConversion == 1, sumWhere(RIRA.box1, RIRA.box7A, "2", "7"), 0)
+      + if(line.OKR.joint == 1, if(spouse.line.US.ownRothConversion == 1, sumWhere(spouse.RIRA.box1, spouse.RIRA.box7A, "2", "7"), 0), 0)
+    source: "rules/us/2026/retirement.yaml, US.ownRothConversion: Taxi taxes a code 2 or 7 distribution in full"

@@ -256,10 +256,14 @@ lines:
     source: "Worksheet MB428, line 58080: for people born in {year-65} or earlier, ${param.mbAgeAmountMax} less {param.mbAgeAmountRate%} of net income over ${param.mbAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  MB428.13:
-    label: Manitoba spouse or common-law partner amount
+  MB.spouseProrated:
+    label: Manitoba spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  MB428.13:
+    label: Manitoba spouse or common-law partner amount
+    formula: "min(line.MB.spouseProrated, max(0, param.mbSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (The Income Tax Act (Manitoba), clause 4.6(20)(l))"
 
   MB428.16:
     label: Manitoba amount for an eligible dependant
@@ -358,8 +362,15 @@ lines:
     source: "Schedule MB(S11) line 13"
   MB428.39:
     label: Tuition and education amounts transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "MB428 line 39 (58600): the provincial amount the student designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "if(answer.childTuitionTransfer > 0, round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2), 0)"
+    source: >-
+      MB428 line 39 (58600): the provincial amount the student designated to you on their T2202 (line (2) of the
+      designation), only when they also transfer a federal amount to you (line 32400), and from a student who resided
+      in Manitoba on December 31 (asked, as special rules may apply otherwise). The Income Tax Act (Manitoba), C.C.S.M.
+      c. I10, s. 4.6(15), gives it only to "an individual who is entitled to deduct an amount under section 118.9 of the
+      federal Act in respect of tuition and education tax credits transferred for the year from his or her child or
+      grandchild" (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). Prorated for a part-year resident
+      (RC4018, Appendix K)
   MB428.40:
     label: Manitoba amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.MBS2.12 * line.RES.factor, 2), 0)"
@@ -450,6 +461,38 @@ lines:
       if(line.MB428.40 > 0 and spouse.line.MB428.10 > 0 and not (spouse.line.MB428.40 > 0 and line.MB428.10 > 0), 1,
       line.MB.higherIncome)))))
     source: "Manitoba information guide, Form MB479, personal tax credit: only one of a couple claims it, for both"
+  # Who may claim the personal tax credit (The Income Tax Act (Manitoba) 5.7(1)): not someone less than 16 years old at
+  # the end of the year ((a)(i)), nor someone less than 19 then who isn't a parent, has no spouse or common-law partner
+  # and isn't eligible for the homeowners affordability tax credit ((d)). A parent: a child of theirs on Personal info.
+  # Eligible for the homeowners credit: school taxes on a home they owned and lived in (5.4(1)), whether or not the
+  # credit is above $0. The Act doesn't date "a parent" or "a spouse": December 31, the narrower reading, never gives
+  # too much.
+  MBD.child:
+    label: Your child, for Manitoba's personal tax credit (1 for yes)
+    each: dependant
+    formula: 'if(dependant.relationship == "child", 1, 0)'
+    source: "The Income Tax Act (Manitoba) 5.7(1)(d), \"is not a parent\": a child of yours on Personal info"
+  MB.parent:
+    label: You are a parent, for Manitoba's personal tax credit (1 for yes)
+    formula: "if(sum(dependants.MBD.child) > 0, 1, 0)"
+    source: "Manitoba information guide (5007-PC), Form MB479, personal tax credit: \"You were a parent\""
+  MB.homeownerEligible:
+    label: Eligible for Manitoba's homeowners affordability tax credit (1 for yes)
+    formula: "if(answer.paidSchoolTaxes, if(answer.homeOwnedDays > 0, 1, 0), 0)"
+    source: "The Income Tax Act (Manitoba) 5.4(1): a principal residence in Manitoba owned by you or your spouse or common-law partner, whether or not the credit (MB479 lines 20 to 28) is above $0"
+  # A couple's one claim (5.7(5)) needs both spouses entitled, and someone under 16 isn't: where one of a couple
+  # prepared here was under 16 and the other's credit would be above $0, line 19 is refused on both returns rather than
+  # given to the wrong spouse or lost. Two spouses under 16 are both excluded, and get none.
+  MB.personalCreditEligible:
+    label: Eligible for Manitoba's personal tax credit (1 for yes)
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "MB"
+      and (person.age < 16 and spouse.person.age >= 16 and spouse.line.MB.personalCredit > 0
+      or person.age >= 16 and spouse.person.age < 16 and line.MB.personalCredit > 0),
+      unsupported("Manitoba's personal tax credit for a couple where one of you was under 16 at the end of {year} isn't handled by this app"),
+      if(person.age < 16, 0, if(person.age >= 19, 1,
+      if(line.HH.partner == 1 or line.MB.parent == 1 or line.MB.homeownerEligible == 1, 1, 0))))
+    source: "The Income Tax Act (Manitoba) 5.7(1)(a)(i) and (d): not less than 16 years old at the end of the year, and if less than 19 then, a parent, with a spouse or common-law partner, or eligible for the homeowners affordability tax credit (Manitoba information guide, Form MB479: \"If you were under 19 years of age at the end of the year, you can only claim this credit if one of the following applies to you\"); 5.7(5): one of a couple claims for both"
   # Dependants with a disability, whichever spouse claims them on their MB428: the family tax benefit and the personal
   # tax credit count them once, on the return that claims for the family.
   MB.disabledDependants:
@@ -566,8 +609,26 @@ lines:
     source: "MB(S11) lines 17 to 19: this year's amounts up to $5,000, less what you used"
   MBS11.20:
     label: Manitoba tuition and education amounts transferred to your spouse or common-law partner
-    formula: "if(line.S11.24 > 0, line.MBS11.19, 0)"
-    source: "MB(S11) line 20: when you transfer tuition to your spouse federally, the app designates all you can transfer of the Manitoba amounts too"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.MBS11.5 > 0 and line.MBS11.19 > 0 and line.S11.24 > 0
+      and (person.province == "MB" or spouse.person.province == "MB"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "most", line.MBS11.19, min(line.S11.24, line.MBS11.19)))))), 0)
+    source: >-
+      MB(S11) line 20 (59200): the provincial amount you designate on your T2202 (line (2) of the designation), up to
+      line 19: the most line 19 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up
+      to it, or none, as you answer. Asked where you or your spouse or partner lived in Manitoba on December 31. Only
+      with a federal amount to the same person: The Income Tax Act (Manitoba), C.C.S.M. c. I10, s. 4.6(14.1), moves the
+      amount you designate only to the person "to whom the individual transferred related tuition and education tax
+      credits for the purpose of section 118.8 or 118.9 of the federal Act"
+      (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). With a spouse or partner who lived in another
+      province or territory on December 31, the T2202 says special rules may apply (note 3), and each province's or
+      territory's Act has its own, so only none is taken
 
   # Form MB479 – Manitoba credits. A couple makes one claim for each credit: the personal tax credit on the return
   # that claims for the family, the renters and homeowners credits on the return where the rent or school taxes are
@@ -605,10 +666,14 @@ lines:
       param.mbPersonalCreditBasic + if(person.age >= 65, param.mbPersonalCreditAge, 0) + line.MB479.12
       + if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0) + line.MB479.14 + line.MB479.15 + line.MB479.16
     source: "MB479 lines 7, 8 and 12 to 16. Line 13, for an eligible dependant claimed on line 58160, can't be claimed beside line 9's basic credit for a spouse or partner at the end of the year"
+  MB.personalCredit:
+    label: Personal tax credit, for whoever may claim it
+    formula: "max(0, line.MB479.17 - round(line.MB479.6 * param.mbPersonalCreditRate, 2))"
+    source: "MB479 lines 17 to 19: the credits less 1% of family income"
   MB479.19:
     label: Personal tax credit
-    formula: "if(line.MB.claimsPersonalCredit == 1, max(0, line.MB479.17 - round(line.MB479.6 * param.mbPersonalCreditRate, 2)), 0)"
-    source: "MB479 lines 17 to 19: the credits less 1% of family income, on one return of a couple"
+    formula: "if(line.MB.personalCreditEligible == 1 and line.MB.claimsPersonalCredit == 1, line.MB.personalCredit, 0)"
+    source: "MB479 lines 17 to 19: the credits less 1% of family income, on one return of a couple, for someone the Act lets claim it (The Income Tax Act (Manitoba) 5.7(1))"
 
   # Homeowners affordability tax credit (lines 20 to 28)
   MB479.22:
@@ -632,7 +697,8 @@ lines:
     source: "MB479 lines 21 and 27: the advance on your property tax statement"
   MB479.28:
     label: Homeowners affordability tax credit
-    formula: "max(0, line.MB479.26 - line.MB479.27)"
+    formula: "if(person.age < 16, 0, max(0, line.MB479.26 - line.MB479.27))"
+    source: "MB479 lines 26 to 28. None for someone less than 16 years old on the last day of the year (The Income Tax Act (Manitoba) 5.4(1), item 1)"
 
   # Renters affordability tax credit (lines 29 to 39)
   MB479.30:
@@ -662,7 +728,8 @@ lines:
     source: "MB479 lines 36 to 38: whichever is more, line 35 or ${param.mbRentersMonthly}, times the months"
   MB479.39:
     label: Renters affordability tax credit
-    formula: "min(line.MB479.30, line.MB479.38)"
+    formula: "if(person.age < 16, 0, min(line.MB479.30, line.MB479.38))"
+    source: "MB479 line 39: whichever is less, the rent or line 38. None for someone less than 16 years old on the last day of the year (The Income Tax Act (Manitoba) 5.6.1(2), item 1)"
 
   # Seniors school tax rebate (lines 42 to 52): the homeowners credit's claimant, 65 or older (or their spouse), with
   # family income under $63,500 (the rebate is zero from there).

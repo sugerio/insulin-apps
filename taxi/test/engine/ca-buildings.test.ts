@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { printBlockers } from "#shared";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The class 1 buildings the Canadian return can't depreciate (questions.yaml businessBuildingSeparateClass,
 // businessManufacturingBuilding, rentalBuildingSeparateClass, rentalManufacturingBuilding and rentalPurposeBuilt;
@@ -77,8 +78,7 @@ const caseIn = (year: Year, name: string) => {
   input.year = year;
   return input;
 };
-const golden = (year: Year, name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/ca-${year}/${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (year: Year, name: string) => goldenInput(`ca-${year}/${name}`);
 
 /** Sets answers (null removes one). */
 function answer(input: EngineInput, personId: string, answers: Record<string, string | boolean | null>): EngineInput {

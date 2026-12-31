@@ -1,0 +1,449 @@
+# Iowa's 2026 figures (SUG-11015 §3 to §7 and "The build: what it needs", Params). Each names its source; the short
+# names are those of state.yaml's header. Iowa's own standard and itemized deductions are gone (Iowa Code 422.9, from
+# 2023): line 2 is federal taxable income, so no param holds a deduction.
+params:
+  iaRate:
+    label: Iowa's tax rate on Iowa taxable income
+    source: "IA 1040 (2026) line 5; Iowa Code 422.5(1)(a): 3.8% for tax years beginning on or after January 1, 2025"
+    value: 3.8%
+  iaAltRate:
+    label: Iowa alternate tax rate, on net income over the threshold
+    source: "[41-145] line 4; Iowa Code 422.5(2)(b), (3)(b): 4.3%"
+    value: 4.3%
+  iaLow:
+    label: Net income at or under which a single or separate filer owes no Iowa tax (low-income exemption)
+    source: "[EXP26] Iowa Taxable Income and Who Must File (a); Iowa Code 422.5(2)(a): $9,000 or less"
+    value: 9000
+  iaLowJoint:
+    label: Net income at or under which a joint, head of household or surviving spouse return owes no Iowa tax, and over which the alternate tax is worked
+    source: "[EXP26] Iowa Taxable Income and Who Must File (b); [41-145] line 2; Iowa Code 422.5(2)(a), (b): $13,500 or less"
+    value: 13500
+  iaLow65:
+    label: Net income at or under which a single or separate filer 65 or older (or with a spouse 65 or older) owes no Iowa tax
+    source: "[EXP26] Who Must File (a); [41-146] line 2; Iowa Code 422.5(3)(a): $24,000 or less"
+    value: 24000
+  iaLowJoint65:
+    label: Net income at or under which a joint, head of household or surviving spouse return with someone 65 or older owes no Iowa tax, and over which the alternate tax is worked
+    source: "[EXP26] Who Must File (b); [41-145] line 2; Iowa Code 422.5(3)(a), (b): $32,000 or less"
+    value: 32000
+  iaDependantLow:
+    label: Iowa taxable income under which a single filer claimed as a dependant owes no Iowa tax
+    source: "[EXP26] Iowa Taxable Income and Who Must File (c): line 4 \"less than $5,000\"; Iowa Code 422.13(1)(a)"
+    value: 5000
+  iaPersonalCredit:
+    label: Iowa personal exemption credit, for each one
+    source: "IA 1040 (2026) Step 3a; [EXP26] Exemption Credits; Iowa Code 422.12(2)(a)(1): $40"
+    value: 40
+  iaExtraCredit:
+    label: Iowa exemption credit for each person 65 or older and each person who is blind
+    source: "IA 1040 (2026) Step 3b; Iowa Code 422.12(2)(a)(2): $20"
+    value: 20
+  iaDependantCredit:
+    label: Iowa exemption credit for each dependant
+    source: "IA 1040 (2026) Step 3c; Iowa Code 422.12(2)(a)(3): $40"
+    value: 40
+  iaTuitionRate:
+    label: Iowa tuition and textbook credit, as a share of what was paid for each dependant in kindergarten to grade 12
+    source: "[EXP26] Tuition and Textbook Credit for Dependents K-12; Iowa Code 422.12(2)(b): 25%"
+    value: 25%
+  iaTuitionMax:
+    label: Tuition and textbooks counted for each dependant for the Iowa tuition and textbook credit
+    source: "[EXP26] Tuition and Textbook Credit for Dependents K-12; Iowa Code 422.12(2)(b): the first $2,000"
+    value: 2000
+  iaTuitionAgeFrom:
+    label: Youngest age at which a dependant is asked about tuition and textbooks in kindergarten to grade 12
+    source: "Iowa Code 422.12(1)(e): kindergarten to grade 12, for a child of school age (SUG-11015 §6: asked of a dependant aged 4 to 19)"
+    value: 4
+  iaTuitionAgeTo:
+    label: Oldest age at which a dependant is asked about tuition and textbooks in kindergarten to grade 12
+    source: "Iowa Code 422.12(1)(e): kindergarten to grade 12, for a child of school age (SUG-11015 §6: asked of a dependant aged 4 to 19)"
+    value: 19
+  iaCare:
+    label: Iowa child and dependent care credit, as a share of the federal credit, by Iowa taxable income
+    source: "Iowa Code 422.12C(1): under $10,000 75%; $10,000 to $19,999 65%; $20,000 to $24,999 55%; $25,000 to $34,999 50%; $35,000 to $39,999 40%; $40,000 to $89,999 30%; $90,000 or more 0; [EXP25] line 24 worksheet"
+    value:
+      - { upTo: 9999, rate: 75% }
+      - { upTo: 19999, rate: 65% }
+      - { upTo: 24999, rate: 55% }
+      - { upTo: 34999, rate: 50% }
+      - { upTo: 39999, rate: 40% }
+      - { upTo: 89999, rate: 30% }
+      - { rate: 0 }
+  iaEitcRate:
+    label: Iowa earned income tax credit, as a share of the federal earned income credit
+    source: "[EXP25] line 25; Iowa Code 422.12B(1)(a)(2): 15%"
+    value: 15%
+  iaCollegeSavingsMax:
+    label: College Savings Iowa and Iowa Advisor 529 contributions subtracted for each beneficiary
+    source: "[EXP26] What's New: \"up to $6,100 per beneficiary on Schedule 1, line 14\" for 2026; Iowa Code 422.7(22)(a)"
+    value: 6100
+  iaHealthInsuranceIncome:
+    label: Net income under which someone 65 or older subtracts their health insurance premiums
+    source: "IA 1040 Schedule 1 line 15 and its Health Insurance Taxable Income Worksheet: \"less than $100,000\"; Iowa Code 422.7(18)(a)"
+    value: 100000
+  iaHealthInsuranceAge:
+    label: Age on December 31 from which health insurance premiums are subtracted
+    source: "IA 1040 Schedule 1 line 15 instructions: \"you are age 65 or older\"; Iowa Code 422.7(18)"
+    value: 65
+  iaRetirementAge:
+    label: Age on December 31 from which IRA and pension income is excluded
+    source: "IA 1040 Schedule 1 line 7 instructions: 55 or older on December 31, {year}; Iowa Code 422.7(19)(a)(2)"
+    value: 55
+  iaLowAge:
+    label: Age on December 31 from which the higher low-income thresholds apply
+    source: "[EXP26] Who Must File (a), (b): 65 or older on December 31, {year}; Iowa Code 422.5(3)"
+    value: 65
+  # The school district surtax and the county EMS surtax (line 19), from IDR's 2026 table (41-027): its 736 rows give a
+  # county and school district each, and every district has one school rate in every county it spans (SUG-11015 §5).
+  # A person's row is the code of their answer (IA.ownCode, lines.yaml): the county's number times 10,000 plus the
+  # district's number. Rates are whole percents; the line's total is the two added.
+  iaSurtaxSchool:
+    label: Iowa school district income surtax rate, in percent, by school district number
+    source: >-
+      [41-027] 2026 Iowa Counties, School District Numbers, Income Surtax Rates, sheet Surtax Rates (SHA-256
+      7bf4462af2d0a7a18a689f7db60ca61c98bcb22b68615771895f382f1ca85d73); Iowa Code 257.21; [EXP26] School District
+      Surtax/Emergency Medical Services
+    value:
+      - { upTo: 9, rate: 17 } # 0009 AGWSR
+      - { upTo: 18, rate: 8 } # 0018 Adair-Casey
+      - { upTo: 27, rate: 0 } # 0027 Adel-Desoto-Minburn
+      - { upTo: 63, rate: 10 } # 0063 Akron-Westfield
+      - { upTo: 72, rate: 0 } # 0072 Albert City-Truesdale
+      - { upTo: 81, rate: 1 } # 0081 Albia
+      - { upTo: 99, rate: 1 } # 0099 Alburnett
+      - { upTo: 108, rate: 8 } # 0108 Alden
+      - { upTo: 126, rate: 6 } # 0126 Algona
+      - { upTo: 135, rate: 10 } # 0135 Allamakee
+      - { upTo: 153, rate: 1 } # 0153 North Butler
+      - { upTo: 171, rate: 5 } # 0171 Alta-Aurelia
+      - { upTo: 225, rate: 3 } # 0225 Ames
+      - { upTo: 234, rate: 4 } # 0234 Anamosa
+      - { upTo: 243, rate: 6 } # 0243 Andrew
+      - { upTo: 261, rate: 0 } # 0261 Ankeny
+      - { upTo: 279, rate: 9 } # 0279 Aplington-Parkersburg
+      - { upTo: 333, rate: 4 } # 0333 North Union
+      - { upTo: 355, rate: 5 } # 0355 Ar-We-Va
+      - { upTo: 387, rate: 10 } # 0387 Atlantic
+      - { upTo: 414, rate: 2 } # 0414 Audubon
+      - { upTo: 441, rate: 1 } # 0441 AHSTW
+      - { upTo: 472, rate: 2 } # 0472 Ballard
+      - { upTo: 513, rate: 9 } # 0513 Baxter
+      - { upTo: 540, rate: 5 } # 0540 BCLUW
+      - { upTo: 549, rate: 7 } # 0549 Bedford
+      - { upTo: 576, rate: 2 } # 0576 Belle Plaine
+      - { upTo: 585, rate: 7 } # 0585 Bellevue
+      - { upTo: 594, rate: 8 } # 0594 Belmond-Klemme
+      - { upTo: 603, rate: 1 } # 0603 Bennett
+      - { upTo: 609, rate: 8 } # 0609 Benton
+      - { upTo: 621, rate: 0 } # 0621 Bettendorf
+      - { upTo: 657, rate: 12 } # 0657 Eddyville-Blakesburg-Fremont
+      - { upTo: 720, rate: 0 } # 0720 Bondurant-Farrar
+      - { upTo: 729, rate: 1 } # 0729 Boone
+      - { upTo: 747, rate: 1 } # 0747 Boyden-Hull
+      - { upTo: 819, rate: 10 } # 0819 West Hancock
+      - { upTo: 846, rate: 2 } # 0846 Brooklyn-Guernsey-Malcom
+      - { upTo: 873, rate: 7 } # 0873 North Iowa
+      - { upTo: 882, rate: 0 } # 0882 Burlington
+      - { upTo: 914, rate: 11 } # 0914 CAM
+      - { upTo: 916, rate: 11 } # 0916 CAL
+      - { upTo: 918, rate: 10 } # 0918 Calamus-Wheatland
+      - { upTo: 936, rate: 1 } # 0936 Camanche
+      - { upTo: 977, rate: 7 } # 0977 Cardinal
+      - { upTo: 981, rate: 0 } # 0981 Carlisle
+      - { upTo: 999, rate: 4 } # 0999 Carroll
+      - { upTo: 1044, rate: 1 } # 1044 Cedar Falls
+      - { upTo: 1053, rate: 5 } # 1053 Cedar Rapids
+      - { upTo: 1062, rate: 1 } # 1062 Center Point-Urbana
+      - { upTo: 1071, rate: 5 } # 1071 Centerville
+      - { upTo: 1079, rate: 6 } # 1079 Central Lee
+      - { upTo: 1080, rate: 1 } # 1080 Central Clayton
+      - { upTo: 1082, rate: 7 } # 1082 Central De Witt
+      - { upTo: 1089, rate: 1 } # 1089 Central City
+      - { upTo: 1093, rate: 1 } # 1093 Central Decatur
+      - { upTo: 1095, rate: 1 } # 1095 Central Lyon
+      - { upTo: 1107, rate: 5 } # 1107 Chariton
+      - { upTo: 1116, rate: 2 } # 1116 Charles City
+      - { upTo: 1134, rate: 2 } # 1134 Charter Oak-Ute
+      - { upTo: 1152, rate: 5 } # 1152 Cherokee
+      - { upTo: 1197, rate: 8 } # 1197 Clarinda
+      - { upTo: 1206, rate: 8 } # 1206 Clarion-Goldfield-Dows
+      - { upTo: 1211, rate: 4 } # 1211 Clarke
+      - { upTo: 1215, rate: 5 } # 1215 Clarksville
+      - { upTo: 1218, rate: 1 } # 1218 Clay Central-Everly
+      - { upTo: 1221, rate: 2 } # 1221 Clear Creek-Amana
+      - { upTo: 1233, rate: 5 } # 1233 Clear Lake
+      - { upTo: 1278, rate: 6 } # 1278 Clinton
+      - { upTo: 1332, rate: 5 } # 1332 Colfax-Mingo
+      - { upTo: 1337, rate: 0 } # 1337 College Community
+      - { upTo: 1350, rate: 2 } # 1350 Collins-Maxwell
+      - { upTo: 1359, rate: 1 } # 1359 Colo-Nesco
+      - { upTo: 1368, rate: 13 } # 1368 Columbus
+      - { upTo: 1413, rate: 6 } # 1413 Coon Rapids-Bayard
+      - { upTo: 1431, rate: 1 } # 1431 Corning
+      - { upTo: 1476, rate: 0 } # 1476 Council Bluffs
+      - { upTo: 1503, rate: 8 } # 1503 Creston
+      - { upTo: 1576, rate: 0 } # 1576 Dallas Center-Grimes
+      - { upTo: 1602, rate: 7 } # 1602 Danville
+      - { upTo: 1611, rate: 0 } # 1611 Davenport
+      - { upTo: 1619, rate: 8 } # 1619 Davis County
+      - { upTo: 1638, rate: 6 } # 1638 Decorah
+      - { upTo: 1675, rate: 9 } # 1675 Delwood
+      - { upTo: 1701, rate: 5 } # 1701 Denison
+      - { upTo: 1719, rate: 4 } # 1719 Denver
+      - { upTo: 1737, rate: 0 } # 1737 Des Moines
+      - { upTo: 1782, rate: 8 } # 1782 Diagonal
+      - { upTo: 1791, rate: 8 } # 1791 Dike-New Hartford
+      - { upTo: 1863, rate: 0 } # 1863 Dubuque
+      - { upTo: 1908, rate: 1 } # 1908 Dunkerton
+      - { upTo: 1917, rate: 8 } # 1917 Boyer Valley
+      - { upTo: 1926, rate: 19 } # 1926 Durant
+      - { upTo: 1935, rate: 4 } # 1935 Union
+      - { upTo: 1944, rate: 1 } # 1944 Eagle Grove
+      - { upTo: 1953, rate: 5 } # 1953 Earlham
+      - { upTo: 1963, rate: 10 } # 1963 East Buchanan
+      - { upTo: 1965, rate: 4 } # 1965 Easton Valley
+      - { upTo: 1970, rate: 2 } # 1970 East Union
+      - { upTo: 1972, rate: 8 } # 1972 Eastern Allamakee
+      - { upTo: 1975, rate: 15 } # 1975 River Valley
+      - { upTo: 1989, rate: 6 } # 1989 Edgewood-Colesburg
+      - { upTo: 2007, rate: 2 } # 2007 Eldora-New Providence
+      - { upTo: 2088, rate: 2 } # 2088 Emmetsburg
+      - { upTo: 2097, rate: 8 } # 2097 English Valleys
+      - { upTo: 2113, rate: 9 } # 2113 Essex
+      - { upTo: 2124, rate: 10 } # 2124 Estherville-Lincoln Central
+      - { upTo: 2151, rate: 1 } # 2151 Exira-Elk Horn-Kimballton
+      - { upTo: 2169, rate: 1 } # 2169 Fairfield
+      - { upTo: 2295, rate: 12 } # 2295 Forest City
+      - { upTo: 2313, rate: 2 } # 2313 Fort Dodge
+      - { upTo: 2322, rate: 7 } # 2322 Fort Madison
+      - { upTo: 2369, rate: 20 } # 2369 Fremont-Mills
+      - { upTo: 2376, rate: 10 } # 2376 Galva-Holstein
+      - { upTo: 2403, rate: 11 } # 2403 Garner-Hayfield-Ventura
+      - { upTo: 2457, rate: 10 } # 2457 George-Little Rock
+      - { upTo: 2466, rate: 0 } # 2466 Gilbert
+      - { upTo: 2493, rate: 1 } # 2493 Gilmore City-Bradgate
+      - { upTo: 2502, rate: 19 } # 2502 Gladbrook-Reinbeck
+      - { upTo: 2511, rate: 10 } # 2511 Glenwood
+      - { upTo: 2520, rate: 8 } # 2520 Glidden-Ralston
+      - { upTo: 2556, rate: 9 } # 2556 Graettinger-Terril
+      - { upTo: 2673, rate: 11 } # 2673 Nodaway Valley
+      - { upTo: 2682, rate: 10 } # 2682 GMG
+      - { upTo: 2709, rate: 2 } # 2709 Grinnell-Newburg
+      - { upTo: 2718, rate: 1 } # 2718 Griswold
+      - { upTo: 2727, rate: 6 } # 2727 Grundy Center
+      - { upTo: 2754, rate: 7 } # 2754 Guthrie Center
+      - { upTo: 2763, rate: 0 } # 2763 Clayton Ridge
+      - { upTo: 2766, rate: 10 } # 2766 HLV
+      - { upTo: 2772, rate: 15 } # 2772 Hamburg
+      - { upTo: 2781, rate: 3 } # 2781 Hampton-Dumont
+      - { upTo: 2826, rate: 7 } # 2826 Harlan
+      - { upTo: 2846, rate: 0 } # 2846 Harris-Lake Park
+      - { upTo: 2862, rate: 2 } # 2862 Hartley-Melvin-Sanborn
+      - { upTo: 2977, rate: 1 } # 2977 Highland
+      - { upTo: 2988, rate: 8 } # 2988 Hinton
+      - { upTo: 3029, rate: 6 } # 3029 Howard-Winneshiek
+      - { upTo: 3033, rate: 0 } # 3033 Hubbard-Radcliffe
+      - { upTo: 3042, rate: 6 } # 3042 Hudson
+      - { upTo: 3060, rate: 2 } # 3060 Humboldt
+      - { upTo: 3105, rate: 1 } # 3105 Independence
+      - { upTo: 3114, rate: 5 } # 3114 Indianola
+      - { upTo: 3119, rate: 1 } # 3119 Interstate 35
+      - { upTo: 3141, rate: 4 } # 3141 Iowa City
+      - { upTo: 3150, rate: 4 } # 3150 Iowa Falls
+      - { upTo: 3154, rate: 12 } # 3154 Iowa Valley
+      - { upTo: 3168, rate: 5 } # 3168 IKM-Manning
+      - { upTo: 3186, rate: 6 } # 3186 Janesville
+      - { upTo: 3195, rate: 10 } # 3195 Greene County
+      - { upTo: 3204, rate: 0 } # 3204 Jesup
+      - { upTo: 3231, rate: 0 } # 3231 Johnston
+      - { upTo: 3312, rate: 0 } # 3312 Keokuk
+      - { upTo: 3330, rate: 5 } # 3330 Keota
+      - { upTo: 3348, rate: 2 } # 3348 Kingsley-Pierson
+      - { upTo: 3375, rate: 8 } # 3375 Knoxville
+      - { upTo: 3420, rate: 6 } # 3420 Lake Mills
+      - { upTo: 3465, rate: 4 } # 3465 Lamoni
+      - { upTo: 3537, rate: 9 } # 3537 Laurens-Marathon
+      - { upTo: 3555, rate: 1 } # 3555 Lawton-Bronson
+      - { upTo: 3582, rate: 8 } # 3582 East Marshall
+      - { upTo: 3600, rate: 0 } # 3600 Le Mars
+      - { upTo: 3609, rate: 2 } # 3609 Lenox
+      - { upTo: 3645, rate: 7 } # 3645 Lewis Central
+      - { upTo: 3691, rate: 12 } # 3691 North Cedar
+      - { upTo: 3715, rate: 0 } # 3715 Linn-Mar
+      - { upTo: 3744, rate: 2 } # 3744 Lisbon
+      - { upTo: 3798, rate: 8 } # 3798 Logan-Magnolia
+      - { upTo: 3816, rate: 3 } # 3816 Lone Tree
+      - { upTo: 3841, rate: 10 } # 3841 Louisa-Muscatine
+      - { upTo: 3906, rate: 4 } # 3906 Lynnville-Sully
+      - { upTo: 3942, rate: 6 } # 3942 Madrid
+      - { upTo: 3978, rate: 20 } # 3978 East Mills
+      - { upTo: 4023, rate: 8 } # 4023 Manson-Northwest Webster
+      - { upTo: 4033, rate: 4 } # 4033 Maple Valley-Anthon Oto
+      - { upTo: 4041, rate: 8 } # 4041 Maquoketa
+      - { upTo: 4043, rate: 0 } # 4043 Maquoketa Valley
+      - { upTo: 4068, rate: 7 } # 4068 Marcus-Meriden Cleghorn
+      - { upTo: 4086, rate: 4 } # 4086 Marion
+      - { upTo: 4104, rate: 6 } # 4104 Marshalltown
+      - { upTo: 4122, rate: 1 } # 4122 Martensdale-St Marys
+      - { upTo: 4131, rate: 2 } # 4131 Mason City
+      - { upTo: 4149, rate: 1 } # 4149 Moc-Floyd Valley
+      - { upTo: 4203, rate: 7 } # 4203 Mediapolis
+      - { upTo: 4212, rate: 5 } # 4212 Melcher-Dallas
+      - { upTo: 4269, rate: 12 } # 4269 Midland
+      - { upTo: 4271, rate: 6 } # 4271 Mid-Prairie
+      - { upTo: 4356, rate: 4 } # 4356 Missouri Valley
+      - { upTo: 4419, rate: 10 } # 4419 MFL Mar Mac
+      - { upTo: 4437, rate: 2 } # 4437 Montezuma
+      - { upTo: 4446, rate: 7 } # 4446 Monticello
+      - { upTo: 4491, rate: 1 } # 4491 Moravia
+      - { upTo: 4505, rate: 10 } # 4505 Mormon Trail
+      - { upTo: 4509, rate: 1 } # 4509 Morning Sun
+      - { upTo: 4518, rate: 10 } # 4518 Moulton-Udell
+      - { upTo: 4527, rate: 5 } # 4527 Mount Ayr
+      - { upTo: 4536, rate: 4 } # 4536 Mount Pleasant
+      - { upTo: 4554, rate: 5 } # 4554 Mount Vernon
+      - { upTo: 4572, rate: 1 } # 4572 Murray
+      - { upTo: 4581, rate: 2 } # 4581 Muscatine
+      - { upTo: 4599, rate: 11 } # 4599 Nashua-Plainfield
+      - { upTo: 4617, rate: 5 } # 4617 Nevada
+      - { upTo: 4644, rate: 7 } # 4644 Newell-Fonda
+      - { upTo: 4662, rate: 7 } # 4662 New Hampton
+      - { upTo: 4689, rate: 11 } # 4689 New London
+      - { upTo: 4725, rate: 7 } # 4725 Newton
+      - { upTo: 4772, rate: 12 } # 4772 Central Springs
+      - { upTo: 4773, rate: 9 } # 4773 Northeast
+      - { upTo: 4774, rate: 3 } # 4774 North Fayette Valley
+      - { upTo: 4776, rate: 3 } # 4776 North Mahaska
+      - { upTo: 4777, rate: 1 } # 4777 North Linn
+      - { upTo: 4778, rate: 2 } # 4778 North Kossuth
+      - { upTo: 4779, rate: 5 } # 4779 North Polk
+      - { upTo: 4784, rate: 2 } # 4784 North Scott
+      - { upTo: 4785, rate: 9 } # 4785 North Tama
+      - { upTo: 4788, rate: 4 } # 4788 Northwood-Kensett
+      - { upTo: 4797, rate: 0 } # 4797 Norwalk
+      - { upTo: 4824, rate: 9 } # 4824 Riverside
+      - { upTo: 4860, rate: 2 } # 4860 Odebolt Arthur Battle Creek Ida Grove
+      - { upTo: 4869, rate: 3 } # 4869 Oelwein
+      - { upTo: 4878, rate: 4 } # 4878 Ogden
+      - { upTo: 4890, rate: 1 } # 4890 Okoboji
+      - { upTo: 4905, rate: 1 } # 4905 Olin
+      - { upTo: 4995, rate: 7 } # 4995 Osage
+      - { upTo: 5013, rate: 5 } # 5013 Oskaloosa
+      - { upTo: 5049, rate: 6 } # 5049 Ottumwa
+      - { upTo: 5121, rate: 4 } # 5121 Panorama
+      - { upTo: 5139, rate: 5 } # 5139 Paton-Churdan
+      - { upTo: 5157, rate: 3 } # 5157 South O'Brien
+      - { upTo: 5163, rate: 14 } # 5163 Pekin
+      - { upTo: 5166, rate: 4 } # 5166 Pella
+      - { upTo: 5184, rate: 3 } # 5184 Perry
+      - { upTo: 5250, rate: 0 } # 5250 Pleasant Valley
+      - { upTo: 5256, rate: 8 } # 5256 Pleasantville
+      - { upTo: 5283, rate: 10 } # 5283 Pocahontas Area
+      - { upTo: 5310, rate: 20 } # 5310 Postville
+      - { upTo: 5319, rate: 7 } # 5319 PCM
+      - { upTo: 5463, rate: 9 } # 5463 Red Oak
+      - { upTo: 5486, rate: 1 } # 5486 Remsen-Union
+      - { upTo: 5508, rate: 15 } # 5508 Riceville
+      - { upTo: 5607, rate: 0 } # 5607 Rock Valley
+      - { upTo: 5643, rate: 9 } # 5643 Roland-Story
+      - { upTo: 5697, rate: 8 } # 5697 Rudd-Rockford-Marble Rock
+      - { upTo: 5724, rate: 7 } # 5724 Ruthven-Ayrshire
+      - { upTo: 5751, rate: 7 } # 5751 St Ansgar
+      - { upTo: 5805, rate: 0 } # 5805 Saydel
+      - { upTo: 5823, rate: 2 } # 5823 Schaller-Crestland
+      - { upTo: 5832, rate: 5 } # 5832 Schleswig
+      - { upTo: 5877, rate: 0 } # 5877 Sergeant Bluff-Luton
+      - { upTo: 5895, rate: 9 } # 5895 Seymour
+      - { upTo: 5922, rate: 4 } # 5922 West Fork
+      - { upTo: 5949, rate: 7 } # 5949 Sheldon
+      - { upTo: 5976, rate: 10 } # 5976 Shenandoah
+      - { upTo: 5994, rate: 10 } # 5994 Sibley-Ocheyedan
+      - { upTo: 6003, rate: 20 } # 6003 Sidney
+      - { upTo: 6012, rate: 1 } # 6012 Sigourney
+      - { upTo: 6030, rate: 1 } # 6030 Sioux Center
+      - { upTo: 6039, rate: 4 } # 6039 Sioux City
+      - { upTo: 6048, rate: 5 } # 6048 Sioux Central
+      - { upTo: 6091, rate: 1 } # 6091 South Central Calhoun
+      - { upTo: 6093, rate: 1 } # 6093 Solon
+      - { upTo: 6094, rate: 6 } # 6094 Southeast Warren
+      - { upTo: 6095, rate: 7 } # 6095 South Hamilton
+      - { upTo: 6096, rate: 11 } # 6096 Southeast Valley
+      - { upTo: 6097, rate: 2 } # 6097 South Page
+      - { upTo: 6098, rate: 8 } # 6098 South Tama
+      - { upTo: 6100, rate: 8 } # 6100 South Winneshiek
+      - { upTo: 6101, rate: 5 } # 6101 Southeast Polk
+      - { upTo: 6102, rate: 4 } # 6102 Spencer
+      - { upTo: 6120, rate: 1 } # 6120 Spirit Lake
+      - { upTo: 6138, rate: 2 } # 6138 Springville
+      - { upTo: 6165, rate: 2 } # 6165 Stanton
+      - { upTo: 6175, rate: 2 } # 6175 Starmont
+      - { upTo: 6219, rate: 8 } # 6219 Storm Lake
+      - { upTo: 6246, rate: 4 } # 6246 Stratford
+      - { upTo: 6264, rate: 5 } # 6264 West Central Valley
+      - { upTo: 6273, rate: 8 } # 6273 Sumner-Fredericksburg
+      - { upTo: 6408, rate: 10 } # 6408 Tipton
+      - { upTo: 6453, rate: 4 } # 6453 Treynor
+      - { upTo: 6460, rate: 1 } # 6460 Tri-Center
+      - { upTo: 6462, rate: 2 } # 6462 Tri-County
+      - { upTo: 6471, rate: 7 } # 6471 Tripoli
+      - { upTo: 6509, rate: 0 } # 6509 Turkey Valley
+      - { upTo: 6512, rate: 5 } # 6512 Twin Cedars
+      - { upTo: 6516, rate: 9 } # 6516 Twin Rivers
+      - { upTo: 6534, rate: 0 } # 6534 Underwood
+      - { upTo: 6561, rate: 1 } # 6561 United
+      - { upTo: 6579, rate: 0 } # 6579 Urbandale
+      - { upTo: 6592, rate: 9 } # 6592 Van Buren County
+      - { upTo: 6615, rate: 3 } # 6615 Van Meter
+      - { upTo: 6651, rate: 5 } # 6651 Villisca
+      - { upTo: 6660, rate: 3 } # 6660 Vinton-Shellsburg
+      - { upTo: 6700, rate: 0 } # 6700 Waco
+      - { upTo: 6741, rate: 1 } # 6741 East Sac County
+      - { upTo: 6759, rate: 2 } # 6759 Wapello
+      - { upTo: 6762, rate: 10 } # 6762 Wapsie Valley
+      - { upTo: 6768, rate: 8 } # 6768 Washington
+      - { upTo: 6795, rate: 0 } # 6795 Waterloo
+      - { upTo: 6822, rate: 0 } # 6822 Waukee
+      - { upTo: 6840, rate: 6 } # 6840 Waverly-Shell Rock
+      - { upTo: 6854, rate: 3 } # 6854 Wayne
+      - { upTo: 6867, rate: 6 } # 6867 Webster City
+      - { upTo: 6921, rate: 0 } # 6921 West Bend-Mallard
+      - { upTo: 6930, rate: 2 } # 6930 West Branch
+      - { upTo: 6937, rate: 0 } # 6937 West Burlington
+      - { upTo: 6943, rate: 2 } # 6943 West Central
+      - { upTo: 6950, rate: 7 } # 6950 West Delaware Co
+      - { upTo: 6957, rate: 0 } # 6957 West Des Moines
+      - { upTo: 6961, rate: 5 } # 6961 Western Dubuque Co
+      - { upTo: 6969, rate: 4 } # 6969 West Harrison
+      - { upTo: 6975, rate: 2 } # 6975 West Liberty
+      - { upTo: 6983, rate: 7 } # 6983 West Lyon
+      - { upTo: 6985, rate: 7 } # 6985 West Marshall
+      - { upTo: 6987, rate: 4 } # 6987 West Monona
+      - { upTo: 6990, rate: 6 } # 6990 West Sioux
+      - { upTo: 6992, rate: 3 } # 6992 Westwood
+      - { upTo: 7002, rate: 5 } # 7002 Whiting
+      - { upTo: 7029, rate: 6 } # 7029 Williamsburg
+      - { upTo: 7038, rate: 7 } # 7038 Wilton
+      - { upTo: 7047, rate: 10 } # 7047 Winfield-Mt Union
+      - { upTo: 7056, rate: 4 } # 7056 Winterset
+      - { upTo: 7092, rate: 14 } # 7092 Woodbine
+      - { upTo: 7098, rate: 4 } # 7098 Woodbury Central
+      - { rate: 2 } # 7110 Woodward-Granger (the highest district number, 7110)
+  iaSurtaxEms:
+    label: Iowa county emergency medical services income surtax rate, in percent, by county number
+    source: >-
+      [41-027] sheet Surtax Rates, the EMS column: 1 in Appanoose (04), Cass (15), Pocahontas (76), Sac (81), Shelby (83)
+      and Winnebago (95) counties; Iowa Code 422D.2; [EXP26] School District Surtax/Emergency Medical Services
+    value:
+      - { upTo: 3, rate: 0 } # to 03 Allamakee
+      - { upTo: 4, rate: 1 } # to 04 Appanoose
+      - { upTo: 14, rate: 0 } # to 14 Carroll
+      - { upTo: 15, rate: 1 } # to 15 Cass
+      - { upTo: 75, rate: 0 } # to 75 Plymouth
+      - { upTo: 76, rate: 1 } # to 76 Pocahontas
+      - { upTo: 80, rate: 0 } # to 80 Ringgold
+      - { upTo: 81, rate: 1 } # to 81 Sac
+      - { upTo: 82, rate: 0 } # to 82 Scott
+      - { upTo: 83, rate: 1 } # to 83 Shelby
+      - { upTo: 94, rate: 0 } # to 94 Webster
+      - { upTo: 95, rate: 1 } # to 95 Winnebago
+      - { rate: 0 } # 96 Winneshiek to 99 Wright

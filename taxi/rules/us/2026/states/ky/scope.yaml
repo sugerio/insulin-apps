@@ -1,0 +1,103 @@
+# What Taxi's 2026 Form 740 refuses (SUG-11012 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Kentucky's own, R-KY1 to R-KY10. Each says which form or credit Taxi doesn't prepare, and stops the printing: the
+# filer's Form 740 tax (line 12) adds them. Each question is per person; on a joint or combined return either spouse's
+# Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO). The interim R-KY11, which refused a return with military pay while Taxi didn't ask about the Kentucky
+# National Guard credit, is gone: kyNationalGuard asks it (SUG-12599).
+lines:
+  KYSCOPE.return:
+    label: Situations Taxi's Kentucky return doesn't handle
+    formula: >-
+      if(line.KY.return == 1, line.ST.scope + line.KYSCOPE.additions + line.KYSCOPE.subtractions + line.KYSCOPE.pension
+      + line.KYSCOPE.tuition + line.KYSCOPE.credits + line.KYSCOPE.spouseIncome + line.KYSCOPE.gifts
+      + line.KYSCOPE.mortgageInsurance + line.KYSCOPE.itemizedLimit + line.KYSCOPE.apart, 0)
+  # R-KY1
+  KYSCOPE.additions:
+    label: Other Kentucky additions (Schedule M, lines 2 to 5)
+    formula: >-
+      if(answer.kyOtherAdditions, unsupported("You have a Kentucky addition to income Taxi doesn't work out (Schedule M, lines 2 to 5), so Taxi doesn't prepare your Kentucky Form 740"), 0)
+      + if(line.KY.joint == 1, if(spouse.answer.kyOtherAdditions, unsupported("You have a Kentucky addition to income Taxi doesn't work out (Schedule M, lines 2 to 5), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
+    source: "[SchM] lines 2 to 5; [I] p. 25: K-1 adjustments, bonus depreciation, the federal NOL and other additions"
+  # R-KY2
+  KYSCOPE.subtractions:
+    label: Other Kentucky subtractions (Schedule M, lines 7, 11, 12, 14 and 16)
+    formula: >-
+      if(answer.kyOtherSubtractions, unsupported("You have a Kentucky subtraction from income Taxi doesn't work out (Schedule M, lines 7, 11, 12, 14 or 16), so Taxi doesn't prepare your Kentucky Form 740"), 0)
+      + if(line.KY.joint == 1, if(spouse.answer.kyOtherSubtractions, unsupported("You have a Kentucky subtraction from income Taxi doesn't work out (Schedule M, lines 7, 11, 12, 14 or 16), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
+    source: "[SchM] lines 7 and 11 to 16; [I] pp. 25 to 27"
+  # R-KY3: asked only of a person whose pension and retirement income is over the exclusion.
+  KYSCOPE.pension:
+    label: Pension and retirement income over ${param.kyPensionMax} with government retirement income (Schedule P)
+    formula: >-
+      if(line.KY.ownPensionIncome > param.kyPensionMax, if(answer.kyGovernmentPension,
+      unsupported("Your pension and retirement income is over ${param.kyPensionMax} and includes retirement income from the federal government (military retirement included), the Commonwealth of Kentucky or a Kentucky local government, or supplemental U.S. Railroad Retirement Board benefits: Kentucky's pension income exclusion is then figured on Schedule P, which Taxi doesn't prepare, so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
+      + if(line.KY.joint == 1, if(spouse.line.KY.ownPensionIncome > param.kyPensionMax, if(spouse.answer.kyGovernmentPension,
+      unsupported("Your pension and retirement income is over ${param.kyPensionMax} and includes retirement income from the federal government (military retirement included), the Commonwealth of Kentucky or a Kentucky local government, or supplemental U.S. Railroad Retirement Board benefits: Kentucky's pension income exclusion is then figured on Schedule P, which Taxi doesn't prepare, so Taxi doesn't prepare your Kentucky Form 740"), 0), 0), 0)
+    source: "[I] p. 26, the Schedule M line 9 worksheet, step 3; Schedule P; KRS 141.019(1)(g)2"
+  # R-KY4: asked only of a return with a federal education credit after its income limit (Form 8863, line 7 or 18), of
+  # which Kentucky's is a part: Form 8863-K takes it before the federal tax limit (tax check SUG-12451, M4).
+  KYSCOPE.tuition:
+    label: Kentucky's education tuition tax credit (Form 8863-K)
+    formula: >-
+      if(line.F8863.7 + line.F8863.18 > 0,
+      if(answer.kyTuitionCredit, unsupported("You claim Kentucky's education tuition tax credit, figured on Form 8863-K, which Taxi doesn't prepare: Taxi doesn't prepare your Kentucky Form 740"), 0)
+      + if(line.KY.joint == 1, if(spouse.answer.kyTuitionCredit, unsupported("You claim Kentucky's education tuition tax credit, figured on Form 8863-K, which Taxi doesn't prepare: Taxi doesn't prepare your Kentucky Form 740"), 0), 0), 0)
+    source: >-
+      KRS 141.069(2): 25% of the federal credit allowable under IRC 25A for study in Kentucky; Form 8863-K (2025), lines 4
+      and 10: the tentative credits "cannot exceed the amount of the federal Form 8863, line 7" and "line 18"; [I] p. 34
+  # R-KY5
+  KYSCOPE.credits:
+    label: Kentucky credits and recapture taxes Taxi doesn't prepare (Schedule ITC Section A, line 13, lines 31(c) to 31(g))
+    formula: >-
+      if(answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; a refundable credit on lines 31(c) to 31(g); or a Kentucky education tuition tax credit carried forward from an earlier year, Form 8863-K, Part V), so Taxi doesn't prepare your Kentucky Form 740"), 0)
+      + if(line.KY.joint == 1, if(spouse.answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; a refundable credit on lines 31(c) to 31(g); or a Kentucky education tuition tax credit carried forward from an earlier year, Form 8863-K, Part V), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
+    source: "[I] pp. 12 to 14 and 19 to 23; KRS 141.0205; KRS 141.069(5): \"Any unused credit may be carried forward five (5) years\""
+  # R-KY6: above 133% of the threshold the credit is 0 whatever the spouse's income, and so it is when line 19 is 0 (the
+  # tax of line 12 before this refusal, less the personal tax credits), so it refuses only where the credit could apply:
+  # the decimal for the family size with the spouse, on the person's own income, above 0, and a tax for it to reduce. The
+  # couple's family size also counts the children on the spouse's return, which Taxi doesn't see: where the decimal is 0
+  # at the family size Taxi sees but not at 4, the table's largest, kyChildNotOnReturn asks whether such a child lived with
+  # them, and Yes refuses too (tax check SUG-12451, M5; Taxi Lead's choice on SUG-12365). The assumed size never gives a
+  # credit.
+  KYSCOPE.spouseIncome:
+    label: A spouse who lived with the person, not filing jointly, whose income Taxi doesn't have for the family size tax credit
+    formula: >-
+      if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0, if(round(line.KY740.11 * param.kyRate, 0) > line.KY740.17,
+      if(line.KYFS.decimal > 0, unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"),
+      if(step(param.kyFstcSize4, line.KYFS.j) > 0, if(answer.kyChildNotOnReturn,
+      unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)), 0), 0)
+    source: >-
+      KRS 141.066(4): "For a qualifying married couple living together, whether filing separate returns or filing
+      separately on a combined return, the family size tax credit shall be computed on the basis of their combined
+      modified gross income"; KRS 141.066(1)(e): the threshold by family size, a qualifying married couple's counting
+      their qualifying dependent children
+  # R-KY7: on the Kentucky AGI of the return prepared, both columns' on Filing Status 2, as the 0.5% floor is (KYA.floor).
+  KYSCOPE.gifts:
+    label: Gifts to charity over Kentucky's limits, measured on Kentucky AGI
+    formula: >-
+      if(line.KY.itemizes == 1 and (line.KYA.7 > round(max(0, if(line.KY.status == 2, line.KY.tot9, line.KY.w9)) * param.kyCashGiftLimit, 2)
+      or line.KYA.8 > round(max(0, if(line.KY.status == 2, line.KY.tot9, line.KY.w9)) * param.kyNoncashGiftLimit, 2)),
+      unsupported("Your gifts to charity are over Kentucky's limits, measured on your Kentucky adjusted gross income (Kentucky Schedule A, lines 7 and 8), which Taxi doesn't work out: Taxi doesn't prepare your Kentucky Form 740"), 0)
+    source: "[I] p. 30: 60% of Kentucky AGI for cash gifts; Taxi's federal limits read federal AGI, which can be larger"
+  # R-KY8
+  KYSCOPE.mortgageInsurance:
+    label: Mortgage insurance premiums reduced by the federal phase-out
+    formula: >-
+      if(line.KY.itemizes == 1 and line.US.mortgageInsurance > line.SA.8d,
+      unsupported("Your mortgage insurance premiums are reduced for your federal AGI on federal Schedule A; Kentucky's Schedule A reduces them for your Kentucky AGI, which Taxi doesn't work out: Taxi doesn't prepare your Kentucky Form 740"), 0)
+    source: "IRC 163(h)(3)(E)(ii) as of December 31, 2025; KRS 141.019(2)(j)"
+  # R-KY9
+  KYSCOPE.itemizedLimit:
+    label: The federal limit on itemized deductions in the 37% bracket
+    formula: >-
+      if(line.KY.itemizes == 1 and line.ITEMW.8 > 0,
+      unsupported("Your federal itemized deductions are limited for the 37% tax bracket; Kentucky hasn't said whether or how that limit (IRC 68) applies to its Schedule A, so Taxi doesn't prepare your Kentucky Form 740"), 0)
+    source: "IRC 68 as of December 31, 2025; KRS 141.019(2)"
+  # R-KY10: livedApartAllYear (rules/us/2025/retirement.yaml), asked of a Kentucky joint return here.
+  KYSCOPE.apart:
+    label: Spouses on a joint federal return who lived apart all year
+    formula: >-
+      if(line.KY.joint == 1, if(answer.livedApartAllYear,
+      unsupported("You and your spouse didn't live together in {year}: Kentucky then has you file separate returns (KRS 141.180(3)), which Taxi doesn't prepare from a joint federal return"), 0), 0)
+    source: "KRS 141.180(3): \"A husband and wife not living together shall make separate returns\""

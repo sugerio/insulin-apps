@@ -86,6 +86,14 @@ hash they were reviewed against (see [Commands](#commands)).
   `{ userId, organizationId, appId, role, email, name }` (e-mail and name may be null), or `null`. The app has no login
   of its own: no sessions, cookies or passwords. Console user ids are opaque strings of 3–80 characters; a request with
   an id outside that bound has no identity.
+- **The signed-in address is folded once.** `resolveCurrentIdentity` (`src/app/server/lib/identity.ts`) trims and
+  lower-cases the e-mail address in JavaScript, and that one value is the request's: holder matching, the self-dealing
+  guard, `/api/me`'s `ownStakeholderIds`, signing, a holder's tax id, the address audit rows record, the mail that
+  names the person and an Esign envelope's sender. Stored addresses are lower-cased in JavaScript too, so every SQL match compares two folded
+  addresses; SQLite's `lower()` folds ASCII only, so on its own it would miss `IDA@BÜCHER.TEST` against
+  `ida@bücher.test`. The Insulin Apps gateway already sends the address lower-cased; another sender, such as the
+  Insulin console, may not. Nothing else is done to it (no punycode, no Unicode normalization), and an address of spaces
+  alone is no address.
 - **What the hosting platform adds** is read by `readPlatformGrant` in `src/app/server/lib/identity.ts`, which with
   `isScheduleTick` there is the only code that reads identity headers directly. A request marked
   `x-suger-access-via: schedule` (the platform's tick) has no identity on any route, not even the preview's. `x-suger-app-permissions` (space-separated permission keys) narrows the role:
@@ -157,7 +165,16 @@ hash they were reviewed against (see [Commands](#commands)).
   (`UNAPPROVED_ACCESS`), and each app admin seen gets one "access changed" notice per change of that person's access
   (`seen_members.access_changed_at`): checked after each request or event that changed their roles or entry, never for
   the save itself. Someone seen only through an event is checked from their first request. The check detects an
-  unapproved grant; it can't prevent one, because the platform owns roles.
+  unapproved grant; it can't prevent one, because the platform owns roles. Addresses are matched exactly as the
+  platform sends them, trimmed and lowercased, internationalized ones included (`ida@bücher.test`, never converted to
+  its punycode spelling, which is another address): entries and the notice's person are checked with
+  `api.platformEmailSchema`, the gateway's own rule, while holders' and contacts' addresses keep `api.emailSchema`. The
+  admins it goes to pass the outbox's recipient check, as all mail does; one it refuses is skipped ([Mail](#mail)).
+  The list's dialog also refuses a typed address holding an invisible character (`Cf` or default-ignorable, except the
+  zero-width joiners some domains need) unless it is someone seen's or already listed: the server takes it as sent.
+  The notice writes out each invisible format character in the address (`[U+202E]`). A failed check never fails the
+  person's request or stops the tick's other people: it is logged by its error class alone
+  (`approved_staff_check_failed`), and the next change to their row checks again under the same dedupe key.
 - **Holder matching.** The console e-mail is compared, case-insensitively, with the live stakeholder e-mails that sign in
   now (`lib/access/stakeholder-email.ts`, one rule for matching, the reads, the e-mail routes and the merge check): a
   `purpose` of `sign_in` or `both`, of any kind (NULL, on rows from before purposes, reads as `both` on a `self` row and
@@ -213,7 +230,10 @@ hash they were reviewed against (see [Commands](#commands)).
   group): no ledger command touching it, no edit of the record (portal access included), no e-mail address added or
   removed, and no document uploaded, linked, edited, shown or hidden when it is, or would be, linked to it. Nobody adds a
   stakeholder, or an address on one, that carries their own e-mail address, and nobody removes their own admin link.
-  Each refusal (403 `self_dealing`) is audited as `access.denied`.
+  Each refusal (403 `self_dealing`) is audited as `access.denied`. An admin link takes the address exactly as the
+  platform sends it, trimmed and lowercased, internationalized ones included (`api.platformEmailSchema`), and the guard
+  matches it as stored, never converted to punycode or normalized: `ida@bücher.test` and `ida@xn--bcher-kva.test` are
+  two different addresses.
 - **Migration-only document kinds.** `IMPORT_ARCHIVE` and `RECONCILIATION_REPORT` documents come only from an import:
   an upload of either kind, and a `PATCH` to or from one, answers 403 and is audited (`migration_only_kind`).
 - **Audit details.** An edit of the company or of a stakeholder records each field that moved with its before and after
@@ -706,8 +726,9 @@ strict parameter schema checked when the message is queued and again when it is 
 - **Admin notices.** An app can't list its admins' addresses, so Cap Table keeps the people it has seen with staff
   access in `seen_members`, kept current by their requests and by member events (see
   [Identity and roles](#identity-and-roles)). Admin notices go to those seen as `ADMIN`, with an address, who haven't
-  left: someone who lost Admin, or left, stops getting them. *Needs attention* warns when no app admin has been seen
-  for 30 days.
+  left: someone who lost Admin, or left, stops getting them. An admin's address the outbox doesn't send to (a local
+  part over 64 characters, which the platform allows) is skipped and logged without it (`admin_notice_skipped`), so
+  the other admins still hear. *Needs attention* warns when no app admin has been seen for 30 days.
 - **Failed mail.** Each company-local day after 00:15, the app admins seen get one digest of the messages that failed
   for good. On **Company › System** an app admin sends one again: a new message with the same content.
 - **The mail routes** (`GET /api/orgs/:orgId/notifications`, and `release`, `discard` and `:id/resend`) are an app

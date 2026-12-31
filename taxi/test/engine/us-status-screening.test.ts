@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The filing status and dependency conditions the US return neither asked nor refused (SUG-8978, from the audit's gaps,
 // SUG-8913): a spouse's boxes on line 12d on a separate return (f1040-G13), a multiple support agreement (kids-G8) and
@@ -16,7 +15,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 const rules2026 = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
 const golden = (name: string) =>
-  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+  goldenInput(`us-2026/${name}`);
 const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>, personId = "p1"): EngineInput => ({
   ...input,
   answers: { ...input.answers, [personId]: { ...input.answers[personId], ...answers } },
@@ -155,7 +154,7 @@ describe("a multiple support agreement (kids-G8)", () => {
 
   it("isn't asked of someone who paid over half of their own support, whom no agreement covers, and is of an aunt who didn't", () => {
     // An aunt, an other relative, with gross income under the limit and support you didn't pay over half of.
-    const aunt = withDependant(golden("multiple-support-refused"), { relationship: "relative", paidOwnSupport: false, disabled: false, multipleSupport: false });
+    const aunt = withDependant(golden("multiple-support-refused"), { relationship: "relative", relativeKind: "auntUncle", paidOwnSupport: false, disabled: false, multipleSupport: false });
     expect(askedOfDependant(aunt)).toContain("multipleSupport");
     expect(person(withDependant(aunt, { multipleSupport: true })).unhandled).toEqual([MULTIPLE_SUPPORT]);
     // The agreement needs no one person to have paid over half: here the aunt did, or a brother with $3,000 of income
@@ -190,8 +189,9 @@ describe("a married child for the earned income credit (kids-G13)", () => {
     const married = golden("eic-married-sibling-not-dependent");
     expect(askedOfDependant(married)).toContain("childMarried");
     expect(["US.eicQualifyingChildren", "F1040.27a"].map((id) => value(married, id))).toEqual(["0", "0"]);
-    // Unmarried, he is a qualifying child for the credit: $4,427, the 2026 maximum with one child.
-    const unmarried = withDependant(married, { childMarried: false });
+    // Unmarried, he is a qualifying child for the credit: $4,427, the 2026 maximum with one child. The credit then asks
+    // whether it was disallowed before (no).
+    const unmarried = withAnswers(withDependant(married, { childMarried: false }), { priorDisallowedEic: false });
     expect(["US.eicQualifyingChildren", "F1040.27a", "F1040.34"].map((id) => value(unmarried, id))).toEqual(["1", "4427", "4927"]);
   });
 

@@ -197,6 +197,10 @@ params:
     label: Qualifying pension income from which a receiving spouse under 65 keeps the whole split for the pension amount
     source: "Form T1032, note 1: $4,000"
     value: 4000
+  pensionSplitMonthsInYear:
+    label: Months in the tax year, for the split
+    source: "Form T1032, line 18: number of months in the tax year (12); ITA 60.03(1), split-pension amount, C"
+    value: 12
   pensionIncomeAmountMax:
     label: Most pension income amount
     source: "Federal Worksheet, line 31400: whichever is less, line 8 or $2,000"
@@ -762,9 +766,9 @@ lines:
       if(line.HH.partner == 1 and not person.residentAllYear,
       if(family.partnerInYear and not spouse.person.residentAllYear and answer.spouseSameDays,
       max(0, spouse.line.T1.23600 - spouse.answer.nonResidentCanadianIncome),
-      min(answer.spouseIncomeWhileResident, line.HH.spouseWorldIncome)),
+      answer.spouseIncomeWhileResident),
       line.HH.spouseWorldIncome)
-    source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer, which can't be more than their world income for the year (asked too when their return isn't prepared here)"
+    source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer (asked too when their return isn't prepared here)"
 
   # Step 2 – Total income
   T1.10100:
@@ -1066,6 +1070,7 @@ lines:
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
       + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment + line.SCOPE.logging
+      + line.SCOPE.lateSpouseSplit
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1087,6 +1092,20 @@ lines:
       if(answer.died == "afterYear", if(person.province == "QC",
       unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
       unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death")), 0))
+  # A split of pension income with the final return of a spouse or common-law partner who died in the year (figures,
+  # SUG-11525 §3 and §5 (d)): the law lets a survivor split with the late spouse either way (ITA 60.03(1), "pensioner"
+  # (b)(i) and "pension transferee" (a)(i)), and Form T1032 goes with both returns, so the survivor's line 11600 or 21000
+  # must carry it. The final return isn't prepared (SCOPE.died) and the survivor has no spouse in the year, so such a
+  # split is refused. Asked of someone widowed on December 31 only: Taxi stores no date of death. A resident of Quebec
+  # is told of Schedule Q too: the transfer goes on both TP-1s (lines 245 and 123), Schedule Q with the transferor's.
+  # Sources: CRA, "Prepare tax returns for someone who died: Pension income" (2026-01-20); Schedule Q (TP-1.D.Q-V
+  # (2025-12)); TP-1.G-V (2025-12), line 12.
+  SCOPE.lateSpouseSplit:
+    label: A pension split with the final return of a spouse or partner who died
+    formula: >-
+      if(family.maritalStatus == "widowed", if(answer.pensionSplitLateSpouse, if(person.province == "QC",
+      unsupported("A split of pension income with the final return of a spouse or common-law partner who died in {year} (Form T1032) isn't prepared by this app yet. The split goes on both returns, and this app doesn't prepare the final return, nor Revenu Québec's Schedule Q with it"),
+      unsupported("A split of pension income with the final return of a spouse or common-law partner who died in {year} (Form T1032) isn't prepared by this app yet. The split goes on both returns, and this app doesn't prepare the final return")), 0), 0)
   # Crypto-assets sold, traded, spent or given away (figures §7.3): a disposition gives a capital gain or loss, or
   # business income or a loss, which isn't worked out. CRA, "Reporting income from crypto-asset transactions"
   # (2025-12-02).
@@ -1139,22 +1158,42 @@ lines:
     label: FHSA deduction
     formula: "answer.fhsaDeduction"
   # Form T1032 – pension income splitting. The transferring spouse elects an amount (a decision, set by accepting the
-  # pensionSplit hint); both returns are prepared here.
+  # pensionSplit hint); both returns are prepared here. Both spouses must be residents of Canada on December 31 (ITA
+  # 60.03(1), "pensioner" (b) and "pension transferee" (a); T1032 page 1): a split where either wasn't one on
+  # December 31 is refused. Asked of the spouse who splits, only when either was a resident for part of the year:
+  # person.residentAllYear can't tell an arrival from a departure (figures, SUG-11525 §2.6 and §5 (e)).
   T1.21000:
     label: Deduction for elected split-pension amount
     formula: >-
       if(answer.pensionSplit > 0 and line.HH.partner == 1 and family.partnerInYear,
       if(spouse.answer.pensionSplit > 0, unsupported("Only one spouse can split pension income with the other for a year. Undo one of the two splits"),
-      min(answer.pensionSplit, line.PEN.splitMax)), 0)
+      if((not person.residentAllYear or not spouse.person.residentAllYear) and answer.pensionSplitLeftCanada,
+      unsupported("Pension income can be split only when both of you were residents of Canada on December 31, {year} (Form T1032). Undo the split to prepare these returns without it"),
+      min(answer.pensionSplit, line.PEN.splitMax))), 0)
     source: "Form T1032, line 22, up to the maximum on line 21"
   PEN.eligible:
     label: Eligible pension income
     formula: "line.T1.11500 + if(person.age >= 65, sum(T4RSP.box16), 0)"
     source: "Federal Worksheet, line 31400, line 8: line 11500, and RRSP annuity payments at 65 or older"
+  # Form T1032 line 18: the months of the year in which the couple were married or common-law partners at any time (ITA
+  # 60.03(1), split-pension amount, B; C is 12, as a final return isn't prepared), all of them when they were all year
+  # (figures, SUG-11525 §1 and §6). Asked of the spouse who splits, once a split is made (questions.yaml
+  # pensionSplitPartYear), so the hint offers the full half until then; read only of a couple whose returns are both
+  # prepared here, as T1.21000 is. The gate and the months are read only once a split is made: with none, the hint's
+  # `when` reads the full half, so a Yes left without the months after an undo still gets the hint, its saving the
+  # least of any months (pensionSplitMonths' whatIf). T1.21000 and PEN.received read it only with a split made.
+  PEN.splitMonths:
+    label: Months married or living common-law, for the split
+    formula: >-
+      if(answer.pensionSplit > 0 and line.HH.partner == 1 and family.partnerInYear and answer.pensionSplitPartYear,
+      answer.pensionSplitMonths, param.pensionSplitMonthsInYear)
+    source: "Form T1032, line 18: the months married or living common-law when the marital status changed in {year}; otherwise all of them (line 19 takes line 17)"
   PEN.splitMax:
     label: Maximum split-pension amount
-    formula: "round(line.PEN.eligible * param.pensionSplitRate, 2)"
-    source: "Form T1032, lines 1 to 21: half the eligible pension income"
+    formula: >-
+      round(if(line.PEN.splitMonths == param.pensionSplitMonthsInYear, line.PEN.eligible,
+      round(line.PEN.eligible * line.PEN.splitMonths / param.pensionSplitMonthsInYear, 2)) * param.pensionSplitRate, 2)
+    source: "Form T1032, lines 17 to 21: the eligible pension income, times the months married or living common-law over 12 (line 18) when not all year, times 50%"
   PEN.qualifying:
     label: Eligible pension income other than RRIF, annuity and RRSP annuity payments
     formula: "max(0, line.PEN.eligible - sum(T4RIF.box16) - sum(T4A.box024) - sum(T4RSP.box16))"
@@ -1164,8 +1203,10 @@ lines:
     formula: >-
       if(line.T1.11600 == 0, 0, if(line.PEN.eligible < param.pensionIncomeAmountMax and person.age < 65 and spouse.person.age >= 65
       and spouse.line.PEN.qualifying < param.pensionSplitFullAnnuityBase,
-      min(line.T1.11600, round(spouse.line.PEN.qualifying * param.pensionSplitRate, 2)), line.T1.11600))
-    source: "Form T1032, line 33 and note 1"
+      min(line.T1.11600, round(if(spouse.line.PEN.splitMonths == param.pensionSplitMonthsInYear, spouse.line.PEN.qualifying,
+      round(spouse.line.PEN.qualifying * spouse.line.PEN.splitMonths / param.pensionSplitMonthsInYear, 2)) * param.pensionSplitRate, 2)),
+      line.T1.11600))
+    source: "Form T1032, line 33 and note 1: lines 18 to 31 recalculated from the pension other than RRIF and annuity payments, months included"
   PEN.creditBase:
     label: Pension income for the pension income amount
     formula: "line.PEN.eligible - line.T1.21000 + line.PEN.received"
@@ -1650,6 +1691,34 @@ lines:
     formula: >-
       round(param.basicPersonalAmountMax - (param.basicPersonalAmountMax - param.basicPersonalAmountMin) * clamp(line.T1.23600 - param.basicPersonalAmountPhaseStart, 0, param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart) / (param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart), 2)
     source: "Federal Worksheet, line 30000: the full amount up to the 26% bracket, going down to the minimum at the 33% bracket"
+  # A personal amount can't be more than what a full-year resident could have claimed (ITA 118.91(b)(ii), the closing
+  # words; canada.ca, Federal non-refundable tax credits for newcomers and emigrants: "The total amount that you can claim
+  # for each federal non-refundable tax credit cannot be more than the amount that you could have claimed if you were a
+  # resident of Canada for the whole year"). The CRA caps each credit, each line, on its own (Taxi Lead's decision,
+  # SUG-11634). Here for the spouse amounts, lines 30300 and 30425 (SP.amount, SP.care) and each province's; lines 30000
+  # and 30100 aren't limited yet (SUG-11635). A full-year resident's amount takes the net world income for the whole year:
+  # yours (RES.worldIncome) and your spouse's (HH.spouseWorldIncome), where the prorated amount takes your spouse's on
+  # your days in Canada. For someone who lived here all year, each limit is the amount itself. Figures: SUG-11591.
+  RES.worldIncome:
+    label: Your net world income for {year}
+    # The Canadian part is read only after an income, as RES.full reads it: with none, it isn't asked.
+    formula: >-
+      if(person.residentAllYear, line.T1.23600,
+      line.T1.23600 + if(answer.nonResidentIncome > 0, max(0, answer.nonResidentIncome - answer.nonResidentCanadianIncome), 0))
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: line 23600, plus your income from outside Canada while not resident (the Canadian part is on line 23600 already; never less than nothing, as in your spouse's)"
+  CAP.30000:
+    label: Basic personal amount had you lived in Canada all year
+    formula: >-
+      round(param.basicPersonalAmountMax - (param.basicPersonalAmountMax - param.basicPersonalAmountMin) * clamp(line.RES.worldIncome - param.basicPersonalAmountPhaseStart, 0, param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart) / (param.basicPersonalAmountPhaseEnd - param.basicPersonalAmountPhaseStart), 2)
+    source: "ITA 118.91(b)(ii): the Federal Worksheet's line 30000 on your net world income for {year}"
+  CAP.30300:
+    label: Spouse or common-law partner amount had you lived in Canada all year
+    formula: "if(line.HH.partner == 1, max(0, line.CAP.30000 + if(answer.spouseInfirm, param.caregiverChildAmount, 0) - line.HH.spouseWorldIncome), 0)"
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: Schedule 5, line 30300, unprorated, less your spouse's or partner's net world income for {year}"
+  CAP.30425:
+    label: Canada caregiver amount for your spouse or partner had you lived in Canada all year
+    formula: "if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(param.caregiverMax, max(0, param.caregiverBase - line.HH.spouseWorldIncome)) - line.CAP.30300), 0)"
+    source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: Schedule 5, line 30425, unprorated, on your spouse's or partner's net world income for {year}, less the spouse amount you could then claim"
   T1.30000:
     label: Basic personal amount
     formula: >-
@@ -1665,16 +1734,24 @@ lines:
     label: Spouse or common-law partner amount before their net income
     formula: "if(line.HH.partner == 1, line.T1.30000 + if(answer.spouseInfirm, round(param.caregiverChildAmount * line.RES.factor, 2), 0), 0)"
     source: "Schedule 5, line 30300, lines 1 to 3: your basic personal amount (line 30000), plus ${param.caregiverChildAmount} for a spouse with an infirmity, prorated as line 30000 is"
-  SP.amount:
-    label: Spouse or common-law partner amount you could claim
+  SP.prorated:
+    label: Spouse or common-law partner amount for your days in Canada
     formula: "if(line.HH.partner == 1, max(0, line.S5.3 - line.HH.spouseIncomeForCredits), 0)"
     source: "Schedule 5, line 30300, lines 4 and 5: line 3 minus their net income"
-  SP.care:
-    label: Canada caregiver amount for your spouse or partner you could claim
+  SP.amount:
+    label: Spouse or common-law partner amount you could claim
+    formula: "min(line.SP.prorated, line.CAP.30300)"
+    source: "Schedule 5, line 30300: line 5, but no more than a full-year resident could claim (ITA 118.91(b)(ii))"
+  SP.careProrated:
+    label: Canada caregiver amount for your spouse or partner for your days in Canada
     formula: >-
       if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.caregiverMax * line.RES.factor, 2),
       max(0, round(param.caregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.SP.amount), 0)
     source: "Schedule 5 line 30425: ${param.caregiverBase} less their net income (up to ${param.caregiverMax}), less the spouse amount on line 30300"
+  SP.care:
+    label: Canada caregiver amount for your spouse or partner you could claim
+    formula: "min(line.SP.careProrated, line.CAP.30425)"
+    source: "Schedule 5 line 30425, but no more than a full-year resident could claim (ITA 118.91(b)(ii))"
 
   # The amount for an eligible dependant (Schedule 5, line 30400): claimed if, at any time in the year, the person had no
   # spouse or partner they lived with, supported or were supported by, and supported in a home they kept a dependant who
@@ -1906,11 +1983,126 @@ lines:
       if(answer.infirmDependants == 0, 0, min(round(param.caregiverMax * line.RES.factor, 2),
       max(0, round(param.caregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)))), 0)
     source: "Schedule 5 line 30450: ${param.caregiverBase} less the dependant's net income, up to ${param.caregiverMax}"
+  # Line 30500 (ITA 118(1)(b.1), 118(4)(b.1), 118(9.1); Schedule 5, line 30500): caregiverChildAmount ($2,740 for 2026)
+  # for each child under 18 at the end of the year with an impairment, claimed on one return only. Asked about each child
+  # once either spouse says one has an impairment (questions.yaml hasInfirmChildren, childImpairment). The return that
+  # names the child for line 30400 as their child takes it (118(1)(b.1)(ii)(A)); otherwise the couple's answer says who
+  # may (childImpairmentClaim), and when either may, the spouse resident in Canada longer, then the one with the higher
+  # net income, then the person preparing (figures, SUG-11564; SUG-12194). No line of ED.* or T1.23600 reads one of these.
+  IC.asked:
+    label: Either of you has a child under 18 with an impairment (1 for yes)
+    formula: "if(answer.hasInfirmChildren, 1, if(family.partnerInYear, if(spouse.answer.hasInfirmChildren, 1, 0), 0))"
+  IC.eitherClaimant:
+    label: Whose return claims line 30500 for a child either of you may claim (1 the person preparing, 2 their spouse or partner)
+    formula: >-
+      if(not family.partnerInYear, 1, if(person.role == "self",
+      if(spouse.line.RES.factor > line.RES.factor, 2, if(spouse.line.RES.factor < line.RES.factor, 1,
+      if(spouse.line.T1.23600 > line.T1.23600, 2, 1))),
+      if(line.RES.factor > spouse.line.RES.factor, 2, if(line.RES.factor < spouse.line.RES.factor, 1,
+      if(line.T1.23600 > spouse.line.T1.23600, 2, 1)))))
+    source: "ITA 118(4)(b.1): one of the parents. The app's rule, not the Act's: the one whose line 30500 is the larger (prorated less for a part-year resident), then the one with the higher net income, who usually has more tax to use it on; Schedule 2 moves most of what isn't used"
+  ICD.impaired:
+    label: Under 18 at the end of {year}, with an impairment, for line 30500 (1 for yes)
+    each: dependant
+    formula: "if(return.line.IC.asked == 1 and dependant.age < 18, if(dependant.answer.childImpairment, 1, 0), 0)"
+    source: "ITA 118(1)(b.1); Schedule 5, line 30500: under 18 at the end of the year, and likely to depend on others, for a long and continuous period of indefinite duration, for much more help with personal needs and care than children of the same age"
+  ICD.byEligibleDependant:
+    label: Whose return names them for line 30400 as their child (0 neither, 1 the person preparing, 2 their spouse or partner)
+    each: dependant
+    formula: >-
+      if(line.EDD.kind != 1, 0, if(line.EDD.bySelf == 1 and line.EDD.bySpouse == 1,
+      if(return.line.ED.claimed == 0 and return.line.ED.spouseClaimed == 1, 2, 1), if(line.EDD.bySelf == 1, 1, 2)))
+    source: "ITA 118(1)(b.1)(ii)(A): the individual who may deduct an amount under 118(1)(b) for the child, whether or not they choose line 30300 instead (Schedule 5 p. 6, first reason)"
+  # How each child's line 30500 is claimed: 1 or 2 through line 30400 (118(1)(b.1)(ii)(A)), 3 or 4 through "could"
+  # ((ii)(B)), 5 through living all year with both parents ((i)).
+  ICD.route:
+    label: How line 30500 is claimed for them (0 not; 1 the person preparing names them for line 30400, 2 their spouse or partner does; 3 the person preparing qualifies for line 30400 for them, 4 their spouse or partner does; 5 they lived all year with both parents)
+    each: dependant
+    formula: >-
+      if(line.ICD.impaired == 0, 0, if(line.ICD.byEligibleDependant > 0, line.ICD.byEligibleDependant,
+      if(line.EDD.bySelf == 1 or line.EDD.bySpouse == 1, 0,
+      if(dependant.answer.childImpairmentClaim == "self", 3, if(dependant.answer.childImpairmentClaim == "spouse", 4,
+      if(dependant.answer.childImpairmentClaim == "either", 5, 0))))))
+    source: "ITA 118(1)(b.1)(i) and (ii), 118(4)(b.1): one return for each child. Someone named for line 30400 who isn't the claimant's child (a grandchild, brother or sister not in their custody and control and wholly dependent on them, 252(1)(b)) takes line 30400's infirmity addition instead (D(A)(II)), not line 30500"
+  ICD.claimant:
+    label: Whose return claims line 30500 for them (0 neither, 1 the person preparing, 2 their spouse or partner)
+    each: dependant
+    formula: >-
+      if(line.ICD.route == 1 or line.ICD.route == 3, 1, if(line.ICD.route == 2 or line.ICD.route == 4, 2,
+      if(line.ICD.route == 5, return.line.IC.eitherClaimant, 0)))
+  # Support (ITA 118(5), (5.1)): asked of a child claimed through (ii), unless the claimant claims line 30400 for them,
+  # where ED.scope asks eligibleDependantSupport; through (i), only when the claimant made support payments.
+  ICD.support:
+    label: Whoever claims line 30500 for them is required to pay support for them (1 for yes)
+    each: dependant
+    formula: >-
+      if(line.ICD.route == 3 or line.ICD.route == 4 or (line.ICD.route == 1 and return.line.ED.pursued == 0)
+      or (line.ICD.route == 2 and return.line.ED.spousePursued == 0)
+      or (line.ICD.route == 5 and line.ICD.claimant == 1 and return.line.IC.supportPaid == 1)
+      or (line.ICD.route == 5 and line.ICD.claimant == 2 and return.line.IC.spouseSupportPaid == 1),
+      if(dependant.answer.childImpairmentSupport, 1, 0), 0)
+  ICD.bySelf:
+    label: The person preparing claims line 30500 for them (1 for yes)
+    each: dependant
+    formula: "if(line.ICD.claimant == 1, 1, 0)"
+  ICD.bySpouse:
+    label: Their spouse or partner claims line 30500 for them (1 for yes)
+    each: dependant
+    formula: "if(line.ICD.claimant == 2, 1, 0)"
+  ICD.supportSelf:
+    label: The person preparing would claim line 30500 for them and is required to pay support for them (1 for yes)
+    each: dependant
+    formula: "if(line.ICD.claimant == 1 and line.ICD.support == 1, 1, 0)"
+  ICD.supportSpouse:
+    label: Their spouse or partner would claim line 30500 for them and is required to pay support for them (1 for yes)
+    each: dependant
+    formula: "if(line.ICD.claimant == 2 and line.ICD.support == 1, 1, 0)"
+  ICD.minor:
+    label: Under 18 at the end of {year} (1 for yes)
+    each: dependant
+    formula: "if(dependant.age < 18, 1, 0)"
+  # The dependants are on the person preparing's return, so a spouse's return reads its counts from there.
+  ICX.impaired:
+    label: Children under 18 with an impairment in the year, whoever claims them, as the person preparing's return counts them
+    formula: "sum(dependants.ICD.impaired)"
+  ICX.minors:
+    label: Dependants under 18 at the end of {year}, as the person preparing's return counts them
+    formula: "sum(dependants.ICD.minor)"
+  ICX.count:
+    label: Children your spouse or partner claims line 30500 for
+    formula: "sum(dependants.ICD.bySpouse)"
+  ICX.support:
+    label: Children your spouse or partner would claim line 30500 for and is required to pay support for
+    formula: "sum(dependants.ICD.supportSpouse)"
+  IC.count:
+    label: Children you claim line 30500 for (T1 line 30499)
+    formula: 'if(person.role == "self", sum(dependants.ICD.bySelf), spouse.line.ICX.count)'
+  IC.supportPaid:
+    label: You made support payments (1 for yes)
+    formula: "if(answer.hasSupportPaid, 1, 0)"
+  IC.spouseSupportPaid:
+    label: Your spouse or partner made support payments (1 for yes)
+    formula: "if(family.partnerInYear, spouse.line.IC.supportPaid, 0)"
+  IC.impaired:
+    label: Children under 18 with an impairment in the year, whoever claims them
+    formula: 'if(person.role == "self", line.ICX.impaired, spouse.line.ICX.impaired)'
+  # Read by the message on Finish when a yes to hasInfirmChildren finds no dependant under 18 in the year (forms.yaml
+  # notes, INFIRMCHILD): line 30500 is then $0.
+  IC.minors:
+    label: Dependants under 18 at the end of {year}
+    formula: 'if(person.role == "self", line.ICX.minors, spouse.line.ICX.minors)'
+  IC.scope:
+    label: Line 30500 this app doesn't work out
+    formula: >-
+      if((if(person.role == "self", sum(dependants.ICD.supportSelf), spouse.line.ICX.support)) > 0,
+      unsupported("Line 30500 for a child you are required to pay support for depends on exceptions this app doesn't work out yet (ITA 118(5) and (5.1); Schedule 5, line 30500)"), 0)
+  ED.spouseClaimed:
+    label: Your spouse or partner claims the amount for an eligible dependant (1 for yes)
+    formula: "if(family.partnerInYear, spouse.line.ED.claimed, 0)"
   T1.30500:
     label: Canada caregiver amount for infirm children under 18 years of age
-    formula: >-
-      round((if(answer.hasInfirmChildren, answer.infirmChildren * param.caregiverChildAmount, 0)) * line.RES.factor, 2)
-    source: "T1 lines 30499 and 30500: ${param.caregiverChildAmount} for each child"
+    formula: "line.IC.scope + round(line.IC.count * param.caregiverChildAmount * line.RES.factor, 2)"
+    source: "T1 lines 30499 and 30500: ${param.caregiverChildAmount} for each child claimed on this return (Schedule 5, line 30500)"
   T1.T84:
     label: Credit amounts for you and your dependants (T1 line 84)
     formula: "line.T1.30000 + line.T1.30100 + line.T1.30300 + line.T1.30400 + line.T1.30425 + line.T1.30450 + line.T1.30500"
@@ -2045,15 +2237,41 @@ lines:
     formula: "answer.childProvincialTuitionTransfer"
     source: >-
       Line (2) of the designation on the student's T2202 (Provincial or territorial amount), for line 58600 of your
-      Form 428. It can be designated with no federal amount (line 32400), so it is asked wherever Form 428 has line 58600
+      Form 428. It can be designated with no federal amount (line 32400), except in Manitoba (The Income Tax Act
+      (Manitoba), s. 4.6(15)), so it is asked wherever Form 428 has line 58600, in Manitoba only with a federal amount
+  # Line 58600 takes the amount only from a student who resided in the province or territory of the person claiming it
+  # on December 31: otherwise the guides say special rules may apply, and they differ from one province's or territory's
+  # Act to another's (MB s. 4.6(14.1), PE s. 18(3); the figures of SUG-11521, section 5). Asked by each Form 428's line
+  # 58600 that reads it, only where it takes an amount (childTuitionStudentResided).
+  CHILD.provincialTuitionClaimed:
+    label: Provincial or territorial tuition transferred from a child or grandchild who resided in your province or territory
+    formula: >-
+      if(line.CHILD.provincialTuition > 0, if(answer.childTuitionStudentResided == "yes", line.CHILD.provincialTuition,
+      unsupported("Tuition transferred from a student who resided in another province or territory on December 31 isn't handled by this app: special rules may apply. Prepare this return yourself")), 0)
+    source: >-
+      Line 58600 of Form 428, from a student who resided in your province or territory on December 31. The T2202 (note 3)
+      and each province's and territory's information guide (5010-PC, 5007-PC, line 58600: "If you and the student were
+      not residents of the same province or territory on December 31, {year}, special rules may apply") don't say what
+      those rules are, so a student who resided elsewhere isn't handled
   T1.32600:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"
     source: "Schedule 2, line 13: their unused age amount and the tuition they designate to you"
+  # A spouse's expenses move only when none is from before the marriage or the common-law partnership (the CRA's
+  # reading, Folio S1-F1-C1 ¶1.10: the patient is a spouse "at the time the expense was incurred"; Taxi Lead's decision,
+  # SUG-11563). medicalBeforeUnion is asked of the return whose expenses move, and only then. All or nothing: a Yes keeps
+  # them all on that return, also those that could move; splitting them would need an amount.
   T1.33099:
     label: Medical expenses for you, your spouse and your children
-    formula: "if(family.partnerInYear and spouse.answer.claimSpouseMedical and line.HH.partner == 1, 0, line.OWN.medical) + if(family.partnerInYear and answer.claimSpouseMedical and line.HH.partner == 1, spouse.line.OWN.medical, 0)"
-    source: "Either spouse can claim the family's medical expenses: this return's own, unless the spouse claims them, and the spouse's when this return claims them"
+    formula: >-
+      if(family.partnerInYear and spouse.answer.claimSpouseMedical and line.HH.partner == 1 and line.OWN.medical > 0
+      and not answer.medicalBeforeUnion, 0, line.OWN.medical)
+      + if(family.partnerInYear and answer.claimSpouseMedical and line.HH.partner == 1 and spouse.line.OWN.medical > 0
+      and not spouse.answer.medicalBeforeUnion, spouse.line.OWN.medical, 0)
+    source: >-
+      Either spouse can claim the family's medical expenses: this return's own, unless the spouse claims them, and the
+      spouse's when this return claims them. When some were incurred before you were married or living common-law, none
+      move: they stay on the return they are entered on (ITA 118.2(2)(a); Income Tax Folio S1-F1-C1, ¶1.10)
   OWN.medical:
     label: Medical expenses on this return's receipts and entered here
     formula: "answer.medicalExpenses + sum(MEDICAL.box1)"
@@ -2144,8 +2362,22 @@ lines:
   # Step 6 – Refund or balance owing
   T1.42800:
     label: Provincial tax
-    formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app"))))))))))))))'
-    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment)"
+    formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app")))))))))))))) + line.SCOPE.provincialTuition'
+    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment), and so is one with provincial or territorial tuition designated to a spouse or partner in another province or territory (SCOPE.provincialTuition)"
+  # The student's own Schedule (S11) transfer line, where their spouse's or partner's Schedule (S2) doesn't read it: a
+  # spouse or partner who lived in another province or territory on December 31. Read here, so that the student is asked
+  # line (2) of their T2202 and an amount is refused on their return (the S11 transfer lines take only none there, the
+  # figures of SUG-11521, section 5): it is 0, or says so, as the transfer line is 0 or refused there.
+  SCOPE.provincialTuition:
+    label: Provincial or territorial tuition transferred to a spouse or partner in another province or territory
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province != person.province,
+      min(0, if(person.province == "NU", line.NUS11.24, if(person.province == "NT", line.NTS11.20, if(person.province == "YT", line.YTS11.19,
+      if(person.province == "NB", line.NBS11.17, if(person.province == "NL", line.NLS11.20, if(person.province == "NS", line.NSS11.20,
+      if(person.province == "PE", line.PES11.20, if(person.province == "BC", line.BCS11.17, if(person.province == "MB", line.MBS11.20, 0)))))))))), 0)
+    source: >-
+      The transfer line of your province's or territory's Schedule (S11), with a spouse or partner who lived in another
+      province or territory on December 31: the T2202 says special rules may apply (note 3), so only none is taken
   T1.42100:
     label: CPP contributions payable on self-employment income
     formula: 'if(person.province == "QC", 0, max(0, line.CPP.base + line.CPP.first + line.CPP.second - 2 * line.CPP.offset))'
@@ -2565,10 +2797,15 @@ lines:
       if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.province == "NU", line.NUS11.23,
       if(spouse.person.province == "NT", line.NTS11.19, if(spouse.person.province == "YT", line.YTS11.18,
       if(spouse.person.province == "NB", line.NBS11.16, if(spouse.person.province == "NL", line.NLS11.19,
-      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19, 0))))))), 0)
+      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19,
+      if(spouse.person.province == "BC", if(spouse.line.S2.13 > 0, line.BCS11.16, 0),
+      if(spouse.person.province == "MB", if(line.S11.24 > 0, line.MBS11.19, 0), 0))))))))), 0)
     source: >-
       The maximum transferable amount of the Schedule (S11) of your spouse's or partner's province or territory: NU(S11)
-      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, or NL(S11), NS(S11) and PE(S11) line 19
+      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, NL(S11), NS(S11) and PE(S11) line 19, BC(S11) line 16
+      (only to a spouse or partner who gets a federal amount from you on Schedule 2, line 13: BCS11.17 refuses it
+      otherwise), or MB(S11) line 19 (only with a federal amount transferred, federal Schedule 11 line 24: The Income Tax
+      Act (Manitoba), s. 4.6(14.1))
 
   # The outcome of one return; hints add it up over the year's returns and compare with and without their change.
   RESULT.net:

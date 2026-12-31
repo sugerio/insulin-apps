@@ -263,6 +263,28 @@ questions:
     parent: hasItemized
     ask: Gifts to charity by cash, check or card
     help: To churches, schools, charities and other qualified organizations, with a receipt or bank record for each.
+  # A gift to the New York Charitable Gifts Trust Fund (SUG-9143; figures SUG-9138 §C7, Taxi Lead's decision on
+  # SUG-11300, approved under taxi-routine §4): asked in the card of someone with cash gifts on an itemizing New York
+  # return (NYS.giftsTrustFundAsked). Yes refuses a New York City resident's New York return and tells anyone else to
+  # fill in Form IT-196's line 16b by hand; no line changes. Stored only as this answer. A yes or no asked as a choice,
+  # as a part of the card is.
+  nyGiftsTrustFund:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: NYS.giftsTrustFundAsked }
+    ask: >-
+      Some of your gifts by cash, check or card went to the New York Charitable Gifts Trust Fund (its Health Charitable
+      Account or Elementary and Secondary Education Account)
+    help: >-
+      A gift to this fund earns a New York credit of 85% of it on your return for the year after the gift (Form IT-228),
+      so only the other 15% counts as a gift on the federal return (IRS Schedule A instructions, Amounts You Can't
+      Deduct). Count only that 15% in your gifts by cash, check or card.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    default: "no"
   itemNoncashGifts:
     type: money
     module: deductions
@@ -482,15 +504,49 @@ lines:
     label: Total itemized deductions
     formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14 + line.SCOPE.itemized"
     source: "Schedule A, line 17: lines 4, 7, 10 and 14 (no casualty or other deductions, lines 15 and 16: SCOPE.itemized refuses them)"
+  # A head of household's choice to itemize, with their spouse's separate return prepared here (tax check SUG-12509): when
+  # it itemizes, the spouse gets no standard deduction (US.noStandard, federal.yaml). The couple's decision makes it
+  # (itemizeTogether, Taxi Lead on SUG-12560): itemize, or take the standard deduction, which IRC 63(e) lets a head of
+  # household do whatever its Schedule A, or by default whichever deducts more on this return alone. The answer is read
+  # on that default path too, so the app's best decision (decide.ts) finds it. Two spouses who are both heads of household
+  # under 7703(b) bind neither: each takes the larger alone. A head of household with the spouse here is unmarried under
+  # 7703(b) (US.considerUnmarried), so its standard deduction is its own (US.standardOwn), which this reads so that the
+  # spouse's US.noStandard doesn't read itself.
+  US.hohItemizes:
+    label: Head of household who itemizes, with the spouse's separate return prepared here (1 for yes)
+    formula: >-
+      if(family.partnerInYear, if(line.US.hoh == 1, if(spouse.line.US.separate == 1,
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0, if(line.SA.17 > line.US.standardOwn, 1, 0))),
+      if(line.SA.17 > line.US.standardOwn, 1, 0)), 0), 0)
+    source: >-
+      IRC 63(c)(6)(A), 63(e) and 63(g); Pub. 501, Head of Household: "The head of household filing status allows you to
+      choose the standard deduction even if your spouse chooses to itemize deductions"; Pub. 504, Head of Household:
+      "You can claim the standard deduction even if your spouse files a separate return and itemizes deductions"
   US.itemizes:
     label: The return itemizes (1 for yes)
     formula: >-
-      if(line.US.separate == 0, if(line.SA.17 > line.US.standard, 1, 0),
-      if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
-      if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0))),
-      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard, 1, 0))))
+      if(line.US.separate == 0, if(family.partnerInYear, if(line.US.hoh == 1, line.US.hohItemizes, if(line.SA.17 > line.US.standard, 1, 0)),
+      if(line.SA.17 > line.US.standard, 1, 0)),
+      if(family.partnerInYear, if(spouse.line.US.hoh == 1, if(line.SA.17 > line.US.standard, 1, 0),
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.SA.17 + spouse.line.SA.17 > line.US.standard + spouse.line.US.standard, 1, 0)))),
+      if(line.SA.17 > line.US.standard, 1, 0)))
     source: >-
-      Instructions, line 12e: the larger of the standard deduction and the itemized deductions; filing separately, itemize
-      if your spouse does (line 12b; a spouse who was a nonresident alien files no US return, foreign.yaml). With both spouses' returns prepared here, both itemize or neither does, whichever
-      costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever deducts
-      more together
+      Instructions, line 12e: the larger of the standard deduction and the itemized deductions. Married and not filing
+      jointly with a spouse who itemizes, the standard deduction is zero (US.noStandard, IRC 63(c)(6)(A); Instructions,
+      line 12e, Exception 2), and the return itemizes only when Schedule A is the larger. With both spouses' separate
+      returns prepared here, both itemize or neither does, whichever costs the two of you less (itemizeTogether, the
+      app's choice); until that can be worked out, whichever deducts more together. When one of them is a head of
+      household under 7703(b), that decision is the head of household's own (US.hohItemizes), and the spouse filing
+      separately takes the larger alone (tax check SUG-12509)
+
+# A head of household whose spouse's separate return is prepared here, and who takes the standard deduction though its
+# own Schedule A is more: the couple's decision (itemizeTogether) found the two of them pay less (Taxi Lead on
+# SUG-12560). Said from this return's own lines only.
+notes:
+  HOHSTANDARD:
+    text: >-
+      You take the standard deduction, {line.US.standard}, though your itemized deductions on Schedule A come to
+      {line.SA.17}: when you itemize, your spouse, filing separately, gets no standard deduction (IRC 63(c)(6)(A); Form
+      1040, line 12b), and the two of you pay less tax this way
+    applies: "if(family.partnerInYear, if(line.US.hoh == 1, if(line.US.itemizes == 0, line.SA.17 > line.US.standard, false), false), false)"

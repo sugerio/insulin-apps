@@ -1,0 +1,1214 @@
+# Minnesota's 2026 Form M1 and its schedules (SUG-9743 §3 to §7): Schedule M1M (MNM) and its worksheets for line 14
+# (MNSS) and line 15 (MNM15W), Schedule M1SA (MNSA), Schedule M1MT (MNMT), Schedule M1C (MNC) with Schedules M1MA (MNMA),
+# M1LTI (MNLTI), M1SLC (MNSLC) and M1529 (MN529), Schedule M1REF (MNREF) with Schedules M1CD (MNCD), M1CWFC (MNCW), M1ED
+# (MNED) and M1RENT (MNRENT), Schedule M1R (MNR) and Schedule M1QPEN (MNQ). Lines always 0 in Taxi's scope (lines 6,
+# 14a, 14b, 18 and 27: SUG-9743 §10.4) are defined as 0, so the list and the worksheet show them blank, as the form asks.
+#
+# Who holds which line: Form M1 and its schedules are on the return's filer (MN.return): the person preparing's on a
+# joint return, each spouse's own on separate ones. Each spouse's own answers and forms are read from their own record
+# (MN.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line and on each worksheet step that has cents, 50 cents up ([M1-I] p. 9: "129.49 becomes 129,
+# and 129.50 becomes 130").
+lines:
+  # The hooks the shared machinery reads (states.MN, state.yaml).
+  MN.files:
+    label: A Minnesota return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MN" or (line.US.joint == 1 and spouse.person.province == "MN"), 1, 0)'
+  MN.joint:
+    label: Form M1 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[M1-I] p. 9: \"You must use the same filing status you used on your federal return\"; Minnesota isn't a community property state"
+  MN.return:
+    label: This return holds Form M1 (1 for yes)
+    formula: 'if(line.MN.files == 1 and (person.role == "self" or line.MN.joint == 0), 1, 0)'
+  MN.outcome:
+    label: Minnesota refund less the amount owed
+    formula: "line.MN1.24 - line.MN1.26"
+  # Minnesota asks for Form M1 wherever the federal return is required (289A.08 subd. 1(a): IRC 6012), and wherever
+  # Minnesota gross income reaches the table's amount; Finish says it doesn't ask only where neither does. The federal
+  # test is Colorado's (CO.required, SUG-11232 M2), and a business's gross income, which Colorado's doesn't read. It
+  # counts as required wherever line 9 can't tell: someone who can be claimed (Chart B, in place of p. 6's dependant
+  # test, which would say required less often), a separate return ($5), business income (Chart C), a loss on line 7 or
+  # 8, any Form 1099-B or capital loss carryover (gross income counts each gain, which a loss nets on line 7), the
+  # foreign earned income exclusion, a tax on Schedule 2 or the alternative minimum tax, an HSA distribution, and a
+  # business's gross income (Schedule C line 7: Chart A counts it, not the net profit line 9 holds, which can be $0).
+  # Subd. 1(a)(2)'s relief for a resident under the single amount isn't built (SUG-11891 F1, SUG-11928): where it might
+  # apply, Taxi says nothing, as DOR's p. 6 would.
+  MN.required:
+    label: Minnesota requires this return (1 for yes)
+    formula: "if(line.MN.return == 0, 0, if(line.MN.federalRequired == 1 or line.MN.grossIncome >= line.MN.filingThreshold, 1, 0))"
+    source: >-
+      Minn. Stat. 289A.08 subd. 1(a) and (d); [M1-I] p. 6, Who Must File: a full-year resident who must file a federal
+      return, or whose income is at least the table's amount for the filing status and age
+  MN.federalRequired:
+    label: The federal return is required, as Colorado's note tests it, and from a business's gross income (1 for yes)
+    formula: >-
+      if(line.MN.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.MN.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.MN.joint == 1, count(spouse.B.box1D), 0) > 0
+      or line.SC.7 + if(line.MN.joint == 1, spouse.line.SC.7, 0) > 0, 1,
+      if(line.F1040.9 >= line.MN.federalThreshold, 1, 0)))
+    source: >-
+      Instructions for Form 1040 ({year}), Charts A to C, as CO.required reads them (SUG-11232, M2), with Chart A's
+      gross income of a business, Schedule C line 7, not its net profit (as LAR.grossOther reads it): Form 1040 line 9
+      stands for Chart A's gross income (it holds only the taxable part of social security) where none of the flags shows
+      income it nets or leaves out
+  MN.federalThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.MN.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.MN.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      Instructions for Form 1040 ({year}), Chart A: the basic standard deduction, with the additional amount for each
+      spouse 65 or older (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or
+      $26,200; qualifying surviving spouse $32,200 or $33,850)
+  MN.grossIncome:
+    label: Minnesota gross income for the filing requirement
+    formula: "if(line.MN.return == 0, 0, line.F1040.9 + line.MNM.1 + line.MNM.2 - line.MNM.16)"
+    source: >-
+      Minn. Stat. 289A.08 subd. 1(c) and 290.01 subd. 20: federal gross income, plus Schedule M1M lines 1 and 2 (other
+      states' bond interest and exempt-interest dividends), less line 16 (U.S. bond interest) (SUG-11514 (c))
+  MN.filingThreshold:
+    label: Income from which a full-year resident must file Form M1
+    formula: >-
+      if(line.US.separate == 1, param.mnFilingSeparate, if(line.US.jointRates == 1, param.mnFilingJoint
+      + line.MN.seniors * param.mnStandardBoxMarried, if(line.US.hoh == 1, param.mnFilingHead, param.mnFilingSingle)
+      + line.MN.seniors * param.mnStandardBox))
+    source: "[M1-I] p. 6, the table: by filing status, more for each of you born before January 2, {year-64}"
+
+  # Each person's own answers and forms, read from their own record: on a joint Form M1 the spouse's are added.
+  MN.senior:
+    label: 65 or older for Minnesota (1 for yes)
+    formula: "if(person.ageDayBefore >= param.mnSeniorAge, 1, 0)"
+    source: "[M1-I] pp. 12 and 15: born before January 2, {year-64}"
+  MN.seniors:
+    label: People on this Form M1 who are 65 or older
+    formula: "if(line.MN.return == 1, line.MN.senior + if(line.MN.joint == 1, spouse.line.MN.senior, 0), 0)"
+  MN.boxes:
+    label: Boxes checked for line 4 (65 or older, blind)
+    formula: >-
+      if(line.MN.return == 1, line.MN.seniors + if(answer.isBlind, 1, 0)
+      + if(line.MN.joint == 1, if(spouse.answer.isBlind, 1, 0), 0), 0)
+    source: "[M1-I] p. 12: you, and your spouse on a joint return, 65 or older (born before January 2, {year-64}) or blind; on a separate return, your own boxes"
+  MN.ownExemptInterest:
+    label: This person's tax-exempt interest from Minnesota's or the U.S. territories' bonds, which Minnesota doesn't add
+    formula: "if(line.MN.files == 1 and sum(INT.box8) > 0, min(answer.mnExemptInterestNotAdded, sum(INT.box8)), 0)"
+    source: >-
+      [M1M] p. 3, line 1: interest from bonds of a state other than Minnesota or its local governments; Puerto Rico's,
+      Guam's, the U.S. Virgin Islands', the Northern Mariana Islands' and American Samoa's are none of them, and federal law
+      bars any State from taxing their interest (48 USC 745, 1423a, 1403 and 1670(b), and the Covenant with the Northern
+      Mariana Islands 607(a); American Samoa's bonds issued after October 16, 2004, or its industrial development bonds:
+      Pub. L. 108-326, sec. 2; SUG-10842)
+  MN.ownExemptDividends:
+    label: This person's exempt-interest dividends that Minnesota doesn't add
+    formula: "if(line.MN.files == 1 and sum(DIV.box12) > 0, min(answer.mnExemptDividendsNotAdded, sum(DIV.box12)), 0)"
+    source: "[M1M] p. 3, line 2: from a fund with 95% or more of its exempt-interest dividends from Minnesota bonds, only the non-Minnesota part is added"
+  MN.ownUsInterest:
+    label: This person's interest and fund dividends from U.S. government obligations
+    formula: "if(line.MN.files == 1, sum(INT.box3) + if(sum(DIV.box1A) > 0, min(answer.mnUsGovDividends, sum(DIV.box1A)), 0), 0)"
+    source: "[M1M] p. 6, line 16: U.S. bonds, bills, notes and savings bonds (Form 1099-INT, box 3), and fund dividends from them; not Ginnie Mae, Fannie Mae or Freddie Mac"
+  MN.ownMilitaryPay:
+    label: This person's active-duty U.S. armed forces pay in their W-2 wages
+    formula: "if(line.MN.files == 1 and sum(W2.box1) > 0, min(answer.mnMilitaryPay, sum(W2.box1)), 0)"
+    source: "[M1M] p. 7, line 22: federal active-duty military pay of a Minnesota resident, as federally taxable (at most the person's W-2 wages)"
+  MN.ownGuardPay:
+    label: This person's National Guard and reserve pay in their W-2 wages
+    formula: "if(line.MN.files == 1 and sum(W2.box1) - line.MN.ownMilitaryPay > 0, min(answer.mnGuardPay, sum(W2.box1) - line.MN.ownMilitaryPay), 0)"
+    source: "[M1M] p. 7, line 23: training, drills, state active service, ADOS and AGR pay not on line 22"
+  MN.ownRetirementPay:
+    label: This person's taxable IRA and pension amounts
+    formula: "line.US.ownIraTaxable + line.US.ownPensionTaxable"
+  MN.ownMilitaryRetirement:
+    label: This person's military retirement and survivor benefit plan pay
+    formula: "if(line.MN.files == 1 and line.US.ownPensionTaxable > 0, min(answer.mnMilitaryRetirement, line.US.ownPensionTaxable), 0)"
+    source: "[M1M] p. 8, line 27: retirement pay for service in the armed forces and survivor benefit plan payments, as federally taxable (a pension, not an IRA's distribution)"
+  MN.ownPublicPension:
+    label: This person's taxable qualified public pension for service without social security
+    formula: >-
+      if(line.MN.files == 1 and line.US.ownPensionTaxable - line.MN.ownMilitaryRetirement > 0,
+      min(answer.mnQualifiedPublicPension, line.US.ownPensionTaxable - line.MN.ownMilitaryRetirement), 0)
+    source: "[M1QPEN] line 1 and its Worksheet for Line 1; any part on Schedule M1M line 27 is left out"
+  MN.ownEarned:
+    label: This person's earned income for Schedules M1SLC and M1MA (wages and net self-employment earnings)
+    formula: "max(0, round(line.US.ownWages + line.SC.31 - line.SE.13, 0))"
+    source: "[M1SLC] line 6: W-2 box 1 and net earnings from self-employment"
+
+  # Form M1, lines A to 3 (SUG-9743 §3.1): federal amounts.
+  MN1.A:
+    label: "Form M1, line A: wages, salaries, tips (Form 1040, line 1z)"
+    formula: "if(line.MN.return == 1, round(line.F1040.1z, 0), 0)"
+    source: "[M1-I] p. 11, line A"
+  MN1.B:
+    label: "Form M1, line B: IRA distributions, pensions and annuities (Form 1040, lines 4b and 5b)"
+    formula: "if(line.MN.return == 1, round(line.F1040.4b + line.F1040.5b, 0), 0)"
+    source: "[M1-I] p. 11, line B"
+  MN1.D:
+    label: "Form M1, line D: federal taxable income (Form 1040, line 15)"
+    formula: "if(line.MN.return == 1, round(line.F1040.15, 0), 0)"
+    source: "[M1-I] p. 11, line D"
+  MN1.E:
+    label: "Form M1, line E: social security benefits (Form 1040, line 6a)"
+    formula: "if(line.MN.return == 1, round(line.F1040.6a, 0), 0)"
+    source: "[M1-I] p. 11, line E"
+  MN1.F:
+    label: "Form M1, line F: taxable social security benefits (Form 1040, line 6b)"
+    formula: "if(line.MN.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "[M1-I] p. 11, line F"
+  MN1.1:
+    label: Federal adjusted gross income
+    formula: "if(line.MN.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[M1] line 1: Form 1040, line 11a; [M1-I] p. 11 (no pass-through entity tax in Taxi's scope)"
+
+  # Schedule M1M, additions (SUG-9743 §3.2): lines 3 to 11 are 0 here; R-MN1 refuses what would fill them.
+  MNM.1:
+    label: "Schedule M1M, line 1: interest from municipal bonds of another state or its governmental units"
+    formula: >-
+      if(line.MN.return == 1, round(max(0, sum(INT.box8) - line.MN.ownExemptInterest
+      + if(line.MN.joint == 1, sum(spouse.INT.box8) - spouse.line.MN.ownExemptInterest, 0)), 0), 0)
+    source: "[M1M] p. 3, line 1: tax-exempt interest on Form 1040 line 2a from bonds of a state other than Minnesota or its local governments"
+  MNM.2:
+    label: "Schedule M1M, line 2: exempt-interest dividends from mutual funds"
+    formula: >-
+      if(line.MN.return == 1, round(max(0, sum(DIV.box12) - line.MN.ownExemptDividends
+      + if(line.MN.joint == 1, sum(spouse.DIV.box12) - spouse.line.MN.ownExemptDividends, 0)), 0), 0)
+    source: "[M1M] p. 3, line 2: from a fund with 95% or more of them from Minnesota bonds, only the non-Minnesota part; from any other fund, all of them"
+  MNM.12:
+    label: "Schedule M1M, line 12: total additions"
+    formula: "line.MNM.1 + line.MNM.2"
+  MN1.2:
+    label: Additions to income (Schedule M1M, line 12)
+    formula: "line.MNM.12"
+  MN1.3:
+    label: Add lines 1 and 2
+    formula: "line.MN1.1 + line.MN1.2"
+
+  # Line 4: the standard deduction (SUG-9743 §4.1, §4.2), or Schedule M1SA (§4.3), whichever deducts more with the
+  # charitable subtraction (§4.4). Worksheet A limits both over $244,400 of AGI ($122,200 separate); its steps with cents
+  # are rounded.
+  MN.standardTable:
+    label: Minnesota standard deduction from the table for line 4
+    formula: >-
+      if(line.MN.return == 0, 0, if(line.US.jointRates == 1, param.mnStandardJoint, if(line.US.hoh == 1, param.mnStandardHead,
+      param.mnStandardSingle)) + line.MN.boxes * if(line.US.jointRates == 1 or line.US.separate == 1, param.mnStandardBoxMarried, param.mnStandardBox))
+    source: "[M1-I] p. 13, Standard Deduction Table for Line 4; [PR]"
+  MN.standardDependent:
+    label: Standard deduction of someone who can be claimed as a dependent (Worksheet for Line 4)
+    formula: >-
+      if(line.MN.return == 1 and line.US.claimable == 1,
+      min(if(round(line.US.dependentEarned, 0) > param.mnDependentEarnedFloor, round(line.US.dependentEarned, 0) + param.mnDependentEarnedAdd, param.mnDependentMinimum),
+      param.mnStandardSingle + line.MN.boxes * if(line.US.jointRates == 1 or line.US.separate == 1, param.mnStandardBoxMarried, param.mnStandardBox)), 0)
+    source: >-
+      [M1-I] p. 13, Worksheet for Line 4: when you, or your spouse on a joint return, can be claimed as a dependent; step 1
+      earned income (Form 1040 line 1z and Schedule 1 lines 3, 6, 8r, 8t and 8u, less line 15) plus $350 if more than
+      $950, else $1,300; step 2 $15,300 for every status; the smaller
+  MN.standardBase:
+    label: Standard deduction before Worksheet A
+    formula: "if(line.US.claimable == 1, line.MN.standardDependent, line.MN.standardTable)"
+  MN.limitAmount:
+    label: Worksheet A's amount for the AGI (steps 2 to 6)
+    formula: >-
+      if(line.MN.return == 1 and line.MN1.1 > if(line.US.separate == 1, param.mnLimitStartSeparate, param.mnLimitStart),
+      round(min(line.MN1.1 - if(line.US.separate == 1, param.mnLimitStartSeparate, param.mnLimitStart),
+      if(line.US.separate == 1, param.mnLimitCapSeparate, param.mnLimitCap)) * param.mnLimitRate, 0)
+      + round(max(0, line.MN1.1 - if(line.US.separate == 1, param.mnLimitTopSeparate, param.mnLimitTop)) * param.mnLimitTopRate, 0), 0)
+    source: "[M1-I] p. 14, Worksheet A for Line 4, steps 2 to 6; [M1SA] p. 9, Worksheet A for Line 28"
+  MN.standardReduction:
+    label: Standard deduction taken away over the AGI limit (Worksheets A and B for line 4)
+    formula: >-
+      if(line.MN.limitAmount == 0, 0, if(line.MN1.1 > param.mnLimitWorksheetB, round(line.MN.standardBase * param.mnLimitMost, 0),
+      min(line.MN.limitAmount, round(line.MN.standardBase * param.mnLimitMost, 0))))
+    source: "[M1-I] p. 14, Worksheet A, steps 8 and 9 (80% of the deduction at most), and Worksheet B over $1,107,750 (80%)"
+  MN.standard:
+    label: Minnesota standard deduction
+    formula: "line.MN.standardBase - line.MN.standardReduction"
+
+  # Schedule M1SA, Minnesota itemized deductions (SUG-9743 §4.3): from federal Schedule A's lines, with Minnesota's own
+  # floors and limits. Lines 9, 12, 13, 17 and 22 to 26 are 0 here (R-MN4 refuses what would fill them).
+  MNSA.1:
+    label: "Schedule M1SA, line 1: federal adjusted gross income (0 if negative)"
+    formula: "if(line.MN.return == 1, max(0, line.MN1.1), 0)"
+  MNSA.2:
+    label: "Schedule M1SA, line 2: medical and dental expenses (federal Schedule A, line 1)"
+    formula: "if(line.MN.return == 1, round(line.SA.1, 0), 0)"
+    source: "[M1SA] p. 3, line 2"
+  MNSA.3:
+    label: "Schedule M1SA, line 3: 10% of line 1"
+    formula: "round(line.MNSA.1 * param.mnMedicalFloor, 0)"
+  MNSA.4:
+    label: "Schedule M1SA, line 4: medical and dental expenses over 10%"
+    formula: "max(0, line.MNSA.2 - line.MNSA.3)"
+  MNSA.5:
+    label: "Schedule M1SA, line 5: real estate taxes (federal Schedule A, line 5b)"
+    formula: "if(line.MN.return == 1, round(line.SA.5b, 0), 0)"
+    source: "[M1SA] p. 4, line 5"
+  MNSA.6:
+    label: "Schedule M1SA, line 6: personal property taxes (federal Schedule A, line 5c)"
+    formula: "if(line.MN.return == 1, round(line.SA.5c, 0), 0)"
+    source: "[M1SA] p. 5, line 6"
+  MNSA.7:
+    label: "Schedule M1SA, line 7: add lines 5 and 6"
+    formula: "line.MNSA.5 + line.MNSA.6"
+  MNSA.8:
+    label: "Schedule M1SA, line 8: the smaller of line 7 and $10,000 ($5,000 married filing separately)"
+    formula: "min(line.MNSA.7, if(line.US.separate == 1, param.mnPropertyTaxCapSeparate, param.mnPropertyTaxCap))"
+    source: "[M1SA] line 8: no state income or sales tax"
+  MNSA.10:
+    label: "Schedule M1SA, line 10: taxes you paid"
+    formula: "line.MNSA.8"
+  MNSA.11:
+    label: "Schedule M1SA, line 11: home mortgage interest reported on Form 1098 (federal Schedule A, line 8a)"
+    formula: "if(line.MN.return == 1, round(line.SA.8a, 0), 0)"
+    source: "[M1SA] p. 5, line 11: not federal line 8d's mortgage insurance premiums"
+  MNSA.14:
+    label: "Schedule M1SA, line 14: interest you paid"
+    formula: "line.MNSA.11"
+  MNSA.15:
+    label: "Schedule M1SA, line 15: gifts by cash or check (federal Schedule A, line 11)"
+    formula: "if(line.MN.return == 1, round(line.SA.11, 0), 0)"
+    source: "[M1SA] p. 7, line 15"
+  MNSA.16:
+    label: "Schedule M1SA, line 16: gifts other than by cash or check (federal Schedule A, line 12)"
+    formula: "if(line.MN.return == 1, round(line.SA.12, 0), 0)"
+    source: "[M1SA] p. 7, line 16"
+  MNSA.18:
+    label: "Schedule M1SA, line 18: add lines 15 to 17"
+    formula: "line.MNSA.15 + line.MNSA.16"
+  MNSA.19:
+    label: "Schedule M1SA, line 19: 1% of line 1"
+    formula: "round(line.MNSA.1 * param.mnGiftFloor, 0)"
+    source: "[M1SA] p. 6: \"Contributions disallowed by the 1% floor are permanently lost\""
+  MNSA.21:
+    label: "Schedule M1SA, line 21: gifts to charity over 1%"
+    formula: "max(0, line.MNSA.18 - line.MNSA.19)"
+  MNSA.27:
+    label: "Schedule M1SA, line 27: total itemized deductions before the limit"
+    formula: "line.MNSA.4 + line.MNSA.10 + line.MNSA.14 + line.MNSA.21"
+  MNSA.28:
+    label: "Schedule M1SA, line 28: itemized deductions limitation"
+    formula: >-
+      if(line.MN.limitAmount == 0 or line.MNSA.27 - line.MNSA.4 <= 0, 0,
+      if(line.MN1.1 > param.mnLimitWorksheetB, round((line.MNSA.27 - line.MNSA.4) * param.mnLimitMost, 0),
+      min(line.MN.limitAmount, round((line.MNSA.27 - line.MNSA.4) * param.mnLimitMost, 0))))
+    source: "[M1SA] p. 9, Worksheets A and B for Line 28: 80% at most of line 27 less lines 4, 13 and 22"
+  MNSA.29:
+    label: "Schedule M1SA, line 29: Minnesota itemized deductions"
+    formula: "line.MNSA.27 - line.MNSA.28"
+  MN.charity:
+    label: Charitable contribution subtraction if the return doesn't itemize (Worksheet for Line 13)
+    formula: "if(line.MN.return == 1, max(0, round((line.MNSA.18 - line.MNSA.19 - param.mnCharityFloor) * param.mnCharityRate, 0)), 0)"
+    source: "[M1M] p. 4, Worksheet for Line 13: gifts (Schedule M1SA lines 15 and 16) less 1% of line 1 and $500, times 50%"
+  MN.itemizes:
+    label: The Minnesota return itemizes, with Schedule M1SA (1 for yes)
+    # Married filing separately with both spouses' returns prepared here: both itemize or neither does, whichever
+    # deducts more together (SUG-9743 §2); with the spouse's return not here, itemize if the spouse does.
+    formula: >-
+      if(line.MN.return == 0, 0, if(line.US.separate == 1, if(family.partnerInYear,
+      if(line.MNSA.29 + spouse.line.MNSA.29 > line.MN.standard + line.MN.charity + spouse.line.MN.standard + spouse.line.MN.charity, 1, 0),
+      if(answer.mnSpouseItemizes, 1, if(line.MNSA.29 > line.MN.standard + line.MN.charity, 1, 0))),
+      if(line.MNSA.29 > line.MN.standard + line.MN.charity, 1, 0)))
+    source: >-
+      [M1-I] p. 12: "You will generally pay less Minnesota income tax if you take the larger of your itemized or
+      standard deduction"; [M1M] p. 4: the charitable subtraction only without Schedule M1SA; [M1-I] pp. 3 and 12 and
+      [M1SA] p. 3: married filing separately, no standard deduction if your spouse itemizes; on a tie, no Schedule M1SA
+      (SUG-9743 §4.4)
+  MN1.4:
+    label: Itemized deductions or standard deduction
+    formula: "if(line.MN.itemizes == 1, line.MNSA.29, line.MN.standard)"
+
+  # Line 5: the dependent exemptions (SUG-9743 §4.5): none for someone who can be claimed.
+  MN.exemptionBase:
+    label: Dependent exemptions before the reduction (Worksheet for Line 5, step 3)
+    formula: "if(line.MN.return == 1 and line.US.claimable == 0, sum(dependants.DEP.dependent) * param.mnExemption, 0)"
+    source: "[M1-I] p. 14, Worksheet for Line 5: the dependents on Schedule M1DQC, as on the federal return, times $5,300; \"do not complete the Worksheet for Line 5\" if someone can claim you"
+  MN.exemptionStart:
+    label: AGI over which the dependent exemptions are reduced (step 5)
+    formula: >-
+      if(line.US.jointRates == 1, param.mnExemptionStartJoint, if(line.US.hoh == 1, param.mnExemptionStartHead,
+      if(line.US.separate == 1, param.mnExemptionStartSeparate, param.mnExemptionStartSingle)))
+  MN.exemptionReduction:
+    label: Dependent exemptions taken away over the AGI (Worksheet for Line 5, steps 6 to 9)
+    formula: >-
+      if(line.MN.exemptionBase == 0 or line.MN1.1 <= line.MN.exemptionStart, 0,
+      if(line.MN1.1 - line.MN.exemptionStart > if(line.US.separate == 1, param.mnExemptionSpanSeparate, param.mnExemptionSpan), line.MN.exemptionBase,
+      round(line.MN.exemptionBase * line.MN.exemptionSteps * param.mnExemptionStepRate, 0)))
+    source: "[M1-I] p. 14, steps 6 to 9: 2% for each $2,500 ($1,250 separate) or part of the AGI over step 5; none over $122,500 ($61,250)"
+  MN.exemptionSteps:
+    label: Each $2,500 ($1,250 separate) or part of the AGI over step 5 (Worksheet for Line 5, step 7)
+    formula: >-
+      if(line.MN1.1 <= line.MN.exemptionStart, 0, if(line.US.separate == 1,
+      (0 - floor(line.MN.exemptionStart - line.MN1.1, 1250)) / 1250,
+      (0 - floor(line.MN.exemptionStart - line.MN1.1, 2500)) / 2500))
+  MN1.5:
+    label: Exemptions for dependents
+    formula: "line.MN.exemptionBase - line.MN.exemptionReduction"
+  MN1.6:
+    label: State income tax refund (Schedule 1, line 1)
+    # A taxable state refund is refused on the federal return (SUG-9743 §3.5).
+    formula: "0"
+    source: "[M1-I] p. 14, line 6"
+
+  # Schedule M1M, subtractions (SUG-9743 §3.3): lines 19 to 21, 24 to 26, 28 to 30 and 32 to 42 are 0 here; R-MN2
+  # refuses what would fill them.
+  MNM.13:
+    label: "Schedule M1M, line 13: charitable contributions if you didn't itemize"
+    formula: "if(line.MN.itemizes == 1, 0, line.MN.charity)"
+    source: "[M1M] p. 4, line 13"
+  MN.ssThreshold:
+    label: AGI under which taxable social security is subtracted in full (line 14)
+    formula: >-
+      if(line.US.jointRates == 1, param.mnSsThresholdJoint, if(line.US.separate == 1, param.mnSsThresholdSeparate, param.mnSsThresholdSingle))
+    source: "[M1M] p. 4, line 14: $86,410 single and head of household, $110,780 joint and qualifying surviving spouse, $55,390 separate"
+  MN.ssWorksheet:
+    label: Line 14 is worked out on its worksheet, the AGI being over the threshold (1 for yes)
+    formula: "if(line.MN.return == 1 and line.MN1.F > 0 and line.MN1.1 >= line.MN.ssThreshold, 1, 0)"
+  MN.ssSteps:
+    label: Each $4,000 ($2,000 separate) or part of the AGI over the threshold (Worksheet for Line 14, step 4)
+    formula: >-
+      if(line.MN.ssWorksheet == 0, 0, if(line.US.separate == 1,
+      (0 - floor(line.MN.ssThreshold - line.MN1.1, 2000)) / 2000,
+      (0 - floor(line.MN.ssThreshold - line.MN1.1, 4000)) / 4000))
+  MNSS.8:
+    label: "Worksheet for Line 14, step 8: the simplified method"
+    formula: >-
+      if(line.MN.ssWorksheet == 0, 0, max(0, line.MN1.F - round(line.MN1.F * min(10, line.MN.ssSteps) * param.mnSsStepRate, 0)))
+    source: "[M1M] p. 5, Worksheet for Line 14, steps 3 to 8: 10% for each $4,000 ($2,000 separate) or part of the AGI over the threshold, at most 10"
+  MNSS.19:
+    label: "Worksheet for Line 14, step 19: the alternative method's income"
+    formula: >-
+      if(line.MN.ssWorksheet == 0, 0, max(0, round(line.F1040.9, 0) - line.MN1.F + round(line.F1040.6a * 0.5, 0)
+      + round(line.F1040.2a, 0) - max(0, round(line.S1.26, 0) - round(line.S1.21, 0))))
+    source: "[M1M] p. 5, steps 11 to 19: Form 1040 line 9 less line 6b, plus half of line 6a and line 2a, less Schedule 1 line 26 less line 21"
+  MNSS.28:
+    label: "Worksheet for Line 14, step 28: the alternative method"
+    formula: >-
+      if(line.MN.ssWorksheet == 0, 0, min(line.MN1.F, max(0,
+      if(line.US.jointRates == 1, param.mnSsAltMaxJoint, if(line.US.separate == 1, param.mnSsAltMaxSeparate, param.mnSsAltMaxSingle))
+      - round(max(0, line.MNSS.19 - if(line.US.jointRates == 1, param.mnSsAltStartJoint, if(line.US.separate == 1, param.mnSsAltStartSeparate, param.mnSsAltStartSingle)))
+      * param.mnSsAltRate, 0))))
+    source: "[M1M] p. 5, steps 21 to 28: $4,560 ($5,840 joint, $2,920 separate) less 20% of step 19 over $69,250 ($88,630, $44,315), at most line 6b"
+  MNM.14:
+    label: "Schedule M1M, line 14: social security benefits"
+    formula: "if(line.MN.return == 0 or line.MN1.F == 0, 0, if(line.MN.ssWorksheet == 1, max(line.MNSS.8, line.MNSS.28), line.MN1.F))"
+    source: "[M1M] p. 4, line 14: in full under the threshold; over it, the larger of the worksheet's steps 28 and 29 (no railroad benefits in Taxi's scope)"
+
+  # Schedule M1DQC's children (SUG-9743 §6.3): the child tax credit's qualifying child (under 18) and the working
+  # family credit's qualifying older child, by the federal earned income credit's qualifying child tests without the
+  # support test, with an SSN, ITIN or ATIN issued by the due date, or applied for by then: the federal credits' timed
+  # number (DEP.tinInTime: not one issued later, nor an ITIN applied for with a return mailed late; SUG-9810).
+  DEP.mnNumber:
+    each: dependant
+    label: Has an SSN, ITIN or ATIN, issued or applied for by the due date, for Schedule M1DQC (1 for yes)
+    formula: "line.DEP.tinInTime"
+    source: '[M1DQC] p. 3, step 2: "an SSN, ITIN, or ATIN issued or applied for on or before the due date of your return (including extensions)"'
+  # The number is read last (DEP.mnQualifyingChild, DEP.mnOlderChild), so the mailing is asked only where it decides.
+  DEP.mnChildTests:
+    each: dependant
+    label: Meets Schedule M1DQC's tests but age and number (1 for yes)
+    formula: "if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and not dependant.answer.filedJointReturn, 1, 0)"
+    source: >-
+      [M1DQC] pp. 2-3: your son, daughter, stepchild, foster child, sibling or a descendant of one, who lived with you more
+      than half of {year}, files no joint return, with an SSN, ITIN or ATIN (DEP.mnNumber); no support test
+  DEP.mnAge:
+    label: Age at the end of {year}, reached the day before the birthday
+    each: dependant
+    formula: "dependant.age + dependant.bornJanuary1"
+  DEP.mnQualifyingChild:
+    each: dependant
+    label: A qualifying child for Minnesota's child tax credit (1 for yes)
+    formula: "if(line.DEP.mnChildTests == 1 and line.DEP.mnAge < param.mnChildAge, line.DEP.mnNumber, 0)"
+    source: "[M1DQC] p. 2, row 11: under 18 at the end of {year}"
+  DEP.mnOlderChild:
+    each: dependant
+    label: A qualifying older child for Minnesota's working family credit (1 for yes)
+    formula: >-
+      if(line.DEP.mnChildTests == 0 or line.DEP.mnAge < param.mnChildAge, 0,
+      if(dependant.youngerThanYou == 1 and (line.DEP.mnAge < param.mnOlderChildAge
+      or (line.DEP.mnAge < param.mnOlderStudentAge and dependant.answer.fullTimeStudent)), line.DEP.mnNumber,
+      if(dependant.answer.disabled, line.DEP.mnNumber, 0)))
+    source: "[M1DQC] p. 3, row 12 and step 5: permanently and totally disabled, or younger than you (or your spouse) and under 19, or under 24 and a full-time student"
+
+  # Line 15 and Schedule M1ED: K-12 education (SUG-9743 §3.4.3).
+  DEP.mnInK12:
+    each: dependant
+    label: In grades K to 12 at a school in Minnesota, Iowa, North Dakota, South Dakota or Wisconsin (1 for yes)
+    formula: 'if(dependant.answer.mnK12Grade == "k6" or dependant.answer.mnK12Grade == "712", 1, 0)'
+  DEP.mnK12CreditChild:
+    each: dependant
+    label: A qualifying child for the K-12 education credit (1 for yes)
+    formula: "if(line.DEP.mnQualifyingChild + line.DEP.mnOlderChild > 0 and dependant.answer.hasSSN, line.DEP.mnInK12, 0)"
+    source: "[M1ED] p. 2; [M1DQC] p. 2: the earned income credit's qualifying child, with a social security number, in grades K to 12"
+  DEP.mnK12SubChild:
+    each: dependant
+    label: A qualifying child for the K-12 education subtraction (1 for yes)
+    # The credit's qualifying child: M1M p. 5's list leaves out siblings and their descendants, which the statute, Schedule
+    # M1DQC and DOR's K-12 page count (SUG-11514 R4).
+    formula: "line.DEP.mnK12CreditChild"
+    source: >-
+      Minn. Stat. 290.0132 subd. 4(c) and 290.0674 subd. 1a(d): the qualifying child of IRC 32(c)(3); [M1DQC] p. 2, with an
+      SSN; [M1M] p. 5, line 15: in grades K to 12
+  DEP.mnK12CreditExpenses:
+    each: dependant
+    label: K-12 education expenses for the credit
+    formula: "if(line.DEP.mnK12CreditChild == 1, dependant.answer.mnK12Expenses, 0)"
+  DEP.mnK12SubTuition:
+    each: dependant
+    label: K-12 tuition for the subtraction
+    formula: "if(line.DEP.mnK12SubChild == 1, dependant.answer.mnK12Tuition, 0)"
+  DEP.mnK12SubCap:
+    each: dependant
+    label: Most K-12 education expenses subtracted for this child
+    formula: 'if(line.DEP.mnK12SubChild == 0, 0, if(dependant.answer.mnK12Grade == "k6", param.mnK12SubK6, param.mnK12Sub712))'
+    source: "[M1M] p. 6, line 15: $1,625 for kindergarten to grade 6, $2,500 for grades 7 to 12, for each child"
+  DEP.mnK12SubOwn:
+    each: dependant
+    label: This child's own tuition and expenses, up to the child's limit
+    formula: "if(line.DEP.mnK12SubChild == 0, 0, min(line.DEP.mnK12SubCap, round(dependant.answer.mnK12Tuition, 0) + round(dependant.answer.mnK12Expenses, 0)))"
+  MN.k12Kids:
+    label: Qualifying children for the K-12 education credit
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnK12CreditChild), 0)"
+  MN.k12Limit:
+    label: AGI from which there is no K-12 education credit
+    formula: "if(line.MN.k12Kids <= 2, param.mnK12CreditLimit, param.mnK12CreditLimitThree + (line.MN.k12Kids - 3) * param.mnK12CreditLimitStep)"
+    source: "[M1REF] p. 2; [M1ED] p. 2"
+  MN.k12Credit:
+    label: The return can take the K-12 education credit (1 for yes)
+    formula: "if(line.MN.k12Kids > 0 and line.US.marriedNotJoint == 0 and line.MN1.1 < line.MN.k12Limit, 1, 0)"
+    source: "[M1ED] p. 2: not married filing separately; 290.0674 subd. 2(b): a married claimant files a joint return (SUG-11476 B1)"
+  MNED.1:
+    label: "Schedule M1ED, line 1: federal adjusted gross income"
+    formula: "if(line.MN.k12Credit == 1, line.MN1.1, 0)"
+  MNED.7:
+    label: "Schedule M1ED, line 7: education-related expenses"
+    formula: "if(line.MN.k12Credit == 1, round(sum(dependants.DEP.mnK12CreditExpenses), 0), 0)"
+    source: "[M1ED] lines 2 to 7: fees for classes or tutoring outside the school day, materials, musical instruments and transportation paid to others"
+  MNED.8:
+    label: "Schedule M1ED, line 8: computer hardware and educational software, at most $200"
+    formula: "if(line.MN.k12Credit == 1, min(param.mnK12Computer, round(answer.mnK12Computer, 0)), 0)"
+  MNED.9:
+    label: "Schedule M1ED, line 9: add lines 7 and 8"
+    formula: "line.MNED.7 + line.MNED.8"
+  MNED.10:
+    label: "Schedule M1ED, line 10: 75% of line 9"
+    formula: "round(line.MNED.9 * param.mnK12CreditRate, 0)"
+  MNED.11:
+    label: "Schedule M1ED, line 11: the most credit for the children and the AGI"
+    formula: >-
+      if(line.MN.k12Credit == 0, 0, if(line.MN1.1 > param.mnK12CreditStart, max(0, line.MN.k12Kids * param.mnK12CreditMax
+      - round((line.MN1.1 - param.mnK12CreditStart) * if(line.MN.k12Kids == 1, param.mnK12CreditRateOne, param.mnK12CreditRateMore), 0)),
+      line.MN.k12Kids * param.mnK12CreditMax))
+    source: "[M1ED] line 11 and its worksheet: $1,500 a child; over $77,550 of AGI, less 25% (one child) or 50% (two or more) of the excess"
+  MNED.12:
+    label: "Schedule M1ED, line 12: K-12 education credit"
+    formula: "min(line.MNED.10, line.MNED.11)"
+  MN.k12SubKids:
+    label: Qualifying children for the K-12 education subtraction
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnK12SubChild), 0)"
+  MN.k12SubComputer:
+    label: Computer hardware and educational software for the subtraction
+    formula: >-
+      if(line.MN.k12SubKids == 0, 0, if(line.MNED.12 > 0, min(param.mnK12Computer, line.MNM15W.2 + min(line.MNM15W.6, line.MNED.8)),
+      min(param.mnK12Computer, round(answer.mnK12Computer, 0))))
+    source: >-
+      [M1M] p. 6, Worksheet for Line 15; DOR's K-12 page, Limits to Computer Expenses: $200 for the subtraction, with the
+      computer expenses the credit didn't use (steps 2 and 6, step 6 up to Schedule M1ED line 8; SUG-11514 (b))
+  MNM15W.1:
+    label: "Worksheet for Line 15, step 1: tuition"
+    formula: "if(line.MNED.12 > 0 and line.MN.k12SubKids > 0, round(sum(dependants.DEP.mnK12SubTuition), 0), 0)"
+  MNM15W.2:
+    label: "Worksheet for Line 15, step 2: computer expenses not used for the credit, at most $200"
+    formula: "if(line.MNED.12 > 0 and line.MN.k12SubKids > 0, min(param.mnK12Computer, max(0, round(answer.mnK12Computer, 0) - line.MNED.8)), 0)"
+  MNM15W.6:
+    label: "Worksheet for Line 15, step 6: expenses the credit didn't use"
+    formula: >-
+      if(line.MNED.12 > 0 and line.MN.k12SubKids > 0 and line.MNED.11 < line.MNED.10,
+      max(0, line.MNED.9 - round(line.MNED.12 * param.mnK12Unused, 0)), 0)
+    source: "[M1M] p. 6, Worksheet for Line 15, steps 3 to 6: only when Schedule M1ED line 11 is less than line 10"
+  MN.k12SubExpenses:
+    label: K-12 education expenses for the subtraction (Worksheet for Line 15, step 7, or every qualifying expense)
+    formula: >-
+      if(line.MN.k12SubKids == 0, 0, if(line.MNED.12 > 0, line.MNM15W.1 + line.MNM15W.2 + line.MNM15W.6,
+      round(sum(dependants.DEP.mnK12SubTuition) + sum(dependants.DEP.mnK12SubExpenses), 0) + line.MN.k12SubComputer))
+    source: "[M1M] p. 6: with the credit, the Worksheet for Line 15; without it, tuition, the other expenses and up to $200 of computer expenses"
+  DEP.mnK12SubExpenses:
+    each: dependant
+    label: K-12 education expenses other than tuition for the subtraction
+    formula: "if(line.DEP.mnK12SubChild == 1, dependant.answer.mnK12Expenses, 0)"
+  MNM.15:
+    label: "Schedule M1M, line 15: K-12 education expenses"
+    formula: >-
+      if(line.MN.k12SubKids == 0, 0, min(line.MN.k12SubExpenses, sum(dependants.DEP.mnK12SubCap),
+      sum(dependants.DEP.mnK12SubOwn) + line.MN.k12SubComputer))
+    source: >-
+      [M1M] pp. 5-6, line 15: tuition and the expenses the credit didn't use, at most $1,625 or $2,500 for each child; each
+      child's own tuition and expenses up to its limit, the computer expenses to any child (SUG-9743 §3.4.3)
+  MNM.16:
+    label: "Schedule M1M, line 16: interest from U.S. bonds"
+    formula: "if(line.MN.return == 1, round(line.MN.ownUsInterest + if(line.MN.joint == 1, spouse.line.MN.ownUsInterest, 0), 0), 0)"
+    source: "[M1M] p. 6, line 16 (no related expenses in Taxi's scope)"
+
+  # Schedule M1529 (SUG-9743 §3.4.4): the credit or the subtraction, the app's choice (mn529Credit, a best decision).
+  MN529.1:
+    label: "Schedule M1529, line 1: contributions to 529 plans in {year}"
+    formula: "if(line.MN.return == 1, round(answer.mn529Contributions + if(line.MN.joint == 1, spouse.answer.mn529Contributions, 0), 0), 0)"
+    source: "[M1529] line 1: contributions to any state's 529 plan"
+  MN529.2:
+    label: "Schedule M1529, line 2: distributions from 529 accounts in {year}"
+    formula: "if(line.MN529.1 > 0, round(answer.mn529Withdrawals + if(line.MN.joint == 1, spouse.answer.mn529Withdrawals, 0), 0), 0)"
+    source: "[M1529] line 2: distributions from accounts you own or contributed to"
+  MN529.3:
+    label: "Schedule M1529, line 3: line 1 less line 2"
+    formula: "max(0, line.MN529.1 - line.MN529.2)"
+  MN.take529Credit:
+    label: The return claims the 529 credit, not the subtraction (1 for yes)
+    formula: "if(line.MN529.3 > 0 and line.US.claimable == 0, if(answer.mn529Credit, 1, 0), 0)"
+    source: "[M1529]: \"You may claim either the credit or the subtraction. You cannot claim both\"; no credit for someone who can be claimed as a dependent"
+  MN529.4:
+    label: "Schedule M1529, line 4: education savings account contribution subtraction"
+    formula: "if(line.MN529.3 > 0 and line.MN.take529Credit == 0, min(line.MN529.3, if(line.MN.joint == 1, param.mn529MaxJoint, param.mn529Max)), 0)"
+    source: "[M1529] line 4: at most $1,500 ($3,000 married filing jointly)"
+  MN.credit529Limit:
+    label: Most 529 credit for the AGI (Worksheet for Line 5, step 10)
+    formula: >-
+      if(line.MN1.1 <= param.mn529CreditStart, param.mn529CreditMax, if(line.MN.joint == 0,
+      max(0, param.mn529CreditMax - round((line.MN1.1 - param.mn529CreditStart) * param.mn529CreditRate2, 0)),
+      if(line.MN1.1 <= param.mn529CreditFlatStart, param.mn529CreditMax - round((line.MN1.1 - param.mn529CreditStart) * param.mn529CreditRateJoint, 0),
+      if(line.MN1.1 <= param.mn529CreditFlatEnd, param.mn529CreditFlat,
+      max(0, param.mn529CreditFlat - round((line.MN1.1 - param.mn529CreditFlatEnd) * param.mn529CreditRateJoint, 0))))))
+    source: "[M1529] Worksheet for Line 5"
+  MN529.5:
+    label: "Schedule M1529, line 5: education savings account contribution credit"
+    formula: "if(line.MN.take529Credit == 1, min(round(line.MN529.3 * param.mn529CreditRate, 0), line.MN.credit529Limit), 0)"
+    source: "[M1529] line 5 and its worksheet: 50% of line 3, at most step 10"
+  MNM.17:
+    label: "Schedule M1M, line 17: education savings account contributions (Schedule M1529, line 4)"
+    formula: "line.MN529.4"
+
+  # Schedule M1R, age 65 or older (SUG-9743 §3.4.2): the disability part is refused (R-MN8).
+  MN.m1r:
+    label: The return may take Schedule M1R's subtraction (1 for yes)
+    # Married filing separately, asked whether the spouses lived apart only where line 8 (line 1 less the nontaxable
+    # social security) is more than line 12 (half of the AGI over line 10), so that line 13 is more than 0.
+    formula: >-
+      if(line.MN.seniors > 0, if(line.US.separate == 1, if(param.mnM1rSeparate - max(0, round(line.F1040.6a - line.F1040.6b, 0))
+      > round(max(0, line.MN1.1 - param.mnM1rFloorSeparate) * param.mnM1rRate, 0), if(answer.mnLivedApartAllYear, 1, 0), 0), 1), 0)
+    source: "[M1R] p. 1: you, or your spouse on a joint return, 65 or older; married filing separately, only if you lived apart all of {year}"
+  MNR.1:
+    label: "Schedule M1R, line 1"
+    formula: "if(line.MN.m1r == 0, 0, if(line.MN.joint == 1, param.mnM1rJoint, if(line.US.separate == 1, param.mnM1rSeparate, param.mnM1rSingle)))"
+    source: "[M1R] line 1: $12,000 for every joint return, $9,600 single, head of household and qualifying surviving spouse, $6,000 separate"
+  MNR.3:
+    label: "Schedule M1R, line 3: line 1 (65 or older)"
+    formula: "line.MNR.1"
+  MNR.5:
+    label: "Schedule M1R, line 5: nontaxable social security benefits"
+    formula: "if(line.MN.m1r == 0, 0, max(0, round(line.F1040.6a - line.F1040.6b, 0)))"
+    source: "[M1R] line 5: Form 1040 line 6a less line 6b (line 4, Schedule R pensions, is 0: \"If you did not complete Schedule R, enter 0\")"
+  MNR.7:
+    label: "Schedule M1R, line 7: add lines 4 to 6"
+    formula: "line.MNR.5"
+  MNR.8:
+    label: "Schedule M1R, line 8: line 3 less line 7"
+    formula: "line.MNR.3 - line.MNR.7"
+    source: "[M1R] line 8: if zero or less, no subtraction"
+  MNR.9:
+    label: "Schedule M1R, line 9: federal adjusted gross income"
+    formula: "if(line.MNR.8 > 0, line.MN1.1, 0)"
+  MNR.10:
+    label: "Schedule M1R, line 10"
+    formula: >-
+      if(line.MNR.8 <= 0, 0, if(line.US.separate == 1, param.mnM1rFloorSeparate,
+      if(line.MN.joint == 1 and line.MN.seniors == 2, param.mnM1rFloorBoth, param.mnM1rFloor)))
+    source: "[M1R] line 10: $14,500; $18,000 joint with both 65 or older; $9,000 separate"
+  MNR.11:
+    label: "Schedule M1R, line 11: line 9 less line 10"
+    formula: "if(line.MNR.8 > 0, max(0, line.MNR.9 - line.MNR.10), 0)"
+  MNR.12:
+    label: "Schedule M1R, line 12: half of line 11"
+    formula: "round(line.MNR.11 * param.mnM1rRate, 0)"
+  MNR.13:
+    label: "Schedule M1R, line 13: subtraction for age 65 or older"
+    formula: "if(line.MNR.8 > 0, max(0, line.MNR.8 - line.MNR.12), 0)"
+  MNM.18:
+    label: "Schedule M1M, line 18: subtraction for persons age 65 or older (Schedule M1R)"
+    formula: "line.MNR.13"
+  MNM.22:
+    label: "Schedule M1M, line 22: federal active-duty military pay"
+    formula: "if(line.MN.return == 1, round(line.MN.ownMilitaryPay + if(line.MN.joint == 1, spouse.line.MN.ownMilitaryPay, 0), 0), 0)"
+    source: "[M1M] p. 7, line 22"
+  MNM.23:
+    label: "Schedule M1M, line 23: National Guard and reserve pay"
+    formula: "if(line.MN.return == 1, round(line.MN.ownGuardPay + if(line.MN.joint == 1, spouse.line.MN.ownGuardPay, 0), 0), 0)"
+    source: "[M1M] p. 7, line 23"
+  MNM.27:
+    label: "Schedule M1M, line 27: military pension or other military retirement pay"
+    formula: "if(line.MN.return == 1, round(line.MN.ownMilitaryRetirement + if(line.MN.joint == 1, spouse.line.MN.ownMilitaryRetirement, 0), 0), 0)"
+    source: "[M1M] p. 8, line 27; it rules out the credit for past military service ([M1C] p. 2, line 4)"
+
+  # Schedule M1QPEN (SUG-9743 §3.4.5).
+  MNQ.1:
+    label: "Schedule M1QPEN, line 1: taxable qualified public pension"
+    formula: "if(line.MN.return == 1, round(line.MN.ownPublicPension + if(line.MN.joint == 1, spouse.line.MN.ownPublicPension, 0), 0), 0)"
+  MNQ.2:
+    label: "Schedule M1QPEN, line 2"
+    formula: "if(line.MNQ.1 > 0, if(line.US.jointRates == 1, param.mnQpenMaxJoint, param.mnQpenMax), 0)"
+    source: "[M1QPEN] line 2: $13,850 ($27,690 joint and qualifying surviving spouse)"
+  MNQ.3:
+    label: "Schedule M1QPEN, line 3: the smaller of lines 1 and 2"
+    formula: "min(line.MNQ.1, line.MNQ.2)"
+  MNQ.4:
+    label: "Schedule M1QPEN, line 4: federal adjusted gross income"
+    formula: "if(line.MNQ.1 > 0, line.MN1.1, 0)"
+  MNQ.5:
+    label: "Schedule M1QPEN, line 5"
+    formula: "if(line.MNQ.1 > 0, line.MN.ssThreshold, 0)"
+    source: "[M1QPEN] line 5: $86,410 single and head of household, $110,780 joint and qualifying surviving spouse, $55,390 separate"
+  MNQ.6:
+    label: "Schedule M1QPEN, line 6: line 4 less line 5"
+    formula: "if(line.MNQ.1 > 0, max(0, line.MNQ.4 - line.MNQ.5), 0)"
+  MNQ.7:
+    label: "Schedule M1QPEN, line 7: line 6 divided by $2,000, rounded up"
+    formula: "(0 - floor(0 - line.MNQ.6, 2000)) / 2000"
+  MNQ.10:
+    label: "Schedule M1QPEN, line 10: qualified public pension subtraction"
+    formula: "max(0, line.MNQ.3 - round(line.MNQ.3 * min(1, line.MNQ.7 * param.mnQpenStepRate), 0))"
+    source: "[M1QPEN] lines 8 to 10"
+  MNM.31:
+    label: "Schedule M1M, line 31: qualified public pension subtraction (Schedule M1QPEN)"
+    formula: "line.MNQ.10"
+  MNM.43:
+    label: "Schedule M1M, line 43: total subtractions"
+    formula: >-
+      line.MNM.13 + line.MNM.14 + line.MNM.15 + line.MNM.16 + line.MNM.17 + line.MNM.18 + line.MNM.22 + line.MNM.23
+      + line.MNM.27 + line.MNM.31
+  MN1.7:
+    label: Total subtractions (Schedule M1M, line 43)
+    formula: "line.MNM.43"
+  MN1.8:
+    label: Add lines 4 to 7
+    formula: "line.MN1.4 + line.MN1.5 + line.MN1.6 + line.MN1.7"
+  MN1.9:
+    label: Minnesota taxable income
+    formula: "max(0, line.MN1.3 - line.MN1.8)"
+    source: "[M1] line 9: \"If zero or less, leave blank\""
+
+  # Line 10 (SUG-9743 §5.1): the tax table below $90,000 is the rate schedule at its row's middle, rounded; the printed
+  # schedules from $90,000. The refusals (scope.yaml) stop the tax, and with it the list.
+  MN.taxAmount:
+    label: Minnesota taxable income line 10 looks up (the middle of its tax table row below $90,000)
+    formula: >-
+      if(line.MN1.9 < param.mnTaxTableFirst, 0, if(line.MN1.9 < param.mnTaxTableRow, param.mnTaxTableSecond,
+      if(line.MN1.9 < param.mnTaxTableLimit, floor(line.MN1.9, 100) + param.mnTaxTableRow / 2, line.MN1.9)))
+    source: "[M1-I] pp. 32-39: rows of $100 from $100 ($20 to $100 below), each the schedule's tax at its middle"
+  MN1.10:
+    label: Tax from the table or the schedules
+    formula: >-
+      if(line.MN.return == 1, if(line.MN.taxAmount == 0, 0, round(if(line.US.jointRates == 1, bracket(param.mnRatesJoint, line.MN.taxAmount),
+      if(line.US.separate == 1, bracket(param.mnRatesSeparate, line.MN.taxAmount), if(line.US.hoh == 1, bracket(param.mnRatesHead, line.MN.taxAmount),
+      bracket(param.mnRatesSingle, line.MN.taxAmount)))), 0)) + line.MNSCOPE.return, 0)
+    source: "[M1-I] p. 15, line 10, and pp. 32-39"
+
+  # Schedule M1MT, alternative minimum tax (SUG-9743 §5.2).
+  MNMT.1:
+    label: "Schedule M1MT, line 1: federal adjusted gross income"
+    formula: "line.MN1.1"
+  MNMT.2:
+    label: "Schedule M1MT, line 2: federal Form 6251, lines 2c through 3 (private activity bond interest, line 2g)"
+    formula: "if(line.MN.return == 1, round(line.F6251.2g, 0), 0)"
+  MNMT.5:
+    label: "Schedule M1MT, line 5: Schedule M1M lines 1 and 2, less the non-Minnesota bond interest on line 2"
+    # With private activity bond interest from other bonds too, R-MN9 refuses: Taxi doesn't split line 2g by issuer.
+    formula: "line.MNM.1 + line.MNM.2"
+  MNMT.8:
+    label: "Schedule M1MT, line 8: add lines 1 to 7"
+    formula: "line.MNMT.1 + line.MNMT.2 + line.MNMT.5"
+  MNMT.9:
+    label: "Schedule M1MT, line 9: medical and dental expenses (Schedule M1SA, line 4)"
+    formula: "if(line.MN.itemizes == 1, line.MNSA.4, 0)"
+    source: "[M1MT] line 9: from Schedule M1SA, filed"
+  MNMT.11:
+    label: "Schedule M1MT, line 11: gifts to charity (Schedule M1SA, line 21)"
+    formula: "if(line.MN.itemizes == 1, line.MNSA.21, 0)"
+  MNMT.17:
+    label: "Schedule M1MT, line 17: interest from U.S. bonds (Schedule M1M, line 16)"
+    formula: "line.MNM.16"
+  MNMT.18:
+    label: "Schedule M1MT, line 18: Schedule M1M's other subtractions"
+    formula: "line.MNM.13 + line.MNM.14 + line.MNM.22 + line.MNM.23 + line.MNM.27 + line.MNM.31"
+    source: "[M1MT] line 18: Schedule M1M lines 13, 14, 19 to 25, 27, 30 to 32 and 35 to 39; not lines 15, 17 or 18"
+  MNMT.19:
+    label: "Schedule M1MT, line 19: add lines 9 to 18"
+    formula: "line.MNMT.9 + line.MNMT.11 + line.MNMT.17 + line.MNMT.18"
+  MNMT.20:
+    label: "Schedule M1MT, line 20: line 8 less line 19"
+    formula: "line.MNMT.8 - line.MNMT.19"
+  MNMT.21:
+    label: "Schedule M1MT, line 21: exemption"
+    formula: "if(line.US.jointRates == 1, param.mnAmtExemptionJoint, if(line.US.separate == 1, param.mnAmtExemptionSeparate, param.mnAmtExemptionSingle))"
+  MNMT.22:
+    label: "Schedule M1MT, line 22"
+    formula: "if(line.US.jointRates == 1, param.mnAmtPhaseJoint, if(line.US.separate == 1, param.mnAmtPhaseSeparate, param.mnAmtPhaseSingle))"
+  MNMT.23:
+    label: "Schedule M1MT, line 23: line 20 less line 22"
+    formula: "max(0, line.MNMT.20 - line.MNMT.22)"
+  MNMT.24:
+    label: "Schedule M1MT, line 24: 25% of line 23"
+    formula: "round(line.MNMT.23 * param.mnAmtPhaseRate, 0)"
+  MNMT.25:
+    label: "Schedule M1MT, line 25: line 21 less line 24"
+    formula: "max(0, line.MNMT.21 - line.MNMT.24)"
+  MNMT.26:
+    label: "Schedule M1MT, line 26: line 20 less line 25"
+    formula: "line.MNMT.20 - line.MNMT.25"
+    source: "[M1MT] line 26: as printed, it can be negative"
+  MNMT.27:
+    label: "Schedule M1MT, line 27: 6.75% of line 26"
+    formula: "round(line.MNMT.26 * param.mnAmtRate, 0)"
+  MNMT.28:
+    label: "Schedule M1MT, line 28: regular tax (Form M1, line 10)"
+    formula: "line.MN1.10"
+  MNMT.29:
+    label: "Schedule M1MT, line 29: Minnesota alternative minimum tax"
+    formula: "max(0, line.MNMT.27 - line.MNMT.28)"
+  MN1.11:
+    label: Alternative minimum tax (Schedule M1MT, line 29)
+    formula: "if(line.MN.return == 1, line.MNMT.29, 0)"
+  MN1.12:
+    label: Add lines 10 and 11
+    formula: "line.MN1.10 + line.MN1.11"
+  MN1.13:
+    label: Full-year residents' tax
+    formula: "line.MN1.12"
+  MN1.14a:
+    label: Other taxes (M1HOME, M1529 recapture, M1LS, net investment income tax)
+    # Each is refused (R-MN1, R-MN11; SUG-9743 §5.3).
+    formula: "0"
+    source: "[M1-I] pp. 16-17, line 14a"
+  MN1.14b:
+    label: Repayment of advance child tax credit payments
+    # Advance payments are refused (R-MN5).
+    formula: "0"
+    source: "[M1] line 14b"
+  MN1.15:
+    label: Total tax
+    formula: "line.MN1.13 + line.MN1.14a + line.MN1.14b"
+
+  # Schedule M1MA, marriage credit (SUG-9743 §6): each spouse's earned income, pensions and social security.
+  MN.marriage:
+    label: The return may take the marriage credit, a joint Form M1 (1 for yes)
+    formula: "if(line.MN.return == 1 and line.MN.joint == 1, 1, 0)"
+  MNMA.1A:
+    label: "Schedule M1MA, line 1, column A: your wages, less military pay subtracted"
+    formula: "if(line.MN.marriage == 1, max(0, round(line.US.ownWages - line.MN.ownMilitaryPay - line.MN.ownGuardPay, 0)), 0)"
+    source: "[M1MA] line 1: wages less military pay on Schedule M1M lines 22 to 24"
+  MNMA.1B:
+    label: "Schedule M1MA, line 1, column B: your spouse's wages, less military pay subtracted"
+    formula: "if(line.MN.marriage == 1, max(0, round(spouse.line.US.ownWages - spouse.line.MN.ownMilitaryPay - spouse.line.MN.ownGuardPay, 0)), 0)"
+  MNMA.2A:
+    label: "Schedule M1MA, line 2, column A: your self-employment income"
+    formula: "if(line.MN.marriage == 1, max(0, round(line.SC.31 - line.SE.13, 0)), 0)"
+    source: "[M1MA] line 2: Schedule SE line 3 less the deduction for half of it (line 13)"
+  MNMA.2B:
+    label: "Schedule M1MA, line 2, column B: your spouse's self-employment income"
+    formula: "if(line.MN.marriage == 1, max(0, round(spouse.line.SC.31 - spouse.line.SE.13, 0)), 0)"
+  MNMA.3A:
+    label: "Schedule M1MA, line 3, column A: your taxable pensions and IRA distributions"
+    formula: "if(line.MN.marriage == 1, round(line.MN.ownRetirementPay, 0), 0)"
+    source: "[M1MA] line 3: Form 1040 lines 4b and 5b (no railroad retirement)"
+  MNMA.3B:
+    label: "Schedule M1MA, line 3, column B: your spouse's taxable pensions and IRA distributions"
+    formula: "if(line.MN.marriage == 1, round(spouse.line.MN.ownRetirementPay, 0), 0)"
+  MNMA.4A:
+    label: "Schedule M1MA, line 4, column A: your taxable social security"
+    formula: >-
+      if(line.MN.marriage == 1 and sum(SSA.box5) + sum(spouse.SSA.box5) > 0,
+      round(line.F1040.6b * sum(SSA.box5) / (sum(SSA.box5) + sum(spouse.SSA.box5)), 0), 0)
+    source: "[M1MA] line 4: each spouse's share of Form 1040 line 6b, by the net benefits of each one's SSA-1099 (box 5)"
+  MNMA.4B:
+    label: "Schedule M1MA, line 4, column B: your spouse's taxable social security"
+    formula: >-
+      if(line.MN.marriage == 1 and sum(SSA.box5) + sum(spouse.SSA.box5) > 0,
+      round(line.F1040.6b * sum(spouse.SSA.box5) / (sum(SSA.box5) + sum(spouse.SSA.box5)), 0), 0)
+  MNMA.5A:
+    label: "Schedule M1MA, line 5, column A: add lines 1 to 4"
+    formula: "line.MNMA.1A + line.MNMA.2A + line.MNMA.3A + line.MNMA.4A"
+  MNMA.5B:
+    label: "Schedule M1MA, line 5, column B: add lines 1 to 4"
+    formula: "line.MNMA.1B + line.MNMA.2B + line.MNMA.3B + line.MNMA.4B"
+  MNMA.6:
+    label: "Schedule M1MA, line 6: the smaller of line 5, columns A and B"
+    formula: "min(line.MNMA.5A, line.MNMA.5B)"
+    source: "[M1MA] line 6: at least $31,000"
+  MNMA.7:
+    label: "Schedule M1MA, line 7: Minnesota taxable income (Form M1, line 9)"
+    formula: "if(line.MN.marriage == 1, line.MN1.9, 0)"
+    source: "[M1MA] line 7: at least $49,000"
+  MN.marriageQualifies:
+    label: Lines 6 and 7 reach the marriage credit's floors (1 for yes)
+    formula: "if(line.MN.marriage == 1 and line.MNMA.6 >= param.mnMarriageFloor and line.MNMA.7 >= param.mnMarriageTaxable, 1, 0)"
+  MN.marriageRow:
+    label: Middle of the marriage credit table's row for line 6, less $15,300
+    formula: "floor(line.MNMA.6, 1000) + param.mnMarriageRow / 2 - param.mnMarriageStandard"
+  MN.marriageColumn:
+    label: Middle of the marriage credit table's column for line 7
+    formula: >-
+      if(line.MNMA.7 >= param.mnMarriageLastColumn, param.mnMarriageLastColumn + param.mnMarriageColumn / 2,
+      floor(line.MNMA.7 - param.mnMarriageTaxable, 10000) + param.mnMarriageTaxable + param.mnMarriageColumn / 2)
+  MNMA.8:
+    label: "Schedule M1MA, line 8: marriage credit from the table"
+    formula: >-
+      if(line.MN.marriageQualifies == 1 and line.MNMA.6 < param.mnMarriageTable, max(0, round(bracket(param.mnRatesJointExact, line.MN.marriageColumn)
+      - bracket(param.mnRatesSingleExact, line.MN.marriageRow) - bracket(param.mnRatesSingleExact, line.MN.marriageColumn - line.MN.marriageRow), 0)), 0)
+    source: >-
+      [M1MA] pp. 3-4, the Table for Line 8: rows of $1,000 of line 6 and columns of $10,000 of line 7 ("$339,000 & Over"
+      the last), each the joint tax on the column's middle less the single tax on the row's middle less $15,300 and on
+      the rest (SUG-9743 §6.1)
+  MNMA.19:
+    label: "Schedule M1MA, line 19: marriage credit (Part 2)"
+    formula: >-
+      if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable and line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard) > 0,
+      max(0, min(param.mnMarriageMax, line.MN1.10 - round(bracket(param.mnRatesSingle, line.MNMA.6 - param.mnMarriageStandard), 0)
+      - round(bracket(param.mnRatesSingle, line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard)), 0))), 0)
+    source: "[M1MA] lines 9 to 19: line 6 less $15,300 (line 11), the single schedule's tax on it and on line 7 less it, the joint tax less both, at most $1,894"
+  MNC.1:
+    label: "Schedule M1C, line 1: marriage credit (Schedule M1MA)"
+    formula: "line.MNMA.8 + line.MNMA.19"
+
+  # Schedule M1LTI, long-term care insurance credit (SUG-9743 §6): $100 a person at most.
+  MN.ltcClaimants:
+    label: People on this return who paid long-term care insurance premiums
+    formula: "if(line.MN.return == 1, if(answer.mnLtcPremiums > 0, 1, 0) + if(line.MN.joint == 1, if(spouse.answer.mnLtcPremiums > 0, 1, 0), 0), 0)"
+  MNLTI.9:
+    label: "Schedule M1LTI, line 9: long-term care insurance credit"
+    formula: >-
+      if(line.MN.ltcClaimants == 0, 0,
+      min(round((round(answer.mnLtcPremiums, 0) - if(line.MN.itemizes == 1 and answer.mnLtcPremiums > 0,
+      min(if(answer.mnLtcInMedical, round(answer.mnLtcPremiums, 0), 0), round(line.MNSA.4 / line.MN.ltcClaimants, 0)), 0)) * param.mnLtcRate, 0), param.mnLtcMax)
+      + if(line.MN.joint == 1, min(round((round(spouse.answer.mnLtcPremiums, 0) - if(line.MN.itemizes == 1 and spouse.answer.mnLtcPremiums > 0,
+      min(if(spouse.answer.mnLtcInMedical, round(spouse.answer.mnLtcPremiums, 0), 0), round(line.MNSA.4 / line.MN.ltcClaimants, 0)), 0)) * param.mnLtcRate, 0), param.mnLtcMax), 0))
+    source: >-
+      [M1LTI] lines 1 to 9: premiums for a qualified policy with a lifetime benefit of $100,000 or more, less those
+      deducted on Schedule M1SA (line 4, half each when both claim), 25%, at most $100 a person
+  MNC.2:
+    label: "Schedule M1C, line 2: long-term care insurance credit (Schedule M1LTI)"
+    formula: "line.MNLTI.9"
+  MNC.4:
+    label: "Schedule M1C, line 4: credit for past military service"
+    formula: >-
+      if(line.MN.return == 1 and line.MN1.1 < param.mnPastMilitaryLimit and line.MNM.27 == 0,
+      (if(answer.mnPastMilitary, 1, 0) + if(line.MN.joint == 1, if(spouse.answer.mnPastMilitary, 1, 0), 0))
+      * max(0, param.mnPastMilitary - round(max(0, line.MN1.1 - param.mnPastMilitaryStart) * param.mnPastMilitaryRate, 0)), 0)
+    source: "[M1C] p. 2, line 4 and its worksheet: $750 less 10% of the AGI over $30,000, for each spouse who qualifies; AGI under $37,500; not with Schedule M1M line 27"
+  MNC.7:
+    label: "Schedule M1C, line 7: education savings account contribution credit (Schedule M1529, line 5)"
+    formula: "line.MN529.5"
+
+  # Schedule M1SLC, student loan credit (SUG-9743 §6), each person's own loans: column A yours, and on a joint return
+  # column B your spouse's (MNSLC.15).
+  MN.slcEarnedShare:
+    label: Your share of the couple's earned income, for Schedule M1SLC line 2 (1 on a return that isn't joint)
+    formula: >-
+      if(line.MN.joint == 0, 1, if(line.MN.ownEarned + spouse.line.MN.ownEarned == 0, 0,
+      min(1, line.MN.ownEarned / (line.MN.ownEarned + spouse.line.MN.ownEarned))))
+    source: "[M1SLC] Worksheet for Line 2: on a joint return, the AGI times your share of the earned income"
+  MNSLC.1A:
+    label: "Schedule M1SLC, line 1, column A: your qualified education loan payments"
+    formula: "if(line.MN.return == 1, round(answer.mnStudentLoanPaid, 0), 0)"
+    source: "[M1SLC] line 1: principal and interest paid in {year} on your own postsecondary education loans"
+  MNSLC.2A:
+    label: "Schedule M1SLC, line 2, column A: your AGI"
+    formula: "if(line.MNSLC.1A > 0, round(line.MN1.1 * line.MN.slcEarnedShare, 0), 0)"
+  MNSLC.5A:
+    label: "Schedule M1SLC, line 5, column A: line 1 less 10% of line 2 over $10,000"
+    formula: "if(line.MNSLC.1A > 0, line.MNSLC.1A - round(max(0, line.MNSLC.2A - param.mnSlcFloor) * param.mnSlcRate, 0), 0)"
+  MNSLC.6A:
+    label: "Schedule M1SLC, line 6, column A: your earned income"
+    formula: "if(line.MNSLC.1A > 0, line.MN.ownEarned, 0)"
+  MNSLC.10A:
+    label: "Schedule M1SLC, line 10, column A: 10% of the original loan (at most $5,000) plus the interest paid"
+    formula: >-
+      if(line.MNSLC.1A > 0, round(min(param.mnSlcLoanMax, answer.mnStudentLoanOriginal) * param.mnSlcLoanRate, 0)
+      + round(answer.mnStudentLoanInterest, 0), 0)
+    source: "[M1SLC] lines 7 to 10; the interest from Form 1098-E, box 1"
+  MNSLC.13A:
+    label: "Schedule M1SLC, line 13, column A: your student loan credit"
+    formula: "if(line.MNSLC.5A > 0 and line.MNSLC.6A > 0, min(line.MNSLC.5A, line.MNSLC.6A, line.MNSLC.10A, param.mnSlcMax), 0)"
+    source: "[M1SLC] lines 11 to 13: the smallest of lines 5, 6 and 10, at most $500"
+  MNSLC.15:
+    label: "Schedule M1SLC, line 15: student loan credit"
+    # Column B, your spouse's on a joint return: their own payments, earned income and loan, with the AGI times their
+    # share of the earned income.
+    formula: >-
+      line.MNSLC.13A + if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0 and spouse.line.MN.ownEarned > 0,
+      max(0, min(round(spouse.answer.mnStudentLoanPaid, 0) - round(max(0, round(line.MN1.1 * (1 - line.MN.slcEarnedShare), 0) - param.mnSlcFloor) * param.mnSlcRate, 0),
+      spouse.line.MN.ownEarned, round(min(param.mnSlcLoanMax, spouse.answer.mnStudentLoanOriginal) * param.mnSlcLoanRate, 0)
+      + round(spouse.answer.mnStudentLoanInterest, 0), param.mnSlcMax)), 0)
+  MNC.9:
+    label: "Schedule M1C, line 9: student loan credit (Schedule M1SLC)"
+    formula: "line.MNSLC.15"
+  MNC.19:
+    label: "Schedule M1C, line 19: total nonrefundable credits"
+    formula: "line.MNC.1 + line.MNC.2 + line.MNC.4 + line.MNC.7 + line.MNC.9"
+  MN1.16:
+    label: Nonrefundable credits (Schedule M1C, line 19)
+    formula: "line.MNC.19"
+  MN1.17:
+    label: Tax after nonrefundable credits
+    formula: "max(0, line.MN1.15 - line.MN1.16)"
+  MN1.18:
+    label: Nongame Wildlife Fund contribution
+    # Not asked: the person may add it on the form (SUG-9743 §7).
+    formula: "0"
+    source: "[M1-I] p. 18, line 18"
+  MN1.19:
+    label: Add lines 17 and 18
+    formula: "line.MN1.17 + line.MN1.18"
+  # Schedule M1W (SUG-9743 §7): each form's Minnesota tax withheld in whole dollars, on its own row, added.
+  MN.ownW2Withheld:
+    label: Minnesota tax withheld on this person's Forms W-2, each in whole dollars
+    formula: 'sumRoundedWhere(W2.box17, W2.box15, "MN")'
+    source: "[M1W] line 1: each W-2 with Minnesota tax withheld (box 15 MN, box 17)"
+  MN.own1099Withheld:
+    label: Minnesota tax withheld on this person's Forms 1099, each in whole dollars
+    formula: >-
+      sumRoundedWhere(INT.box17, INT.box15, "MN") + sumRoundedWhere(DIV.box16, DIV.box14, "MN") + sumRoundedWhere(NEC.box5, NEC.box6, "MN")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "MN") + sumRoundedWhere(R.box14, R.box15, "MN")
+    source: "[M1W] line 2: Forms 1099 with Minnesota tax withheld"
+  MNW.1:
+    label: "Schedule M1W, line 1: Minnesota tax withheld on all Forms W-2"
+    formula: "if(line.MN.return == 1, line.MN.ownW2Withheld + if(line.MN.joint == 1, spouse.line.MN.ownW2Withheld, 0), 0)"
+  MNW.2:
+    label: "Schedule M1W, line 2: Minnesota tax withheld on Forms 1099"
+    formula: "if(line.MN.return == 1, line.MN.own1099Withheld + if(line.MN.joint == 1, spouse.line.MN.own1099Withheld, 0), 0)"
+  MNW.4:
+    label: "Schedule M1W, line 4: Minnesota income tax withheld"
+    formula: "line.MNW.1 + line.MNW.2"
+  MN1.20:
+    label: Minnesota income tax withheld (Schedule M1W, line 4)
+    formula: "line.MNW.4"
+    source: "[M1-I] p. 18, line 20; [M1W]: W-2 box 17 and 1099 withholding for Minnesota"
+  MN1.21:
+    label: Minnesota estimated tax and extension payments
+    formula: "if(line.MN.return == 1, round(answer.mnEstimatedPayments + if(line.MN.joint == 1, spouse.answer.mnEstimatedPayments, 0), 0), 0)"
+    source: "[M1-I] p. 18, line 21: {year} estimated payments, the {lastYear} refund applied and an extension payment"
+
+  # Schedule M1CD, child and dependent care credit (SUG-9743 §6.2): Minnesota's lines 1 to 4 are federal Form 2441's.
+  MNCD.4:
+    label: "Schedule M1CD, line 4: the smallest of lines 1 to 3 (Form 2441, lines 3 to 5)"
+    formula: "if(line.MN.return == 1 and line.F2441.6 > 0, round(min(line.F2441.3, line.F2441.4, line.F2441.5), 0), 0)"
+    source: "[M1CD] lines 1 to 4, with the $3,000 and $6,000 limits and the $7,500 benefits exclusion, as Form 2441's"
+  MNCD.5:
+    label: "Schedule M1CD, line 5: federal adjusted gross income"
+    formula: "if(line.MNCD.4 > 0, line.MN1.1, 0)"
+  MNCD.6:
+    label: "Schedule M1CD, line 6: the decimal for line 5"
+    formula: >-
+      if(line.MNCD.4 == 0, 0, if(line.MN1.1 <= param.mnCareRateStart, param.mnCareRateMax, max(param.mnCareRateMin, param.mnCareRateMax
+      - (0 - floor(param.mnCareRateStart - line.MN1.1, 2000)) / 2000 * param.mnCareRateStep)))
+    source: "[M1CD] Table 3: .35 at $15,000 or less, .01 less for each $2,000 or part over it, .20 over $43,000"
+  MNCD.7a:
+    label: "Schedule M1CD, line 7a: line 4 times line 6"
+    formula: "round(line.MNCD.4 * line.MNCD.6, 0)"
+  MNCD.8:
+    label: "Schedule M1CD, line 8: line 7c less 5% of the AGI over $65,610"
+    formula: "if(line.MNCD.4 > 0 and line.MN1.1 > param.mnCarePhaseStart, max(0, line.MNCD.7a - round((line.MN1.1 - param.mnCarePhaseStart) * param.mnCarePhaseRate, 0)), 0)"
+    source: "[M1CD] line 8 (line 7b, {lastYear} expenses paid in {year}, is refused on the federal return)"
+  MNCD.9:
+    label: "Schedule M1CD, line 9: child and dependent care credit"
+    formula: "if(line.MN1.1 > param.mnCarePhaseStart, line.MNCD.8, line.MNCD.7a)"
+  MNREF.1:
+    label: "Schedule M1REF, line 1: child and dependent care credit (Schedule M1CD)"
+    formula: "line.MNCD.9"
+
+  # Schedule M1CWFC, child tax credit and working family credit (SUG-9743 §6.3).
+  MN.cwfcChildren:
+    label: Qualifying children for Minnesota's child tax credit
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnQualifyingChild), 0)"
+  MN.cwfcOlder:
+    label: Qualifying older children for Minnesota's working family credit
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnOlderChild), 0)"
+  MN.cwfcAge:
+    label: You, or your spouse on a joint return, are 19 to 64 at the end of {year} (1 for yes)
+    formula: >-
+      if(person.age >= param.mnCwfcAgeMin and person.age <= param.mnCwfcAgeMax, 1,
+      if(line.MN.joint == 1, if(spouse.person.age >= param.mnCwfcAgeMin and spouse.person.age <= param.mnCwfcAgeMax, 1, 0), 0))
+  MN.cwfc:
+    label: The return can take the child tax credit and working family credit (1 for yes)
+    formula: >-
+      if(line.MN.return == 0 or line.US.claimable == 1, 0, if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(line.MN.cwfcChildren + line.MN.cwfcOlder == 0 and line.MN.cwfcAge == 0, 0,
+      if(line.US.eicMarriedNotJoint == 1, if(line.MN.cwfcChildren + line.MN.cwfcOlder > 0 and line.US.eicSeparated == 1,
+      if(line.US.eicNraSpouse == 1, 0, 1), 0), 1)))))
+    source: >-
+      [M1CWFC] p. 3: not someone else's dependent or qualifying child (the federal earned income credit's question); investment income of $12,200 or less (the federal earned income
+      credit's Step 2); with no qualifying child or older child, you or your spouse 19 to 64 (a full-year resident has a
+      main home in the United States); married filing separately, only with a qualifying child who lived with you and
+      no shared home for the last six months of {year}, or a legal separation
+  MNCW.1:
+    label: "Schedule M1CWFC, line 1: federal adjusted gross income"
+    formula: "if(line.MN.cwfc == 1, line.MN1.1, 0)"
+  MNCW.2:
+    label: "Schedule M1CWFC, line 2: earned income"
+    formula: "if(line.MN.cwfc == 1, max(0, round(line.US.earnedIncome, 0)), 0)"
+    source: "[M1CWFC] line 2: Form 1040 line 1z and net self-employment earnings (the federal credit's Worksheet B)"
+  MNCW.3:
+    label: "Schedule M1CWFC, line 3: the smaller of line 2 and $9,690"
+    formula: "min(line.MNCW.2, param.mnCwfcEarned)"
+  MNCW.4:
+    label: "Schedule M1CWFC, line 4: 4% of line 3"
+    formula: "round(line.MNCW.3 * param.mnCwfcRate, 0)"
+  MNCW.5:
+    label: "Schedule M1CWFC, line 5: working family credit for qualifying older children"
+    formula: >-
+      if(line.MN.cwfc == 0 or line.MN.cwfcOlder == 0, 0, if(line.MN.cwfcOlder == 1, param.mnCwfcOlderOne,
+      if(line.MN.cwfcOlder == 2, param.mnCwfcOlderTwo, param.mnCwfcOlderThree)))
+  MNCW.6:
+    label: "Schedule M1CWFC, line 6: add lines 4 and 5"
+    formula: "line.MNCW.4 + line.MNCW.5"
+  MNCW.7:
+    label: "Schedule M1CWFC, line 7: qualifying children"
+    formula: "if(line.MN.cwfc == 1, line.MN.cwfcChildren, 0)"
+  MNCW.8:
+    label: "Schedule M1CWFC, line 8: child tax credit, $1,800 for each"
+    formula: "line.MNCW.7 * param.mnChildCredit"
+  MNCW.9:
+    label: "Schedule M1CWFC, line 9: add lines 6 and 8"
+    formula: "line.MNCW.6 + line.MNCW.8"
+  MNCW.10:
+    label: "Schedule M1CWFC, line 10: the larger of lines 1 and 2"
+    formula: "max(line.MNCW.1, line.MNCW.2)"
+  MNCW.11:
+    label: "Schedule M1CWFC, line 11"
+    formula: "if(line.MN.cwfc == 0, 0, if(line.MN.joint == 1, param.mnCwfcStartJoint, param.mnCwfcStart))"
+    source: "[M1CWFC] line 11: $32,680 ($38,770 married filing jointly)"
+  MNCW.12:
+    label: "Schedule M1CWFC, line 12: line 10 less line 11"
+    formula: "max(0, line.MNCW.10 - line.MNCW.11)"
+  MNCW.13:
+    label: "Schedule M1CWFC, line 13: the reduction rate"
+    formula: "if(line.MN.cwfc == 0, 0, if(line.MNCW.5 > 0 and line.MNCW.8 == 0, param.mnCwfcPhaseRateOlder, param.mnCwfcPhaseRate))"
+  MNCW.14:
+    label: "Schedule M1CWFC, line 14: line 12 times line 13"
+    formula: "round(line.MNCW.12 * line.MNCW.13, 0)"
+  MNCW.15:
+    label: "Schedule M1CWFC, line 15: child tax credit and working family credit"
+    formula: "max(0, line.MNCW.9 - line.MNCW.14)"
+  MNREF.2:
+    label: "Schedule M1REF, line 2: child and working family credits (Schedule M1CWFC)"
+    formula: "line.MNCW.15"
+  MNREF.3:
+    label: "Schedule M1REF, line 3: K-12 education credit (Schedule M1ED)"
+    formula: "line.MNED.12"
+
+  # Schedule M1RENT, renter's credit (SUG-9743 §6.4): the table, or the Renter's Worksheet from line 12 of $2,500. The
+  # table's household income rows and the worksheet's bands are "at least" a start and "less than" an end; line 10 is in
+  # whole dollars, so it is less than an end where line 10 plus 1 is not more than it (step()).
+  MN.renter:
+    label: The return can take the renter's credit (1 for yes)
+    # Rent is asked at any AGI: household income isn't always the return's own (spouses filing jointly who lived apart,
+    # a divorce in the year, a home owned on January 2), so the refusals that say so are read wherever there is rent
+    # (SUG-11514 R1 to R3).
+    formula: 'if(line.MN.return == 1 and person.role == "self" and line.US.claimable == 0, if(answer.mnCrpRent > 0, 1, 0), 0)'
+    source: "[M1RENT] p. 1: rent paid in {year} for your home in Minnesota, from your CRP; not someone who can be claimed as a dependent. Asked of the person preparing (SUG-9743 §13)"
+  MN.renterAged:
+    label: You, or your spouse on a joint return, are 65 or older or disabled (1 for yes)
+    formula: >-
+      if(line.MN.seniors > 0 or answer.isBlind, 1, if(answer.mnDisabled, 1,
+      if(line.MN.joint == 1, if(spouse.answer.isBlind, 1, if(spouse.answer.mnDisabled, 1, 0)), 0)))
+    source: "[M1RENT] line 6: born before January 2, {year-64}, or disabled (certified by the SSA, unable to work 12 months in a row, or blind)"
+  MNRENT.1:
+    label: "Schedule M1RENT, line 1: federal adjusted gross income"
+    formula: "if(line.MN.renter == 1, line.MN1.1, 0)"
+  MNRENT.6:
+    label: "Schedule M1RENT, line 6: subtraction for 65 or older or disabled"
+    # Read only where it can bring line 10 under the credit's limit, so a disability isn't asked where it can't.
+    formula: >-
+      if(line.MN.renter == 1 and line.MNRENT.1 - line.MNRENT.7 - param.mnRentAged < param.mnRentLimit and line.MN.renterAged == 1,
+      param.mnRentAged, 0)
+  MNRENT.7:
+    label: "Schedule M1RENT, line 7: subtraction for dependents"
+    formula: "if(line.MN.renter == 1, step(param.mnRentDependants, sum(dependants.DEP.dependent)), 0)"
+  MNRENT.9:
+    label: "Schedule M1RENT, line 9: add lines 6 to 8"
+    formula: "line.MNRENT.6 + line.MNRENT.7"
+  MNRENT.10:
+    label: "Schedule M1RENT, line 10: household income"
+    formula: "if(line.MN.renter == 1, max(0, line.MNRENT.1 - line.MNRENT.9), 0)"
+    source: "[M1RENT] line 10: line 5 (line 1 for a full-year resident) less line 9, at least 0"
+  MNRENT.11:
+    label: "Schedule M1RENT, line 11: rent paid (your CRPs, line 3)"
+    formula: "if(line.MN.renter == 1, round(answer.mnCrpRent, 0), 0)"
+  MNRENT.12:
+    label: "Schedule M1RENT, line 12: 17% of line 11"
+    formula: "round(line.MNRENT.11 * param.mnRentRate, 0)"
+  MN.rentWorksheet:
+    label: The Renter's Worksheet's credit (step 7), with line 12 of $2,500 or more
+    formula: >-
+      max(0, round((line.MNRENT.12 - round(line.MNRENT.10 * step(param.mnRentShareIncome, line.MNRENT.10 + 1), 0))
+      * step(param.mnRentShareCredit, line.MNRENT.10 + 1), 0))
+    source: "[M1-I] p. 31, the Renter's Worksheet: line 12 less step 3's decimal of line 10, times step 6's decimal"
+  MN.rentTable:
+    label: The renter's credit table's amount for lines 10 and 12, below $2,500 of line 12
+    formula: >-
+      max(0, round((floor(line.MNRENT.12, 25) + param.mnRentColumn / 2
+      - step(param.mnRentShareIncome, line.MNRENT.10 + 1) * (step(param.mnRentRowStart, line.MNRENT.10 + 1) + step(param.mnRentRowEnd, line.MNRENT.10 + 1)) / 2)
+      * step(param.mnRentShareCredit, line.MNRENT.10 + 1), 0))
+    source: "[M1-I] pp. 27-31, the Renter's Credit table: the worksheet at the row's and the $25 column's middles (SUG-9743 §6.4)"
+  MNRENT.13:
+    label: "Schedule M1RENT, line 13: renter's credit"
+    formula: >-
+      if(line.MN.renter == 0 or line.MNRENT.10 >= param.mnRentLimit or line.MNRENT.12 <= 0, 0,
+      min(if(line.MNRENT.12 >= param.mnRentWorksheet, line.MN.rentWorksheet, line.MN.rentTable), step(param.mnRentMax, line.MNRENT.10 + 1)))
+    source: "[M1-I] pp. 27-31: household income of $79,330 or more gets none; at most step 8's amount"
+  MNREF.4:
+    label: "Schedule M1REF, line 4: renter's credit (Schedule M1RENT)"
+    formula: "line.MNRENT.13"
+  MNREF.5:
+    label: "Schedule M1REF, line 5: credit for parents of stillborn children (Schedule M1PSC)"
+    formula: 'if(line.MN.return == 1 and person.role == "self", answer.mnStillbirths * param.mnStillborn, 0)'
+    source: "[M1PSC] line 7: $2,000 for each stillbirth in {year} with a Minnesota Certificate of Birth Resulting in Stillbirth"
+  MNREF.14:
+    label: "Schedule M1REF, line 14: total refundable credits"
+    formula: "line.MNREF.1 + line.MNREF.2 + line.MNREF.3 + line.MNREF.4 + line.MNREF.5"
+  MN1.22:
+    label: Refundable credits (Schedule M1REF, line 14)
+    formula: "line.MNREF.14"
+  MN1.23:
+    label: Total payments and refundable credits
+    formula: "line.MN1.20 + line.MN1.21 + line.MN1.22"
+  MN1.27:
+    label: Penalty for underpaying estimated tax (Schedule M15)
+    # Not worked out: Finish names Schedule M15 when it may apply (formsToAdd.M15).
+    formula: "0"
+    source: "[M1-I] p. 21, line 27"
+  MN1.24:
+    label: Refund
+    formula: "max(0, line.MN1.23 - line.MN1.19 - line.MN1.27)"
+  MN1.26:
+    label: Amount you owe
+    formula: "max(0, line.MN1.19 - line.MN1.23 + line.MN1.27)"
+
+  # What the worksheet says on some returns only (states.MN.notes).
+  MN.rentNote:
+    label: The return claims the renter's credit, so its CRPs go with it (1 for yes)
+    formula: "if(line.MNRENT.13 > 0, 1, 0)"
+  MN.stillbirthNote:
+    label: The return claims the credit for parents of stillborn children (1 for yes)
+    formula: "if(line.MNREF.5 > 0, 1, 0)"
+  MN.amtNote:
+    label: The return owes Minnesota's alternative minimum tax (1 for yes)
+    formula: "if(line.MN1.11 > 0, 1, 0)"
+
+  # Schedule M1DQC (SUG-9743 §9): the dependents claimed, and the qualifying children and older children of the credits.
+  DEP.mnOnDqc:
+    each: dependant
+    label: Listed on Schedule M1DQC (1 for yes)
+    formula: "if(line.DEP.dependent == 1 or line.DEP.mnQualifyingChild == 1 or line.DEP.mnOlderChild == 1, 1, 0)"
+    source: "[M1DQC] p. 1: your dependents and qualifying children, for the credits and subtractions that read them"
+  MN.dqcChildren:
+    label: Dependents and qualifying children on Schedule M1DQC
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnOnDqc), 0)"

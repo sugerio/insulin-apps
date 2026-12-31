@@ -22,7 +22,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 /** Every answer a finished 2025 return in Florida asked before the Roth IRA question was: a No to the traditional one. */
-const BEFORE = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
+const BEFORE = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
 
 describe("the Roth IRA answer", () => {
   it("is asked of a return saved with a No about a traditional IRA, which is finished only once it is answered", async () => {
@@ -40,7 +40,7 @@ describe("the Roth IRA answer", () => {
     expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["hasRothContribution"]);
     expect([line(estimate, "F1040.24").status, line(estimate, "F1040.34").value]).toEqual(["missing", null]);
     expect(year.returns[0]!.steps).toMatchObject({ income: "done", deductions: "todo", credits: "done", confirm: "done", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${alex.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${alex.id}/forms`)).status).toBe(409);
 
     // Answered No, the return is finished, with the same lines as before the question was asked.
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: alex.id, answers: { hasRothContribution: false } } }));

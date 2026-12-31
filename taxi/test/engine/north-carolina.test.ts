@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -7,16 +6,16 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // North Carolina's 2026 Form D-400 (rules/us/2026/states/nc/, SUG-7136; figures SUG-7128): what it refuses, each refusal
 // stopping the printing; its forms, named as not out yet by the North Carolina Department of Revenue in their web-fill
 // versions; what Finish names that Taxi doesn't prepare (Form D-422) or doesn't have to file (the filing requirement);
-// and which questions it asks of whom. The amounts are the golden cases' (test/golden/us-2026/nc-*.json); these start
+// and which questions it asks of whom. The amounts are the golden cases' (us-2026/nc-*); these start
 // from them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -349,12 +348,14 @@ describe("a married head of household and a spouse filing separately, both North
   });
 
   it("doesn't take the spouse filing separately's own federal choice for the head of household's", () => {
-    // M's federal return itemizes (the couple's choice, itemizeTogether), H itemizes nowhere: M keeps $12,750, with H's
-    // North Carolina return here or, in Florida, with M answering that H doesn't itemize on a North Carolina return.
+    // M's federal return itemizes, H itemizes nowhere: M keeps $12,750, with H's North Carolina return here or, in
+    // Florida, with M answering that H doesn't itemize on a North Carolina return. M's federal choice is M's own (the
+    // couple's itemizeTogether is H's, SUG-10891): $17,000 of state income tax, over M's $16,100, which North Carolina's
+    // itemized deductions leave out.
     for (const province of ["NC", "FL"]) {
       const input = headAndSeparate({ mortgage: 0, realEstate: 0 }, { mortgage: 0, realEstate: 0 });
       input.people[0] = { ...input.people[0]!, province };
-      input.answers.p2 = { ...input.answers.p2, itemizeTogether: "itemize", ncSpouseItemizes: false };
+      input.answers.p2 = { ...input.answers.p2, itemStateTax: "17000", ncSpouseItemizes: false };
       expect(["US.itemizes", "NC.spouseHead", "NC.standard", "D400.11"].map((id) => line(input, id, "p2")), province).toEqual(["1", "1", "12750", "12750"]);
     }
   });

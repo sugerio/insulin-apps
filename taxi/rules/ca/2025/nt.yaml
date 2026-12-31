@@ -151,10 +151,14 @@ lines:
     source: "Worksheet NT428, line 58080: for people born in {year-65} or earlier, ${param.ntAgeAmountMax} less {param.ntAgeAmountRate%} of net income over ${param.ntAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
-  NT428.13:
-    label: Northwest Territories spouse or common-law partner amount
+  NT.spouseProrated:
+    label: Northwest Territories spouse or common-law partner amount for your days in Canada
     formula: >-
       round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.ntSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+  NT428.13:
+    label: Northwest Territories spouse or common-law partner amount
+    formula: "min(line.NT.spouseProrated, max(0, param.ntSpouseBase - line.HH.spouseWorldIncome))"
+    source: "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for {year} (Income Tax Act (Northwest Territories), s. 2.34, which applies ITA 118.91)"
 
   NT428.16:
     label: Northwest Territories amount for an eligible dependant
@@ -204,8 +208,8 @@ lines:
     source: "NT428 line 35 (58640): Schedule NT(S2). Prorated for a part-year resident (RC4018, Appendix K); the schedule shows the whole transfer"
   NT428.34:
     label: Northwest Territories tuition and education amounts transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "NT428 line 34 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2)"
+    source: "NT428 line 34 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400), from a student who resided in your province or territory on December 31 (asked, as special rules may apply otherwise). Prorated for a part-year resident (RC4018, Appendix K)"
   NT428.42:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.ntMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
@@ -295,17 +299,21 @@ lines:
   NTS11.20:
     label: Northwest Territories tuition and education transferred to your spouse or common-law partner
     formula: >-
-      if(line.HH.partner == 1 and family.partnerInYear and line.NTS11.5 > 0 and line.NTS11.19 > 0,
-      if(spouse.person.province != "NT", min(answer.tuitionTransfer, line.NTS11.19),
-      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NTS11.19,
-      unsupported("Transferring the most your Schedule NT(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
-      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NTS11.19),
-      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"))))), 0)
+      if(line.HH.partner == 1 and family.partnerInYear and line.NTS11.5 > 0 and line.NTS11.19 > 0
+      and (person.province == "NT" or spouse.person.province == "NT"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "most", line.NTS11.19, min(line.S11.24, line.NTS11.19)))))), 0)
     source: >-
       NT(S11) line 20 (59200): the territorial amount you designate on your T2202 (line (2) of the designation), up to
-      line 19: the most line 19 allows, the federal amount up to it, or none, as you answer. With a spouse or partner in
-      another province or territory, whose Schedule (S2) doesn't read this one, the federal amount up to line 19, as
-      before the question
+      line 19: the most line 19 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up
+      to it, or none, as you answer. Asked where you or your spouse or partner lived in the Northwest Territories on
+      December 31. With a spouse or partner who lived in another province or territory on December 31, the T2202 says
+      special rules may apply (note 3), and each province's or territory's Act has its own, so only none is taken
 
   # Schedule NT(S2) – Northwest Territories amounts transferred from your spouse (read from their NT428, whatever
   # their province)

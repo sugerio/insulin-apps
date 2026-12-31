@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument } from "pdf-lib";
@@ -7,9 +6,9 @@ import type { Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // A 2026 Virginia return's worksheet while a form of its year isn't out yet (SUG-10200): it holds Virginia's notes, what
 // Taxi leaves out of the return that can make the amounts too high, under Virginia's name, and none of its filing steps
@@ -64,7 +63,7 @@ const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
   ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false },
   ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
-  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
+  ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
   ...{ livedInStateAllYear: true, vaOtherStateInterest: "0", vaSubtractions: false, va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0", vaCredits: false },
 };
@@ -139,12 +138,12 @@ describe("a 2026 Virginia return's worksheet", () => {
     expect(items).not.toContain("Notes on the Virginia return");
     expect(text).toContain([virginia.toDo.joint, ...virginia.notes.filter((note) => note.line !== "VA.itin").map((note) => note.text), virginia.mail].map(said).join(" "));
     expect(text).toContain("Mail the return to the IRS address for your state on irs.gov/WhereToFile");
-    expect(text.split(CAUTIONS.VA)).toHaveLength(2);
+    expect(text.split(cautionOf("VA"))).toHaveLength(2);
     expect(text.split(ANY_CAUTION)).toHaveLength(2);
   });
 });
 
-const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+const golden = (name: string) => goldenCase(`us-2026/${name}`) as { input: EngineInput };
 
 /** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
 async function finishedGolden(name: string): Promise<Person> {
@@ -179,7 +178,7 @@ describe("a 2026 Virginia, Ohio, Pennsylvania or Georgia return's worksheet whil
     const { text } = await worksheet(person.id);
     expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
     expect(text).toContain(`${agency}: ${form}`);
-    expect(text).not.toContain(CAUTIONS[state]);
+    expect(text).not.toContain(cautionOf(state));
     expect(text).not.toContain(ANY_CAUTION);
   });
 
@@ -188,7 +187,7 @@ describe("a 2026 Virginia, Ohio, Pennsylvania or Georgia return's worksheet whil
     const { text } = await worksheet(chris.id);
     expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
     expect(text).not.toContain("Virginia Department of Taxation:");
-    expect(text).not.toContain(CAUTIONS.VA);
+    expect(text).not.toContain(cautionOf("VA"));
     expect(text).not.toContain(ANY_CAUTION);
   });
 });

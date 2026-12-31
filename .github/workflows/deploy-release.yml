@@ -18,6 +18,9 @@ name: Deploy release
 # production job as an artifact of this run, never through a cache. The production job pushes it only when the
 # registry lacks its tag, deploys the engine by the digest the tag resolves to, then the app.
 #
+# Each production job first refuses to go on while a private setting (.github/hosting/README.md, "Private settings") is
+# still a variable, whose value its public log would show.
+#
 # "Re-run failed jobs" would reuse an earlier attempt's check, so the production jobs refuse it: run Deploy by hand.
 on:
   workflow_call:
@@ -175,6 +178,28 @@ jobs:
         run: |
           echo "::error::This re-run reuses attempt ${{ needs.release.outputs.attempt }}'s check of ${{ inputs.version }}, which may be out of date. Run Deploy by hand with the latest release instead."
           exit 1
+      - name: Refuse private settings kept as variables
+        # GitHub prints a variable's value in this public log, and masks a secret's (.github/hosting/README.md, "Private
+        # settings"). While any private setting is still a variable, of the environment, the repository or the
+        # organization, the job stops here, naming it: before the release is checked out and before any step that gets
+        # one runs. This step gets each one's name or nothing, never a value. The runner still reads the env of each
+        # step it then skips, without printing it unless debug logging is on, which no step can refuse in time.
+        env:
+          PRIVATE_VARIABLES: >-
+            ${{ vars.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
+            ${{ vars.ORG_REQUEST_EMAIL && 'ORG_REQUEST_EMAIL' }}
+            ${{ vars.SUPER_SAML_IDP_ENTITY_ID && 'SUPER_SAML_IDP_ENTITY_ID' }}
+            ${{ vars.SUPER_SAML_IDP_SSO_URL && 'SUPER_SAML_IDP_SSO_URL' }}
+            ${{ vars.SUPER_SAML_IDP_CERT && 'SUPER_SAML_IDP_CERT' }}
+            ${{ vars.SUPER_GOOGLE_GROUP && 'SUPER_GOOGLE_GROUP' }}
+            ${{ vars.SUPER_ADMIN_EMAILS && 'SUPER_ADMIN_EMAILS' }}
+        run: |
+          status=0
+          for name in $PRIVATE_VARIABLES; do
+            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\"). Until then, never re-run a deploy with debug logging, which would log its value."
+            status=1
+          done
+          exit "$status"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.commit }}
@@ -224,7 +249,8 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          # A private setting (.github/hosting/README.md, "Private settings"), from its secret alone.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'insulinapps.com' }}
           # The address an app's limit messages name (SUGER_SUPPORT_EMAIL). Optional.
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
@@ -232,6 +258,9 @@ jobs:
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
           # The environment's secrets and variables, from which the deploy picks only the names the app declares in
           # its package.json (insulin.secrets). Only this step sees them; the build ran in its own job, without them.
+          # GitHub prints this step's env, masking every secret of the job (toJSON(secrets) sends them all) by value,
+          # whole, line by line and JSON-escaped, and showing every variable as it is: the job's guard stopped it while
+          # any private setting was a variable, so APP_VARS_JSON holds none of them.
           APP_SECRETS_JSON: ${{ toJSON(secrets) }}
           APP_VARS_JSON: ${{ toJSON(vars) }}
 
@@ -252,6 +281,28 @@ jobs:
         run: |
           echo "::error::This re-run reuses attempt ${{ needs.release.outputs.attempt }}'s check of ${{ inputs.version }}, which may be out of date. Run Deploy by hand with the latest release instead."
           exit 1
+      - name: Refuse private settings kept as variables
+        # GitHub prints a variable's value in this public log, and masks a secret's (.github/hosting/README.md, "Private
+        # settings"). While any private setting is still a variable, of the environment, the repository or the
+        # organization, the job stops here, naming it: before the release is checked out and before any step that gets
+        # one runs. This step gets each one's name or nothing, never a value. The runner still reads the env of each
+        # step it then skips, without printing it unless debug logging is on, which no step can refuse in time.
+        env:
+          PRIVATE_VARIABLES: >-
+            ${{ vars.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
+            ${{ vars.ORG_REQUEST_EMAIL && 'ORG_REQUEST_EMAIL' }}
+            ${{ vars.SUPER_SAML_IDP_ENTITY_ID && 'SUPER_SAML_IDP_ENTITY_ID' }}
+            ${{ vars.SUPER_SAML_IDP_SSO_URL && 'SUPER_SAML_IDP_SSO_URL' }}
+            ${{ vars.SUPER_SAML_IDP_CERT && 'SUPER_SAML_IDP_CERT' }}
+            ${{ vars.SUPER_GOOGLE_GROUP && 'SUPER_GOOGLE_GROUP' }}
+            ${{ vars.SUPER_ADMIN_EMAILS && 'SUPER_ADMIN_EMAILS' }}
+        run: |
+          status=0
+          for name in $PRIVATE_VARIABLES; do
+            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\"). Until then, never re-run a deploy with debug logging, which would log its value."
+            status=1
+          done
+          exit "$status"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.commit }}
@@ -263,6 +314,17 @@ jobs:
           cache-dependency-path: .github/hosting/gateway/package-lock.json
       - name: Install deployment tooling
         run: npm ci --prefix .github/hosting/gateway --ignore-scripts --no-audit --no-fund
+      - name: Refuse a gateway release from before its private settings
+        # A release whose deploy binds the private settings as vars (from before they became the gateway's Worker
+        # secrets) would have its Wrangler print each one cut to 37 characters, which GitHub can't mask
+        # (.github/hosting/README.md, "Roll back"). This step gets none of them.
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! grep -q '^export const GATEWAY_PRIVATE_SECRETS' .github/scripts/deploy-apps.mjs; then
+            echo "::error::$VERSION deploys the gateway's private settings as vars, which this public log would show in part. Roll the gateway forward, or deploy the apps alone (untick the gateway)."
+            exit 1
+          fi
       - name: Deploy gateway
         run: node .github/scripts/deploy-apps.mjs --gateway-only
         env:
@@ -271,7 +333,6 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'insulinapps.com' }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -280,10 +341,13 @@ jobs:
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
-          ORG_REQUEST_EMAIL: ${{ vars.ORG_REQUEST_EMAIL }}
-          SUPER_SAML_IDP_ENTITY_ID: ${{ vars.SUPER_SAML_IDP_ENTITY_ID }}
-          SUPER_SAML_IDP_SSO_URL: ${{ vars.SUPER_SAML_IDP_SSO_URL }}
-          SUPER_SAML_IDP_CERT: ${{ vars.SUPER_SAML_IDP_CERT }}
-          SUPER_GOOGLE_GROUP: ${{ vars.SUPER_GOOGLE_GROUP }}
-          SUPER_ADMIN_EMAILS: ${{ vars.SUPER_ADMIN_EMAILS }}
           SUPER_CLOUDFLARE_API_TOKEN: ${{ secrets.SUPER_CLOUDFLARE_API_TOKEN }}
+          # The private settings (.github/hosting/README.md, "Private settings"), each from the environment's secret of
+          # its name alone, which GitHub masks in this log. The job's guard stopped it while any was a variable.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ORG_REQUEST_EMAIL: ${{ secrets.ORG_REQUEST_EMAIL }}
+          SUPER_SAML_IDP_ENTITY_ID: ${{ secrets.SUPER_SAML_IDP_ENTITY_ID }}
+          SUPER_SAML_IDP_SSO_URL: ${{ secrets.SUPER_SAML_IDP_SSO_URL }}
+          SUPER_SAML_IDP_CERT: ${{ secrets.SUPER_SAML_IDP_CERT }}
+          SUPER_GOOGLE_GROUP: ${{ secrets.SUPER_GOOGLE_GROUP }}
+          SUPER_ADMIN_EMAILS: ${{ secrets.SUPER_ADMIN_EMAILS }}

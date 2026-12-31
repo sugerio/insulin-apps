@@ -161,6 +161,58 @@ params:
       - { upTo: 40000, rate: 50% }
       - { upTo: 70000, rate: 43% }
       - { rate: 34% }
+  # FTB 3506, line 7: the instructions' own chart, read on Form 540 line 13 (federal AGI in whole dollars). For 2025 it
+  # is one chart for every filing status, so the joint one is the same; a later year may key it to the filing status.
+  caCareAgiRates:
+    label: Decimal amount of form FTB 3506, line 7, by federal AGI (Form 540, line 13), filing status other than married filing jointly
+    source: >-
+      3506 instructions (2025), line 7: "Your federal AGI is on Form 540, line 13"; over $0 but not over $15,000, .35,
+      then .01 less for each $2,000, to .21 over $41,000 but not over $43,000, and .20 over $43,000, no limit (one chart
+      for every filing status)
+    value:
+      - { upTo: 15000, rate: 35% }
+      - { upTo: 17000, rate: 34% }
+      - { upTo: 19000, rate: 33% }
+      - { upTo: 21000, rate: 32% }
+      - { upTo: 23000, rate: 31% }
+      - { upTo: 25000, rate: 30% }
+      - { upTo: 27000, rate: 29% }
+      - { upTo: 29000, rate: 28% }
+      - { upTo: 31000, rate: 27% }
+      - { upTo: 33000, rate: 26% }
+      - { upTo: 35000, rate: 25% }
+      - { upTo: 37000, rate: 24% }
+      - { upTo: 39000, rate: 23% }
+      - { upTo: 41000, rate: 22% }
+      - { upTo: 43000, rate: 21% }
+      - { rate: 20% }
+  caCareAgiRatesJoint:
+    label: Decimal amount of form FTB 3506, line 7, by federal AGI (Form 540, line 13), married filing jointly
+    source: "3506 instructions (2025), line 7: the same chart as for every other filing status (caCareAgiRates)"
+    value:
+      - { upTo: 15000, rate: 35% }
+      - { upTo: 17000, rate: 34% }
+      - { upTo: 19000, rate: 33% }
+      - { upTo: 21000, rate: 32% }
+      - { upTo: 23000, rate: 31% }
+      - { upTo: 25000, rate: 30% }
+      - { upTo: 27000, rate: 29% }
+      - { upTo: 29000, rate: 28% }
+      - { upTo: 31000, rate: 27% }
+      - { upTo: 33000, rate: 26% }
+      - { upTo: 35000, rate: 25% }
+      - { upTo: 37000, rate: 24% }
+      - { upTo: 39000, rate: 23% }
+      - { upTo: 41000, rate: 22% }
+      - { upTo: 43000, rate: 21% }
+      - { rate: 20% }
+  caAmtiExclusionReceipts:
+    label: Gross receipts from all trades or businesses under which their income is left out of California AMTI
+    source: >-
+      Schedule P instructions, General Information G (AMTI Exclusion): a qualified taxpayer has "aggregate gross receipts
+      (less returns and allowances) during the taxable year of less than $1,000,000 from all trades or businesses", not
+      doubled on a joint return (R&TC 17062(b)(4)(A)(ii): "less than one million dollars ($1,000,000)")
+    value: 1000000
   caAmtExemptionSingle:
     label: California AMT exemption, Single or Head of household
     source: "Schedule P (540), line 22: $92,749"
@@ -201,6 +253,12 @@ params:
     label: California tentative minimum tax rate
     source: "Schedule P (540), line 24: multiply line 23 by 7.0% (.07)"
     value: 7%
+  caKiddieThreshold:
+    label: Unearned income taxable by California over which a child's may be taxed at a parent's rate (form FTB 3800)
+    source: >-
+      3800 instructions (2025), Purpose: "The child had unearned income taxable by California of more than $2,700"; R&TC
+      17041(g)(1) applies IRC 1(g)
+    value: 2700
   calEitcLimit:
     label: Federal AGI and earned income from which there is no California EITC
     source: "3514 Booklet, Differences in California and Federal Law: both your earned income and federal AGI must be less than $32,901"
@@ -316,20 +374,25 @@ questions:
   # stored, whose earlier meaning, California's bonds, is part of this one): California's own (Schedule CA instructions,
   # line 2, column C, which lists only other states' bonds, American Samoa's and DC's after 1973; Pub. 1001, p. 8), the
   # bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands, which no State may tax (48 USC
-  # 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), and a fund's exempt-interest
-  # dividends from such bonds or U.S. obligations when at least 50% of its assets were in them at each quarter's end
-  # (R&TC 17145; a fund under 50% is taxed on all of them).
+  # 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), American Samoa's issued after
+  # October 16, 2004 (48 USC 1670(b), Pub. L. 108-326, section 2) and its industrial development bonds (48 USC 1670,
+  # since 1984), and a fund's exempt-interest dividends from such bonds or U.S. obligations when at least 50% of its
+  # assets were in them at each quarter's end (R&TC 17145; a fund under 50% is taxed on all of them). For American Samoa
+  # the statute is followed, not the instructions' line, which lists all its bonds (Chengjun Yuan, 2026-12-27, card
+  # b69f9002 on SUG-10842; incident SUG-10842 CA-AS, figures SUG-10843 §5). The worksheet asks to check an answer given
+  # before (CAL.territoryNote).
   caBondInterest:
     type: money
     module: income
     ask: Tax-exempt interest California doesn't tax
     help: >-
       Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of California
-      or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana
-      Islands. From a fund, only the part its year-end statement says is exempt from California tax, and only if at least
-      half of its assets were in such bonds or U.S. obligations at the end of each quarter (the statement says);
-      otherwise none of the fund's. California taxes the rest, including interest from other states' bonds and American
-      Samoa's (Schedule CA, line 2, column C).
+      or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana
+      Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds). From a fund,
+      only the part its year-end statement says is exempt from California tax, and only if at least half of its assets
+      were in such bonds or U.S. obligations at the end of each quarter (the statement says); otherwise none of the
+      fund's. California taxes the rest, including interest from other states' bonds and from an American Samoa bond
+      issued before October 17, 2004 that isn't an industrial development bond (Schedule CA, line 2, column C).
   hsaEarnings:
     type: money
     module: deductions
@@ -417,6 +480,20 @@ questions:
       Placed through the California foster care system while 13 or older. From 18 to 25 you may get the Foster Youth Tax
       Credit (FTB 3514, Part IX).
     default: false
+  # Schedule P line 22's and form FTB 3800's support test (CAL.certainChild, CAL.ftb3800Child): "not more than half", on
+  # California's earned income (CAL.earned), which can be larger than the federal one. So it is its own answer, not Form
+  # 8863 line 7's "less than half" (earnedUnderHalfSupport, education.yaml), and takes nothing from it (Taxi Lead's
+  # decision on SUG-12341, under SUG-4212's rule). Stored only as this answer: never copied to another field, a
+  # document or a table, never logged, and never in the usage report.
+  caEarnedNotOverHalfSupport:
+    type: boolean
+    module: about
+    ask: Your earned income was not more than half of your support in {year}
+    help: >-
+      Schedule P (540), line 22, and form FTB 3800 ask it. Earned income is wages, tips, self-employment income and other
+      pay for work you did, including pay California taxes that the federal return doesn't, such as your employer's
+      contributions to your HSA. Support is food, housing, clothing, medical care, education and the like, paid by you,
+      your parents and others. A scholarship isn't support if you were a full-time student.
   caSpouseItemizes:
     type: boolean
     module: about
@@ -487,7 +564,8 @@ lines:
     label: Counted for California's dependent exemption credit, Form 540 line 10 (1 for yes)
     formula: >-
       if(line.DEP.dependent == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
       R&TC 17054(d)(2)(A)(ii): no dependent exemption credit for someone unless their identifying number (IRC 6109: an
       SSN, an ITIN or an ATIN, Treas. Reg. 301.6109-1(a)(1)(i)) is on the return; Booklet, line 10: each dependent's SSN
@@ -536,8 +614,17 @@ lines:
     source: >-
       Schedule CA instructions, line 2, column C: federally tax-exempt interest and exempt-interest dividends, but those
       from California's bonds, from Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
-      (48 USC 745, 1423a, 1403; the Covenant, section 607(a)), and a fund's from them or U.S. obligations under the 50%
-      rule (R&TC 17145)
+      (48 USC 745, 1423a, 1403; the Covenant, section 607(a)), from American Samoa's issued after October 16, 2004 (48 USC
+      1670(b), by Pub. L. 108-326) or its industrial development bonds (48 USC 1670, since 1984), and a fund's from them or
+      U.S. obligations under the 50% rule (R&TC 17145)
+  # caBondInterest asks for American Samoa's bonds too since SUG-11275, so an answer given before may leave them out:
+  # the worksheet says so on a California return with tax-exempt interest, either spouse's on a joint one, which prints
+  # from the person preparing's (incident SUG-10842 CA-AS). Nothing is stored.
+  CAL.territoryNote:
+    label: The California return has tax-exempt interest, so the worksheet asks to check the answer on the bonds California doesn't tax (1 for yes)
+    formula: >-
+      if(line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0) and (line.US.ownExemptInterest > 0
+      or (line.US.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)
   CAL.ownHsa:
     label: This person has a health savings account (1 for yes)
     formula: "line.US.hasHsa"
@@ -803,26 +890,86 @@ lines:
     label: Itemized deductions limitation
     formula: "if(line.CAL.itemizes == 1, 0 - line.SCA.limitation, 0)"
     source: "Schedule P instructions, line 18: for AMT, the limitation doesn't apply (Itemized Deductions Worksheet, line 9, taken back)"
+  # Line 17, the AMTI exclusion (General Information G; R&TC 17062(b)(4)): a qualified taxpayer, with gross receipts of
+  # less than $1,000,000 from all their trades or businesses, leaves the business's income out of AMTI. Taxi's only trade
+  # or business is Schedule C (Schedule E, K-1s, Form 4797 and Schedule F are refused: SCOPE.otherIncome), so the receipts
+  # are Schedule C line 1, both spouses' on a joint return, and the income is the net business income: Schedule 1 line 3
+  # less the deductible part of self-employment tax ("net of all business expenses including self employment tax", FTB
+  # 6839, Q3). Figures: SUG-9175 §2.
+  CAL.amtiReceipts:
+    label: Gross receipts of the trades or businesses on the return (Schedule C, line 1)
+    formula: "line.SC.1 + if(line.US.joint == 1, spouse.line.SC.1, 0)"
+    source: >-
+      Schedule P instructions, General Information G: "aggregate gross receipts (less returns and allowances) during the
+      taxable year ... from all trades or businesses", the items reported on federal Schedule C; on a joint return, both
+      spouses' (FTB 6839, Q2)
+  CAL.amtiQualified:
+    label: A qualified taxpayer, who leaves the business's income out of AMTI (1 for yes)
+    formula: "if(line.CAL.amtiReceipts > 0 and line.CAL.amtiReceipts < param.caAmtiExclusionReceipts, 1, 0)"
+    source: "Schedule P instructions, General Information G: an ownership interest in a trade or business, with gross receipts of less than $1,000,000"
+  SP.17:
+    label: AMTI exclusion
+    formula: "if(line.CAL.amtiQualified == 1, max(0, round(line.S1.3 - line.S1.15, 0)), 0)"
+    source: >-
+      Schedule P instructions, line 17: "If you are a qualified taxpayer, enter your taxable trade or business income on
+      line 17. If zero or less, enter -0-"; the net business income, after its expenses and the deductible part of
+      self-employment tax (FTB 6839, Q3)
   SP.21:
     label: Alternative minimum taxable income
-    formula: "line.SP.14 + line.SP.15 + line.SP.18"
-    source: "Schedule P (540), lines 19 and 21 (no NOL, lines 16, 17 and 20)"
+    formula: "line.SP.14 + line.SP.15 - line.SP.17 + line.SP.18"
+    source: "Schedule P (540), lines 19 and 21: lines 14 to 18, line 17 subtracted (no NOL, lines 16 and 20)"
   CAL.amtExemptionFull:
     label: California AMT exemption for the filing status
     formula: "if(line.US.jointRates == 1, param.caAmtExemptionJoint, if(line.US.separate == 1, param.caAmtExemptionSeparate, param.caAmtExemptionSingle))"
   CAL.amtPhaseOut:
     label: AMTI over which the exemption goes down
     formula: "if(line.US.jointRates == 1, param.caAmtPhaseOutJoint, if(line.US.separate == 1, param.caAmtPhaseOutSeparate, param.caAmtPhaseOutSingle))"
+  CAL.amtExemption:
+    label: Exemption amount before the limit of certain children under 24
+    formula: "max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0))"
+    source: "Schedule P instructions, Exemption Worksheet, lines 1 to 6: 25% of AMTI over the threshold off the exemption"
+  # California's earned income, for Schedule P line 22's limit and form FTB 3800's measure alike: the federal one with
+  # the wages California adds on Schedule CA (line 1h, an employer's contributions to an HSA), "wages, tips, and other
+  # payments received for personal services performed" in both forms' words, which Schedule CA files as "Other Earned
+  # Income" (tax check SUG-12279, finding 1). On a return that isn't joint, SCA.1h is the person's; on a joint one,
+  # neither form limits anything (CAL.certainChild, CALSCOPE.kiddie).
+  CAL.earned:
+    label: Earned income for Schedule P line 22 and form FTB 3800
+    formula: "round(line.US.earnedIncome, 0) + line.SCA.1h"
+    source: >-
+      Schedule P instructions, Exemption Worksheet, line 8: "Earned income includes wages, tips, and other payments
+      received for personal services performed"; 3800 instructions, line 1: "the child's earned income (wages, tips, and
+      other payments received for personal services performed)"; Schedule CA instructions, line 1h: the employer HSA
+      contribution from Form W-2, box 12, code W, in column C
+  CAL.childCap:
+    label: Exemption of certain children under 24
+    formula: "param.caAmtChildAmount + line.CAL.earned"
+    source: "Schedule P instructions, line 22, and the Exemption Worksheet, lines 7 to 9: earned income plus the child amount"
+  # Line 22's three conditions, asked only when the limit is lower than the exemption (SP.22), of someone under 24 not
+  # filing jointly: a parent alive at the end of the year, then under 18; or 18, without earned income of more than half
+  # of their support; or a full-time student over 18 and under 24, without earned income of more than half of their
+  # support. A living parent and being a student are Form 8863 line 7's facts (education.yaml); the support test is
+  # California's own answer, on California's earned income (caEarnedNotOverHalfSupport). Whether anyone can claim them
+  # doesn't matter (SUG-9175 §3).
+  CAL.certainChild:
+    label: Certain children under 24, whose exemption is limited (1 for yes)
+    formula: >-
+      if(line.US.joint == 1, 0, if(person.ageDayBefore >= 24, 0, if(answer.parentAlive,
+      if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.caEarnedNotOverHalfSupport, 1, 0),
+      if(answer.fullTimeStudentSelf, if(answer.caEarnedNotOverHalfSupport, 1, 0), 0))), 0)))
+    source: >-
+      Schedule P instructions, line 22, Certain Children Under Age 24: conditions 1 to 3, and "Do not complete this
+      worksheet if the child filed a joint tax return for {year} or if both parents were deceased at the end of {year}";
+      the ages by the day before the birthday (Certain January 1 Birthdays)
   SP.22:
     label: Exemption amount
-    formula: >-
-      if(line.US.joint == 0 and line.US.claimable == 1 and person.ageDayBefore < 24,
-      min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)),
-      max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))
+    formula: "if(line.CAL.amtExemption <= line.CAL.childCap, line.CAL.amtExemption, if(line.CAL.certainChild == 1, line.CAL.childCap, line.CAL.amtExemption))"
     source: >-
-      Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for
-      someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750. "If you were
-      born on January 1, 2002, you are considered to be age 24 at the end of 2025" (Certain January 1 Birthdays)
+      Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; at
+      most earned income plus $9,750 for someone not filing jointly, with a parent alive at the end of {year}, who was
+      under 18, or 18, or a full-time student over 18 and under 24, without earned income of more than half of their
+      support (18 and over). "If you were born on January 1, 2002, you are considered to be age 24 at the end of 2025"
+      (Certain January 1 Birthdays)
   SP.23:
     label: AMTI over the exemption
     formula: "max(0, line.SP.21 - line.SP.22)"
@@ -837,6 +984,33 @@ lines:
     label: Tax that credits limited by the tentative minimum tax can reduce
     formula: "max(0, line.F540.35 - line.SP.24)"
     source: "Schedule P (540), Part III, lines 1 to 3: Form 540, line 35, less the tentative minimum tax"
+  # Line 17 at its smallest reading (option R, Taxi Lead's decision on SUG-9175, card 4fd950c0): the instructions don't
+  # say whether the deductions, personal adjustments and nonbusiness losses come off the business income, so line 17 is
+  # worked out both ways. SP.17 is the largest reading; here every personal deduction, adjustment and loss comes off the
+  # business income first, and line 17 is at most taxable income. A larger line 17 can only lower AMTI, so it can only
+  # lower the tentative minimum tax and the AMT and raise line 40: when both readings give the same AMT and line 40,
+  # every reading between them does too, and otherwise CALSCOPE.amtiExclusion refuses the return (SUG-9175 §2.4).
+  CAL.amtiLowExclusion:
+    label: AMTI exclusion with every personal deduction, adjustment and loss taken from the business income first
+    formula: >-
+      if(line.SP.17 == 0, 0, max(0, min(line.SP.17 - (line.F540.18 + round(line.S1.20 + line.S1.21, 0) + max(0, round(0 - line.F1040.7a, 0))),
+      line.F540.17 - line.F540.18)))
+    source: >-
+      Schedule P instructions, line 17, read at its smallest: the business income less the deductions of Form 540, line
+      18, the IRA and student loan interest deductions (Schedule 1, lines 20 and 21) and a capital loss (Form 1040, line
+      7a), at most Form 540, line 17 less line 18
+  CAL.amtiLow:
+    label: Alternative minimum taxable income with that exclusion
+    formula: "line.SP.21 + line.SP.17 - line.CAL.amtiLowExclusion"
+  CAL.amtExemptionLow:
+    label: Exemption amount before the limit of certain children under 24, with that exclusion
+    formula: "max(0, line.CAL.amtExemptionFull - round(max(0, line.CAL.amtiLow - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0))"
+  CAL.tmtLow:
+    label: Tentative minimum tax with that exclusion
+    formula: >-
+      round(max(0, line.CAL.amtiLow - if(line.CAL.amtExemptionLow <= line.CAL.childCap, line.CAL.amtExemptionLow,
+      if(line.CAL.certainChild == 1, line.CAL.childCap, line.CAL.amtExemptionLow))) * param.caAmtRate, 0)
+    source: "Schedule P (540), lines 21 to 24, as SP.21 to SP.24 work them out"
 
   # Form FTB 3506: the child and dependent care credit, from the federal Form 2441 (care.yaml). It counts only the
   # qualifying persons whose number is on the California return: those on federal line 2, less a dependent whose ITIN is
@@ -886,8 +1060,10 @@ lines:
     formula: "max(0, min(line.F3506.3, line.F3506.4, line.F3506.5))"
   F3506.7:
     label: Decimal amount for federal AGI
-    formula: "line.F2441.8"
-    source: "3506 instructions, line 7: the same chart as federal Form 2441, line 8 (.35 down to .20)"
+    formula: "if(line.US.joint == 1, step(param.caCareAgiRatesJoint, line.F540.13), step(param.caCareAgiRates, line.F540.13))"
+    source: >-
+      3506 instructions, line 7: the chart for the California filing status, read on federal AGI as Form 540, line 13
+      holds it, in whole dollars ("Your federal AGI is on Form 540, line 13"), not with its cents (SUG-9175 §4)
   F3506.8:
     label: Line 6 times line 7
     formula: "round(line.F3506.6 * line.F3506.7, 0)"
@@ -1024,7 +1200,9 @@ lines:
     source: >-
       3514 Booklet, line 7: "The child must have a valid SSN or ITIN": an SSN "without regard to whether it was issued for
       employment", an ITIN "that is not expired or revoked"; "An Adoption Taxpayer Identification Number (ATIN) cannot be
-      used to claim a qualifying child for the EITC and YCTC"
+      used to claim a qualifying child for the EITC and YCTC"; "if a child did not have an SSN or federal ITIN by the
+      due date of your {year} return (including extensions)", the child doesn't count: one issued later (dependantTin
+      `late`) doesn't (figures, SUG-9811 §3.3)
   # A child FTB 3514 would count once they get a number: an ITIN applied for with this return, or, with an ATIN, an SSN
   # or ITIN (line 7: "If your child has an ATIN and later gets a valid SSN or a valid federal ITIN, you may be able to
   # file an amended return"). The notes CAEITCW7 and CAEITCW7DEP read it, and CALSCOPE.youngChild through
@@ -1103,7 +1281,9 @@ lines:
     formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
     source: >-
       3514 Booklet, line 7, Valid SSN ("without regard to whether it was issued for employment") and Valid ITIN ("not
-      expired or revoked"); General Information: "Any valid SSN can be used, not only those that are valid for work"
+      expired or revoked"); General Information: "Any valid SSN can be used, not only those that are valid for work";
+      line 7: "If you did not have an SSN or federal ITIN by the due date of your {year} return (including extensions),
+      you cannot claim the EITC": one issued later (tin `late`) doesn't count (figures, SUG-9811 §3.3)
   CAL.eitcNumbers:
     label: You, and your spouse filing jointly, each have a valid SSN or ITIN (1 for yes)
     formula: "if(line.CAL.ownEitcNumber == 0, 0, if(line.US.joint == 1, spouse.line.CAL.ownEitcNumber, 1))"
@@ -1316,7 +1496,58 @@ lines:
   # What the California return needs that this app doesn't work out: each one says so on the California return.
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
-    formula: "line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa"
+    formula: >-
+      line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa
+      + line.CALSCOPE.kiddie + line.CALSCOPE.amtiExclusion
+  # Schedule P line 17 when its two readings (SP.17 and CAL.amtiLowExclusion) give a different AMT (line 26) or a
+  # different care credit (Form 540, line 40, which can't take the tax below the tentative minimum tax): the instructions
+  # don't settle which is right then (option R, SUG-9175 §2.4).
+  CALSCOPE.amtiExclusion:
+    label: Schedule P line 17 when its readings give a different tax
+    formula: >-
+      if(line.SP.17 > line.CAL.amtiLowExclusion,
+      if(max(0, line.CAL.tmtLow - line.F540.31) != line.SP.26 or min(line.F3506.12, max(0, line.F540.35 - line.CAL.tmtLow)) != line.F540.40,
+      unsupported("You leave your business's income out of California's alternative minimum tax (Schedule P (540), line 17), and the instructions don't say how much of it your other deductions, adjustments and losses take: here that changes your alternative minimum tax or your child and dependent care credit, so this app doesn't prepare the California return"),
+      0), 0)
+    source: >-
+      Schedule P instructions, line 17, and Part III: a credit can't take the tax below the tentative minimum tax; the
+      instructions, R&TC 17062 and FTB 6839 don't say whether line 17 is before or after the personal deductions
+  # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
+  # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
+  # additions and subtractions, such as another state's bond interest (SCA.2C). It refuses by FTB 3800's own conditions,
+  # also where the federal Form 8615 refuses (SCOPE.kiddie): the California tax shown would leave FTB 3800's out, and the
+  # person learns both forms the return needs (Taxi Lead, card 0efc434a on SUG-9229). It asks Schedule P line 22's facts
+  # (CAL.ftb3800Child), and leaves out the support test for a student, which FTB 3800's list states only at 18: it refuses
+  # more, to be safe (SUG-9175 §3.4; SUG-9209 §2).
+  # The earned income is California's (CAL.earned): the federal one with the wages California adds, which Form 540 line
+  # 17 holds.
+  CAL.unearned:
+    label: Unearned income taxable by California
+    formula: "max(0, line.F540.17 - line.CAL.earned)"
+    source: >-
+      3800 instructions, line 1: "the child's adjusted gross income from Form 540, line 17" less "the child's earned
+      income (wages, tips, and other payments received for personal services performed)", including "unearned income that
+      was not taxed on the child's federal tax return but is taxable under California law"
+  CAL.ftb3800Child:
+    label: A child form FTB 3800 is for, by age, a living parent and support (1 for yes)
+    formula: >-
+      if(person.ageDayBefore >= 24, 0, if(answer.parentAlive, if(person.ageDayBefore < 18, 1,
+      if(person.ageDayBefore == 18, if(answer.caEarnedNotOverHalfSupport, 1, 0), if(answer.fullTimeStudentSelf, 1, 0))), 0))
+    source: >-
+      3800 instructions, Purpose: "age 18 and under or a full-time student under age 24 at the end of {year}" (by the day
+      before the birthday), "At least one of the child's parents was alive at the end of {year}", and at 18 not "earned
+      income that was more than half of the child's support"
+  CALSCOPE.kiddie:
+    label: A child's unearned income taxable by California taxed at a parent's rate (form FTB 3800)
+    formula: >-
+      if(line.CAL.files == 1 and line.US.joint == 0 and person.ageDayBefore < 24 and line.CAL.unearned > param.caKiddieThreshold,
+      if(line.CAL.ftb3800Child == 1,
+      unsupported("Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over ${param.caKiddieThreshold} for someone under 18, or 18, or a full-time student under 24, with a parent alive at the end of {year}, may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"),
+      0), 0)
+    source: >-
+      3800 instructions, Purpose: the child is 18 and under or a full-time student under 24 at the end of the year, had
+      unearned income taxable by California of more than the threshold, had a parent alive at the end of the year, and
+      doesn't file a joint return
   CALSCOPE.residency:
     label: A nonresident or part-year resident of California
     formula: >-

@@ -31,10 +31,10 @@ const BEFORE = {
   hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: true, indirectRollover: false, hasSocialSecurity: false,
   hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false,
   livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false,
-  earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: true, rothContribution: "4000", hasItemized: false,
+  earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: true, rothContribution: "4000", hasItemized: false,
   canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidForCare: false,
-  livedInNewYorkAllYear: true, nyLocality: "elsewhere", nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false,
-  nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false,
+  livedInNewYorkAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false,
+  nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false, nyTuitionPaid: false,
 };
 
 describe("the code G amounts for New York's line 26 and the Roth IRA modified AGI", () => {
@@ -58,7 +58,7 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     let estimate = await json<Estimate>(server.call("GET", "/api/years/2025-us/estimate"));
     expect(line(estimate, "F1040.24")!.status).toBe("missing");
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).toBe(409);
 
     // A blank isn't an amount: refused, and both still unanswered.
     const refused = await server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: "", rothIraRollover: "" } } });
@@ -76,7 +76,7 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: glen.id, answers: { nyGovernmentRothRollover: null } } }));
     expect(await missing()).toEqual(asked);
     expect(year.returns[0]!.steps).toMatchObject({ income: "todo", deductions: "todo", finish: "todo" });
-    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).toBe(409);
 
     // The amounts are kept as their answers and nowhere else, no log line holds them, and the usage report counts nothing
     // of them.

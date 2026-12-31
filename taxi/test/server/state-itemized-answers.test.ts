@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // New York's IT-196 answers and the foreign real estate tax California reads too (SUG-9144, Fix D of incident SUG-9136;
 // Chengjun Yuan's approval of SUG-9138's Q4 and its card 1264c0f1, with conditions): each is asked only where it changes
@@ -24,9 +23,9 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 }
 
 /** us-2026's ny-itemized-long-term-care.json: a New Yorker of 65 with $12,000 of medical expenses, $3,000 of them premiums. */
-const CASE = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-itemized-long-term-care.json"), "utf8")) as {
+const CASE = goldenCase<{
   input: { people: { birthDate: string }[]; answers: { p1: Record<string, string | boolean> }; slips: { type: string; issuer: string; boxes: Record<string, string> }[] };
-};
+}>("us-2026/ny-itemized-long-term-care");
 const NEW = ["itemLongTermCare", "nyPropertyTaxCredits", "foreignRealEstateTax"];
 
 describe("New York's and California's itemized deduction answers", () => {
@@ -66,7 +65,7 @@ describe("New York's and California's itemized deduction answers", () => {
     expect((await estimate()).result.people[0]!.unhandled).toEqual([
       "Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions",
     ]);
-    expect((await server.call("GET", `/api/years/2026-us/returns/${ida.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2026-us/returns/${ida.id}/forms`)).status).toBe(409);
 
     // Within it: subtraction F, and the return prints. No log line holds the amounts, each is kept as its answer only,
     // and the usage report counts nothing of them.

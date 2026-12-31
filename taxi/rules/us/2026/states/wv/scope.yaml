@@ -1,0 +1,38 @@
+# What Taxi's 2026 Form IT-140 refuses (SUG-11021 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# West Virginia's own, R-WV1 to R-WV4 (R-WV5 and R-WV6 stood until Taxi asked whether someone under 65 was disabled and
+# the year a surviving spouse's spouse died: Chengjun Yuan's card 89fa6a0a on SUG-12240, SUG-12601). Each says which
+# form or schedule Taxi doesn't work out, once per return, and stops the printing: the IT-140's tax (line 8) adds them.
+# On a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO). West Virginia starts
+# from federal adjusted gross income, so it doesn't add line.ST.scopeCanadianWages.
+lines:
+  WVSCOPE.return:
+    label: Situations Taxi's West Virginia return doesn't handle
+    formula: >-
+      if(line.WV.return == 0, 0, line.ST.scope + line.WVSCOPE.subtractions + line.WVSCOPE.additions + line.WVSCOPE.credits
+      + line.WVSCOPE.propertyTax)
+  WVSCOPE.subtractions:
+    label: Another West Virginia subtraction (Schedule M; R-WV1)
+    formula: >-
+      if(answer.wvOtherSubtractions or (line.WV.joint == 1 and spouse.answer.wvOtherSubtractions),
+      unsupported("West Virginia subtractions Taxi doesn't work out (Schedule M), such as police, firefighter or federal law enforcement retirement, active duty or separation military pay, SMART529 or Jumpstart contributions, long-term care insurance premiums, an ABLE account, a PBGC pension, an IRC 1341 repayment, a trust for a child with autism, or a portable benefits plan"), 0)
+    source: "Schedule M (2025), lines 30, 31, 35 to 37, 39, 41 to 45 ([BK] pp. 26-27); §11-21-12i ([C12i]), §11-21-12o ([C12o])"
+  WVSCOPE.additions:
+    label: Another West Virginia addition (Schedule M; R-WV2)
+    formula: >-
+      if(answer.wvOtherAdditions or (line.WV.joint == 1 and spouse.answer.wvOtherAdditions),
+      unsupported("West Virginia additions Taxi doesn't work out (Schedule M), such as a withdrawal from a SMART529, ABLE or Jumpstart account not used for its purpose, interest on federal obligations exempt only from federal tax, interest on money borrowed to buy exempt bonds, or a lump-sum distribution taxed on federal Form 4972"), 0)
+    source: "Schedule M (2025), lines 51, 53 to 58 ([BK] p. 29)"
+  WVSCOPE.credits:
+    label: Another West Virginia credit (Tax Credit Recap Schedule; R-WV3)
+    formula: >-
+      if(answer.wvOtherCredits or (line.WV.joint == 1 and spouse.answer.wvOtherCredits),
+      unsupported("West Virginia's other credits (the Tax Credit Recap Schedule's lines 3 to 17 and 19 to 26, and the non-family adoption credit on Form IT-140 line 17), such as a business or investment credit, the apprenticeship training credit, the volunteer firefighter credit, the pass-through entity income credit, or a credit carried over, aren't worked out by Taxi"), 0)
+    source: "Tax Credit Recap Schedule (2025), lines 3 to 17, 19 to 26; IT-140 (2025), line 17 ([BK] pp. 2, 5-6, 25)"
+  WVSCOPE.propertyTax:
+    label: A West Virginia credit for property tax (R-WV4)
+    formula: >-
+      if(answer.wvPropertyTaxCredits or (line.WV.joint == 1 and spouse.answer.wvPropertyTaxCredits),
+      unsupported("West Virginia's credits for property tax (the Senior Citizen Tax Credit, Schedule SCTC-A; the Homestead Excess Property Tax Credit, Schedule HEPTC-1; the disabled veterans' and small business property tax credits, Schedules DV-1 and SB-1; or the Build WV property value adjustment credit, Schedule PVA-2) aren't worked out by Taxi"), 0)
+    source: >-
+      IT-140 (2025), lines 18 to 20, 21B and 21C ([BK] pp. 2, 9, 19-20, 25, 34): "No substitute SCTC-A's will be accepted"

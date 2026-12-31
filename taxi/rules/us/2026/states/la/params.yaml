@@ -1,0 +1,67 @@
+# Louisiana's 2026 figures (Figures: Louisiana 2026 resident return, SUG-9748, "Params (2026)"), each with its source
+# (state.yaml names the documents). LDR hasn't published the 2026 IT-540 yet: the indexed amounts are RIB 26-019's, and
+# the rest are the statute's. The federal filing requirement (LAR.federalRequired) reads the federal return's own params
+# where Charts A and B of the Form 1040 instructions repeat them: the standard deduction for the filing status and its
+# additional amounts (Chart A; Chart B's rows for 65 or older or blind), the dependant's $1,350 and $450 (Chart B), the
+# social security base amounts (Chart A's note) and Schedule SE's $400 (Chart C).
+params:
+  laRate:
+    label: Louisiana income tax rate
+    source: "R.S. 47:32(A): 3% of Louisiana taxable income, every filing status; F25 line 11: \"Round to the nearest dollar\""
+    value: 3%
+  laStandardSingle:
+    label: Louisiana standard deduction, single or married filing separately
+    source: >-
+      RIB26-019: $12,838 for {year} ($12,500 indexed by the CPI-U, 2.7%); R.S. 47:294(A)(1), (B); the IT-540ES worksheet's
+      "estimated" $12,875 is superseded
+    value: 12838
+  laStandardJoint:
+    label: Louisiana standard deduction, married filing jointly, head of household or qualifying surviving spouse
+    source: "RIB26-019: $25,676 for {year}, 200% of the single amount; R.S. 47:294(A)(2)"
+    value: 25676
+  laRetirementExemption:
+    label: Retirement income exempt for each filer 65 or older (Schedule E, code 06E)
+    source: "RIB26-019: $12,324 for {year} ($12,000 indexed); R.S. 47:44.1(A); I25 p. 6, Worksheet for Code 06E"
+    value: 12324
+  laEicRate:
+    label: Louisiana earned income credit, as a share of the federal earned income credit
+    source: "R.S. 47:297.8(A)(2), (B): 5% of the federal credit, refundable, for taxable years 2019 to 2030; F25 p. 15, EIC worksheet"
+    value: 5%
+  laCareRefundableAgi:
+    label: Federal adjusted gross income up to which the Louisiana child care credit is refundable
+    source: "R.S. 47:297.4(A)(1)(a)(ii), (B)(1): federal adjusted gross income of $25,000 or less; F25 p. 14, the refundable worksheet"
+    value: 25000
+  laCareRefundableRate:
+    label: Refundable Louisiana child care credit, as a share of the federal credit before its tax limit (Form 2441, line 9a)
+    source: "R.S. 47:297.4(A)(1)(a)(ii): 50% of the federal credit \"allowed\" before the tax limit; F25 p. 14, line 10"
+    value: 50%
+  laCareBand1:
+    label: Federal adjusted gross income up to which the nonrefundable Louisiana child care credit is 30% of the federal credit
+    source: "R.S. 47:297.4(A)(2): federal adjusted gross income over $25,000 and up to $35,000; F25 p. 16"
+    value: 35000
+  laCareRate1:
+    label: Nonrefundable Louisiana child care credit, federal adjusted gross income over $25,000 and up to $35,000
+    source: "R.S. 47:297.4(A)(2): 30% of the federal credit claimed (Schedule 3, line 2)"
+    value: 30%
+  laCareBand2:
+    label: Federal adjusted gross income up to which the nonrefundable Louisiana child care credit is 10% of the federal credit
+    source: "R.S. 47:297.4(A)(3): over $35,000 and up to $60,000; F25 p. 16"
+    value: 60000
+  laCareRate2:
+    label: Nonrefundable Louisiana child care credit, federal adjusted gross income over $35,000
+    source: "R.S. 47:297.4(A)(3), (4): 10% of the federal credit claimed, and over $60,000 no more than $25"
+    value: 10%
+  laCareCap:
+    label: Largest nonrefundable Louisiana child care credit, federal adjusted gross income over $60,000
+    source: "R.S. 47:297.4(A)(4): the lesser of $25 and 10% of the federal credit claimed"
+    value: 25
+  laUseTaxRate:
+    label: Louisiana consumer use tax rate on purchases with no Louisiana sales tax charged
+    source: "La. R.S. 47:302(K); I25 p. 3, the Consumer Use Tax Worksheet: 9% of the purchases (IT-540 line 23A)"
+    value: 9%
+  laFederalFloor:
+    label: Gross income from which a federal return is required, married filing separately or filing jointly while living apart at the end of the year
+    source: >-
+      I1040 p. 12, Chart A: married filing separately, $5 of gross income at any age, and its note: a joint filer who
+      didn't live with their spouse at the end of {year} files with gross income of at least $5
+    value: 5

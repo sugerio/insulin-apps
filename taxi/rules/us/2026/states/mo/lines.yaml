@@ -1,0 +1,994 @@
+# Missouri's 2026 Form MO-1040 with Form MO-A, Form 5695, Forms MO-PTS and MO-CRP and Form MO-WFTC (Figures, SUG-9745 §3
+# to §7). The return starts from federal adjusted gross income, split between the spouses on a combined return (columns Y
+# and S), adds and subtracts on Form MO-A, takes off the pension and social security exemptions, part of the federal
+# income tax, the federal standard deduction or Missouri's itemized deductions and $1,400 for a head of household, and
+# taxes each spouse's share of the rest on its own at the 2026 Tax Chart. Then the property tax credit (refundable) and
+# the Working Family Tax Credit (20% of the federal earned income credit, up to the tax).
+#
+# It reads these federal lines: F1040.11a (line 1), F1040.2a, 2b, 3b, 6a, 6b and 7a (MO-A Part 3, Form 5695, MO-PTS and
+# MO-WFTC), F1040.12e and US.standard (line 14), F1040.15 (Form 5695 line 15), F1040.17, 22, 27a and 29, S2.8 and S3.1
+# (lines 9 and 10), F1040.32b (R-MO5), US.itemizes, SA.1, SA.4, SA.5a, SA.5d and SA.5e, S2.4, S1.15, F8959.7 and
+# F8959.13 (MO-A Part 2, Form 5695, line 16); each spouse's US.ownWages, US.ownTaxableInterest, US.ownOrdinaryDividends,
+# US.ownIraTaxable, US.ownPensionTaxable, US.ownBenefits, US.ownExemptInterest, US.ownIraDeduction, US.ownStudentLoan,
+# SC.31, SE.13 and F8889.13, with F2441.26, US.careTaxableSelf and S1.21 (line 1's split); Form 1099-INT box 3, Form
+# 1099-B boxes 1d and 1e and Form 1099-DIV box 2a with the loss carryovers (the capital gain's split), Form W-2 boxes 4,
+# 5, 6, 19 and 20 (MO-A Part 2), and ST.ownWithheld (line 37). The filing requirement reads Colorado's federal test
+# (CO.required's lines, written here again: a state's folder reads no other state's lines).
+#
+# Whose lines: the MO-1040 and its forms are on the return's filer (MO.return): the person preparing on a combined return,
+# whose column S is their spouse's, and each spouse on separate ones, column Y alone. Every line is in whole dollars ([I]
+# p. 4, "Dollars and Cents": 1 to 49 cents down, 50 to 99 cents up): each one that takes a federal amount or sums slips
+# or answers is rounded once.
+lines:
+  # The hooks the shared machinery reads (states.MO, state.yaml), and which return a line is on.
+  MO.files:
+    label: A Missouri return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MO" or (line.US.joint == 1 and spouse.person.province == "MO"), 1, 0)'
+    source: "[I] p. 4, Resident: Form MO-1040 is a full-year resident's without Form MO-NRI (ST.scope refuses the rest)"
+  MO.joint:
+    label: The MO-1040 is a combined one (1 for yes)
+    formula: "line.US.joint"
+    source: "[I] p. 6: \"Select the same filing status on your Missouri return as claimed on the federal return\"; a joint federal return is married filing combined"
+  MO.return:
+    label: This person's MO-1040, theirs alone or the combined one (1 for yes)
+    formula: 'if(line.MO.files == 1 and (person.role == "self" or line.MO.joint == 0), 1, 0)'
+  MO.combined:
+    label: This person's MO-1040 is a combined one, with their spouse in column S (1 for yes)
+    formula: "if(line.MO.return == 1 and line.MO.joint == 1, 1, 0)"
+  MO.claimable:
+    label: "Filing status \"Claimed as a Dependent\" (1 for yes)"
+    formula: "if(line.MO.return == 1 and line.MO.joint == 0 and line.US.claimable == 1, 1, 0)"
+    source: >-
+      [I] p. 6: "If on your federal return you selected the checkbox 'Someone can claim you as a dependent,' you will
+      select 'claimed as a dependent'", unless married filing combined
+  # The filing requirement (Figures §1): a return is asked for when the federal return is required and Missouri adjusted
+  # gross income is at least $1,200 and at least the standard deduction for the filing status. The federal test is
+  # Colorado's (CO.required): Chart A's gross income where Taxi can read it, and required wherever it can't. The standard
+  # deduction is the filing status's amount (US.standardOwn), not the zero a spouse who itemizes leaves (US.noStandard,
+  # SUG-10891), as Georgia's test reads it.
+  MO.required:
+    label: Missouri requires this MO-1040 (1 for yes)
+    formula: >-
+      if(line.MO.return == 0, 0, if(line.MO.federalRequired == 1 and line.MO1040.6 >= param.moFilingMinimum
+      and line.MO1040.6 >= round(line.US.standardOwn, 0), 1, 0))
+    source: >-
+      [I] p. 3, Filing Requirements: "You do not have to file a Missouri return if you are not required to file a federal
+      return. If you are required to file a federal return, you may not have to file a Missouri return if you: a. are a
+      resident and have less than $1,200 of Missouri adjusted gross income; ... c. have Missouri adjusted gross income
+      less than the amount of your standard deduction for your filing status"
+  MO.federalRequired:
+    label: The federal return is required (1 for yes)
+    formula: >-
+      if(line.MO.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.MO.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.MO.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.F1040.9 >= line.MO.filingThreshold, 1, 0)))
+    source: >-
+      Instructions for Form 1040 (2026), Who Must File, Charts A to C, read as Colorado's CO.required reads them: Chart A's
+      gross income (Form 1040 line 9) where it is clear, and required where Taxi can't tell (someone who can be claimed,
+      a separate return, business income, a loss, a sale on Form 1099-B, a carryover, the foreign earned income
+      exclusion, a tax on Schedule 2, an HSA distribution)
+  MO.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.MO.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.MO.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: "Instructions for Form 1040 (2026), Chart A: the basic standard deduction, with the additional amount for each spouse 65 or older"
+  MO.net:
+    label: Missouri refund, less the amount owed
+    formula: "line.MO1040.53 - line.MO1040.56"
+
+  # Each person's own amounts, in their column: on a combined return the person preparing's in Y and their spouse's in S
+  # (read from this side as spouse.line), and on a separate return the person's own in Y. Each question is asked only
+  # where its amount can count.
+  MO.ownExemptAdded:
+    label: This person's tax-exempt interest from other states' bonds (Form MO-A, line 1)
+    formula: >-
+      if(line.MO.files == 1 and line.US.ownExemptInterest > 0, max(0, round(line.US.ownExemptInterest - answer.moExemptInterest, 0)), 0)
+    source: >-
+      [I] p. 12, line 1, and RSMo 143.121.2(2): the interest excluded by 26 U.S.C. 103, a fund's share included (Form
+      1099-INT box 8, Form 1099-DIV box 12), less Missouri's own and the U.S. territories' to the extent federal law
+      exempts them from Missouri's tax (RSMo 143.121.3(1); 12 CSR 10-2.155(4)(A)): Puerto Rico's, Guam's, the U.S. Virgin
+      Islands' and the Northern Mariana Islands' (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American
+      Samoa's issued after October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b); Pub. L. 108-326,
+      section 2)
+  MO.ownUsInterest:
+    label: This person's interest from U.S. obligations (Form MO-A, line 8)
+    formula: >-
+      if(line.MO.files == 0, 0, round(sum(INT.box3) + if(line.US.ownOrdinaryDividends > 0, answer.moUsGovDividends, 0), 0))
+    source: "[I] p. 13, line 8: direct U.S. obligations (Form 1099-INT box 3), and a fund's share from them"
+  MO.ownMilitaryAnswer:
+    label: This person's military retirement benefits, as answered
+    formula: "if(line.MO.files == 1 and line.US.ownPensionTaxable > 0, answer.moMilitaryRetirement, 0)"
+  MO.ownMilitary:
+    label: This person's military retirement benefits subtracted (Form MO-A, line 10)
+    formula: "round(min(line.MO.ownMilitaryAnswer, line.US.ownPensionTaxable), 0)"
+    source: "[I] p. 14, line 10: \"your total military retirement benefits reported on ... Line 5b\""
+  MO.ownPublicAnswer:
+    label: This person's public pension, as answered
+    formula: "if(line.MO.files == 1 and line.US.ownPensionTaxable > 0, answer.moPublicPension, 0)"
+  MO.ownPublic:
+    label: This person's taxable public pension (Form MO-A, Part 3, Section A, line 1)
+    formula: "max(0, round(min(line.MO.ownPublicAnswer, line.US.ownPensionTaxable - line.MO.ownMilitaryAnswer), 0))"
+    source: "[F] MO-A Part 3, Section A, line 1: federal, state or local government pensions, not military retirement"
+  MO.ownPrivate:
+    label: This person's private pensions and IRA distributions (Form MO-A, Part 3, Section B, line 6)
+    formula: >-
+      if(line.MO.files == 0, 0, max(0, round(line.US.ownIraTaxable + line.US.ownPensionTaxable - line.MO.ownPublicAnswer
+      - line.MO.ownMilitaryAnswer, 0)))
+    source: "[F] MO-A Part 3, Section B, line 6: Form 1040 lines 4b and 5b, less public pensions and military retirement"
+  MO.ownBusiness:
+    label: This person's business income deduction (Form MO-A, line 17)
+    formula: "if(line.MO.files == 0, 0, round(param.moBusinessIncomeRate * max(0, round(line.SC.31, 0)), 0))"
+    source: >-
+      [I] p. 16, line 17 and its worksheet: 20% of Missouri-source business income (Schedule C line 31); a full-year
+      resident's business is Missouri's, and business income another state taxes is refused (ST.scope, R-MO2's help)
+  MO.ownNetCapital:
+    label: This person's own net capital gain or loss, before the federal limit
+    formula: "sum(B.box1D) - sum(B.box1E) + sum(DIV.box2A) - line.US.ownCarryoverShort - line.US.ownCarryoverLong"
+    source: "Figures §3.1: each spouse's own 1099-B summaries, capital gain distributions and carryovers"
+
+  # Line 1 on a combined return (Figures §3.1; [I] pp. 6-7, the worksheet): the spouse's own federal income, and the
+  # person preparing's the rest. Taxable social security is split by each spouse's benefits, the capital gain or loss in
+  # proportion to each spouse's own net (§12.2), the student loan interest deduction by what each paid.
+  MO.spouseCapital:
+    label: The spouse's part of the capital gain or loss (Form 1040, line 7a)
+    formula: >-
+      if(line.MO.combined == 0, 0, if(line.MO.ownNetCapital + spouse.line.MO.ownNetCapital == 0, 0,
+      line.F1040.7a * spouse.line.MO.ownNetCapital / (line.MO.ownNetCapital + spouse.line.MO.ownNetCapital)))
+    source: "[I] p. 7, worksheet, line 7a: by ownership, in proportion to each spouse's own net (Figures §12.2)"
+  MO.spouseShare:
+    label: The spouse's share of federal adjusted gross income (the worksheet for line 1)
+    formula: >-
+      if(line.MO.combined == 0, 0, round(spouse.line.US.ownWages + line.F2441.26 - line.US.careTaxableSelf
+      + spouse.line.US.ownTaxableInterest + spouse.line.US.ownOrdinaryDividends + spouse.line.US.ownIraTaxable
+      + spouse.line.US.ownPensionTaxable + spouse.line.US.ownNqdcPension + if(line.F1040.6a > 0, line.F1040.6b * spouse.line.US.ownBenefits / line.F1040.6a, 0)
+      + line.MO.spouseCapital + spouse.line.SC.31 - spouse.line.SE.13 - spouse.line.F8889.13 - spouse.line.US.ownIraDeduction
+      - if(line.S1.21 == 0, 0, line.S1.21 * spouse.line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan)), 0))
+    source: >-
+      [I] p. 7, worksheet for line 1: each spouse's wages, taxable interest, dividends, IRA, pensions, taxable social
+      security ("allocated by each spouse's share of the benefits received"), capital gain or loss, Schedule 1 income (a
+      W-2 pension from a nonqualified plan, line 8t, too), less their adjustments (the student loan interest deduction by
+      what each paid)
+  MO.agi:
+    label: Federal adjusted gross income, in whole dollars
+    formula: "if(line.MO.return == 0, 0, round(line.F1040.11a, 0))"
+  MO1040.1Y:
+    label: "MO-1040, line 1Y: federal adjusted gross income, yourself"
+    formula: >-
+      if(line.MO.return == 0, 0, if(line.MO.combined == 0, max(0, line.MO.agi), if(line.MO.agi <= 0, 0,
+      if(line.MO.agi - line.MO.spouseShare < 0, 0, if(line.MO.spouseShare < 0, line.MO.agi, line.MO.agi - line.MO.spouseShare)))))
+    source: >-
+      [I] p. 6, line 1: Form 1040 line 11a, never below $0; on a combined return the two columns together are the federal
+      AGI, and a spouse with negative separate federal AGI enters $0, the other the whole
+  MO1040.1S:
+    label: "MO-1040, line 1S: federal adjusted gross income, spouse"
+    formula: >-
+      if(line.MO.combined == 0, 0, if(line.MO.agi <= 0, 0, if(line.MO.agi - line.MO.spouseShare < 0, line.MO.agi,
+      if(line.MO.spouseShare < 0, 0, line.MO.spouseShare))))
+    source: "[I] p. 6, line 1, and the table there"
+
+  # Form MO-A, Part 1: additions (line 1; lines 2 to 6 are refused, R-MO1) and subtractions (lines 8, 10, 12, 13, 15, 17
+  # and 18; lines 9, 11, 14 and 16 are refused, R-MO2).
+  MOA.1Y:
+    label: "MO-A, line 1Y: interest on other states' obligations"
+    formula: "if(line.MO.return == 1, line.MO.ownExemptAdded, 0)"
+    source: "[I] p. 12, line 1"
+  MOA.1S:
+    label: "MO-A, line 1S: interest on other states' obligations, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownExemptAdded, 0)"
+  MOA.7Y:
+    label: "MO-A, line 7Y: total additions"
+    formula: "line.MOA.1Y"
+  MOA.7S:
+    label: "MO-A, line 7S: total additions, spouse"
+    formula: "line.MOA.1S"
+  MOA.8Y:
+    label: "MO-A, line 8Y: interest from exempt federal obligations"
+    formula: "if(line.MO.return == 1, line.MO.ownUsInterest, 0)"
+    source: "[I] p. 13, line 8"
+  MOA.8S:
+    label: "MO-A, line 8S: interest from exempt federal obligations, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownUsInterest, 0)"
+  MOA.10Y:
+    label: "MO-A, line 10Y: military retirement benefits"
+    formula: "if(line.MO.return == 1, line.MO.ownMilitary, 0)"
+    source: "[I] p. 14, line 10"
+  MOA.10S:
+    label: "MO-A, line 10S: military retirement benefits, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownMilitary, 0)"
+  MOA.12Y:
+    label: "MO-A, line 12Y: 529 contributions"
+    formula: >-
+      if(line.MO.return == 0, 0, min(round(answer.mo529, 0), if(line.MO.combined == 1, param.mo529MaxCombined, param.mo529Max)))
+    source: "[I] p. 15, line 12: up to $8,000, or $16,000 for a couple filing combined (the person preparing's first)"
+  MOA.12S:
+    label: "MO-A, line 12S: 529 contributions, spouse"
+    formula: "if(line.MO.combined == 0, 0, min(round(spouse.answer.mo529, 0), param.mo529MaxCombined - line.MOA.12Y))"
+  MOA.13Y:
+    label: "MO-A, line 13Y: qualified health insurance premiums (Form 5695)"
+    formula: "line.MO5695.17Y"
+    source: "[I] p. 15, line 13"
+  MOA.13S:
+    label: "MO-A, line 13S: qualified health insurance premiums, spouse"
+    formula: "line.MO5695.17S"
+  MOA.15Y:
+    label: "MO-A, line 15Y: ABLE contributions"
+    formula: >-
+      if(line.MO.return == 0, 0, min(round(answer.moAble, 0), if(line.MO.combined == 1, param.moAbleMaxCombined, param.moAbleMax)))
+    source: "[I] p. 15, line 15: up to $8,000, or $16,000 for a couple filing combined"
+  MOA.15S:
+    label: "MO-A, line 15S: ABLE contributions, spouse"
+    formula: "if(line.MO.combined == 0, 0, min(round(spouse.answer.moAble, 0), param.moAbleMaxCombined - line.MOA.15Y))"
+  MOA.17Y:
+    label: "MO-A, line 17Y: business income deduction"
+    formula: "if(line.MO.return == 1, line.MO.ownBusiness, 0)"
+    source: "[I] p. 16, line 17"
+  MOA.17S:
+    label: "MO-A, line 17S: business income deduction, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownBusiness, 0)"
+  # Together the columns subtract line 7a's gain, and nothing for a loss: when the spouses' own gains and losses go opposite
+  # ways, line 1's split gives one column more than the joint gain, so the spouse's column takes its share up to the gain
+  # and the person preparing's the rest.
+  MOA.18Y:
+    label: "MO-A, line 18Y: capital gain"
+    formula: >-
+      if(line.MO.return == 0, 0, max(0, round(line.F1040.7a, 0)) - line.MOA.18S)
+    source: "[I] p. 16, line 18: \"100 percent of your federally reported capital gains\" (Form 1040 line 7a); a negative line 7a is $0"
+  MOA.18S:
+    label: "MO-A, line 18S: capital gain, spouse"
+    formula: "if(line.MO.combined == 0, 0, min(max(0, round(line.MO.spouseCapital, 0)), max(0, round(line.F1040.7a, 0))))"
+  MOA.19Y:
+    label: "MO-A, line 19Y: total subtractions"
+    formula: "line.MOA.8Y + line.MOA.10Y + line.MOA.12Y + line.MOA.13Y + line.MOA.15Y + line.MOA.17Y + line.MOA.18Y"
+  MOA.19S:
+    label: "MO-A, line 19S: total subtractions, spouse"
+    formula: "line.MOA.8S + line.MOA.10S + line.MOA.12S + line.MOA.13S + line.MOA.15S + line.MOA.17S + line.MOA.18S"
+
+  # Form 5695, qualified health insurance premiums (Figures §3.4): the premiums paid with taxed money, the part of those
+  # withheld from social security that is taxable, less what Schedule A already deducted, up to federal taxable income.
+  # Lines 3 and 9 aren't said to be rounded: they are kept exact, and listed as percentages to two decimals.
+  MO.taxableBenefitsShare:
+    label: The taxable part of social security benefits (Form 1040 line 6b over line 6a)
+    formula: "if(line.MO.return == 0 or round(line.F1040.6a, 0) <= 0, 0, round(line.F1040.6b, 0) / round(line.F1040.6a, 0))"
+  MO5695.1:
+    label: "Form 5695, line 1: social security benefits (Form 1040, line 6a)"
+    formula: "if(line.MO5695.8 > 0, round(line.F1040.6a, 0), 0)"
+  MO5695.2:
+    label: "Form 5695, line 2: taxable social security benefits (Form 1040, line 6b)"
+    formula: "if(line.MO5695.8 > 0, round(line.F1040.6b, 0), 0)"
+  MO5695.3:
+    label: "Form 5695, line 3: taxable part of the benefits, in percent"
+    formula: "if(line.MO5695.8 > 0, round(100 * line.MO.taxableBenefitsShare, 2), 0)"
+  MO5695.4Y:
+    label: "Form 5695, line 4Y: premiums withheld from social security"
+    formula: "if(line.MO.return == 1 and line.US.ownBenefits > 0, round(answer.moSsPremiums, 0), 0)"
+    source: "[5695] line 4"
+  MO5695.4S:
+    label: "Form 5695, line 4S: premiums withheld from social security, spouse"
+    formula: "if(line.MO.combined == 1 and spouse.line.US.ownBenefits > 0, round(spouse.answer.moSsPremiums, 0), 0)"
+  MO5695.5Y:
+    label: "Form 5695, line 5Y: their taxable part"
+    formula: "round(line.MO5695.4Y * line.MO.taxableBenefitsShare, 0)"
+  MO5695.5S:
+    label: "Form 5695, line 5S: their taxable part, spouse"
+    formula: "round(line.MO5695.4S * line.MO.taxableBenefitsShare, 0)"
+  MO5695.6Y:
+    label: "Form 5695, line 6Y: other health insurance premiums paid with taxed money"
+    formula: "if(line.MO.return == 1, round(answer.moOtherPremiums, 0), 0)"
+    source: "[5695] line 6; [I] p. 15: not pre-tax premiums, premiums excluded from income, or long-term care premiums"
+  MO5695.6S:
+    label: "Form 5695, line 6S: other health insurance premiums, spouse"
+    formula: "if(line.MO.combined == 1, round(spouse.answer.moOtherPremiums, 0), 0)"
+  MO5695.7Y:
+    label: "Form 5695, line 7Y: premiums"
+    formula: "line.MO5695.5Y + line.MO5695.6Y"
+  MO5695.7S:
+    label: "Form 5695, line 7S: premiums, spouse"
+    formula: "line.MO5695.5S + line.MO5695.6S"
+  MO5695.8:
+    label: "Form 5695, line 8: total premiums"
+    formula: "line.MO5695.7Y + line.MO5695.7S"
+  MO5695.9Y:
+    label: "Form 5695, line 9Y: your part of the premiums, in percent"
+    formula: "if(line.MO5695.8 > 0, round(100 * line.MO5695.7Y / line.MO5695.8, 2), 0)"
+  MO5695.9S:
+    label: "Form 5695, line 9S: your spouse's part, in percent"
+    formula: "if(line.MO5695.8 > 0, round(100 * line.MO5695.7S / line.MO5695.8, 2), 0)"
+  MO.premiumsInMedical:
+    label: Federal Schedule A's medical expenses include the premiums (1 for yes)
+    formula: >-
+      if(line.MO5695.8 > 0 and line.US.itemizes == 1 and line.SA.4 > 0, if(answer.moPremiumsInMedical, 1, 0), 0)
+    source: "[5695] lines 10 to 14: only if the federal return itemizes and its medical expenses include these premiums"
+  MO5695.10:
+    label: "Form 5695, line 10: medical and dental expenses (Schedule A, line 1)"
+    formula: "if(line.MO.premiumsInMedical == 1, round(line.SA.1, 0), 0)"
+  MO5695.11:
+    label: "Form 5695, line 11: medical and dental expenses deducted (Schedule A, line 4)"
+    formula: "if(line.MO.premiumsInMedical == 1, round(line.SA.4, 0), 0)"
+  MO5695.12:
+    label: "Form 5695, line 12: the part deducted, in percent"
+    formula: "if(line.MO5695.10 > 0, round(100 * line.MO5695.11 / line.MO5695.10, 0), 0)"
+    source: "[5695] line 12: line 11 divided by line 10, \"round to full percent\""
+  MO5695.13:
+    label: "Form 5695, line 13: premiums already deducted"
+    formula: "if(line.MO.premiumsInMedical == 1, round(line.MO5695.8 * line.MO5695.12 / 100, 0), 0)"
+  MO5695.14:
+    label: "Form 5695, line 14: premiums not deducted"
+    formula: "if(line.MO.premiumsInMedical == 1, line.MO5695.8 - line.MO5695.13, 0)"
+  MO5695.15:
+    label: "Form 5695, line 15: federal taxable income (Form 1040, line 15)"
+    formula: "if(line.MO5695.8 > 0, round(line.F1040.15, 0), 0)"
+  MO5695.16:
+    label: "Form 5695, line 16: premiums subtracted"
+    formula: >-
+      if(line.MO5695.8 == 0, 0, min(if(line.MO.premiumsInMedical == 1, line.MO5695.14, line.MO5695.8), line.MO5695.15))
+    source: "[5695] line 16: the smaller of line 14 (or line 8) and line 15"
+  MO5695.17Y:
+    label: "Form 5695, line 17Y: your premiums subtracted (Form MO-A, line 13Y)"
+    formula: "if(line.MO5695.8 == 0, 0, round(line.MO5695.16 * line.MO5695.7Y / line.MO5695.8, 0))"
+  MO5695.17S:
+    label: "Form 5695, line 17S: your spouse's premiums subtracted (Form MO-A, line 13S)"
+    formula: "if(line.MO.combined == 0 or line.MO5695.8 == 0, 0, line.MO5695.16 - line.MO5695.17Y)"
+
+  # MO-1040, lines 2 to 7: Missouri adjusted gross income and each spouse's part of it.
+  MO1040.2Y:
+    label: "MO-1040, line 2Y: additions (Form MO-A, Part 1, line 7)"
+    formula: "line.MOA.7Y"
+  MO1040.2S:
+    label: "MO-1040, line 2S: additions, spouse"
+    formula: "line.MOA.7S"
+  MO1040.3Y:
+    label: "MO-1040, line 3Y: total income"
+    formula: "line.MO1040.1Y + line.MO1040.2Y"
+  MO1040.3S:
+    label: "MO-1040, line 3S: total income, spouse"
+    formula: "line.MO1040.1S + line.MO1040.2S"
+  MO1040.4Y:
+    label: "MO-1040, line 4Y: subtractions (Form MO-A, Part 1, line 19)"
+    formula: "line.MOA.19Y"
+  MO1040.4S:
+    label: "MO-1040, line 4S: subtractions, spouse"
+    formula: "line.MOA.19S"
+  MO1040.5Y:
+    label: "MO-1040, line 5Y: Missouri adjusted gross income"
+    formula: "line.MO1040.3Y - line.MO1040.4Y"
+  MO1040.5S:
+    label: "MO-1040, line 5S: Missouri adjusted gross income, spouse"
+    formula: "line.MO1040.3S - line.MO1040.4S"
+  MO1040.6:
+    label: Missouri adjusted gross income
+    formula: "line.MO1040.5Y + line.MO1040.5S"
+    source: "[F] line 6: line 5Y plus line 5S"
+  MO1040.7Y:
+    label: "MO-1040, line 7Y: your percentage of Missouri adjusted gross income"
+    formula: >-
+      if(line.MO.return == 0, 0, if(line.MO.combined == 0, if(line.MO1040.6 > 0, 100, 0),
+      if(line.MO1040.6 <= 0, 0, if(line.MO1040.5Y < 0, 0, if(line.MO1040.5S < 0, 100,
+      round(100 * line.MO1040.5Y / line.MO1040.6, 0))))))
+    source: >-
+      [I] p. 7, line 7: each column's share of line 6, to the nearest whole percent, together 100%; a spouse with a
+      negative line 5 enters 0% and the other 100% (DOR's 2025 calculating form works it the same way)
+  MO1040.7S:
+    label: "MO-1040, line 7S: your spouse's percentage of Missouri adjusted gross income"
+    formula: >-
+      if(line.MO.combined == 0, 0, if(line.MO1040.6 <= 0, 0, if(line.MO1040.5Y < 0, 100, if(line.MO1040.5S < 0, 0,
+      100 - line.MO1040.7Y))))
+
+  # Form MO-A, Part 3: the pension and social security exemptions (Figures §4.1). Section C first: each spouse's taxable
+  # social security, by their share of the benefits, exempt from 62 (by December 31, line 1), or at any age when they were
+  # disability benefits all year (line 2). moSsDisability is asked only of someone under 62 with taxable benefits in their
+  # own column, where line 2 is the only exemption (Chengjun Yuan's approval, SUG-12186, card 5d50bf23); from 62 they go on
+  # line 1, which exempts the same amount, so a person enters an amount on one of the two lines only, as the form asks.
+  MO.benefitsShareY:
+    label: Your part of the taxable social security benefits
+    formula: "if(line.MO.return == 0, 0, if(line.F1040.6a > 0, round(line.F1040.6b * line.US.ownBenefits / line.F1040.6a, 0), 0))"
+    source: "[I] p. 17, worksheet: \"allocated by each spouse's share of the benefits received\""
+  MO.benefitsShareS:
+    label: Your spouse's part of the taxable social security benefits
+    formula: "if(line.MO.combined == 0, 0, if(line.F1040.6a > 0, round(line.F1040.6b * spouse.line.US.ownBenefits / line.F1040.6a, 0), 0))"
+  MOA3.C1Y:
+    label: "MO-A, Part 3, Section C, line 1Y: taxable social security benefits, 62 or older"
+    formula: "if(line.MO.return == 1 and person.age >= param.moSocialSecurityAge, line.MO.benefitsShareY, 0)"
+    source: "[F] MO-A Part 3, Section C, line 1: \"To take the social security exemption, you must be age 62 or older\" by December 31"
+  MOA3.C1S:
+    label: "MO-A, Part 3, Section C, line 1S: taxable social security benefits, spouse 62 or older"
+    formula: "if(line.MO.combined == 1 and spouse.person.age >= param.moSocialSecurityAge, line.MO.benefitsShareS, 0)"
+  MOA3.C2Y:
+    label: "MO-A, Part 3, Section C, line 2Y: taxable social security disability benefits, under 62"
+    formula: >-
+      if(line.MO.return == 1 and person.age < param.moSocialSecurityAge and line.MO.benefitsShareY > 0,
+      if(answer.moSsDisability, line.MO.benefitsShareY, 0), 0)
+    source: >-
+      [F] MO-A Part 3, Section C, line 2; [I] p. 17: "A disabled individual receiving Social Security Disability Income
+      (SSDI) for the entire taxable year should enter on Line 2 the amount of federal taxable benefits", with no age limit
+  MOA3.C2S:
+    label: "MO-A, Part 3, Section C, line 2S: taxable social security disability benefits, spouse under 62"
+    formula: >-
+      if(line.MO.combined == 1 and spouse.person.age < param.moSocialSecurityAge and line.MO.benefitsShareS > 0,
+      if(spouse.answer.moSsDisability, line.MO.benefitsShareS, 0), 0)
+  MOA3.C3Y:
+    label: "MO-A, Part 3, Section C, line 3Y: social security exemption"
+    formula: "line.MOA3.C1Y + line.MOA3.C2Y"
+    source: "[F] MO-A Part 3, Section C, line 3: line 1 or line 2 (only one of them has an amount)"
+  MOA3.C3S:
+    label: "MO-A, Part 3, Section C, line 3S: social security exemption, spouse"
+    formula: "line.MOA3.C1S + line.MOA3.C2S"
+  MOA3.C4:
+    label: "MO-A, Part 3, Section C, line 4: total social security exemption"
+    formula: "line.MOA3.C3Y + line.MOA3.C3S"
+  # Section A, public pensions (no income limit in 2026), less each column's social security exemption once Section A is
+  # filled in (Codex, round 2 of the figures).
+  MOA3.A1Y:
+    label: "MO-A, Part 3, Section A, line 1Y: taxable public pension"
+    formula: "if(line.MO.return == 1, line.MO.ownPublic, 0)"
+  MOA3.A1S:
+    label: "MO-A, Part 3, Section A, line 1S: taxable public pension, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownPublic, 0)"
+  MOA3.A2Y:
+    label: "MO-A, Part 3, Section A, line 2Y: public pension, at most the maximum social security benefit"
+    formula: "min(line.MOA3.A1Y, param.moPublicPensionMax)"
+  MOA3.A2S:
+    label: "MO-A, Part 3, Section A, line 2S: public pension, at most the maximum social security benefit, spouse"
+    formula: "min(line.MOA3.A1S, param.moPublicPensionMax)"
+  MOA3.A3Y:
+    label: "MO-A, Part 3, Section A, line 3Y: social security exemption (Section C, line 3)"
+    formula: "if(line.MOA3.A1Y + line.MOA3.A1S > 0, line.MOA3.C3Y, 0)"
+  MOA3.A3S:
+    label: "MO-A, Part 3, Section A, line 3S: social security exemption, spouse"
+    formula: "if(line.MOA3.A1Y + line.MOA3.A1S > 0, line.MOA3.C3S, 0)"
+  MOA3.A4Y:
+    label: "MO-A, Part 3, Section A, line 4Y: public pension exemption"
+    formula: "max(0, line.MOA3.A2Y - line.MOA3.A3Y)"
+  MOA3.A4S:
+    label: "MO-A, Part 3, Section A, line 4S: public pension exemption, spouse"
+    formula: "max(0, line.MOA3.A2S - line.MOA3.A3S)"
+  MOA3.A5:
+    label: "MO-A, Part 3, Section A, line 5: total public pension exemption"
+    formula: "line.MOA3.A4Y + line.MOA3.A4S"
+  # Section B, private pensions (no age limit): up to $6,000 each, less Missouri AGI without taxable social security over
+  # the threshold for the filing status.
+  MO.anyPrivate:
+    label: A private pension or IRA distribution on the return (1 for yes)
+    formula: "if(line.MOA3.B6Y + line.MOA3.B6S > 0, 1, 0)"
+  MOA3.B1:
+    label: "MO-A, Part 3, Section B, line 1: Missouri adjusted gross income (MO-1040, line 6)"
+    formula: "if(line.MO.anyPrivate == 1, line.MO1040.6, 0)"
+  MOA3.B2:
+    label: "MO-A, Part 3, Section B, line 2: taxable social security benefits (Form 1040, line 6b)"
+    formula: "if(line.MO.anyPrivate == 1, round(line.F1040.6b, 0), 0)"
+  MOA3.B3:
+    label: "MO-A, Part 3, Section B, line 3: line 1 less line 2"
+    formula: "line.MOA3.B1 - line.MOA3.B2"
+  MOA3.B4:
+    label: "MO-A, Part 3, Section B, line 4: the threshold for the filing status"
+    formula: >-
+      if(line.MO.anyPrivate == 0, 0, if(line.MO.combined == 1, param.moPrivateThresholdCombined,
+      if(line.US.separate == 1, param.moPrivateThresholdSeparate, param.moPrivateThreshold)))
+  MOA3.B5:
+    label: "MO-A, Part 3, Section B, line 5: income over the threshold"
+    formula: "max(0, line.MOA3.B3 - line.MOA3.B4)"
+  MOA3.B6Y:
+    label: "MO-A, Part 3, Section B, line 6Y: taxable private pensions and IRA distributions"
+    formula: "if(line.MO.return == 1, line.MO.ownPrivate, 0)"
+  MOA3.B6S:
+    label: "MO-A, Part 3, Section B, line 6S: taxable private pensions and IRA distributions, spouse"
+    formula: "if(line.MO.combined == 1, spouse.line.MO.ownPrivate, 0)"
+  MOA3.B7Y:
+    label: "MO-A, Part 3, Section B, line 7Y: up to $6,000"
+    formula: "min(line.MOA3.B6Y, param.moPrivatePensionMax)"
+  MOA3.B7S:
+    label: "MO-A, Part 3, Section B, line 7S: up to $6,000, spouse"
+    formula: "min(line.MOA3.B6S, param.moPrivatePensionMax)"
+  MOA3.B8:
+    label: "MO-A, Part 3, Section B, line 8: line 7Y plus line 7S"
+    formula: "line.MOA3.B7Y + line.MOA3.B7S"
+  MOA3.B9:
+    label: "MO-A, Part 3, Section B, line 9: private pension exemption"
+    formula: "max(0, line.MOA3.B8 - line.MOA3.B5)"
+  MOA3.D:
+    label: "MO-A, Part 3, Section D: pension and social security exemptions"
+    formula: "line.MOA3.A5 + line.MOA3.B9 + line.MOA3.C4"
+
+  # MO-1040, lines 8 to 26: the deductions (Figures §4).
+  MO1040.8:
+    label: Pension and social security exemptions
+    formula: "line.MOA3.D"
+    source: "[I] p. 7, line 8: Form MO-A, Part 3, Section D"
+  MO1040.9:
+    label: "MO-1040, line 9: tax from the federal return"
+    formula: "if(line.MO.return == 0, 0, max(0, round(line.F1040.22 - line.F1040.27a - line.F1040.29 - line.F1040.17, 0)))"
+    source: >-
+      [I] p. 7, line 9: Form 1040 line 22 less lines 27a, 29 and 30 and Schedule 2 line 3 ("If you have an earned income
+      credit, you must subtract the credit"); never below $0 (Taxi Lead, SUG-9745 Q2: RSMo 143.171.2(1)'s liability "after
+      reduction for all credits", and DOR's 2021 instructions, "If a negative amount is calculated, enter '0'")
+  MO1040.10:
+    label: "MO-1040, line 10: other federal tax"
+    formula: "if(line.MO.return == 0, 0, round(line.F1040.17 + line.S2.8 + line.S3.1, 0))"
+    source: "[I] p. 7, line 10: Schedule 2 lines 3 and 8, and the foreign tax credit (Schedule 3 line 1) added back"
+  MO1040.11:
+    label: "MO-1040, line 11: total federal tax"
+    formula: "line.MO1040.9 + line.MO1040.10"
+  MO1040.12:
+    label: "MO-1040, line 12: federal tax percentage"
+    formula: >-
+      if(line.MO.return == 0, 0, if(line.MO1040.6 <= param.moFederalTaxBand1, param.moFederalTaxPercent1,
+      if(line.MO1040.6 <= param.moFederalTaxBand2, param.moFederalTaxPercent2,
+      if(line.MO1040.6 <= param.moFederalTaxBand3, param.moFederalTaxPercent3,
+      if(line.MO1040.6 <= param.moFederalTaxBand4, param.moFederalTaxPercent4, 0)))))
+    source: "[I] p. 8, line 12, by line 6, entered whatever line 11 is"
+  MO1040.13:
+    label: Federal income tax deduction
+    formula: >-
+      min(round(line.MO1040.11 * line.MO1040.12 / 100, 0), if(line.MO.combined == 1, param.moFederalTaxCapCombined, param.moFederalTaxCap))
+    source: "[I] p. 8, line 13: line 11 times line 12, at most $5,000, or $10,000 married filing combined"
+
+  # Line 14: the federal standard deduction, or Missouri's itemized deductions (Form MO-A, Part 2) when the federal return
+  # itemizes and they are more; a married person filing separately whose federal return itemizes must itemize.
+  MO.itemizes:
+    label: The federal return itemizes, so Form MO-A, Part 2 is worked out (1 for yes)
+    formula: "if(line.MO.return == 1 and line.US.itemizes == 1, 1, 0)"
+    source: "[I] p. 16: \"You cannot itemize your Missouri deductions if you took the standard deduction on your federal return\""
+  MOA2.1:
+    label: "MO-A, Part 2, line 1: federal itemized deductions (Form 1040, line 12e)"
+    formula: "if(line.MO.itemizes == 1, round(line.F1040.12e, 0), 0)"
+  MOA2.2:
+    label: "MO-A, Part 2, line 2: your social security tax"
+    formula: "if(line.MO.itemizes == 1, min(round(sum(W2.box4), 0), param.moSocialSecurityTaxMax), 0)"
+    source: "[I] p. 16, line 2: social security tax withheld on the W-2s, at most $11,439"
+  MOA2.3:
+    label: "MO-A, Part 2, line 3: your spouse's social security tax"
+    formula: "if(line.MO.itemizes == 1 and line.MO.combined == 1, min(round(sum(spouse.W2.box4), 0), param.moSocialSecurityTaxMax), 0)"
+  MO.medicareTax:
+    label: Medicare tax withheld on the W-2s (box 6), both spouses on a combined return
+    formula: "sum(W2.box6) + if(line.MO.combined == 1, sum(spouse.W2.box6), 0)"
+  MO.medicareWages:
+    label: Medicare wages on the W-2s (box 5), both spouses on a combined return
+    formula: "sum(W2.box5) + if(line.MO.combined == 1, sum(spouse.W2.box5), 0)"
+  MOA2.6:
+    label: "MO-A, Part 2, line 6: Medicare tax"
+    formula: >-
+      if(line.MO.itemizes == 0, 0, if(line.F8959.7 > 0,
+      round(line.MO.medicareTax + line.F8959.7 - (line.MO.medicareTax - param.medicareRate * line.MO.medicareWages), 0),
+      round(line.MO.medicareTax, 0)))
+    source: "[I] p. 16, line 6: W-2 box 6; with the additional Medicare tax, box 6 plus Form 8959 line 7 less line 22"
+  MOA2.7:
+    label: "MO-A, Part 2, line 7: self-employment tax"
+    formula: "if(line.MO.itemizes == 1, round(line.S2.4 - line.S1.15 + line.F8959.13, 0), 0)"
+    source: "[I] p. 16, line 7: Schedule 2 line 4 less Schedule 1 line 15, plus Form 8959 line 13"
+  MOA2.8:
+    label: "MO-A, Part 2, line 8: total"
+    formula: "line.MOA2.1 + line.MOA2.2 + line.MOA2.3 + line.MOA2.6 + line.MOA2.7"
+  # Kansas City's and St. Louis's 1% earnings taxes (Figures §9): the only local income taxes in Missouri, so the local
+  # income tax (box 19) of a W-2 for Missouri (box 15) is one of them. A W-2 for another state is refused (ST.scope), and
+  # box 20 keeps a locality's name as printed, which only New York's codes read.
+  # The earnings tax paid directly (a business's net profits, or wages the employer didn't withhold on) is in Schedule A
+  # line 5a through itemStateTax, so it is on line 9 too: moEarningsTaxPaid, at most itemStateTax, adds it to line 10 and
+  # to the worksheet's line 3 (tax check SUG-12239, M4).
+  MO.earningsTaxPaid:
+    label: Kansas City and St. Louis earnings taxes paid directly, in the state and local income tax entered
+    formula: "if(answer.hasItemized and answer.itemStateTax > 0, min(round(answer.moEarningsTaxPaid, 0), round(answer.itemStateTax, 0)), 0)"
+    source: >-
+      MO-A Part 2 line 10, "Earnings taxes included in Line 9"; RSMo 143.141 takes only Missouri's tax and another state's
+      or its subdivisions' out of the itemized deductions; RSMo 92.111.2(3): the earnings tax on residents' net profits
+  MO.earningsTax:
+    label: Kansas City and St. Louis earnings taxes withheld (W-2 box 19) or paid directly
+    formula: >-
+      sumWhere(W2.box19, W2.box15, "MO") + line.MO.earningsTaxPaid
+      + if(line.MO.combined == 1, sumWhere(spouse.W2.box19, spouse.W2.box15, "MO") + spouse.line.MO.earningsTaxPaid, 0)
+    source: >-
+      [I] p. 16, line 10: earnings taxes included in line 9 (W-2 box 19, Kansas City or St. Louis); RSMo 92.105 to 92.200
+      and the Kansas City charter: the two cities' earnings taxes are Missouri's only local income taxes
+  MO.saltWorksheet:
+    label: The Net State Income Taxes worksheet replaces lines 9 and 10 (1 for yes)
+    formula: >-
+      if(line.MO.itemizes == 1 and (line.SA.5d > if(line.US.separate == 1, param.moSaltLimitSeparate, param.moSaltLimit)
+      or line.F1040.11a > if(line.US.separate == 1, param.moSaltAgiSeparate, param.moSaltAgi)), 1, 0)
+    source: "[I] p. 16, line 9: Schedule A line 5d over $40,400 ($20,200 separate), or federal AGI over $505,000 ($252,500)"
+  MOA2W.1:
+    label: "MO-A, Net State Income Taxes worksheet, line 1: state and local taxes (Schedule A, line 5d)"
+    formula: "if(line.MO.saltWorksheet == 1, round(line.SA.5d, 0), 0)"
+  MOA2W.2:
+    label: "Worksheet, line 2: state and local income taxes (Schedule A, line 5a)"
+    formula: "if(line.MO.saltWorksheet == 1, round(line.SA.5a, 0), 0)"
+  MOA2W.3:
+    label: "Worksheet, line 3: earnings taxes in line 2"
+    formula: "if(line.MO.saltWorksheet == 1, round(line.MO.earningsTax, 0), 0)"
+  MOA2W.4:
+    label: "Worksheet, line 4: line 2 less line 3"
+    formula: "line.MOA2W.2 - line.MOA2W.3"
+  MOA2W.5:
+    label: "Worksheet, line 5: line 4 over line 1, in percent"
+    formula: "if(line.MOA2W.1 > 0, min(100, round(100 * line.MOA2W.4 / line.MOA2W.1, 0)), 0)"
+    source: "[I] p. 16; a whole percent, as DOR's 2025 calculating fill-in form rounds it (Figures §12.2)"
+  MOA2W.6:
+    label: "Worksheet, line 6: state and local taxes deducted (Schedule A, line 5e)"
+    formula: "if(line.MO.saltWorksheet == 1, round(line.SA.5e, 0), 0)"
+  MOA2W.7:
+    label: "Worksheet, line 7: net state income taxes"
+    formula: "round(line.MOA2W.6 * line.MOA2W.5 / 100, 0)"
+  MOA2.9:
+    label: "MO-A, Part 2, line 9: state and local income taxes (Schedule A, line 5a)"
+    formula: "if(line.MO.itemizes == 1 and line.MO.saltWorksheet == 0, round(line.SA.5a, 0), 0)"
+  MOA2.10:
+    label: "MO-A, Part 2, line 10: earnings taxes in line 9"
+    formula: "if(line.MO.itemizes == 1 and line.MO.saltWorksheet == 0, round(line.MO.earningsTax, 0), 0)"
+  MOA2.11:
+    label: "MO-A, Part 2, line 11: net state income taxes"
+    formula: "if(line.MO.saltWorksheet == 1, line.MOA2W.7, max(0, line.MOA2.9 - line.MOA2.10))"
+  MOA2.12:
+    label: "MO-A, Part 2, line 12: Missouri itemized deductions"
+    formula: "max(0, line.MOA2.8 - line.MOA2.11)"
+  MO1040.14:
+    label: Standard deduction or itemized deductions
+    formula: >-
+      if(line.MO.return == 0, 0, if(line.MO.itemizes == 1, if(line.US.separate == 1, line.MOA2.12,
+      max(line.MOA2.12, round(line.US.standard, 0))), round(line.F1040.12e, 0)))
+    source: >-
+      [I] p. 8, line 14: the federal standard deduction (Form 1040 line 12e; RSMo 143.131), or Form MO-A Part 2 when the
+      federal return itemizes, "whichever results in a higher deduction. If you were required to itemize on your federal
+      return, you must itemize"
+  # A return with no federal standard deduction (US.noStandard: a spouse who itemizes, SUG-10891) was required to itemize,
+  # and so files Part 2 even when it comes to $0.
+  MO.itemizedTaken:
+    label: Line 14 takes Missouri's itemized deductions, so Form MO-A, Part 2 is filed (1 for yes)
+    formula: >-
+      if(line.MO.itemizes == 1 and (line.US.separate == 1 or line.US.noStandard == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
+    source: >-
+      [I] p. 8, line 14, and p. 16: Part 2 is the itemized deduction line 14 takes when it is the higher one; "If you were
+      required to itemize on your federal return, you must itemize"
+  MO1040.15:
+    label: Head of household or qualifying widow(er) exemption
+    formula: "if(line.MO.return == 1 and (line.US.hoh == 1 or line.US.qss == 1) and line.MO.claimable == 0, param.moHohExemption, 0)"
+    source: "[I] p. 8, line 15; \"Claimed as a Dependent\" is a filing status of its own, with no line 15 ([I] p. 6)"
+  MO.ltc:
+    label: Long-term care insurance premiums
+    formula: "if(line.MO.return == 1, round(answer.moLtcPremiums, 0), 0)"
+  MO1040.16:
+    label: "MO-1040, line 16: long-term care insurance"
+    formula: >-
+      max(0, line.MO.ltc - if(line.MO.ltc > 0 and line.US.itemizes == 1 and line.SA.4 > 0,
+      max(0, round(line.SA.4, 0) - (round(line.SA.1, 0) - round(answer.moLtcInMedical, 0))), 0))
+    source: >-
+      [I] p. 8, line 16 and its worksheet: the premiums, less the part of them in Schedule A's medical expenses that Schedule
+      A deducted (lines B to F)
+  MO1040.17:
+    label: "MO-1040, line 17: health care sharing ministry"
+    formula: "if(line.MO.return == 1, round(answer.moHealthSharing, 0), 0)"
+    source: "[I] p. 8, line 17: contributions not deducted on the federal return"
+  MO1040.18:
+    label: "MO-1040, line 18: active duty military income"
+    formula: >-
+      if(line.MO.return == 0, 0, round(if(line.US.ownWages > 0, min(answer.moActiveDutyPay, line.US.ownWages), 0)
+      + if(line.MO.combined == 1 and spouse.line.US.ownWages > 0, min(spouse.answer.moActiveDutyPay, spouse.line.US.ownWages), 0), 0))
+    source: "[I] p. 8, line 18: active duty military income included in federal adjusted gross income, at most each one's wages"
+  MO1040.19:
+    label: "MO-1040, line 19: inactive duty military income"
+    formula: >-
+      if(line.MO.return == 0, 0, round(if(line.US.ownWages > 0, min(answer.moInactiveDutyPay, line.US.ownWages), 0)
+      + if(line.MO.combined == 1 and spouse.line.US.ownWages > 0, min(spouse.answer.moInactiveDutyPay, spouse.line.US.ownWages), 0), 0))
+    source: "[I] p. 8, line 19: inactive duty military income (drill pay, annual training, bonuses), at most each one's wages"
+  MO1040.25:
+    label: "MO-1040, line 25: total deductions"
+    formula: >-
+      line.MO1040.8 + line.MO1040.13 + line.MO1040.14 + line.MO1040.15 + line.MO1040.16 + line.MO1040.17 + line.MO1040.18
+      + line.MO1040.19
+  MO1040.26:
+    label: Missouri taxable income
+    formula: "max(0, line.MO1040.6 - line.MO1040.25)"
+    source: "[I] p. 9, line 26: \"If less than zero, enter '0'\""
+
+  # Lines 27 to 36: each spouse's share of line 26, taxed on its own (Figures §5).
+  MO1040.27Y:
+    label: "MO-1040, line 27Y: your share of Missouri taxable income"
+    formula: "round(line.MO1040.26 * line.MO1040.7Y / 100, 0)"
+    source: "[F] line 27: line 26 times line 7Y; DOR's 2025 calculating form rounds each column"
+  MO1040.27S:
+    label: "MO-1040, line 27S: your spouse's share of Missouri taxable income"
+    formula: "round(line.MO1040.26 * line.MO1040.7S / 100, 0)"
+  MO1040.29Y:
+    label: "MO-1040, line 29Y: taxable income (line 27 less line 28)"
+    formula: "line.MO1040.27Y"
+  MO1040.29S:
+    label: "MO-1040, line 29S: taxable income, spouse"
+    formula: "line.MO1040.27S"
+  MO1040.30Y:
+    label: "MO-1040, line 30Y: tax"
+    formula: "if(line.MO.return == 1, round(bracket(param.moBrackets, line.MO1040.29Y), 0), 0)"
+    source: "[I] p. 21, the 2026 Tax Chart and its worksheet: \"Round to the nearest whole dollar\"; \"A separate tax must be computed for you and your spouse\""
+  MO1040.30S:
+    label: "MO-1040, line 30S: tax, spouse"
+    formula: "if(line.MO.combined == 1, round(bracket(param.moBrackets, line.MO1040.29S), 0), 0)"
+  MO1040.32Y:
+    label: "MO-1040, line 32Y: Missouri income percentage"
+    formula: "if(line.MO.return == 1, 100, 0)"
+    source: "[F] line 32: \"Enter 100% if not completing Form MO-NRI\""
+  MO1040.32S:
+    label: "MO-1040, line 32S: Missouri income percentage, spouse"
+    formula: "if(line.MO.combined == 1, 100, 0)"
+  MO1040.33Y:
+    label: "MO-1040, line 33Y: tax after the Missouri income percentage"
+    formula: "line.MO1040.30Y"
+  MO1040.33S:
+    label: "MO-1040, line 33S: tax after the Missouri income percentage, spouse"
+    formula: "line.MO1040.30S"
+  MO1040.35Y:
+    label: "MO-1040, line 35Y: your tax"
+    formula: "line.MO1040.33Y"
+  MO1040.35S:
+    label: "MO-1040, line 35S: your spouse's tax"
+    formula: "line.MO1040.33S"
+  MO1040.36:
+    label: Missouri tax
+    formula: "line.MO1040.35Y + line.MO1040.35S + line.MOSCOPE.return"
+    source: "[F] line 36: line 35Y plus line 35S; what Taxi's return doesn't handle stops it here (scope.yaml)"
+
+  # Lines 37 to 56: payments, credits and the balance (Figures §7).
+  MO1040.37:
+    label: "MO-1040, line 37: Missouri tax withheld"
+    formula: "if(line.MO.return == 0, 0, round(line.ST.ownWithheld + if(line.MO.combined == 1, spouse.line.ST.ownWithheld, 0), 0))"
+    source: "[I] p. 10, line 37: Missouri withholding on the W-2s and 1099s, not city earnings taxes or another state's"
+  MO1040.38:
+    label: "MO-1040, line 38: estimated payments"
+    formula: >-
+      if(line.MO.return == 0, 0, round(answer.moEstimatedPayments + if(line.MO.combined == 1, spouse.answer.moEstimatedPayments, 0), 0))
+    source: "[I] p. 10, line 38"
+
+  # Forms MO-PTS and MO-CRP, the property tax credit (Figures §6.1). Someone who qualifies, who rented or owned and lived in
+  # their Missouri home all year, with household income within the limits. Qualification A (65 or older) comes from the
+  # birth date, the claimant's or the spouse's: on a claim that isn't combined, the spouse's when both returns are prepared
+  # together (RSMo 135.010(1), "the claimant or spouse"; tax check SUG-12239, point 5). B to D (100% disabled veteran,
+  # 100% disabled, 60 or older with surviving spouse benefits) come from moPtcQualifies, asked only when no one counted for
+  # A is 65 or older and the home was rented or owned, its income within the limit for it, a renter's or the owners'
+  # (Chengjun Yuan's approval, SUG-12186, card 5d50bf23). It has no default: until it is answered, the credit and the
+  # lines after it (MO-WFTC line 8 subtracts it) aren't worked out, never taken as "none". A married claimant without the
+  # spouse's birth date who answers "none" is refused (R-MO11, scope.yaml): the spouse may be 65 or older.
+  MO.ageQualifies:
+    label: Someone on the return, or a married claimant's spouse, is 65 or older (property tax credit, qualification A; 1 for yes)
+    formula: >-
+      if(line.MO.return == 1 and (person.age >= param.moPtcAge or (line.MO.combined == 1 and spouse.person.age >= param.moPtcAge)
+      or (line.MO.combined == 0 and family.maritalStatus == "married" and family.partnerInYear and spouse.person.age >= param.moPtcAge)), 1, 0)
+    source: >-
+      RSMo 135.010(1): no credit "unless the claimant or spouse has attained the age of sixty-five on or before the last day
+      of the calendar year"; [F] MO-PTS, Qualification A
+  MO.otherAsked:
+    label: "Under 65, the home rented or owned within the limit for it: the qualifications B to D are asked (1 for yes)"
+    formula: >-
+      if(line.MO.ageQualifies == 0 and line.MO.ptsCanQualify == 1 and answer.moHome != "neither"
+      and (answer.moHome != "rented" or line.MO.rentScreen == 1), 1, 0)
+  MO.otherQualifies:
+    label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
+    formula: 'if(line.MO.otherAsked == 1, if(answer.moPtcQualifies == "none", 0, 1), 0)'
+    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18; RSMo 135.010(1): B and C for \"the claimant or spouse\""
+  MO.ptsQualifies:
+    label: Someone on the return qualifies for the property tax credit (A to D; 1 for yes)
+    formula: "if(line.MO.ageQualifies == 1 or line.MO.otherQualifies == 1, 1, 0)"
+    source: "[F] MO-PTS, Qualifications: \"Select only one qualification\""
+  MO.ptsIncomeBase:
+    label: Household income without the answers only the property tax credit asks
+    formula: >-
+      if(line.MO.return == 0, 0, line.MO1040.6 + round(line.F1040.6a - line.F1040.6b, 0) + line.MOA.8Y + line.MOA.8S
+      + line.MOA.10Y + line.MOA.10S + max(0, round(line.F1040.2a, 0) - line.MOA.1Y - line.MOA.1S) + line.MO.ptsLoss)
+  # MO-PTS line 7 adds back only the part of a nonbusiness loss that brought federal AGI down to $0: with federal AGI
+  # below $0, the rest of the loss was "effectively ignored" ([I] p. 18, line 7 and its table; tax check SUG-12239, M2).
+  # On a combined return it reads the joint federal AGI, as line 1 does when it is positive; the instructions don't say
+  # how two negative separate AGIs share the floor.
+  MO.ptsLoss:
+    label: The part of a capital loss that reduced federal AGI, down to $0 (MO-PTS, line 7)
+    formula: "min(max(0, -round(line.F1040.7a, 0)), max(0, round(line.F1040.11a, 0) + max(0, -round(line.F1040.7a, 0))))"
+    source: >-
+      [I] p. 18, line 7: "Only the portion of the nonbusiness loss that actually reduced FAGI down to $0 ... must be added
+      back"; its table: ($5,000) and $2,000 give $0, ($5,000) and $7,000 give $2,000, $5,000 and $3,000 give $3,000
+  # A married person not filing combined is screened by the combined claim's limits: one who lived with the spouse at any
+  # time in the year claims combined (RSMo 135.010(1); R-MO7), and the spouse's income may be low (tax check SUG-12239,
+  # M3). Only a spouse whose own household income is below $0 could bring a couple within a limit above that.
+  MO.ptsCombinedTest:
+    label: "The property tax credit's screen uses the combined claim's limits: a combined return, or a married person (1 for yes)"
+    formula: 'if(line.MO.combined == 1 or family.maritalStatus == "married", 1, 0)'
+  MO.ptsCanQualify:
+    label: Household income can be within the property tax credit's limits (1 for yes)
+    formula: >-
+      if(line.MO.return == 1 and line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcOwnerDeduction, 0)
+      <= if(line.MO.ptsCombinedTest == 1, param.moPtcOwnerLimitCombined, param.moPtcOwnerLimit), 1, 0)
+    source: "[F] MO-PTS lines 9 and 10: owners $42,200, or $48,000 after $5,800 on a combined claim"
+  MO.owner:
+    label: Owned and lived in the Missouri home all year, qualifying for the property tax credit (1 for yes)
+    formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "owned", 1, 0), 0)'
+  # The renters' screen: the household income Taxi knows before the credit's own answers (MO.ptsIncomeBase, never more
+  # than MO-PTS line 8) within the renters' limit, the combined claim's for a combined return or a married person. Over
+  # it no renter's credit can be due, so neither the qualification nor the rent is asked, and nothing of the credit is
+  # refused.
+  MO.rentScreen:
+    label: Household income can be within the renters' limit for the property tax credit (1 for yes)
+    formula: >-
+      if(line.MO.ptsCanQualify == 1 and line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcRentDeduction, 0)
+      <= if(line.MO.ptsCombinedTest == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit), 1, 0)
+    source: "[F] MO-PTS lines 9 and 10: renters $38,200, or $41,000 after $2,800 on a combined claim"
+  MO.renter:
+    label: Rented the Missouri home all year, qualifying for the property tax credit (1 for yes)
+    formula: 'if(line.MO.rentScreen == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "rented", 1, 0), 0)'
+  MO.ptsClaim:
+    label: The property tax credit is worked out, for someone who qualifies (1 for yes)
+    formula: "line.MO.owner + line.MO.renter"
+  MOPTS.1:
+    label: "MO-PTS, line 1: Missouri adjusted gross income (MO-1040, line 6)"
+    formula: "if(line.MO.ptsClaim == 1, line.MO1040.6, 0)"
+  MOPTS.2:
+    label: "MO-PTS, line 2: nontaxable social security benefits"
+    formula: "if(line.MO.ptsClaim == 1, round(line.F1040.6a - line.F1040.6b, 0), 0)"
+    source: "[F] MO-PTS line 2; [I] p. 18"
+  MOPTS.3:
+    label: "MO-PTS, line 3: pensions, interest and other income not in line 1"
+    formula: >-
+      if(line.MO.ptsClaim == 0, 0, line.MOA.8Y + line.MOA.8S + line.MOA.10Y + line.MOA.10S
+      + max(0, round(line.F1040.2a, 0) - line.MOA.1Y - line.MOA.1S) + round(answer.moPtsOtherIncome, 0))
+    source: >-
+      [F] MO-PTS line 3; [I] p. 18: pensions, annuities, rental income, dividends, unemployment and interest not in line 1,
+      Form MO-A line 8 included, and the tax-exempt interest Missouri doesn't add
+  MOPTS.5:
+    label: "MO-PTS, line 5: veterans payments and benefits"
+    formula: "if(line.MO.ptsClaim == 1, round(answer.moVeteranBenefits, 0), 0)"
+    source: >-
+      [F] MO-PTS line 5; [I] p. 18, line 5: none of a veteran's payments and benefits when the veteran is 100% disabled
+      entirely as a result of military service, or unable to engage in substantial gainful activity because of
+      impairments resulting entirely from it, but all of them for a surviving spouse receiving social security whose
+      spouse was 100% disabled as a result of military service (tax check SUG-12556, M12); RSMo 135.010(5)(a): none of
+      the claimant's own either while the claimant is "a spouse of a one hundred percent service-connected, disabled
+      veteran" (tax check SUG-12613, M15)
+  MOPTS.6:
+    label: "MO-PTS, line 6: public assistance, SSI, child support and TANF"
+    formula: "if(line.MO.ptsClaim == 1, round(answer.moPublicAssistance, 0), 0)"
+  MOPTS.7:
+    label: "MO-PTS, line 7: nonbusiness losses"
+    formula: "if(line.MO.ptsClaim == 1, line.MO.ptsLoss, 0)"
+    source: "[F] MO-PTS line 7: nonbusiness losses, a capital loss included, only as far as they reduced federal AGI to $0 ([I] p. 18)"
+  MOPTS.8:
+    label: "MO-PTS, line 8: total household income"
+    formula: "line.MOPTS.1 + line.MOPTS.2 + line.MOPTS.3 + line.MOPTS.5 + line.MOPTS.6 + line.MOPTS.7"
+  MOPTS.9:
+    label: "MO-PTS, line 9: the combined claim's filing status deduction"
+    formula: >-
+      if(line.MO.ptsClaim == 1 and line.MO.combined == 1, if(line.MO.owner == 1, param.moPtcOwnerDeduction, param.moPtcRentDeduction), 0)
+    source: "[F] MO-PTS line 9: $5,800 (owned all year) or $2,800 (rented), married filing combined"
+  MOPTS.10:
+    label: "MO-PTS, line 10: net household income"
+    formula: "line.MOPTS.8 - line.MOPTS.9"
+  MOPTS.11:
+    label: "MO-PTS, line 11: real estate tax paid, at most $1,550"
+    formula: "if(line.MO.owner == 1, min(round(answer.moPropertyTax, 0), param.moPtcOwnerCap), 0)"
+    source: "[F] MO-PTS line 11: \"real estate tax you paid for 2026 only, or $1,550, whichever is less\""
+  MOCRP.6:
+    label: "MO-CRP, line 6: rent paid"
+    formula: "if(line.MO.renter == 1, round(answer.moRent, 0), 0)"
+  MOCRP.7:
+    label: "MO-CRP, line 7: the percentage for the rental type"
+    formula: >-
+      if(line.MO.renter == 0, 0, if(answer.moRentKind == "shared1", 50, if(answer.moRentKind == "shared2", 33,
+      if(answer.moRentKind == "shared3", 25, 100))))
+    source: >-
+      [F] MO-CRP line 7: 100% (A, B, E); a shared residence (G) 50%, 33% or 25% with 1, 2 or 3 others, of the whole rent on
+      line 6 ([I] p. 20, Step 3: "enter the total rent on Form MO-CRP, Line 6")
+  MOCRP.8:
+    label: "MO-CRP, line 8: rent times the percentage"
+    formula: "round(line.MOCRP.6 * line.MOCRP.7 / 100, 0)"
+  MOCRP.9:
+    label: "MO-CRP, line 9: rent equivalent for property tax"
+    formula: "round(line.MOCRP.8 * param.moPtcRentShare, 0)"
+    source: "[F] MO-CRP line 9: line 8 times 20%"
+  MOPTS.12:
+    label: "MO-PTS, line 12: rent equivalent (MO-CRP, line 9), at most $1,055"
+    formula: "if(line.MO.renter == 1, min(line.MOCRP.9, param.moPtcRentCap), 0)"
+    source: "[I] p. 19, line 12: \"or $1,055, whichever is less\""
+  MOPTS.13:
+    label: "MO-PTS, line 13: line 11 plus line 12, at most $1,550"
+    formula: "min(line.MOPTS.11 + line.MOPTS.12, param.moPtcOwnerCap)"
+  MO.ptsLimit:
+    label: Net household income over which there is no property tax credit
+    formula: >-
+      if(line.MO.owner == 1, if(line.MO.combined == 1, param.moPtcOwnerLimitCombined, param.moPtcOwnerLimit),
+      if(line.MO.combined == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit))
+    source: "[F] MO-PTS line 10: owners $42,200 ($48,000 combined), renters $38,200 ($41,000 combined)"
+  MO.ptsCap:
+    label: Most property tax credit for an owner, or a renter
+    formula: "if(line.MO.owner == 1, param.moPtcOwnerCap, param.moPtcRentCap)"
+  MO.ptsSteps:
+    label: Steps of $495 of net household income over the charts' minimum base, at most 32
+    formula: >-
+      if(line.MOPTS.10 <= param.moPtcBase, 0, min(param.moPtcSteps, 0 - floor((param.moPtcBase - line.MOPTS.10) / param.moPtcStep, 1)))
+    source: "RSMo 135.030.3: \"1/16 percent accumulative per $495\" over $14,300, from 0 to 2 percent"
+  MOPTS.14:
+    label: "MO-PTS, line 14: property tax credit (the 2026 charts)"
+    formula: >-
+      if(line.MO.ptsClaim == 0, 0, if(line.MOPTS.10 > line.MO.ptsLimit, 0, if(line.MOPTS.10 <= param.moPtcBase,
+      min(line.MOPTS.13, line.MO.ptsCap),
+      max(0, round(min(line.MO.ptsCap, 0 - floor((0 - line.MOPTS.13) / param.moPtcIncrement, 1) * param.moPtcIncrement - param.moPtcIncrement / 2)
+      - line.MO.ptsSteps * param.moPtcStepRate * (param.moPtcBase + param.moPtcStep * (line.MO.ptsSteps - 0.5)), 0)))))
+    source: >-
+      [I] pp. 50-56, the 2026 Property Tax Credit Charts, which follow RSMo 135.030.3 cell for cell (all 3,052 cells,
+      Figures §6.1): the tax "exceeds the percent of income", both taken at the midpoints of their $25 and $495 increments;
+      the renters' top column uses $1,055
+  MO1040.43:
+    label: Property tax credit
+    formula: "line.MOPTS.14"
+    source: "[I] p. 10, line 43: Form MO-PTS, line 14 (refundable), for someone who qualifies (MO.ptsClaim)"
+
+  # Form MO-WFTC, the Missouri Working Family Tax Credit (Figures §6.2): 20% of the federal earned income credit, applied
+  # after the property tax credit, up to the tax; not filing separately or claimed as a dependent.
+  MO.investment:
+    label: Investment income for the Working Family Tax Credit
+    formula: "if(line.MO.return == 0, 0, round(line.F1040.2a + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a), 0))"
+    source: "[WFTC] line 3: Form 1040 lines 2a, 2b, 3b, and 7a when positive"
+  MO.wftc:
+    label: The Working Family Tax Credit applies (1 for yes)
+    formula: >-
+      if(line.MO.return == 1 and line.F1040.27a > 0 and line.US.separate == 0 and line.MO.claimable == 0
+      and line.MO.investment <= param.moWftcInvestmentMax, 1, 0)
+    source: "[WFTC] lines 1 to 3: a federal earned income credit; not married filing separately or claimed as a dependent; investment income at most $4,500"
+  MOWFTC.5:
+    label: "MO-WFTC, line 5: federal earned income credit (Form 1040, line 27a)"
+    formula: "if(line.MO.wftc == 1, round(line.F1040.27a, 0), 0)"
+  MOWFTC.6:
+    label: "MO-WFTC, line 6: 20% of line 5"
+    formula: "round(line.MOWFTC.5 * param.moWftcRate, 0)"
+  MOWFTC.7:
+    label: "MO-WFTC, line 7: Missouri tax (MO-1040, line 36)"
+    formula: "if(line.MO.wftc == 1, line.MO1040.36, 0)"
+  MOWFTC.8:
+    label: "MO-WFTC, line 8: other credits (MO-1040, lines 42 and 43)"
+    formula: "if(line.MO.wftc == 1, line.MO1040.43, 0)"
+  MOWFTC.9:
+    label: "MO-WFTC, line 9: line 7 less line 8"
+    formula: "max(0, line.MOWFTC.7 - line.MOWFTC.8)"
+  MOWFTC.10:
+    label: "MO-WFTC, line 10: Missouri Working Family Tax Credit"
+    formula: "min(line.MOWFTC.6, line.MOWFTC.9)"
+    source: "[WFTC] line 10: the smaller of line 6 and line 9; not refundable"
+  MO1040.44:
+    label: Missouri Working Family Tax Credit
+    formula: "line.MOWFTC.10"
+  MO1040.45:
+    label: Payments and credits
+    formula: "line.MO1040.37 + line.MO1040.38 + line.MO1040.43 + line.MO1040.44"
+  MO1040.49:
+    label: "MO-1040, line 49: overpayment"
+    formula: "max(0, line.MO1040.45 - line.MO1040.36)"
+  MO1040.53:
+    label: Missouri refund
+    formula: "line.MO1040.49"
+    source: "[I] p. 12, line 53: line 49 less lines 50 to 52, which Taxi doesn't ask about"
+  MO1040.54:
+    label: "MO-1040, line 54: underpayment"
+    formula: "max(0, line.MO1040.36 - line.MO1040.45)"
+  MO1040.56:
+    label: Missouri amount due
+    formula: "line.MO1040.54"
+    source: "[I] p. 12, line 56: line 54 plus line 55, the underpayment penalty, which Taxi doesn't work out (Finish says so)"
+
+  # Which listed forms the return has (forms.yaml), and what the worksheet says only of some returns (state.yaml, notes).
+  MO.adjustmentsListed:
+    label: Form MO-A has a line that isn't 0 (1 for yes)
+    formula: >-
+      if(line.MOA.7Y + line.MOA.7S + line.MOA.19Y + line.MOA.19S > 0 or line.MO.itemizedTaken == 1
+      or line.MOA3.A1Y + line.MOA3.A1S + line.MOA3.B6Y + line.MOA3.B6S + line.MOA3.C3Y + line.MOA3.C3S > 0, 1, 0)
+    source: "SUG-9745 §9: each form is listed only when it has a line"
+  MO.premiumsListed:
+    label: Form 5695 is on the return (1 for yes)
+    formula: "if(line.MOA.13Y + line.MOA.13S > 0, 1, 0)"
+  MO.planStatement:
+    label: A 529 or ABLE subtraction is on the return (1 for yes)
+    formula: "if(line.MOA.12Y + line.MOA.12S + line.MOA.15Y + line.MOA.15S > 0, 1, 0)"
+  MO.militaryPay:
+    label: A military pay deduction is on the return (1 for yes)
+    formula: "if(line.MO1040.18 + line.MO1040.19 > 0, 1, 0)"
+  MO.ptcFiled:
+    label: The property tax credit is on the return (1 for yes)
+    formula: "if(line.MO1040.43 > 0, 1, 0)"
+  MO.wftcFiled:
+    label: The Working Family Tax Credit is on the return (1 for yes)
+    formula: "if(line.MO1040.44 > 0, 1, 0)"
+  MO.owes:
+    label: A Missouri balance is due (1 for yes)
+    formula: "if(line.MO1040.56 > 0, 1, 0)"

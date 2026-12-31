@@ -17,6 +17,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { APP_ROOT, compileNamed, formLayoutTarget, readYear, ruleSetNames, storedTexts } from "../../scripts/rules-source.ts";
 import { textsOf } from "../support/pdf.ts";
+import { goldenCase } from "../support/golden.ts";
 
 // Each US state's rules for a year are in a folder of their own (rules/us/<year>/states/<code>/), so a state's change
 // touches its own files only. The fixtures (test/fixtures/state-files/) are a synthetic year, xx 2030, with two
@@ -124,7 +125,7 @@ describe("a state's rules in a folder of their own", () => {
     const own = loadRuleSet(compiled);
     const us2025 = rulesFor("us", 2025)!;
     for (const name of ["ny-529-joint-both-owners", "ny-nyc-joint-children", "ca-dependent-student", "ca-hoh-care"]) {
-      const { input: year } = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput };
+      const { input: year } = goldenCase(`us-2025/${name}`) as { input: EngineInput };
       const expected = combinedOutcome(us2025, new Evaluation(us2025, year));
       expect(expected, name).not.toBeNull();
       expect(combinedOutcome(own, new Evaluation(own, year))?.toString(), name).toBe(expected!.toString());
@@ -173,7 +174,7 @@ describe("a state's rules in a folder of their own", () => {
   });
 });
 
-describe("storing a year with state folders (src/app/shared/rules/<country>-<year>-<state>.json)", () => {
+describe("storing a year with state folders (node_modules/.taxi-rules/<country>-<year>-<state>.json)", () => {
   /** The stored files of xx-2030 and xx-2031 from a rules root, by name. */
   const stored = (root: string, name = "xx-2030") => storedTexts(name, root);
 
@@ -438,10 +439,12 @@ describe("the US years' states", () => {
 
   it("give California's worksheet a note on FTB 3514's Part IX for each way the Foster Youth Tax Credit is claimed, and New York one on IT-216's plan limit", () => {
     const [california, newYork] = rulesFor("us", 2025)!.states;
-    expect(california!.notes.map((note) => note.line)).toEqual(["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth"]);
-    for (const note of california!.notes) expect(note.text).toMatch(/^California's Foster Youth Tax Credit \(FTB 3514, Part IX\): Taxi checked line 31[ab] /);
+    // Each also asks to check an answer on the bonds it doesn't tax given before Taxi named the territories' (SUG-11275,
+    // test/engine/territory-bond-interest.test.ts).
+    expect(california!.notes.map((note) => note.line)).toEqual(["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "CAL.territoryNote"]);
+    for (const note of california!.notes.slice(0, 3)) expect(note.text).toMatch(/^California's Foster Youth Tax Credit \(FTB 3514, Part IX\): Taxi checked line 31[ab] /);
     // Worksheet 1, line 11 takes the plan's maximum as $5,000 when 2024 benefits were carried over (SUG-8394).
-    expect(newYork!.notes.map((note) => note.line)).toEqual(["NYS.carePlanLimit"]);
+    expect(newYork!.notes.map((note) => note.line)).toEqual(["NYS.carePlanLimit", "NYS.territoryNote"]);
     expect(newYork!.notes[0]!.text).toMatch(/^New York's child and dependent care credit \(Form IT-216, Worksheet 1, line 11\): Taxi took your employer's/);
   });
 

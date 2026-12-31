@@ -508,6 +508,63 @@ export function measureRqForm(items: TextItem[], shapes: Shape[], places: Record
   };
 }
 
+/**
+ * A place on a Wisconsin form that has no fields, found by what it prints: a text box under its label, from the
+ * label's left to the next text on the label's line (`text`), or the digits of a decimal just after the point the form
+ * prints on a line (`after`: Schedule WI-2441's line 11, "X.", where the decimal's digits are written).
+ */
+export type WiPlace = { kind: "text"; page: number; label: string } | { kind: "after"; page: number; line: string; printed: string };
+
+/** How far below its label a Wisconsin form's name is written: the label sits at the top of its box. */
+const WI_TEXT_BELOW = 14;
+
+/**
+ * A Wisconsin form the Department of Revenue publishes without fields (Schedule WI-2441, "fillable" though it has
+ * none). It is in whole dollars, each amount's cents printed at the right end of the line to write on, ".00", on the
+ * baseline of the line number printed left of it ("3" to "14"): that is the row, at the x where ".00" starts, so the
+ * dollars end just before it (as on the Department's fill-in forms, whose boxes end there). A ".00" with no line number
+ * on its baseline (a table's column) isn't a row. The other places are named (WiPlace).
+ */
+export function measureWiForm(items: TextItem[], places: Record<string, WiPlace> = {}): Measured {
+  const sameLine = (a: TextItem, b: TextItem) => a.page === b.page && Math.abs(a.y - b.y) <= 2;
+  const isNumber = (item: TextItem) => /^\d{1,2}[a-z]?$/.test(item.text);
+  const rows: Record<string, Point> = {};
+  const counts = new Set<string>();
+  const text: NonNullable<Measured["text"]> = {};
+  for (const cents of items.filter((item) => item.text === ".00")) {
+    const number = items.filter((item) => sameLine(item, cents) && item.x < cents.x && isNumber(item)).sort((a, b) => b.x - a.x)[0];
+    if (!number) continue;
+    if (number.text in rows) fail(number.text, `the form prints line ${number.text} with ".00" twice`);
+    rows[number.text] = [cents.page, round(cents.x), round(cents.y)];
+  }
+  for (const [key, place] of Object.entries(places)) {
+    if (place.kind === "text") {
+      const labels = items.filter((item) => item.page === place.page && item.text.startsWith(place.label));
+      if (labels.length !== 1) fail(key, `"${place.label}" is on page ${place.page} ${labels.length} times`);
+      const label = labels[0]!;
+      const next = items.filter((item) => sameLine(item, label) && item.x > label.x + label.width).sort((a, b) => a.x - b.x)[0];
+      if (!next) fail(key, `nothing is printed after "${place.label}" on its line, to end its box`);
+      text[key] = [place.page, round(label.x + 2), round(label.y - WI_TEXT_BELOW), round(next.x - label.x - 8)];
+      continue;
+    }
+    // The line's number printed at the right, beside its box (not the one at the left of the page), and the mark
+    // printed on its line: a count of two digits ends 2 digits' width after it (forms-pdf.ts ends a count 2.5 left of x).
+    const number = items.filter((item) => item.page === place.page && item.text === place.line).sort((a, b) => b.x - a.x)[0];
+    if (!number) fail(key, `page ${place.page} prints no line ${place.line}`);
+    const marks = items.filter((item) => sameLine(item, number) && item.x > number.x && item.text === place.printed);
+    if (marks.length !== 1) fail(key, `line ${place.line} prints "${place.printed}" ${marks.length} times`);
+    const mark = marks[0]!;
+    rows[key] = [place.page, round(mark.x + mark.width + 2 * 0.556 * 9 + 3), round(mark.y)];
+    counts.add(key);
+  }
+  const sorted = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
+  return {
+    rows: sorted(rows),
+    plain: Object.keys(sorted(rows)).filter((key) => !counts.has(key)),
+    ...(Object.keys(text).length > 0 ? { text: sorted(text) } : {}),
+  };
+}
+
 /** Revenu Québec's line numbers, top to bottom: a number with its decimal digit is one line ("377" "1" is 377.1). */
 function rqNumbers(items: TextItem[]): RqNumber[] {
   const candidates = items.filter(
@@ -576,4 +633,82 @@ function gap(box: Shape, label: TextItem): number {
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+// The Connecticut Department of Revenue Services draws its forms (portal.ct.gov) without fill-in fields, and with no
+// cents line: each line's number is printed twice, beside its label and again just left of its box, with ".00" (or "."
+// and "00") printed where the box's cents are. So each line ("1.", "18a.") is placed at the ".00" on its number's baseline,
+// right of the number (within a few points: a box's baseline may sit a little below its number's); a line printed with
+// no cents after it (a decimal, Schedule 3's line 66) at its number's right, as a plain box. Where a number is printed
+// more than once (beside its label, in another line's words), the rightmost is the box's. Its check boxes are drawn in one path with their
+// row's, so a tick is placed by its label, just left of it; a name box (Schedule CT-Dependent's) under its label. These
+// forms are never drawn on (rules.ts LISTED_AGENCIES): a place only orders the list of entries.
+
+/** A place on a Connecticut form, by its printed label: its `nth` on the page from the top (1 when not given). */
+export interface CtPlace {
+  kind: "tick" | "text";
+  page: number;
+  label: string;
+  nth?: number;
+  /** A text written in the row's last box under the label (Schedule CT-Dependent's relationship code), not at the label. */
+  lastBox?: true;
+}
+
+/** How far right of its number a plain box's place is: a box is about 90 points wide on DRS's forms. */
+const CT_PLAIN = 90;
+/** How far a box's baseline may be from its number's: 4 points on the CT-1040's Schedule 1. */
+const CT_BAND = 6;
+/** A box to write in (a check box, a name box), as DRS's forms print it: one glyph of a symbol font, in the private use area. */
+const CT_BOX = /^[\uE000-\uF8FF]$/;
+
+export function measureCtForm(items: TextItem[], places: Record<string, CtPlace> = {}): Measured {
+  // The cents printed in a box: ".00", or "." with "00" just after it (Schedule CT-EITC). A "." alone is a decimal's point
+  // (Schedule 3's line 66), in a plain box.
+  const isCents = (item: TextItem) =>
+    item.text === ".00" || (item.text === "." && items.some((next) => next.page === item.page && next.text === "00" && Math.abs(next.y - item.y) < 1 && next.x > item.x && next.x - item.x < 6));
+  const rows: Measured["rows"] = {};
+  const plain: string[] = [];
+  const lines = [...new Set(items.flatMap((item) => /^(\d+[a-z]?)\.$/.exec(item.text)?.[1] ?? []))];
+  for (const line of lines) {
+    const placed = items
+      .filter((item) => item.text === `${line}.`)
+      .map((number) => ({
+        number,
+        cents: items
+          .filter((item) => item.page === number.page && isCents(item) && item.x > number.x + number.width && Math.abs(item.y - number.y) <= CT_BAND)
+          .sort((a, b) => Math.abs(a.y - number.y) - Math.abs(b.y - number.y))[0],
+      }))
+      .sort((a, b) => b.number.x - a.number.x || Number(Boolean(b.cents)) - Number(Boolean(a.cents)));
+    const best = placed[0];
+    if (!best) throw new Error(`Line ${line}: its number isn't printed on the form`);
+    if (best.cents) {
+      rows[line] = [best.number.page, round(best.cents.x), round(best.cents.y)];
+    } else {
+      rows[line] = [best.number.page, round(best.number.x + best.number.width + CT_PLAIN), round(best.number.y)];
+      plain.push(line);
+    }
+  }
+  const text: NonNullable<Measured["text"]> = {};
+  const ticks: NonNullable<Measured["ticks"]> = {};
+  for (const [key, spec] of Object.entries(places)) {
+    const label = items
+      .filter((item) => item.page === spec.page && (item.text === spec.label || item.text.startsWith(`${spec.label} `)))
+      .sort((a, b) => b.y - a.y || a.x - b.x)[(spec.nth ?? 1) - 1];
+    if (!label) throw new Error(`${key}: no "${spec.label}" (${spec.nth ?? 1}) on page ${spec.page}`);
+    if (spec.kind === "tick") {
+      ticks[key] = [spec.page, round(label.x - 7), round(label.y + 3)];
+    } else if (spec.lastBox) {
+      const box = items.filter((item) => item.page === spec.page && CT_BOX.test(item.text) && item.y < label.y - 5 && item.y > label.y - 20).sort((a, b) => b.x - a.x)[0];
+      if (!box) throw new Error(`${key}: no box under "${spec.label}" on page ${spec.page}`);
+      text[key] = [spec.page, round(box.x + 10), round(box.y), 40];
+    } else {
+      text[key] = [spec.page, round(label.x), round(label.y - 15), 140];
+    }
+  }
+  return {
+    rows,
+    ...(plain.length > 0 ? { plain } : {}),
+    ...(Object.keys(text).length > 0 ? { text } : {}),
+    ...(Object.keys(ticks).length > 0 ? { ticks } : {}),
+  };
 }

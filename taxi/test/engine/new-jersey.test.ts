@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -9,15 +7,15 @@ import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import { formsNotOut, formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // New Jersey's 2026 NJ-1040 (rules/us/2026/states/nj/, SUG-9752; figures SUG-9736): what it refuses, each refusal
 // stopping the printing; the rules the golden cases don't show on their own (the Tax Table's rows in Table B's 3.5% band,
 // the Child Tax Credit's numbers); what Finish names that Taxi doesn't prepare; and which questions it asks of whom. The
-// amounts are the golden cases' (test/golden/us-2026/nj-*.json) or the figures' rules applied to them.
+// amounts are the golden cases' (us-2026/nj-*) or the figures' rules applied to them.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -115,6 +113,8 @@ describe("New Jersey's 2026 NJ-1040", () => {
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (tin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return input;
     };
     expect([line(withNumber("itin"), "NJ1040.10"), line(withNumber("itin"), "NJ1040.65")]).toEqual(["1500", "1250"]);
@@ -138,6 +138,8 @@ describe("New Jersey's 2026 NJ-1040", () => {
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      // An ITIN applied for with the return asks when it is mailed (the credit for other dependents): by the due date.
+      if (tin === "applying") input.answers.p1 = { ...input.answers.p1, w7Mailed: "onTime" };
       return input;
     };
     expect(notes(withNumber("applying"))).toEqual([expect.stringMatching(/^New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10 to 12 and 14/)]);

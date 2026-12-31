@@ -1,0 +1,195 @@
+# Vermont's 2026 figures (SUG-11029), each with its source (state.yaml names the documents). The brackets, the standard
+# deduction, its amount per box and the exemption are the Department's own 2026 amounts (IN-114-26, SUB26), which are
+# also the statute's indexing of its base amounts (32 V.S.A. 5822(b)(2), 5811(21)(D)); every other amount is fixed in
+# the statute and unchanged for 2026 (Figures §3.6).
+params:
+  # The rate schedules (IN-114-26, p. 2, "2026 Preliminary Vermont Tax Rates"), each tier from the one before's top, with
+  # the base the Department prints (the statute's tax at the tier's start, rounded to the dollar: Figures §5). The tables
+  # under $75,000 are these schedules at each $100 row's middle; from $75,000 the Department prints a row of its own
+  # where a bracket spans it, its base the statute's tax at $75,000, rounded (Figures §5, readings 1 and 2), so each
+  # schedule has a tier that starts at $75,000.
+  vtScheduleSingle:
+    label: Vermont tax rate schedule, single
+    value:
+      - { upTo: 50750, rate: 3.35%, base: 0 }
+      - { upTo: 75000, rate: 6.6%, base: 1700 }
+      - { upTo: 122850, rate: 6.6%, base: 3301 }
+      - { upTo: 256300, rate: 7.6%, base: 6459 }
+      - { rate: 8.75%, base: 16601 }
+    source: >-
+      32 V.S.A. 5822(a)(1), (b)(2); IN-114-26, p. 2: 3.35% to $50,750, $1,700 plus 6.6% over $50,750, $6,459 plus 7.6%
+      over $122,850, $16,601 plus 8.75% over $256,300; I111 (2025), p. 13: the schedule's row from $75,000, its base the
+      tax at $75,000 ($3,300.625, rounded)
+  vtScheduleJoint:
+    label: Vermont tax rate schedule, married filing jointly or qualifying widow(er)
+    value:
+      - { upTo: 75000, rate: 3.35%, base: 0 }
+      - { upTo: 84700, rate: 3.35%, base: 2513 }
+      - { upTo: 204750, rate: 6.6%, base: 2837 }
+      - { upTo: 312050, rate: 7.6%, base: 10761 }
+      - { rate: 8.75%, base: 18916 }
+    source: >-
+      32 V.S.A. 5822(a)(2), (b)(2); IN-114-26, p. 2: 3.35% to $84,700, $2,837 plus 6.6% over $84,700, $10,761 plus 7.6%
+      over $204,750, $18,916 plus 8.75% over $312,050; I111 (2025), p. 13: the schedule's row from $75,000, its base the
+      tax at $75,000 ($2,512.50, rounded)
+  vtScheduleSeparate:
+    label: Vermont tax rate schedule, married filing separately
+    value:
+      - { upTo: 42350, rate: 3.35%, base: 0 }
+      - { upTo: 75000, rate: 6.6%, base: 1419 }
+      - { upTo: 102375, rate: 6.6%, base: 3574 }
+      - { upTo: 156025, rate: 7.6%, base: 5380 }
+      - { rate: 8.75%, base: 9458 }
+    source: >-
+      32 V.S.A. 5822(a)(3), (b)(2); IN-114-26, p. 2: 3.35% to $42,350, $1,419 plus 6.6% over $42,350, $5,380 plus 7.6%
+      over $102,375, $9,458 plus 8.75% over $156,025; I111 (2025), p. 13: the schedule's row from $75,000, its base the
+      tax at $75,000 ($3,573.625, rounded)
+  vtScheduleHead:
+    label: Vermont tax rate schedule, head of household
+    value:
+      - { upTo: 68000, rate: 3.35%, base: 0 }
+      - { upTo: 75000, rate: 6.6%, base: 2278 }
+      - { upTo: 175500, rate: 6.6%, base: 2740 }
+      - { upTo: 284150, rate: 7.6%, base: 9373 }
+      - { rate: 8.75%, base: 17630 }
+    source: >-
+      32 V.S.A. 5822(a)(4), (b)(2); IN-114-26, p. 2: 3.35% to $68,000, $2,278 plus 6.6% over $68,000, $9,373 plus 7.6%
+      over $175,500, $17,630 plus 8.75% over $284,150; I111 (2025), p. 13: the schedule's row from $75,000, its base the
+      tax at $75,000 ($2,740, rounded)
+  vtTableLimit:
+    label: Vermont taxable income from which the tax comes from the rate schedules, not the tax tables
+    value: 75000
+    source: "I111 (2025), p. 13: \"TAXABLE INCOME UNDER $75,000 USE THE TAX TABLES\"; pp. 14-18, rows $100 wide (Figures §5)"
+  vtStandardSingle:
+    label: Vermont standard deduction, single or married filing separately
+    value: 7850
+    source: "32 V.S.A. 5811(21)(C)(ii), (D); SUB26, p. 4: \"Standard Deduction S & MFS increasing to $7,850\""
+  vtStandardHead:
+    label: Vermont standard deduction, head of household
+    value: 11800
+    source: "32 V.S.A. 5811(21)(C)(ii), (D); SUB26, p. 4: \"Standard Deduction HOH increasing to $11,800\""
+  vtStandardJoint:
+    label: Vermont standard deduction, married filing jointly or qualifying widow(er)
+    value: 15700
+    source: "32 V.S.A. 5811(21)(C)(ii), (D); SUB26, p. 4: \"Standard Deduction MFJ & QW increasing to $15,700\""
+  vtAdditional:
+    label: Vermont additional standard deduction for each box checked on federal Form 1040, line 12d
+    value: 1300
+    source: >-
+      32 V.S.A. 5811(21)(C)(iii), (D); SUB26, p. 4: "Additional standard deduction amount is increasing to $1,300"; I111
+      (2025), p. 7: "for each standard deduction box checked on the federal Form 1040" (Figures §12.1, reading 11)
+  vtExemption:
+    label: Vermont personal exemption, for each exemption on Form IN-111 line 5d
+    value: 5400
+    source: "32 V.S.A. 5811(21)(C)(i), (D); SUB26, p. 4: \"Vermont Personal Exemption amount is increasing to $5,400 on line 5e\""
+  vtMinimumTaxAgi:
+    label: Federal adjusted gross income over which Vermont's tax is at least 3% of it
+    value: 150000
+    source: "32 V.S.A. 5822(a)(6); I111 (2025), p. 7, line 8: \"If your federal AGI, Line 1, is greater than $150,000\""
+  vtMinimumTaxRate:
+    label: Vermont's minimum tax, a share of federal adjusted gross income less interest from U.S. obligations
+    value: 3%
+    source: "32 V.S.A. 5822(a)(6); I111 (2025), p. 7, line 8: \"3% of your federal AGI less interest from U.S. obligations\" (Figures §12.1, reading 10)"
+  vtAddTaxRate:
+    label: Share of the federal additional tax on qualified retirement plans Vermont adds (Schedule IN-119, Part I)
+    value: 24%
+    source: "32 V.S.A. 5822(c)(1); IN-119 (2025), Part I, line 5"
+  vtCharityRate:
+    label: Vermont charitable contribution credit, a share of the contributions
+    value: 5%
+    source: "32 V.S.A. 5822(d)(3): five percent of the first $20,000 of contributions; I111 (2025), p. 7, line 12"
+  vtCharityMax:
+    label: Largest Vermont charitable contribution credit
+    value: 1000
+    source: "32 V.S.A. 5822(d)(3) (5% of $20,000); IN-111 (2025), line 13: \"not to exceed $1,000\""
+  vtSsFullJoint:
+    label: Federal adjusted gross income under which a joint return's taxable social security is all exempt in Vermont
+    value: 70000
+    source: "32 V.S.A. 5830e(a)(2) (Act 71 of 2025, sec. 3); I112 (2025), p. 2, Retirement Income Exemption Worksheet"
+  vtSsFull:
+    label: Federal adjusted gross income under which taxable social security is all exempt in Vermont, but on a joint return
+    value: 55000
+    source: "32 V.S.A. 5830e(a)(1) (single, head of household, surviving spouse, separate); I112 (2025), p. 2"
+  vtSsNoneJoint:
+    label: Federal adjusted gross income from which a joint return's social security isn't exempt in Vermont
+    value: 80000
+    source: "32 V.S.A. 5830e(a)(2); I112 (2025), p. 2, worksheet line 7: ($80,000 less AGI) divided by $10,000"
+  vtSsNone:
+    label: Federal adjusted gross income from which social security isn't exempt in Vermont, but on a joint return
+    value: 65000
+    source: "32 V.S.A. 5830e(a)(1); I112 (2025), p. 2, worksheet line 7: ($65,000 less AGI) divided by $10,000"
+  vtSsSpan:
+    label: Width of the Vermont social security exemption's phase-out
+    value: 10000
+    source: "I112 (2025), p. 2, worksheet line 7: \"divide ... by $10,000\", rounded to the second decimal place (Figures §12.1, reading 4)"
+  vtStudentLoanAgiJoint:
+    label: Federal adjusted gross income over which a joint return subtracts no student loan interest in Vermont
+    value: 200000
+    source: "32 V.S.A. 5811(29)(B)(ii); IN-112 (2025), line 16c (2026: 17c): \"If filing jointly and AGI is greater than $200,000, enter -0-\""
+  vtStudentLoanAgi:
+    label: Federal adjusted gross income over which no student loan interest is subtracted in Vermont, but on a joint return
+    value: 120000
+    source: "32 V.S.A. 5811(29)(B)(i); IN-112 (2025), line 16c (2026: 17c): \"All other filers, if AGI is greater than $120,000, enter -0-\" (Figures §12.1, reading 6)"
+  vtGainsFlat:
+    label: Vermont's flat capital gains exclusion, at most
+    value: 5000
+    source: "32 V.S.A. 5811(21)(B)(ii); IN-153 (2025), Part I, line 10 (2026: 11, SUB26 pp. 6-7)"
+  vtGainsFtiShare:
+    label: Share of federal taxable income the Vermont capital gains exclusion can't exceed
+    value: 40%
+    source: "32 V.S.A. 5811(21)(B)(ii); I153 (2025): \"cannot exceed 40% of federal taxable income\"; IN-153 Part III, line 24 (2026)"
+  vtCareRate:
+    label: Vermont child and dependent care credit, a share of the federal credit (Form 2441, line 11)
+    value: 72%
+    source: "IN-112 (2025), Part II, line 2; I112 (2025), p. 4"
+  vtCtcPerChild:
+    label: Vermont child tax credit for each qualifying child
+    value: 1000
+    source: "32 V.S.A. 5830f(a); IN-112 (2025), Part II, line 4"
+  vtCtcAge:
+    label: Oldest age at the end of the year of a qualifying child for the Vermont child tax credit
+    value: 6
+    source: "32 V.S.A. 5830f(a) (Act 71 of 2025): a child 6 or younger; SUB26, p. 4: children \"born 2020 through 2026\""
+  vtCtcStart:
+    label: Adjusted gross income over which the Vermont child tax credit is reduced
+    value: 125000
+    source: "32 V.S.A. 5830f(b): \"by which the individual's adjusted gross income exceeds $125,000.00, irrespective of the individual's filing status\""
+  vtCtcStep:
+    label: Reduction of the Vermont child tax credit for each $1,000 (or part of it) of adjusted gross income over the start
+    value: 20
+    source: "32 V.S.A. 5830f(b): \"$20.00 for each $1,000.00, or fraction thereof\"; I112 (2025), pp. 4-5, its table"
+  vtEitcRateChildren:
+    label: Vermont earned income credit, a share of the federal credit, with a qualifying child
+    value: 38%
+    source: "32 V.S.A. 5828b(a); IN-112 (2025), Part II, line 7"
+  vtEitcRateNone:
+    label: Vermont earned income credit, a share of the federal credit, without a qualifying child
+    value: 100%
+    source: "32 V.S.A. 5828b(a) (Act 71 of 2025): 100% with no qualifying child; IN-112 (2025), Part II, line 7"
+  # The veteran tax credit (32 V.S.A. 5830g; Schedule IN-112, Part II, lines 8 to 12): $250 for each veteran on the
+  # return, less $5 for each full $100 of federal AGI over $25,000, none from $30,000, where its question isn't asked
+  # (questions.yaml, vtVeteran; SUG-12600).
+  vtVeteranCredit:
+    label: Vermont veteran tax credit for each eligible veteran
+    value: 250
+    source: "32 V.S.A. 5830g(c); IN-112 (2025), Part II, line 12: \"If Line 9 is zero, enter $250\"; SUB26, p. 4: \"for each eligible veteran\""
+  vtVeteranStart:
+    label: Federal adjusted gross income over which Vermont's veteran tax credit is reduced
+    value: 25000
+    source: "32 V.S.A. 5830g(c); IN-112 (2025), Part II, line 9: \"If Line 8 is $25,000 or less, enter -0- ... Otherwise, SUBTRACT $25,000 from Line 8\""
+  vtVeteranPer100:
+    label: Reduction of Vermont's veteran tax credit for each full $100 of federal adjusted gross income over the start
+    value: 5
+    source: "32 V.S.A. 5830g(c); IN-112 (2025), Part II, lines 10 and 11: \"DIVIDE Line 9 by 100, rounding down to the nearest whole number\", \"MULTIPLY Line 10 by $5\""
+  vtVeteranAgi:
+    label: Federal adjusted gross income from which Vermont's veteran tax credit is $0
+    value: 30000
+    source: "32 V.S.A. 5830g(c); I112 (2025), p. 5: \"No credit is available for veterans with an adjusted gross income equal to or greater than $30,000 in the taxable year\""
+  vtChildCareRate:
+    label: Vermont child care contribution, a share of self-employment earnings for work in Vermont
+    value: 0.11%
+    source: "Act 76 of 2023; I111 (2025), p. 8, line 21; IN-114-26, p. 1: \"0.11% of the self-employment income earned while physically located in Vermont\""
+  vtVermontIncome:
+    label: Vermont income over which a federal filing requirement means a Vermont return
+    value: 100
+    source: "32 V.S.A. 5861(a)(1): \"earned or received more than $100.00 of Vermont income\"; I111 (2025), p. 4"

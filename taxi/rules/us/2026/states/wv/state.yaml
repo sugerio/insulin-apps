@@ -1,0 +1,159 @@
+# West Virginia's 2026 full-year resident return, Form IT-140 with Schedule M, the Tax Credit Recap Schedule and Schedule
+# FTC-1 (Figures: West Virginia 2026 resident return (Form IT-140), SUG-11021, revision 1; Build SUG-12290). It starts
+# from federal adjusted gross income (Form 1040 line 11a), as Illinois's does, subtracts and adds Schedule M's
+# modifications by column, takes off the low-income exclusion and $2,000 for each exemption, and taxes the rest at SB
+# 392's rates, from the Tax Table by its rule under $100,000 (as South Carolina's SCR.tableRow), with the Family Tax
+# Credit, half the federal care credit and the refundable motor vehicle property tax credit. It reads these federal
+# lines: F1040.11a (line 1), F1040.2a (FTC-1 line 3), F1040.6b (Schedule M line 34), F1040.9, F1040.1z, S1.3, SD.6,
+# SD.14, US.standard's basic amount (US.basicStandard) and the other federal filing tests (WV.required), S3.2 (Recap line
+# 18), F6251.11 (the AMT that bars the Family Tax Credit), SE.13 and SC.31 (earned income), and each person's own forms
+# and lines (US.own*, ST.ownWithheld, INT boxes 3 and 8, DIV box 12).
+#
+# The Tax Division's 2026 forms aren't out (its 2026 booklet, schedules and Tax Table are expected in January 2027; the
+# 2025 season opened January 26, 2026): every line follows the 2025 forms' numbering, and Finish names the forms as not
+# out yet (formsNotOut, below) until a later build lists them.
+#
+# Taxi doesn't fill in West Virginia's forms (SUG-11021 §9.1; Chengjun Yuan's decision on SUG-10770, card c2f39cee):
+# the Tax Division's Substitute Tax Form Requirements say "All software developers must receive approval by the Tax
+# Division to develop substitute tax forms", with a Letter of Intent "for every year" (p. 6), which reaches any software.
+# Until the Division answers, Taxi lists each entry for the person to write on the Division's own forms, which for 2025
+# have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"): by hand, in black ink and capital letters
+# ([BK] p. 16). Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that
+# says so (test/support/state-list.ts). There is no caution sentence, and no local income tax to name.
+#
+# The short names in a source are these documents (read 2026-12-28 by Taxi Tax Analyst; SUG-11021's Sources give each
+# SHA-256):
+#   BK: West Virginia Tax Division, 2025 West Virginia Personal Income Tax Forms & Instructions (pages by the booklet's
+#     printed numbers), https://tax.wv.gov/Documents/PIT/2025/it140.PersonalIncomeTaxFormsAndInstructions.2025.pdf
+#   SM, RECAP, FTC1, UT, TT, TRS: the 2025 Schedule M, Tax Credit Recap Schedule, Schedule FTC-1, Schedule UT, Tax Table
+#     and Tax Rate Schedules, https://tax.wv.gov/Documents/PIT/2025/ (it140.Schedule-M.2025.pdf and the others)
+#   V: Form IT-140V (Rev. 6-20), https://tax.wv.gov/Documents/TaxForms/2021/it140v.pdf
+#   SB392: Enrolled Committee Substitute for Senate Bill 392 (2026; §11-21-4j, the rates), approved March 31, 2026
+#   SB400: Enrolled Committee Substitute for Senate Bill 400 (2026; §11-21-9, the IRC as of December 31, 2025)
+#   RATE: Tax Division, "2026 Income Tax Rate Cut", https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx
+#   C4j, C9, C10, C12, C12i, C12o, C16, C22a, C22b, C26, C51: W. Va. Code §11-21-4j, -9, -10, -12, -12i, -12o, -16,
+#     -22a, -22b, -26 and -51, https://code.wvlegislature.gov/11-21-<section>/
+#   HHS26: HHS, Annual Update of the HHS Poverty Guidelines, 91 FR 1797 (January 15, 2026)
+#   SUBF: Tax Division, Substitute Tax Form Requirements (Rev. 3/25/2024),
+#     https://tax.wv.gov/Documents/TaxProfessionals/SubstituteTaxFormRequirements.pdf
+#   SEASON: Tax Division, "West Virginia Income Tax Filing Season 2025"
+#   TSD454: Tax Division, TSD 454, Motor Vehicle Property Tax Adjustment Credit (Rev. January 2026)
+states:
+  WV:
+    name: West Virginia
+    files: WV.files
+    form: Form IT-140
+    partYearForm: Form IT-140 with Schedule A, the nonresident and part-year resident schedule
+    credit: Schedule E
+    agency: West Virginia Tax Division
+    site: tax.wv.gov
+    joint: WV.joint
+    required: WV.required
+    # Federal AGI, West Virginia AGI, taxable income, the tax, the credits, the tax after them, payments and the balance
+    # (SUG-11021 §7), on the return of a West Virginia resident (the person preparing's on a joint return).
+    result: [WV140.1, WV140.4, WV140.7, WV140.8, WV140.9, WV140.10, WV140.23, WV140.28, WV140.24]
+    resultWhen:
+      WV140.1: &westVirginiaReturn "line.WV.return == 1"
+      WV140.4: *westVirginiaReturn
+      WV140.7: *westVirginiaReturn
+      WV140.8: *westVirginiaReturn
+      WV140.9: *westVirginiaReturn
+      WV140.10: *westVirginiaReturn
+      WV140.23: *westVirginiaReturn
+      WV140.28: *westVirginiaReturn
+      WV140.24: *westVirginiaReturn
+    balance: { refund: WV140.28, owing: WV140.24 }
+    outcome: WV.net
+    worksheet: [WV140.2, WV140.3, WV140.5, WV140.6, WV140.7, WV140.8, WV140.9, WV140.13, WV140.23]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes West Virginia's Form IT-140, with Schedule M, the Tax Credit Recap Schedule and Schedule FTC-1
+      when you have them, filed with the West Virginia Tax Division apart from the federal return (the worksheet gives
+      the address). Until the West Virginia Tax Division says whether its rules for tax software let Taxi fill in its
+      forms, Taxi lists each entry instead: write them on the Tax Division's own forms from tax.wv.gov, in black ink and
+      capital letters, then sign and mail those forms, not Taxi's list.
+    # SUG-11021 §2, §7.
+    disclosures: >-
+      Taxi leaves out West Virginia's penalty for underpaid estimated tax (Form IT-210) and any interest, which the West
+      Virginia Tax Division works out and bills, and it doesn't ask about donations (line 26), applying a refund to
+      {nextYear}'s estimated tax (line 27) or direct deposit: you can add them on the form yourself. A couple filing a
+      joint federal return may also file separate West Virginia returns (Rate Schedule II); Taxi prepares a joint one, as
+      you file federally.
+    # What the person writes that Taxi doesn't store (SUG-11021 §9.1 point 5): the forms have no fill-in fields, and the
+    # booklet asks for black ink and block capitals ([BK] p. 16). What goes with the IT-140: [BK] pp. 15-16, 23-25.
+    toDo:
+      alone: >-
+        West Virginia: Form IT-140 and its schedules come after the federal forms, as a list of what to write on the
+        West Virginia Tax Division's own forms from tax.wv.gov. Also write what Taxi doesn't have: your name, Social
+        Security number (or ITIN), address, telephone and e-mail, and each dependant's name, Social Security number and
+        date of birth (on Schedule DP for more than four). Then sign Form IT-140, and mail it with your W-2s and 1099s
+        (and the other papers the list names), without staples.
+      joint: >-
+        West Virginia: Form IT-140 and its schedules come after the federal forms, as a list of what to write on the
+        West Virginia Tax Division's own forms from tax.wv.gov. Also write what Taxi doesn't have: your names, Social
+        Security numbers (or ITINs), address, telephone and e-mail, and each dependant's name, Social Security number and
+        date of birth (on Schedule DP for more than four). Then sign Form IT-140 (both of you), and mail it with your
+        W-2s and 1099s (and the other papers the list names), without staples.
+    notes:
+      # IT-140 (2025), box (d): the deceased spouse's SSN and year of death ([BK] p. 24).
+      - line: WV140.exD
+        text: On Form IT-140, beside box (d), also write your late spouse's Social Security number and the year they died.
+      # Schedule M (2025), line 47(a): the year of birth of each person whose income qualifies ([BK] p. 27).
+      - line: WV.seniorNote
+        text: On Schedule M, line 47(a), write the year of birth of each person 65 or older whose income Taxi entered there.
+      # Schedule M (2025), line 47(b), and Schedule H ([BK] pp. 13, 27): the year the disability began, and the
+      # physician's certification the first year or when the disability status changed (SUG-11021 §3.2, §9).
+      - line: WV.disabledNote
+        text: >-
+          On Schedule M, line 47(b), write the year the disability began of each person under 65 whose income Taxi entered
+          there. Send Schedule H, signed by the physician, or a copy of federal Schedule R, Part II, with the West Virginia
+          return the first year, or when the disability status changed; otherwise keep a copy of the one sent before.
+      # A separate return: the spouse's name and SSN only, by hand (SUG-11021 §10.4, item 3).
+      - line: US.separate
+        text: On Form IT-140, also write your spouse's name and Social Security number (filing status 4).
+      # [BK] p. 15: "Paper filers will need to submit the federal Form 2441".
+      - line: WV.careNote
+        text: Send a copy of your federal Form 2441 with the West Virginia return, for the child and dependent care credit.
+      # [TSD454]: "Paper Filers: ... you must submit a copy of your MV-1 letter".
+      - line: WV.motorVehicleNote
+        text: Send a copy of your MV-1 letter with the West Virginia return, for the motor vehicle property tax credit (line 21A).
+    # IT-140 (2025), p. 2, and [BK] pp. 22, 24-25: where to mail and pay, and the extension's limit.
+    mail: >-
+      Mail the West Virginia forms by April 15, {nextYear}: with a refund or nothing to pay, to WV TAX DIVISION, PO BOX
+      1071, CHARLESTON WV 25324-1071; with a balance due on line 24, to WV TAX DIVISION, PO BOX 3694, CHARLESTON WV
+      25336-3694, with Form IT-140V and a check or money order to the West Virginia Tax Division with your Social Security
+      number and "{year} Form IT-140" written on it. A federal extension of time to file extends the time to file the
+      West Virginia return too, but not to pay: pay by April 15. Enclose your W-2s and 1099s, and the other papers the
+      list names, without staples; a copy of your federal return isn't needed. Until the West Virginia Tax Division says
+      whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them on the Tax
+      Division's own forms from tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not Taxi's
+      list.
+
+# West Virginia's 2026 forms (SUG-11021 §9), named as not out yet by the West Virginia Tax Division until a year lists
+# them in `forms`. Each goes with the IT-140 when the return needs it.
+formsNotOut:
+  WV140:
+    title: Form IT-140, West Virginia Personal Income Tax Return
+    site: tax.wv.gov
+    applies: "line.WV.return == 1"
+  WVM:
+    title: Schedule M, Modifications to Adjusted Gross Income
+    site: tax.wv.gov
+    applies: "line.WV.return == 1 and (line.WV140.2 > 0 or line.WV140.3 > 0)"
+  WVRECAP:
+    title: Tax Credit Recap Schedule
+    site: tax.wv.gov
+    applies: "line.WV.return == 1 and line.WV140.9 > 0"
+  WVFTC1:
+    title: Schedule FTC-1, Family Tax Credit
+    site: tax.wv.gov
+    applies: "line.WV.return == 1 and line.WVRECAP.2 > 0"
+  WVDP:
+    title: Schedule DP, Schedule of Additional Dependents
+    site: tax.wv.gov
+    applies: "line.WV.return == 1 and line.WV140.exC > 4"
+  WVUT:
+    title: Schedule UT, Purchaser's Use Tax Schedule
+    site: tax.wv.gov
+    applies: "line.WV.return == 1 and line.WV140.13 > 0"

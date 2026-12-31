@@ -16,6 +16,11 @@ notes:
   W7SPOUSERENEWEDULLC: null
   W7DEPEDU: null
   W7DEPRENEWEDU: null
+  W7LATEEDU: null
+  W7SPOUSELATEEDU: null
+  LLCLATE: null
+  LLCLATESPOUSE: null
+  LLCLATEDEP: null
 
 params:
   studentLoanStartJoint:
@@ -48,21 +53,27 @@ lines:
       if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0),
       if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))
     source: >-
-      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less
-      than half of your support; at least one of your parents was alive at the end of {year}; and you aren't filing
-      jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
-      reached on the day before the birthday: born on January 1, 2009, you are 18; on January 1, 2003, 24 (Form 8615
-      instructions, "Certain January 1 birthdays")
+      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, whose "earned income ... was
+      less than one-half of your support" (conditions 1b and 1c, and question 5); at least one of your parents was alive
+      at the end of {year}; and you aren't filing jointly. The support test is the instructions' own, followed where
+      they state it (SUG-4246): IRC §25A(i) names a child to whom the kiddie tax (§1(g)) applies, whose "does not
+      exceed one-half" differs at exactly half (SUG-12341). The ages are Form 8615's, reached on the day before the
+      birthday: born on January 1, 2009, you are 18; on January 1, 2003, 24 (Form 8615 instructions, "Certain January
+      1 birthdays")
   # The education credits need a social security number from 2026 (IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606,
   # for taxable years beginning after 2025): the filer's, valid for employment and issued by the due date, one spouse's
-  # being enough on a joint return (US.filerSSN, dependants.yaml); and a dependent student's own (hasSSN). The student's
+  # being enough on a joint return; and a dependent student's own (hasSSN). The other spouse on a joint return needs no
+  # number and no date for them (25A(g)(1)(A)(ii) and (C); draft 2026 Instructions for Form 8863, p. 2: "only one spouse
+  # is required to have a valid SSN"; figures, SUG-9811 §3.2), unlike the child tax credit's US.filerSSN. The student's
   # own number is asked only for "an individual other than the taxpayer or the taxpayer's spouse" (25A(g)(1)(A)(ii)), so
   # a spouse's own expenses on a joint return count whatever their number (draft 2026 Instructions for Form 8863,
   # Identification requirement, Tip: "This is true even when one spouse on a joint return is the student"), and
   # US.ownStudentExpenses is 2025's. So hasValidSSN is asked of everyone who paid for education.
   US.educationAllowed:
     label: This return can take the education credits (1 for yes)
-    formula: "if(line.US.separate == 1, 0, if(line.US.hohNraSpouse == 1, 0, if(line.US.claimedOnAnother == 1, 0, line.US.filerSSN)))"
+    formula: >-
+      if(line.US.separate == 1, 0, if(line.US.hohNraSpouse == 1, 0, if(line.US.claimedOnAnother == 1, 0,
+      if(answer.hasValidSSN, 1, if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, 0), 0)))))
     source: >-
       Draft 2026 Instructions for Form 8863, Who Cannot Claim a Credit: not married filing separately (item 2), and no
       spouse who was a nonresident alien for any part of 2026 without electing to be treated as a resident (item 3:
@@ -84,3 +95,19 @@ lines:
     formula: >-
       if(line.DEP.studentExpenses == 0, 0, if(dependant.answer.studentCredit == "llc", if(dependant.answer.hasSSN, line.DEP.studentExpenses, 0), 0))
     source: "Form 8863, line 31; from 2026 only for a student with a social security number valid for employment (draft 2026 Instructions for Form 8863, Identification requirement; IRC 25A(g)(1))"
+  # 2025's, without 2025's numbers (US.filersTinInTime, US.tinInTime): from 2026 the filers' numbers are
+  # US.educationAllowed's valid SSN, one spouse's on a joint return, and a spouse who is the student needs none of their
+  # own (draft 2026 Instructions for Form 8863, p. 2, Tip; figures, SUG-9811 §3.2).
+  US.ownAotc30:
+    label: This person's American opportunity credit before the limits
+    formula: >-
+      if(line.US.ownAotc27 == 0, 0, min(line.US.ownAotc27, param.aotcFullRate) + round(max(0, line.US.ownAotc27 - param.aotcFullRate) * param.aotcPartRate, 2))
+    source: >-
+      Form 8863, lines 28 to 30: line 27, up to $2,000, plus 25% of the rest; from 2026 the numbers are the return's
+      (US.educationAllowed: "This is true even when one spouse on a joint return is the student")
+  US.ownLlc31:
+    label: This person's expenses for the lifetime learning credit
+    formula: 'if(line.US.ownStudentExpenses == 0, 0, if(answer.educationCredit == "llc", line.US.ownStudentExpenses, 0))'
+    source: >-
+      Form 8863, line 31: not for a student who takes the American opportunity credit; from 2026 the numbers are the
+      return's (US.educationAllowed)

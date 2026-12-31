@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // The custodial parent's rule for the care credit (IRC 21(e)(5); Reg. §1.21-1(b)(5); 2441 instructions, Special rule
 // for children of divorced or separated parents or parents who live apart), in the shared rules 2026 has from 2025
@@ -13,7 +12,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // of $875 and Arizona's line X of $1,625. Taxi Lead added on SUG-6859 that a child released to you never counts.
 
 const rules = rulesFor("us", 2026)!;
-const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input);
+const golden = (name: string) => goldenInput(`us-2026/${name}`);
 const evaluate = (input: EngineInput) => new Evaluation(rules, input);
 const lines = (input: EngineInput) => {
   const evaluation = evaluate(input);
@@ -141,7 +140,7 @@ describe("a grandchild, brother or sister, or foster child whose parents live ap
   });
 
   it("counts them in 2025 too", () => {
-    const input = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", "care-one-child.json"), "utf8")) as { input: EngineInput }).input);
+    const input = goldenInput("us-2025/care-one-child");
     const dependant = input.family.dependants[0]!;
     dependant.answers = { ...dependant.answers, relationship: "descendant" } as typeof dependant.answers;
     const evaluation = new Evaluation(rulesFor("us", 2025)!, input);

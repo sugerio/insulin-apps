@@ -84,6 +84,20 @@ states:
         W-2.
     # 2025's note on IT-216's Worksheet 1, line 11 (NYS.carePlanLimit) is gone: the 2026 credit takes off what a
     # dependent care account paid, with no plan limit to read (NY-5).
+    notes:
+      - line: NYS.canadianWagesNote
+        text: >-
+          New York: your wages from a Canadian employer have no Form W-2. Form IT-201's instructions ask you to complete
+          Form IT-2 when you received foreign income without a federal Form W-2: add a record of these wages to it by
+          hand, as its instructions say.
+      # nyBondInterest asks for the territories' bonds too since SUG-11275 (incident SUG-10842 NY1), as 2025's entry
+      # says (rules/us/2025/states.yaml).
+      - line: NYS.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest New York doesn't tax, U.S. territory bonds included (Puerto Rico,
+          Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004
+          and its industrial development bonds, which no state may tax: 48 USC 745, 1423a, 1403, 1670(b) and 1670, and the
+          Covenant, section 607(a)). If you answered before, check your answer on Income.
     mail: >-
       Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return:
       with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to
@@ -539,7 +553,8 @@ lines:
     label: A qualifying individual on Form IT-216, line 1, with a number New York takes (1 for yes)
     formula: >-
       if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
       Tax Law 606(c-2)(4)(iii) and IT-216 (2026), line 1, column E: an SSN, or an ITIN the IRS has issued (IT-216-I
       (2026), Definitions), as a renewed one has been. A U.S. resident alien's SSN counts, as (2)(B)(iii) and IRC
@@ -549,6 +564,12 @@ lines:
     each: dependant
     label: A qualifying individual on Form IT-216, line 1, with an adoption taxpayer identification number (1 for yes)
     formula: 'if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
+  # A number issued after the due date (`late`) is an SSN, an ITIN or an ATIN, and Taxi doesn't ask which: refused as an
+  # ATIN is, since it may be one (SUG-9810).
+  DEP.nyCareLate:
+    each: dependant
+    label: A qualifying individual on Form IT-216, line 1, with a number issued after the due date (1 for yes)
+    formula: 'if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "late", 1, 0)))'
   NYS.careNumbers:
     label: Each qualifying individual on Form IT-216, line 1, has a number New York takes (1 for yes)
     formula: "if(sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.nyCareQualifies), 0, 1)"
@@ -574,14 +595,16 @@ lines:
       if(line.US.careExpenses == 0, 0, if(line.IT216.1 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.US.claimable == 1, 0,
       if(sum(dependants.DEP.nyCareAtin) > 0,
       unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
-      if(line.NYS.careNumbers == 0, 0, line.NYS.careWithNumbers))))))
+      if(sum(dependants.DEP.nyCareLate) > 0,
+      unsupported("A qualifying person for the care credit has a number issued after the return's due date, and Taxi doesn't ask whether it is an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
+      if(line.NYS.careNumbers == 0, 0, line.NYS.careWithNumbers)))))))
     source: >-
       Tax Law 606(c-2)(1) to (3): the expenses, up to the limit and the earned income, times the rate, less $20 for each
       whole $1,000 of New York AGI over $750,000 (as IT-213 counts its reduction's thousands), in whole dollars; none for
       someone another can claim as a dependent, or filing separately unless living apart. Refundable (line 64). IT-216
       (2026), lines 6 to 16: line 11 in whole dollars, line 13 rounded down to the thousand, line 16 the credit. And
       (4): the numbers of NYS.careNumbers; an ATIN isn't named by Form IT-216, so it is refused (Taxi Lead's decision on
-      SUG-8922)
+      SUG-8922), and so is a number issued after the due date, which may be one (SUG-9810)
   IT216.3a: null
   IT216.3b: null
   IT216.5: null
@@ -625,12 +648,14 @@ lines:
   IT216.24:
     label: Refundable New York City child and dependent care credit
     formula: >-
-      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
+      if(line.NYS.nyc == 0, 0, if(line.NYS.householdAgi > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
       round(line.NYS.nycCareStateShare * line.NYS.nycCareDecimal, 0))))
     source: >-
       NYC Administrative Code 11-1706(e)(1) (Ch. 59 of 2026, Part A §4): the New York State credit's share for children
       under 4 times the New York City limitation decimal, for federal AGI of $30,000 or less. IT-216 (2026), lines 20
-      and 21: line 19 times the decimal of IT-216-I's Table for line 20, in whole dollars
+      and 21: line 19 times the decimal of IT-216-I's Table for line 20, in whole dollars. IT-216-I (2026), New York City
+      credit: "FAGI means the amount entered on Form IT-201, line 19, less any interest included on line 2 that is for
+      Build America Bonds as defined in Internal Revenue Code § 54AA" (NYS.householdAgi; SUG-9143)
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
@@ -642,7 +667,27 @@ lines:
     formula: >-
       line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
       + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension
-      + line.NYSCOPE.itemized
+      + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax
+  # New York credits a Canadian province's tax on income sourced to it (wages for work there, never interest or
+  # dividends), the part the federal credit doesn't use, the provincial tax "deemed to be claimed last" (Tax Law 620(a)
+  # and (c)(3); Form IT-112-C). Taxi doesn't split Canada's federal tax from the province's, and line 14 can hold
+  # high-taxed passive tax, so this is a screen: refused when Canada taxed wages and the general category leaves tax
+  # unused (SUG-11455; SUG-11454 §4).
+  NYSCOPE.canadaTax:
+    label: A Canadian province's tax on wages that the federal foreign tax credit doesn't use
+    formula: >-
+      if(line.US.generalTax > 0 and line.F1116G.14 - line.F1116G.24 > 0,
+      unsupported("Canada taxed wages for work done in Canada, and the federal foreign tax credit doesn't use all of that tax: New York may allow a credit for the Canadian province's tax left over (Form IT-112-C), which Taxi doesn't work out"), 0)
+    source: >-
+      Tax Law 620(a) and (c)(3): a credit for income tax imposed by "a province of Canada"; "The provincial tax shall be
+      deemed to be claimed last for federal income tax purposes"; IT-112-C-I (2025), pp. 1 to 3
+  # Wages from a Canadian employer have no Form W-2, which Form IT-2 asks about (IT-201-I (2025), p. 21: "If you received
+  # foreign income but did not receive a federal Form W-2, you must complete Form IT-2"): said on the worksheet (SUG-11455; SUG-11454 §4).
+  NYS.canadianWagesNote:
+    label: Wages from a Canadian employer, without a Form W-2, on the New York return (1 for yes)
+    formula: >-
+      if(line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0),
+      if(line.US.ownCanadianWages + if(line.US.joint == 1, spouse.line.US.ownCanadianWages, 0) > 0, 1, 0), 0)
   # A married head of household not treated as unmarried: Tax Law 606(c-2)(2)(A)(ii) gives them no credit, while the
   # 2026 IT-216-I bars only the Married filing separate return status. Refused, as for 2025 (SUG-8992 O9), but only
   # where the two readings differ, with care New York counts: with only line 12 benefits or a carryover, the credit is 0

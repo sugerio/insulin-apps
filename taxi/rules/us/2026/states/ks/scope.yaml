@@ -1,0 +1,62 @@
+# What Taxi's 2026 Form K-40 refuses (SUG-11014 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Kansas's own. Each says which form or credit Taxi doesn't prepare, and stops the printing: Form K-40's tax (line 8) adds
+# them, so a return Kansas may not require still has them. Each question is per person, and on a joint return either
+# spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  KSSCOPE.return:
+    label: Situations Taxi's Kansas return doesn't handle
+    formula: >-
+      if(line.KSR.return == 1, line.ST.scope + line.KSSCOPE.additions + line.KSSCOPE.subtractions + line.KSSCOPE.credits
+      + line.KSSCOPE.publicBenefit + line.KSSCOPE.canadaTax + line.KSSCOPE.notRequired, 0)
+  # R-KS1: Schedule S's other additions.
+  KSSCOPE.additions:
+    label: Other Kansas additions to income (Schedule S, lines A3 to A8)
+    formula: >-
+      if(if(answer.ksOtherAdditions, 1, if(line.KSR.joint == 1, if(spouse.answer.ksOtherAdditions, 1, 0), 0)) == 1,
+      unsupported("Kansas adds some amounts to your income on Schedule S that Taxi doesn't work out: a Kansas expensing recapture, gifts behind the low income student scholarship credit (Schedule K-70) or the community service contribution credit (Schedule K-60), business interest expense carried forward, withdrawals not used for their purpose from a first-time home buyer or adoption savings account or a 529 plan, a federal income tax refund, or a partnership's, S corporation's or trust's additions (Schedule S, lines A3 to A8)"), 0)
+    source: "Schedule S (2026), lines A3 to A8; [IP26] p. 11"
+  # R-KS2: Schedule S's other subtractions.
+  KSSCOPE.subtractions:
+    label: Other Kansas subtractions from income (Schedule S, lines A11 and A17 to A25)
+    formula: >-
+      if(if(answer.ksOtherSubtractions, 1, if(line.KSR.joint == 1, if(spouse.answer.ksOtherSubtractions, 1, 0), 0)) == 1,
+      unsupported("Kansas subtracts some amounts from your income on Schedule S that Taxi doesn't work out: KPERS lump-sum distributions, an armed forces recruitment, sign-up or retention bonus, income under section 951A, disallowed business interest or meal expenses, contributions to an ABLE account or a first-time home buyer or adoption savings account, the Kansas expensing deduction, or the other subtractions of line A25, such as income earned on a reservation, organ donor expenses or a partnership's, S corporation's or trust's subtractions (Schedule S, lines A11 and A17 to A25)"), 0)
+    source: "Schedule S (2026), lines A11 and A17 to A25; [IP26] pp. 11-13"
+  # R-KS3: the other credits of lines 15 and 23.
+  KSSCOPE.credits:
+    label: Other Kansas credits (Form K-40, lines 15 and 23)
+    formula: >-
+      if(if(answer.ksOtherCredits, 1, if(line.KSR.joint == 1, if(spouse.answer.ksOtherCredits, 1, 0), 0)) == 1,
+      unsupported("Taxi works out Kansas's credit for child and dependent care expenses and its earned income tax credit only: the other credits of Form K-40 line 15 and their refundable parts on line 23 (such as the adoption credit, Schedule K-47, or the lockable gun and ammunition storage credit, Schedule K-102) aren't worked out"), 0)
+    source: "[IP26] pp. 8-9, lines 15 and 23: Schedules K-24 to K-102"
+  # Kansas credits income tax paid to a foreign country or its political subdivision (a province too) on income Kansas
+  # taxes, less the federal credit allowable for it (K.S.A. 79-32,111(a); Form K-40, line 13). Canada's tax on the return
+  # the federal foreign tax credit doesn't use is refused, as Massachusetts's MASCOPE.canadaTax (SUG-11455).
+  KSSCOPE.canadaTax:
+    label: Canada's tax on income from Canada that the federal foreign tax credit doesn't use
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax - line.F1116.35 > 0,
+      unsupported("Canada's tax on income from Canada isn't all used by the federal foreign tax credit: Kansas may credit the rest (Form K-40, line 13, the credit for taxes paid to other states, which counts a foreign country's), which Taxi doesn't work out"), 0)
+    source: >-
+      K.S.A. 79-32,111(a): the credit "for income tax paid to a foreign country or political subdivision thereof shall not
+      exceed the difference of such income tax paid less the credit allowable" federally; [IP26] p. 7, line 13
+  # R-KS4, a product limitation as Virginia's R4: K.S.A. 79-32,205 takes "the amount of the earned income credit allowed
+  # against such taxpayer's federal income tax liability", and doesn't say whether that is before or after Schedule 3-A.
+  KSSCOPE.publicBenefit:
+    label: An earned income tax credit with federal refundable credits taken back on Schedule 3-A
+    formula: >-
+      if(line.KSR.credits == 1 and line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Kansas hasn't said whether its earned income tax credit (17% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Kansas return yet"), 0)
+    source: "K.S.A. 79-32,205(a); SUG-11014 §8, R-KS4 (no source requires it)"
+  # R-KS6, until Chengjun Yuan answers on SUG-12482 (Q1) whether Kansas's filing requirement decides its tax: K.S.A.
+  # 79-3220(a)(1) says someone it doesn't require to file "shall not be liable for any tax", while the booklet's test is
+  # Kansas AGI ([IP26] p. 3). Where KSR.required is 0 and the form's tax isn't, which only Kansas additions lifting
+  # Kansas AGI over the threshold bring about (Schedule S, lines A1 and A2), the return is refused rather than printed
+  # with a tax the statute may not impose (Taxi Lead, SUG-12482, as SUG-12466 recommends).
+  KSSCOPE.notRequired:
+    label: Kansas tax on a Form K-40 that Kansas doesn't require
+    formula: >-
+      if(line.KSR.required == 0 and line.KSR.tax > 0,
+      unsupported("Kansas doesn't require your Form K-40 for {year}, and its law says someone it doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)), while the form's own arithmetic shows tax: Taxi doesn't prepare this Kansas return yet"), 0)
+    source: "K.S.A. 79-3220(a)(1): \"all individuals not required to file a Kansas income tax return hereunder shall not be liable for any tax imposed pursuant to such act\"; [IP26] p. 3; SUG-12482 Q1"

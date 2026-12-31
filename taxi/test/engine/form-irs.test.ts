@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
+import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -285,6 +285,15 @@ describe("an IRS form's layout", () => {
     expect(() => measureIrsForm(dollars, { dollarsA: { field: "Dollars", label: "Section A", amount: true, count: true } })).toThrow("dollarsA: amount is only for a text box that holds an amount");
   });
 
+  it("finds the line a Minnesota field's name names, its tooltip saying only \"Form field\"", () => {
+    expect(["m1line14a", "M1Mline21a", "m1cdline7a", "M1REFline14", "12", "8a", "M1SAline29"].map(mnLineOf)).toEqual(["14a", "21a", "7a", "14", "12", "8a", "29"]);
+    // Not a line: a name, an SSN, a tick, a table's cell ("a1", "b1_2"), a child's column on Schedule M1ED, and a field
+    // misnamed by the form (Form M1's "FAGI" is its line D), each named in the layout script where Taxi fills it.
+    expect(["YourFirstNameandInitial", "SocialSecurityNumber", "checkifsingle", "a1", "b1_2", "m1edline71stchild", "FAGI", "Form field"].map(mnLineOf)).toEqual([
+      null, null, null, null, null, null, null, null,
+    ]);
+  });
+
   it("finds the line a Virginia field's tooltip starts with", () => {
     expect(
       ["1. Federal Adjusted Gross Income", "13 Total Deductions", "19a Your Virginia Witholding", "16b Multiply Line 14 by 15% (.15)", "21. 2022 Overpayment applied to 2023", "6 6. Enter Amount of Itemized Deduction Threshold"].map(vaLineOf),
@@ -293,6 +302,42 @@ describe("an IRS form's layout", () => {
     // part-year steps, "12b. 1)"), and a tooltip that misprints its line ("8.c Amount", named in the layout script).
     expect(
       ["Your Social Security Number", "enter 1 if you are older than 65", "00", "12b. 1) Enter the total amount from Virginia Schedule A Lines 4, 5a, 5b", "12b. 3) Subtract Line 2 from Line 1", "8.c Amount", "Check for loss"].map(vaLineOf),
+    ).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("finds the line a Wisconsin field's tooltip names, on Form 1, its schedules, and Schedules I, AD, SB and WD", () => {
+    expect(
+      [
+        "Line 4; Total additions to income from Schedule AD, line 33",
+        "Line 10a amount - number of exemptions times $700",
+        "Schedule 2, line 1, column A; Your taxable wages",
+        "Schedule 1, line 9; Multiply line 7 by line 8",
+        "Schedule 1, line 4, Casualty losses",
+        "Line 1a; Donations for endangered resources",
+        "Part 1, Line 2; Total Donations (add lines 1a through 1h)",
+        "Line 25; Donations. Complete Part 1 of Schedule 3 on page 5",
+        "Additons to Income - Line 22 - Manufacturing and agricultural credit",
+        "Subtractions from Income - Line 50 - Add lines 45, 46d, 47d, 48d, and 49d",
+        "Part I, line 1h1 - Additions (enter all amounts as positive numbers). List amount.",
+        "Part 1, line 2j - Subtractions (enter all amounts as positive numbers). Total subtractions",
+        "Part I, line 1a, column (d) [Proceeds (sales price)]. Amount from line 1a of Schedule D",
+        "Part II, line 9a, column (h) [Gain or (loss)]. Amount from line 8a of Schedule D",
+        "Part III, line 18. Combine lines 8 and 17",
+        "Part IV, line 29h. If line 29f is less than line 29e",
+      ].map(wiLineOf),
+    ).toEqual(["4", "10a", "S2-1A", "S1-9", "S1-4", "S3-1a", "S3-2", "25", "22", "50", "1h", "2j", "1ad", "9a", "18", "29h"]);
+    // Not a line: a name, a lower-case reference to another line, a "Line 17aa" box (named in the layout script), and
+    // Schedule I's Parts II and III, which number their lines from 1 again in columns "Col.".
+    expect(
+      [
+        "Your legal last name",
+        "Form W-2 wages included in line 3",
+        "Line 17aa; Rent paid in 2026 - heat not included",
+        "Additons to Income - line 28a - Tax-option (S) corporation adjustments",
+        "Part II, line 1b - Adjustments. Interest. Col. II; Amount determined under IRC in effect for Wisconsin.",
+        "Part III, line 1b - Adjustments. Other (explain). Col I; Amount per 2026 federal return.",
+        "Part III, line 1ai -Amount of credit on federal return.",
+      ].map(wiLineOf),
     ).toEqual([null, null, null, null, null, null, null]);
   });
 
@@ -433,6 +478,44 @@ describe("an IRS form's layout", () => {
   it("finds the line an Arizona field's name names, and not page 6's fields, named in order", () => {
     expect(["12", "29a", "34c", "54b", "1", "3_1c", "3_7c"].map(azLineOf)).toEqual(["12", "29a", "34c", "54b", "1", "1C", "7C"]);
     expect(["6T", "5A", "40E", "1b#2", "10c First", "Filing Status", "1d"].map(azLineOf)).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("finds the line an Oklahoma field's name names, on Forms 511, 538-S and 511-EIC, whose columns' names keep an earlier edition's years", () => {
+    expect(
+      [
+        "511 Part 1  Line 1 Federal Adjusted Gross Income",
+        "511 Part 1 3",
+        "511 Part 1 4b",
+        "511 Part 2 14a",
+        "511 Part 2 19",
+        "511 Part 5 42",
+        "511A 18",
+        "511D 11",
+        "511G 4",
+        "538-S Part 3 1",
+        "538-S Part 3 14-1",
+        "538-S Part 4 15-3",
+        "Part I Tax Year 2024 Line 1",
+        "Part II Tax Year 2024 Line 16",
+        "Part II Tax Year 2023 Line 16",
+      ].map(okLineOf),
+    ).toEqual(["1", "3", "4b", "14a", "19", "42", "A18", "D11", "G4", "1", "14", "15", "1", "16", "p16"]);
+    // Not a line: a box beside one (line 11's number of exemptions, line 14's and 17's codes, line 29's number of students,
+    // 538-S line 15's number of exemptions), the parts of a percentage, a donation, 538-S's dependents, a name and a tick.
+    expect(
+      [
+        "511 Part 2 11 A",
+        "511 Part 2 14-1",
+        "511 Part 2 18 Line #",
+        "511 Part 3 29 Number of Eligible Students",
+        "538-S Part 4 15-1",
+        "511F 6a",
+        "511H 1 Total",
+        "538-S Part 2 5a",
+        "511 Your First Name",
+        "511D 7 Yes",
+      ].map(okLineOf),
+    ).toEqual([null, null, null, null, null, null, null, null, null, null]);
   });
 
   describe("a row with no field of its own, at the line code the form prints (Arizona's Form 140)", () => {

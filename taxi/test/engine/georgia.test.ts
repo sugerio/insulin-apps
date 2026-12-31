@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -8,15 +6,15 @@ import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateNotes } from "../../src/app/server/lib/forms.ts";
-import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { goldenInput } from "../support/golden.ts";
 
 // Georgia's 2026 Form 500 (rules/us/2026/states/ga/, SUG-7137; figures SUG-7129): what it refuses, each refusal stopping
 // the printing; Form 500 named by its agency while Taxi lists no Georgia form; and which questions it asks of whom. The
-// amounts are the golden cases' (test/golden/us-2026/ga-*.json); these start from them.
+// amounts are the golden cases' (us-2026/ga-*); these start from them.
 
 const rules = rulesFor("us", 2026)!;
 const georgia = rules.states.find((state) => state.code === "GA")!;
-const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
 type InputSlip = EngineInput["slips"][number];
 
 /** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
@@ -223,6 +221,18 @@ describe("Georgia's 2026 Form 500", () => {
     expect(unhandled(input)).toContain(
       "Georgia takes other states' income taxes out of your itemized deductions, as well as state and local taxes over its limit ($10,000, or $5,000 married filing separately), and doesn't say how they combine with each other or with the federal limit on state and local taxes (Form 500, Line 12b), which Taxi doesn't work out",
     );
+  });
+
+  it("itemizes a separate return whose spouse itemizes from Schedule A, even when the federal return takes line 12f", () => {
+    // IT-511 (2026), p. 17: "if you are married filing separately and your spouse itemizes deductions, you must itemize
+    // deductions on your Georgia return". Cash gifts of $800 are $550 on Schedule A after the 0.5% floor, less than line
+    // 12f's $800, so the federal return doesn't itemize (SUG-10891), but Georgia's line 12a is Schedule A's $550.
+    const input = changed("ga-itemize-spouse-separate-us-spouse-zero", { answers: { p1: { hasItemized: true, itemCashGifts: "800" } } });
+    const evaluation = new Evaluation(rules, input);
+    const ids = ["US.itemizes", "F1040.12f", "SA.17", "GA.itemizes", "GA500.11", "GA500.12a", "GA500.12c"];
+    expect(Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString()]))).toEqual({
+      "US.itemizes": "0", "F1040.12f": "800", "SA.17": "550", "GA.itemizes": "1", "GA500.11": "0", "GA500.12a": "550", "GA500.12c": "550",
+    });
   });
 
   it("gives no unborn dependent's exemption to someone another taxpayer can claim, and doesn't ask", () => {

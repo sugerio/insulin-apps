@@ -31,6 +31,11 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 dependants of any age
 //   family.childMonthsUnder6      for each dependant under 18, the months on whose first day they were born and under 6
 //                                 (a list: sum, min)
+//   state.code, state.kind        in a line of a US state's folder (rules/us/<year>/states/<code>/) or a shared state
+//                                 line (ST.*): the state of the return the line is worked out for, and the person's kind
+//                                 of return there that Taxi prepares, "resident", "partYear", "nonresident" or "none"
+//                                 (STATE_KINDS). A shared state line is worked out for the return of each state whose
+//                                 line reads it, and read anywhere else, for the person's state on December 31
 //   spouse.<any of the above but param>   the same, for the spouse
 //   dependants.<line>             a line with `each: dependant`, worked out for each dependant claimed on this return
 //                                 (a list: sum, count, max, min)
@@ -98,7 +103,35 @@ export interface Line {
   module?: Module;
   /** `dependant`: worked out once for each dependant in the year, reading dependant.<…> (rules.ts header). */
   each?: "dependant";
+  /**
+   * The code of the US state whose folder the line is in, when it reads a shared state line (ST.*) or the state of its
+   * return (state.code, state.kind): it reads them for that state's return (the compiler sets it; evaluate.ts).
+   */
+  state?: string;
 }
+
+/**
+ * Whether a line is one of the shared state lines (rules/us/2026/state-returns.yaml), `ST.*`: each is worked out for
+ * the return of the state whose line reads it (Line.state), and read anywhere else, for the person's state on December
+ * 31. They are the year's: a state's folder reads them, and defines none.
+ */
+export const isSharedStateLine = (id: string): boolean => id.startsWith("ST.");
+
+/**
+ * The shared state line of a person's wages reported to the state of the return (box 16 of the Forms W-2 whose box 15
+ * names it). Where it is more than 0, a state that taxes the wages a nonresident earns there, with no agreement that
+ * leaves them to the person's own state, is one they file a nonresident return in (evaluate.ts stateKind).
+ */
+export const STATE_WAGES_LINE = "ST.ownWages";
+
+/**
+ * The kinds of return a person files in a US state: a full-year resident's, a part-year resident's and a nonresident's.
+ * A state's entry declares the kinds Taxi prepares of it (StateReturn.kinds: `resident` alone, unless it says more), and
+ * a formula reads the person's as `state.kind`, which is "none" where they file no return of the state Taxi prepares.
+ */
+export const STATE_KINDS = ["resident", "partYear", "nonresident"] as const;
+export type StateKind = (typeof STATE_KINDS)[number];
+
 export type QuestionType = "money" | "percent" | "count" | "boolean" | "choice";
 /** A question whose answer is a number: an amount, a percent or a count. */
 export const isNumberQuestion = (type: QuestionType) => type === "money" || type === "percent" || type === "count";
@@ -144,6 +177,13 @@ export interface Question {
    */
   required?: boolean;
   /**
+   * For an amount: one that may be negative, as no other answer may (every other amount is refused below 0, by the server
+   * and the engine's input). Only the federal AGI of a spouse whose return isn't prepared here, which New York's household
+   * credits for married people filing separately add to the person's own, and which "could be 0 or a negative amount"
+   * (IT-201-I, line 40, table 3, Note 2; Chengjun Yuan's condition on SUG-9138's Q4: for that answer only).
+   */
+  signed?: boolean;
+  /**
    * The questions this one rewords: an answer to one of them meant something else, so the rules read none of them, the
    * server refuses to save one (it may only be cleared), and saving this one removes theirs in the same batch
    * (server/lib/returns.ts). New York's qualifying pension income after
@@ -156,10 +196,12 @@ export interface Question {
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
   decision?: boolean;
   /**
-   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's
-   * returns come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice.
+   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's returns
+   * come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice. `each`: a
+   * choice each person makes on their own return (Minnesota's 529 credit or subtraction), tried for each spouse filing
+   * separately apart; otherwise a couple's, the same on both returns (both itemize or neither).
    */
-  best?: boolean;
+  best?: boolean | "each";
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */
   dependant?: boolean;
   /**
@@ -170,14 +212,20 @@ export interface Question {
    */
   identifier?: boolean;
   options?: string[];
+  /** For a count: the least it can be, where 0 isn't an answer (Form T1032's months married, 1 to 12). */
+  min?: number;
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
   /**
-   * For a yes/no or a choice with no default that a what-if may read before anyone was asked it (Schedule 3-A's lines 7
-   * and 8 on a return filed the other way): what a what-if counts it as while it has no answer (`counts`, the answer no
-   * outcome can be better for), and the answer that can only do better (`atBest`). A hint's change and the app's best
-   * decisions are worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint
-   * that saves only with `atBest` shows its `unanswered` words, with no amount. Neither is ever kept as an answer.
+   * For a yes/no, a choice or a count with no default that a what-if may read before anyone was asked it (Schedule
+   * 3-A's lines 7 and 8 on a return filed the other way; Form T1032's months married once a split is made). For a
+   * yes/no or a choice: what a what-if counts it as while it has no answer (`counts`, the answer no outcome can be
+   * better for), and the answer that can only do better (`atBest`). A hint's change and the app's best decisions are
+   * worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint that saves
+   * only with `atBest` shows its `unanswered` words, with no amount. For a count, whose outcome needn't rise or fall
+   * with it, the two are the ends of the answers it can be: a hint's what-if that reads it is worked out at each whole
+   * number from one to the other, and keeps the least (hints.ts); the best decisions count `counts`. Neither is ever
+   * kept as an answer.
    */
   whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
@@ -596,9 +644,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The fourteen below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
-  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1, and Delaware's in
+  // SUG-11026's, §9.1 (letter 12 of SUG-10856).
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
   // draft of the substitute form to the Department each year for approval."
   { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
@@ -609,6 +658,69 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // 35 Miss. Admin. Code Pt. I, 03-102: "Any form, other than an official Department form, that is printed, or computer
+  // produced/programmed is a substitute form ... Substitute forms must be approved annually"; 03-107: a $25 penalty for
+  // each form not in compliance, "on the taxpayer, tax preparer, and/or provider" (SUG-11017 §9.1, SUG-12281; Chengjun
+  // Yuan's rule of SUG-10770).
+  { name: "Mississippi Department of Revenue", host: "dor.ms.gov", state: "MS", entry: "typed" },
+  // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
+  // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
+  // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
+  { name: "Kentucky Department of Revenue", host: "revenue.ky.gov", state: "KY", entry: "typed" },
+  // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
+  // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
+  // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP
+  // vendor code". Taxi Lead's answer Q1 on SUG-9745 (card 2c8a0188), under Chengjun Yuan's rule (SUG-10770, card c2f39cee).
+  { name: "Missouri Department of Revenue", host: "dor.mo.gov", state: "MO", entry: "typed" },
+  // "Software and Vendor Updates": "Vermont certifies vendors of both electronic software and paper tax forms", and its
+  // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
+  // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
+  { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its 2026 Income Tax Letter of Intent, p. 5: "All companies that will reproduce State of Montana tax forms must
+  // complete substitute form registration annually", one provider type being "Software provider using Montana's official
+  // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".
+  // Its rule is in SUG-11025's figures, §9.1 (Build SUG-12299).
+  { name: "Montana Department of Revenue", host: "revenue.mt.gov", state: "MT", entry: "typed" },
+  // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
+  // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
+  // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
+  // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
+  // its entries are written by hand on them.
+  { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
+  // [SPEC25] p. 4, the Division of Taxation's Form Specifications, Tax Year 2025: "Software developers must comply with
+  // the required specifications within this document for each form to be considered approved for use. ... Failure to
+  // follow the specifications may result in completed tax forms submitted by the public, being rejected by the Rhode
+  // Island Division of Taxation. If a 2D layout is available for a form, software developers must support the 2D
+  // barcode" (SUG-11024 §9.1, SUG-12291).
+  { name: "Rhode Island Division of Taxation", host: "tax.ri.gov", state: "RI", entry: "typed" },
+  // The Tax Commission's Substitute Tax Forms Guide: "You must have Tax Commission approval before you may release
+  // substitute forms for commercial sale or distribution", and "If you use unapproved forms, we may notify the developer,
+  // preparer and/or taxpayer, instructing them to re-file on official forms and/or approved substitutes. We may assess a
+  // $50 penalty for each non-compliant or unapproved form filed" (SUG-11013 §9.1; Build SUG-12267). Its forms are on
+  // files.tax.utah.gov, which onHost takes as a subdomain of tax.utah.gov.
+  { name: "Utah State Tax Commission", host: "tax.utah.gov", state: "UT", entry: "typed" },
+  // Its "Agreement to Comply with Reproduction Guidelines for Substitute and Computer Generated Forms" binds tax software
+  // developers: "Submit all substitute CT forms to the Connecticut Department of Revenue Services for approval prior to
+  // releasing them to clients of customers" (SUG-9749 §9.1, under Chengjun Yuan's decision on SUG-10770). Its 2026 forms
+  // aren't fill-in forms, so the person writes each entry by hand on them, printed. Its forms are those of states/ct/ on
+  // portal.ct.gov, which hosts every Connecticut agency's.
+  { name: "Connecticut Department of Revenue Services", host: "portal.ct.gov", state: "CT", entry: "hand" },
+  // "Software Developer Information": "All software providers who offer tax preparation software for electronic and
+  // paper tax forms are required to register with the District of Columbia by completing an annual Letter of Intent",
+  // and "Substitute Forms must be approved by the end of February"; the D-40 booklet (2025), p. 8: a computer-prepared
+  // substitute form only if "approved in advance by the Office of Tax and Revenue (OTR)".
+  { name: "Office of Tax and Revenue", host: "otr.cfo.dc.gov", state: "DC", entry: "typed" },
+  // "Approval Process": "To include a Delaware tax return in your software package, each form must receive OCR Approval
+  // by the Delaware Division of Revenue", and its 2026 Letter of Intent may "reject all electronic and/or paper returns
+  // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
+  // forms out.
+  { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
+  // Regulation 1991-12, Guidelines for the Use of Substitute and Reproduced Tax Forms: substitute tax forms "commercially
+  // printed, computer produced, computer programmed, or otherwise produced must be pre-approved by AIIT", which names
+  // "Tax software developers who write computer programs, for their use or for sale to others, that produce
+  // computer-prepared substitute tax forms", and such a form that doesn't conform "may be rejected by AIIT" (SUG-11016
+  // §9.1; Build SUG-12605).
+  { name: "Arkansas Department of Finance and Administration", host: "dfa.arkansas.gov", state: "AR", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
@@ -657,6 +769,11 @@ export interface FormToAdd {
   when?: Formula;
   /** Sentences added to `why`, each when its `when`, from the return's side, is yes. */
   more: { when: Formula; text: string }[];
+  /**
+   * The state of the folder it is in, when it reads the shared state lines or the state of its return: it is worked out
+   * for that state's return, as a line of the folder is (Line.state), its words' amounts too.
+   */
+  state?: string;
 }
 
 /**
@@ -701,6 +818,8 @@ export interface OtherState {
   certificate?: string;
   also?: string;
   alsoFor: Record<string, string>;
+  /** A sentence its nonresident return adds where Finish names it (New York's resident without a home there). */
+  alsoTaxed?: string;
   credit?: string;
   creditOnTheirs: string[];
   source: string;
@@ -861,18 +980,26 @@ export interface Balance {
 }
 
 /**
- * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its code and name, the
- * line that says a return has it (`files`, 1 for yes), its form and its part-year and nonresident form, its result
- * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
- * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
- * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
- * on Finish, `notes` on the worksheet), never how to file it.
+ * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its state's code and name,
+ * the line that says a return has it (`files`, 1 for yes), its form and the state's part-year and nonresident form, its
+ * result lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own, named by
+ * its `title`), the line hints add for it (`outcome`, when the year's outcome line doesn't count it, on each return that
+ * shows its balance), the lines the worksheet sums it up with, and what Finish and the worksheet say about filing it,
+ * with the worksheet's notes for some returns only. While a form of the return isn't out, they say only what Taxi leaves
+ * out of it (`disclosures` on Finish, `notes` on the worksheet), never how to file it. A state's entry is its first
+ * return; one that holds more (`returns`: New Jersey's NJ-1040NR beside its NJ-1040) gives each of the others a
+ * StateReturn of its own, after it, with the state's code, name, forms, agency and kinds, and its own title.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
   code: string;
+  /** The state's name: "California". */
   name: string;
+  /**
+   * The return's name, which its balance has: the state's name for its first return, and the name the entry gives each
+   * other return ("New Jersey nonresident"). No two returns have one, of one state or of two.
+   */
+  title: string;
   files: string;
   /** Its return's form: "Form 540". */
   form: string;
@@ -888,6 +1015,8 @@ export interface StateReturn {
   joint?: string;
   /** The line that is 1 when its filing requirement asks for this return: without it, always. */
   required?: string;
+  /** The kinds of return Taxi prepares of the state (STATE_KINDS): its entry's, or `resident` alone. */
+  kinds: StateKind[];
   result: string[];
   balance: { refund: string; owing: string };
   outcome?: string;
@@ -908,8 +1037,8 @@ export interface StateReturn {
 }
 
 /**
- * What an unsupported() reason can name of the state of the return it is on (the person's state, or their spouse's when
- * Taxi prepares no return of theirs): its name, its form, its part-year and nonresident form, the credit for tax paid to
+ * What an unsupported() reason can name of the state of the return it is on (the state a shared state line is worked out
+ * for; or the person's state, or their spouse's when Taxi prepares no return of theirs): its name, its form, its part-year and nonresident form, the credit for tax paid to
  * another state it gives, and, when it has reciprocity agreements, what they change. The evaluation writes them in
  * (`stateWords`), so one reason serves every state.
  */
@@ -933,6 +1062,23 @@ export function stateWords(ruleSet: Pick<RuleSet, "otherStates">, state: StateRe
 // The compiled form (JSON)
 
 const decimalText = z.string().regex(/^-?\d+(\.\d+)?$/);
+/** What one return of a state has of its own, as compiled (compile.ts sourceReturn). */
+const compiledReturn = {
+  files: z.string(),
+  form: z.string(),
+  joint: z.string().optional(),
+  required: z.string().optional(),
+  result: z.array(z.string()).min(1),
+  resultWhen: z.record(z.string(), z.string()).optional(),
+  balance: z.strictObject({ refund: z.string(), owing: z.string() }),
+  outcome: z.string().optional(),
+  worksheet: z.array(z.string()),
+  finish: z.string(),
+  disclosures: z.string().optional(),
+  toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
+  notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
+  mail: z.string(),
+};
 const bracketRowSchema = z.strictObject({ upTo: decimalText.nullable(), rate: decimalText, base: decimalText.optional() });
 /** A printed bracket table's part: its page, each column's cents line, its rows' baselines and their numbers. */
 const tablePartSchema = z.strictObject({
@@ -1021,6 +1167,7 @@ export const compiledRulesSchema = z.strictObject({
       source: z.string().optional(),
       module: z.enum(MODULES).optional(),
       each: z.literal("dependant").optional(),
+      state: z.string().regex(/^[A-Z]{2}$/).optional(),
     }),
   ),
   questions: z.record(
@@ -1035,10 +1182,11 @@ export const compiledRulesSchema = z.strictObject({
       suggest: z.string().optional(),
       default: z.union([z.string(), z.boolean()]).optional(),
       decision: z.boolean().optional(),
-      best: z.boolean().optional(),
+      best: z.union([z.boolean(), z.literal("each")]).optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
+      signed: z.boolean().optional(),
       replaces: z.array(z.string()).optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
@@ -1046,6 +1194,7 @@ export const compiledRulesSchema = z.strictObject({
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       optionAmounts: z.record(z.string(), z.string()).optional(),
+      min: z.number().int().min(1).optional(),
       max: z.number().int().min(1).optional(),
       whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
@@ -1081,6 +1230,7 @@ export const compiledRulesSchema = z.strictObject({
         certificate: z.string().optional(),
         also: z.string().optional(),
         alsoFor: z.record(z.string(), z.string()).optional(),
+        alsoTaxed: z.string().optional(),
         credit: z.string().optional(),
         creditOnTheirs: z.array(z.string()).optional(),
         source: z.string(),
@@ -1093,24 +1243,14 @@ export const compiledRulesSchema = z.strictObject({
       z.string().regex(/^[A-Z]{2}$/),
       z.strictObject({
         name: z.string(),
-        files: z.string(),
-        form: z.string(),
         partYearForm: z.string(),
         credit: z.string().optional(),
         agency: z.string().optional(),
         site: z.string().optional(),
-        joint: z.string().optional(),
-        required: z.string().optional(),
-        result: z.array(z.string()).min(1),
-        resultWhen: z.record(z.string(), z.string()).optional(),
-        balance: z.strictObject({ refund: z.string(), owing: z.string() }),
-        outcome: z.string().optional(),
-        worksheet: z.array(z.string()),
-        finish: z.string(),
-        disclosures: z.string().optional(),
-        toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
-        notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
-        mail: z.string(),
+        kinds: z.array(z.enum(STATE_KINDS)).min(1).optional(),
+        ...compiledReturn,
+        /** Its other returns (StateReturn.title): New Jersey's NJ-1040NR beside its NJ-1040. */
+        returns: z.array(z.strictObject({ name: z.string(), ...compiledReturn })).min(1).optional(),
       }),
     )
     .optional(),
@@ -1205,6 +1345,8 @@ export const compiledRulesSchema = z.strictObject({
       each: z.literal("dependant").optional(),
       when: z.string().optional(),
       more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
+      /** The state of the folder it is in, when it reads the state of its return (FormToAdd.state). */
+      state: z.string().optional(),
     }),
   ),
   notes: z
@@ -1335,6 +1477,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
       ...(line.each === undefined ? {} : { each: line.each }),
+      ...(line.state === undefined ? {} : { state: line.state }),
     });
   }
   const questions = new Map(
@@ -1450,24 +1593,37 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     }
   }
 
-  // The state returns, in the order of their codes whatever the order of the files that declare them.
+  // The state returns, in the order of their codes whatever the order of the files that declare them: each state's own
+  // return, then the others its entry holds (`returns`), each with the state's code, name, forms, agency and kinds.
   const byCode = Object.entries(compiled.states ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const states: StateReturn[] = byCode.map(([code, state]) => {
+  const states: StateReturn[] = byCode.flatMap(([code, state]) => {
     const entry = `states.${code}`;
-    const { resultWhen: _resultWhen, outcome, ...rest } = state;
-    return {
-      ...rest,
+    const { returns = [], name, partYearForm, credit, agency, site, kinds, ...own } = state;
+    const shared = {
       code,
-      name: text(entry, state.name),
-      form: text(entry, state.form),
-      partYearForm: text(entry, state.partYearForm),
-      ...(outcome === undefined ? {} : { outcome }),
-      finish: text(entry, state.finish),
-      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
-      toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
-      notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
-      mail: text(entry, state.mail),
+      name: text(entry, name),
+      partYearForm: text(entry, partYearForm),
+      ...(credit === undefined ? {} : { credit }),
+      ...(agency === undefined ? {} : { agency }),
+      ...(site === undefined ? {} : { site }),
+      kinds: kinds ?? ["resident"],
     };
+    const returnOf = (each: typeof own, title: string): StateReturn => {
+      const { resultWhen: _resultWhen, outcome, disclosures, notes, ...rest } = each;
+      return {
+        ...rest,
+        ...shared,
+        title,
+        form: text(entry, each.form),
+        ...(outcome === undefined ? {} : { outcome }),
+        finish: text(entry, each.finish),
+        ...(disclosures === undefined ? {} : { disclosures: text(entry, disclosures) }),
+        toDo: { alone: text(entry, each.toDo.alone), joint: text(entry, each.toDo.joint) },
+        notes: (notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
+        mail: text(entry, each.mail),
+      };
+    };
+    return [returnOf(own, shared.name), ...returns.map(({ name: title, ...each }) => returnOf(each, text(entry, title)))];
   });
 
   const ruleSet: RuleSet = {
@@ -1475,10 +1631,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     year: compiled.year,
     filingUnit: compiled.filingUnit,
     version: compiled.version,
-    // The year's own result lines and balances, then each state's, by code.
+    // The year's own result lines and balances, then each state return's, by code.
     result: [...compiled.result, ...states.flatMap((state) => state.result)],
     resultWhen: new Map(
-      [...Object.entries(compiled.resultWhen), ...byCode.flatMap(([, state]) => Object.entries(state.resultWhen ?? {}))].map(([id, text]) => [
+      [...Object.entries(compiled.resultWhen), ...byCode.flatMap(([, state]) => [state, ...(state.returns ?? [])].flatMap((each) => Object.entries(each.resultWhen ?? {})))].map(([id, text]) => [
         id,
         parse(`resultWhen.${id}`, text),
       ]),
@@ -1500,6 +1656,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
         more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named, [], LINE_AMOUNT) })),
+        ...(each.state === undefined ? {} : { state: each.state }),
       };
     }),
     notes: (compiled.notes ?? []).map((each) => {
@@ -1702,7 +1859,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       }),
     ),
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
-    balances: [...compiled.balances, ...states.map((state) => ({ name: state.name, ...state.balance }))],
+    balances: [...compiled.balances, ...states.map((state) => ({ name: state.title, ...state.balance }))],
     states,
     otherStates: new Map(
       Object.entries(compiled.otherStates ?? {}).map(([code, each]) => {
@@ -1718,6 +1875,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(each.certificate === undefined ? {} : { certificate: said(each.certificate).value }),
             ...(each.also === undefined ? {} : { also: said(each.also).value }),
             alsoFor: Object.fromEntries(Object.entries(each.alsoFor ?? {}).map(([state, sentence]) => [state, text(entry, sentence)])),
+            ...(each.alsoTaxed === undefined ? {} : { alsoTaxed: said(each.alsoTaxed).value }),
             ...(each.credit === undefined ? {} : { credit: said(each.credit).value }),
             creditOnTheirs: each.creditOnTheirs ?? [],
             source: each.source,
@@ -1816,6 +1974,26 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // A chart of rates by amount (a rate that steps down as income goes up), read as a bracket table: the rate of the
   // row the amount falls in, not a progressive tax.
   step: { args: [2, 2], check: (types) => (types[0] === "table" && types[1] === "number" ? "number" : "takes a bracket table and an amount") },
+  // A printed tax table's tax, built on a rate schedule (the District of Columbia's Form D-40 table, SUG-12327):
+  // tableTax(param.rates, amount, limit, width, below, from, above). The amount is whole dollars (cents are an error),
+  // and under 0 it is taxed as 0. Under the limit, rows `width` wide, each taxed at its start plus `below` (rows from
+  // `from`: plus `above`), the first row 0, and the limit a row of its own; over the limit, the schedule on the amount
+  // itself; rounded to the dollar, half up.
+  tableTax: {
+    args: [7, 7],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount, the table's limit, its rows' width, and the income past a row's start it is taxed at below and from an amount"),
+  },
+  // The share of a total the first of two columns takes for the lowest total tableTax of the two, exactly as if every
+  // whole-dollar share were tried: lowestSplit(param.rates, total, first, second, limit, width, below, from, above). The
+  // total is whole dollars, 0 or more, and each column's amount whole dollars (anything else is an error); the first
+  // column takes 0 to the total, the second the rest, and each column's taxable income is its amount less its share,
+  // floored at 0. Among equal totals the share whose taxable incomes are nearest equal, then the first column's smaller
+  // share (the District of Columbia's Calculation J, line f: "You may allocate this amount as you wish"; Taxi Lead's
+  // answers Q2 on SUG-11028 and on SUG-12327's card 8bf58be8).
+  lowestSplit: {
+    args: [9, 9],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount to split, the two columns' amounts, and tableTax's limit, width, below, from and above"),
+  },
   // sumWhere(B.box1D, B.boxCAT, "A", "D"): the amounts of the slips whose code box holds one of the codes;
   // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side. A code
   // can be a text fact too: sumWhere(W2.box17, W2.box15, person.province) is the tax withheld for the person's own state.
@@ -1902,6 +2080,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
     // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
     if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
+    if (question.signed && question.type !== "money") fail(entry, "Only an amount may be signed");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)
@@ -1916,15 +2095,27 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A best decision is a yes/no or a choice the app makes: a decision, asked on no step and not about a dependant");
     }
     if (question.whatIf !== undefined) {
-      if (question.type !== "boolean" && question.type !== "choice") fail(entry, "whatIf is for a yes/no or a choice");
+      if (question.type !== "boolean" && question.type !== "choice" && question.type !== "count") fail(entry, "whatIf is for a yes/no, a choice or a count");
       if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
-      const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
       const { counts, atBest } = question.whatIf;
-      if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      if (question.type === "count") {
+        // A count's answers aren't listed: each is a whole number from its min (0 without one) to its max, if it has one.
+        const fits = (answer: string | boolean) =>
+          typeof answer === "string" && /^(0|[1-9]\d*)$/.test(answer) && Number(answer) >= (question.min ?? 0) && (question.max === undefined || Number(answer) <= question.max);
+        if (!fits(counts) || !fits(atBest) || counts === atBest) fail(entry, "A count's whatIf answers are two different whole numbers from its min to its max: what a what-if counts, and the better one");
+      } else {
+        const answers: (string | boolean)[] = question.type === "boolean" ? [true, false] : question.options!;
+        if (!answers.includes(counts) || !answers.includes(atBest) || counts === atBest) fail(entry, "whatIf's answers are two of its answers: what a what-if counts, and the better one");
+      }
     }
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
       if (question.default !== undefined && Number(question.default) > question.max) fail(entry, `The default is more than the max, ${question.max}`);
+    }
+    if (question.min !== undefined) {
+      if (question.type !== "count") fail(entry, "Only a count has a min");
+      if (question.max !== undefined && question.min > question.max) fail(entry, `The min is more than the max, ${question.max}`);
+      if (question.default !== undefined && Number(question.default) < question.min) fail(entry, `The default is less than the min, ${question.min}`);
     }
     if (question.parent !== undefined) {
       const parent = ruleSet.questions.get(question.parent);
@@ -1970,7 +2161,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const line of ruleSet.lines.values()) {
     const entry = `lines.${line.id}`;
     const reads = new Set<string>();
-    if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person") !== "number") fail(entry, "A line must be a number");
+    // A line of a state's folder reads the shared state lines for its state's return; they are the year's own.
+    if (line.state !== undefined && !ruleSet.states.some((state) => state.code === line.state)) fail(entry, `Worked out for states.${line.state}, which the year doesn't have`);
+    if (line.state !== undefined && isSharedStateLine(line.id)) fail(entry, "A shared state line (ST.*) is the year's, worked out for each state's return: a state's folder reads it");
+    const forState = line.state !== undefined || isSharedStateLine(line.id);
+    if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person", forState) !== "number") fail(entry, "A line must be a number");
     // An unsupported() reason's amounts ({line.<id>}, or the spouse's {spouse.line.<id>}: evaluate.ts) are lines it reads.
     withReasons(line.formula, (reason) => {
       for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
@@ -2003,11 +2198,34 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     for (const id of [balance.refund, balance.owing]) if (!ruleSet.result.includes(id)) fail(`balances.${balance.name}`, `${id} must be a line of the result`);
     if (ruleSet.balances.filter((each) => each.name === balance.name).length > 1) fail(`balances.${balance.name}`, "Two balances have this name");
   }
+  // Each state return: a state with more than one has its checks made for each, its own first.
   for (const state of ruleSet.states) {
     const entry = `states.${state.code}`;
     const hooks = [state.joint, state.required].filter((id) => id !== undefined);
     for (const id of [state.files, ...state.worksheet, ...(state.outcome === undefined ? [] : [state.outcome]), ...state.notes.map((note) => note.line), ...hooks]) {
       if (!ruleSet.lines.has(id)) fail(entry, `No line ${id}`);
+    }
+    // The kinds of return it prepares, each once; a nonresident's is found from the wages reported to the state.
+    if (new Set(state.kinds).size !== state.kinds.length) fail(entry, `Its kinds name a kind twice: ${state.kinds.join(", ")}`);
+    if (state.kinds.includes("nonresident")) {
+      if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
+      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return: not directly, nor
+      // through a state's own lines or the spouse's shared lines, whose instance the kinds of return choose.
+      // A spouse's shared line named as an amount in an unsupported() reason ({spouse.line.ST.x}) is read too.
+      const spouseShared = (formula: Formula) => {
+        let named = false;
+        withReasons(formula, (reason) => {
+          named ||= /\{spouse\.line\.ST\.[^}]+\}/.test(reason);
+          return reason;
+        });
+        return named;
+      };
+      const kindRead = (id: string) =>
+        ruleSet.lines.get(id)!.state !== undefined ||
+        spouseShared(ruleSet.lines.get(id)!.formula) ||
+        references(ruleSet.lines.get(id)!.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.kind" || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))));
+      const reader = [...linesReached(STATE_WAGES_LINE)].find(kindRead);
+      if (reader !== undefined) fail(entry, `${STATE_WAGES_LINE} finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ${reader} does`);
     }
     // Who publishes its forms goes with where they are: Finish names a form of it that isn't out by its agency.
     if ((state.agency === undefined) !== (state.site === undefined)) fail(entry, "Name its agency and its site together");
@@ -2023,7 +2241,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (balance.some((id) => year.has(id))) fail(entry, `${ruleSet.outcome} counts its refund or amount owed already: give it no outcome line, or take them out of ${ruleSet.outcome}`);
         const own = linesReached(state.outcome);
         if (!balance.every((id) => own.has(id))) fail(entry, `Its outcome line, ${state.outcome}, counts its refund and amount owed`);
-        const other = ruleSet.balances.find((each) => each.name !== state.name && (own.has(each.refund) || own.has(each.owing)));
+        const other = ruleSet.balances.find((each) => each.name !== state.title && (own.has(each.refund) || own.has(each.owing)));
         if (other) fail(entry, `Its outcome line, ${state.outcome}, counts the ${other.name} balance: only its own`);
       }
     }
@@ -2151,14 +2369,18 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 
   // A form to add or a note for each dependant is worked out from the dependant's side; its `when` and its added
   // sentences from the return's.
-  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never) => {
+  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never, forState = false) => {
     if (each.when === undefined) return;
     if (each.each !== "dependant") at("Only a form to add or a note for each dependant has a when: write it in applies");
-    if (formulaType(ruleSet, each.when, at, new Set()) !== "boolean") at("when must be a yes/no value");
+    if (formulaType(ruleSet, each.when, at, new Set(), "person", forState) !== "boolean") at("when must be a yes/no value");
   };
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    // One of a state's folder that reads the state of its return is worked out for that state's (FormToAdd.state).
+    if (each.state !== undefined && !ruleSet.states.some((state) => state.code === each.state)) at(`Worked out for states.${each.state}, which the year doesn't have`);
+    // One for each dependant is worked out from the dependant's side, which has no state return: its `applies` reads none.
+    const forState = each.state !== undefined;
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person", forState && each.each !== "dependant") !== "boolean") at("applies must be a yes/no value");
     // An amount it names is a line's, on the return: of an adult, not one for each dependant (print.ts formsToAdd).
     for (const words of [each.why, ...each.more.map((part) => part.text)]) {
       for (const [, id] of words.matchAll(/\{line\.([^}]+)\}/g)) {
@@ -2166,8 +2388,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (line.each === "dependant") at(`{line.${id}}: a line for each dependant has no amount on the return`);
       }
     }
-    checkWhen(each, at);
-    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
+    checkWhen(each, at, forState);
+    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set(), "person", forState) !== "boolean") at("A sentence's when must be a yes/no value");
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
@@ -2202,6 +2424,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A state with an agreement taxes wages, and names the form that gets its tax withheld back and the certificate that stops it");
     }
     if (each.wages === "dc" && each.refund === undefined) fail(entry, "DC names the form that gets its tax withheld back");
+    if (each.alsoTaxed !== undefined && each.wages !== "taxed") fail(entry, "Only a state that taxes wages names its nonresident return, which alsoTaxed adds to");
     if (each.wages === "none" && (each.refund !== undefined || each.reciprocity.length > 0)) fail(entry, "A state with no tax on wages has no agreement or refund");
   }
 
@@ -2221,8 +2444,12 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 /** Where a formula is worked out: for an adult's return, or for each dependant (a line with `each: dependant`). */
 type Scope = "person" | "dependant";
 
-function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person"): Type {
-  const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope);
+/**
+ * `forState`: the formula is worked out for a state's return (a line or a form to add of a state's folder, or a shared
+ * state line), which may read the state of its return (state.code, state.kind).
+ */
+function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person", forState = false): Type {
+  const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope, forState);
   switch (formula.kind) {
     case "number":
       return "number";
@@ -2231,7 +2458,7 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
     case "boolean":
       return "boolean";
     case "ref":
-      return refType(ruleSet, formula.path, (message) => fail(message, formula.column), reads, false, scope);
+      return refType(ruleSet, formula.path, (message) => fail(message, formula.column), reads, false, scope, forState);
     case "unary": {
       const operand = typeOf(formula.operand);
       const want = formula.op === "-" ? "number" : "boolean";
@@ -2296,7 +2523,7 @@ function binaryType(formula: Extract<Formula, { kind: "binary" }>, left: Type, r
 }
 
 /** The type of a name, checking that it exists. Lines it reads are added to `reads`. */
-function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => never, reads: Set<string>, spouse = false, scope: Scope = "person"): Type {
+function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => never, reads: Set<string>, spouse = false, scope: Scope = "person", forState = false): Type {
   const name = path.join(".");
   const [head, ...rest] = path;
   // A dependant's line reads the dependant, its other lines, the params and the family facts; nothing of an adult's.
@@ -2335,7 +2562,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     case "spouse":
       if (spouse) return fail(`${name}: spouse. can't be repeated`);
       if (rest[0] === "param") return fail(`${name}: params are the same for both spouses; write param.${rest.slice(1).join(".")}`);
-      return refType(ruleSet, rest, fail, reads, true);
+      return refType(ruleSet, rest, fail, reads, true, "person", forState);
     case "param": {
       const param = rest.length === 1 ? ruleSet.params.get(rest[0]!) : undefined;
       if (!param) return fail(`No param ${name}`);
@@ -2369,6 +2596,12 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (rest.length === 1 && (rest[0] === "province" || rest[0] === "role")) return "string";
       if (rest.length === 1 && rest[0] === "residentAllYear") return "boolean";
       return fail(`${name}: a person has age, ageDayBefore, birthMonth, province, role and residentAllYear`);
+    case "state":
+      // The state of the return a line is worked out for: known in a state's own lines and forms to add, and the shared
+      // state lines, only.
+      if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
+      if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
+      return fail(`${name}: the state of a return has code and kind`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);
@@ -2384,6 +2617,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
 function checkChoice(ruleSet: RuleSet, ref: Formula, other: Formula, fail: (message: string) => never) {
   if (ref.kind !== "ref" || other.kind !== "string") return;
   const path = ref.path[0] === "spouse" || ref.path[0] === "dependant" ? ref.path.slice(1) : ref.path;
+  // A kind of state return is one of STATE_KINDS, or none.
+  const kinds: string[] = [...STATE_KINDS, "none"];
+  if (path.join(".") === "state.kind" && !kinds.includes(other.value)) fail(`"${other.value}" isn't a kind of state return: ${kinds.join(", ")}`);
   const question = path[0] === "answer" ? ruleSet.questions.get(path[1] ?? "") : undefined;
   if (question?.options && !question.options.includes(other.value)) {
     fail(`"${other.value}" isn't an option of ${question.id}: ${question.options.join(", ")}`);

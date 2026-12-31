@@ -171,6 +171,21 @@ describe("medical expenses moved to the spouse's return (line 33099)", () => {
       expect(offered((input) => (input.answers.p1!.medicalBeforeUnion = false))).toEqual(["p2"]);
       expect(offered(() => {})).toEqual([]);
     });
+
+    it(`says a spouse's expenses entered on this return count only from the marriage or the partnership (${year})`, () => {
+      // Typed in on the claimant's own return, they never move, so medicalBeforeUnion is never asked of them.
+      const help = rulesFor("ca", year)!.questions.get("medicalExpenses")!.help!;
+      expect(help).toContain("Your spouse's or partner's count only from when you were married or living common-law (Income Tax Folio S1-F1-C1, ¶1.10)");
+      expect(help).toContain("when their return is prepared here too, enter theirs on it");
+    });
+
+    it(`gives the 24 months around a death to the expenses of the person who died, on any return that claims them (${year})`, () => {
+      // Folio S1-F1-C1 ¶1.9: "where the person in respect of whom the expenses were paid died in the year", so a
+      // surviving spouse's return gets them for the spouse or a child who died, not only the final return.
+      const help = rulesFor("ca", year)!.questions.get("medicalExpenses")!.help!;
+      expect(help).toContain(`For someone who died in ${year}, such as a spouse, partner or child, those paid for them in any 24-month period`);
+      expect(help).not.toContain("The final return of a spouse or partner who died");
+    });
   }
 });
 

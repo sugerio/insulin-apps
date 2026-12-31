@@ -89,7 +89,8 @@ export const STAND_IN_FORMS: FormSource = {
   async fetch(url) {
     const pages = measuredPages(url);
     if (pages === undefined) throw new Error(`No compiled rule set has a form published at ${url}`);
-    const pdf = await PDFDocument.create();
+    // Without the dates pdf-lib writes by default, the same url gives the same bytes whenever it is asked for.
+    const pdf = await PDFDocument.create({ updateMetadata: false });
     for (let page = 0; page < pages; page += 1) pdf.addPage([612, 792]);
     return pdf.save();
   },

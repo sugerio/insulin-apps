@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { officialForms, type FormSource } from "../../src/app/server/lib/forms.ts";
@@ -608,7 +608,7 @@ describe("the forms of a test server started without a source", () => {
   const t1 = rules.forms.get("T1")!;
   const on428 = rules.forms.get("ON428")!;
 
-  it("are blank pages, as many as the layout of the form at the url, of any compiled year, never downloaded or checked against its SHA-256", async () => {
+  it("are blank pages, as many as the layout of the form at the url, of any compiled year, the same bytes whenever made, never downloaded or checked against its SHA-256", async () => {
     server = await startServer();
     const { alex, revision } = await alexWithT4();
     await finish(alex, revision);
@@ -630,6 +630,17 @@ describe("the forms of a test server started without a source", () => {
       expect([url, (await PDFDocument.load(await STAND_IN_FORMS.fetch(url))).getPageCount()]).toEqual([url, pages]);
     }
     await expect(STAND_IN_FORMS.fetch("https://forms.example.test/t1.pdf")).rejects.toThrow("No compiled rule set has a form published at https://forms.example.test/t1.pdf");
+
+    // Made at another time, the same bytes: no date of its making is written into the PDF.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.UTC(2026, 0, 1));
+      const first = await STAND_IN_FORMS.fetch(t1.url);
+      vi.setSystemTime(Date.UTC(2027, 5, 30, 12, 34, 56));
+      expect(await sha256Of(await STAND_IN_FORMS.fetch(t1.url))).toBe(await sha256Of(first));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

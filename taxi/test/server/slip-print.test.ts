@@ -45,4 +45,47 @@ describe("printing New York's Forms IT-2 and IT-1099-R", () => {
       start += form.form.pages;
     }
   });
+
+  it("places each money box where New York's reissued 2025 IT-2 and IT-1099-R print its point, and only on those PDFs (SUG-13427)", () => {
+    // New York replaced both PDFs in 2026 (incident SUG-13400): the files with these SHA-256s, fetched on 2026-12-31.
+    // Their boxes end 1 to 6 points before the ".00" printed in each, so each amount goes where that point starts, as
+    // the PDFs print it (pdfjs's text, measured by hand): by box, its page and x, then each record's baseline.
+    const points: Record<"IT2" | "IT1099R", { sha256: string; boxes: Record<string, [x: number, ...rows: [page: number, y: number][]]> }> = {
+      IT2: {
+        sha256: "059903927b829790fbe609c78b5fefc29b1912f11fcaaffd667fc94a6a581594",
+        boxes: {
+          "1": [142.6, [1, 602], [1, 290]],
+          "8": [142.6, [1, 578], [1, 266]],
+          "10": [142.6, [1, 554], [1, 242]],
+          "11": [142.6, [1, 530], [1, 218]],
+          "16a": [316.6, [1, 482], [1, 170]],
+          "17a": [448.6, [1, 482], [1, 170]],
+          "16b": [316.6, [1, 458], [1, 146]],
+          "17b": [448.3, [1, 458], [1, 146]],
+          "18a": [262.9, [1, 422], [1, 110]],
+          "19a": [424.9, [1, 422], [1, 110]],
+        },
+      },
+      // Form IT-1099-R prints the 1099-R's own box numbers; the keys are what each box is: 12a is box 14, the state tax
+      // withheld; 14 is box 16, the state distribution; 15a box 17, the local tax; 17a box 19, the local distribution.
+      IT1099R: {
+        sha256: "9bf05685938061421df06f718943c044350372f11bfe39f63e70890a57bc8640",
+        boxes: {
+          "1": [142.3, [1, 506], [1, 242], [2, 602]],
+          "2a": [142.3, [1, 482], [1, 218], [2, 578]],
+          "12a": [541.3, [1, 566], [1, 302], [2, 662]],
+          "14": [541.3, [1, 542], [1, 278], [2, 638]],
+          "15a": [541.3, [1, 518], [1, 254], [2, 614]],
+          "17a": [541.3, [1, 446], [1, 182], [2, 542]],
+        },
+      },
+    };
+    for (const [id, { sha256, boxes }] of Object.entries(points)) {
+      const form = rules.forms.get(id)!;
+      expect([id, form.sha256, form.pages]).toEqual([id, sha256, 2]);
+      const placed = Object.fromEntries(form.slips!.fields.filter((field) => field.kind === "amount").map((field) => [field.key, [field.page, field.x, field.y]]));
+      const expected = Object.fromEntries(Object.entries(boxes).flatMap(([box, [x, ...rows]]) => rows.map(([page, y], index) => [`${box}@${index + 1}`, [page, x, y]])));
+      expect(placed).toEqual(expected);
+    }
+  });
 });

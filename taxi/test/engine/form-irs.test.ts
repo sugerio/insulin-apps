@@ -540,4 +540,95 @@ describe("an IRS form's layout", () => {
       expect(() => measureIrsForm(fields, { X: { field: "6W", label: "6W", printed: "X" } })).toThrow("X: 6W names a printed line code, but the form isn't read for its text");
     });
   });
+
+  describe("a place found by its label, the PDF's names saying nothing (New York's 2025 IT-2 and IT-1099-R as reissued, SUG-13427)", () => {
+    // Each record's box has the same label: two records on page 1 and one on page 2, listed out of order, as the PDF
+    // lists them, and a box whose label starts the same.
+    const gross = "Box 1 Gross distribution";
+    const fields = [
+      field("Page 1 Zone 84", gross, { right: false, x: 35, y: 240, width: 104.5 }),
+      field("Page 2 Zone 12", gross, { right: false, page: 2, x: 35.5, y: 598.5, width: 103.5 }),
+      field("Page 1 Zone 19", gross, { right: false, x: 35.5, y: 503, width: 103 }),
+      field("Page 1 Zone 48", "Box 14 State tax withheld (for NY State)", { right: false, x: 435, y: 564.5, width: 103 }),
+    ];
+    const record = (nth: number, page = 1, of = page === 1 ? 2 : 1) => ({ label: gross, page, nth, of, amount: true as const });
+
+    it("takes the nth of the page's fields with that whole label, from the top", () => {
+      expect(measureIrsForm(fields, { "1@1": record(1), "1@2": record(2), "1@3": record(1, 2) }, { lineOf: () => null }).rows).toEqual({
+        "1@1": [1, 138, 505.8],
+        "1@2": [1, 139, 242.8],
+        "1@3": [2, 138.5, 601.3],
+      });
+      // Its other kinds of place too: a text box.
+      expect(measureIrsForm(fields, { "12a@1": { label: "Box 14 State tax withheld (for NY State)", page: 1, nth: 1, of: 1 } }, { lineOf: () => null }).text).toEqual({
+        "12a@1": [1, 437, 567.3, 99],
+      });
+    });
+
+    it("refuses a page with more or fewer fields of that label than named, an nth beyond them, and a label that is only part of one", () => {
+      expect(() => measureIrsForm(fields, { "1@1": record(1, 1, 3) }, { lineOf: () => null })).toThrow(`1@1: page 1 has 2 fields labelled "${gross}", not 3`);
+      expect(() => measureIrsForm(fields, { "1@3": record(1, 2, 2) }, { lineOf: () => null })).toThrow(`1@3: page 2 has 1 field labelled "${gross}", not 2`);
+      expect(() => measureIrsForm(fields, { "1@3": record(3) }, { lineOf: () => null })).toThrow("1@3: nth is 1 to 2, not 3");
+      expect(() => measureIrsForm(fields, { "1@1": record(0) }, { lineOf: () => null })).toThrow("1@1: nth is 1 to 2, not 0");
+      expect(() => measureIrsForm(fields, { "1@1": { ...record(1), label: "Box 1" } }, { lineOf: () => null })).toThrow('1@1: page 1 has 0 fields labelled "Box 1", not 2');
+    });
+
+    it("writes a text on the first line of a box of more than one line (`firstLine`), leaving the lines below for the person", () => {
+      // IT-1099-R's box A as reissued, for the payer's name and full address: one box of 20.5 points.
+      const payer = "Box A Payer’s name and full address";
+      const box = field("Page 1 Zone 15", payer, { right: false, x: 35.5, y: 563.5, width: 330.5, height: 20.5 });
+      const place = { label: payer, page: 1, nth: 1, of: 1 };
+      expect(measureIrsForm([box], { "payer@1": { ...place, firstLine: true } }, { lineOf: () => null }).text).toEqual({ "payer@1": [1, 37.5, 574.8, 326.5] });
+      // Without it, the text is in the middle of the box.
+      expect(measureIrsForm([box], { "payer@1": place }, { lineOf: () => null }).text).toEqual({ "payer@1": [1, 37.5, 570.5, 326.5] });
+      // Only a text box has lines: an amount, a tick box or a comb is refused.
+      const refused = "payer@1: firstLine is for a text box alone, not an amount, a tick box or a comb";
+      for (const each of [{ right: true }, { kind: "tick" as const }, { comb: true, maxLength: 9 }]) {
+        expect(() => measureIrsForm([{ ...box, ...each }], { "payer@1": { ...place, firstLine: true } }, { lineOf: () => null })).toThrow(refused);
+      }
+      expect(() => measureIrsForm([box], { "payer@1": { ...place, firstLine: true, amount: true } }, { lineOf: () => null })).toThrow(refused);
+      expect(() => measureIrsForm([box], { "payer@1": { ...place, firstLine: true, printedCents: true } }, { lineOf: () => null, printed: [] })).toThrow(refused);
+    });
+  });
+
+  describe("an amount whose cents the form prints after its box (New York's 2025 IT-2 and IT-1099-R as reissued, SUG-13427)", () => {
+    // IT-2's second W-2 record, box 8: its box ends 6.3 points before the point New York prints, and a little above it.
+    const box = (place: Partial<IrsField> = {}) => field("Page 1 Zone 144", "Box 8 Allocated tips", { right: false, x: 36, y: 264, width: 100.8, height: 10.8, ...place });
+    const cents = (x: number, y: number): TextItem[] => [
+      { page: 1, x, y, width: 2.5, text: "." },
+      { page: 1, x: x + 2.5, y, width: 8.9, text: "00" },
+    ];
+    // Its own cents, box 12b's further right on its row, and box 10's on the row below.
+    const printed = [...cents(142.6, 266), ...cents(280.6, 266), ...cents(142.6, 242)];
+    const place = { "8@2": { field: "Page 1 Zone 144", label: "Box 8 Allocated tips", printedCents: true as const } };
+
+    it("places the row where the printed point starts, on its baseline, so the dollars end just before it", () => {
+      expect(measureIrsForm([box()], place, { lineOf: () => null, printed })).toEqual({ rows: { "8@2": [1, 142.6, 266] }, plain: ["8@2"] });
+      // ".00" printed as one is the same, and a box ending a little past the point (the form drawn the other way).
+      expect(measureIrsForm([box()], place, { lineOf: () => null, printed: [{ page: 1, x: 142.6, y: 266, width: 11.4, text: ".00" }] }).rows).toEqual({ "8@2": [1, 142.6, 266] });
+      expect(measureIrsForm([box({ width: 107.5 })], place, { lineOf: () => null, printed }).rows).toEqual({ "8@2": [1, 142.6, 266] });
+    });
+
+    it("refuses a box with no cents printed just after it on its row, or two, and a form not read for its text", () => {
+      const refused = (text: TextItem[], at: Partial<IrsField> = {}) => () => measureIrsForm([box(at)], place, { lineOf: () => null, printed: text });
+      const none = '8@2: the form prints 0 cents (".00", or "." and "00") just after Page 1 Zone 144, on its row: it must print one';
+      expect(refused([])).toThrow(none);
+      // A point with no "00" after it is a decimal's; cents past the reach, on another row or page, aren't the box's.
+      expect(refused([{ page: 1, x: 142.6, y: 266, width: 2.5, text: "." }])).toThrow(none);
+      expect(refused(cents(146, 266))).toThrow(none);
+      expect(refused(printed, { y: 248 })).toThrow(none);
+      expect(refused(printed, { page: 2 })).toThrow(none);
+      expect(refused([...printed, ...cents(139.5, 266)])).toThrow('8@2: the form prints 2 cents (".00", or "." and "00") just after Page 1 Zone 144, on its row: it must print one');
+      expect(() => measureIrsForm([box()], place, { lineOf: () => null })).toThrow("8@2: Page 1 Zone 144's cents are printed after it, but the form isn't read for its text");
+    });
+
+    it("is for an amount's text box alone", () => {
+      const alone = "8@2: printedCents is for an amount's text box alone, not a tick box or a comb, nor with count, amount, cells, comb, text, digits, printed or cents";
+      expect(() => measureIrsForm([box({ kind: "tick" })], place, { printed })).toThrow(alone);
+      expect(() => measureIrsForm([box({ comb: true, maxLength: 9 })], place, { printed })).toThrow(alone);
+      for (const kind of [{ count: true }, { amount: true }, { text: true }, { printed: "8" }, { cents: "x" }] as Partial<IrsPlace>[]) {
+        expect(() => measureIrsForm([box()], { "8@2": { ...place["8@2"], ...kind } }, { printed })).toThrow(alone);
+      }
+    });
+  });
 });

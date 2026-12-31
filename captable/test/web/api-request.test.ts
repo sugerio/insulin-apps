@@ -2,12 +2,26 @@ import "./setup.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "#shared";
 import { onUnauthorized } from "../../src/app/api/client.ts";
-import { ApiRequestError, apiRequest, attachmentName, CONTRACT_MISMATCH, routePath, saveFile } from "../../src/app/api/request.ts";
+import { ApiRequestError, apiRequest, attachmentName, CONTRACT_MISMATCH, isAbortError, routePath, saveFile } from "../../src/app/api/request.ts";
+import { isAmbiguous } from "../../src/app/lib/flow.ts";
 import { capTable, org, ORG_ID, uuid } from "./support/acme.ts";
 import { apiError } from "./support/mockApi.ts";
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+}
+
+/**
+ * An answer whose headers arrived but whose body is still being read: `fetch` has resolved, and `json()` waits until
+ * the test settles it, as when someone leaves a page while its reads are still arriving.
+ */
+function heldBody(status: number) {
+  const response = new Response(null, { status });
+  let fail: (error: unknown) => void = () => {};
+  const read = vi.spyOn(response, "json").mockReturnValue(new Promise((_, reject) => {
+    fail = reject;
+  }));
+  return { response, read, fail: (error: unknown) => fail(error) };
 }
 
 let unauthorized: ReturnType<typeof vi.fn<() => void>>;
@@ -107,6 +121,98 @@ describe("typed API client", () => {
   it("passes aborts through untouched", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("Aborted", "AbortError")));
     await expect(apiRequest(api.routes.getDashboard, { params: { orgId: ORG_ID } })).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  describe("a body read the request's own signal aborted", () => {
+    // Leaving a page aborts its reads, sometimes after the headers arrived and while the body is still being read: that
+    // is the page going away, not an answer to check against the contract.
+    async function abortWhileReading(status: number, rejection: unknown) {
+      const held = heldBody(status);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(held.response));
+      const controller = new AbortController();
+      const result = apiRequest(api.routes.getDashboard, { params: { orgId: ORG_ID }, signal: controller.signal }).catch((error: unknown) => error);
+      await vi.waitFor(() => expect(held.read).toHaveBeenCalledOnce());
+      controller.abort();
+      held.fail(rejection);
+      return result;
+    }
+
+    it("passes the read's own abort through and logs nothing", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const abort = new DOMException("The operation was aborted.", "AbortError");
+      expect(await abortWhileReading(200, abort)).toBe(abort);
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it("turns any other failed read into an abort while the signal is aborted", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const failure = await abortWhileReading(200, new TypeError("network error"));
+      expect(failure).not.toBeInstanceOf(ApiRequestError);
+      expect(isAbortError(failure)).toBe(true);
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it("rejects a refusal whose body read was aborted with the abort, not an ApiRequestError", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const failure = await abortWhileReading(503, new TypeError("network error"));
+      expect(failure).not.toBeInstanceOf(ApiRequestError);
+      expect(isAbortError(failure)).toBe(true);
+      expect(error).not.toHaveBeenCalled();
+      expect(unauthorized).not.toHaveBeenCalled();
+    });
+
+    it("still reports a 401 once when its body read was aborted: the status alone says the session is gone", async () => {
+      const failure = await abortWhileReading(401, new DOMException("The operation was aborted.", "AbortError"));
+      expect(isAbortError(failure)).toBe(true);
+      expect(unauthorized).toHaveBeenCalledOnce();
+    });
+
+    it("leaves an unreadable answer a contract error when the signal isn't aborted", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const live = new AbortController().signal;
+      vi.stubGlobal("fetch", vi.fn()
+        .mockResolvedValueOnce(new Response("<html>not json</html>", { status: 200, headers: { "Content-Type": "text/html" } }))
+        .mockResolvedValueOnce(json({ ...capTable("ownership"), metrics: { fullyDiluted: 24312120 } })));
+      await expect(apiRequest(api.routes.getDashboard, { params: { orgId: ORG_ID }, signal: live })).rejects.toMatchObject({ name: "ApiRequestError", code: "internal", message: CONTRACT_MISMATCH });
+      expect(error).toHaveBeenCalledOnce();
+      expect(error.mock.calls[0]![0]).toBe(CONTRACT_MISMATCH);
+      error.mockClear();
+      await expect(apiRequest(api.routes.getCapTable, { params: { orgId: ORG_ID }, signal: live })).rejects.toMatchObject({ name: "ApiRequestError", code: "internal", message: CONTRACT_MISMATCH });
+      expect(error).toHaveBeenCalledOnce();
+      expect(error.mock.calls[0]![0]).toBe(CONTRACT_MISMATCH);
+    });
+
+    it("decides by the signal, not the error: a failed read with a live signal is still the answer's problem", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const ok = heldBody(200);
+      const refused = heldBody(503);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(ok.response).mockResolvedValueOnce(refused.response));
+      const live = new AbortController().signal;
+      const read = apiRequest(api.routes.getDashboard, { params: { orgId: ORG_ID }, signal: live }).catch((cause: unknown) => cause);
+      await vi.waitFor(() => expect(ok.read).toHaveBeenCalledOnce());
+      ok.fail(new DOMException("The operation was aborted.", "AbortError"));
+      expect(await read).toMatchObject({ name: "ApiRequestError", code: "internal", message: CONTRACT_MISMATCH });
+      expect(error).toHaveBeenCalledOnce();
+      const refusal = apiRequest(api.routes.getDashboard, { params: { orgId: ORG_ID }, signal: live }).catch((cause: unknown) => cause);
+      await vi.waitFor(() => expect(refused.read).toHaveBeenCalledOnce());
+      refused.fail(new TypeError("network error"));
+      expect(await refusal).toMatchObject({ name: "ApiRequestError", status: 503, code: "unavailable", body: null });
+      expect(error).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a write sent without a signal ambiguous when its answer can't be read, whatever the read threw", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const held = heldBody(200);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(held.response));
+      const result = apiRequest(api.routes.patchOrg, { params: { orgId: ORG_ID }, body: { version: 3, displayName: "Acme Robotics Labs" } }).catch((error: unknown) => error);
+      await vi.waitFor(() => expect(held.read).toHaveBeenCalledOnce());
+      held.fail(new DOMException("The operation was aborted.", "AbortError"));
+      const failure = await result;
+      expect(failure).toBeInstanceOf(ApiRequestError);
+      expect(failure).toMatchObject({ code: "internal", message: CONTRACT_MISMATCH });
+      // The server may have recorded it: the write flow must say so, not "nothing was recorded".
+      expect(isAmbiguous(failure)).toBe(true);
+    });
   });
 
   it("saves a download as an attachment under the server's file name", async () => {

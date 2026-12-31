@@ -168,28 +168,289 @@ params:
     label: Arkansas's Low Income Tax Table limit, Filing Status 2 with 2 or more dependants
     value: 37200
     source: "[I], Low Income Tax Tables"
+  # The Low Income Tax Tables ([I], Low Income Tax Tables, Rev 10/15/2026): the tax on Arkansas AGI (line 25), the
+  # standard deduction built in, by $100 rows "FROM ... TO", each row's tax as its "rate" (an amount, read with step):
+  # each row is "more than the row above, but not more than upTo", the table's last row taking AGI up to its limit.
+  arLowTableSingle:
+    label: Arkansas's Low Income Tax Table's tax by Arkansas AGI, Filing Status 1
+    source: "[I], Low Income Tax Tables (Rev 10/15/2026): from $15,083 ($29) to $18,000 ($232)"
+    value:
+      - { upTo: 15082, rate: 0 }
+      - { upTo: 15100, rate: 29 }
+      - { upTo: 15200, rate: 36 }
+      - { upTo: 15300, rate: 43 }
+      - { upTo: 15400, rate: 50 }
+      - { upTo: 15500, rate: 57 }
+      - { upTo: 15600, rate: 64 }
+      - { upTo: 15700, rate: 71 }
+      - { upTo: 15800, rate: 78 }
+      - { upTo: 15900, rate: 85 }
+      - { upTo: 16000, rate: 92 }
+      - { upTo: 16100, rate: 99 }
+      - { upTo: 16200, rate: 106 }
+      - { upTo: 16300, rate: 113 }
+      - { upTo: 16400, rate: 120 }
+      - { upTo: 16500, rate: 127 }
+      - { upTo: 16600, rate: 134 }
+      - { upTo: 16700, rate: 141 }
+      - { upTo: 16800, rate: 148 }
+      - { upTo: 16900, rate: 155 }
+      - { upTo: 17000, rate: 162 }
+      - { upTo: 17100, rate: 169 }
+      - { upTo: 17200, rate: 176 }
+      - { upTo: 17300, rate: 183 }
+      - { upTo: 17400, rate: 190 }
+      - { upTo: 17500, rate: 197 }
+      - { upTo: 17600, rate: 204 }
+      - { upTo: 17700, rate: 211 }
+      - { upTo: 17800, rate: 218 }
+      - { upTo: 17900, rate: 225 }
+      - { rate: 232 }
+  arLowTableHoh1:
+    label: Arkansas's Low Income Tax Table's tax by Arkansas AGI, Filing Status 3 or 6 with 1 or no dependants
+    source: "[I], Low Income Tax Tables (Rev 10/15/2026): from $21,446 ($69) to $26,100 ($502)"
+    value:
+      - { upTo: 21445, rate: 0 }
+      - { upTo: 21500, rate: 69 }
+      - { upTo: 21600, rate: 79 }
+      - { upTo: 21700, rate: 88 }
+      - { upTo: 21800, rate: 98 }
+      - { upTo: 21900, rate: 107 }
+      - { upTo: 22000, rate: 116 }
+      - { upTo: 22100, rate: 126 }
+      - { upTo: 22200, rate: 135 }
+      - { upTo: 22300, rate: 145 }
+      - { upTo: 22400, rate: 154 }
+      - { upTo: 22500, rate: 163 }
+      - { upTo: 22600, rate: 173 }
+      - { upTo: 22700, rate: 182 }
+      - { upTo: 22800, rate: 192 }
+      - { upTo: 22900, rate: 201 }
+      - { upTo: 23000, rate: 210 }
+      - { upTo: 23100, rate: 220 }
+      - { upTo: 23200, rate: 229 }
+      - { upTo: 23300, rate: 239 }
+      - { upTo: 23400, rate: 248 }
+      - { upTo: 23500, rate: 257 }
+      - { upTo: 23600, rate: 267 }
+      - { upTo: 23700, rate: 276 }
+      - { upTo: 23800, rate: 286 }
+      - { upTo: 23900, rate: 295 }
+      - { upTo: 24000, rate: 304 }
+      - { upTo: 24100, rate: 314 }
+      - { upTo: 24200, rate: 323 }
+      - { upTo: 24300, rate: 333 }
+      - { upTo: 24400, rate: 342 }
+      - { upTo: 24500, rate: 351 }
+      - { upTo: 24600, rate: 361 }
+      - { upTo: 24700, rate: 370 }
+      - { upTo: 24800, rate: 380 }
+      - { upTo: 24900, rate: 389 }
+      - { upTo: 25000, rate: 398 }
+      - { upTo: 25100, rate: 408 }
+      - { upTo: 25200, rate: 417 }
+      - { upTo: 25300, rate: 427 }
+      - { upTo: 25400, rate: 436 }
+      - { upTo: 25500, rate: 445 }
+      - { upTo: 25600, rate: 455 }
+      - { upTo: 25700, rate: 464 }
+      - { upTo: 25800, rate: 474 }
+      - { upTo: 25900, rate: 483 }
+      - { upTo: 26000, rate: 492 }
+      - { rate: 502 }
+  arLowTableHoh2:
+    label: Arkansas's Low Income Tax Table's tax by Arkansas AGI, Filing Status 3 or 6 with 2 or more dependants
+    source: "[I], Low Income Tax Tables (Rev 10/15/2026): from $25,563 ($97) to $29,900 ($630)"
+    value:
+      - { upTo: 25562, rate: 0 }
+      - { upTo: 25600, rate: 97 }
+      - { upTo: 25700, rate: 109 }
+      - { upTo: 25800, rate: 122 }
+      - { upTo: 25900, rate: 134 }
+      - { upTo: 26000, rate: 146 }
+      - { upTo: 26100, rate: 159 }
+      - { upTo: 26200, rate: 171 }
+      - { upTo: 26300, rate: 184 }
+      - { upTo: 26400, rate: 196 }
+      - { upTo: 26500, rate: 208 }
+      - { upTo: 26600, rate: 221 }
+      - { upTo: 26700, rate: 233 }
+      - { upTo: 26800, rate: 246 }
+      - { upTo: 26900, rate: 258 }
+      - { upTo: 27000, rate: 270 }
+      - { upTo: 27100, rate: 283 }
+      - { upTo: 27200, rate: 295 }
+      - { upTo: 27300, rate: 308 }
+      - { upTo: 27400, rate: 320 }
+      - { upTo: 27500, rate: 332 }
+      - { upTo: 27600, rate: 345 }
+      - { upTo: 27700, rate: 357 }
+      - { upTo: 27800, rate: 370 }
+      - { upTo: 27900, rate: 382 }
+      - { upTo: 28000, rate: 394 }
+      - { upTo: 28100, rate: 407 }
+      - { upTo: 28200, rate: 419 }
+      - { upTo: 28300, rate: 432 }
+      - { upTo: 28400, rate: 444 }
+      - { upTo: 28500, rate: 456 }
+      - { upTo: 28600, rate: 469 }
+      - { upTo: 28700, rate: 481 }
+      - { upTo: 28800, rate: 494 }
+      - { upTo: 28900, rate: 506 }
+      - { upTo: 29000, rate: 518 }
+      - { upTo: 29100, rate: 531 }
+      - { upTo: 29200, rate: 543 }
+      - { upTo: 29300, rate: 556 }
+      - { upTo: 29400, rate: 568 }
+      - { upTo: 29500, rate: 580 }
+      - { upTo: 29600, rate: 593 }
+      - { upTo: 29700, rate: 605 }
+      - { upTo: 29800, rate: 618 }
+      - { rate: 630 }
+  arLowTableJoint1:
+    label: Arkansas's Low Income Tax Table's tax by Arkansas AGI, Filing Status 2 with 1 or no dependants
+    source: "[I], Low Income Tax Tables (Rev 10/15/2026): from $25,437 ($80) to $30,000 ($548)"
+    value:
+      - { upTo: 25436, rate: 0 }
+      - { upTo: 25500, rate: 80 }
+      - { upTo: 25600, rate: 91 }
+      - { upTo: 25700, rate: 101 }
+      - { upTo: 25800, rate: 112 }
+      - { upTo: 25900, rate: 122 }
+      - { upTo: 26000, rate: 132 }
+      - { upTo: 26100, rate: 143 }
+      - { upTo: 26200, rate: 153 }
+      - { upTo: 26300, rate: 164 }
+      - { upTo: 26400, rate: 174 }
+      - { upTo: 26500, rate: 184 }
+      - { upTo: 26600, rate: 195 }
+      - { upTo: 26700, rate: 205 }
+      - { upTo: 26800, rate: 216 }
+      - { upTo: 26900, rate: 226 }
+      - { upTo: 27000, rate: 236 }
+      - { upTo: 27100, rate: 247 }
+      - { upTo: 27200, rate: 257 }
+      - { upTo: 27300, rate: 268 }
+      - { upTo: 27400, rate: 278 }
+      - { upTo: 27500, rate: 288 }
+      - { upTo: 27600, rate: 299 }
+      - { upTo: 27700, rate: 309 }
+      - { upTo: 27800, rate: 320 }
+      - { upTo: 27900, rate: 330 }
+      - { upTo: 28000, rate: 340 }
+      - { upTo: 28100, rate: 351 }
+      - { upTo: 28200, rate: 361 }
+      - { upTo: 28300, rate: 372 }
+      - { upTo: 28400, rate: 382 }
+      - { upTo: 28500, rate: 392 }
+      - { upTo: 28600, rate: 403 }
+      - { upTo: 28700, rate: 413 }
+      - { upTo: 28800, rate: 424 }
+      - { upTo: 28900, rate: 434 }
+      - { upTo: 29000, rate: 444 }
+      - { upTo: 29100, rate: 455 }
+      - { upTo: 29200, rate: 465 }
+      - { upTo: 29300, rate: 476 }
+      - { upTo: 29400, rate: 486 }
+      - { upTo: 29500, rate: 496 }
+      - { upTo: 29600, rate: 507 }
+      - { upTo: 29700, rate: 517 }
+      - { upTo: 29800, rate: 528 }
+      - { upTo: 29900, rate: 538 }
+      - { rate: 548 }
+  arLowTableJoint2:
+    label: Arkansas's Low Income Tax Table's tax by Arkansas AGI, Filing Status 2 with 2 or more dependants
+    source: "[I], Low Income Tax Tables (Rev 10/15/2026): from $30,614 ($115) to $37,200 ($806)"
+    value:
+      - { upTo: 30613, rate: 0 }
+      - { upTo: 30700, rate: 115 }
+      - { upTo: 30800, rate: 126 }
+      - { upTo: 30900, rate: 136 }
+      - { upTo: 31000, rate: 146 }
+      - { upTo: 31100, rate: 157 }
+      - { upTo: 31200, rate: 167 }
+      - { upTo: 31300, rate: 178 }
+      - { upTo: 31400, rate: 188 }
+      - { upTo: 31500, rate: 198 }
+      - { upTo: 31600, rate: 209 }
+      - { upTo: 31700, rate: 219 }
+      - { upTo: 31800, rate: 230 }
+      - { upTo: 31900, rate: 240 }
+      - { upTo: 32000, rate: 250 }
+      - { upTo: 32100, rate: 261 }
+      - { upTo: 32200, rate: 271 }
+      - { upTo: 32300, rate: 282 }
+      - { upTo: 32400, rate: 292 }
+      - { upTo: 32500, rate: 303 }
+      - { upTo: 32600, rate: 314 }
+      - { upTo: 32700, rate: 324 }
+      - { upTo: 32800, rate: 335 }
+      - { upTo: 32900, rate: 346 }
+      - { upTo: 33000, rate: 357 }
+      - { upTo: 33100, rate: 367 }
+      - { upTo: 33200, rate: 378 }
+      - { upTo: 33300, rate: 389 }
+      - { upTo: 33400, rate: 399 }
+      - { upTo: 33500, rate: 410 }
+      - { upTo: 33600, rate: 421 }
+      - { upTo: 33700, rate: 431 }
+      - { upTo: 33800, rate: 442 }
+      - { upTo: 33900, rate: 453 }
+      - { upTo: 34000, rate: 464 }
+      - { upTo: 34100, rate: 474 }
+      - { upTo: 34200, rate: 485 }
+      - { upTo: 34300, rate: 496 }
+      - { upTo: 34400, rate: 506 }
+      - { upTo: 34500, rate: 517 }
+      - { upTo: 34600, rate: 528 }
+      - { upTo: 34700, rate: 538 }
+      - { upTo: 34800, rate: 549 }
+      - { upTo: 34900, rate: 560 }
+      - { upTo: 35000, rate: 571 }
+      - { upTo: 35100, rate: 581 }
+      - { upTo: 35200, rate: 592 }
+      - { upTo: 35300, rate: 603 }
+      - { upTo: 35400, rate: 613 }
+      - { upTo: 35500, rate: 624 }
+      - { upTo: 35600, rate: 635 }
+      - { upTo: 35700, rate: 645 }
+      - { upTo: 35800, rate: 656 }
+      - { upTo: 35900, rate: 667 }
+      - { upTo: 36000, rate: 678 }
+      - { upTo: 36100, rate: 688 }
+      - { upTo: 36200, rate: 699 }
+      - { upTo: 36300, rate: 710 }
+      - { upTo: 36400, rate: 720 }
+      - { upTo: 36500, rate: 731 }
+      - { upTo: 36600, rate: 742 }
+      - { upTo: 36700, rate: 752 }
+      - { upTo: 36800, rate: 763 }
+      - { upTo: 36900, rate: 774 }
+      - { upTo: 37000, rate: 785 }
+      - { upTo: 37100, rate: 795 }
+      - { rate: 806 }
   # Who must file ([I], Who must file a tax return): gross income at or over these.
   arFileSingle:
     label: Arkansas's filing threshold, single
-    value: 14644
+    value: 15083
     source: "[I], Who must file a tax return"
   arFileHoh1:
     label: Arkansas's filing threshold, head of household or qualifying surviving spouse with 1 or no dependants
-    value: 20821
+    value: 21446
     source: "[I], Who must file a tax return"
   arFileHoh2:
     label: Arkansas's filing threshold, head of household or qualifying surviving spouse with 2 or more dependants
-    value: 24819
+    value: 25563
     source: "[I], Who must file a tax return"
   arFileJoint1:
     label: Arkansas's filing threshold, married filing jointly with 1 or no dependants
-    value: 24696
+    value: 25437
     source: "[I], Who must file a tax return"
   arFileJoint2:
     label: Arkansas's filing threshold, married filing jointly with 2 or more dependants
-    value: 29723
+    value: 30614
     source: "[I], Who must file a tax return"
   arFileSeparate:
     label: Arkansas's filing threshold, married filing separately
-    value: 9470
+    value: 9740
     source: "[I], Who must file a tax return"

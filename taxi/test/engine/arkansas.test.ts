@@ -165,6 +165,50 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect([line("AR1000F.24"), line("AR1000F.24", "p2")]).toEqual(["900", "300"]);
   });
 
+  it("taxes net taxable income as DFA's 2026 Regular Tax Table's rows do, the rows a dollar later from $75,001, and from $100,501 the last row's tax plus 3.7%", () => {
+    // ar-single-wages has $120 of interest besides the wages, and the $2,540 standard deduction.
+    const line29 = (taxable: number) => {
+      const wages = String(taxable - 120 + 2540);
+      const input = withBoxes(golden("ar-single-wages"), "p1", "W2", { "1": wages, "3": wages, "5": wages, "16": wages });
+      // The Regular Tax Table's own lines: at a low income, the return itself may use a Low Income Tax Table.
+      expect(lineOf(input, "AR.w28std")).toBe(String(taxable));
+      return lineOf(input, "AR.w29std");
+    };
+    // [I], 2026 Regular Income Tax Table (rows "as much as ... but less than"), and its rule from $100,501.
+    const rows: [number, string][] = [
+      [5899, "1"], [5900, "3"], [9000, "65"], [17999, "313"], [74800, "2391"], [74999, "2395"], [75000, "2395"], [75001, "2398"],
+      [97500, "3227"], [97501, "3238"], [100400, "3621"], [100401, "3635"], [100500, "3635"], [100501, "3635"], [110000, "3987"],
+    ];
+    for (const [taxable, tax] of rows) expect(line29(taxable), String(taxable)).toBe(tax);
+  });
+
+  it("uses a Low Income Tax Table where its line 38 is at most the Regular Tax Table's, giving up the $6,000 for it, and says so", () => {
+    const low = withBoxes(golden("ar-single-wages"), "p1", "W2", { "1": "16000", "3": "16000", "5": "16000", "16": "16000" });
+    expect(lineOf(low, "AR.totalIncomeAllSources")).toBe("16120");
+    expect([lineOf(low, "AR.lowQualifies"), lineOf(low, "AR.table"), lineOf(low, "AR1000F.26")]).toEqual(["1", "1", "1"]);
+    // Line 25's row, $16,101 to $16,200, on the single table: $106, less the $29 credit and the full $60 additional credit.
+    expect([lineOf(low, "AR1000F.27"), lineOf(low, "AR1000F.28"), lineOf(low, "AR1000F.29"), lineOf(low, "AR1000F.38")]).toEqual(["0", "16120", "106", "17"]);
+    expect(Number(lineOf(low, "AR.regularLine38"))).toBeGreaterThan(17);
+    expect(worksheetNotes(low)).toContain("Taxi used Arkansas's Low Income Tax Table (line 26)");
+    // Over the single table's $18,000 limit: the Regular Tax Table, and the note says why.
+    const over = withBoxes(golden("ar-single-wages"), "p1", "W2", { "1": "17900", "3": "17900", "5": "17900", "16": "17900" });
+    expect([lineOf(over, "AR.lowQualifies"), lineOf(over, "AR.table")]).toEqual(["0", "2"]);
+    expect(worksheetNotes(over)).toContain("your total income from all sources is over the Low Income Tax Table's limit");
+    // A retiree at 70 with a $12,000 pension and $5,000 of social security: both tables owe nothing, so the low-income one,
+    // without the $6,000 exemption and with 65 Special.
+    const retiree = golden("ar-senior-blind");
+    retiree.slips = [
+      { id: "p1-r", person: "p1", type: "R", issuer: "Fabrikam Pension Plan", boxes: { "1": "12000", "2A": "12000", "7A": "7", "15": "AR", "14": "0" } },
+      { id: "p1-ssa", person: "p1", type: "SSA", issuer: "Social Security Administration", boxes: { "5": "5000" } },
+    ];
+    retiree.answers = { ...retiree.answers, p1: { ...retiree.answers.p1, hasWages: false, hasInterest: false, hasPension: true, hasSocialSecurity: true, arMilitaryRetirement: false } };
+    expect(lineOf(retiree, "AR.totalIncomeAllSources")).toBe("17000");
+    expect([lineOf(retiree, "AR.table"), lineOf(retiree, "AR1000F.18A"), lineOf(retiree, "AR.lowIncomeLine38"), lineOf(retiree, "AR.regularLine38")]).toEqual(["1", "12000", "0", "0"]);
+    // 65, 65 Special and blind, besides the taxpayer's own box.
+    expect(lineOf(retiree, "AR1000F.7A")).toBe("116");
+    expect(worksheetNotes(retiree)).toContain("Taxi didn't take your exclusion of active-duty military pay (line 9) or your $6,000 retirement exemption");
+  });
+
   it("takes an Arkansas extension payment on line 41", () => {
     const base = golden("ar-single-wages");
     const paid = golden("ar-single-wages", { p1: { arExtensionPayment: "250" } });

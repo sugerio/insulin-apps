@@ -213,8 +213,9 @@ lines:
     source: "[I], Student Loan Interest Deduction Worksheet: Filing Status 2 and 4's amounts; lines 11 to 15 divide it by each spouse's interest"
   AR.fs4LoanA:
     label: "Filing Status 4: column A's part of the student loan interest deduction, by the interest each spouse paid"
+    source: "[I], Student Loan Interest Worksheet, lines 11 to 15: line 10 times column A's share of the interest, rounded to three places"
     formula: >-
-      if(line.AR.fs4Loan == 0, 0, round(line.AR.fs4Loan * line.AR.ownLoanPaid / (line.AR.ownLoanPaid + spouse.line.AR.ownLoanPaid), 0))
+      if(line.AR.fs4Loan == 0, 0, round(line.AR.fs4Loan * round(line.AR.ownLoanPaid / (line.AR.ownLoanPaid + spouse.line.AR.ownLoanPaid), 3), 0))
   AR.cLoan:
     label: "Filing Status 4: this person's column's student loan interest deduction"
     formula: >-
@@ -491,7 +492,12 @@ lines:
     source: "[I], Low Income Tax Tables, rules 1 and 2: total income from all sources within the limits; married couples must file Filing Status 2"
   AR.lowTax:
     label: "Low Income Tax Table: the tax on line 25"
-    formula: "line.AR.l25 * 0"
+    formula: >-
+      if(line.AR.lowQualifies == 0, 0, if(line.AR.baseStatus == 1, step(param.arLowTableSingle, line.AR.l25),
+      if(line.AR.baseStatus == 3 or line.AR.baseStatus == 6, if(line.AR.dependants >= 2, step(param.arLowTableHoh2, line.AR.l25),
+      step(param.arLowTableHoh1, line.AR.l25)), if(line.AR.dependants >= 2, step(param.arLowTableJoint2, line.AR.l25),
+      step(param.arLowTableJoint1, line.AR.l25)))))
+    source: '[I], Low Income Tax Tables, rule 5: "Find your Adjusted Gross Income from line 25 ... in the appropriate table below"'
   AR.lowIncomeLine38:
     label: Line 38 with a Low Income Tax Table (0 when the return can't use one)
     formula: >-

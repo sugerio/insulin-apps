@@ -77,15 +77,12 @@ states:
       Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
       instead: type them into the Department's own fill-in forms from revenue.ky.gov, then print, sign and mail those
       forms, not Taxi's list.
-    # SUG-11012 §7 (lines 34 to 40), §9.2 (the local taxes, named only: Taxi asks and works out nothing of them) and the
-    # interim refusal R-KY11 (scope.yaml): Kentucky National Guard membership isn't asked until Chengjun Yuan approves it.
+    # SUG-11012 §7 (lines 34 to 40) and §9.2 (the local taxes, named only: Taxi asks and works out nothing of them).
     disclosures: >-
       Your Kentucky return leaves out the refund contributions (Form 740, lines 38 and 39), a refund applied to
       {nextYear}'s estimated tax (line 40) and the penalty for underpaid estimated tax (Form 2210-K), which the Kentucky
-      Department of Revenue figures: you can add them on the form yourself. Taxi doesn't ask about the $20 personal tax
-      credit for a member of the Kentucky National Guard (Schedule ITC, Section B), so it doesn't prepare a Kentucky
-      return with military pay. It doesn't prepare the local occupational license tax returns of Kentucky's cities,
-      counties and school districts either.
+      Department of Revenue figures: you can add them on the form yourself. Taxi doesn't prepare the local occupational
+      license tax returns of Kentucky's cities, counties and school districts either.
     # What the person types in that Taxi doesn't store (SUG-11012 §9.1.5): names, SSNs and the address, each payer's
     # federal ID on Schedule KW-2, each qualifying child's SSN on Schedule ITC, the political party fund box, the driver's
     # license number and the signatures. What goes with Form 740: [I] pp. 14 and 16.

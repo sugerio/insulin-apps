@@ -1,16 +1,17 @@
 # What Taxi's 2026 Form 740 refuses (SUG-11012 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Kentucky's own, R-KY1 to R-KY10, with the interim R-KY11. Each says which form or credit Taxi doesn't prepare, and stops
-# the printing: the filer's Form 740 tax (line 12) adds them. Each question is per person; on a joint or combined return
-# either spouse's Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0
-# (test/engine/golden.test.ts, ALWAYS_ZERO).
+# Kentucky's own, R-KY1 to R-KY10. Each says which form or credit Taxi doesn't prepare, and stops the printing: the
+# filer's Form 740 tax (line 12) adds them. Each question is per person; on a joint or combined return either spouse's
+# Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO). The interim R-KY11, which refused a return with military pay while Taxi didn't ask about the Kentucky
+# National Guard credit, is gone: kyNationalGuard asks it (SUG-12599).
 lines:
   KYSCOPE.return:
     label: Situations Taxi's Kentucky return doesn't handle
     formula: >-
       if(line.KY.return == 1, line.ST.scope + line.KYSCOPE.additions + line.KYSCOPE.subtractions + line.KYSCOPE.pension
       + line.KYSCOPE.tuition + line.KYSCOPE.credits + line.KYSCOPE.spouseIncome + line.KYSCOPE.gifts
-      + line.KYSCOPE.mortgageInsurance + line.KYSCOPE.itemizedLimit + line.KYSCOPE.apart + line.KYSCOPE.military, 0)
+      + line.KYSCOPE.mortgageInsurance + line.KYSCOPE.itemizedLimit + line.KYSCOPE.apart, 0)
   # R-KY1
   KYSCOPE.additions:
     label: Other Kentucky additions (Schedule M, lines 2 to 5)
@@ -100,13 +101,3 @@ lines:
       if(line.KY.joint == 1, if(answer.livedApartAllYear,
       unsupported("You and your spouse didn't live together in {year}: Kentucky then has you file separate returns (KRS 141.180(3)), which Taxi doesn't prepare from a joint federal return"), 0), 0)
     source: "KRS 141.180(3): \"A husband and wife not living together shall make separate returns\""
-  # R-KY11, interim (Taxi Lead on SUG-12265): Kentucky's $20 personal tax credit for a member of the Kentucky National
-  # Guard at the end of the year (KRS 141.020(3)(a)8, Schedule ITC Section B) needs a status answer Chengjun Yuan hasn't
-  # approved, so a return with military pay (kyActiveDutyPay, whose words cover Guard pay) is refused until a follow-up
-  # adds the answer.
-  KYSCOPE.military:
-    label: Military pay, while Taxi doesn't ask about the Kentucky National Guard credit
-    formula: >-
-      if(line.KY.ownActiveDuty > 0, unsupported("Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of {year} (Schedule ITC, Section B), and Taxi doesn't ask about it yet, so Taxi doesn't prepare your Kentucky Form 740 when you have military pay"), 0)
-      + if(line.KY.joint == 1, if(spouse.line.KY.ownActiveDuty > 0, unsupported("Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of {year} (Schedule ITC, Section B), and Taxi doesn't ask about it yet, so Taxi doesn't prepare your Kentucky Form 740 when you have military pay"), 0), 0)
-    source: "KRS 141.020(3)(a)8; [ITC] Section B; [I] p. 10"

@@ -1242,6 +1242,27 @@ questions:
       you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
       counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
       that doesn't meet this test.
+  # New York's Empire State child credit counts a child who "is a citizen or national of the United States, or an
+  # individual with an individual taxpayer identification number" (Tax Law 606(c-1)(1-a)(D)(vi); IT-213-I (2026) word for
+  # word), the literal reading Chengjun Yuan chose (card e664fef4 on SUG-9159). citizenOrResident puts a resident alien
+  # with them, and an SSN says nothing of it, so it is asked of a child with an SSN who answered Yes to citizenOrResident
+  # and meets every other test, on a return where it can change Form IT-213 (DEP.esccAsk; figures SUG-11288 §1.3, §1.4).
+  # Only the yes or no is stored, with the return, never in a log or a usage count (identifier). No default: a saved
+  # return that now needs it shows it as missing, and never assumes citizenship. On Personal info (about), under the
+  # dependant's name, like every dependant's question (SUG-10176).
+  nyCitizenOrNational:
+    type: boolean
+    module: about
+    dependant: true
+    identifier: true
+    ask: A citizen or national of the United States
+    help: >-
+      For New York's Empire State child credit (Form IT-213), a qualifying child "is a citizen or national of the United
+      States or an individual with an individual taxpayer identification number issued by the Internal Revenue Service"
+      (IT-213-I). A U.S. national who isn't a citizen owes allegiance to the United States, such as an American Samoan. A
+      child with a social security number who is neither, such as a lawful permanent resident, isn't counted for this
+      credit, though they count as a U.S. resident alien elsewhere on your return. Needed to know if they qualify for this
+      credit.
   # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
   # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
   # dependent" (2026's, updated November 10, 2026, says the same). Asked on every New York return of a married filer not
@@ -2110,28 +2131,106 @@ lines:
     label: Total taxes
     formula: "line.IT201.61"
 
-  # Form IT-213: the Empire State child credit.
+  # Form IT-213: the Empire State child credit, for New York's own qualifying child (Tax Law 606(c-1)(1-a)(D)), not the
+  # federal one: nothing bars a filer someone can claim, and a child counts by an SSN or an ITIN, as (vi) and the
+  # department's number rule say (incident SUG-9159, E1 to E3; figures SUG-9187 and SUG-11288; Chengjun Yuan's card
+  # e664fef4 and Taxi Lead's decisions Q1 to Q3). Each test is the child's own line, so Part 2 lists exactly the children
+  # lines 1 and 3 count (forms.yaml, which: line.DEP.esccChild), and the citizen-or-national question is read last,
+  # behind every other test.
+  NYS.esccNumbers:
+    label: You, and your spouse on a joint return, have the social security number or ITIN the Empire State child credit needs (1 for yes)
+    formula: >-
+      if(if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0)) == 1
+      and if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin"
+      or spouse.answer.tin == "renewing", 1, 0)), 1) == 1, 1, 0)
+    source: >-
+      tax.ny.gov, Empire State child credit: "a valid Social Security number (SSN) or individual taxpayer identification
+      number (ITIN) for you"; on a joint return, both spouses' (IT-201-I). An expired ITIN being renewed counts; one applied
+      for with this return doesn't until it is issued (Taxi Lead's decisions Q1 and Q2, SUG-9187)
+  DEP.esccTests:
+    each: dependant
+    label: Your child, sibling or a descendant of one, with you more than half the year, under 17, who didn't provide over half of their own support or file a joint return (1 for yes)
+    formula: >-
+      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and dependant.age < 17
+      and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn, 1, 0)
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(i) to (v), and (E): a child (an offspring, stepchild, eligible foster child or adopted
+      child), sibling or stepsibling, or a descendant of one; the same principal place of abode for more than half the
+      year; not yet 17; not over half of their own support; no joint return. No federal age, dependency or residence test
+  DEP.esccItin:
+    each: dependant
+    label: Has an ITIN (1 for yes)
+    formula: 'if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing", 1, 0))'
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(vi): "an individual with an individual taxpayer identification number issued by the internal
+      revenue service", whatever their citizenship. An expired ITIN being renewed counts (Q1)
+  DEP.esccPossible:
+    each: dependant
+    label: Meets New York's tests for a qualifying child but the citizen-or-national question, with an SSN or ITIN (1 for yes)
+    formula: >-
+      if(line.DEP.esccTests == 1 and (line.DEP.esccItin == 1 or ((dependant.answer.hasSSN or dependant.answer.dependantTin == "ssn")
+      and dependant.answer.citizenOrResident)), 1, 0)
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(vi), and tax.ny.gov, Empire State child credit: "a valid Social Security number (SSN) or
+      individual taxpayer identification number (ITIN) … for each child you list on your Form IT-213". An ATIN, an ITIN
+      applied for and no number don't count. A child with an SSN who is neither a citizen, a national nor a resident alien
+      has no ITIN either, so fails (vi)
+  DEP.esccOwn:
+    each: dependant
+    label: Your own or foster child (1 for yes)
+    formula: 'if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 1, 0)'
+  DEP.esccCandidate:
+    each: dependant
+    label: A qualifying child for the Empire State child credit if a U.S. citizen or national, on this return (1 for yes)
+    formula: >-
+      if(return.line.NYS.esccNumbers == 1 and line.DEP.esccPossible == 1, if(return.line.US.claimable == 1, line.DEP.esccOwn, 1), 0)
+    source: >-
+      A filer someone can claim as a dependent counts only their own or foster child: a parent of the child comes first,
+      often the person who can claim the filer, and anyone else claims only if no parent does and with a higher federal
+      AGI than every parent's (Tax Law 606(c-1)(1-a)(F)(i), (iii)). Taxi asks neither, so this is the cautious side of (F),
+      not all of it (Taxi Lead's decision Q3, SUG-9187)
+  DEP.esccMost:
+    each: dependant
+    label: The most the child can add to the Empire State child credit
+    formula: 'if(line.DEP.esccCandidate == 1, if(dependant.age < 4, param.esccYoung, param.esccOlder), 0)'
+  NYS.esccAsked:
+    label: Counting every child who could qualify, the Empire State child credit is more than 0, so whether each child with an SSN is a U.S. citizen or national is asked (1 for yes)
+    formula: "if(sum(dependants.DEP.esccMost) > line.IT213.8, 1, 0)"
+    source: >-
+      IT-213-I (2026), line 9: "If the amount is zero or less, you are not eligible to claim the Empire State child
+      credit. Do not complete this form or submit it with your return" (figures SUG-11288 §1.4)
+  DEP.esccAsk:
+    each: dependant
+    label: Asked whether the child is a U.S. citizen or national (1 for yes)
+    formula: "if(line.DEP.esccCandidate == 1 and line.DEP.esccItin == 0, return.line.NYS.esccAsked, 0)"
   DEP.esccChild:
     each: dependant
     label: A qualifying child for the Empire State child credit (1 for yes)
-    formula: "if(dependant.age < 17, line.DEP.qualifyingChild, 0)"
+    formula: >-
+      if(line.DEP.esccCandidate == 0, 0, if(line.DEP.esccItin == 1, 1,
+      if(line.DEP.esccAsk == 1, if(dependant.answer.nyCitizenOrNational, 1, 0), 0)))
     source: >-
-      IT-213-I: your child, sibling, stepsibling or a descendant of one, who lived with you more than half the year, was
-      under 17 on December 31, didn't provide over half of their own support, filed no joint return and is a U.S.
-      citizen or national or has an ITIN (as the federal qualifying child of dependants.yaml)
+      Tax Law 606(c-1)(1-a)(D)(vi): "is a citizen or national of the United States, or an individual with an individual
+      taxpayer identification number issued by the internal revenue service" (IT-213-I (2026), word for word): a child
+      with an ITIN, or with an SSN who is a U.S. citizen or national (Chengjun Yuan's card e664fef4). Where the question
+      isn't asked (the credit is 0 whatever it says), only a child with an ITIN is counted
+  DEP.esccNotCitizen:
+    each: dependant
+    label: Not counted for the Empire State child credit, as neither a U.S. citizen nor a U.S. national (1 for yes)
+    formula: "if(line.DEP.esccAsk == 1, if(dependant.answer.nyCitizenOrNational, 0, 1), 0)"
   DEP.esccYoung:
     each: dependant
     label: A qualifying child under 4 for the Empire State child credit (1 for yes)
     formula: "if(dependant.age < 4, line.DEP.esccChild, 0)"
   IT213.1:
     label: Qualifying children under 4
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.esccYoung), 0)"
+    formula: "sum(dependants.DEP.esccYoung)"
   IT213.2:
     label: Credit for children under 4
     formula: "line.IT213.1 * param.esccYoung"
   IT213.3:
     label: Qualifying children at least 4 and under 17
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.esccChild), 0) - line.IT213.1"
+    formula: "sum(dependants.DEP.esccChild) - line.IT213.1"
   IT213.4:
     label: Credit for children at least 4 and under 17
     formula: "line.IT213.3 * param.esccOlder"
@@ -2763,3 +2862,56 @@ notes:
       and (if(answer.hasValidSSN, false, answer.tin == "none")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none")))
     worksheet: false
+  # The Empire State child credit's notes (incident SUG-9159; figures SUG-9187 §2, §3 and SUG-11288 §1.5), on Finish only,
+  # like the notes on numbers: why a child, or the whole credit, is left out of Form IT-213. A child has at most one of
+  # them. An ITIN applied for (Q1): claim the credit on an amended return once it is issued.
+  NYESCCPENDING:
+    text: >-
+      New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse on a joint
+      return (tax.ny.gov, Empire State child credit), and an ITIN applied for with this return isn't issued yet, so Taxi
+      leaves Form IT-213 out of your New York return. Once the ITIN is issued, you can claim the credit on an amended New
+      York return (Form IT-201-X)
+    applies: >-
+      (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 0
+      and (if(answer.hasValidSSN, false, answer.tin == "applying")
+      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying")))
+      and sum(dependants.DEP.esccPossible) > 0
+    worksheet: false
+  NYESCCPENDINGDEP:
+    text: >-
+      New York's Empire State child credit counts a child with a social security number or ITIN on Form IT-213
+      (tax.ny.gov, Empire State child credit), and {name}'s ITIN, applied for with this return, isn't issued yet, so Taxi
+      leaves {name} out of it. Once the ITIN is issued, you can claim the credit for {name} on an amended New York return
+      (Form IT-201-X)
+    applies: >-
+      line.DEP.esccTests == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying")
+      and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1)
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1'
+  # A filer someone can claim (Q3): only their own or foster child is counted, the cautious side of Tax Law
+  # 606(c-1)(1-a)(F), which turns on facts Taxi doesn't ask.
+  NYESCCCLAIMABLE:
+    text: >-
+      Taxi leaves {name} out of New York's Empire State child credit. Someone can claim you as a dependent, and New York
+      gives a child to a parent of the child first, often the person who can claim you; anyone else may claim the child
+      only if no parent does and their federal adjusted gross income is higher than every parent's (Tax Law
+      606(c-1)(1-a)(F)). Taxi doesn't ask either, so it counts only your own or foster child, which may leave out a credit
+      you could claim
+    applies: "line.DEP.esccPossible == 1 and line.DEP.esccOwn == 0"
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1 and line.US.claimable == 1'
+  # A child with an SSN answered No to nyCitizenOrNational (point 4, Chengjun Yuan's card e664fef4): why, and that an
+  # amended return is a possibility if New York reads (D)(vi) otherwise, not a promise.
+  NYESCCCITIZEN:
+    text: >-
+      Taxi leaves {name} out of New York's Empire State child credit. It counts a child who is a citizen or national of
+      the United States, or who has an ITIN issued by the IRS (Tax Law 606(c-1)(1-a)(D)(vi); Form IT-213-I), and you
+      answered that {name} is neither a U.S. citizen nor a U.S. national; a child with a social security number has no
+      ITIN. If New York reads this condition otherwise, you may be able to claim the credit for {name} on an amended New
+      York return (Form IT-201-X), generally within three years of filing this one
+    applies: "line.DEP.esccNotCitizen == 1"
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1'

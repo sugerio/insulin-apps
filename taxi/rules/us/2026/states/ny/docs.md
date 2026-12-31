@@ -101,7 +101,13 @@ Form IT-201 yourself.
   have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
+  or a child with an ITIN, with a social security number or ITIN (not an ATIN, nor an ITIN applied for until it is
+  issued), as you and your spouse on a joint return need. Personal info asks whether a child with a social security
+  number is a U.S. citizen or national, only where it can change the credit, and keeps only the Yes or No: unlike New York's 2026 care credit, which
+  counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  another person can claim as a dependent gets it, for their own or foster child only, and Finish says why a child is
+  left out; the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
   on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend
@@ -379,6 +385,20 @@ interest on Build America Bonds; filing separately, the household credits add bo
 New York City resident who deducts a gift to the New York Charitable Gifts Trust Fund on Form IT-196 adds it back for the city's tax
 (the Line 47 worksheet).
 
+The Empire State child credit (Form IT-213) counts New York's own qualifying child, not the federal one: your child, stepchild,
+foster child, sibling or stepsibling, or a descendant of one, under 17 at the end of the year, who lived with you more than half of
+it, didn't provide over half of their own support and filed no joint return, and who is a U.S. citizen or national or has an ITIN.
+Each child needs a social security number or an ITIN (an ITIN being renewed counts; one applied for doesn't until it is issued, nor
+does an ATIN), and so do you and your spouse on a joint return. Personal info asks, under the child's name, whether a child with a
+social security number is a U.S. citizen or national, only where the answer can change the credit; the return can't be finished
+until it is answered, and Taxi keeps only the Yes or No, with the return, never listing it on the worksheet. A lawful permanent
+resident or another resident alien with a social security number and no ITIN isn't counted (Tax Law 606(c-1)(1-a)(D)(vi)), though
+New York's 2026 care credit counts such a child, as it takes any federal dependent (606(c-2)(2)(B)(iii)). Someone another person can
+claim as a dependent still gets the credit, for their own or foster child only: New York gives the credit for a sibling or
+grandchild to a parent of the child first, and to anyone else only with a higher federal AGI than every parent's, which Taxi doesn't
+ask, so this is the cautious side of the rule. Finish says why it leaves a child out, and when an amended return (Form IT-201-X) may
+claim the credit later.
+
 In Taxi: When your home was elsewhere in New York, Personal info asks whether you or your spouse kept living quarters in New York City (and
 in Yonkers), then the days you were there, then whether you kept a permanent place of abode there for substantially all of the year:
 with 184 days or more and that home, the city's tax is on your return, unless you were in active service in the military. A
@@ -510,6 +530,12 @@ a health savings account); and a Form IT-1099-R record for a 1099-R with only Ne
 on Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the worksheet, for
 Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a grandchild, niece or nephew on Form
 IT-215, line 4, is left for you to write, as on Schedule EIC.
+
+In Taxi: The Empire State child credit used to follow the federal dependant test: it left out the children of someone another person
+can claim as a dependent, and counted a child with no social security number or ITIN, or with a social security number and neither a
+U.S. citizen nor a U.S. national, but not a child with an ITIN who isn't a U.S. resident. It now follows New York's own test, above. If
+you printed a 2025 New York return before this changed, print it again and compare line 63 of Form IT-201, the Empire State child
+credit; a return already filed is corrected with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
 
 In Taxi: On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
 limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before

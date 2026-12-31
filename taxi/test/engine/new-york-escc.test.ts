@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
+
+// New York's Empire State child credit (Form IT-213) for New York's own qualifying child (Tax Law 606(c-1)(1-a)(D)), not
+// the federal one: incident SUG-9159, E1 to E3, with point 4 (Chengjun Yuan's card e664fef4, the literal reading of
+// (D)(vi)) and Taxi Lead's decisions Q1 to Q3; figures SUG-9187 and SUG-11288. The amounts are the golden cases'
+// (us-2026/ny-escc-*.json, ny-hoh-household-credit-no-number.json); this checks what they can't: who is asked the
+// citizen-or-national question, who Part 2 lists, the notes, and a return saved before the question. People and amounts
+// are fictional.
+
+const rules = { 2025: rulesFor("us", 2025)!, 2026: rulesFor("us", 2026)! };
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
+const evaluate = (input: EngineInput) => new Evaluation(rules[input.year as 2025 | 2026], input);
+const line = (input: EngineInput, id: string, who = "p1") => evaluate(input).line(who, id).value?.toString() ?? null;
+const CASES = goldenNames("us-2026").filter((name) => name.startsWith("ny-escc-") || name === "ny-hoh-household-credit-no-number");
+const QUESTION = "nyCitizenOrNational";
+
+/** The dependants asked the citizen-or-national question, by name. */
+function asked(input: EngineInput): string[] {
+  const result = evaluate(input).result();
+  return result.dependants.filter((each) => each.questions.includes(QUESTION)).map((each) => input.family.dependants.find((child) => child.id === each.dependantId)!.name);
+}
+
+/** The children Form IT-213's Part 2 lists, by name (none when the form isn't printed). */
+function partTwo(input: EngineInput): string[] {
+  const evaluation = evaluate(input);
+  const joint = input.family.maritalStatus === "married" && input.family.filingStatus === "joint";
+  const it213 = fillForms(evaluation.rules, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint })).find((each) => each.form.id === "IT213");
+  if (!it213) return [];
+  const marks = Object.fromEntries(it213.marks.map((each) => [each.key, each.kind === "tick" ? "X" : each.text]));
+  return [1, 2, 3, 4, 5, 6].filter((column) => marks[`firstName@${column}`] !== undefined).map((column) => `${marks[`firstName@${column}`]} ${marks[`lastName@${column}`]}`);
+}
+
+/** The Empire State child credit's notes on Finish. */
+const notes = (input: EngineInput) => notesOf(evaluate(input).rules, evaluate(input), "p1", "finish").filter((each) => each.includes("Empire State child credit"));
+
+/** A 2026 case a year back, for 2025's rules and Form IT-213 (2025): every age the same, 2025's own answers. */
+function aYearBack(input: EngineInput): EngineInput {
+  const back = structuredClone(input);
+  back.year = 2025;
+  const earlier = (date: string) => `${Number(date.slice(0, 4)) - 1}${date.slice(4)}`;
+  for (const person of back.people) person.birthDate = earlier(person.birthDate!);
+  for (const child of back.family.dependants) child.birthDate = earlier(child.birthDate!);
+  for (const answers of Object.values(back.answers)) {
+    answers.livedInNewYorkAllYear = answers.livedInStateAllYear!;
+    delete answers.livedInStateAllYear;
+  }
+  return back;
+}
+
+describe("New York's Empire State child credit, New York's own qualifying child", () => {
+  it("asks whether a child is a U.S. citizen or national only of each child the figures say, the children the cases answer it for", () => {
+    expect(CASES).toHaveLength(21);
+    for (const name of CASES) {
+      const input = golden(name);
+      const answered = input.family.dependants.filter((child) => QUESTION in (child.answers ?? {})).map((child) => child.name);
+      expect(asked(input), name).toEqual(answered);
+    }
+    // Never: a child with an ITIN (vi is met), an ATIN, an ITIN applied for or no number, a child of 17, a sibling of a
+    // filer someone can claim, any child of a filer with no number, or a credit phased out with every child counted.
+    expect(asked(golden("ny-escc-child-itin-nonresident-alien"))).toEqual(["Ari Moss"]);
+    expect(asked(golden("ny-escc-joint-atin-child"))).toEqual(["Max Hale"]);
+    expect(asked(golden("ny-escc-age-edges"))).toEqual(["Zoe Brooks", "Kit Brooks"]);
+    expect(asked(golden("ny-escc-claimable-own-child-and-sibling"))).toEqual(["Tom Chen"]);
+    for (const name of ["ny-hoh-household-credit-no-number", "ny-escc-joint-spouse-applying", "ny-escc-itin-filer-itin-children", "ny-escc-phase-out-not-asked"]) {
+      expect(asked(golden(name)), name).toEqual([]);
+    }
+    // The skip counts every child who could qualify: the child with an ITIN alone is phased out, but not with the child
+    // of 2, who is asked.
+    expect(asked(golden("ny-escc-phase-out-asked-itin-and-ssn"))).toEqual(["Leo Vale"]);
+  });
+
+  it("lists in Part 2 of Form IT-213 (2026) exactly the children lines 1 and 3 count", () => {
+    const listed: Record<string, string[]> = {
+      "ny-escc-claimable-mother": ["Ari Moss"],
+      "ny-escc-child-no-tin": ["Ari Moss"],
+      "ny-escc-child-itin-nonresident-alien": ["Ari Moss", "Bo Moss"],
+      "ny-escc-itin-filer-itin-children": ["Pia Quell", "Teo Quell"],
+      "ny-escc-joint-atin-child": ["Max Hale"],
+      "ny-escc-itin-renewing": ["Bo Moss"],
+      "ny-escc-claimable-sibling": ["Ari Moss"],
+      "ny-escc-claimable-own-child-and-sibling": ["Tom Chen"],
+      "ny-escc-resident-alien-child-ssn": ["Ana Quinn"],
+      "ny-escc-phase-out-asked-itin-and-ssn": ["Rosa Vale", "Leo Vale"],
+      "ny-escc-age-edges": ["Zoe Brooks", "Kit Brooks"],
+      // Not filed: line 9 is 0.
+      "ny-hoh-household-credit-no-number": [],
+      "ny-escc-child-applying": [],
+      "ny-escc-joint-spouse-applying": [],
+      "ny-escc-phase-out-not-asked": [],
+    };
+    for (const [name, children] of Object.entries(listed)) {
+      const input = golden(name);
+      expect(partTwo(input), name).toEqual(children);
+      const counted = input.family.dependants.filter((child) => line(input, "DEP.esccChild", child.id) === "1").length;
+      expect(Number(line(input, "IT213.1")) + Number(line(input, "IT213.3")), name).toBe(children.length || counted);
+    }
+  });
+
+  it("lists in Part 2 of Form IT-213 (2025) the same children, a year back, with no change to 2025's form", () => {
+    // 2025's rules are the same rule (2026 extends them); the case a year back gives 2025's $330 for a child of 4.
+    const sibling = aYearBack(golden("ny-escc-claimable-own-child-and-sibling"));
+    expect(["IT213.1", "IT213.3", "IT213.4", "IT213.9"].map((id) => line(sibling, id))).toEqual(["0", "1", "330", "330"]);
+    expect(partTwo(sibling)).toEqual(["Tom Chen"]);
+    const itin = aYearBack(golden("ny-escc-child-itin-nonresident-alien"));
+    expect(["IT213.3", "IT213.9"].map((id) => line(itin, id))).toEqual(["2", "660"]);
+    expect(partTwo(itin)).toEqual(["Ari Moss", "Bo Moss"]);
+    expect(asked(aYearBack(golden("ny-escc-resident-alien-child-ssn")))).toEqual(["Ana Quinn", "Lia Quinn", "Kai Quinn"]);
+  });
+
+  it("says on Finish why each child, or the credit, is left out, one note a child", () => {
+    // Point 4: the children answered No, with an amended return as a possibility.
+    const citizen = notes(golden("ny-escc-resident-alien-child-ssn"));
+    expect(citizen).toHaveLength(2);
+    expect(citizen[0]).toMatch(/^Taxi leaves Lia Quinn out of New York's Empire State child credit\. It counts a child who is a citizen or national of the United States, or who has an ITIN/);
+    expect(citizen[1]).toMatch(/^Taxi leaves Kai Quinn out/);
+    expect(citizen[0]).toMatch(/If New York reads this condition otherwise, you may be able to claim the credit for Lia Quinn on an amended New York return \(Form IT-201-X\)/);
+    // Q1: a child's ITIN applied for; a spouse's on a joint return.
+    expect(notes(golden("ny-escc-child-applying"))).toEqual([expect.stringMatching(/Rafa Ortiz's ITIN, applied for with this return, isn't issued yet/)]);
+    expect(notes(golden("ny-escc-itin-renewing"))).toEqual([expect.stringMatching(/Ari Moss's ITIN, applied for with this return/)]);
+    expect(notes(golden("ny-escc-joint-spouse-applying"))).toEqual([expect.stringMatching(/^New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse/)]);
+    // Q3: a sibling of a filer someone can claim.
+    expect(notes(golden("ny-escc-claimable-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Leo Moss out of New York's Empire State child credit\. Someone can claim you as a dependent/)]);
+    expect(notes(golden("ny-escc-claimable-own-child-and-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Ivy Chen out/)]);
+    // Nothing to say where every child is counted, or where none would be.
+    for (const name of ["ny-escc-citizen-child-ssn", "ny-escc-claimable-mother", "ny-escc-phase-out-not-asked", "ny-hoh-household-credit-no-number"]) {
+      expect(notes(golden(name)), name).toEqual([]);
+    }
+  });
+
+  it("shows the answer as missing on a return saved before it was asked, and never assumes citizenship", () => {
+    const saved = golden("ny-escc-citizen-child-ssn");
+    delete saved.family.dependants[0]!.answers!.nyCitizenOrNational;
+    const result = evaluate(saved).result();
+    expect(result.dependants[0]!.missing.map((each) => (each as { question?: string }).question)).toContain(QUESTION);
+    expect(evaluate(saved).line("p1", "IT213.9").status).toBe("missing");
+    expect(evaluate(saved).line("p1", "IT213.9").value).toBeNull();
+  });
+
+  it("ignores an answer that no longer applies", () => {
+    // The child of 17, and a child of a filer whose credit is phased out: an answer given earlier changes nothing.
+    const edges = golden("ny-escc-age-edges");
+    edges.family.dependants[2]!.answers = { ...edges.family.dependants[2]!.answers, [QUESTION]: false };
+    expect(asked(edges)).toEqual(["Zoe Brooks", "Kit Brooks"]);
+    expect(["IT213.1", "IT213.3", "IT213.9"].map((id) => line(edges, id))).toEqual(["1", "1", "1500"]);
+    const phased = golden("ny-escc-phase-out-not-asked");
+    phased.family.dependants[0]!.answers = { ...phased.family.dependants[0]!.answers, [QUESTION]: false };
+    expect(asked(phased)).toEqual([]);
+    expect(notes(phased)).toEqual([]);
+    // A child with an ITIN meets (vi) whatever the question would have said.
+    const itin = golden("ny-escc-child-itin-nonresident-alien");
+    itin.family.dependants[1]!.answers = { ...itin.family.dependants[1]!.answers, [QUESTION]: false };
+    expect(line(itin, "IT213.3")).toBe("2");
+  });
+
+  it("counts a qualifying child of a filer someone can claim, no longer gated on claiming dependants (E1)", () => {
+    const mother = golden("ny-escc-claimable-mother");
+    expect(["US.claimable", "US.claimsDependants", "IT213.1", "IT213.9"].map((id) => line(mother, id))).toEqual(["1", "0", "1", "1000"]);
+    // Item H and line 36 still list the federal return's dependents only.
+    expect(line(mother, "IT201.36")).toBe("0");
+  });
+});

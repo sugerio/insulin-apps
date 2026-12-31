@@ -7,10 +7,10 @@
 # tax computation worksheets with them); the MCTMT threshold of $150,000 (Part VV); the tips subtraction (Ch. 59 of 2026,
 # Part B); a care credit of New York's own, no longer a share of the federal one (Part A, Tax Law 606(c-2)); and IT-196's
 # gifts as allowed under IRC 170, after the federal 0.5% floor (Part C). The Empire State child credit is $500 for a
-# child of 4 to 16 (Tax Law 606(c-1)(1-a)(B)(ii); Taxi Lead's decision to carry it here, SUG-9483 §8 item 1). From
-# 2026 the return refuses what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml): a part-year
-# resident or nonresident (asked once, as livedInStateAllYear), wages or state tax for another state, and spouses filing
-# jointly who lived in two states.
+# child of 4 to 16 (Tax Law 606(c-1)(1-a)(B)(ii), Ch. 59 of 2025, Part C; Taxi Lead's decision to carry it here, SUG-9483
+# §8 item 1). From 2026 the return refuses what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml):
+# a part-year resident or nonresident (asked once, as livedInStateAllYear), wages or state tax for another state, and
+# spouses filing jointly who lived in two states.
 #
 # The short names in a source are these documents:
 #   Instructions for Form IT-2105 (2026): the 2026 New York State, New York City and Yonkers rates, tax computation
@@ -385,10 +385,10 @@ params:
       - { upTo: 6, rate: 67455 }
       - { upTo: 7, rate: 76543 }
       - { rate: 90705 }
-  # NY-3: the Empire State child credit for a child of 4 to 16 (Ch. 59 of 2026), up from $330.
+  # NY-3: the Empire State child credit for a child of 4 to 16 (Ch. 59 of 2025, Part C, for 2026 and 2027), up from $330.
   esccOlder:
     label: Empire State child credit for each qualifying child at least 4 and under 17
-    source: "Tax Law 606(c-1)(1-a)(B)(ii) (Ch. 59 of 2026); IT-213 (2026), line 4: multiply line 3 by 500"
+    source: "Tax Law 606(c-1)(1-a)(B)(ii) (Ch. 59 of 2025, Part C); IT-213 (2026), line 4: multiply line 3 by 500"
     value: 500
 
 questions:

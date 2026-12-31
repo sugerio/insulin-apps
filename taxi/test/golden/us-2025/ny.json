@@ -1075,7 +1075,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1090,7 +1091,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1963,7 +1965,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2234,7 +2237,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -2249,7 +2253,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ],

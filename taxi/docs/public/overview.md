@@ -1458,7 +1458,13 @@ Form IT-201 yourself.
   have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
+  or a child with an ITIN, with a social security number or ITIN (not an ATIN, nor an ITIN applied for until it is
+  issued), as you and your spouse on a joint return need. Personal info asks whether a child with a social security
+  number is a U.S. citizen or national, only where it can change the credit, and keeps only the Yes or No: unlike New York's 2026 care credit, which
+  counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  another person can claim as a dependent gets it, for their own or foster child only, and Finish says why a child is
+  left out; the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
   on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend

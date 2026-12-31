@@ -348,3 +348,5 @@ export function signedOutPage(ctx: Context): Html {
 export const MAIL_FAILED = "We couldn't send the email right now. Please try again in a few minutes."
 export const TURNSTILE_FAILED = "Please complete the security check and try again."
 export const RATE_LIMITED = "Too many attempts. Please wait a minute and try again."
+/** A write that waits for an address's matching key (DESIGN.md §5.1), briefly after a release. */
+export const TRY_AGAIN_SOON = "We're finishing an update to how we match email addresses. Try again in a minute."

@@ -53,7 +53,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sam Rivera","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"digitalAssetsDisposed":"yes"}}},
+"answers":{"p1":{"differ":{"digitalAssetsDisposed":"yes","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -93,7 +93,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sam Rivera","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"digitalAssetsRewards":"yes"}}},
+"answers":{"p1":{"differ":{"digitalAssetsRewards":"yes","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -133,7 +133,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sam Rivera","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"digitalAssetsGift":"yes","digitalAssetsWages":"yes"}}},
+"answers":{"p1":{"differ":{"digitalAssetsGift":"yes","digitalAssetsWages":"yes","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

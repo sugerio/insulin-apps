@@ -49,7 +49,7 @@
 {"id":"p1","name":"Jamie Ortega","role":"self","birthDate":"1986-09-21","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -85,7 +85,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Riley Chen","role":"self","birthDate":"1983-02-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasDividends":false,"hasBrokerSales":true,"brokerBasisCorrection":false}}},
+"answers":{
+"p1":{
+"differ":{"hasDividends":false,"hasBrokerSales":true,"brokerBasisCorrection":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

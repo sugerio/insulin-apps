@@ -55,7 +55,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
 "canadianWages":"50000",
@@ -69,7 +68,8 @@
 "hasMarketplace":false,
 "canadianWagesWorkInUs":"no",
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 },
@@ -79,7 +79,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
 "canadianWages":"35000",
@@ -130,7 +129,8 @@
 "extensionPayment":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":true,
-"hasMarketplace":false
+"hasMarketplace":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{}
@@ -182,7 +182,12 @@
 {"id":"p2","name":"Morgan Lee","role":"spouse","birthDate":"1990-12-03","province":"NV","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
-"answers":{"p1":{"differ":{"extensionPayment":"0","partnerNotMarried":true,"hasMarketplace":false}},"p2":{}},
+"answers":{
+"p1":{
+"differ":{"extensionPayment":"0","partnerNotMarried":true,"hasMarketplace":false,"hasForeignAssets8938JointUs":false}
+},
+"p2":{}
+},
 "slips":[
 {
 "id":"p1-w2-0",

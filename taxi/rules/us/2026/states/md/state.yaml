@@ -1,0 +1,134 @@
+# Maryland's 2026 full-year resident return, Form 502 with Forms 502B, 502SU, 502CR, 502CG and 502R where it needs them,
+# and the county or Baltimore City tax on its line 29 (Figures: Maryland 2026 resident return (Form 502), SUG-9747
+# revision 2; Build SUG-12604). It starts from federal adjusted gross income (Form 1040 line 11), adds and subtracts
+# Maryland's adjustments, takes the standard deduction or Schedule A less the income taxes, and the exemptions, and taxes
+# the rest at 2% to 6.5%, from the tax table below $100,000, with the local tax at the rate of where the person lived on
+# December 31 (lines.yaml). Maryland conforms to the Internal Revenue Code as it is each year (Figures §3.4): P.L.
+# 119-21's deductions after federal AGI don't reach it.
+#
+# The Comptroller of Maryland's 2026 booklet and forms were posted on 2026-12-30, after this build was planned: this
+# build names the forms as not out yet (formsNotOut, below) as its task scoped it, and the layout build lists them in
+# `forms` and draws on them (Figures §9 and §9.1: M-C1 to M-C3, F-MD1 to F-MD6).
+#
+# The short names in a source are these documents (Figures §Sources; [MDC] is
+# https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/):
+#   [BK26] 2026 Maryland State & Local Tax Forms & Instructions (the resident booklet), [MDC]instructions/2026/resident-booklet.pdf
+#   [BK25] the 2025 resident booklet, [MDC]instructions/2025/resident-booklet.pdf
+#   [F502-26] 2026 Form 502 (COM/RAD-009 08/26), [MDC]forms/2026/502.pdf; [CR26] 2026 Form 502CR and its instructions,
+#     [MDC]forms/2026/502cr.pdf; [CG26] 2026 Form 502CG, [MDC]forms/2026/502cg.pdf
+#   [WTF26] Maryland Withholding Tax Facts, January 2026 - December 2026, [MDC]legal-publications/facts/withholding-tax-facts-2026.pdf
+#   [TA-25] Tax Alert, changes to standard and itemized deductions and rates from the 2025 session (revised December 22, 2025)
+#   [PEX26] Taxpayer Services, "Maryland Pension Exclusion" (KB0010012)
+#   [TB26] Technical Bulletin No. 26, Procedures for Computer-Printed Substitute Forms (September 1, 2026)
+#   [90D] Department of Legislative Services, The 90 Day Report, 2026 session, Part B
+#   [HHS26] HHS ASPE, 2026 Poverty Guidelines
+#   Tax-General: Annotated Code of Maryland, Tax-General Article, https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg
+states:
+  MD:
+    name: Maryland
+    files: MDR.files
+    form: Form 502
+    partYearForm: Form 502 as a part-year resident (Instruction 26) or Form 505
+    credit: Form 502CR, Part A
+    agency: Comptroller of Maryland
+    site: www.marylandcomptroller.gov
+    joint: MDR.joint
+    required: MDR.required
+    # Federal AGI, Maryland AGI, taxable net income, the state tax, the local tax, the two after credits, and the balance
+    # (Figures §5 to §7), on the return of a Maryland resident (the person preparing's on a joint return).
+    result: [MD502.1, MD502.16, MD502.20, MD502.21, MD502.29, MD502.35, MD502.51, MD502.54]
+    resultWhen:
+      MD502.1: &marylandReturn "line.MDR.return == 1"
+      MD502.16: *marylandReturn
+      MD502.20: *marylandReturn
+      MD502.21: *marylandReturn
+      MD502.29: *marylandReturn
+      MD502.35: *marylandReturn
+      MD502.51: *marylandReturn
+      MD502.54: *marylandReturn
+    balance: { refund: MD502.51, owing: MD502.54 }
+    outcome: MDR.net
+    worksheet: [MD502.1, MD502.7, MD502.15, MD502.16, MD502.17, MD502.19, MD502.20, MD502.21, MD502.27, MD502.28, MD502.29, MD502.34]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint or
+    # not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for Maryland by SUG-9747 §9.1 (Taxi Lead's
+    # Q2): [TB26] VI.A.4 and VI.A.5 let a person fill in the official forms by computer without approval, but IV.F and
+    # VIII.C.1 give each vendor its own 1D barcode with its vendor code, and Taxi would print the public form's; VII.B
+    # exempts from submission only forms without a barcode, and Form 502 has one; and the booklet says a computer-prepared
+    # form needs advance approval. So the rules leave it open. VI.A.5's express exception is why Maryland prints the
+    # Comptroller's own forms, not a list (Chengjun Yuan's rule on SUG-10770).
+    finish: >-
+      After them comes Maryland's Form 502, with Forms 502B, 502SU, 502CR, 502CG and 502R where your return needs them:
+      sign it and mail it to the Comptroller of Maryland apart from the federal return (the worksheet gives the address).
+      The Comptroller of Maryland hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+      needs its approval.
+    # [BK26] Instructions 20 and 22: what Taxi leaves to the person (Figures §7).
+    disclosures: >-
+      Taxi doesn't ask about the voluntary contributions (Form 502, lines 36 to 40: the Chesapeake Bay and Endangered
+      Species, Developmental Disabilities, Maryland Cancer, Fair Campaign Financing and Veterans funds) or about applying
+      a Maryland overpayment to {nextYear}'s estimated tax (line 50): you can add them on the form yourself, and work out
+      lines 41 and 47 to 54 again. It leaves blank the interest on underpaid estimated tax (line 52, Form 502UP) and the
+      first-time homebuyer savings account penalty (line 53): the Comptroller of Maryland works out the interest and sends
+      a bill.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address, account number or the subdivision code's
+    # last two digits. [BK26] p. iv, "Assembling your return", and Instructions 6, 8, 23 and 24.
+    toDo:
+      alone: >-
+        Maryland: Form 502 and its forms come after the federal forms. Still to do by hand: your Social Security number (or
+        ITIN), name and mailing address, your Maryland physical address on December 31 with its county and its 4-digit
+        political subdivision code (from the list in the instructions), your spouse's Social Security number beside filing
+        status 3 if you're married filing separately ("999-00-9999" if your spouse has none and needs none), each
+        dependant's Social Security number on Form 502B, the health care coverage boxes, the routing and account numbers
+        for a direct deposit (lines 55a to 55d), and your phone number; then sign Form 502. Staple your W-2s and the 1099s
+        that show Maryland tax withheld to the front of Form 502, and put the other Maryland forms behind it; with a
+        payment, put Form PV and your check on top, not attached.
+      joint: >-
+        Maryland: Form 502 and its forms come after the federal forms. Still to do by hand: your Social Security numbers
+        (or ITINs), names and mailing address, your Maryland physical address on December 31 with its county and its 4-digit
+        political subdivision code (from the list in the instructions), each dependant's Social Security number on Form
+        502B, the health care coverage boxes, the routing and account numbers for a direct deposit (lines 55a to 55d), and
+        your phone numbers; then sign Form 502 (both of you). Staple your W-2s and the 1099s that show Maryland tax
+        withheld to the front of Form 502, and put the other Maryland forms behind it; with a payment, put Form PV and your
+        check on top, not attached.
+    # What only some returns have left (Figures §7): said on the worksheet, under Maryland's name, while the forms aren't
+    # out too. The filing requirement is MDR.required's (print.ts).
+    notes:
+      - line: MDR.interestNote
+        text: "You may owe interest for underpaying Maryland estimated tax: see Form 502UP."
+    # [F502-26] p. 4; [BK26] p. 1, p. iv and Instruction 24: where to mail it, the due date, the extension and the payment.
+    mail: >-
+      Mail Form 502 by April 15, {nextYear}: with a payment, to Comptroller of Maryland, Payment Processing, PO Box 8888,
+      Annapolis, MD 21401-8888, with Form PV and a check payable to "Comptroller of Maryland" on top of Form 502, not
+      attached; otherwise (a refund, or nothing to pay) to Comptroller of Maryland, Revenue Administration Division, 110
+      Carroll Street, Annapolis, MD 21411-0001. With a federal extension and no tax due, you have six more months to file;
+      if tax is due, pay it with Form PV by April 15 to extend. The Comptroller of Maryland hasn't confirmed whether a
+      return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+# Maryland's 2026 forms (Figures §9), named as not out yet by the Comptroller of Maryland until a year lists them in
+# `forms`: Form 502 always, Form 502B with a dependant, Form 502SU with a subtraction on it, Form 502CR with its credits,
+# Form 502CG with the additional tax on net capital gain, and Form 502R with a taxable pension or IRA, or social security.
+formsNotOut:
+  MD502:
+    title: Form 502, Maryland Resident Income Tax Return
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1"
+  MD502B:
+    title: Form 502B, Dependents' Information
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1 and line.MD502B.1 > 0"
+  MD502SU:
+    title: Form 502SU, Subtractions from Income
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1 and line.MD502.13 > 0"
+  MD502CR:
+    title: Form 502CR, Income Tax Credits for Individuals
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1 and (line.MD502.25 > 0 or line.MD502.46 > 0)"
+  MD502CG:
+    title: Form 502CG, Capital Gain Income
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1 and line.MD502.20a > 0"
+  MD502R:
+    title: Form 502R, Retirement Income
+    site: www.marylandcomptroller.gov
+    applies: "line.MDR.return == 1 and (line.MD502.1d > 0 or line.F1040.6a > 0)"

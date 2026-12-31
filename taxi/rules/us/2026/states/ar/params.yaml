@@ -35,6 +35,10 @@ params:
     label: Largest net taxable income Arkansas's Regular Tax Table gives in $100 rows
     value: 100500
     source: "[I], Regular Tax Table: above it, the last row's tax plus the top rate on the excess"
+  arTableAnchor:
+    label: Tax on the Regular Tax Table's last row, to which the top rate on the excess is added above the table
+    value: 3635
+    source: "[I], Regular Tax Table: \"100,401 100,501 3,635\"; \"For $100,501 and over, your tax is $3,635 + 3.7% of the excess over $100,500\""
   arTableShift:
     label: Net taxable income from which the Regular Tax Table's $100 rows start a dollar later
     value: 75000

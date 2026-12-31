@@ -8,18 +8,19 @@ import { Miniflare } from 'miniflare';
 import { PDFDocument } from 'pdf-lib';
 import { blobStore, identity, MIGRATIONS_DIR, splitSql } from './helpers/platform.ts';
 import app from './helpers/gateway.ts';
-import { DUE_DRAFTS_SQL, DUE_ORGANIZATIONS_SQL, parseSendAt } from '../src/app/server/esign/scheduled-send.ts';
+import { DUE_DRAFTS_SQL, DUE_ORGANIZATIONS_SQL, parseSendAt, SCHEDULED_BUDGET_MS } from '../src/app/server/esign/scheduled-send.ts';
+import { STATUS_TIMEOUT_MS } from '../src/app/server/esign/directory.ts';
 
 const ORIGIN = 'https://esign.example.test';
 const TICK = { 'x-suger-app-id': 'insulin-apps-esign', 'x-suger-access-via': 'schedule' };
 const HOUR = 60 * 60 * 1000;
 
-async function setup(platform: { status?: (body: { org: string; ids: string[] }) => Response | Promise<Response>; report?: (body: unknown) => Response; timing?: { budgetMs: number; statusTimeoutMs: number } } = {}, accepts: (url: URL, body: unknown) => boolean = () => true) {
+async function setup(platform: { status?: (body: { org: string; ids: string[] }) => Response | Promise<Response>; report?: (body: unknown) => Response; timing?: { budgetMs: number; statusTimeoutMs: number; now?: () => number }; sent?: () => void } = {}, accepts: (url: URL, body: unknown) => boolean = () => true) {
   const mf = new Miniflare({ modules: true, script: 'export default {fetch(){return new Response("ok")}}', d1Databases: ['DB'] });
   const db = await mf.getD1Database('DB');
   for (const name of (await readdir(MIGRATIONS_DIR)).filter((n) => n.endsWith('.sql')).sort()) await db.batch(splitSql(await readFile(new URL(name, MIGRATIONS_DIR), 'utf8')).map((s) => db.prepare(s)));
   const env = {
-    DB: db, ARTIFACTS: await blobStore(mf, 'artifacts'), TEST_MAIL: await blobStore(mf, 'test-mail'), OTP_KEY: 'scheduled-pepper-at-least-32-bytes-long', TEST_SEAL_KEY: 'scheduled-seal-key-at-least-32-bytes-long',
+    DB: platform.sent ? watchSends(db, platform.sent) : db, ARTIFACTS: await blobStore(mf, 'artifacts'), TEST_MAIL: await blobStore(mf, 'test-mail'), OTP_KEY: 'scheduled-pepper-at-least-32-bytes-long', TEST_SEAL_KEY: 'scheduled-seal-key-at-least-32-bytes-long',
     // Who can use Esign now, as the platform's member status answers (directory.ts); without it, as they scheduled.
     ...(platform.status ? {
       SUGER_MEMBER_STATUS_URL: 'https://apps.example.test/__insulin/members/status', SUGER_APP_TOKEN: 'app-token-for-esign',
@@ -57,6 +58,22 @@ async function setup(platform: { status?: (body: { org: string; ids: string[] })
   // Lets a waiting draft (schedule.retryAt) be tried at the next tick, as ten minutes on.
   const retry = (id: string) => db.prepare("UPDATE envelopes SET draft_json = json_set(draft_json, '$.schedule.retryAt', ?) WHERE id = ?").bind(Date.now() - 1000, id).run();
   return { mf, db, req, post, ana, bo, templateId, row, due, retry, tick, tasks, pdf, form };
+}
+
+/**
+ * The statement that turns a draft into the envelope sent (app.ts sendEnvelope; saving a draft sets `draft_json = ?`),
+ * prepared once by each send that gets as far as its write.
+ */
+const DRAFT_SENT = /^UPDATE envelopes SET status = CASE WHEN .* draft_json = NULL WHERE /s;
+/** The database, calling `sent` as each send prepares the statement that turns its draft into the envelope sent. */
+function watchSends<T extends { prepare(sql: string): unknown }>(db: T, sent: () => void): T {
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === 'prepare') return (sql: string) => { if (DRAFT_SENT.test(sql)) sent(); return target.prepare(sql); };
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
 }
 
 const whole = (templateId: string, extra: Record<string, unknown> = {}) => ({ templateId, recipients: [{ role: 'partner', name: 'Pat Partner', email: 'pat@partner.example' }, { role: 'seller', name: 'Sam Seller', email: 'sam@seller.example' }], documentName: 'Reseller agreement', ...extra });
@@ -311,21 +328,62 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * another, two answers of 0.4 s would leave a third 0.2 s: too little, every run (F228); asked together, all fit.
  */
 const TIMING = { budgetMs: 1000, statusTimeoutMs: 500 };
+/** The real budget and wait, for a run on a virtual clock. */
+const REAL = { budgetMs: SCHEDULED_BUDGET_MS, statusTimeoutMs: STATUS_TIMEOUT_MS };
+
+/**
+ * A virtual clock for a run's budget (SCHEDULED_TIMING.now), in milliseconds from 0, so that what a run fits in its
+ * budget is the same on any machine: it moves only by the platform's answers and by what a case charges each send
+ * (`sendMs`, none unless set). A question is asked at the clock's time and answered once every question asked with it
+ * has been (at the next turn of the event loop: a wave's questions are all asked in one), the clock moved to when it is
+ * answered: ten questions of 2.6 s asked together take 2.6 s, one after another 26 s. Answers come at once in real time,
+ * so a question's real wait (organizationNow) never runs out: a case on this clock answers within the wait.
+ */
+function virtualClock() {
+  let time = 0;
+  let asking: { at: number; answer: () => void }[] = [];
+  const clock = {
+    sendMs: 0,
+    now: () => time,
+    /** A question asked now that takes `ms` to answer: when it was asked, and its answer. */
+    ask(ms: number) {
+      const askedAt = time;
+      const answered = new Promise<void>((answer) => {
+        if (!asking.length) setImmediate(() => {
+          const wave = asking.sort((a, b) => a.at - b.at);
+          asking = [];
+          for (const { at, answer } of wave) { time = Math.max(time, at); answer(); }
+        });
+        asking.push({ at: askedAt + ms, answer });
+      });
+      return { askedAt, answered };
+    },
+    sent: () => { time += clock.sendMs; },
+  };
+  return clock;
+}
 
 /**
  * A platform whose organizations answer as `answers` says (after `ms`; `kind` member, suspended or unconfirmed),
  * recording each question, and after what `hold` returns for the organization, if anything; and, per organization, a
- * template and a draft due now to schedule with.
+ * template and a draft due now to schedule with. With a `clock`, the run's budget is counted on it, the answers take
+ * their time on it (`askedAt`: when each organization was last asked, on it), and so do sends, as it charges them.
  */
-async function slowPlatform(answers: Record<string, { ms: number; kind: 'member' | 'suspended' | 'unconfirmed' }>, timing = TIMING, hold: (org: string) => Promise<void> | undefined = () => undefined) {
+async function slowPlatform(answers: Record<string, { ms: number; kind: 'member' | 'suspended' | 'unconfirmed' }>, timing: { budgetMs: number; statusTimeoutMs: number; clock?: ReturnType<typeof virtualClock> } = TIMING, hold: (org: string) => Promise<void> | undefined = () => undefined) {
   const asked: string[] = [];
+  const askedAt = new Map<string, number>();
+  const { clock, ...limits } = timing;
   const h = await setup({
-    timing,
+    timing: clock ? { ...limits, now: clock.now } : limits,
+    ...(clock ? { sent: clock.sent } : {}),
     status: async (body) => {
       asked.push(body.org);
-      await hold(body.org);
       const answer = answers[body.org] ?? { ms: 0, kind: 'member' };
-      await sleep(answer.ms);
+      // On the clock, asked now: before anything is awaited.
+      const question = clock?.ask(answer.ms);
+      if (question) askedAt.set(body.org, question.askedAt);
+      await hold(body.org);
+      await (question ? question.answered : sleep(answer.ms));
       if (answer.kind === 'unconfirmed') return Response.json({ error: 'unknown_organization' }, { status: 404 });
       return Response.json({ org: body.org, standing: answer.kind === 'suspended' ? 'suspended' : 'active', owners: [], members: body.ids.map((id) => ({ ...editor, id })) });
     },
@@ -348,7 +406,7 @@ async function slowPlatform(answers: Record<string, { ms: number; kind: 'member'
     return id;
   };
   const statuses = async (ids: string[]) => Promise.all(ids.map(async (id) => (await h.row(id))!.status));
-  return { h, asked, draft, statuses };
+  return { h, asked, askedAt, draft, statuses };
 }
 
 test('two slow suspended organizations ahead of a slow healthy one: it sends at its first tick, every time', async () => {
@@ -366,16 +424,18 @@ test('two slow suspended organizations ahead of a slow healthy one: it sends at 
 });
 
 test('several organizations slow to answer, beside 75 waiting drafts: asked together, every one sends at the first tick', async () => {
-  // Room for the four sends after the answers, even on a busy machine.
-  const { h, asked, draft, statuses } = await slowPlatform({
+  // On a virtual clock: the run waits for the slowest answer, 0.45 s, where one after another they would take 2 s.
+  const clock = virtualClock();
+  const { h, asked, askedAt, draft, statuses } = await slowPlatform({
     tenant: { ms: 400, kind: 'unconfirmed' }, 'org-b': { ms: 400, kind: 'member' }, 'org-c': { ms: 450, kind: 'member' }, 'org-d': { ms: 350, kind: 'member' }, 'org-e': { ms: 400, kind: 'member' },
-  }, { budgetMs: 3000, statusTimeoutMs: 500 });
+  }, { ...REAL, clock });
   try {
     for (let i = 0; i < 75; i += 1) await draft('tenant', `crowd-${i}`);
     const others = [await draft('org-b', 'b'), await draft('org-c', 'c'), await draft('org-d', 'd'), await draft('org-e', 'e')];
-    const started = Date.now();
+    const started = clock.now();
     const ran = await h.tick();
-    assert.ok(Date.now() - started < 3000, 'the slowest answer, not their sum');
+    assert.deepEqual([...askedAt.values()], [started, started, started, started, started], 'all asked at once');
+    assert.equal(clock.now() - started, 450, 'the slowest answer, not their sum');
     assert.deepEqual([ran.scheduledSent, ran.scheduledFailed], [4, 0]);
     assert.deepEqual(await statuses(others), ['IN_PROGRESS', 'IN_PROGRESS', 'IN_PROGRESS', 'IN_PROGRESS']);
     assert.deepEqual([...asked].sort(), ['org-b', 'org-c', 'org-d', 'org-e', 'tenant'], 'one question for each organization');
@@ -426,8 +486,8 @@ test('twenty organizations that never answer in time ahead of a healthy one, its
 });
 
 test('ten organizations with more drafts than a run has places beside an eleventh, sends fitting the budget: each gets a first send before any a second, so the eleventh sends at the first tick', async () => {
-  // A budget that holds a run's 25 sends even on a busy machine: the places, not the time, end the first run.
-  const { h, draft, statuses } = await slowPlatform({}, { budgetMs: 8000, statusTimeoutMs: 500 });
+  // On a virtual clock, where sends take no time: the places, not the time, end the first run, on any machine.
+  const { h, draft, statuses } = await slowPlatform({}, { ...REAL, clock: virtualClock() });
   try {
     const crowd: string[][] = [];
     for (let i = 1; i <= 10; i += 1) {
@@ -446,14 +506,19 @@ test('ten organizations with more drafts than a run has places beside an elevent
 });
 
 test("one organization's 75 drafts beside another's one: sends take turns, so the other's goes at the first tick", async () => {
-  // A budget that holds a few sends, not 25, as slow sends would: one org-a send must leave org-b its turn.
-  const { h, draft, statuses } = await slowPlatform({}, { budgetMs: 600, statusTimeoutMs: 100 });
+  // Sends of 4 s on a virtual clock, against the real 10 s budget: room for three, not 25, as slow sends would leave.
+  // Checked before each send, at 0, 4 and 8 s: one org-a send must leave org-b its turn.
+  const clock = virtualClock();
+  clock.sendMs = 4000;
+  const { h, draft, statuses } = await slowPlatform({}, { ...REAL, clock });
   try {
-    for (let i = 0; i < 75; i += 1) await draft('org-a', `a-${i}`);
+    const a: string[] = [];
+    for (let i = 0; i < 75; i += 1) a.push(await draft('org-a', `a-${i}`));
     const b = await draft('org-b', 'b');
     const ran = await h.tick();
-    assert.ok(ran.scheduledSent >= 2, JSON.stringify(ran));
+    assert.deepEqual([ran.scheduledSent, ran.scheduledFailed], [3, 0], JSON.stringify(ran));
     assert.deepEqual(await statuses([b]), ['IN_PROGRESS'], "the second send of the run is org-b's");
+    assert.equal((await statuses(a)).filter((s) => s === 'IN_PROGRESS').length, 2, "org-a's first send, then its second after org-b's");
   } finally { await h.mf.dispose(); }
 });
 
@@ -498,20 +563,30 @@ test('two runs at once never send a draft twice', async () => {
 const leaseRow = (h: Awaited<ReturnType<typeof setup>>) => h.db.prepare("SELECT value FROM app_settings WHERE name = 'scheduled_lease'").first<{ value: string }>();
 
 test('two runs at once: one takes the run lease and does the work, the other returns without asking or sending', async () => {
-  const timing = { budgetMs: 3000, statusTimeoutMs: 500 };
-  const { h, asked, draft, statuses } = await slowPlatform({ 'org-a': { ms: 300, kind: 'member' } }, timing);
+  // The budget on a virtual clock, so that the three sends fit on any machine; the lease, on the wall clock, is read
+  // while the run waits for org-a's answer.
+  let reached!: () => void, release!: () => void;
+  const atQuestion = new Promise<void>((resolve) => { reached = resolve; });
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  const { h, asked, draft, statuses } = await slowPlatform({ 'org-a': { ms: 300, kind: 'member' } }, { ...REAL, clock: virtualClock() }, (org) => {
+    if (org !== 'org-a') return undefined;
+    reached();
+    return released;
+  });
   try {
     const ids = [await draft('org-a', 'a'), await draft('org-b', 'b'), await draft('org-c', 'c')];
     const started = Date.now();
-    // Read while the run waits for org-a's answer.
-    const held = sleep(100).then(() => leaseRow(h));
-    const runs = await Promise.all([h.tick(), h.tick()]);
+    const ticks = Promise.all([h.tick(), h.tick()]);
+    await atQuestion;
+    const held = await leaseRow(h);
+    release();
+    const runs = await ticks;
     assert.deepEqual(runs.map((run) => run.scheduledSent).sort(), [0, 3], 'one run sends all three, the other none');
     assert.deepEqual(runs.map((run) => run.scheduledFailed), [0, 0]);
     assert.deepEqual([...asked].sort(), ['org-a', 'org-b', 'org-c'], 'each asked about once: the other run asked nothing');
     assert.deepEqual(await statuses(ids), ['IN_PROGRESS', 'IN_PROGRESS', 'IN_PROGRESS']);
-    const lease = JSON.parse((await held)!.value) as { id: string; until: number };
-    assert.ok(lease.until > started + timing.budgetMs && lease.until <= Date.now() + timing.budgetMs + 20_000, `a little longer than the budget: ${lease.until - started} ms`);
+    const lease = JSON.parse(held!.value) as { id: string; until: number };
+    assert.ok(lease.until > started + REAL.budgetMs && lease.until <= Date.now() + REAL.budgetMs + 20_000, `a little longer than the budget: ${lease.until - started} ms`);
     assert.equal(await leaseRow(h), null, 'released at the end');
   } finally { await h.mf.dispose(); }
 });
@@ -550,8 +625,8 @@ test('two ticks at once, then one a tick, with sends slower than the budget and 
 });
 
 test('100 organizations with three drafts each, sends fitting the budget: every one reached gets its first send before any a second, so all are first served within 4 ticks', async () => {
-  // A budget that holds a run's 25 sends even on a busy machine: the places, not the time, end each run.
-  const { h, asked, draft, statuses } = await slowPlatform({}, { budgetMs: 60_000, statusTimeoutMs: 2000 });
+  // On a virtual clock, where sends take no time: the places, not the time, end each run, on any machine.
+  const { h, asked, draft, statuses } = await slowPlatform({}, { ...REAL, clock: virtualClock() });
   try {
     const orgs = Array.from({ length: 100 }, (_, i) => `org-${String(i + 1).padStart(3, '0')}`);
     const drafts: string[][] = [];
@@ -604,21 +679,69 @@ test('a run that outlives its lease leaves the cursor to the run that took it ov
 });
 
 test("each wave of questions and first sends within the budget less a question's wait, two waves not: 20 organizations a run, so 25 are first served within ceil(25 / 20) ticks", async () => {
-  // The real budget and wait. Every answer takes 2.6 s: one wave fits in the 5 s a next wave needs left, two never do.
+  // The real budget and wait, on a virtual clock where sends take no time. Every answer takes 2.6 s: the first wave ends
+  // at 2.6 s, leaving 7.4 s, so a second starts; it ends at 5.2 s, leaving 4.8 s, less than the 5 s a third needs.
   const answers: Record<string, { ms: number; kind: 'member' }> = {};
   const orgs = Array.from({ length: 25 }, (_, i) => `org-${pad(i + 1)}`);
   for (const org of orgs) answers[org] = { ms: 2600, kind: 'member' };
-  const { h, asked, draft, statuses } = await slowPlatform(answers, { budgetMs: 10_000, statusTimeoutMs: 5000 });
+  const { h, asked, askedAt, draft, statuses } = await slowPlatform(answers, { ...REAL, clock: virtualClock() });
   try {
     const ids: string[] = [];
     for (const org of orgs) ids.push(await draft(org, `${org}-wave`));
     const first = await h.tick();
+    // The waves asked, and when, before what was sent: a failure shows which way the run went.
+    assert.equal(asked.length, 20, 'two waves of ten');
+    assert.deepEqual(orgs.slice(0, 20).map((org) => askedAt.get(org)), orgs.slice(0, 20).map((_, i) => (i < 10 ? 0 : 2600)), 'the second wave asked when the first was answered');
     assert.deepEqual([first.scheduledSent, first.scheduledFailed], [20, 0], 'two waves: a third would start with less than a question\'s wait left');
-    assert.equal(asked.length, 20);
     assert.deepEqual(await statuses(ids), ids.map((_, i) => (i < 20 ? 'IN_PROGRESS' : 'DRAFT')));
     const second = await h.tick();
     assert.deepEqual([second.scheduledSent, second.scheduledFailed], [5, 0]);
     assert.deepEqual(await statuses(ids), ids.map(() => 'IN_PROGRESS'), 'all 25 by the second tick');
+  } finally { await h.mf.dispose(); }
+});
+
+test("a next wave starts with exactly a question's wait left in the budget, and not with a millisecond less", async () => {
+  // The real budget and wait, on a virtual clock. Eleven organizations: ten in the first wave, the eleventh in the next.
+  // Answers of 2.5 s and ten sends of 250 ms end the first wave at 5 s, leaving exactly the 5 s wait; answers a
+  // millisecond slower leave 4.999 s.
+  const orgs = Array.from({ length: 11 }, (_, i) => `org-${pad(i + 1)}`);
+  for (const [ms, sent] of [[2500, 11], [2501, 10]]) {
+    const clock = virtualClock();
+    clock.sendMs = 250;
+    const { h, asked, askedAt, draft, statuses } = await slowPlatform(Object.fromEntries(orgs.map((org) => [org, { ms, kind: 'member' as const }])), { ...REAL, clock });
+    try {
+      const ids: string[] = [];
+      for (const org of orgs) ids.push(await draft(org, `${org}-gate`));
+      const ran = await h.tick();
+      assert.equal(asked.length, sent, `answers of ${ms} ms: ${sent === 11 ? 'a next wave' : 'no next wave'}`);
+      if (sent === 11) assert.equal(askedAt.get('org-11'), 5000, 'asked with exactly the wait left');
+      assert.deepEqual([ran.scheduledSent, ran.scheduledFailed], [sent, 0]);
+      assert.deepEqual(await statuses(ids), ids.map((_, i) => (i < sent ? 'IN_PROGRESS' : 'DRAFT')));
+    } finally { await h.mf.dispose(); }
+  }
+});
+
+test("with sends charged on the clock, a run stops when its budget runs out, after at least one send; an organization it didn't reach keeps its draft and its turn", async () => {
+  const clock = virtualClock();
+  const { h, draft, statuses } = await slowPlatform({}, { ...REAL, clock });
+  const cursor = async () => (await h.db.prepare("SELECT json_extract(value, '$') AS org FROM app_settings WHERE name = 'scheduled_cursor'").first<{ org: string }>())?.org;
+  try {
+    const [a, b, c, d] = [await draft('org-a', 'a-1'), await draft('org-b', 'b-1'), await draft('org-c', 'c-1'), await draft('org-d', 'd-1')];
+    const kept = (await h.row(d))!.draft_json;
+    // Sends of 4 s against the 10 s budget, checked before each: at 0, 4 and 8 s there is room; at 12 s, none.
+    clock.sendMs = 4000;
+    const first = await h.tick();
+    assert.deepEqual([first.scheduledSent, first.scheduledFailed], [3, 0]);
+    assert.deepEqual(await statuses([a, b, c, d]), ['IN_PROGRESS', 'IN_PROGRESS', 'IN_PROGRESS', 'DRAFT']);
+    assert.equal((await h.row(d))!.draft_json, kept, 'its draft as it was: still scheduled, with no error, note or step back');
+    assert.equal(await cursor(), 'org-c', 'the cursor stops at the last organization served');
+    // A send slower than the whole budget still sends one a run: org-d's, its turn ahead of the others' new drafts.
+    clock.sendMs = 15_000;
+    const next = [await draft('org-a', 'a-2'), await draft('org-b', 'b-2'), await draft('org-c', 'c-2')];
+    const second = await h.tick();
+    assert.deepEqual([second.scheduledSent, second.scheduledFailed], [1, 0]);
+    assert.deepEqual(await statuses([d, ...next]), ['IN_PROGRESS', 'DRAFT', 'DRAFT', 'DRAFT']);
+    assert.equal(await cursor(), 'org-d');
   } finally { await h.mf.dispose(); }
 });
 

@@ -73,15 +73,13 @@ states:
       the address). Until the West Virginia Tax Division says whether its rules for tax software let Taxi fill in its
       forms, Taxi lists each entry instead: write them on the Tax Division's own forms from tax.wv.gov, in black ink and
       capital letters, then sign and mail those forms, not Taxi's list.
-    # SUG-11021 §2, §7, and R-WV5's sentence for everyone else under 65 (as Virginia's deductions Taxi doesn't claim).
+    # SUG-11021 §2, §7.
     disclosures: >-
-      Taxi doesn't take West Virginia's subtraction of up to ${param.wvSeniorModification} of income for someone under 65
-      whom a physician certified as permanently and totally disabled (Schedule M, line 47, with Schedule H), so your West
-      Virginia tax may be lower if that is you. It leaves out the penalty for underpaid estimated tax (Form IT-210) and
-      any interest, which the West Virginia Tax Division works out and bills, and it doesn't ask about donations (line
-      26), applying a refund to {nextYear}'s estimated tax (line 27) or direct deposit: you can add them on the form
-      yourself. A couple filing a joint federal return may also file separate West Virginia returns (Rate Schedule II);
-      Taxi prepares a joint one, as you file federally.
+      Taxi leaves out West Virginia's penalty for underpaid estimated tax (Form IT-210) and any interest, which the West
+      Virginia Tax Division works out and bills, and it doesn't ask about donations (line 26), applying a refund to
+      {nextYear}'s estimated tax (line 27) or direct deposit: you can add them on the form yourself. A couple filing a
+      joint federal return may also file separate West Virginia returns (Rate Schedule II); Taxi prepares a joint one, as
+      you file federally.
     # What the person writes that Taxi doesn't store (SUG-11021 §9.1 point 5): the forms have no fill-in fields, and the
     # booklet asks for black ink and block capitals ([BK] p. 16). What goes with the IT-140: [BK] pp. 15-16, 23-25.
     toDo:
@@ -104,6 +102,13 @@ states:
       # Schedule M (2025), line 47(a): the year of birth of each person whose income qualifies ([BK] p. 27).
       - line: WV.seniorNote
         text: On Schedule M, line 47(a), write the year of birth of each person 65 or older whose income Taxi entered there.
+      # Schedule M (2025), line 47(b), and Schedule H ([BK] pp. 13, 27): the year the disability began, and the
+      # physician's certification the first year or when the disability status changed (SUG-11021 §3.2, §9).
+      - line: WV.disabledNote
+        text: >-
+          On Schedule M, line 47(b), write the year the disability began of each person under 65 whose income Taxi entered
+          there. Send Schedule H, signed by the physician, or a copy of federal Schedule R, Part II, with the West Virginia
+          return the first year, or when the disability status changed; otherwise keep a copy of the one sent before.
       # A separate return: the spouse's name and SSN only, by hand (SUG-11021 §10.4, item 3).
       - line: US.separate
         text: On Form IT-140, also write your spouse's name and Social Security number (filing status 4).

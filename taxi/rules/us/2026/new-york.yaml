@@ -30,7 +30,8 @@ notes:
     applies: >-
       (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
       and line.IT216.1 > 0 and line.US.careUnmarried == 1 and line.US.claimable == 0
-      and sum(dependants.DEP.nyCareAtin) == 0 and line.NYSCOPE.return == 0 and line.NYS.careNumbers == 0
+      and sum(dependants.DEP.nyCareAtin) == 0 and sum(dependants.DEP.nyCareLate) == 0 and line.NYSCOPE.return == 0
+      and line.NYS.careNumbers == 0
       and line.NYS.careWithNumbers > 0
     worksheet: false
   NYCARENONE: null

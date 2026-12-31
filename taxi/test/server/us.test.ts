@@ -304,7 +304,8 @@ describe("printing a US return", () => {
       const { alex } = await finished(true, "FL", {
         spouse: { answers: { hasValidSSN: false, tin: "applying" } },
         children: [{ name: "Lia Rivera", birthDate: "2016-07-07", answers: { relationship: "child", monthsWithYou: "12", hasSSN: false, dependantTin: "renewing", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }],
-        answers: { paidForCare: false },
+        // The spouse's ITIN applied for, with a dependant for the credit for other dependents: mailed by the due date.
+        answers: { paidForCare: false, w7Mailed: "onTime" },
       });
       const { text, answers } = await printed(alex.id);
       const flat = text.replace(/\s+/g, " ");

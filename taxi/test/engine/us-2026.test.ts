@@ -2072,7 +2072,7 @@ describe("The education credits for a married head of household without a joint 
       input.year = 2025;
       input.family.dependants[0]!.birthDate = "2006-09-09";
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "applying" };
-      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien } as EngineInput["answers"][string];
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien, w7Mailed: "onTime" } as EngineInput["answers"][string];
       const evaluation = evaluate(input, rules2025);
       return {
         forms: fillForms(rules2025, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: false })).map((each) => each.form.id),

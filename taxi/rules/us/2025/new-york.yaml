@@ -2445,21 +2445,28 @@ lines:
   # to file without it and amend, or extend with IT-370 (notes NYCAREPENDING, NYCARENONE).
   NYS.ownCareNumber:
     label: Has the social security number or ITIN New York's care credit needs (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
-    source: "IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued"
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "late", 1, 0))'
+    source: "IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued, whenever it was issued (`late` counts; SUG-9811 §3.3)"
   DEP.nyCareNumber:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with a number New York takes (1 for yes)
     formula: >-
       if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
-      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin"
+      or dependant.answer.dependantTin == "late", 1, 0)))
     source: >-
-      IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued. An ATIN counts here, and is refused on its own
-      (DEP.nyCareAtin)
+      IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued, whenever it was issued (SUG-9811 §3.3). An
+      ATIN counts here, and is refused on its own (DEP.nyCareAtin)
   DEP.nyCareAtin:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with an adoption taxpayer identification number (1 for yes)
     formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
+  # A number issued after the due date (`late`) is an SSN, an ITIN or an ATIN, and Taxi doesn't ask which: refused as an
+  # ATIN is, since it may be one (SUG-9810).
+  DEP.nyCareLate:
+    each: dependant
+    label: A qualifying person on Form IT-216, line 3, with a number issued after the due date (1 for yes)
+    formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "late", 1, 0)))'
   NYS.careNumbers:
     label: Everyone Form IT-216 needs a number for has one New York takes (1 for yes)
     formula: >-
@@ -2475,12 +2482,14 @@ lines:
       if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0,
       if(sum(dependants.DEP.nyCareAtin) > 0,
       unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
+      if(sum(dependants.DEP.nyCareLate) > 0,
+      unsupported("A qualifying person for the care credit has a number issued after the return's due date, and Taxi doesn't ask whether it is an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
       if(line.NYS.careNumbers == 0, 0,
-      if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0)))))))
+      if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0))))))))
     source: >-
       IT-216, line 14: line 12 times line 13, for the qualifying persons and the conditions of federal Form 2441, and with
       the numbers line 3 column E asks for (NYS.careNumbers). An ATIN isn't named by Form IT-216, so it is refused (Taxi
-      Lead's decision on SUG-8922)
+      Lead's decision on SUG-8922), and so is a number issued after the due date, which may be one (SUG-9810)
   # Any qualifying person under 4: a qualifying child, or a child who can't care for themselves (who counts even for a
   # filer who can be claimed as a dependent).
   DEP.nycCareChild:
@@ -2939,7 +2948,7 @@ notes:
       answer that you have it and print the return again (IT-216-I, line 3 column E)
     applies: >-
       (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
-      and line.F2441.2 > 0 and line.US.careUnmarried == 1 and line.NYS.careNumbers == 0
+      and line.F2441.2 > 0 and line.US.careUnmarried == 1 and line.NYS.careNumbers == 0 and sum(dependants.DEP.nyCareLate) == 0
       and (if(answer.hasValidSSN, false, answer.tin == "applying")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
       or sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.careQualifies))

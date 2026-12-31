@@ -153,8 +153,21 @@ describe("the in-app Docs", () => {
     // The statement is for payments each of you made separately (Form 540 Booklet, line 72), not every entry of both.
     expect(section).toMatch(/on a joint return where each of you made California estimated tax payments separately, under your own number, a statement on the front of Form 540 that the payments were made under both your numbers \(line 72\)/);
     expect(section).toMatch(/On a 2026 California return, Finish and the worksheet name form FTB 3805P, the copy of the federal return, the statement of your estimated payments and the doctor's statement under Forms to fill in yourself, each only when it applies/);
-    expect(section).toMatch(/on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income/);
+    expect(section).toMatch(/on FTB 3514, line 1b, and lines 18a to 18e with business income/);
+    // Line 1a from the answers: the federal EIC question's Yes, or California's own question (SUG-11448).
+    expect(section).toMatch(
+      /FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal question about the earned income credit \(Form 8862's\)\. Otherwise, as that question leaves out a math or clerical error and years before 1997, and isn't asked without the federal credit, Taxi asks California's own question of you, and of your spouse on a joint return unless your answer is Yes/,
+    );
     expect(section).toMatch(/on FTB 3506, line 2's five columns for each qualifying person \(their name, number, date of birth, your custody and the care's cost\)/);
+  });
+
+  it("say in the public tax basics that a 2026 California return leaves FTB 3514's line 1b to write by hand, and line 1a comes from the answers", () => {
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(page).not.toContain("on FTB 3514, lines 1a and 1b");
+    expect(page).toContain("on FTB 3514, line 1b, and lines 18a to 18e with business income");
+    expect(page).toContain(
+      "FTB 3514's line 1a, whether the IRS has disallowed your federal earned income credit before, comes from your answers, and the worksheet says which box to check: Yes when you, or your spouse on a joint return, answered Yes to the federal question about the earned income credit (Form 8862's).",
+    );
   });
 
   it("say New Jersey taxes other states' bond interest, but not the U.S. territories'", async () => {

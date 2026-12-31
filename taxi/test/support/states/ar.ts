@@ -33,6 +33,7 @@ export default {
     "ARSCOPE.gifts": "gifts over 60% of Arkansas AGI on Form AR3 (R-AR7): zero, or says so",
     "ARSCOPE.canada": "income from Canada, which the return takes from no form (R-AR8): zero, or says so",
     "ARSCOPE.rothConversion": "a taxable rollover or conversion to a Roth account (R-AR9): zero, or says so",
+    "ARSCOPE.careBenefits": "dependent care benefits Form AR2441 Part III can tax in part (R-AR10): zero, or says so",
     "AR1000F.41": "an Arkansas extension payment (arExtensionPayment): no golden case has one (test/engine/arkansas.test.ts)",
     // Lines no golden case reaches, each tested in test/engine/arkansas.test.ts.
     "AR.ownExempt": "tax-exempt interest from Arkansas's or U.S. possessions' bonds (arExemptInterest): no golden case has any",

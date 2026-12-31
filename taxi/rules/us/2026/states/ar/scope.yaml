@@ -1,17 +1,17 @@
 # What Taxi's 2026 Form AR1000F refuses (SUG-11016 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
 # Arkansas's own, R-AR1 to R-AR7, with two the figures leave open (R-AR8 and R-AR9, refused rather than guessed: Taxi
-# Lead's Virginia checklist on SUG-11002). Each says which form or credit Taxi doesn't prepare, and stops the printing:
-# the filer's combined tax (line 30) adds them. Each question is per person; on a joint federal return either spouse's
-# Yes refuses, with the same words, said once. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
-# ALWAYS_ZERO).
+# Lead's Virginia checklist on SUG-11002) and R-AR10 from the PR's tax check (SUG-13540, H1). Each says which form or
+# credit Taxi doesn't prepare, and stops the printing: the filer's combined tax (line 30) adds them. Each question is
+# per person; on a joint federal return either spouse's Yes refuses, with the same words, said once. Hints and the
+# golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
   ARSCOPE.return:
     label: Situations Taxi's Arkansas return doesn't handle
     formula: >-
       if(line.AR.return == 1, line.ST.scope + line.ARSCOPE.otherIncome + line.ARSCOPE.adjustments + line.ARSCOPE.credits
       + line.ARSCOPE.ira + line.ARSCOPE.military + line.ARSCOPE.separateItemized + line.ARSCOPE.gifts
-      + line.ARSCOPE.canada + line.ARSCOPE.rothConversion, 0)
+      + line.ARSCOPE.canada + line.ARSCOPE.rothConversion + line.ARSCOPE.careBenefits, 0)
   # R-AR1
   ARSCOPE.otherIncome:
     label: Arkansas other income or a depreciation difference (Form AR-OI, line 22)
@@ -85,3 +85,18 @@ lines:
       if(line.US.ownRothRolloverTaxable > 0 or line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
       + if(line.AR.joint == 1, if(spouse.line.US.ownRothRolloverTaxable > 0 or spouse.line.US.ownRothConversion == 1, unsupported("You rolled over or converted retirement money to a Roth account: Taxi doesn't work out how Arkansas counts it against your $6,000 retirement exemption, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
     source: "[I], lines 16 to 18; SUG-11016 doesn't say how Arkansas counts a Roth conversion"
+  # R-AR10: dependent care benefits AR2441 Part III can tax in part, adding them to line 8 ("DCB"), where the child care
+  # credit takes federal Form 2441 line 6 at the federal limit: over Arkansas's $5,000 ($2,500 on Filing Status 5 with the
+  # spouse's earned income on line 18, as federal line 19 then takes it), or with active-duty pay on the Regular Tax Table,
+  # which leaves it out of line 8 and so out of Part III's earned income (lines 17 and 18). Whether box 1 of the W-2
+  # already holds a taxable excess isn't on a form Taxi reads, so it is refused rather than worked out (SUG-13540, H1).
+  ARSCOPE.careBenefits:
+    label: Dependent care benefits Arkansas's Form AR2441 can tax in part
+    formula: >-
+      if(line.AR.return == 0 or line.F2441.15 == 0, 0, if(line.F2441.15 > param.arCareBenefitsMax
+      or (line.AR.baseStatus == 5 and line.F2441.15 > param.arCareBenefitsMaxSeparate and line.US.careUnmarried == 0)
+      or (line.AR.low == 0 and line.AR.w9 > 0),
+      unsupported("Your dependent care benefits may be taxed in part in Arkansas: Arkansas excludes at most ${param.arCareBenefitsMax} (${param.arCareBenefitsMaxSeparate} filing separately with your spouse's earned income on Form AR2441, line 18), and counts earned income without active-duty military pay (Form AR2441, Part III), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))
+    source: >-
+      [2441], Part III, lines 17 to 25: "If line 25 is more than zero, you have taxable dependent care benefits. Add amount
+      to income on line 8 of the AR1000F/NR"; earned income from Form AR1000F line 8

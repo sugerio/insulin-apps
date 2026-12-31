@@ -386,6 +386,33 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(lineOf(rollover, "AR1000F.38")).toBeNull();
   });
 
+  it("refuses dependent care benefits Arkansas's Form AR2441 can tax in part (R-AR10): over its $5,000, or with active-duty pay", () => {
+    // A head of household with one child in care, $8,000 of it, paid in part from a dependent care account (W-2 box 10).
+    const benefits = (box10: string, answers: Answers = {}) => {
+      const input = withBoxes(golden("ar-care-credit", { p1: { careBenefitsForfeited: "0", ...answers } }), "p1", "W2", { "10": box10 });
+      const dependants = input.family.dependants.map((child) => ({ ...child, answers: { ...child.answers, careExpenses: "8000", careAccountPaid: box10 } }));
+      return { ...input, family: { ...input.family, dependants } };
+    };
+    const refusal = "Arkansas excludes at most $5,000";
+    expect(unhandled(benefits("6000")).join("\n")).toContain(refusal);
+    expect(blockers(benefits("6000")).p1!.join("\n")).toContain(refusal);
+    // At $5,000 Arkansas excludes what the federal Form 2441 does.
+    expect(unhandled(benefits("5000"))).toEqual([]);
+    expect(lineOf(benefits("5000"), "AR1000F.38")).not.toBeNull();
+    // Under it, with active-duty pay, which the Regular Tax Table leaves out of line 8 and so of Part III's earned income.
+    expect(unhandled(benefits("1000", { arActiveDutyPay: "10000" })).join("\n")).toContain(refusal);
+    expect(unhandled(benefits("1000"))).toEqual([]);
+    // Filing separately and living with the spouse, whose earned income goes on line 18: $2,500.
+    const separate = (box10: string) => {
+      const input = withBoxes(golden("ar-married-filing-separately", { p1: { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, livedApartLastSixMonths: false } }), "p1", "W2", { "10": box10 });
+      const child = { id: "d1", name: "Leo Vega", birthDate: "2021-02-02", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "4000", careAccountPaid: box10, cantCareForSelf: false, releasedToOther: false } };
+      return { ...input, family: { ...input.family, dependants: [...input.family.dependants, child] } };
+    };
+    expect(lineOf(separate("3000"), "US.careUnmarried")).toBe("0");
+    expect(unhandled(separate("3000")).join("\n")).toContain(refusal);
+    expect(unhandled(separate("2500")).join("\n")).not.toContain(refusal);
+  });
+
   it("refuses what every state's return refuses, in Arkansas's words", () => {
     const partYear = golden("ar-single-wages", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in Arkansas all of 2026: you file Form AR1000NR, which Taxi doesn't prepare"]);
@@ -480,6 +507,22 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
       // A head of household with two dependants: under $25,563.
       expect(required(wages(golden("ar-hoh-two-children"), "25562"))).toBe("0");
       expect(required(wages(golden("ar-hoh-two-children"), "25563"))).toBe("1");
+    });
+
+    it("counts a gain in full in gross income, and neither a loss nor business expenses", () => {
+      // $10,000 of wages, $120 of interest and a $6,000 long-term gain, which line 14 halves: $16,120 of gross income.
+      const gain = wages(golden("ar-single-wages", { p1: { hasBrokerSales: true } }), "10000", "200");
+      gain.slips = [...gain.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "16000", "1E": "10000" } }];
+      expect(lineOf(gain, "AR1000F.14")).toBe("3000");
+      expect([lineOf(gain, "AR.grossIncome"), required(gain)]).toEqual(["16120", "1"]);
+      // A capital loss lowers line 14, not gross income.
+      const loss = wages(golden("ar-single-wages", { p1: { hasBrokerSales: true } }), "16000");
+      loss.slips = [...loss.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "7000", "1E": "10000" } }];
+      expect(lineOf(loss, "AR1000F.14")).toBe("-3000");
+      expect([lineOf(loss, "AR.grossIncome"), required(loss)]).toEqual(["16120", "1"]);
+      // Schedule C's gross income (line 7), before its expenses.
+      const freelancer = golden("ar-freelancer-single");
+      expect(Number(lineOf(freelancer, "AR.grossIncome"))).toBe(Number(lineOf(freelancer, "AR.l23")) - Number(lineOf(freelancer, "AR1000F.13")) + Number(lineOf(freelancer, "SC.7")));
     });
 
     it("with a refund: file it to get the withholding back, on Finish and the worksheet", () => {

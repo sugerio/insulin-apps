@@ -108,6 +108,16 @@ params:
     label: Share of AR2441's credit Arkansas allows
     value: 20%
     source: "[2441], line 10: \"Multiply line 9 by .20\""
+  # AR2441 Part III's own limit on dependent care benefits, under the federal 2026 $7,500 that Form 2441 line 6 takes
+  # (R-AR10; tax check SUG-13540, H1).
+  arCareBenefitsMax:
+    label: Most dependent care benefits AR2441 excludes
+    value: 5000
+    source: "[2441], Part III, line 20: \"Enter $5,000 ($2,500 if married filing status 5 and you were required to enter your spouse's earned income on line 18)\""
+  arCareBenefitsMaxSeparate:
+    label: Most dependent care benefits AR2441 excludes on Filing Status 5 with the spouse's earned income on line 18
+    value: 2500
+    source: "[2441], Part III, line 20"
   # The additional tax credit for qualified individuals (AR1000TC line 6; [I], its table): the whole credit to its start,
   # $5 less for each $100 of net taxable income or part of it above, none above its end.
   arQualifiedCredit:

@@ -985,7 +985,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"njTelecommuteNJ":false,"njCojIncome":"70000","njCojTax":"3250","nomineeAmounts":false}
+"differ":{
+"hasInterest":true,
+"njTelecommuteNJ":false,
+"njCojOtherIncome":false,
+"njCojIncome":"70000",
+"njCojTax":"3250",
+"nomineeAmounts":false
+}
 }
 },
 "slips":[
@@ -1134,6 +1141,7 @@
 "earlierMarriageInCommunityState":false,
 "njPropertyTax":"9000",
 "njTelecommuteNJ":false,
+"njCojOtherIncome":false,
 "njCojTax":"2945",
 "njCojIncome":"70000",
 "nomineeAmounts":false
@@ -1256,7 +1264,9 @@
 {"id":"p1","name":"Avery Lindqvist","role":"self","birthDate":"1979-11-02","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"njTelecommuteNJ":false,"njCojTax":"288728","njCojIncome":"3000000"}}},
+"answers":{
+"p1":{"differ":{"njTelecommuteNJ":false,"njCojOtherIncome":false,"njCojTax":"288728","njCojIncome":"3000000"}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1427,6 +1437,7 @@
 "njHomeStatus":"tenant",
 "njRent":"24000",
 "njTelecommuteNJ":false,
+"njCojOtherIncome":false,
 "njCojTax":"4273",
 "njCojIncome":"90000",
 "nomineeAmounts":false
@@ -1530,6 +1541,7 @@
 "njHomeStatus":"tenant",
 "njRent":"24000",
 "njTelecommuteNJ":true,
+"njCojOtherIncome":false,
 "njCojTax":"4273",
 "njCojIncome":"90000",
 "nomineeAmounts":false

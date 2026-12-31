@@ -83,7 +83,7 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
 
   it("asks the other state's tax and income where Taxi doesn't prepare its return, and waits for them: never a 0 assumed", () => {
     const input = golden("nj-coj-de-asked");
-    expect(person(input).questions.filter((id) => id.startsWith("njCoj") || id === "njTelecommuteNJ")).toEqual(["njCojIncome", "njCojTax", "njTelecommuteNJ"]);
+    expect(person(input).questions.filter((id) => id.startsWith("njCoj") || id === "njTelecommuteNJ").sort()).toEqual(["njCojIncome", "njCojOtherIncome", "njCojTax", "njTelecommuteNJ"]);
     const unanswered = changed("nj-coj-de-asked", { answers: { p1: { njCojTax: null } } });
     expect(person(unanswered).missing.map((each) => each.question)).toContain("njCojTax");
     expect([line(unanswered, "NJCOJ.9a"), line(unanswered, "NJ1040.44"), line(unanswered, "NJ1040.79")]).toEqual([null, null, null]);
@@ -136,6 +136,37 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     const unnamed = changed("nj-coj-de-asked", { slips: [w2("p1-w2-0", { "1": "70000", "2": "7000", "16": "70000", "17": "500" }, "Brandywine Mills")] });
     expect(blockers(unnamed).some((text) => text.startsWith("A form shows wages or state tax withheld for no state named"))).toBe(true);
     expect(line(unnamed, "NJ1040.79")).toBeNull();
+  });
+
+  it("asks whether the other state taxed income other than wages, refuses a Yes, and waits for a blank (R-COJ3)", () => {
+    const other = "You answered that the other state taxed income other than wages: Taxi works out Schedule NJ-COJ only for wages another state taxed, so it doesn't prepare your New Jersey return";
+    const input = golden("nj-coj-de-asked");
+    expect(person(input).questions).toContain("njCojOtherIncome");
+    expect(person(input).unhandled).toEqual([]);
+    // A Yes refuses, whether the income entered for line 1 is under the W-2's box 16 or equal to it: an exclusion there
+    // may offset the other income, so the amounts alone don't show it.
+    for (const income of ["60000", "70000"]) {
+      const yes = changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: true, njCojIncome: income } } });
+      expect(blockers(yes)).toContain(other);
+      expect(line(yes, "NJ1040.79")).toBeNull();
+    }
+    // No goes on, to the golden case's credit.
+    expect(line(changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: false } } }), "NJ1040.44")).toBe("2343");
+    // A blank waits: it is never taken as No.
+    const blank = changed("nj-coj-de-asked", { answers: { p1: { njCojOtherIncome: null } } });
+    expect(person(blank).missing.map((each) => each.question)).toContain("njCojOtherIncome");
+    expect([line(blank, "NJ1040.79"), line(blank, "NJ1040.80")]).toEqual([null, null]);
+    expect(blockers(blank)).not.toContain(other);
+    // The amount check stays, in its own words.
+    expect(blockers(changed("nj-coj-de-asked", { answers: { p1: { njCojIncome: "71000" } } }))).toContain(
+      "Another state taxed more of your income than your wages there: Taxi works out Schedule NJ-COJ only for wages another state taxed",
+    );
+    // On a joint NJ-1040 it covers the spouse's income too: a Yes for the spouse's refuses, and the spouse isn't asked apart.
+    expect(blockers(changed("nj-coj-ny-limit-binds-joint", { answers: { p1: { njCojOtherIncome: true } } }))).toContain(other);
+    expect(person(golden("nj-coj-ny-limit-binds-joint"), "p2").questions).not.toContain("njCojOtherIncome");
+    // Without a Schedule NJ-COJ it isn't asked.
+    expect(person(golden("nj-coj-pa-wages-reciprocity")).questions).not.toContain("njCojOtherIncome");
+    expect(person(golden("nj-single")).questions).not.toContain("njCojOtherIncome");
   });
 
   it("refuses a local tax in box 19 whose box 20 names a place other than New York City or Yonkers, as when it names none", () => {
@@ -317,6 +348,22 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
     // Box 16 entered as 0 is the W-2's state wages, and nothing else is refused.
     const zero = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000", "15": "NJ", "16": "0" }, "Brandywine Mills")] });
     expect(blocked(zero, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(false);
+  });
+
+  it("refuses a W-2 that names New Jersey with wages in box 1 and box 16 left blank, a spouse's on a joint return too", () => {
+    // Taxi Lead's check on SUG-12312 (card ff5778f2): with box 16 left blank, nj-high-income's NJ-1040 took none of the
+    // $520,000 on line 15, and gave no refusal.
+    const noBox16 = (slip: InputSlip): InputSlip => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => box !== "16")) });
+    const single = golden("nj-high-income");
+    const blank = changed("nj-high-income", { slips: single.slips.map((slip) => (slip.type === "W2" ? noBox16(slip) : slip)) });
+    expect(blocked(blank, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+    expect(line(blank, "NJ1040.79")).toBeNull();
+    // Only the spouse's W-2, on a joint NJ-1040.
+    const joint = golden("nj-joint-children");
+    const spouse = changed("nj-joint-children", { slips: joint.slips.map((slip) => (slip.type === "W2" && slip.person === "p2" ? noBox16(slip) : slip)) });
+    expect(blocked(spouse, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+    expect(line(spouse, "NJ1040.80")).toBeNull();
+    expect(blocked(joint, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(false);
   });
 
   it("refuses another state's tax withheld with no wages for it", () => {

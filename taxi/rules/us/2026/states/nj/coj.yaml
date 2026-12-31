@@ -15,7 +15,8 @@
 # leaving them to New Jersey). Pennsylvania's agreement leaves a New Jersey resident's compensation to New Jersey, which
 # taxes it on line 15 with no credit ([RECIP]; GIT-3W p.10), and Finish names Pennsylvania's refund of what it withheld
 # (shared/print.ts otherStateWages); a state with no tax on wages gives none. A second such state, a local tax Taxi can't
-# place, a W-2 that names no state, and income other than wages taxed by the other state are refused (NJSCOPE.coj*).
+# place, a W-2 that names no state, and income other than wages taxed by the other state (by the amounts, or as the
+# person answers) are refused (NJSCOPE.coj*).
 #
 # The other state's tax and the income it taxed come through the hook (otherStateTax, otherStateIncome; rules.ts
 # StateReturn.creditHook): the lines that state's entry names, on the person's return there, when Taxi prepares it, and
@@ -148,6 +149,15 @@ lines:
       if(line.NJCOJ.applies == 1 and line.NJCOJ.taxedIncome > line.NJCOJ.wages,
       unsupported("Another state taxed more of your income than your wages there: Taxi works out Schedule NJ-COJ only for wages another state taxed"), 0)
     source: "[I-26] p.32, Line 1: each item of income taxed by both; GIT-3B covers income other than wages"
+  # R-COJ3's own question (njCojOtherIncome): other income the other state taxed can be offset there by an exclusion,
+  # so line 1's entry need not pass the wages, and coj3's amounts miss it. Asked only with a Schedule NJ-COJ, of either
+  # spouse's income on a joint NJ-1040; a blank waits (no default), and a Yes refuses.
+  NJSCOPE.cojOtherIncome:
+    label: Income other than wages taxed by the other state, as answered
+    formula: >-
+      if(line.NJCOJ.applies == 1, if(answer.njCojOtherIncome,
+      unsupported("You answered that the other state taxed income other than wages: Taxi works out Schedule NJ-COJ only for wages another state taxed, so it doesn't prepare your New Jersey return"), 0), 0)
+    source: "[I-26] p.32, Line 1: each item of income taxed by both; GIT-3B covers income other than wages; SUG-13783 §11, R-COJ3"
   # Decision 4 (card a99d94d3): Taxi reads W-2 box 20 only for New York City and Yonkers (slips.yaml; any other place's
   # name is kept as printed, or the box left blank), so a local tax in box 19 for another place (Philadelphia's wage tax,
   # which the agreement doesn't cover: [I-26] p.31) can't be placed. The NJ-1040 printed these returns without the credit
@@ -218,8 +228,8 @@ questions:
       The wages the other state taxed you on that New Jersey taxes too, from that state's nonresident return: for New
       York, the New York State amount of your wages on Form IT-203, not the federal amount column. Leave out what the
       other state didn't tax (amounts it excluded or deducted). Taxi works out Schedule NJ-COJ only for wages: if the
-      other state also taxed other income of yours (a business, a sale or rent there), enter all the income it taxed, and
-      Taxi says it doesn't prepare the schedule then.
+      other state also taxed other income of yours (a business, a sale or rent there), answer Yes where Taxi asks
+      whether it taxed income other than wages.
   njCojTax:
     type: money
     module: credits
@@ -230,6 +240,17 @@ questions:
       not the tax withheld (box 17 of the W-2), any estimated payment, the refund or the balance due. If the other state
       taxed more than this income, enter only the tax on this income. For Yonkers and New York State on the same wages,
       add the two taxes.
+  # R-COJ3 (SUG-13783 §11): Taxi Lead's approval under taxi-routine §4 (card ff5778f2 on SUG-12312), a yes/no that gates
+  # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. No default: a blank waits.
+  njCojOtherIncome:
+    type: boolean
+    module: credits
+    ask: The other state taxed income of yours (or your spouse's, on a joint return) other than wages in {year}
+    help: >-
+      Yes if the other state's nonresident return taxed anything besides wages from a W-2: a business, a rental or a
+      partnership there, a sale of property there, or gambling winnings there, say, even if that state then excluded or
+      deducted part of it. Taxi works out Schedule NJ-COJ only for wages another state taxed, so with a Yes it doesn't
+      prepare your New Jersey return.
   # The schedule's own question (line 10; Taxi Lead, taxi-routine §4): a Yes is refused (NJSCOPE.coj1).
   njTelecommuteNJ:
     type: boolean

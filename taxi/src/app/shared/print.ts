@@ -304,7 +304,7 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
         const crediting = rules.states.find((each) => each.code === resident && each.credits === "wages");
         const credit =
           crediting !== undefined
-            ? [`${words.your} ${R} return includes these wages, with its credit for tax paid to ${S}${crediting.credit === undefined ? "" : ` on ${crediting.credit}`}`]
+            ? [`${words.your} ${R} return includes these wages, with its credit for tax paid to ${S}${crediting.credit === undefined ? "" : ` on ${crediting.credit}`} if one applies`]
             : prepared && home?.credit !== undefined
             ? withheld
               ? []

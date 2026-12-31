@@ -854,7 +854,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
   part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
   elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
-  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that names no state (box 15), as Taxi takes New Jersey's wages from box 16, or that shows tax withheld for a state with no income tax, such as Texas (it printed the first without that W-2's wages before), the shared responsibility payment for
+  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no state line, a New Jersey line without box 16, or two state lines neither New Jersey's), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
   months without health coverage, or New Jersey's rarer deductions and credits. It says so. Two returns wait for New Jersey to say how it
   treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
   the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing

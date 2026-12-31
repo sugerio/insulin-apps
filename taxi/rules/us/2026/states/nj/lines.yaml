@@ -232,8 +232,9 @@ lines:
   # The NJ-1040's income (lines 15 to 27).
   # Each W-2 once (SUG-13783 §3.1, §6): its New Jersey line's box 16, or, on a W-2 with no New Jersey line, its one state
   # line's (a New Jersey resident's wages reported to New York or Pennsylvania); a W-2 read as two slips, the federal
-  # boxes on the first, is one W-2, so the same wages on two state lines count once. A W-2 that names no state is refused
-  # (ST.scopeOtherState), and so is one of two state lines neither New Jersey's (NJSCOPE.w2Lines, coj.yaml).
+  # boxes on the first, is one W-2, so the same wages on two state lines count once. Wages on a W-2 line that names no
+  # state are refused (ST.scopeOtherState), and so is a W-2 with no state line, a New Jersey line without box 16, or two
+  # state lines neither New Jersey's (NJSCOPE.w2Lines, coj.yaml).
   NJ1040.15:
     label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16: each W-2's New Jersey line, or its one state line; and a Canadian employer's wages)"
     formula: >-
@@ -348,7 +349,7 @@ lines:
     label: This person's own income on line 27, for the other retirement income exclusion of a joint return where only one spouse is 62 or older
     formula: >-
       if(line.NJ.oneSpouse62 == 1 and line.NJWSD.3 > 0 and line.NJWSD.8 <= param.njRetirementEarnedLimit,
-      round(line.ST.ownWages + line.US.ownCanadianWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
+      round(sumFormsWhere(W2.box16, W2.box15, "NJ") + line.US.ownCanadianWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
       + spouse.line.NJ.ownJointInterestDividends / 2 + min(max(0, line.NJ.ownBusiness), line.NJ1040.18)
       + min(max(0, line.NJ.ownGains + sum(DIV.box2A)
       - if(line.NJ.ownSales > 0 or sum(DIV.box2A) != 0, answer.njJointGains, 0) / 2

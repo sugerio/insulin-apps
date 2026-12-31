@@ -2040,7 +2040,8 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // federal boxes on the first: year.yaml's reading notes), each joined to the nearest such slip before it, or after it
   // when none is before: the amount on the form's line whose code box holds one of the codes, or, on a form with no
   // such line, on its first line. So the same wages reported to two states count once. countFormsWithout(...) the
-  // forms of more than one line none of which holds one of the codes, whose amount isn't known from one line. A code ""
+  // forms whose amount isn't known: of more than one line none of which holds one of the codes, or whose line taken (as
+  // sumFormsWhere takes it) has no amount box, such as a W-2 with no state line. A code ""
   // is a code box left blank.
   sumFormsWhere: { args: [3, 40], check: whereCheck },
   countFormsWithout: { args: [3, 40], check: whereCheck },

@@ -933,7 +933,8 @@ export class Evaluation {
           // Each form once: a slip with a box numbered below the code box, and the slips of the same issuer holding none (a
           // W-2's second state line, read as a W-2 of boxes 15 to 20), each joined to the nearest such slip before it, or
           // after it when none is before: the amount on the line whose code box holds one of the codes, or on its first
-          // line; or the forms of more than one line, none of the codes.
+          // line; or the forms whose amount isn't known: of more than one line, none of the codes, or whose line taken has
+          // no amount box.
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           const codePath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
           const codeBox = codePath[codePath.length - 1]!.slice("box".length);
@@ -949,8 +950,8 @@ export class Evaluation {
           const amountBox = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.at(-1)!.slice("box".length);
           const slips = this.input.slips.filter((each) => each.person === this.ownerOf(amountKey) && each.type === slipType.id);
           const first = (slip: (typeof slips)[number]) => before.some((box) => box in slip.boxes);
-          const forms = new Map(slips.filter(first).map((slip) => [slip, [] as { code: string; amount: Dec }[]]));
-          const lineOf = (slip: (typeof slips)[number]) => ({ code: slip.boxes[codeBox] ?? "", amount: amountBox in slip.boxes ? Dec.from(slip.boxes[amountBox]!) : Dec.ZERO });
+          const forms = new Map(slips.filter(first).map((slip) => [slip, [] as { code: string; known: boolean; amount: Dec }[]]));
+          const lineOf = (slip: (typeof slips)[number]) => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: amountBox in slip.boxes ? Dec.from(slip.boxes[amountBox]!) : Dec.ZERO });
           slips.forEach((slip, at) => {
             if (first(slip)) return void forms.get(slip)!.unshift(lineOf(slip));
             const same = (other: (typeof slips)[number]) => first(other) && issuer(other.issuer) === issuer(slip.issuer);
@@ -960,8 +961,11 @@ export class Evaluation {
           });
           const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           const lines = [...forms.values()];
-          if (formula.name === "countFormsWithout") return { value: Dec.of(lines.filter((form) => form.length > 1 && !form.some((line) => codes.includes(line.code))).length), status };
-          return { value: Dec.sum(lines.map((form) => (form.find((line) => codes.includes(line.code)) ?? form[0]!).amount)), status };
+          const taken = (form: (typeof lines)[number]) => form.find((line) => codes.includes(line.code)) ?? form[0]!;
+          if (formula.name === "countFormsWithout") {
+            return { value: Dec.of(lines.filter((form) => (form.length > 1 && !form.some((line) => codes.includes(line.code))) || !taken(form).known).length), status };
+          }
+          return { value: Dec.sum(lines.map((form) => taken(form).amount)), status };
         }
         if (formula.name === "sumMinWhere") {
           // Each slip kept by its code gives the smaller of its two amount boxes; a slip without a box has 0 there.

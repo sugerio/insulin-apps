@@ -1819,6 +1819,24 @@ formsToAdd:
       because a W-2 or 1099 shows state income tax withheld, and you lived outside the United States on December 31:
       Taxi doesn't prepare it; file it with that state's software, which may refund the tax withheld
     applies: "line.US.stateWithheldAbroad > 0"
+  # Form 8862 (form8862.yaml): one for the return, naming Part I and the part of each credit claimed that you, or your
+  # spouse on a joint return, answered needs it (i8862 p. 3, line 2; SUG-9518 §§ 1, 5, 10). Line 3 is a yes for an EIC
+  # reduced only for earned or investment income reported incorrectly, which isn't asked: the form's own words say so.
+  F8862:
+    form: Form 8862, Information To Claim Certain Credits After Disallowance
+    why: >-
+      because the IRS reduced or disallowed, for an earlier year, a credit this return claims: complete Part I and the
+      parts named here, and attach the form to this return (this app doesn't fill it in)
+    applies: "line.US.f8862 == 1"
+    more:
+      - when: "line.US.f8862Eic == 1"
+        text: >-
+          Part II, for the earned income credit. If the only reason it was reduced or disallowed was that earned income
+          or investment income was reported incorrectly, check Yes on line 3, and Part II ends there
+      - when: "line.US.f8862Ctc == 1"
+        text: Part III, for the child tax credit, the additional child tax credit and the credit for other dependents
+      - when: "line.US.f8862Aotc == 1"
+        text: Part IV, for the American opportunity credit
   # Traditional IRA contributions within the limit that aren't deductible (adjustments.yaml US.ownIraNondeductible; Pub.
   # 590-A, Appendix B, Worksheet 2, line 8; incident SUG-8916 D1): each person files their own Form 8606. An excess
   # over the limit is refused instead (US.ownIraScope). Earnings withdrawn with a contribution are income for the year

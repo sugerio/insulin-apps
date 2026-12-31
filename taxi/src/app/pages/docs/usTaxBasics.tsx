@@ -347,6 +347,37 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "form-8862",
+      title: "A credit the IRS disallowed before (Form 8862)",
+      body: (
+        <>
+          <p>
+            When the IRS reduced or disallowed your earned income credit, child tax credit (with the additional child tax credit and the
+            credit for other dependents, and 2021's refundable child tax credit) or American opportunity credit for an earlier year, you
+            attach Form 8862 to claim that credit again, unless an exception applies. Each covers only the credit that was disallowed, so
+            Taxi asks, for each of the three the return claims and no other, whether the IRS reduced or disallowed it for a reason other
+            than a math or clerical error (arithmetic, or a missing or wrong social security number), with its decision final before you
+            file: a notice of deficiency whose 90 days aren't over yet doesn't count. The lifetime learning credit asks nothing. Filing
+            jointly, each of you answers for your own credit, a return from before your marriage included, and a question left
+            unanswered is one the return waits for.
+          </p>
+          <p>
+            After a yes, it asks the first of these that applies. The IRS has told you that you can't claim the credit for the year (a 2-
+            or 10-year ban, after a final decision of reckless or intentional disregard of the rules, or of fraud; its notice names the
+            years): Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is. To
+            contest a ban, the Instructions for Form 8862 say to claim the credit with Form 8862 on a return you mail. A ban on the American
+            opportunity credit doesn't stop the lifetime learning credit. After that decision you filed Form 8862 (or other documents), the
+            IRS then allowed the credit, and it hasn't been reduced or disallowed again since, other than for a math or clerical error: no Form 8862. For the earned income
+            credit claimed without a qualifying child, the only reason before was that a child on your Schedule EIC wasn't your qualifying
+            child: no Form 8862 (a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't
+            offered then). Otherwise, Finish and the worksheet name one Form 8862 for the return, with Part I and the part of each credit
+            that needs it (Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit),
+            for you to complete and attach: Taxi doesn't fill it in. Your answer changes no amount on the return.
+          </p>
+        </>
+      ),
+    },
+    {
       id: "forms",
       title: "Forms you get",
       body: (
@@ -953,6 +984,16 @@ export const usTaxBasics: DocTopic = {
           <p>
             Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
             says so, as it can't tell whose earned income they are.
+          </p>
+          <p>
+            Some of what Form 2441 takes Taxi doesn't work out yet, so it asks where the answer could change the return, and says so on a
+            Yes instead of printing it. Care given the year before and paid for in the year (line 9b) is asked whenever the return has a
+            dependant or a W-2 has box 10, even if you paid for no care of the year itself. Care given in the year and paid for the next
+            isn't entered with each person's care, as it counts for the next year's credit; with dependent care benefits it still counts
+            against them (line 16), so Credits asks whether you had any where that could exclude more. A plan whose yearly maximum is less
+            than your box 10 and the grace period's benefits together makes line 21 that maximum: asked where the benefits excluded could
+            be more than box 10. And someone with a business of their own is asked whether they received benefits from its own dependent
+            care plan, as a sole proprietor or a partner (lines 12, 22 and 24).
           </p>
           <p>
             Form 2441's line 2 and New York's Form IT-216 line 3 list every qualifying person the credit counts, and no one else, with or

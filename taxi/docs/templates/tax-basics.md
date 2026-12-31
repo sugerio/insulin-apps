@@ -436,6 +436,20 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   United States more than half of the time since. Someone who lived outside
   the United States at some time in the year is asked whether their main home was in the United States for more than
   half of it.
+- **A credit the IRS disallowed before (Form 8862).** When the IRS reduced or disallowed your earned income credit,
+  child tax credit (with the additional child tax credit and the credit for other dependents, and 2021's refundable child
+  tax credit) or American opportunity credit for an earlier year, for a reason other than a math or clerical error, you
+  attach Form 8862 to claim that credit again, unless the IRS allowed the credit again after you filed Form 8862 (or
+  other documents) and it hasn't been reduced or disallowed again since, other than for a math or clerical
+  error, or, for the earned income credit claimed without a qualifying child, a
+  child on your Schedule EIC was the only reason before. Each covers only the credit that was disallowed. During a 2- or
+  10-year ban the IRS has told you of, you can't claim the credit; the Instructions for Form 8862 say to contest a ban by
+  claiming it with Form 8862 on a mailed return. Taxi asks, for each of the three credits the return claims and no other,
+  whether the IRS reduced or disallowed it, with its decision final before you file, and then which applies: a ban is
+  refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with
+  Part I and each credit's part, for you to complete (Taxi doesn't fill it in). Filing jointly, each spouse answers for
+  their own credit. A ban on the American opportunity credit doesn't stop the lifetime learning credit, which asks
+  nothing.
 - **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
   from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
   goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the

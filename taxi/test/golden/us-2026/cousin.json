@@ -71,7 +71,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"priorYearCare":false
 }
 }
 },
@@ -149,7 +150,9 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 }
 },

@@ -325,6 +325,8 @@
 "publicBenefitEligible":"yes",
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
 "wvDisabled":false
 }
 }
@@ -484,6 +486,8 @@
 "heldCommunityProperty":false,
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
 "wvDisabled":false
 }
 },
@@ -1182,6 +1186,9 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
 "wvDisabled":false
 }
 }
@@ -1298,6 +1305,7 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
 "wvDisabled":false
 }
 }
@@ -1412,6 +1420,7 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
 "wvDisabled":false
 }
 }
@@ -1685,6 +1694,9 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
 "wvDisabled":false
 }
 }
@@ -2007,7 +2019,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"WV","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no","wvDisabled":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"qualifyingChildOfOther":"no",
+"priorDisallowedEic":false,
+"wvDisabled":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2118,6 +2140,7 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
 "wvDisabled":false
 }
 }
@@ -2232,6 +2255,7 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
 "wvDisabled":false
 }
 }
@@ -2338,7 +2362,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"WV","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no","wvDisabled":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"qualifyingChildOfOther":"no",
+"priorDisallowedEic":false,
+"wvDisabled":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2595,7 +2629,16 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","wvDisabled":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"wvDisabled":false
+}
+}
 },
 "slips":[
 {
@@ -3025,11 +3068,17 @@
 },
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"wvDisabled":false},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"wvDisabled":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"wvDisabled":false},
+"differ":{"priorDisallowedCtc":false,"wvDisabled":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState","wvUseTax"]
 }
 },
@@ -3518,6 +3567,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
 "wvDisabled":false
 }
 }
@@ -4357,6 +4408,8 @@
 "spouseDiedIn2023Or2024":true,
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
 "wvSurvivingSpouse":"lastYear",
 "wvSpouseWasSenior":false,
 "wvDisabled":false
@@ -4893,7 +4946,8 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "careBenefitsCarriedOver":"1000",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"priorDisallowedEic":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4904,7 +4958,8 @@
 "wvExemptStateInterest":"450",
 "nomineeAmounts":false,
 "careStudentMonths":"0",
-"careDisabledMonths":"0"
+"careDisabledMonths":"0",
+"priorDisallowedEic":false
 },
 "absent":[
 "extensionPayment",

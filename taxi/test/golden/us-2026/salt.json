@@ -84,7 +84,17 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasBrokerSales":true,"livedApartLastSixMonths":true,"brokerBasisCorrection":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasBrokerSales":true,
+"livedApartLastSixMonths":true,
+"brokerBasisCorrection":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -151,7 +161,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"livedApartLastSixMonths":false}}},
+"answers":{"p1":{"differ":{"livedApartLastSixMonths":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

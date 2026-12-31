@@ -18,8 +18,8 @@ import { log } from '../log.ts'
 import { ssoLinkedMail } from '../mail/templates.ts'
 import { sendMail } from '../mail/transport.ts'
 import { MEMBER_LIMIT } from '../orgs/invitations.ts'
-import { SSO_TURNED_OFF, ssoContinuePage, ssoFailedPage, ssoListPage, ssoStartPage } from '../pages/sso.tsx'
-import { home, notFoundPage, orgUnavailablePage } from '../pages/status.tsx'
+import { SSO_ACCOUNT_PAIR, SSO_TURNED_OFF, ssoContinuePage, ssoFailedPage, ssoListPage, ssoStartPage } from '../pages/sso.tsx'
+import { home, notFoundPage, orgUnavailablePage, tryAgainSoonPage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { finishSignIn } from '../auth/sign-in.ts'
 import { unavailable } from '../auth/standing.ts'
@@ -288,11 +288,18 @@ async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identi
     log('sso_domain_refused', { connection: connection.id })
     return failed(ctx, 403, 'Your address isn\'t in this identity provider\'s domain, so it can\'t sign you in.')
   }
-  // A new address gets a confirmed account without a password; an unconfirmed one is confirmed, losing a password
-  // someone else may have chosen. None, or one still unconfirmed, afterwards: the authority was gone.
+  // A new address gets a confirmed account without a password; an unconfirmed one in the asserted spelling is
+  // confirmed, losing a password someone else may have chosen. The address reaches its one confirmed account in any
+  // spelling of its domain (DESIGN.md §5.1). None afterwards: two confirmed accounts hold its key, a row with its
+  // local part waits for its key, or the authority was gone.
   const account = await accountBySso(db, { ...authority, email, name: truncate(cleanText(identity.name), NAME_MAX) || email, id: newId(), now: ctx.now })
   const user = account.user
   if (!user || user.email_verified_at === null) {
+    if (account.holders > 1) {
+      log('sso_account_pair', { connection: connection.id })
+      return failed(ctx, 409, SSO_ACCOUNT_PAIR)
+    }
+    if (!account.ready && account.authorized) return tryAgainSoonPage(ctx)
     log('sso_account_refused', { connection: connection.id })
     return turnedOff()
   }

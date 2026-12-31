@@ -1543,9 +1543,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   at 2% to 6.5%, from its tax table below $100,000, with 2% more on net capital gain when federal AGI is over $350,000.
   Form 502 also holds the local income tax: the rate of the county or Baltimore City where you lived on December 31 (2.25%
   to 3.30%; Anne Arundel and Frederick by brackets). Its credits are the earned income credit (half the federal credit,
-  or all of it without a qualifying child, partly refundable), the poverty level credit, the senior tax credit, the child
-  and dependent care credit and the refundable child tax credit for a child under 6, with a local earned income and poverty
-  level credit against the local tax.
+  or all of it for someone unmarried without a qualifying child, partly refundable), the poverty level credit, the senior
+  tax credit, the child and dependent care credit and the refundable child tax credit for a child under 6 (or 6 to 16 with
+  a disability), with a local earned income and poverty level credit against the local tax.
   In Taxi, for a full-year Maryland resident, Taxi prepares Form 502 with its schedules (502B, 502SU, 502CR, 502CG, 502R)
   and the county or Baltimore City tax at the rate of where you lived on December 31. It works out the Maryland earned
   income, poverty level, senior, child and dependent care, and child tax credits. It doesn't prepare part-year or

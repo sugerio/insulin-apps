@@ -39,5 +39,10 @@ export default {
     "MD502.52": "interest on underpaid estimated tax (Form 502UP): the Comptroller of Maryland works it out (a note says so)",
     "MD502CR.CC7": "the refundable child and dependent care credit (Worksheet 21B): 32% of a federal credit the federal tax limits stays under Form 502's tax in Taxi's scope (Figures SUG-9747 §6; test/engine/maryland.test.ts works its formula)",
     "DEP.mdChildDisabled": "a dependant 6 to 16 with a disability, for the Maryland child tax credit: no golden case has one (test/engine/maryland.test.ts)",
+    "MDR.rest": "the part of a couple's federal AGI that neither spouse's own items, capital share or dependent care benefits account for: no golden case has any",
+    "MDR.ownCareBenefits": "a spouse's taxable dependent care benefits (Form 1040, line 1e) on a joint Form 502: no golden case has any (test/engine/maryland.test.ts)",
+    "MDR.ownStudentLoan": "a spouse's part of a joint student loan interest deduction, for the two-income subtraction: no joint golden case has one (test/engine/maryland.test.ts)",
+    "MDR.coupleStudentLoan": "a joint student loan interest deduction, for the two-income subtraction: no joint golden case has one (test/engine/maryland.test.ts)",
+    "MDR.coupleCapital": "a joint return's capital gain or loss, for the two-income subtraction: no joint golden case has one (test/engine/maryland.test.ts)",
   },
 } satisfies StateFixture;

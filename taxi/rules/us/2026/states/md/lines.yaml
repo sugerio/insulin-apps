@@ -158,10 +158,13 @@ lines:
     label: "Form 502, line 8: taxable state and local tax refunds"
     formula: "0"
     source: "[BK26] Instruction 13, line 8: a taxable state refund is refused on the federal return"
+  # Form 2441 has a line 6 only where the federal credit can be taken: not on a separate return of spouses who lived
+  # together (IRC 21(e)(2) and (4), US.careUnmarried), as Virginia's VAADJ.101 takes it.
   MD502.9:
     label: "Form 502, line 9: child and dependent care expenses"
     formula: >-
-      if(line.MDR.return == 1, round(min(line.F2441.6, if(line.F2441.2 >= 2, param.mdCareMaxTwo, param.mdCareMaxOne)), 0), 0)
+      if(line.MDR.return == 1 and line.F2441.6 > 0 and line.US.careUnmarried == 1,
+      round(min(line.F2441.6, if(line.F2441.2 >= 2, param.mdCareMaxTwo, param.mdCareMaxOne)), 0), 0)
     source: "[BK26] Instruction 13, line 9: the smaller of federal Form 2441 line 6 and $3,000 ($6,000 for two or more qualifying persons)"
   # Line 10a, the pension exclusion, is each person's (Worksheet 13A, a column each): 65 or older, or totally disabled or
   # with a totally disabled spouse (mdTotallyDisabled, asked only of someone under 65 with such a pension).
@@ -270,20 +273,66 @@ lines:
       - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
       + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
     source: "[BK26] Worksheet 13D, line 1: each spouse's income in federal AGI"
+  # The couple's federal amounts Worksheet 13D divides are read from the person preparing's return, where the joint
+  # federal return is worked out (the spouse's own evaluation of a line such as Form 2441's reads only their own answers),
+  # as Kentucky's and Delaware's columns are.
+  MDR.coupleStudentLoan:
+    label: The couple's student loan interest deduction (Schedule 1, line 21), from the person preparing's return
+    formula: "if(line.MDR.files == 0 or line.MDR.joint == 0, 0, if(line.MDR.return == 1, line.S1.21, spouse.line.S1.21))"
+  MDR.coupleCapital:
+    label: The couple's capital gain or loss (Form 1040, line 7a), from the person preparing's return
+    formula: "if(line.MDR.files == 0 or line.MDR.joint == 0, 0, if(line.MDR.return == 1, line.F1040.7a, spouse.line.F1040.7a))"
   # The joint student loan interest deduction (Schedule 1, line 21, worked out for the couple) is each spouse's by the
   # interest each paid.
   MDR.ownStudentLoan:
     label: This person's part of the student loan interest deduction, on a joint return
     formula: >-
-      if(line.MDR.joint == 0 or line.S1.21 == 0, 0,
-      line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan))
+      if(line.MDR.joint == 0 or line.MDR.coupleStudentLoan == 0, 0,
+      line.MDR.coupleStudentLoan * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan))
     source: "[BK26] Worksheet 13D, line 1: each spouse's income in federal AGI, after their own adjustments"
+  # Each spouse's capital gain or loss in federal AGI: their own, but where the couple's net loss is over the joint
+  # return's $3,000, a spouse with a net gain keeps it and the rest of Form 1040 line 7a goes to the spouses with a net
+  # loss, in proportion to their losses: Chengjun Yuan's rule A3 for Delaware's columns (SUG-11026, card 9905ec0f), taken
+  # where Worksheet 13D is silent too.
+  MDR.ownCapital:
+    label: This person's own capital gain or loss, before the joint return's loss limit
+    formula: >-
+      if(line.MDR.files == 0, 0, line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort
+      + line.US.ownLongProceeds - line.US.ownLongCost - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions)
+  MDR.ownCapitalShare:
+    label: This person's part of the couple's capital gain or loss in federal AGI (Form 1040, line 7a)
+    formula: >-
+      if(line.MDR.joint == 0 or line.MDR.ownCapital + spouse.line.MDR.ownCapital >= 0 - param.capitalLossLimit
+      or line.MDR.ownCapital >= 0, line.MDR.ownCapital,
+      if(spouse.line.MDR.ownCapital >= 0, line.MDR.coupleCapital - spouse.line.MDR.ownCapital,
+      line.MDR.coupleCapital * line.MDR.ownCapital / (line.MDR.ownCapital + spouse.line.MDR.ownCapital)))
+    source: "[BK26] Worksheet 13D, line 1: each spouse's portion of federal adjusted gross income; IRC 1211(b) (Taxi's rule A3 where it is silent)"
+  # Taxable dependent care benefits (Form 1040, line 1e) are the spouse's whose Forms W-2 show them (box 10).
+  MDR.ownCareBenefits:
+    label: This person's part of the taxable dependent care benefits (Form 1040, line 1e), by the benefits on their Forms W-2
+    formula: >-
+      if(line.MDR.files == 0 or line.MDR.joint == 0, 0, if(line.MDR.return == 1,
+      if(line.F1040.1e == 0 or line.F2441.12 == 0, 0, line.F1040.1e * line.US.ownCareBenefits / line.F2441.12),
+      if(spouse.line.F1040.1e == 0 or spouse.line.F2441.12 == 0, 0, spouse.line.F1040.1e * line.US.ownCareBenefits / spouse.line.F2441.12)))
+    source: "[BK26] Worksheet 13D, line 1: each spouse's portion of federal adjusted gross income; Form 2441, lines 12 and 26"
+  # What of federal AGI, less the taxable social security, neither spouse's own items account for is halved between
+  # them, as Virginia's VASTA.1you and Kentucky's KY.rest take it: worked out once, on the person preparing's return.
+  MDR.rest:
+    label: Federal AGI that is neither spouse's own item, less the taxable social security (halved between the spouses)
+    formula: >-
+      if(line.MDR.files == 0 or line.MDR.joint == 0 or line.MDR.return == 0, 0,
+      line.F1040.11a - line.F1040.6b - (line.MDR.ownItems - line.MDR.ownCapital + line.MDR.ownCapitalShare + line.MDR.ownCareBenefits
+      + spouse.line.MDR.ownItems - spouse.line.MDR.ownCapital + spouse.line.MDR.ownCapitalShare + spouse.line.MDR.ownCareBenefits
+      - line.MDR.coupleStudentLoan))
+    source: "[BK26] Worksheet 13D, line 1: each spouse's portion of federal adjusted gross income (Taxi's rule where it is silent: Virginia's and Kentucky's)"
   MDR.ownIncome:
     label: This person's own Maryland income for the two-income subtraction
     formula: >-
-      line.MDR.ownItems - line.MDR.ownStudentLoan + line.MDR.ownBondInterest + line.MDR.ownPickup - line.MDR.ownPensionExclusion
-      - line.MDR.ownUsObligation - line.MDR.ownMilitary - line.MDR.ownPublicSafety - line.MDR.ownCollegeSavings
-      - line.MDR.ownTeacherSupplies - (line.MD502.9 + spouse.line.MD502.9) / 2
+      line.MDR.ownItems - line.MDR.ownCapital + line.MDR.ownCapitalShare + line.MDR.ownCareBenefits - line.MDR.ownStudentLoan
+      + if(line.MDR.return == 1, line.MDR.rest, spouse.line.MDR.rest) / 2
+      + line.MDR.ownBondInterest + line.MDR.ownPickup
+      - line.MDR.ownPensionExclusion - line.MDR.ownUsObligation - line.MDR.ownMilitary - line.MDR.ownPublicSafety
+      - line.MDR.ownCollegeSavings - line.MDR.ownTeacherSupplies - (line.MD502.9 + spouse.line.MD502.9) / 2
     source: "[BK26] Worksheet 13D: each spouse's income, plus their Maryland additions, less their Maryland subtractions; joint care expenses split evenly"
   MD502.14:
     label: "Form 502, line 14: two-income subtraction"
@@ -447,19 +496,20 @@ lines:
     formula: >-
       if(line.MDR.return == 0 or line.F1040.27a > 0, 0, if(line.MDR.asks == 0, 0,
       if(line.US.eicSSN == 1 and (line.US.eicHasQualifyingChild == 1 or line.US.eicAge > 0), 0,
-      if(line.US.claimable == 1 and line.US.eicHasQualifyingChild == 0, 0, if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
+      if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
       if(line.US.eicHasQualifyingChild == 1,
       if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
       if(line.US.eicMarriedNotJoint == 1, 0, if(line.MDR.under65 == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
-      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1)))))))))))))))
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1)))))))))))))))
     source: >-
       [BK26] Instruction 18, line 22: the federal credit figured "disregarding the SSN requirement and, without a qualifying
       child, the minimum age"; Tax-General 10-704(c)(1)(i), (c)(3); the federal credit's other tests as US.eicEligible
       takes them (Form 1040 instructions, line 27a); someone another person can claim, without a qualifying child, has
-      none (Figures §10.5, item 4: Maryland's relief doesn't lift the dependent test)
+      none unless that person files only to get back tax withheld (Step 4, question 6; Figures §10.5, item 4: Maryland's
+      relief doesn't lift the dependent test)
   MDR.eicBase:
     label: Federal earned income credit Maryland's credits are worked on
     formula: >-

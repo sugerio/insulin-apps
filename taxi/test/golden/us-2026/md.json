@@ -1001,7 +1001,8 @@
 "mdCounty":"03",
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer"
 },
 "absent":["hasMarketplace"]
 }

@@ -220,6 +220,15 @@ describe("Maryland's 2026 return (Form 502)", () => {
     const older = golden("md-eic-no-child");
     older.people = older.people.map((each) => ({ ...each, birthDate: "1960-03-03" }));
     expect(lineOf(older, "MD502.22")).toBe("0");
+    // Someone another person can claim keeps the federal dependent test, its exception too: a claimer who files only to
+    // get back tax withheld doesn't take the credit away (md-eic-no-child's worker, 21, whom a parent can claim).
+    const claimable = (refundOnly: boolean): EngineInput => {
+      const input = golden("md-eic-no-child", { p1: { canBeClaimed: true, claimerRefundOnly: refundOnly } });
+      return { ...input, people: input.people.map((each) => ({ ...each, birthDate: "2005-03-03" })) };
+    };
+    expect(asked(claimable(true))).toContain("claimerRefundOnly");
+    expect(lineOf(claimable(true), "MD502.22")).toBe("664");
+    expect(lineOf(claimable(false), "MD502.22")).toBe("0");
   });
 
   it("takes the two-income subtraction from the lower earner's own Maryland income, after their own adjustments, at most $1,200", () => {
@@ -232,6 +241,70 @@ describe("Maryland's 2026 return (Form 502)", () => {
     expect(lineOf(input, "MD502.14")).toBe("500");
     // At $2,000 of wages with no deduction, $1,200 at most.
     expect(lineOf(wages("md-joint-two-children-and-a-teen", "p2", "2000"), "MD502.14")).toBe("1200");
+  });
+
+  it("shares between the spouses the part of federal AGI neither one's own items account for, in the two-income subtraction", () => {
+    // md-joint-two-children-and-a-teen with the spouse's wages at $25,000 and a $40,000 long-term loss carried over:
+    // federal AGI takes only $3,000 of it, so her share of federal AGI is $22,000, not $25,000 less $40,000.
+    const carryover = (amount: string) => wages("md-joint-two-children-and-a-teen", "p2", "25000", { p2: { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: amount } });
+    expect(lineOf(carryover("40000"), "F1040.7a")).toBe("-3000");
+    expect(lineOf(carryover("40000"), "MD502.14")).toBe("1200");
+    expect(lineOf(carryover("40000"), "MD502.54")).toBe(lineOf(carryover("3000"), "MD502.54"));
+    // The $3,000 the joint return takes is the loss's owner's: at $10,000 of wages her share is $7,000, the person
+    // preparing's his $90,000 of wages, not half of the $37,000 the limit disallows each.
+    const small = (amount: string) => wages("md-joint-two-children-and-a-teen", "p2", "10000", { p2: { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: amount } });
+    expect(lineOf(small("40000"), "MDR.ownCapitalShare", "p2")).toBe("-3000");
+    expect(lineOf(small("40000"), "MD502.14")).toBe("1200");
+    expect(lineOf(small("40000"), "MD502.54")).toBe(lineOf(small("3000"), "MD502.54"));
+    // A spouse with a net gain keeps it, and the spouse with the loss takes the rest of line 7a; with two losses, the
+    // $3,000 is shared in proportion to them.
+    const both = (own: string, spouse: string) => {
+      const input = small(spouse);
+      return { ...input, answers: { ...input.answers, p1: { ...input.answers.p1, hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: own } } };
+    };
+    expect(lineOf(both("10000", "30000"), "MDR.ownCapitalShare")).toBe("-750");
+    expect(lineOf(both("10000", "30000"), "MDR.ownCapitalShare", "p2")).toBe("-2250");
+    const mixed = small("20000");
+    mixed.slips.push({ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "10000", "2A": "10000" } });
+    mixed.answers.p1 = { ...mixed.answers.p1, hasDividends: true };
+    expect(lineOf(mixed, "MDR.ownCapitalShare")).toBe("10000");
+    expect(lineOf(mixed, "MDR.ownCapitalShare", "p2")).toBe("-13000");
+    // Taxable dependent care benefits (Form 1040, line 1e) are the spouse's whose Form W-2 shows them: a couple with one
+    // income gets no two-income subtraction from them.
+    const careAnswers = { careDisabledMonths: "0", careStudentMonths: "0", careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" };
+    const oneIncome = golden("md-joint-two-children-and-a-teen", {
+      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, ...careAnswers },
+      p2: { paidForCare: false, ...careAnswers },
+    });
+    oneIncome.slips = oneIncome.slips.filter((slip) => !(slip.type === "W2" && slip.person === "p2")).map((slip) => (slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "10": "7000" } } : slip));
+    oneIncome.family = { ...oneIncome.family, dependants: oneIncome.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "1000" } })) };
+    expect(Number(lineOf(oneIncome, "F1040.1e"))).toBeGreaterThan(0);
+    expect(lineOf(oneIncome, "MD502.14")).toBe("0");
+    // The couple's amounts are the person preparing's: with $800 of wages the spouse's portion is $800 less half of line
+    // 9, and the spouse isn't asked the care questions the joint federal return asks only of the person preparing.
+    const twoIncomes = golden("md-joint-two-children-and-a-teen", {
+      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, ...careAnswers },
+      p2: { careDisabledMonths: "0", careStudentMonths: "0" },
+    });
+    twoIncomes.slips = twoIncomes.slips.map((slip) =>
+      slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "10": "5000" } } : slip.type === "W2" && slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "1": "800", "5": "800", "16": "800" } } : slip,
+    );
+    twoIncomes.family = { ...twoIncomes.family, dependants: twoIncomes.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "1000" } })) };
+    for (const id of ["paidForCare", "careBenefitsCarriedOver", "careBenefitsForfeited"]) expect(asked(twoIncomes, "p2"), id).not.toContain(id);
+    expect(lineOf(twoIncomes, "MD502.14")).toBe(String(800 - Number(lineOf(twoIncomes, "MD502.9")) / 2));
+  });
+
+  it("subtracts care expenses (line 9) only where the federal credit can be taken: not on a separate return of spouses who lived together", () => {
+    // md-separate-eic-ctc with $4,000 of care for the person preparing's son: Form 2441 has no line 6 on a separate
+    // return unless the spouses lived apart for the last 6 months and the person paid more than half of the home.
+    const care = (answers: Answers): EngineInput => {
+      const input = golden("md-separate-eic-ctc", { p1: { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", ...answers } });
+      return { ...input, family: { ...input.family, dependants: input.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "4000", cantCareForSelf: false } })) } };
+    };
+    expect(lineOf(care({ livedApartLastSixMonths: false }), "S3.2")).toBe("0");
+    expect(lineOf(care({ livedApartLastSixMonths: false }), "MD502.9")).toBe("0");
+    expect(lineOf(care({ livedApartLastSixMonths: true, paidHalfOfHome: false }), "MD502.9")).toBe("0");
+    expect(lineOf(care({ livedApartLastSixMonths: true, paidHalfOfHome: true }), "MD502.9")).toBe("3000");
   });
 
   it("asks a question of its own only where it changes the return", () => {

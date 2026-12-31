@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
-import { readStatePart, rulesFromFiles, statePartOf } from "../../src/app/shared/engine/stored.ts";
+import { readStatePart, rulesFromFiles, statePartOf, storeRules } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { COMPILED_ROOT, GOLDEN_ROOT, RULES_ROOT, goldenGroup, planGoldenFolder, readGoldenFolder } from "../../scripts/rules-source.ts";
@@ -279,18 +279,18 @@ const YEAR_SCOPE = "the year's own files";
  * A year's lines split by where each is defined: a line a state's folder defines (rules/us/2026/states/ny/) is that
  * state's, whatever its prefix (California's DEP.caRelationshipByHand), and every other line, of the year's own files or
  * of the years it extends, is the year's. Read from the stored files rulesFor assembles the year's lines from
- * (node_modules/.taxi-rules/, engine/stored.ts assembleRules): the year's, then each state's part over it, by code, so a
- * state's entry is the line's definition, and its null removes the year's. A year without state folders is one scope.
+ * (node_modules/.taxi-rules/, engine/stored.ts assembleRules): the year's, read on the years it extends with their
+ * states' parts, then each of its states' parts over it, by code, so a state's entry is the line's definition, and its
+ * null removes the year's. A year without state folders is one scope.
  * What doesn't split, each naming its line or folder: a line of the rules in no scope or in two, a scope's line that
  * isn't a line of the rules, a state's folder without a part, and a part without a folder.
  */
-function scopesOf(folder: string, rules: RuleSet): { scopes: Scope[]; problems: string[] } {
+function scopesOf(folder: string, rules: RuleSet, files: Readonly<Record<string, unknown>>): { scopes: Scope[]; problems: string[] } {
   const [country, year] = folder.split("-") as [string, string];
-  const stored = readdirSync(COMPILED_ROOT).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -".json".length));
-  const read = (name: string): unknown => JSON.parse(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
-  const years = Object.fromEntries(stored.filter((name) => new RegExp(`^${country}-\\d{4}$`).test(name)).map((name) => [name, read(name)]));
-  const base = rulesFromFiles(years, country, Number(year))!;
-  const parts = stored.filter((name) => statePartOf(name)?.year === folder).sort().map((name) => readStatePart(read(name)));
+  // The year without its own parts: its file is read on the years it extends with theirs, as each file holds what
+  // differs from the year before as assembled.
+  const base = rulesFromFiles(Object.fromEntries(Object.entries(files).filter(([name]) => statePartOf(name)?.year !== folder)), country, Number(year))!;
+  const parts = Object.keys(files).filter((name) => statePartOf(name)?.year === folder).sort().map((name) => readStatePart(files[name]));
   const statesDir = join(RULES_ROOT, country, year, "states");
   const folders = existsSync(statesDir) ? readdirSync(statesDir, { withFileTypes: true }).filter((each) => each.isDirectory()).map((each) => each.name) : [];
   const stateScope = (code: string) => `rules/${country}/${year}/states/${code.toLowerCase()}/`;
@@ -323,6 +323,13 @@ function scopesOf(folder: string, rules: RuleSet): { scopes: Scope[]; problems: 
   return { scopes, problems };
 }
 
+/** A country's files in node_modules/.taxi-rules/ (us-2025, us-2026, us-2026-ny), by name, as rulesFor reads them. */
+function storedFiles(country: string): Record<string, unknown> {
+  const names = readdirSync(COMPILED_ROOT).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -".json".length));
+  const read = (name: string): unknown => JSON.parse(readFileSync(join(COMPILED_ROOT, `${name}.json`), "utf8"));
+  return Object.fromEntries(names.filter((name) => new RegExp(`^${country}-\\d{4}(-[a-z]{2})?$`).test(name)).map((name) => [name, read(name)]));
+}
+
 /**
  * Those of these lines no golden case makes non-zero: each case worked out afresh, the scope's own cases first, then the
  * others in name order, until every line is non-zero in one. A line counts for the people of a case's `expected`, or
@@ -342,6 +349,19 @@ function uncovered(rules: RuleSet, goldens: readonly { name: string; golden: Gol
   }
   return [...left];
 }
+
+describe("the scopes of a year's lines", () => {
+  // A year's file holds what differs from the year before as rulesFor assembles it, its states' parts included: a year
+  // that extends us-2026 and changes none of its lines has every one of them as its own, its states' too.
+  it("are read on the year before with its states' parts, as rulesFor reads them", () => {
+    const files = storedFiles("us");
+    const us2026 = rulesFromFiles(files, "us", 2026)!;
+    const later = { ...files, "us-2126": storeRules({ ...us2026, year: 2126 }, us2026) };
+    const { scopes, problems } = scopesOf("us-2126", rulesFor("us", 2026)!, later);
+    expect(problems).toEqual([]);
+    expect(scopes.map((scope) => [scope.name, scope.lines.length])).toEqual([[YEAR_SCOPE, Object.keys(us2026.lines).length]]);
+  });
+});
 
 for (const folder of goldenFolders()) {
   const [country, year] = folder.split("-") as [Country, string];
@@ -380,7 +400,7 @@ for (const folder of goldenFolders()) {
     // trying the cases in name order, worked each state's lines out in every case before that state's own, so it grew
     // with the states and the cases and timed us-2026 out at a minute on CI (SUG-13466). The year's own lines take a few
     // seconds, as some are made non-zero only late in the cases; a state's a few hundredths.
-    const { scopes, problems } = scopesOf(folder, rules);
+    const { scopes, problems } = scopesOf(folder, rules, storedFiles(country));
     if (scopes.length > 1 || problems.length > 0) {
       it("split every line into one scope: the year's own files, or a state's folder", () => {
         expect(problems).toEqual([]);

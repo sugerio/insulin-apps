@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -736,6 +737,80 @@ describe("printing a US return", () => {
     const worksheet = pages.slice(start + it2.pages).flat().map((item) => item.text).join(" ");
     expect(worksheet).toContain("Another Form IT-2 for your other forms");
     expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
+  });
+
+  // New York replaced its 2025 Form IT-2 in 2026 (incident SUG-13400). The copy kept in form_files is the one first
+  // downloaded, under the old SHA-256: the next print downloads the form again, refuses it while it isn't the layout's,
+  // and keeps it in that copy's place once it is. A blank stand-in, pinned as the layout's for this test, plays the new
+  // file; no network.
+  it("replaces a copy of Form IT-2 kept under the old SHA-256 with the form as reissued, and refuses a file that isn't the layout's", async () => {
+    const it2 = rules.forms.get("IT2")!;
+    const OLD = "45f6a7b5e67511c3a72c8c3416edd752f37574222240b2830abe59d02bf03901";
+    const blank = async (pages: number) => {
+      const pdf = await PDFDocument.create();
+      for (let page = 0; page < pages; page += 1) pdf.addPage([612, 792]);
+      return pdf.save();
+    };
+    const old = await blank(1);
+    const reissued = await blank(it2.pages);
+    const fetched: string[] = [];
+    let serving = old;
+    const start = async () => {
+      server.close();
+      server = await startServer({
+        now: () => 1_767_225_600_000,
+        forms: {
+          checkHash: true,
+          async fetch(url) {
+            fetched.push(url);
+            if (url !== it2.url) throw new Error(`${url} was asked for`);
+            return serving;
+          },
+        },
+      });
+      // Form 1040 and Form IT-201 kept as measured, Form IT-2 as first downloaded.
+      for (const id of ["F1040", "IT201"]) {
+        const form = rules.forms.get(id)!;
+        await server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, ?, ?, 1)").bind(form.url, form.sha256, await blank(form.pages)).run();
+      }
+      await server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, ?, ?, 1)").bind(it2.url, OLD, old).run();
+      return (await finished(false, "NY")).alex;
+    };
+    const kept = async () => (await server.db.prepare("SELECT sha256, bytes, fetched_at FROM form_files WHERE url = ?").bind(it2.url).first<{ sha256: string; bytes: ArrayBuffer; fetched_at: number }>())!;
+
+    // The layout's SHA-256 is the reissued form's: the old file, served again, is refused, and its copy stays as it was.
+    expect(it2.sha256).not.toBe(OLD);
+    let alex = await start();
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2025/returns/${alex.id}/forms`), 503);
+    expect(refused.error).toEqual({
+      code: "unavailable",
+      message: "The New York State Department of Taxation and Finance has changed Form IT-2, Summary of W-2 Statements on tax.ny.gov since this app measured it, so it isn't filled in. The app needs an update for the new form.",
+    });
+    expect(fetched).toEqual([it2.url]);
+    expect(await kept()).toMatchObject({ sha256: OLD, fetched_at: 1 });
+
+    // The reissued form, as the layout pins it: downloaded once, printed, and kept in the old copy's place.
+    const pinned = it2.sha256;
+    try {
+      it2.sha256 = createHash("sha256").update(reissued).digest("hex");
+      serving = reissued;
+      fetched.length = 0;
+      alex = await start();
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      expect(fetched).toEqual([it2.url]);
+      const copy = await kept();
+      expect([copy.sha256, copy.fetched_at]).toEqual([it2.sha256, 1_767_225_600_000]);
+      expect(new Uint8Array(copy.bytes)).toEqual(reissued);
+      const rows = await server.db.prepare("SELECT COUNT(*) AS count FROM form_files WHERE url = ?").bind(it2.url).first<{ count: number }>();
+      expect(rows!.count).toBe(1);
+      // The next print uses the copy kept, downloading nothing.
+      fetched.length = 0;
+      expect((await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`)).status).toBe(200);
+      expect(fetched).toEqual([]);
+    } finally {
+      it2.sha256 = pinned;
+    }
   });
 
   // Every qualifying person on Form IT-216's line 3 and Form 2441's line 2, in the forms' orders (SUG-8395): six children

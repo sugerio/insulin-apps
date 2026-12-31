@@ -228,14 +228,18 @@ export const profile: DocTopic = {
           </p>
           <p>
             Without a social security number valid for employment, it asks which number the IRS knows the person by instead (a social
-            security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7, or none of these; for a
-            dependant, an ATIN too), never the number. It also asks whether each adult has died before the return was filed. See{" "}
+            security number that isn't valid for employment, an ITIN, one renewed or applied for with Form W-7, one issued after the
+            return's due date, or none of these; for a dependant, an ATIN too), never the number. With an ITIN applied for with Form W-7,
+            it asks when the return is mailed, only where a credit that needs the number by the due date rests on it; neither answer is listed
+            on the worksheet. It also asks whether
+            each adult has died before the return was filed. See{" "}
             <DocLink to="us-tax-basics" section="ssn">The social security number</DocLink> and{" "}
             <DocLink to="us-tax-basics" section="died">Someone who has died</DocLink>.
           </p>
           <p>
             Each dependant in the year has a card with the questions that decide who is a qualifying child or relative, such as their relationship
-            to you, the months they lived with you and whether they have a social security number; child care and college expenses for them are
+            to you (for another relative or a descendant, how they are related, where it decides), the months they lived with you and whether
+            they have a social security number; child care and college expenses for them are
             entered there too. For a child born in the tax year, count the months since their birth, the month they were born included: when your
             home was theirs for more than half of that time, the app counts them as living with you all year, as the IRS does. For someone who died
             in the tax year, count only the part of the year they were alive: 12 if your home was theirs all of that time, 7 if more than half of

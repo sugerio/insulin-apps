@@ -27,7 +27,7 @@ export default {
     "VTSCOPE.credits": "another Vermont credit, a recapture or real estate withholding (Schedules IN-117 and IN-119; R-VT3): zero, or says so (vt-other-credits-refused.json)",
     "VTSCOPE.gains": "Vermont's 40% capital gains exclusion (Schedule IN-153, Part II; R-VT4): zero, or says so (vt-gains-exclusion-refused.json)",
     "VTSCOPE.eitc": "Vermont's earned income credit for someone without a valid SSN (R-VT5): zero, or says so (vt-eitc-*-without-ssn-refused.json, vt-ctc-child-without-ssn.json)",
+    "VTSCOPE.civilUnion": "a party to a civil union, whose Vermont return is a married couple's from a recomputed federal return (R-VT6): zero, or says so (vt-civil-union-refused.json)",
     "VTSCOPE.canada": "wages for work in Canada with Canadian tax on them, for Vermont's credit for tax paid to a province (R-VT7): zero, or says so (test/engine/vermont.test.ts)",
-    "VTSCOPE.veteran": "federal AGI under $30,000 while Taxi doesn't ask about Vermont's veteran tax credit (interim R-VT8): zero, or says so (vt-veteran*.json)",
   },
 } satisfies StateFixture;

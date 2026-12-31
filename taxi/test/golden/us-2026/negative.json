@@ -99,7 +99,8 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"priorDisallowedEic":false
 },
 "absent":[
 "spouseItemizes",

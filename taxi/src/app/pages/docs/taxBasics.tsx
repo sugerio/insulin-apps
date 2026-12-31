@@ -94,6 +94,23 @@ export const taxBasics: DocTopic = {
             who claims them. See <DocLink to="profile" section="start-a-year">Start a year: who is in it</DocLink>.
           </p>
           <p>
+            Medical expenses can move to the other spouse's return only for the time you were married or living common-law. Taxi follows the
+            CRA's reading (Income Tax Folio S1-F1-C1, ¶1.10): an expense counts as a spouse's only if you were spouses or partners when it was
+            incurred, also earlier in the same year.
+          </p>
+          <InApp>
+            Once the expenses are claimed on the other return (a hint offers it, usually on the lower income), Credits on the return they were
+            entered on asks whether some are from before you married or started living common-law. Until you answer, the move counts, as an
+            estimate. With Yes, all of them stay on that return, also those that could have moved: the app doesn't split one return's receipts
+            between you, which can lower what you save.
+          </InApp>
+          <p>
+            In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the two of you
+            ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of all your children, Taxi
+            gives each return a share of them in proportion to its fees. A spouse in another province or territory doesn't share them. Count at
+            most the limit for each child: Taxi checks only the total for all of them.
+          </p>
+          <p>
             Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In a year you
             weren't married or common-law partners all year, the most is that half times the months you were, even for a day, over 12: married on
             July 11, 6 months. Both of you must be residents of Canada on December 31.
@@ -154,6 +171,53 @@ export const taxBasics: DocTopic = {
               same person, and the app can't tell who you named there). In Manitoba, the app doesn't add the caregiver amount (line 58400) for an
               eligible dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a divorce
               or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
+            </p>
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "infirm-children",
+      title: "The Canada caregiver amount for infirm children",
+      body: (
+        <>
+          <p>
+            The Canada caregiver amount for infirm children under 18 (line 30500 of the return, $2,740 for 2026) is for each child under 18 at the
+            end of the year who, because of a physical or mental impairment, is likely to depend on others, for a long and continuous period of
+            indefinite duration, for much more help with personal needs and care than children of the same age. Your child includes your spouse's
+            or partner's child, your child's spouse or partner, and a child in your custody and control who is wholly dependent on you. The amount
+            isn't reduced because the child was born, adopted or died in the year.
+          </p>
+          <p>
+            It is claimed once for each child, on one return. If the child lived all year with both parents (a step-parent counts), either parent
+            may claim it. If not, shared custody included, only someone who may claim the amount for an eligible dependant (line 30400) for the
+            child can, or could but for one of the reasons Schedule 5 lists: they claimed the spouse or partner amount (line 30300), they claimed
+            line 30400 for another dependant, someone else in their home claimed line 30400 for another dependant, or the child's income is too
+            high. If those who could claim it don't agree who does, no one can. Someone required to pay support for the child generally can't
+            claim it. Schedule 2 moves what the claimant can't use to their spouse or partner.
+          </p>
+          <InApp>
+            <p>
+              Credits asks each of you whether one of your children under 18 has an impairment. Once either of you says yes, Personal info asks
+              about each dependant under 18 at the end of the year, once for both of you, on the return of the person preparing, where the
+              dependants are: whether they have such an impairment; for a child with
+              one that neither of you names for line 30400, who may claim it (they lived all year with you and their other parent, you qualify,
+              your spouse or partner qualifies, or neither of you); and whether whoever claims it is required to pay support for them, for a
+              child claimed without line 30400 claimed for them, or for a child who lived with both parents when the one of you who claims made
+              support payments. None of these has a usual answer: line 30500 isn't worked out until they are answered, and a year saved with the
+              number of children asked before asks them again. If you say yes and no dependant under 18 is in the year, Finish says to add the
+              child to the year on Profile.
+            </p>
+            <p>
+              The child you name for line 30400 takes line 30500 on that return. For a child who lived with both of you all year, the app claims
+              it on the return of the one of you who lived in Canada longer in the year, whose amount is the larger (it is reduced for a part-year
+              resident's days outside Canada, unless they can claim the full amounts), then the one with the higher net income, then the person
+              preparing: that is the app's rule, not the law's, and Schedule 2 moves to the other what that return can't use. If their other
+              parent's return isn't prepared here and they claim it, answer Neither. Line 30499 of the return prints the number of children.
+            </p>
+            <p>
+              Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay support for (the
+              exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
             </p>
           </InApp>
         </>

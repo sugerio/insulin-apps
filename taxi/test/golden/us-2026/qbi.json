@@ -230,7 +230,10 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
-"qualifiedOvertime":"0"
+"qualifiedOvertime":"0",
+"priorYearCare":false,
+"careOwnBusinessBenefits":false,
+"priorDisallowedCtc":false
 },
 "absent":["inmateWages"]
 }

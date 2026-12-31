@@ -10,7 +10,9 @@ import { goldenCase } from "../support/golden.ts";
 // West Virginia's 2026 IT-140 through the API (SUG-12290), the United States' 2026 being open: a couple of 70 and 68
 // filing jointly with pensions in both columns of Schedule M, from the golden case wv-spouse-military-and-teacher-pensions,
 // is worked out as the case says, and its PDF is the worksheet alone, naming the IT-140 and Schedule M as not out yet by
-// the West Virginia Tax Division, with nothing drawn on its forms; a refusal keeps it from printing.
+// the West Virginia Tax Division, with nothing drawn on its forms; a refusal keeps it from printing. The status answers
+// (SUG-12601; Chengjun Yuan's card 89fa6a0a on SUG-12240) are asked, stored as given and worked out through it too: a
+// widow's year of the death and her late spouse's age (Schedule M line 48), and a disability under 65 (line 47).
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -73,6 +75,41 @@ async function enter(change: (answers: Record<string, Record<string, string | bo
   return { ids, year };
 }
 
+/** A one-adult golden case entered through the API, its slips confirmed, with the answers named left out. */
+async function enterAlone(name: string, maritalStatus: "single" | "widowed", leaveOut: string[]): Promise<{ id: string; year: TaxYear }> {
+  const { input } = goldenCase(`us-2026/${name}`) as Golden;
+  const self = input.people[0]!;
+  const person = await json<Person>(server.call("POST", "/api/people", { body: { name: self.name, relationship: self.role, birthDate: self.birthDate } }), 201);
+  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [person.id] } }), 201);
+  year = await json<TaxYear>(
+    server.call("PUT", "/api/years/2026-us/personal-info", {
+      body: { revision: year.revision, maritalStatus, adults: [{ personId: person.id, province: "WV", residentAllYear: true }] },
+    }),
+  );
+  for (const slip of input.slips) {
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
+  }
+  const answers = Object.fromEntries(Object.entries(input.answers.p1!).filter(([id]) => !leaveOut.includes(id)));
+  year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: person.id, answers } }));
+  year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+  return { id: person.id, year };
+}
+
+/** The estimate of the one adult's return: its lines by id, what it asks, misses and assumes, and their stored answers. */
+async function estimateOf(id: string) {
+  const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+  const self = estimate.result.people.find((each) => each.personId === id)!;
+  return {
+    lines: Object.fromEntries(self.lines.map((line) => [line.id, line.value])),
+    incomplete: self.lines.filter((line) => line.status !== "complete").map((line) => line.id),
+    questions: self.questions,
+    missing: self.missing.map((each) => each.question),
+    estimates: self.estimates.map((each) => each.question),
+    unhandled: self.unhandled,
+    answers: estimate.input.answers[id] ?? {},
+  };
+}
+
 /** The worksheet's text. */
 async function worksheet(personId: string): Promise<string> {
   const response = await server.call("GET", `/api/years/2026-us/returns/${personId}/forms`);
@@ -124,5 +161,58 @@ describe("a 2026 IT-140 through the API", () => {
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain(reason);
+  });
+
+  it("asks a widow the year her spouse died, stores the option chosen, and then asks the spouse's age for line 48", async () => {
+    const golden = goldenCase("us-2026/wv-surviving-spouse-deduction") as Golden;
+    let { id, year } = await enterAlone("wv-surviving-spouse-deduction", "widowed", ["wvSurvivingSpouse", "wvSpouseWasSenior"]);
+    // The federal answers say the spouse died in 2024 or 2025, and line 48 could be $8,000: the year is asked, with no
+    // default, so the West Virginia return isn't finished; R-WV6 no longer refuses it.
+    let estimate = await estimateOf(id);
+    expect(estimate.questions).toContain("wvSurvivingSpouse");
+    expect(estimate.questions).not.toContain("wvSpouseWasSenior");
+    expect(estimate.missing).toContain("wvSurvivingSpouse");
+    expect(estimate.incomplete).toEqual(expect.arrayContaining(["WV140.4", "WV140.28"]));
+    expect(estimate.unhandled).toEqual([]);
+    expect(year.returns.find((each) => each.personId === id)!.steps.finish).not.toBe("done");
+    // Only an option is stored: a year written as a number is refused.
+    const wrong = await json<{ error: { message: string } }>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: id, answers: { wvSurvivingSpouse: "2025" } } }), 400);
+    expect(JSON.stringify(wrong)).toContain("Choose one of lastYear, yearBefore");
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: id, answers: { wvSurvivingSpouse: "lastYear" } } }));
+    estimate = await estimateOf(id);
+    expect(estimate.answers.wvSurvivingSpouse).toBe("lastYear");
+    expect(estimate.questions).toContain("wvSpouseWasSenior");
+    expect(estimate.estimates).toContain("wvSpouseWasSenior");
+    // Until it is answered, a spouse under 65 and not disabled is assumed: no line 48, but box (d)'s exemption, so taxable
+    // income is $40,120 less $4,000, and the Tax Table's row $36,100 to $36,160 taxes its middle: $632.50 + $11,130 × 3.16%.
+    expect([estimate.lines["WV140.4"], estimate.lines["WV140.7"], estimate.lines["WV140.8"]]).toEqual(["40120", "36120", "984"]);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: id, answers: { wvSpouseWasSenior: true } } }));
+    estimate = await estimateOf(id);
+    expect(estimate.answers.wvSpouseWasSenior).toBe(true);
+    expect(estimate.incomplete).toEqual([]);
+    for (const line of ["WV140.1", "WV140.4", "WV140.7", "WV140.8", "WV140.28"]) expect(estimate.lines[line], line).toBe(golden.expected.p1![line]);
+    expect(year.returns.find((each) => each.personId === id)!.steps.finish).toBe("done");
+    const text = await worksheet(id);
+    expect(text).toContain("$468.00 West Virginia: Refund (Form IT-140, line 28)");
+  });
+
+  it("asks someone under 65 whether a physician certified them as disabled, and takes line 47 from a Yes", async () => {
+    const golden = goldenCase("us-2026/wv-disabled-under-65") as Golden;
+    let { id, year } = await enterAlone("wv-disabled-under-65", "single", ["wvDisabled"]);
+    // Unanswered, it is assumed No: line 47 at 0, as on wv-single-wages-interest, and nothing refused.
+    let estimate = await estimateOf(id);
+    expect(estimate.questions).toContain("wvDisabled");
+    expect(estimate.estimates).toContain("wvDisabled");
+    expect(estimate.unhandled).toEqual([]);
+    expect(estimate.lines["WV140.28"]).toBe("153");
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: id, answers: { wvDisabled: true } } }));
+    estimate = await estimateOf(id);
+    expect(estimate.answers.wvDisabled).toBe(true);
+    expect(estimate.incomplete).toEqual([]);
+    for (const line of ["WV140.1", "WV140.4", "WV140.7", "WV140.8", "WV140.28"]) expect(estimate.lines[line], line).toBe(golden.expected.p1![line]);
+    expect(year.returns.find((each) => each.personId === id)!.steps.finish).toBe("done");
+    const text = await worksheet(id);
+    expect(text).toContain("$405.00 West Virginia: Refund (Form IT-140, line 28)");
+    expect(text).toContain("On Schedule M, line 47(b), write the year the disability began");
   });
 });

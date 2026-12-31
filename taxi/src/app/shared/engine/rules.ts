@@ -734,6 +734,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
   // forms out.
   { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
+  // Regulation 1991-12, Guidelines for the Use of Substitute and Reproduced Tax Forms: substitute tax forms "commercially
+  // printed, computer produced, computer programmed, or otherwise produced must be pre-approved by AIIT", which names
+  // "Tax software developers who write computer programs, for their use or for sale to others, that produce
+  // computer-prepared substitute tax forms", and such a form that doesn't conform "may be rejected by AIIT" (SUG-11016
+  // §9.1; Build SUG-12605).
+  { name: "Arkansas Department of Finance and Administration", host: "dfa.arkansas.gov", state: "AR", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
@@ -782,6 +788,11 @@ export interface FormToAdd {
   when?: Formula;
   /** Sentences added to `why`, each when its `when`, from the return's side, is yes. */
   more: { when: Formula; text: string }[];
+  /**
+   * The state of the folder it is in, when it reads the shared state lines or the state of its return: it is worked out
+   * for that state's return, as a line of the folder is (Line.state), its words' amounts too.
+   */
+  state?: string;
 }
 
 /**
@@ -992,18 +1003,26 @@ export interface Balance {
 }
 
 /**
- * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its code and name, the
- * line that says a return has it (`files`, 1 for yes), its form and its part-year and nonresident form, its result
- * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
- * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
- * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
- * on Finish, `notes` on the worksheet), never how to file it.
+ * A state return Taxi prepares with the federal one (`states` in the rule files, compile.ts): its state's code and name,
+ * the line that says a return has it (`files`, 1 for yes), its form and the state's part-year and nonresident form, its
+ * result lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own, named by
+ * its `title`), the line hints add for it (`outcome`, when the year's outcome line doesn't count it, on each return that
+ * shows its balance), the lines the worksheet sums it up with, and what Finish and the worksheet say about filing it,
+ * with the worksheet's notes for some returns only. While a form of the return isn't out, they say only what Taxi leaves
+ * out of it (`disclosures` on Finish, `notes` on the worksheet), never how to file it. A state's entry is its first
+ * return; one that holds more (`returns`: New Jersey's NJ-1040NR beside its NJ-1040) gives each of the others a
+ * StateReturn of its own, after it, with the state's code, name, forms, agency and kinds, and its own title.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
   code: string;
+  /** The state's name: "California". */
   name: string;
+  /**
+   * The return's name, which its balance has: the state's name for its first return, and the name the entry gives each
+   * other return ("New Jersey nonresident"). No two returns have one, of one state or of two.
+   */
+  title: string;
   files: string;
   /** Its return's form: "Form 540". */
   form: string;
@@ -1066,6 +1085,23 @@ export function stateWords(ruleSet: Pick<RuleSet, "otherStates">, state: StateRe
 // The compiled form (JSON)
 
 const decimalText = z.string().regex(/^-?\d+(\.\d+)?$/);
+/** What one return of a state has of its own, as compiled (compile.ts sourceReturn). */
+const compiledReturn = {
+  files: z.string(),
+  form: z.string(),
+  joint: z.string().optional(),
+  required: z.string().optional(),
+  result: z.array(z.string()).min(1),
+  resultWhen: z.record(z.string(), z.string()).optional(),
+  balance: z.strictObject({ refund: z.string(), owing: z.string() }),
+  outcome: z.string().optional(),
+  worksheet: z.array(z.string()),
+  finish: z.string(),
+  disclosures: z.string().optional(),
+  toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
+  notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
+  mail: z.string(),
+};
 const bracketRowSchema = z.strictObject({ upTo: decimalText.nullable(), rate: decimalText, base: decimalText.optional() });
 /** A printed bracket table's part: its page, each column's cents line, its rows' baselines and their numbers. */
 const tablePartSchema = z.strictObject({
@@ -1230,25 +1266,14 @@ export const compiledRulesSchema = z.strictObject({
       z.string().regex(/^[A-Z]{2}$/),
       z.strictObject({
         name: z.string(),
-        files: z.string(),
-        form: z.string(),
         partYearForm: z.string(),
         credit: z.string().optional(),
         agency: z.string().optional(),
         site: z.string().optional(),
-        joint: z.string().optional(),
-        required: z.string().optional(),
         kinds: z.array(z.enum(STATE_KINDS)).min(1).optional(),
-        result: z.array(z.string()).min(1),
-        resultWhen: z.record(z.string(), z.string()).optional(),
-        balance: z.strictObject({ refund: z.string(), owing: z.string() }),
-        outcome: z.string().optional(),
-        worksheet: z.array(z.string()),
-        finish: z.string(),
-        disclosures: z.string().optional(),
-        toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
-        notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
-        mail: z.string(),
+        ...compiledReturn,
+        /** Its other returns (StateReturn.title): New Jersey's NJ-1040NR beside its NJ-1040. */
+        returns: z.array(z.strictObject({ name: z.string(), ...compiledReturn })).min(1).optional(),
       }),
     )
     .optional(),
@@ -1343,6 +1368,8 @@ export const compiledRulesSchema = z.strictObject({
       each: z.literal("dependant").optional(),
       when: z.string().optional(),
       more: z.array(z.strictObject({ when: z.string(), text: z.string() })).optional(),
+      /** The state of the folder it is in, when it reads the state of its return (FormToAdd.state). */
+      state: z.string().optional(),
     }),
   ),
   notes: z
@@ -1590,25 +1617,37 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     }
   }
 
-  // The state returns, in the order of their codes whatever the order of the files that declare them.
+  // The state returns, in the order of their codes whatever the order of the files that declare them: each state's own
+  // return, then the others its entry holds (`returns`), each with the state's code, name, forms, agency and kinds.
   const byCode = Object.entries(compiled.states ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const states: StateReturn[] = byCode.map(([code, state]) => {
+  const states: StateReturn[] = byCode.flatMap(([code, state]) => {
     const entry = `states.${code}`;
-    const { resultWhen: _resultWhen, outcome, kinds, ...rest } = state;
-    return {
-      ...rest,
+    const { returns = [], name, partYearForm, credit, agency, site, kinds, ...own } = state;
+    const shared = {
       code,
+      name: text(entry, name),
+      partYearForm: text(entry, partYearForm),
+      ...(credit === undefined ? {} : { credit }),
+      ...(agency === undefined ? {} : { agency }),
+      ...(site === undefined ? {} : { site }),
       kinds: kinds ?? ["resident"],
-      name: text(entry, state.name),
-      form: text(entry, state.form),
-      partYearForm: text(entry, state.partYearForm),
-      ...(outcome === undefined ? {} : { outcome }),
-      finish: text(entry, state.finish),
-      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
-      toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
-      notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
-      mail: text(entry, state.mail),
     };
+    const returnOf = (each: typeof own, title: string): StateReturn => {
+      const { resultWhen: _resultWhen, outcome, disclosures, notes, ...rest } = each;
+      return {
+        ...rest,
+        ...shared,
+        title,
+        form: text(entry, each.form),
+        ...(outcome === undefined ? {} : { outcome }),
+        finish: text(entry, each.finish),
+        ...(disclosures === undefined ? {} : { disclosures: text(entry, disclosures) }),
+        toDo: { alone: text(entry, each.toDo.alone), joint: text(entry, each.toDo.joint) },
+        notes: (notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
+        mail: text(entry, each.mail),
+      };
+    };
+    return [returnOf(own, shared.name), ...returns.map(({ name: title, ...each }) => returnOf(each, text(entry, title)))];
   });
 
   const ruleSet: RuleSet = {
@@ -1616,10 +1655,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     year: compiled.year,
     filingUnit: compiled.filingUnit,
     version: compiled.version,
-    // The year's own result lines and balances, then each state's, by code.
+    // The year's own result lines and balances, then each state return's, by code.
     result: [...compiled.result, ...states.flatMap((state) => state.result)],
     resultWhen: new Map(
-      [...Object.entries(compiled.resultWhen), ...byCode.flatMap(([, state]) => Object.entries(state.resultWhen ?? {}))].map(([id, text]) => [
+      [...Object.entries(compiled.resultWhen), ...byCode.flatMap(([, state]) => [state, ...(state.returns ?? [])].flatMap((each) => Object.entries(each.resultWhen ?? {})))].map(([id, text]) => [
         id,
         parse(`resultWhen.${id}`, text),
       ]),
@@ -1641,6 +1680,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
         more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named, [], LINE_AMOUNT) })),
+        ...(each.state === undefined ? {} : { state: each.state }),
       };
     }),
     notes: (compiled.notes ?? []).map((each) => {
@@ -1843,7 +1883,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       }),
     ),
     ...(compiled.outcome === undefined ? {} : { outcome: compiled.outcome }),
-    balances: [...compiled.balances, ...states.map((state) => ({ name: state.name, ...state.balance }))],
+    balances: [...compiled.balances, ...states.map((state) => ({ name: state.title, ...state.balance }))],
     states,
     otherStates: new Map(
       Object.entries(compiled.otherStates ?? {}).map(([code, each]) => {
@@ -2240,9 +2280,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     const reader = [...linesReached(RESIDENCE.line)].find(kindRead);
     if (reader !== undefined) fail(entry, `${RESIDENCE.line} finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ${reader} does`);
   };
-  for (const line of ruleSet.lines.values()) {
-    if (functionsCalled(line.formula).includes("stateMonths") || references(line.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days")) residenceNeeded(`lines.${line.id}`);
-  }
+  // A formula that counts the days or months someone lived in the state of its return: a line's, or a form to add's.
+  const countsWhereLived = (formula: Formula) =>
+    functionsCalled(formula).includes("stateMonths") || references(formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days");
+  for (const line of ruleSet.lines.values()) if (countsWhereLived(line.formula)) residenceNeeded(`lines.${line.id}`);
+  // Each state return: a state with more than one has its checks made for each, its own first.
   for (const state of ruleSet.states) {
     const entry = `states.${state.code}`;
     const hooks = [state.joint, state.required].filter((id) => id !== undefined);
@@ -2272,7 +2314,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (balance.some((id) => year.has(id))) fail(entry, `${ruleSet.outcome} counts its refund or amount owed already: give it no outcome line, or take them out of ${ruleSet.outcome}`);
         const own = linesReached(state.outcome);
         if (!balance.every((id) => own.has(id))) fail(entry, `Its outcome line, ${state.outcome}, counts its refund and amount owed`);
-        const other = ruleSet.balances.find((each) => each.name !== state.name && (own.has(each.refund) || own.has(each.owing)));
+        const other = ruleSet.balances.find((each) => each.name !== state.title && (own.has(each.refund) || own.has(each.owing)));
         if (other) fail(entry, `Its outcome line, ${state.outcome}, counts the ${other.name} balance: only its own`);
       }
     }
@@ -2401,14 +2443,18 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 
   // A form to add or a note for each dependant is worked out from the dependant's side; its `when` and its added
   // sentences from the return's.
-  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never) => {
+  const checkWhen = (each: { each?: "dependant"; when?: Formula }, at: (message: string) => never, forState = false) => {
     if (each.when === undefined) return;
     if (each.each !== "dependant") at("Only a form to add or a note for each dependant has a when: write it in applies");
-    if (formulaType(ruleSet, each.when, at, new Set()) !== "boolean") at("when must be a yes/no value");
+    if (formulaType(ruleSet, each.when, at, new Set(), "person", forState) !== "boolean") at("when must be a yes/no value");
   };
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
-    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    // One of a state's folder that reads the state of its return is worked out for that state's (FormToAdd.state).
+    if (each.state !== undefined && !ruleSet.states.some((state) => state.code === each.state)) at(`Worked out for states.${each.state}, which the year doesn't have`);
+    // One for each dependant is worked out from the dependant's side, which has no state return: its `applies` reads none.
+    const forState = each.state !== undefined;
+    if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person", forState && each.each !== "dependant") !== "boolean") at("applies must be a yes/no value");
     // An amount it names is a line's, on the return: of an adult, not one for each dependant (print.ts formsToAdd).
     for (const words of [each.why, ...each.more.map((part) => part.text)]) {
       for (const [, id] of words.matchAll(/\{line\.([^}]+)\}/g)) {
@@ -2416,8 +2462,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (line.each === "dependant") at(`{line.${id}}: a line for each dependant has no amount on the return`);
       }
     }
-    checkWhen(each, at);
-    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
+    checkWhen(each, at, forState);
+    for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set(), "person", forState) !== "boolean") at("A sentence's when must be a yes/no value");
+    if ([each.applies, ...(each.when === undefined ? [] : [each.when]), ...each.more.map((part) => part.when)].some(countsWhereLived)) residenceNeeded(`formsToAdd.${each.id}`);
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
@@ -2473,8 +2520,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
 type Scope = "person" | "dependant";
 
 /**
- * `forState`: the formula is a line worked out for a state's return (a line of a state's folder, or a shared state line),
- * which may read the state of its return (state.code, state.kind).
+ * `forState`: the formula is worked out for a state's return (a line or a form to add of a state's folder, or a shared
+ * state line), which may read the state of its return (state.code, state.kind).
  */
 function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string, column?: number) => never, reads: Set<string>, scope: Scope = "person", forState = false): Type {
   const typeOf = (inner: Formula) => formulaType(ruleSet, inner, fail, reads, scope, forState);
@@ -2510,8 +2557,9 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
-      // The months of the state of the return: known where state.* is (a state's own lines, the shared state lines).
-      if (formula.name === "stateMonths" && !forState) fail("stateMonths: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return", formula.column);
+      // The months of the state of the return: known where state.* is (a state's own lines and forms to add, the shared
+      // state lines).
+      if (formula.name === "stateMonths" && !forState) fail("stateMonths: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return", formula.column);
       const at = WHERE.get(formula.name);
       if (at !== undefined) {
         // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.
@@ -2627,8 +2675,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       if (rest.length === 1 && rest[0] === "residentAllYear") return "boolean";
       return fail(`${name}: a person has age, ageDayBefore, birthMonth, province, role and residentAllYear`);
     case "state":
-      // The state of the return a line is worked out for: known in a state's own lines and the shared state lines only.
-      if (!forState) return fail(`${name}: only a line of a state's folder, or a shared state line (ST.*), reads the state of its return`);
+      // The state of the return a line is worked out for: known in a state's own lines and forms to add, and the shared
+      // state lines, only.
+      if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
       if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
       // The days of the year the person lived in it, from where they lived (RESIDENCE): stateMonths counts its months.
       if (rest.length === 1 && rest[0] === "days") return "number";

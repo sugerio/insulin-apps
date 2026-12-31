@@ -111,7 +111,7 @@ describe("the 2025 education credits' numbers", () => {
     renewing.family.dependants[0]!.answers = { ...renewing.family.dependants[0]!.answers, dependantTin: "renewing" };
     expect(education(finish(renewing))).toEqual(["The education credit for Tad Holt's courses needs Tad Holt's ITIN, and may not be allowed unless the IRS renews it"]);
     // Your spouse's own courses with the lifetime learning credit, on an ITIN applied for.
-    const spouseLlc = withAnswers(golden("education-joint-llc-spouse-student-no-tin"), "p2", { tin: "applying" });
+    const spouseLlc = withAnswers(withAnswers(golden("education-joint-llc-spouse-student-no-tin"), "p2", { tin: "applying" }), "p1", { w7Mailed: "onTime" });
     expect(education(finish(spouseLlc))).toEqual([`The lifetime learning credit for your spouse's courses needs their ITIN. ${INTIME}`]);
   });
 

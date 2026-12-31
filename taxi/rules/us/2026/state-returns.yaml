@@ -126,7 +126,7 @@ lines:
       if(answer.residence1State == answer.residence2State, unsupported("Where you lived in {year} names the same state twice in a row: on Personal info, give each state you moved to, in order, ending with the one you lived in on December 31"), 0)
       + if(answer.residence2From > 1, 0, unsupported("You moved on January 1, {year}: the state you lived in on January 1 is then the one you moved to. Check where you lived in {year} on Personal info"))
       + if(answer.residence2State == person.province, 2,
-      if(answer.residence3State == person.province, 3, unsupported("You lived in more than three states in {year}, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your {state} return"))
+      if(answer.residence3State == person.province, 3, unsupported("You lived in more than three states in {year}, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your state returns"))
       + if(answer.residence3From > answer.residence2From, 0, unsupported("The day you moved again comes before, or on, the day of your first move: check where you lived in {year} on Personal info"))
       + if(answer.residence3State == answer.residence2State, unsupported("Where you lived in {year} names the same state twice in a row: on Personal info, give each state you moved to, in order, ending with the one you lived in on December 31"), 0)))
     source: >-

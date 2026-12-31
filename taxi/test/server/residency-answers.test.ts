@@ -162,7 +162,7 @@ describe("where each adult lived in 2026, through the API", () => {
     year = await json<TaxYear>(save(year, p2, { residence3State: "WI", residence3From: "2026-08-01" }));
     estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     const unhandled = estimate.result.people.flatMap((each) => each.unhandled);
-    expect(unhandled).toContain("You lived in more than three states in 2026, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your Illinois return");
+    expect(unhandled).toContain("You lived in more than three states in 2026, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your state returns");
     expect((await server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`)).status).toBe(409);
   });
 

@@ -15,12 +15,12 @@ full-year Vermont resident: it starts from federal adjusted gross income, adds o
 interest on U.S. obligations, the social security Vermont excludes, $5,000 of capital gains, medical expenses over
 Vermont's deduction and student loan interest not deducted federally, takes Vermont's own standard deduction and $5,400
 exemptions, taxes the rest at 3.35% to 8.75%, and works out the charitable credit and the refundable child and dependent
-care, child tax and earned income credits. It doesn't fill in the Vermont Department of Taxes's forms, as the Department
-certifies the software that prints them and rejects forms that miss its specifications. Until the Vermont Department of
-Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into
-the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Finish
-and the worksheet say so once its 2026 forms are out; until then Finish names them as not out yet, by the Vermont
-Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+care, child tax, earned income and veteran credits. It doesn't fill in the Vermont Department of Taxes's forms, as the
+Department certifies the software that prints them and rejects forms that miss its specifications. Until the Vermont
+Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead:
+type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not
+Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then Finish names them as not out yet,
+by the Vermont Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 @@ how-it-works.notOut
 Vermont's Form IN-111 and its schedules
@@ -56,18 +56,18 @@ Vermont's
   $1,000 for each qualifying child 6 or younger (with or without a Social Security number), its earned income credit
   (38% of the federal one, or 100% without a qualifying child) and $250 for a veteran.
   In Taxi, for 2026, a full-year resident gets Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
-  with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont
-  return with federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year
-  or nonresident return (Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule
-  IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension exclusions, a
-  civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
-  Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed
-  apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't fill in the Department's forms,
-  as the Department certifies the software that prints them. Until the Vermont Department of Taxes says whether its
-  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
-  fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
-  yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
-  Department of Taxes.
+  with every item above. Taxi asks about a discharge record only on a return with federal adjusted gross income under
+  $30,000, where the veteran tax credit can apply, and asks someone who isn't married on their federal return whether
+  they're in a civil union. It doesn't prepare a part-year or nonresident return (Schedule IN-113), the credit for tax
+  paid to another state or a Canadian province (Schedule IN-117), Schedule IN-119's credits, the 40% capital gains
+  exclusion, military and government pension exclusions, a civil union's return, the earned income credit worked out on
+  a pro forma federal return for someone without a Social Security number, or the homestead declaration, property tax
+  credit and renter credit, which are claimed apart; and it doesn't ask about the voluntary contributions on line 24.
+  Taxi doesn't fill in the Department's forms, as the Department certifies the software that prints them. Until the
+  Vermont Department of Taxes says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet (the Department expects them in January 2027): Finish names Form
+  IN-111 and its schedules by the Vermont Department of Taxes.
 
 @@ notOutAgency
 the Vermont Department of Taxes
@@ -108,12 +108,13 @@ or without a Social Security number), its earned income credit (38% of the feder
 $250 for a veteran.
 
 In Taxi: For a full-year Vermont resident, Taxi prepares Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
-with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont return with
-federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year or nonresident return
-(Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule IN-117), Schedule IN-119's credits,
-the 40% capital gains exclusion, military and government pension exclusions, a civil union's return, the earned income credit
-worked out on a pro forma federal return for someone without a Social Security number, or the homestead declaration, property tax
-credit and renter credit, which are claimed apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't
+with every item above. Taxi asks about a discharge record only on a return with federal adjusted gross income under $30,000,
+where the veteran tax credit can apply, and asks someone who isn't married on their federal return whether they're in a civil
+union. It doesn't prepare a part-year or nonresident return (Schedule IN-113), the credit for tax paid to another state or a
+Canadian province (Schedule IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension
+exclusions, a civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
+Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed apart; and it
+doesn't ask about the voluntary contributions on line 24. Taxi doesn't
 fill in the Department's forms, as the Department certifies the software that prints them. Until the Vermont Department of Taxes
 says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the
 Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms

@@ -49,6 +49,7 @@ export default {
     "AR.ownShareShort": "the same, from short-term gains: no golden case has one",
     "AR.c10": "Filing Status 4's interest in a column: no golden case has interest on Filing Status 4",
     "AR.lossNote": "Filing Status 2 kept because a column's total income is below zero: no golden case has one",
+    "AR.fs2Note": "Filing Status 2 on the Regular Tax Table where Filing Status 4 is open but doesn't owe less: no golden case has one",
     "AR.regularQualifiedNote": "the Regular Tax Table kept where it owes less than the Low Income Tax Table the filer qualifies for: no golden case has one",
     "AR.lowGaveUpDutyNote": "a Low Income Tax Table taken with active-duty pay kept in line 8: no golden case has one",
   },

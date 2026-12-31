@@ -135,6 +135,20 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(worksheetNotes(input)).toContain("and prepared Filing Status 2, as Filing Status 4 doesn't owe less");
   });
 
+  it("says a joint Low Income Tax Table was prepared without saying Filing Status 4 owes no less on the Regular Tax Table", () => {
+    // Two earners of $15,000: Filing Status 4 owes less than 2 on the Regular Tax Table, and the joint Low Income Tax
+    // Table less than either, so the note compares that table with the better of the two.
+    const input = golden("ar-low-income-joint", { p1: { hasWages: true } });
+    const w2 = input.slips.find((slip) => slip.type === "W2")!;
+    const half = { ...w2.boxes, "1": "15000", "5": "15000", "16": "15000", "17": "150" };
+    input.slips = input.slips.filter((slip) => slip !== w2).concat([{ ...w2, boxes: half }, { ...w2, id: "p1-w2", person: "p1", boxes: half }]);
+    const line = (id: string) => lineOf(input, id);
+    expect([line("AR.status"), line("AR.table"), line("AR.fs4Possible")]).toEqual(["2", "1", "1"]);
+    expect(Number(line("AR.fs4Line38"))).toBeLessThan(Number(line("AR.fs2Line38")));
+    expect(worksheetNotes(input)).toContain("Taxi used Arkansas's Low Income Tax Table (line 26)");
+    expect(worksheetNotes(input)).not.toContain("as Filing Status 4 doesn't owe less");
+  });
+
   it("moves to the other spouse's column the part of a person's investment income that is theirs (arSpouseShareIncome)", () => {
     const base = golden("ar-capital-gains-joint");
     expect(asked(base)).toContain("arSpouseShareIncome");
@@ -392,6 +406,15 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(asked(golden("ar-joint-separately-same-return"), "p2")).toContain("arDeaf");
     expect(asked(golden("ar-joint-separately-same-return"), "p2")).toContain("arEstimatedPayments");
     expect(Number(lineOf(golden("ar-single-wages", { p1: { arDeaf: true } }), "AR1000F.7A"))).toBe(Number(lineOf(golden("ar-single-wages"), "AR1000F.7A")) + 29);
+    // Whether someone claims the person only changes the student loan interest deduction, so it is asked only with one.
+    expect(asked(golden("ar-single-wages", { p1: { canBeClaimed: true } }))).not.toContain("claimedAsDependent");
+    expect(asked(golden("ar-student-loan-claimable"))).toContain("claimedAsDependent");
+  });
+
+  it("leaves a 1099-INT's early withdrawal penalty (box 2) not handled, as on every 2026 return: the federal return doesn't deduct it", () => {
+    const penalty = withBoxes(golden("ar-single-wages"), "p1", "INT", { "2": "150" });
+    const elsewhere = { ...penalty, people: penalty.people.map((person) => ({ ...person, province: "TX" })) };
+    for (const input of [penalty, elsewhere]) expect(unhandled(input).join("\n")).toContain("box 2 isn't handled by this app");
   });
 
   it("says a U.S. possession's bonds aren't taxed", () => {
@@ -429,6 +452,14 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(Number(lineOf(owing, "AR1000F.38"))).toBeGreaterThanOrEqual(1000);
     expect(worksheetNotes(owing)).toContain("may charge a penalty for underestimating your tax (Form AR2210)");
     expect(worksheetNotes(golden("ar-over-100000"))).not.toContain("Form AR2210");
+  });
+
+  it("says on separate returns (Filing Status 5) that a joint return, or one filed separately on the same return, can owe less", () => {
+    const sentence = "Arkansas lets a married couple who file separate federal returns file jointly (Filing Status 2)";
+    expect(lineOf(golden("ar-married-filing-separately"), "AR.status")).toBe("5");
+    expect(worksheetNotes(golden("ar-married-filing-separately"))).toContain(sentence);
+    expect(worksheetNotes(golden("ar-joint-separately-same-return"))).not.toContain(sentence);
+    expect(worksheetNotes(golden("ar-single-wages"))).not.toContain(sentence);
   });
 
   // The filing requirement (SUG-11016 §1) is the `required` hook, not a gate: under it, Finish and the worksheet say so with

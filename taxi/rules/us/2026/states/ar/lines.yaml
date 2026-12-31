@@ -17,8 +17,9 @@
 #
 # Lines that are always 0 in Taxi's scope aren't defined (SUG-11016 §10.5): Form AR1000F lines 12, 15, 17, 19 to 22
 # (R-AR1, R-AR5 and the federal return's refusals), 31 (R-AR3), 42, 43, 45, 48, 49 and 52A to 52C; AR3 lines 9, 11, 14, 16
-# and 18 to 29; AR1000TC lines 1 to 5, 7 and 8; AR1000D lines 2, 5 and 10; AR1000ADJ lines 1, 2, 4, 7 to 10 and 12 to 18
-# (R-AR2; the federal return asks no self-employed health insurance or retirement plan).
+# and 18 to 29; AR1000TC lines 1 to 5, 7 and 8; AR1000D lines 2, 5 and 10; AR1000ADJ lines 1, 2, 4 and 7 to 18 (R-AR2;
+# the federal return asks no self-employed health insurance or retirement plan, and doesn't handle an early withdrawal
+# penalty, Form 1099-INT box 2: no line reads that box, so every 2026 return that has one says so and isn't printed).
 #
 # Whole dollars on every line ([F]: "ROUND ALL AMOUNTS TO WHOLE DOLLARS"; [I], line 8: $10,897.50 is $10,898), 50 cents up.
 lines:
@@ -136,9 +137,9 @@ lines:
       if(line.US.joint == 1, param.arIraEndSpouse, param.arIraEndSeparate)))
     source: "[I], IRA Phase-Out Chart: $100,000; $149,000; $10,000; $252,000"
   AR.ownAdjustOther:
-    label: "This person's AR1000ADJ adjustments but the traditional IRA and student loan interest: HSA and early withdrawal penalty"
-    formula: "if(line.AR.files == 1, round(line.F8889.13 + sum(INT.box2), 0), 0)"
-    source: "[ADJ], lines 5 and 11: Form 8889 line 13, and Form 1099-INT box 2"
+    label: "This person's AR1000ADJ adjustments but the traditional IRA and student loan interest: the HSA"
+    formula: "if(line.AR.files == 1, round(line.F8889.13, 0), 0)"
+    source: "[ADJ], line 5: Form 8889 line 13; line 11, the early withdrawal penalty (Form 1099-INT box 2), isn't handled"
   AR.ownIraIncome:
     label: The return's Arkansas AGI before the traditional IRA and student loan interest deductions, for the IRA Phase-Out Chart
     formula: >-
@@ -151,11 +152,11 @@ lines:
       if(line.AR.ownIraIncome <= line.AR.ownIraStart, min(line.US.ownIraContribution, line.US.ownIraLimit), 0)), 0))
     source: '[ADJ], line 3; [I], IRA Phase-Out Chart: "If your Arkansas AGI is within one of the above phaseout ranges, see IRS Publication 590" (R-AR4)'
   AR.ownAdjust:
-    label: "This person's AR1000ADJ adjustments but student loan interest: traditional IRA, HSA and early withdrawal penalty"
+    label: "This person's AR1000ADJ adjustments but student loan interest: traditional IRA and HSA"
     formula: "line.AR.ownIra + line.AR.ownAdjustOther"
   AR.ownLoanPaid:
     label: Student loan interest this person paid, for Arkansas's worksheet
-    formula: "if(line.AR.files == 1 and line.US.ownClaimedOnAnother == 0, line.US.ownStudentLoan, 0)"
+    formula: "if(line.AR.files == 0 or line.US.ownStudentLoan == 0, 0, if(line.US.ownClaimedOnAnother == 1, 0, line.US.ownStudentLoan))"
     source: "[I], Student Loan Interest Deduction Worksheet: \"You are not claimed as a dependent on another taxpayer's tax return\""
   AR.ownBoxes:
     label: This person's boxes on line 7A, taking their retirement exemption (65 or over, 65 Special, blind, deaf), with their own
@@ -326,7 +327,7 @@ lines:
       if(line.AR.return == 0, 0, line.AR.w8 + line.AR.w10 + line.AR.w11 + line.AR.w13 + line.AR.w14 + line.AR.w16
       + line.AR.ownRetirementTaxed + if(line.AR.joint == 1, spouse.line.AR.ownRetirementTaxed, 0))
   AR.wAdjustOther:
-    label: "One column: HSA and early withdrawal penalty adjustments"
+    label: "One column: the HSA adjustment"
     formula: "if(line.AR.return == 1, line.AR.ownAdjustOther + if(line.AR.joint == 1, spouse.line.AR.ownAdjustOther, 0), 0)"
   AR.wAdjust:
     label: "One column: AR1000ADJ adjustments but student loan interest"
@@ -803,12 +804,17 @@ lines:
   AR.fs4Note:
     label: The worksheet says Taxi prepared Filing Status 4 after comparing (1 for yes)
     formula: "if(line.AR.status == 4, 1, 0)"
+  # On a Low Income Tax Table its own note compares it with the better of Filing Statuses 2 and 4 (AR.regularLine38).
   AR.fs2Note:
     label: The worksheet says Taxi prepared Filing Status 2 after comparing (1 for yes)
-    formula: "if(line.AR.status == 2 and line.AR.fs4Possible == 1, 1, 0)"
+    formula: "if(line.AR.status == 2 and line.AR.fs4Possible == 1 and line.AR.low == 0, 1, 0)"
   AR.lossNote:
     label: The worksheet says a loss for one spouse has the couple file jointly (1 for yes)
     formula: "if(line.AR.status == 2 and line.AR.fs4Possible == 0, 1, 0)"
+  AR.separateNote:
+    label: The worksheet says Arkansas lets a couple on separate federal returns file Filing Status 2 or 4 instead (1 for yes)
+    formula: "if(line.AR.return == 1 and line.AR.baseStatus == 5, 1, 0)"
+    source: "[I], Married couples choosing the best filing status, Method B: a couple filing separate federal returns may file Filing Status 2, 4 or 5 (SUG-11016 §2)"
   AR.setOffNote:
     label: The worksheet names Filing Status 5's debt set-off rule (1 for yes)
     formula: "if(line.AR.return == 1 and line.AR.joint == 1 and line.AR1000F.50 > 0, 1, 0)"

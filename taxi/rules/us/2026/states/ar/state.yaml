@@ -7,7 +7,7 @@
 # couple who file a joint federal return get whichever of a joint Arkansas return (Filing Status 2) and one filed
 # separately on the same return (Filing Status 4) has the smaller line 38 (lines.yaml).
 #
-# It reads these federal lines and boxes: the person's own Forms W-2 (boxes 15 to 17), 1099-INT (boxes 1, 2, 3 and 8),
+# It reads these federal lines and boxes: the person's own Forms W-2 (boxes 15 to 17), 1099-INT (boxes 1, 3 and 8),
 # 1099-DIV (boxes 1a and 12), 1099-R (boxes 2a and 7a, and 14 and 15), SSA-1099 (box 5) and 1098 (boxes 1 and 6);
 # Schedule C line 31; each person's own capital gains (US.own*), Schedule A answers, IRA deduction and student loan
 # interest; Form 8889 line 13; Schedule 2 line 8; Form 2441 lines 4 to 6; Form 1040 lines 7a and 11a; and the federal
@@ -115,6 +115,11 @@ states:
           AR.fs4Line38 give the net tax of each (line 38). When the two are the same, Taxi prepares the joint return.
       - line: AR.lossNote
         text: One of you has a loss for the year, so Arkansas has you file jointly (Filing Status 2).
+      - line: AR.separateNote
+        text: >-
+          Arkansas lets a married couple who file separate federal returns file jointly (Filing Status 2), or separately on
+          the same return (Filing Status 4), instead of on separate returns (Filing Status 5), and either can owe less. Taxi
+          prepared Filing Status 5, as your federal returns are separate.
       - line: AR.lowNote
         text: >-
           Taxi used Arkansas's Low Income Tax Table (line 26), which already includes the standard deduction, as your net

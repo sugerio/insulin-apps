@@ -366,6 +366,33 @@ describe("Kansas's 2026 Form K-40", () => {
       expect(lines(changed("ks-married-hoh", { answers: { p1: { ...HOH_ITEMS, ksSpouseItemizes: "standard" } } }), ["US.livingApart", "KSR.itemizes", "K40.4"])).toEqual(["1", "1", "9000"]);
     });
 
+    it("asks and refuses nothing where Kansas's requirement can't change line 8 on a separate return: the spouse a 7703(b) head of household in this year, or the spouse's Kansas tax $0 either way", () => {
+      // Cal of ks-separate-spouse-hoh-apart-standard, claimable, with $12,000 of wages: $0 with the standard deduction, more
+      // itemizing $0. Tess, a head of household under IRC 7703(b), unbinds Cal's method (KSR.unbound), so line 8 can only
+      // be the larger deduction's: $0, whether Kansas requires Cal's return or not.
+      const cal = golden("ks-separate-spouse-hoh-apart-standard");
+      cal.answers.p2 = { ...cal.answers.p2, canBeClaimed: true, hasItemized: false };
+      cal.slips = cal.slips.map((slip) =>
+        slip.person === "p2" ? { ...slip, boxes: { "1": "12000", "2": "0", "4": "744", "5": "12000", "6": "174", "15": "KS", "16": "12000", "17": "360" } } : slip,
+      );
+      expect(lines(cal, ["KSR.taxStandard", "KSR.stake", "KSR.required", "K40.8", "K40.43"], "p2")).toEqual(["0", "0", "0", "0", "360"]);
+      expect(Number(line(cal, "KSR.taxItemized", "p2"))).toBeGreaterThan(0);
+      expect(requirementQuestions(cal, "p2")).toEqual([]);
+      // Sam of ks-separate-both-married-dependant-bound without the KPERS contributions ($0 with the standard deduction,
+      // more itemizing $0), and Ana with $8,000 of wages and nothing to itemize, whose Kansas tax is $0 either way: choosing
+      // together comes down to Sam's own lower cost, so Sam's line 8 is $0 whether Kansas requires the return or not.
+      const sam = changed("ks-separate-both-married-dependant-bound", {
+        answers: { p1: { ksKpersContributions: "0" }, p2: { hasItemized: false } },
+        slips: golden("ks-separate-both-married-dependant-bound").slips.flatMap((slip) =>
+          slip.person !== "p2" ? [slip] : slip.type === "W2" ? [{ ...slip, boxes: { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "KS", "16": "8000", "17": "200" } }] : [],
+        ),
+      });
+      expect(lines(sam, ["KSR.taxStandard", "KSR.stake", "KSR.required", "K40.8", "K40.43"])).toEqual(["0", "0", "0", "0", "360"]);
+      expect(Number(line(sam, "KSR.taxItemized"))).toBeGreaterThan(0);
+      expect(lines(sam, ["KSR.taxStandard", "KSR.taxItemized"], "p2")).toEqual(["0", "0"]);
+      expect(requirementQuestions(sam)).toEqual([]);
+    });
+
     it("takes the larger where the spouse, whose return isn't here, files as a head of household considered unmarried (IRC 7703(b); SUG-12482 F3)", () => {
       // ks-separate-spouse-in-missouri's filer, the spouse's return not in Taxi: "No" and the fourth answer take the $14,000
       // Kansas Schedule A gives, "standard" the $4,120.
@@ -457,6 +484,20 @@ describe("Kansas's 2026 Form K-40", () => {
       // A head of household with one dependant: the two readings are the same threshold, so no note.
       expect(lines(golden("ks-filing-threshold-at"), ["KSR.threshold", "KSR.thresholdStatute", "KSR.thresholdReading"])).toEqual(["17660", "17660", "0"]);
       expect(worksheet(golden("ks-not-required-no-tax"))).not.toContain(THRESHOLD_READING);
+      // The same family without the other states' bond interest: the standard deduction leaves no tax, so line 8 is $0
+      // by either reading, and the note doesn't say it would change.
+      const noAdditions = changed("ks-threshold-dependants-reading", { answers: { p1: { ksOtherStateInterest: "0" } } });
+      expect(lines(noAdditions, ["KSR.grossIncome", "KSR.threshold", "KSR.thresholdStatute", "KSR.required", "K40.8", "KSR.thresholdReading"])).toEqual(["28000", "26560", "33520", "1", "0", "0"]);
+      expect(worksheet(noAdditions)).not.toContain(THRESHOLD_READING);
+      // A married head of household through a nonresident-alien spouse, two children, $18,000, nothing to itemize: the
+      // table requires the return and the statute's reading wouldn't, but "No" takes the larger deduction, which leaves
+      // no tax, so line 8 is $0 by either reading and the note doesn't say it would change.
+      const hohNoTax = changed("ks-married-hoh", {
+        answers: { p1: { livedApartLastSixMonths: false, spouseNonresidentAlien: true, legalSeparationApart: false, ksSpouseItemizes: "no" } },
+        slips: [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Cafe", boxes: { "1": "18000", "2": "0", "4": "1116", "5": "18000", "6": "261", "15": "KS", "16": "18000", "17": "400" } }],
+      });
+      expect(lines(hohNoTax, ["KSR.threshold", "KSR.thresholdStatute", "KSR.federalRequired", "KSR.required", "KSR.stake", "K40.8", "KSR.thresholdReading"])).toEqual(["17660", "19980", "0", "1", "1", "0", "0"]);
+      expect(worksheet(hohNoTax)).not.toContain(THRESHOLD_READING);
     });
   });
 

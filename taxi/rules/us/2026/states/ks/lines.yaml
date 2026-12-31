@@ -168,15 +168,20 @@ lines:
       $2,050 a box) and for married dependents (each figure plus $1,650 a box, and gross income of $5 or more when the
       spouse files a separate return and itemizes); Chart C, items 1 to 3; SUG-12740 §2.3
   # Whether Kansas's requirement could change line 8: the tax the larger deduction leaves, or, married and not filing
-  # jointly, either method's, as 79-32,115(g) can bind its method to the spouse's. Where it is 0 the requirement changes
-  # no amount, on this return or the spouse's, so nothing more is asked or refused (SUG-12740 §2.4). It reads neither
-  # KSR.required nor the questions, so no cycle.
+  # jointly, either method's, as 79-32,115(g) can bind its method to the spouse's. It can't where the spouse in this year
+  # is a head of household under IRC 7703(b) (KSR.unbound frees this return), nor where the spouse's separate Kansas
+  # return is here with no Kansas tax by either method and this return has no care credit: choosing together then comes
+  # down to this return's own lower cost (tax check SUG-13825, fix 1 and L3). Where it is 0 the requirement changes no
+  # amount, on this return or the spouse's, so nothing more is asked or refused (SUG-12740 §2.4). It reads neither
+  # KSR.required, the questions nor the spouse's KSR.stake, so no cycle; the spouse's lines only where their return is here.
   KSR.stake:
     label: Kansas's filing requirement could change line 8's tax (1 for yes)
     formula: >-
-      if(line.KSR.return == 0, 0, if(if(line.US.marriedNotJoint == 1, max(line.KSR.taxStandard, line.KSR.taxItemized),
-      min(line.KSR.taxStandard, line.KSR.taxItemized)) > 0, 1, 0))
-    source: "K.S.A. 79-3220(a)(1); SUG-12740 §2.4"
+      if(line.KSR.return == 0, 0, if(if(if(line.US.marriedNotJoint == 0, 0,
+      if(family.partnerInYear, if(spouse.line.US.livingApart == 1, 0,
+      if(line.KSR.spouseInTaxi == 1 and line.KSR.careFull == 0, if(max(spouse.line.KSR.taxStandard, spouse.line.KSR.taxItemized) > 0, 1, 0), 1)), 1)) == 1,
+      max(line.KSR.taxStandard, line.KSR.taxItemized), min(line.KSR.taxStandard, line.KSR.taxItemized)) > 0, 1, 0))
+    source: "K.S.A. 79-3220(a)(1); 79-32,115(g); SUG-12740 §2.4; tax check SUG-13825"
   # Where the facts don't require a federal return, Kansas's own test doesn't require the return and line 8 could change,
   # Taxi asks what it doesn't know, of the person preparing, in this order: filing jointly, nobody claimable and gross
   # income of $5 or more (each sale's whole proceeds counted), whether the spouses lived apart at the end of the year
@@ -206,7 +211,8 @@ lines:
   # The threshold by the statute's own words (KSR.threshold's source): each dependant's, newborn's and stillbirth's $2,320
   # counted (79-32,121(a)(3), (4): "a personal exemption"), head of household's and a disabled veteran's not ((b): "an
   # additional Kansas exemption"). Only for the worksheet's note, where that reading would change whether Kansas requires
-  # the return and line 8 could change (SUG-12740 §3).
+  # the return and line 8 could change: line 8's tax where Kansas's own test requires the return, else KSR.stake (SUG-12740
+  # §3; tax check SUG-13825, fix 2).
   KSR.thresholdStatute:
     label: Kansas standard deduction and personal exemptions, as K.S.A. 79-32,121 names them
     formula: "line.KSR.standard + line.K40.personal + line.K40.dependentsAmount + line.K40.bornAmount + line.K40.stillbornAmount"
@@ -214,10 +220,11 @@ lines:
   KSR.thresholdReading:
     label: Kansas's requirement would differ by the statute's own reading of the threshold, and line 8 could change (1 for yes)
     formula: >-
-      if(line.KSR.return == 1 and line.KSR.federalRequired == 0 and max(line.KSR.taxStandard, line.KSR.taxItemized) > 0
+      if(line.KSR.return == 1 and line.KSR.federalRequired == 0 and if(line.KSR.kansasRequired == 1, line.KSR.tax, line.KSR.stake) > 0
       and if(line.KSR.grossIncome > line.KSR.threshold, 1, 0) + if(line.KSR.grossIncome > line.KSR.thresholdStatute, 1, 0) == 1, 1, 0)
     source: >-
-      SUG-12740 §3: Chengjun Yuan, SUG-12482 Q1 ("keep IP26 p. 3's table figures ... Add a note naming the statute's own
+      SUG-12740 §3 ("only where a return's Kansas test differs between them, no federal return is required, and the tax
+      would be over 0"): Chengjun Yuan, SUG-12482 Q1 ("keep IP26 p. 3's table figures ... Add a note naming the statute's own
       reading")
 
   # Schedule S, Part A (SUG-11014 §3). Each person's own answers and forms, read from their own record; a joint return adds

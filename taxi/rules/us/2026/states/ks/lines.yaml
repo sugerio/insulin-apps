@@ -13,9 +13,9 @@
 # and the lump-sum tax of Form 4972, which the federal return refuses), 13 and 15 (refused), 23 to 26 (refused, or an
 # amended return's), 29 to 31 and 34 to 42 (interest, penalties, the credit forward and the donations: the person's);
 # Schedule S's A3 to A8, A11, A13, A15 and A17 to A25 (refused, or 0 for a resident); Kansas Schedule A's 8c and 12
-# (points not on a Form 1098 and a carryover of gifts, which the federal return doesn't take either). Until Chengjun
-# Yuan decides on the answers they need (SUG-12278), the exemptions for a disabled veteran and a stillbirth aren't
-# claimed (states.KS.disclosures says so), and a credit on line 14, 17 or 22 is refused (KSSCOPE.ssnYear, scope.yaml).
+# (points not on a Form 1098 and a carryover of gifts, which the federal return doesn't take either). The exemptions for
+# a disabled veteran and a stillbirth, and the year a social security number was issued that Kansas's credits ask about,
+# are the answers Chengjun Yuan approved (card 89fa6a0a on SUG-12240; SUG-12598).
 #
 # Whose lines: Form K-40 and its schedules are on the return's filer (KSR.return): the person preparing's on a joint
 # return, which adds the spouse's amounts, and each spouse's on separate returns. Every amount is a whole dollar ("ENTER
@@ -284,17 +284,30 @@ lines:
   KSR.spouseInTaxi:
     label: Your spouse's separate Kansas return is prepared with yours (1 for yes)
     formula: "if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.KSR.return == 1 and spouse.line.US.separate == 1, 1, 0), 0)"
+  # Whether the spouse's method binds this one (KSR.itemizes' source), in two parts: the method taken apart from the credits
+  # (KSR.itemizesAlone), and whether both separate returns choose together, where the care credit weighs in the choice.
+  KSR.unbound:
+    label: Your Kansas method isn't bound by a spouse's (1 for yes)
+    formula: >-
+      if(line.US.marriedNotJoint == 0 or line.KSR.required == 0 or (line.KSR.spouseInTaxi == 1 and spouse.line.KSR.required == 0)
+      or (family.partnerInYear and spouse.line.US.livingApart == 1), 1, 0)
+  KSR.together:
+    label: Both separate Kansas returns, bound to one method, choose it together (1 for yes)
+    formula: "if(line.KSR.return == 1 and line.KSR.unbound == 0, line.KSR.spouseInTaxi, 0)"
+  KSR.itemizesAlone:
+    label: Kansas itemized deductions are taken, the spouses not choosing together (1 for yes)
+    formula: >-
+      if(line.KSR.return == 0 or line.KSR.together == 1, 0,
+      if(line.KSR.unbound == 1, if(line.KSA.14 > line.KSR.standard, 1, 0),
+      if(answer.ksSpouseItemizes == "itemizes", 1, if(answer.ksSpouseItemizes == "standard", 0,
+      if(line.KSA.14 > line.KSR.standard, 1, 0)))))
   KSR.itemizes:
     label: Kansas itemized deductions are taken (1 for yes)
     formula: >-
       if(line.KSR.return == 0, 0,
-      if(line.US.marriedNotJoint == 0 or line.KSR.required == 0 or (line.KSR.spouseInTaxi == 1 and spouse.line.KSR.required == 0)
-      or (family.partnerInYear and spouse.line.US.livingApart == 1),
-      if(line.KSA.14 > line.KSR.standard, 1, 0),
-      if(line.KSR.spouseInTaxi == 1,
+      if(line.KSR.together == 1,
       if(line.KSR.costItemized + spouse.line.KSR.costItemized < line.KSR.costStandard + spouse.line.KSR.costStandard, 1, 0),
-      if(answer.ksSpouseItemizes == "itemizes", 1, if(answer.ksSpouseItemizes == "standard", 0,
-      if(line.KSA.14 > line.KSR.standard, 1, 0))))))
+      line.KSR.itemizesAlone))
     source: >-
       [IP26] pp. 6-7: itemize on the Kansas return "whichever is to your advantage", even without itemizing federally.
       K.S.A. 79-32,115(g): when a husband and wife's Kansas taxable income is determined separately "and if both are
@@ -353,13 +366,39 @@ lines:
   K40.bornAmount:
     label: "Form K-40, page 1: exemption for the dependants born in {year}"
     formula: "line.K40.born * param.ksExemptionEach"
+  # A stillbirth's exemption is the parent's, for the year its certificate is issued: asked once per return, of its filer
+  # (the person preparing, on a joint return; filing separately, the spouse who claims it).
+  K40.stillborn:
+    label: "Form K-40, page 1: number of exemptions for a stillborn child"
+    formula: "if(line.KSR.return == 1, answer.ksStillbirths, 0)"
+    source: >-
+      K.S.A. 79-32,121: "for an unborn child who does not result in a live birth ... and for whom a certificate of
+      stillbirth is filed pursuant to law, a personal exemption may be allowed by the taxpayer who is a parent for the
+      taxable year of the issuance of the certificate"; Form K-40 (2026), page 1: "An additional exemption is allowed for
+      the parent(s) of a child who is stillborn during this tax year"
+  K40.stillbornAmount:
+    label: "Form K-40, page 1: exemption for a stillborn child"
+    formula: "line.K40.stillborn * param.ksExemptionEach"
+  # Each spouse's own answer; a joint return counts both.
+  K40.veterans:
+    label: "Form K-40, page 1: number of disabled veterans"
+    formula: >-
+      if(line.KSR.return == 1, if(answer.ksDisabledVeteran, 1, 0) + if(line.KSR.joint == 1, if(spouse.answer.ksDisabledVeteran, 1, 0), 0), 0)
+    source: >-
+      K.S.A. 79-32,121: an honorably discharged veteran "certified by the United States department of veterans affairs ...
+      to be in receipt of disability compensation at the 100% rate, if the disability is permanent and was sustained
+      through military action or accident or resulted from disease contracted while in such active service"; Form K-40
+      (2026), page 1: "enter the total number of disabled veterans being claimed including yourself"
+  K40.veteransAmount:
+    label: "Form K-40, page 1: Disabled Veteran Personal Exemption allowance"
+    formula: "line.K40.veterans * param.ksExemptionEach"
   K40.exemptionsCount:
     label: "Form K-40, page 1: total Kansas exemptions"
-    formula: "if(line.KSR.return == 0, 0, if(line.KSR.joint == 1, 2, 1) + line.K40.dependents + line.K40.born)"
+    formula: "if(line.KSR.return == 0, 0, if(line.KSR.joint == 1, 2, 1) + line.K40.dependents + line.K40.born + line.K40.stillborn + line.K40.veterans)"
     source: "Form K-40 (2026), page 1: the counts' total (head of household's exemption has no count)"
   K40.5:
     label: Exemption allowance
-    formula: "line.K40.personal + line.K40.hoh + line.K40.dependentsAmount + line.K40.bornAmount"
+    formula: "line.K40.personal + line.K40.hoh + line.K40.dependentsAmount + line.K40.bornAmount + line.K40.stillbornAmount + line.K40.veteransAmount"
     source: "Form K-40 (2026), line 5: the Total Kansas Exemption Amount from page 1"
   K40.6:
     label: "Form K-40, line 6: total deductions"
@@ -388,19 +427,28 @@ lines:
     label: This person has a social security number (1 for yes)
     formula: "if(answer.hasValidSSN, 1, if(answer.tin == \"ssn\", 1, 0))"
     source: "K.S.A. 79-32,265(a): a social security number issued to the individual, valid for employment or not (SUG-11014 open point 5)"
-  # Whether a credit would be over 0, before the numbers are tested: the care credit, where either method leaves tax for
-  # it to take, or the earned income tax credit. The spouse not in Taxi is asked about their number only then, and the
-  # worksheet says why Kansas allows no credit only then. (Each method's tax reads neither the numbers nor the method.)
+  # Whether a credit would be over 0, before the numbers are tested: the care credit, where the method taken leaves tax for
+  # it to take (with both separate returns choosing together, where the credit weighs in the choice, either method), or the
+  # earned income tax credit. The spouse not in Taxi is asked about their number, and the filer about the year theirs was
+  # issued, only then, and the worksheet says why Kansas allows no credit only then. (Each method's tax, and the method
+  # taken apart from the credits, read neither the numbers nor the credits.)
   KSR.careFull:
     label: Kansas credit for child and dependent care expenses before the tax limits it
     formula: "if(line.KSR.return == 1, round(line.S3.2 * param.ksCareRate, 0), 0)"
   KSR.careAllowed:
     label: Kansas credit for child and dependent care expenses before the tax limits it, where the numbers allow it
     formula: "if(line.KSR.credits == 1, line.KSR.careFull, 0)"
+  # With both separate returns choosing together, the credit weighs in the choice, so either method's tax counts: a
+  # narrower test would read the spouse's credits, which read this line (a cycle).
+  KSR.creditTax:
+    label: Kansas tax the care credit could take
+    formula: >-
+      if(line.KSR.together == 1, max(line.KSR.taxStandard, line.KSR.taxItemized),
+      if(line.KSR.itemizesAlone == 1, line.KSR.taxItemized, line.KSR.taxStandard))
   KSR.wouldCredit:
     label: A Kansas credit would be more than 0, before the numbers are tested (1 for yes)
     formula: >-
-      if(line.KSR.return == 1 and ((line.KSR.careFull > 0 and max(line.KSR.taxStandard, line.KSR.taxItemized) > 0)
+      if(line.KSR.return == 1 and ((line.KSR.careFull > 0 and line.KSR.creditTax > 0)
       or round(line.F1040.27a * param.ksEitcRate, 0) > 0), 1, 0)
   KSR.spouseSsn:
     label: Your spouse, married and not filing jointly, has a social security number (1 for yes)
@@ -411,17 +459,37 @@ lines:
       K.S.A. 79-32,265(a): "the individual's spouse", married within IRC 7703, whose meaning K.S.A. 79-32,109(a)(1) gives
       the word: a separate return's spouse, and a married head of household's who lived with them (US.marriedNotJoint;
       SUG-11014 §2, open point 5)
-  KSR.credits:
-    label: Kansas allows its credits on this return, the social security numbers it asks for given (1 for yes)
+  KSR.numbers:
+    label: The social security numbers Kansas's credits ask for are given (1 for yes)
     formula: >-
-      if(line.KSR.return == 0, 0, if(line.KSR.ownSsn == 1 and if(line.KSR.joint == 1, spouse.line.KSR.ownSsn, line.KSR.spouseSsn) == 1
-      and sum(dependants.DEP.ksNoSsn) == 0, 1, 0))
+      if(line.KSR.return == 0, 0, if(line.KSR.ownSsn == 1, if(sum(dependants.DEP.ksNoSsn) == 0,
+      if(if(line.KSR.joint == 1, spouse.line.KSR.ownSsn, line.KSR.spouseSsn) == 1, 1, 0), 0), 0))
     source: >-
       K.S.A. 79-32,265(a): no credit for an individual who fails to provide a valid social security number issued to them,
       their spouse and their dependants (and 79-32,111c(c)); [FAQ]: "The primary taxpayer, spouse and all dependents must
       have a valid SSN". [IP26] p. 8, before line 14, names the spouse only "if married filing joint": the statute, which
-      has no such limit, is followed. Its other test, a number had for the whole year, isn't asked yet (KSSCOPE.ssnYear
-      refuses a credit until it is)
+      has no such limit, is followed
+  # The statute's other test, a number had for the whole year (ksSsnIssuedInYear, of someone who has one), asked only
+  # where a credit would be more than 0 and the other numbers are given; filing jointly, the spouse's only when the person
+  # preparing didn't have theirs all year. Each test is an if() inside the one before, not an "and", which reads its
+  # right side while its left is still unanswered.
+  KSR.ownSsnAllYear:
+    label: This person had their social security number all of {year} (1 for yes)
+    formula: "if(line.KSR.ownSsn == 1, if(answer.ksSsnIssuedInYear, 0, 1), 0)"
+    source: "K.S.A. 79-32,265(b): \"any individual who has not been issued a valid social security number for the entire taxable year in which such credit is claimed\""
+  KSR.allYear:
+    label: A credit would be more than 0, and you (or your spouse, filing jointly) had a social security number all year (1 for yes, or no credit to test)
+    formula: >-
+      if(line.KSR.wouldCredit == 0, 1, if(line.KSR.ownSsnAllYear == 1, 1, if(line.KSR.joint == 1, spouse.line.KSR.ownSsnAllYear, 0)))
+    source: >-
+      K.S.A. 79-32,265(b): "except that this provision shall not apply for an individual whose spouse possesses a valid
+      social security number for the entire taxable year and whose filing status ... is married filing jointly"; [FAQ]:
+      "Taxpayer(s) must have a valid Social Security number for the entire tax year for which the credit is claimed. This
+      provision does not apply to dependent children of the taxpayer(s)"
+  KSR.credits:
+    label: Kansas allows its credits on this return, the social security numbers it asks for given, and had all year (1 for yes)
+    formula: "if(line.KSR.return == 0, 0, if(line.KSR.numbers == 1, if(line.KSR.allYear == 1, 1, 0), 0))"
+    source: "K.S.A. 79-32,265(a), (b)"
   K40.14:
     label: Credit for child and dependent care expenses
     formula: "if(line.KSR.credits == 1, min(line.KSR.careFull, line.K40.12), 0)"
@@ -494,7 +562,10 @@ lines:
     source: "Form K-40 (2026), page 1: it asks for a Social Security Number and has no box for an ITIN"
   KSR.noCredits:
     label: Kansas allows no credit on this return for want of a social security number, where one would be over 0 (1 for yes)
-    formula: "if(line.KSR.credits == 0 and line.KSR.wouldCredit == 1, 1, 0)"
+    formula: "if(line.KSR.numbers == 0 and line.KSR.wouldCredit == 1, 1, 0)"
+  KSR.notAllYear:
+    label: Kansas allows no credit on this return, as no social security number was had all year, where one would be over 0 (1 for yes)
+    formula: "if(line.KSR.numbers == 1, if(line.KSR.allYear == 0, 1, 0), 0)"
   KSR.penalty:
     label: Kansas tax due less withholding and credits is $500 or more, so Schedule K-210's penalty may apply (1 for yes)
     formula: "if(line.KSR.return == 1 and line.K40.18 - line.K40.19 - line.K40.22 >= param.ksPenaltyThreshold, 1, 0)"

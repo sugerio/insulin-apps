@@ -1,9 +1,9 @@
 # What Kansas's return asks a full-year resident, beyond the federal return's questions (SUG-11014, "The build: what it
 # needs", and §8). Each is asked only when a line reads it, so only of a Kansas resident, and most only when they matter.
 # Each is a person's own and a joint Form K-40 adds both spouses' amounts, but for those asked once per return (of the
-# person preparing, on a joint return): the 529 contributions, the extension payment, and on a separate return the
-# spouse's method and social security number. Either spouse's Yes to a refusal's question refuses. None is logged or
-# counted in the usage report.
+# person preparing, on a joint return): the 529 contributions, the extension payment, the certificates of stillbirth, and
+# on a separate return the spouse's method and social security number. Either spouse's Yes to a refusal's question
+# refuses. None is logged or counted in the usage report.
 questions:
   ksOtherStateInterest:
     type: money
@@ -77,6 +77,46 @@ questions:
       no: "No"
       itemizes: Yes, and they itemize on it
       standard: Yes, and they take the Kansas standard deduction
+  # Page 1's exemptions for a disabled veteran and a stillbirth (K.S.A. 79-32,121; Form K-40 (2026), page 1), and the
+  # year a social security number was issued (K.S.A. 79-32,265(b)), which Form K-40 doesn't ask: Chengjun Yuan's decision
+  # (card 89fa6a0a on SUG-12240, 2026-12-29; SUG-12598). Only the Yes or No, and the number of certificates, are stored.
+  # Every Kansas filer is asked whether they are a disabled veteran (each spouse on a joint return), and the return's filer
+  # how many certificates of stillbirth they had, as page 1 asks every return.
+  ksDisabledVeteran:
+    type: boolean
+    module: about
+    default: false
+    ask: You are an honorably discharged veteran receiving VA disability compensation at the 100% rate for a permanent service-connected disability
+    help: >-
+      Kansas allows ${param.ksExemptionEach} more for each disabled veteran on the return (Form K-40, page 1, the Disabled
+      Veteran Personal Exemption allowance): honorably discharged, and certified by the U.S. Department of Veterans
+      Affairs as receiving disability compensation at the 100% rate for a permanent disability sustained through military
+      action or an accident, or from a disease contracted, in active service. On a joint return, each of you answers for
+      yourself.
+  ksStillbirths:
+    type: count
+    module: about
+    default: 0
+    ask: Certificates of stillbirth issued in {year} for a child of yours
+    help: >-
+      Kansas allows ${param.ksExemptionEach} more for each (Form K-40, page 1: "an additional exemption is allowed for the
+      parent(s) of a child who is stillborn"), in the year its certificate of stillbirth is issued. On a joint return, for
+      both of you; filing separately, only one of you claims each. Enter 0 if none.
+  # Asked of a filer with a social security number, only where a Kansas credit would be more than 0 and the return's other
+  # numbers allow it (KSR.allYear); filing jointly, of the spouse only when the person preparing didn't have theirs all
+  # year, as one of them having had theirs all year is enough. It covers a number issued after the year too, which
+  # hasValidSSN counts when it was issued by the due date of the return.
+  ksSsnIssuedInYear:
+    type: boolean
+    module: credits
+    identifier: true
+    default: false
+    ask: Your social security number was issued during or after {year}
+    help: >-
+      Kansas allows its credit for child and dependent care expenses and its earned income tax credit only to someone who
+      had a social security number for all of {year}; filing jointly, one of you having had theirs all year is enough
+      (K.S.A. 79-32,265). A number issued after {year}, before you file, wasn't had all year either: answer Yes. Taxi
+      doesn't ask for the number or when it was issued.
   ksSpouseSsn:
     type: boolean
     module: credits

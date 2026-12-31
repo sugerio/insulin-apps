@@ -40,7 +40,7 @@ forms:
       hoh: { tick: "line.KSR.head == 1" }
       resident: { tick: "line.KSR.return == 1" }
       # Page 1's exemptions: the personal one (a box, the count and the amount, joint or not), head of household's, the
-      # dependants and those born in {year}, and the totals.
+      # dependants, those born in {year}, the stillborn children and the disabled veterans, and the totals.
       jointBox: { tick: "line.KSR.joint == 1" }
       jointCount: { count: "line.KSR.joint * 2", when: "line.KSR.joint == 1" }
       jointAmount: { value: line.K40.personal, when: "line.KSR.joint == 1" }
@@ -52,6 +52,10 @@ forms:
       dependentsAmount: line.K40.dependentsAmount
       bornCount: { count: line.K40.born, when: "line.K40.born > 0" }
       bornAmount: line.K40.bornAmount
+      stillbornCount: { count: line.K40.stillborn, when: "line.K40.stillborn > 0" }
+      stillbornAmount: line.K40.stillbornAmount
+      veteransCount: { count: line.K40.veterans, when: "line.K40.veterans > 0" }
+      veteransAmount: line.K40.veteransAmount
       exemptionsCount: { count: line.K40.exemptionsCount }
       exemptionsAmount: line.K40.5
       "1": { value: line.K40.1, negative: { fill: minus1 } }

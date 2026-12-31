@@ -263,11 +263,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.
-  // Kansas's credits (lines 14, 17 and 22): refused (interim R-KS5, KSSCOPE.ssnYear) until Chengjun Yuan decides whether Taxi
-  // may ask when a social security number was issued (SUG-12278); the follow-up Fix brings their cases.
   "us-2026": {
-    lines: only("DEP.llcItinAlone", "K40.14", "K40.17", "K40.22"),
-    why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026; Kansas's credits, refused until the answer they need is decided",
+    lines: only("DEP.llcItinAlone"),
+    why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026",
   },
 };
 

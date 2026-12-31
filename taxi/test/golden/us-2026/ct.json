@@ -1036,7 +1036,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -1288,7 +1289,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1680,7 +1682,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1814,7 +1817,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2097,7 +2101,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -3020,7 +3031,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3123,7 +3135,8 @@
 "spouseNonresidentAlien":true,
 "brokerBasisCorrection":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3196,7 +3209,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"CT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"ctOtherCredits":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"ctOtherCredits":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3426,7 +3441,8 @@
 "iraBasis":false,
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -3674,7 +3690,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4266,7 +4283,8 @@
 "hasWages":false,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4277,7 +4295,8 @@
 "hasWages":false,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4514,7 +4533,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"CT","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"ctExemptInterest":"100","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"ctExemptInterest":"100",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4622,7 +4651,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"CT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5328,7 +5357,8 @@
 "ctUseTax635":"31.75",
 "ctUseTax775":"93",
 "ctUseTax299":"299",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 }
 }
 },

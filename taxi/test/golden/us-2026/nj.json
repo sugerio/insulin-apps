@@ -87,7 +87,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -811,7 +812,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1620,7 +1622,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2086,7 +2089,8 @@
 "publicBenefitEligible":"yes",
 "njRent":"18000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2212,7 +2216,8 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "njHsaEarned":true,
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -2604,7 +2609,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -3067,7 +3079,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"njHealthCoverage":false,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"njHealthCoverage":false,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4493,7 +4507,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4575,7 +4590,8 @@
 "njPropertyTax":"8000",
 "njPensionContributory":false,
 "njMilitaryPension":"0",
-"njSeniorFreeze":false
+"njSeniorFreeze":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4588,7 +4604,8 @@
 "iraBasis":false,
 "njIraContributions":true,
 "njIraValue":"180000",
-"njIraUnrecovered":"40000"
+"njIraUnrecovered":"40000",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4911,7 +4928,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"NJ","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"njExemptInterestNJ":"100","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"njExemptInterestNJ":"100",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5258,7 +5285,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"njHomeStatus":"tenant","njUseTax":"25","njRent":"14400","nomineeAmounts":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"njHomeStatus":"tenant",
+"njUseTax":"25",
+"njRent":"14400",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -5504,7 +5540,8 @@
 "njUseTax":"25",
 "njRent":"14400",
 "nomineeAmounts":false,
-"njExemptInterestNJ":"1000"
+"njExemptInterestNJ":"1000",
+"hasSaverContributions":false
 }
 }
 },
@@ -5852,7 +5889,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"NJ","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

@@ -47,7 +47,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

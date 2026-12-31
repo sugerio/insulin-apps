@@ -67,7 +67,10 @@
 "carLoanSecondCar":"no"
 }
 },
-"p2":{"differ":{"hasTipsOrOvertime":false},"absent":["qualifiedTips","paidForCare","unreportedTips"]}
+"p2":{
+"differ":{"hasTipsOrOvertime":false,"hasSaverContributions":false},
+"absent":["qualifiedTips","paidForCare","unreportedTips"]
+}
 },
 "slips":[
 {

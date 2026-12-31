@@ -1,0 +1,279 @@
+# The retirement savings contributions credit (the saver's credit): Form 8880, to Schedule 3, line 4 (incident SUG-8947
+# F3, Fix C SUG-8956; Figures SUG-8950 §C, and for 2026 SUG-9425, which rules/us/2026/saver.yaml follows). "F8880" is
+# Form 8880 (2025), https://www.irs.gov/pub/irs-prior/f8880--2025.pdf, with its instructions on page 2; "Pub. 590-A" is
+# Publication 590-A (2025), chapter 3.
+#
+# Each person's own column: column (a) on their own side, and column (b) is the spouse's side on a joint return only
+# (F8880: "Complete column (b) only if you're filing a joint return"). Lines 1 to 6 are each person's; lines 7 to 12 the
+# return's. A person who fails one of the form's three tests (born after January 1, 18 years before the year; claimed as
+# a dependent on someone else's return; a student) has line 3 at 0, as the caution says.
+#
+# The answers this credit adds (hasSaverContributions with ableContribution and saverOtherContributions, and
+# saverDistributions with saverDistributionsNotJoint) are asked only where Form 8880 can give this person a credit
+# (US.saverCan): they pass the age and dependency tests, line 8 is within the table's limit for the filing status (line 9
+# more than 0), and the Credit Limit Worksheet leaves tax (US.saverTaxLeft). The student question, fullTimeStudentSelf, is
+# asked on top only where the person has contributions (lines 1 and 2), and the distributions only where a column can give
+# a credit (US.saverClaims). The traditional and Roth IRA contributions are Schedule 1's own answers (adjustments.yaml),
+# whose limit they share; an excess is refused there (US.ownIraScope: Form 5329). Each new answer is stored only as the
+# answer: never copied to another field, a document or a table, never logged, and never in the usage report (Chengjun
+# Yuan, 2026-12-19, and card 4444d670 on SUG-8947, 2026-12-25, "approve").
+#
+# The W-2's box 12 codes for line 2 are read from the W-2s the person gives (slips.yaml): D, E, F, H, S, AA, BB and EE.
+# Code G holds employer contributions to a 457(b) plan too, so only the person's own elective deferrals to a governmental
+# 457(b) plan count, through saverOtherContributions, whose help says so (Figures SUG-8950 §C.4). Code H is refused
+# anyway (screening.yaml, SCOPE.w2: Schedule 1, line 24f).
+params:
+  saverRatesSingle:
+    label: Saver's credit rate by line 8, single, married filing separately or qualifying surviving spouse
+    source: >-
+      Form 8880 (2025), line 9: 50% up to $23,750, 20% up to $25,500, 10% up to $39,500, 0 over; Notice 2024-80 (IRC
+      25B(b)(1) and (b)(3)): the amounts for all other filers are half of the joint amounts
+    value:
+      - { upTo: 23750, rate: 50% }
+      - { upTo: 25500, rate: 20% }
+      - { upTo: 39500, rate: 10% }
+      - { rate: 0% }
+  saverRatesHoh:
+    label: Saver's credit rate by line 8, head of household
+    source: >-
+      Form 8880 (2025), line 9: 50% up to $35,625, 20% up to $38,250, 10% up to $59,250, 0 over; Notice 2024-80 (IRC
+      25B(b)(2)): three-fourths of the joint amounts
+    value:
+      - { upTo: 35625, rate: 50% }
+      - { upTo: 38250, rate: 20% }
+      - { upTo: 59250, rate: 10% }
+      - { rate: 0% }
+  saverRatesJoint:
+    label: Saver's credit rate by line 8, married filing jointly
+    source: "Form 8880 (2025), line 9: 50% up to $47,500, 20% up to $51,000, 10% up to $79,000, 0 over; Notice 2024-80 (IRC 25B(b)(1))"
+    value:
+      - { upTo: 47500, rate: 50% }
+      - { upTo: 51000, rate: 20% }
+      - { upTo: 79000, rate: 10% }
+      - { rate: 0% }
+  saverMostContributions:
+    label: Most contributions counted for each person
+    source: "Form 8880, line 6: the smaller of line 5 and $2,000 (IRC 25B(a))"
+    value: 2000
+  saverMinimumAge:
+    label: Age a contributor must have reached by the end of the year
+    source: >-
+      IRC 25B(c)(1): "attained the age of 18 as of the close of the taxable year"; Form 8880's caution: someone born after
+      January 1, {year-17}, can't take the credit (an age is reached on the day before the birthday)
+    value: 18
+
+questions:
+  # Asked where Form 8880 can give this person a credit (US.saverCan). Stored only as these answers (above).
+  hasSaverContributions:
+    type: boolean
+    module: credits
+    ask: Contributions to your own ABLE account, or to a retirement plan at work that box 12 of your W-2 doesn't show
+    help: >-
+      For the retirement savings contributions credit (Form 8880). Your traditional and Roth IRA contributions are asked
+      on Deductions, and 401(k), 403(b), SEP, SIMPLE and Roth deferrals in box 12 of your W-2s (codes D, E, F, H, S, AA, BB
+      and EE) are taken from them. Answer Yes for money you put for {year} into an ABLE account of which you are the
+      designated beneficiary, or into a plan at work that box 12 doesn't show. Not a rollover, and not your employer's
+      contributions.
+  ableContribution:
+    type: money
+    module: credits
+    parent: hasSaverContributions
+    required: true
+    ask: Contributions you made for {year} to your own ABLE account
+    help: >-
+      Only what you put in as the account's designated beneficiary (Form 5498-QA shows the year's contributions). Not
+      what others put in for you, and not a rollover. Enter 0 if none.
+  saverOtherContributions:
+    type: money
+    module: credits
+    parent: hasSaverContributions
+    required: true
+    ask: Your own contributions for {year} to a retirement plan at work that box 12 of your W-2 doesn't show
+    help: >-
+      Your own elective deferrals to a governmental 457(b) plan (box 12 code G also holds your employer's contributions:
+      count only yours), voluntary after-tax contributions to a qualified plan or a 403(b) plan (sometimes shown in box
+      14), and deferrals to the federal Thrift Savings Plan or another plan not shown in box 12. Not your employer's
+      matching or other contributions, and not contributions your employer designates as its own (section 414(h)(2)).
+      Enter 0 if none.
+  # Asked where a column of Form 8880 can give a credit (US.saverClaims): this person's, or the spouse's on a joint return,
+  # which counts this person's distributions too. The window is the year, the two before it and the time to the due date
+  # (IRC 25B(d)(2)).
+  saverDistributions:
+    type: money
+    module: credits
+    required: true
+    ask: >-
+      Retirement plan, IRA and ABLE account distributions you received from January 1, {year-2}, through April 14,
+      {nextYear} (October 14, {nextYear}, if you get an extension to file your {year} return)
+    help: >-
+      They reduce the contributions the retirement savings contributions credit counts (Form 8880, line 4): from a
+      traditional or Roth IRA (even tax free), an ABLE account, a 401(k), 403(b), governmental 457(b), SEP, SIMPLE or
+      501(c)(18)(D) plan, the federal Thrift Savings Plan or another qualified plan. Your Forms 1099-R show those of each
+      year. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7 of your Form 1099-R), conversions
+      to a Roth IRA, loans treated as distributions, excess contributions or deferrals taken out, IRA contributions
+      returned by the due date, ESOP dividends, military retirement pay (other than the Thrift Savings Plan), in-plan
+      rollovers to a designated Roth account, and an inherited IRA's distributions unless you inherited it from your
+      spouse. If you were outside the United States on April 15, {nextYear}, and qualify for the automatic 2-month
+      extension, count those through June 14, {nextYear}. Enter 0 if none.
+  saverDistributionsNotJoint:
+    type: money
+    module: credits
+    required: true
+    ask: >-
+      Of these distributions, those you received in a year you and your spouse didn't file a joint return for (or won't,
+      for {nextYear})
+    help: >-
+      Filing jointly, your distributions also reduce your spouse's contributions on Form 8880, line 4, except those you
+      received in a year you didn't file a joint return together. Enter 0 if you filed jointly in every one of those
+      years.
+
+lines:
+  # Who can take the credit, each person on their own (F8880's caution and "Who Can Take This Credit"; Pub. 590-A,
+  # chapter 3): reached 18 by the end of the year, and not claimed as a dependent on someone else's return (IRC
+  # 25B(c)(2)(A), "is allowed to another taxpayer"; US.ownClaimedOnAnother, as Taxi Lead decided on SUG-8947). The student
+  # test is US.ownSaverStudent.
+  US.saverPerson:
+    label: This person passes Form 8880's age and dependency tests (1 for yes)
+    formula: "if(person.ageDayBefore >= param.saverMinimumAge, if(line.US.ownClaimedOnAnother == 1, 0, 1), 0)"
+    source: >-
+      Form 8880, caution: you can't take the credit if you were born after January 1, {year-17}, or are claimed as a
+      dependent on someone else's {year} tax return; IRC 25B(c)(1) and (2)(A)
+  US.saverTaxLeft:
+    label: Tax left for the saver's credit (the Credit Limit Worksheet, line 3)
+    formula: "max(0, line.F1040.18 - line.S3.1 - line.S3.2 - line.S3.3)"
+    source: >-
+      Form 8880 instructions, line 11, Credit Limit Worksheet: Form 1040 line 18 less Schedule 3 lines 1 through 3, 6d and
+      6l (6d and 6l, the credit for the elderly or disabled and Form 8978, aren't worked out by this app); zero or less,
+      no credit
+  # The return's tests come first, so that the dependency question (claimedAsDependent, for someone who can be claimed)
+  # is read only where the credit can apply too.
+  US.saverReturnHere:
+    label: Form 8880 can give this return a credit, worked out on this side (1 for yes)
+    formula: "if(line.F8880.9 == 0, 0, if(line.US.saverTaxLeft > 0, 1, 0))"
+    source: "Form 8880: line 9 more than 0 (line 8 within the table's limit), and the Credit Limit Worksheet's line 3 more than 0"
+  # On a joint return the spouse's column (b) takes the return's tests from the side of the person preparing, as the
+  # return's own lines are worked out there.
+  US.saverReturn:
+    label: Form 8880 can give this return a credit (1 for yes)
+    formula: 'if(line.US.joint == 1, if(person.role == "spouse", spouse.line.US.saverReturnHere, line.US.saverReturnHere), line.US.saverReturnHere)'
+  US.saverCan:
+    label: Form 8880 can give this person a credit (1 for yes)
+    formula: "if(line.US.saverReturn == 0, 0, line.US.saverPerson)"
+    source: >-
+      Form 8880: the return's tests (US.saverReturn), then the person's age and dependency tests; where it is 0, this
+      credit's questions aren't asked (Figures SUG-8950 §C.7)
+  US.ownAbleContribution:
+    label: This person's contributions to their own ABLE account
+    formula: "if(line.US.saverCan == 0, 0, if(answer.hasSaverContributions, answer.ableContribution, 0))"
+    source: "Form 8880, line 1: ABLE account contributions by the designated beneficiary for {year}"
+  US.ownSaverOther:
+    label: This person's contributions to a plan at work that box 12 of their W-2 doesn't show
+    formula: "if(line.US.saverCan == 0, 0, if(answer.hasSaverContributions, answer.saverOtherContributions, 0))"
+    source: >-
+      Form 8880 instructions, line 2: elective deferrals to a governmental 457(b) plan (in box 12 code G with the
+      employer's), voluntary employee contributions to a qualified retirement plan or a 403(b) plan, and deferrals to the
+      federal Thrift Savings Plan
+  US.ownSaverStudent:
+    label: This person was a student in part of 5 calendar months, for Form 8880 (1 for yes)
+    formula: "if(line.US.saverCan == 0, 0, if(line.F8880.1 + line.F8880.2 == 0, 0, if(answer.fullTimeStudentSelf, 1, 0)))"
+    source: >-
+      Form 8880 instructions, You were a student: enrolled as a full-time student at a school, or taking a full-time
+      on-farm training course, during any part of 5 calendar months of {year} (IRC 25B(c)(2)(B), 152(f)(2)); asked only of
+      someone with contributions where the credit can apply
+  US.saverClaims:
+    label: This person's column of Form 8880 can give a credit (1 for yes)
+    formula: "if(line.US.saverCan == 0, 0, if(line.F8880.3 > 0, 1, 0))"
+  US.ownSaverDistributions:
+    label: This person's distributions for Form 8880, line 4
+    formula: "if(line.US.saverClaims == 1 or (line.US.joint == 1 and spouse.line.US.saverClaims == 1), answer.saverDistributions, 0)"
+    source: >-
+      Form 8880 instructions, line 4: distributions received after {year-3} and before the due date (including
+      extensions) of your {year} return; Pub. 590-A, Testing period (IRC 25B(d)(2)(B))
+  US.ownSaverNotJoint:
+    label: This person's distributions received in a year not filed jointly with the spouse
+    formula: >-
+      if(line.US.joint == 1, if(spouse.line.US.saverClaims == 1, if(line.US.ownSaverDistributions > 0,
+      min(answer.saverDistributionsNotJoint, line.US.ownSaverDistributions), 0), 0), 0)
+    source: >-
+      Form 8880 instructions, line 4, Exception: don't include your spouse's distributions with yours if you and your
+      spouse didn't file a joint return for the year the distribution was received
+  # The IRA contributions this app doesn't work out (an excess over the limit the two kinds share, on Form 5329, or a
+  # reduced Roth IRA limit; adjustments.yaml US.ownIraScope) leave line 1 unknown where the credit can apply: the return
+  # says why (SUG-9425 §3.4).
+  F8880.1:
+    label: Traditional and Roth IRA contributions, and ABLE account contributions
+    formula: "line.US.ownIraContribution + line.US.ownRothContribution + line.US.ownAbleContribution + if(line.US.saverCan == 1, line.US.ownIraScope, 0)"
+    source: >-
+      Form 8880, line 1: traditional and Roth IRA contributions, and ABLE account contributions by the designated
+      beneficiary, for {year}; not rollover contributions
+  F8880.2:
+    label: Elective deferrals and voluntary employee contributions
+    formula: >-
+      sum(W2.box12D) + sum(W2.box12E) + sum(W2.box12F) + sum(W2.box12H) + sum(W2.box12S) + sum(W2.box12AA)
+      + sum(W2.box12BB) + sum(W2.box12EE) + line.US.ownSaverOther
+    source: >-
+      Form 8880, line 2, and its instructions: elective deferrals to a 401(k), 403(b), governmental 457(b), SEP or SIMPLE
+      plan, designated Roth contributions, 501(c)(18)(D) contributions, the federal Thrift Savings Plan, and voluntary
+      employee contributions; General Instructions for Forms W-2 and W-3, box 12 codes D, E, F, H, S, AA, BB and EE
+  F8880.3:
+    label: Contributions
+    formula: >-
+      if(line.F8880.1 + line.F8880.2 == 0, 0, if(line.US.saverReturn == 0, line.F8880.1 + line.F8880.2,
+      if(line.US.saverPerson == 0, 0, if(line.US.ownSaverStudent == 1, 0, line.F8880.1 + line.F8880.2))))
+    source: >-
+      Form 8880, line 3: lines 1 and 2; none for someone the caution excludes. Where the return can't get the credit
+      (US.saverReturn), the person's tests aren't asked: line 10 or 11 is 0 then
+  F8880.4:
+    label: Certain distributions
+    formula: "line.US.ownSaverDistributions + if(line.US.joint == 1, spouse.line.US.ownSaverDistributions - spouse.line.US.ownSaverNotJoint, 0)"
+    source: >-
+      Form 8880 instructions, line 4: on a joint return, include both spouses' amounts in both columns, except a spouse's
+      distributions received in a year you didn't file a joint return
+  F8880.5:
+    label: Contributions less distributions
+    formula: "max(0, line.F8880.3 - line.F8880.4)"
+    source: "Form 8880, line 5: line 3 less line 4; zero or less, enter 0"
+  F8880.6:
+    label: Contributions counted
+    formula: "min(line.F8880.5, param.saverMostContributions)"
+  F8880.7:
+    label: Contributions counted on the return
+    formula: "line.F8880.6 + if(line.US.joint == 1, spouse.line.F8880.6, 0)"
+    source: "Form 8880, line 7: line 6, columns (a) and (b)"
+  F8880.8:
+    label: Adjusted gross income for the credit
+    formula: "line.F1040.11a + line.US.excludedForeign"
+    source: >-
+      Form 8880, line 8: Form 1040, line 11a; Pub. 590-A, Adjusted gross income: plus any exclusion claimed for foreign
+      earned income (Form 2555; this app excludes no foreign housing or income from Puerto Rico or American Samoa)
+  F8880.9:
+    label: Credit rate
+    formula: >-
+      if(line.US.joint == 1, step(param.saverRatesJoint, line.F8880.8),
+      if(line.US.hoh == 1, step(param.saverRatesHoh, line.F8880.8), step(param.saverRatesSingle, line.F8880.8)))
+    source: "Form 8880, line 9: by line 8 and the filing status; a qualifying surviving spouse and married filing separately use the single column"
+  F8880.10:
+    label: Credit before the tax limit
+    formula: "if(line.F8880.9 == 0, 0, line.F8880.7 * line.F8880.9)"
+    source: "Form 8880, line 10: line 7 times line 9; zero, no credit"
+  F8880.11:
+    label: Credit limit based on tax liability
+    formula: "if(line.F8880.10 == 0, 0, line.US.saverTaxLeft)"
+    source: "Form 8880, line 11: the Credit Limit Worksheet (US.saverTaxLeft), worked out only when line 10 is more than 0"
+  F8880.12:
+    label: Credit for qualified retirement savings contributions
+    formula: "if(line.US.saverReturn == 0, 0, min(line.F8880.10, line.F8880.11))"
+    source: "Form 8880, line 12: the smaller of lines 10 and 11, to Schedule 3, line 4 (none where line 10 or 11 is 0: US.saverReturn)"
+  S3.4:
+    label: Retirement savings contributions credit
+    formula: "line.F8880.12"
+    source: "Schedule 3, line 4: Form 8880, line 12"
+
+formsToAdd:
+  # Form 8880 isn't printed: the return names it, with its line 12 on Schedule 3, line 4 (Taxi Lead, SUG-8956).
+  F8880:
+    form: Form 8880, Credit for Qualified Retirement Savings Contributions
+    why: >-
+      because the return takes the retirement savings contributions credit, {line.F8880.12}, on Schedule 3, line 4: fill
+      in Form 8880 from "How each line is worked out", below, and attach it (this app doesn't print it)
+    applies: "line.F8880.12 > 0"

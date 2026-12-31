@@ -1324,7 +1324,8 @@
 "extensionPayment":"0",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -1335,7 +1336,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":true
+"rothConversion":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare","hasMarketplace","medicaidWaiverPayments","inmateWages"]
 }

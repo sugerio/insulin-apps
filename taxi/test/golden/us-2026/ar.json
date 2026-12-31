@@ -58,7 +58,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"arActiveDutyPay":"10000","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"arActiveDutyPay":"10000","nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -435,7 +437,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -814,7 +817,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -935,7 +939,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1045,7 +1050,8 @@
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -1342,7 +1348,8 @@
 "itemCashGifts":"500",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -1795,7 +1802,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1938,7 +1946,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2602,7 +2611,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"arOtherIncome":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"arOtherIncome":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2772,7 +2783,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2784,7 +2796,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -2922,7 +2935,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3070,7 +3083,8 @@
 "publicBenefitEligible":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -3086,7 +3100,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3281,7 +3296,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3378,7 +3393,15 @@
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"hasStudentLoan":true,"studentLoanInterest":"600","claimedAsDependent":false}}
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"hasStudentLoan":true,
+"studentLoanInterest":"600",
+"claimedAsDependent":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

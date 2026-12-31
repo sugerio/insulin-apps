@@ -81,7 +81,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"iraBasis":false
+"iraBasis":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -218,7 +219,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"iraBasis":false
+"iraBasis":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -349,7 +351,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"IN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"inCounty":"06","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"inCounty":"06","nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -629,7 +631,8 @@
 "inCountyWithheldOther":"700",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -761,7 +764,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"inRent":"9600","inUseTax":"14","inCollegeGifts":"100.60","nomineeAmounts":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"inRent":"9600",
+"inUseTax":"14",
+"inCollegeGifts":"100.60",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -1434,7 +1446,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2182,7 +2195,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2528,7 +2542,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2865,7 +2880,8 @@
 "paidHalfOfHome":true,
 "tin":"itin",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3805,7 +3821,8 @@
 "inPropertyTax":"1200",
 "inPropertyTaxLake":true,
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3944,7 +3961,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"IN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"inLocalTaxOutside":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"inLocalTaxOutside":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4359,7 +4378,8 @@
 "paidHalfOfHome":true,
 "inSpouseNoIncome":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4515,7 +4535,8 @@
 "paidHalfOfHome":true,
 "inSpouseNoIncome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4827,7 +4848,8 @@
 "inMilitaryRetirement":"30000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4838,7 +4860,8 @@
 "hasSocialSecurity":true,
 "inCounty":"32",
 "indirectRollover":false,
-"iraBasis":false
+"iraBasis":false,
+"hasSaverContributions":false
 },
 "absent":[
 "paidForCare",
@@ -5008,7 +5031,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5133,7 +5157,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"IN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"inOtherDeductions":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"inOtherDeductions":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5258,7 +5284,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"inSpouseNoIncome":false
+"inSpouseNoIncome":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -5678,7 +5705,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5819,7 +5847,8 @@
 "inCountyWithheldOther":"400",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -5830,7 +5859,8 @@
 "hasSocialSecurity":true,
 "inCounty":"53",
 "indirectRollover":false,
-"iraBasis":false
+"iraBasis":false,
+"hasSaverContributions":false
 },
 "absent":[
 "paidForCare",
@@ -5978,7 +6008,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"IN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"inCounty":"71","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"isBlind":true,"inCounty":"71","nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6155,7 +6187,8 @@
 "inSpouseNoIncome":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -6432,7 +6465,8 @@
 "partnerNotMarried":false,
 "spouseItemizes":false,
 "separateSpouseBoxes":false,
-"inSpouseNoIncome":true
+"inSpouseNoIncome":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -6836,7 +6870,11 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"IN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"inRent":"9600","inUseTax":"14","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{"hasInterest":true,"inRent":"9600","inUseTax":"14","nomineeAmounts":false,"hasSaverContributions":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6971,7 +7009,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasTipsOrOvertime":true,"inCounty":"79","qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}
+"differ":{
+"hasTipsOrOvertime":true,
+"inCounty":"79",
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
 }
 },
 "slips":[

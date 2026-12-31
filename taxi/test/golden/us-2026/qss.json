@@ -78,7 +78,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },

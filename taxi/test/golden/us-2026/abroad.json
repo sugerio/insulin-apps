@@ -971,7 +971,8 @@
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
-"inmateWages":false
+"inmateWages":false,
+"hasSaverContributions":false
 },
 "absent":[
 "paidHalfOfHome",

@@ -284,7 +284,8 @@
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -334,7 +335,13 @@
 "answers":{
 "p1":{"differ":{"hasLossCarryover":true,"shortLossCarryover":"0","longLossCarryover":"2000"}},
 "p2":{
-"differ":{"hasBrokerSales":false,"hasLossCarryover":true,"shortLossCarryover":"500","longLossCarryover":"0"},
+"differ":{
+"hasBrokerSales":false,
+"hasLossCarryover":true,
+"shortLossCarryover":"500",
+"longLossCarryover":"0",
+"hasSaverContributions":false
+},
 "absent":["brokerBasisCorrection","paidForCare","partnerNotMarried"]
 }
 },

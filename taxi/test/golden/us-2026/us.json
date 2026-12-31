@@ -609,7 +609,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false},
+"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false,"hasSaverContributions":false},
 "absent":[
 "hasCanadianIncome",
 "hasCanadianPension",

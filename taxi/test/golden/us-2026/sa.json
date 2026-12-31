@@ -202,7 +202,7 @@
 {"id":"p1","name":"Tamsin Oakes","role":"self","birthDate":"1980-06-06","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemCashGifts":"19500"}}},
+"answers":{"p1":{"differ":{"itemCashGifts":"19500","hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

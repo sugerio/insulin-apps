@@ -322,7 +322,8 @@
 "spouseNonresidentAlien":false,
 "livedApartLastSixMonths":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -472,7 +473,8 @@
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -543,7 +545,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"spouseItemizes":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"spouseItemizes":false,"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -619,7 +623,8 @@
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -695,7 +700,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

@@ -633,7 +633,8 @@
 "nomineeAmounts":false,
 "qbiLossCarryforward":false,
 "reitShortHeld":false,
-"maExemptInterest":"360"
+"maExemptInterest":"360",
+"hasSaverContributions":false
 }
 }
 },
@@ -1010,7 +1011,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2345,7 +2347,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2485,7 +2488,8 @@
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":false,
 "livedApartAllYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -3192,7 +3196,8 @@
 "maWaterSewer":"1000",
 "maCbComplex":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3206,7 +3211,8 @@
 "iraBasis":false,
 "maIraContributions":"12000",
 "maIraPriorDistributions":"4000",
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3369,7 +3375,8 @@
 "maWaterSewer":"0",
 "maCbComplex":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3383,7 +3390,8 @@
 "iraBasis":false,
 "maIraContributions":"0",
 "maIraPriorDistributions":"0",
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3836,7 +3844,8 @@
 "maCbComplex":false,
 "maCbMoved":false,
 "maCbOtherIncome":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5140,7 +5149,8 @@
 "maCommuterCosts":"1200",
 "maUseTax":"31",
 "maBankInterest":"120",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5684,7 +5694,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -5694,7 +5705,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -5863,7 +5875,8 @@
 "maUseTax":"31",
 "maBankInterest":"120",
 "nomineeAmounts":false,
-"maExemptInterest":"2000"
+"maExemptInterest":"2000",
+"hasSaverContributions":false
 }
 }
 },
@@ -5979,7 +5992,8 @@
 "maUseTax":"31",
 "maBankInterest":"120",
 "nomineeAmounts":false,
-"maExemptInterest":"3000"
+"maExemptInterest":"3000",
+"hasSaverContributions":false
 }
 }
 },
@@ -6091,7 +6105,8 @@
 "maRentPaid":"15600",
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -6197,7 +6212,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"maCoverage":"partYear","maBankInterest":"120","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"maCoverage":"partYear",
+"maBankInterest":"120",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6293,7 +6318,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"maBankInterest":"120","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"maBankInterest":"120","nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

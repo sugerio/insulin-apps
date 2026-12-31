@@ -1147,7 +1147,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -1528,7 +1535,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4740,7 +4748,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"ndOtherAdjustments":true,"nomineeAmounts":false,"ndUsFundDividends":"0"}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"ndOtherAdjustments":true,
+"nomineeAmounts":false,
+"ndUsFundDividends":"0",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -4846,7 +4862,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"ND","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"ndOtherCredits":true,"nomineeAmounts":false,"ndUsFundDividends":"0"}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"ndOtherCredits":true,
+"nomineeAmounts":false,
+"ndUsFundDividends":"0",
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5730,7 +5756,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "ndMilitaryRetirement":"0",
-"ndPeaceOfficerRetirement":"0"
+"ndPeaceOfficerRetirement":"0",
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages","ndMilitaryPay"]
 },
@@ -5741,7 +5768,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -5862,7 +5890,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"ND","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5969,7 +5997,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -7030,7 +7059,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"ND","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"ndUsFundDividends":"0"}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"ndUsFundDividends":"0","hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7290,7 +7321,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"ND","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

@@ -508,7 +508,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -678,7 +679,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1472,7 +1474,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2442,7 +2445,8 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "tin":"itin",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasSaverContributions":false
 }
 }
 },
@@ -2794,7 +2798,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2949,7 +2954,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3269,7 +3275,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3433,7 +3440,8 @@
 "wantsPublicBenefit":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3610,7 +3618,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3888,7 +3897,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "orFederalPension":false,
-"orSeniorMedical":"0"
+"orSeniorMedical":"0",
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3901,7 +3911,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "orFederalPension":false,
-"orSeniorMedical":"0"
+"orSeniorMedical":"0",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4195,7 +4206,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"isBlind":true,"orOtherStateInterest":"200","nomineeAmounts":false,"orSeniorMedical":"0"}
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"orOtherStateInterest":"200",
+"nomineeAmounts":false,
+"orSeniorMedical":"0",
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -4322,7 +4340,8 @@
 "isBlind":true,
 "orOtherStateInterest":"200",
 "nomineeAmounts":false,
-"orSeniorMedical":"2500"
+"orSeniorMedical":"2500",
+"hasSaverContributions":false
 }
 }
 },
@@ -4471,7 +4490,8 @@
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
 "orFederalPension":false,
-"orSeniorMedical":"10500"
+"orSeniorMedical":"10500",
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4484,7 +4504,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "orFederalPension":false,
-"orSeniorMedical":"1500"
+"orSeniorMedical":"1500",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4944,7 +4965,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -5187,7 +5209,8 @@
 "orOtherStateInterest":"200",
 "orSevereDisability":true,
 "nomineeAmounts":false,
-"orSeniorMedical":"0"
+"orSeniorMedical":"0",
+"hasSaverContributions":false
 }
 }
 },
@@ -5310,7 +5333,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5913,7 +5936,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"OR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

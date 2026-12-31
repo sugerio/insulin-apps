@@ -85,7 +85,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "wiClaimRetirementSubtraction":true,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -218,7 +219,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"rothConversion":false}
+"differ":{
+"hasWages":false,
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"rothConversion":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -1371,7 +1379,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1544,7 +1553,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1900,7 +1910,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2765,7 +2776,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -4356,7 +4374,8 @@
 "hasPension":true,
 "wiMilitaryRetirement":"30000",
 "wiRentHeatIncluded":"8000",
-"indirectRollover":false
+"indirectRollover":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4651,7 +4670,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"WI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"wiOtherSubtractions":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"wiOtherSubtractions":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5277,7 +5298,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"wiClaimRetirementSubtraction":true
+"wiClaimRetirementSubtraction":true,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5289,7 +5311,8 @@
 "wiMedicalInsurance":"2100",
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare","registeredPartnerInCommunityState","hasMarketplace","extensionPayment"]
 }
@@ -5717,7 +5740,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"WI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"wiBlindTransport":"2400","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"wiBlindTransport":"2400",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5859,7 +5892,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"WI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"wiRentHeatIncluded":"9600","wiUseTax":"12","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"wiRentHeatIncluded":"9600",
+"wiUseTax":"12",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5999,7 +6042,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Dee Novak","role":"self","birthDate":"1999-09-09","province":"WI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6254,7 +6297,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"WI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -6411,7 +6462,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"WI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6687,7 +6738,8 @@
 "wiVeteranCredit":true,
 "wiVeteranPropertyTax":"3800",
 "wiHomesteadCredit":"500",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -6759,7 +6811,8 @@
 "wiHomePropertyTax":"3800",
 "wiVeteranCredit":true,
 "wiVeteranPropertyTax":"3800",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 }
 }
 },

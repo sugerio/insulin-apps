@@ -247,7 +247,8 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },

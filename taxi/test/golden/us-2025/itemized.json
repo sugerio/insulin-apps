@@ -258,7 +258,8 @@
 "spouseItemizes":true,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }

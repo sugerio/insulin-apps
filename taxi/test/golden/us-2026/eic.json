@@ -214,7 +214,8 @@
 "paidHalfOfHome":true,
 "nomineeAmounts":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["qualifyingChildOfOther"]
 }
@@ -380,12 +381,13 @@
 "nomineeAmounts":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","publicBenefitEligible"]
 },
 "p2":{
-"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -563,7 +565,12 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"priorDisallowedEic":false},"absent":["wantsPublicBenefit","publicBenefitEligible"]}},
+"answers":{
+"p1":{
+"differ":{"priorDisallowedEic":false,"hasSaverContributions":false},
+"absent":["wantsPublicBenefit","publicBenefitEligible"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1005,7 +1012,8 @@
 "paidHalfOfHome":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -1145,7 +1153,8 @@
 "livedApartAllYear":true,
 "separateSpouseBoxes":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1223,7 +1232,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

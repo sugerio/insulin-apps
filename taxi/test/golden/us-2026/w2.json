@@ -255,7 +255,8 @@
 "nyPensionQualifying":"25000",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -333,7 +334,8 @@
 "nyRealPropertyCredit":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasSaverContributions":false
 }
 }
 },

@@ -446,7 +446,12 @@
 "year":2026,
 "people":[{"id":"p1","name":"Casey Lin","role":"self","birthDate":"2006-09-09","province":"IA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":false},"absent":["hasMarketplace"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasSaverContributions":false},
+"absent":["hasMarketplace"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1672,7 +1677,8 @@
 "tin":"itin",
 "iaHealthInsurance":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1816,7 +1822,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1985,7 +1992,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2894,7 +2902,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3026,7 +3035,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -3168,7 +3178,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -3767,7 +3778,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"iaHealthInsurance":"2400"
+"iaHealthInsurance":"2400",
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -3780,7 +3792,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3924,7 +3937,8 @@
 "iaExemptBondInterest":"100",
 "iaSchoolDistrict":"c03-d5310",
 "nomineeAmounts":false,
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 }
 }
 },
@@ -4056,7 +4070,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -4319,7 +4334,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -4570,7 +4586,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -4583,7 +4600,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "paidHalfOfHome":false,
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 }
 }
 },
@@ -4763,7 +4781,8 @@
 "iaSchoolDistrict":"c57-d1053",
 "nomineeAmounts":false,
 "tin":"itin",
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 }
 }
 },
@@ -4882,7 +4901,8 @@
 "iaSchoolDistrict":"c57-d1053",
 "nomineeAmounts":false,
 "tin":"itin",
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 }
 }
 },
@@ -4994,7 +5014,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"IA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"iaSchoolDistrict":"c57-d1053","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"iaSchoolDistrict":"c57-d1053","nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5109,7 +5131,8 @@
 "iaSchoolDistrict":"c82-d1611",
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasSaverContributions":false
 }
 }
 },

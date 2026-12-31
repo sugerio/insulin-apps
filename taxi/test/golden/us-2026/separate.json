@@ -148,7 +148,8 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasSaverContributions":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }
@@ -270,7 +271,8 @@
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasSaverContributions":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }
@@ -378,7 +380,8 @@
 "itemizedNotTaken":"no",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"hasSaverContributions":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }

@@ -546,7 +546,8 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"vaSpouseCredit":true
+"vaSpouseCredit":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 },
@@ -563,7 +564,8 @@
 "partnerNotMarried":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -732,7 +734,8 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"vaSpouseCredit":true
+"vaSpouseCredit":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 },
@@ -883,7 +886,8 @@
 "separateSpouseBoxes":false,
 "qualifyingChildOfOther":"no",
 "legalSeparationApart":false,
-"vaSpouseCredit":true
+"vaSpouseCredit":true,
+"hasSaverContributions":false
 }
 }
 },
@@ -994,7 +998,8 @@
 "qualifyingChildOfOther":"no",
 "legalSeparationApart":false,
 "vaSpouseCredit":false,
-"vaSpouseFamily":true
+"vaSpouseFamily":true,
+"hasSaverContributions":false
 }
 }
 },
@@ -1198,7 +1203,7 @@
 "year":2026,
 "people":[{"residentAllYear":true,"province":"VA","id":"p1","name":"Noel Park","role":"self","birthDate":"1962-01-01"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1306,7 +1311,7 @@
 "year":2026,
 "people":[{"residentAllYear":true,"province":"VA","id":"p1","name":"Noel Park","role":"self","birthDate":"1962-01-02"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2003,7 +2008,8 @@
 "vaDependantClaims":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2107,12 +2113,13 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -2226,12 +2233,13 @@
 "vaDependantClaims":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -2465,7 +2473,8 @@
 "vaDependantClaims":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -2476,7 +2485,8 @@
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2845,7 +2855,8 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2986,7 +2997,8 @@
 "vaSpouseClaims":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3110,7 +3122,8 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3235,7 +3248,8 @@
 "partnerNotMarried":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -3245,7 +3259,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"livedApartLastSixMonths":true
+"livedApartLastSixMonths":true,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -3399,7 +3414,8 @@
 "vaSpouseClaims":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3717,7 +3733,8 @@
 "qualifyingChildOfOther":"no",
 "vaDependantClaims":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3884,7 +3901,8 @@
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -4875,12 +4893,13 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -5055,12 +5074,13 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -5431,7 +5451,8 @@
 "vaSpouseFamily":true,
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5575,7 +5596,8 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5719,7 +5741,8 @@
 "vaDependantClaims":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5843,7 +5866,8 @@
 "vaSpouseFamily":true,
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -6378,7 +6402,8 @@
 "hasWages":false,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -6389,7 +6414,8 @@
 "hasWages":false,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -6679,7 +6705,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"VA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"vaOtherStateInterest":"200","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"vaOtherStateInterest":"200",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7211,7 +7247,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -7220,7 +7257,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -7869,7 +7907,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"VA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"va529":"2500","vaUseTax":"35","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"va529":"2500","vaUseTax":"35","nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7972,7 +8012,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"vaOtherStateInterest":"1000","va529":"2500","vaUseTax":"35","nomineeAmounts":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"vaOtherStateInterest":"1000",
+"va529":"2500",
+"vaUseTax":"35",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

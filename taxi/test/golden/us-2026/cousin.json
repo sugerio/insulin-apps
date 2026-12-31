@@ -72,7 +72,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "extensionPayment":"0",
-"priorYearCare":false
+"priorYearCare":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -152,7 +153,8 @@
 "inmateWages":false,
 "extensionPayment":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },

@@ -101,7 +101,8 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "exclusionEarlierYear":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -498,7 +499,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -1294,7 +1295,8 @@
 "canadianInvestmentTax":"0",
 "hasCanadianIncome":false,
 "nomineeAmounts":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -1462,7 +1464,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -1566,7 +1568,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",

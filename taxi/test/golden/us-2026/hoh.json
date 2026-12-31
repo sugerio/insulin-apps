@@ -99,7 +99,8 @@
 "livedApartLastSixMonths":false,
 "exclusionEarlierYear":false,
 "spouseItemizes":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -208,7 +209,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -286,7 +287,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -357,7 +358,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -416,7 +418,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -498,7 +500,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -576,7 +579,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[

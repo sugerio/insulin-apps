@@ -429,7 +429,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -493,7 +494,16 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"taxpayer","priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{
+"differ":{
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -559,7 +569,8 @@
 "qualifyingChildOfOther":"refundOnly",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },

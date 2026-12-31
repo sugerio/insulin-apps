@@ -157,7 +157,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -214,7 +214,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ari Bell","role":"self","birthDate":"1994-03-03","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin"}}},
+"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin","hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

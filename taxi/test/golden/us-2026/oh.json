@@ -613,7 +613,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasPension":true,"ohRetirementIncome":"36000","indirectRollover":false},
+"differ":{
+"hasWages":false,
+"hasPension":true,
+"ohRetirementIncome":"36000",
+"indirectRollover":false,
+"hasSaverContributions":false
+},
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
 },
@@ -771,7 +777,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -907,7 +914,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"7720","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"7720","nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1210,7 +1217,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1924,11 +1932,15 @@
 "ohRetirementIncome":"52000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
-"p2":{"absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","ohUseTax"]}
+"p2":{
+"differ":{"hasSaverContributions":false},
+"absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","ohUseTax"]
+}
 },
 "slips":[
 {
@@ -2072,11 +2084,15 @@
 "ohRetirementIncome":"4000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
-"p2":{"absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","ohUseTax"]}
+"p2":{
+"differ":{"hasSaverContributions":false},
+"absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","ohUseTax"]
+}
 },
 "slips":[
 {
@@ -2214,12 +2230,19 @@
 "ohRetirementIncome":"5000.40",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"hasPension":true,"ohRetirementIncome":"3000","indirectRollover":false},
+"differ":{
+"hasWages":false,
+"hasPension":true,
+"ohRetirementIncome":"3000",
+"indirectRollover":false,
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -2374,11 +2397,16 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"indirectRollover":false,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"indirectRollover":false,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"hasPension":true,"indirectRollover":false},
+"differ":{"hasWages":false,"hasPension":true,"indirectRollover":false,"hasSaverContributions":false},
 "absent":["extensionPayment","registeredPartnerInCommunityState","inmateWages"]
 }
 },
@@ -2518,11 +2546,16 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"indirectRollover":false,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"indirectRollover":false,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"hasPension":true,"indirectRollover":false},
+"differ":{"hasWages":false,"hasPension":true,"indirectRollover":false,"hasSaverContributions":false},
 "absent":["extensionPayment","registeredPartnerInCommunityState","inmateWages"]
 }
 },
@@ -3113,7 +3146,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rita Kowal","role":"self","birthDate":"1964-08-08","province":"OH","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasPension":true,"ohRetirementIncome":"10000","indirectRollover":false}}},
+"answers":{
+"p1":{"differ":{"hasPension":true,"ohRetirementIncome":"10000","indirectRollover":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3370,7 +3405,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Ashby","role":"self","birthDate":"1966-05-05","province":"OH","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3637,7 +3672,8 @@
 "ohRetirementIncome":"30000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3649,7 +3685,8 @@
 "ohRetirementIncome":"20000",
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3813,7 +3850,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -3822,7 +3860,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -4184,7 +4223,9 @@
 {"id":"p1","name":"Jordan Ellery","role":"self","birthDate":"1963-05-20","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasPension":true,"ohRetirementIncome":"8400","indirectRollover":false}}},
+"answers":{
+"p1":{"differ":{"hasPension":true,"ohRetirementIncome":"8400","indirectRollover":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4323,7 +4364,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"OH","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4749,7 +4790,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -4757,7 +4799,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -4998,7 +5041,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"ohUseTax":"12","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"ohUseTax":"12","nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5129,7 +5172,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"11670","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"11670","nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5248,7 +5291,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"11669","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"oh529":"11669","nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5367,7 +5410,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"ohExemptInterestOhio":"3000","ohUseTax":"12","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"ohExemptInterestOhio":"3000",
+"ohUseTax":"12",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5516,7 +5569,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasSaverContributions":false
 }
 }
 },

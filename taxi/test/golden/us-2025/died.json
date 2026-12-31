@@ -48,7 +48,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sam Rivera","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -88,7 +88,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sam Rivera","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"died":"inYear"}}},
+"answers":{"p1":{"differ":{"died":"inYear","hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

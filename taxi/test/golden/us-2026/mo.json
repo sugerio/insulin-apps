@@ -1044,7 +1044,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1216,7 +1217,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -1355,7 +1357,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2029,7 +2032,8 @@
 "paidHalfOfHome":true,
 "livedApartAllYear":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -2206,7 +2210,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3291,7 +3296,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+}
 }
 },
 "slips":[
@@ -3891,7 +3903,8 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -3911,7 +3924,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 },
 "absent":["extensionPayment"]
 }
@@ -4562,7 +4576,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MO","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"moOtherCredits":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"moOtherCredits":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4633,7 +4649,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5211,7 +5228,8 @@
 "paidHalfOfHome":true,
 "livedApartAllYear":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5547,7 +5565,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5773,7 +5792,8 @@
 "moPublicPension":"30000",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -5784,7 +5804,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "paidForCare",
@@ -5958,7 +5979,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"MO","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"moExemptInterest":"100","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"moExemptInterest":"100",
+"nomineeAmounts":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6148,7 +6179,8 @@
 "livedApartAllYear":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
@@ -6454,7 +6486,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MO","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6617,7 +6649,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -6759,7 +6792,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -6900,7 +6934,8 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -7038,7 +7073,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"MO","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

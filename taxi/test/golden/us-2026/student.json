@@ -47,7 +47,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"registeredPartnerInCommunityState":false,"claimedAsDependent":false}}},
+"answers":{
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"registeredPartnerInCommunityState":false,
+"claimedAsDependent":false,
+"hasSaverContributions":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -211,9 +220,16 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasSaverContributions":false
+}
+},
 "p2":{
-"differ":{"canBeClaimed":true,"hasStudentLoan":false,"claimedAsDependent":false},
+"differ":{"canBeClaimed":true,"hasStudentLoan":false,"claimedAsDependent":false,"hasSaverContributions":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","studentLoanInterest"]
 }
 },

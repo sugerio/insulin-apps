@@ -703,8 +703,8 @@ lines:
     source: "Schedule 3, line 2: Form 2441, line 11"
   S3.8:
     label: Total nonrefundable credits from Schedule 3
-    formula: "line.S3.1 + line.S3.2 + line.S3.3"
-    source: "Schedule 3, line 8: lines 1 (investments.yaml), 2 and 3 (education.yaml); no other nonrefundable credit is worked out by this app"
+    formula: "line.S3.1 + line.S3.2 + line.S3.3 + line.S3.4"
+    source: "Schedule 3, line 8: lines 1 (investments.yaml), 2, 3 (education.yaml) and 4 (saver.yaml); no other nonrefundable credit is worked out by this app"
 
   # A household employee is asked as soon as you say you paid for care, with the care for each person; care given in
   # {lastYear} and paid for in {year} whenever the return may have care (ftb3506-G5); and the Part III questions of

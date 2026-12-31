@@ -159,6 +159,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
     // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
     // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
+    // The saver's credit, Form 8880 to Schedule 3 line 4 (SUG-8956, incident SUG-8947 F3): non-zero in us-2026's
+    // f8880-*.json (Figures SUG-9425); 2025's printed row of Schedule 3 line 4 is checked a year back in us-forms.test.ts.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -229,6 +231,18 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.giftsTrustFundNote",
       "US.noStandard",
       "US.hohItemizes",
+      "US.ownAbleContribution",
+      "US.ownSaverOther",
+      "US.ownSaverStudent",
+      "US.saverClaims",
+      "US.ownSaverDistributions",
+      "US.ownSaverNotJoint",
+      "F8880.2",
+      "F8880.4",
+      "F8880.10",
+      "F8880.11",
+      "F8880.12",
+      "S3.4",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

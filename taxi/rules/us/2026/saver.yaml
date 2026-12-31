@@ -1,0 +1,53 @@
+# The saver's credit for 2026 (Form 8880), from rules/us/2025/saver.yaml: the 2026 limits of line 9, and the 2026 Form
+# 1099-R's box 7a in the distributions' help (Figures SUG-9425 §1.2 and §1.4). The age and the distributions' window move
+# with the year in the 2025 texts ({year-17}, {year-2}): born after January 1, 2009, fails; distributions from January 1,
+# 2024, count. "F8880" is the final Form 8880 (2026), https://www.irs.gov/pub/irs-pdf/f8880.pdf.
+params:
+  saverRatesSingle:
+    label: Saver's credit rate by line 8, single, married filing separately or qualifying surviving spouse
+    source: >-
+      Form 8880 (2026), line 9: 50% up to $24,250, 20% up to $26,250, 10% up to $40,250, 0 over; Notice 2025-67, pp. 3
+      and 4 (IRC 25B(b)(1)(A) to (D) for all other filers)
+    value:
+      - { upTo: 24250, rate: 50% }
+      - { upTo: 26250, rate: 20% }
+      - { upTo: 40250, rate: 10% }
+      - { rate: 0% }
+  saverRatesHoh:
+    label: Saver's credit rate by line 8, head of household
+    source: "Form 8880 (2026), line 9: 50% up to $36,375, 20% up to $39,375, 10% up to $60,375, 0 over; Notice 2025-67, pp. 3 and 4"
+    value:
+      - { upTo: 36375, rate: 50% }
+      - { upTo: 39375, rate: 20% }
+      - { upTo: 60375, rate: 10% }
+      - { rate: 0% }
+  saverRatesJoint:
+    label: Saver's credit rate by line 8, married filing jointly
+    source: >-
+      Form 8880 (2026), line 9: 50% up to $48,500, 20% up to $52,500, 10% up to $80,500, 0 over; Notice 2025-67, pp. 3
+      and 4: "increased from $47,500 to $48,500", "from $51,000 to $52,500", "from $79,000 to $80,500"
+    value:
+      - { upTo: 48500, rate: 50% }
+      - { upTo: 52500, rate: 20% }
+      - { upTo: 80500, rate: 10% }
+      - { rate: 0% }
+
+questions:
+  # 2025's, naming the 2026 Form 1099-R's box 7a.
+  saverDistributions:
+    type: money
+    module: credits
+    required: true
+    ask: >-
+      Retirement plan, IRA and ABLE account distributions you received from January 1, {year-2}, through April 14,
+      {nextYear} (October 14, {nextYear}, if you get an extension to file your {year} return)
+    help: >-
+      They reduce the contributions the retirement savings contributions credit counts (Form 8880, line 4): from a
+      traditional or Roth IRA (even tax free), an ABLE account, a 401(k), 403(b), governmental 457(b), SEP, SIMPLE or
+      501(c)(18)(D) plan, the federal Thrift Savings Plan or another qualified plan. Your Forms 1099-R show those of each
+      year. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7a of your {year} Form 1099-R, box 7
+      of an earlier one), conversions to a Roth IRA, loans treated as distributions, excess contributions or deferrals
+      taken out, IRA contributions returned by the due date, ESOP dividends, military retirement pay (other than the
+      Thrift Savings Plan), in-plan rollovers to a designated Roth account, and an inherited IRA's distributions unless
+      you inherited it from your spouse. If you were outside the United States on April 15, {nextYear}, and qualify for
+      the automatic 2-month extension, count those through June 14, {nextYear}. Enter 0 if none.

@@ -73,7 +73,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -163,7 +164,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

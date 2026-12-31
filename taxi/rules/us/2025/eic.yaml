@@ -153,7 +153,8 @@ questions:
       you: on state and local taxes, capital losses, mortgage debt and, from 2026,
       mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from
       2026, whether Taxi prepares your Minnesota Form M1 and, in Kansas, whether your spouse's social security number
-      counts for its credits and whether you may itemize without your spouse.
+      counts for its credits and whether you may itemize without your spouse. From 2026, being considered unmarried
+      can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return.
   # Step 3, question 5 (figures, SUG-8925 §B3.4): asked of a married person not filing jointly, with a qualifying child
   # for the credit, who didn't live apart from their spouse all of the last 6 months, where the credit depends on it.
   # Legally separated by a decree is already unmarried (federal.yaml), so it is a written separation agreement.

@@ -314,6 +314,29 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     expect(rules.lines.get("CO104.9")!.source).toContain("48 USC 1670(b)");
   });
 
+  it("gives a head of household only through a nonresident-alien spouse who itemizes no standard deduction on the addback worksheet, and one unmarried under IRC 7703(b) the head of household's", () => {
+    const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null;
+    // co-married-hoh-nra-itemizes-spouse-standard (route (i), SUG-13567): married under 7703, so a married individual
+    // filing a separate return (IRC 63(c)(6)(A), CQ1) whose return itemizes: line 7 is 0 ([SIT] p. 1), and all $5,700 is
+    // added back.
+    const nra = golden("co-married-hoh-nra-itemizes-spouse-standard");
+    expect(["US.livingApart", "US.marriedNotJoint", "US.standard", "COSIT.8", "CO104.2"].map((id) => line(nra, id))).toEqual(["0", "1", "26200", "30250", "5700"]);
+    // The control (route (ii)): the same return with a child who lived with them all year in the home they kept up, apart
+    // from the spouse the last six months: unmarried under 7703(b), the spouse a nonresident alien or not, so line 7 is the
+    // head of household's $26,200 ($24,150 and $2,050 at 65), line 8 $30,250 less it, $4,050, and only that is added back.
+    for (const spouseNonresidentAlien of [false, true]) {
+      const apart = golden("co-married-hoh-nra-itemizes-spouse-standard", { p1: { spouseNonresidentAlien } });
+      apart.family = {
+        ...apart.family,
+        dependants: [{
+          id: "d1", name: "Ada Vance", birthDate: "2014-05-01",
+          answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
+        }],
+      };
+      expect(["US.livingApart", "US.marriedNotJoint", "US.hoh", "US.standard", "F1040.12e", "COSIT.8", "CO104.2"].map((id) => line(apart, id)), `spouseNonresidentAlien ${spouseNonresidentAlien}`).toEqual(["1", "0", "1", "26200", "30250", "4050", "4050"]);
+    }
+  });
+
   it("names Form DR 0104 by the Colorado Department of Revenue while it isn't out", () => {
     const evaluation = new Evaluation(rules, golden("co-single-wages-interest"));
     expect(formsNotOut(rules, evaluation, "p1")).toContainEqual({ agency: "Colorado Department of Revenue", forms: ["Form DR 0104"] });

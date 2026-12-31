@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Dec, pow10 } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { STATE_WAGES_LINE, documentName, isNumberQuestion, isSharedStateLine, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type StateKind, type Status } from "./rules.ts";
+import { RESIDENCE, STATE_WAGES_LINE, documentName, isNumberQuestion, isSharedStateLine, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type StateKind, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
@@ -200,7 +200,9 @@ export class Evaluation {
             ? typeof answer === "string" && /^-?\d+(\.\d+)?$/.test(answer)
             : question.type === "boolean"
               ? typeof answer === "boolean"
-              : typeof answer === "string" && question.options!.includes(answer);
+              : question.type === "date"
+                ? typeof answer === "string" && dayOfYear(answer, this.input.year) !== null
+                : typeof answer === "string" && question.options!.includes(answer);
         if (!ok) throw new EngineError("ENGINE_INPUT", `The answer to ${id} doesn't fit a ${question.type} question`);
       }
     }
@@ -554,6 +556,10 @@ export class Evaluation {
     const given = answer ?? question.default;
     // A decision's default is the app's choice, not a guess at what the person would say.
     const status: Status = answer !== undefined || question.decision ? "complete" : question.default !== undefined ? "estimate" : "missing";
+    if (question.type === "date" && typeof given === "string") {
+      // A date is read as its day of the year (January 1 is 1), which the label names it by.
+      return { value: Dec.of(dayOfYear(given, this.input.year)!), status, label: `${question.ask} (${given}, as its day of the year)`, reads: [] };
+    }
     const value = given === undefined ? null : isNumberQuestion(question.type) ? Dec.from(given as string) : given;
     return { value, status, label: question.ask, reads: [] };
   }
@@ -582,11 +588,19 @@ export class Evaluation {
    * return (an excess contribution's amount, adjustments.yaml).
    */
   private reasonWords(personId: string, reason: string, reads: string[], state?: ForState): string {
-    return this.withStateWords(personId, reason, this.wordsOf(personId, state)).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
-      const key = this.refKey(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)], state);
-      reads.push(key);
-      return moneyText(this.node(key).value as Dec | null);
-    });
+    return this.withStateWords(personId, reason, this.wordsOf(personId, state))
+      .replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+        const key = this.refKey(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)], state, reads);
+        reads.push(key);
+        return moneyText(this.node(key).value as Dec | null);
+      })
+      .replace(/\{(spouse\.)?answer\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+        // A choice's answer, in its option's words (a state's name).
+        const key = this.key(personId, [...(spouse ? ["spouse"] : []), "answer", id]);
+        reads.push(key);
+        const value = this.node(key).value as string | null;
+        return value === null ? "an answer not given yet" : (this.rules.questions.get(id)!.optionLabels?.[value] ?? value);
+      });
   }
 
   /**
@@ -595,13 +609,13 @@ export class Evaluation {
    * for the state a shared state line is worked out for (`fixed`), or, from a line of a state's folder, for the state
    * whose lines the person reads on that state's return (`instanceFor`); the spouse's, always for the one the spouse reads.
    */
-  private refKey(personId: string, path: string[], state: ForState | undefined): string {
+  private refKey(personId: string, path: string[], state: ForState | undefined, reads?: string[]): string {
     if (state === undefined) return this.key(personId, path);
     const whose = path[0] === "spouse" ? this.spouseOf(personId) : personId;
     const own = path[0] === "spouse" ? path.slice(1) : path;
     if (whose === undefined || !isStateBound(own)) return this.key(personId, path);
     if (own[0] === "state" || (whose === personId && state.fixed)) return this.key(whose, own, state.code);
-    return this.key(whose, own, this.instanceFor(whose, state.code));
+    return this.key(whose, own, this.instanceFor(whose, state.code, reads));
   }
 
   /**
@@ -610,16 +624,24 @@ export class Evaluation {
    * return of it, with the spouse's own boxes for it); otherwise their own state's on December 31, as anything else
    * reads. So while every state Taxi prepares is a resident's, each person reads their own state's, as before; a state's
    * lines worked out for someone who doesn't file it (Pennsylvania's tax forgiveness reads a spouse's PA-40 lines) keep
-   * reading that person's own state's. The kinds it reads choose the instance and are none of the line's inputs: they
-   * read no answer and refuse nothing. A kind that reads answers (the residency history's, SUG-12314) records them here.
+   * reading that person's own state's. Only a couple filing jointly reads the spouse's: on separate returns, each reads
+   * their own. A kind of a state that prepares a part-year resident's return reads where the person lived (RESIDENCE), so
+   * it is one of the line's inputs (`reads`): its questions are asked, and Explain shows it. Any other kind reads no answer
+   * and refuses nothing, and chooses the instance alone.
    */
-  private instanceFor(personId: string, code: string): string | undefined {
+  private instanceFor(personId: string, code: string, reads?: string[]): string | undefined {
     const provinceOf = (id: string) => this.input.people.find((each) => each.id === id)?.province ?? undefined;
     const own = provinceOf(personId);
     if (own === code) return code;
-    const files = (id: string) => !["none", null].includes(this.node(this.key(id, ["state", "kind"], code)).value as string | null);
+    const partYear = this.rules.states.find((each) => each.code === code)?.kinds.includes("partYear") ?? false;
+    const files = (id: string) => {
+      const key = this.key(id, ["state", "kind"], code);
+      if (partYear) reads?.push(key);
+      return !["none", null].includes(this.node(key).value as string | null);
+    };
     const spouse = this.spouseOf(personId);
-    if (files(personId) || (spouse !== undefined && provinceOf(spouse) === own && files(spouse))) return code;
+    const jointly = this.input.family.filingStatus === "joint";
+    if (files(personId) || (spouse !== undefined && jointly && provinceOf(spouse) === own && files(spouse))) return code;
     return own;
   }
 
@@ -706,8 +728,17 @@ export class Evaluation {
           const credits = this.rules.states.find((each) => each.code === state)?.credits ?? "none";
           return { value: credits, status: "complete", label: "The credit for tax another state charged that the state's own return works out", reads: [] };
         }
+        if (state === undefined && rest[0] !== "kind") return { ...MISSING, label: "The days this person lived in the state of the return", reads: [`${personId}:person.province`] };
         if (state === undefined) return { value: "none", status: "complete", label: "The kind of return this person files in the state that Taxi prepares", reads: [] };
         if (rest[0] === "code") return { value: state, status: "complete", label: "The state of the return", reads: [] };
+        if (rest[0] === "monthDays") return this.monthDays(person, state);
+        if (rest[0] === "days") {
+          // The days of the year: those of each month added up.
+          const key = this.key(personId, ["state", "monthDays"], state);
+          const months = this.node(key);
+          const named = this.rules.states.find((each) => each.code === state)?.name ?? state;
+          return { value: months.value === null ? null : Dec.sum(months.value as Dec[]), status: months.status, label: `${named}: the days this person lived there in ${this.input.year}`, reads: [key] };
+        }
         return this.stateKind(person, state);
       }
       case "answer": {
@@ -771,21 +802,67 @@ export class Evaluation {
    * to that state (`reciprocity`), where their Forms W-2 report wages to it (STATE_WAGES_LINE, for its return). Someone
    * who lived outside the United States on December 31 files none. Whether they must file it is the state's own
    * `required` line; a kind it doesn't prepare stays refused on the person's own state's return (state-returns.yaml). A
-   * part-year resident's comes with where each adult lived in the year (SUG-12314).
+   * part-year resident's, where Taxi prepares one, is in a state they lived in for part of the year, not all of it (where
+   * they lived, RESIDENCE: state.days), the state they lived in on December 31 too (SUG-12314).
    */
   private stateKind(person: EngineInput["people"][number], code: string): Node {
     const state = this.rules.states.find((each) => each.code === code);
     const label = `${state?.name ?? code}: the kind of return this person files there that Taxi prepares`;
-    const kind = (value: StateKind | "none", reads: string[] = [], status: Status = "complete"): Node => ({ value, status, label, reads });
+    const reads: string[] = [];
+    let status: Status = "complete";
+    const kind = (value: StateKind | "none", read: string[] = [], readStatus: Status = "complete"): Node => ({ value, status: worst(status, readStatus), label, reads: [...reads, ...read] });
     if (state === undefined) return kind("none");
+    if (state.kinds.includes("partYear")) {
+      const key = this.key(person.id, ["state", "days"], code);
+      const days = this.node(key);
+      reads.push(key);
+      if (days.value === null) return { ...MISSING, label, reads };
+      status = days.status;
+      const lived = Number((days.value as Dec).toString());
+      if (lived > 0 && lived < daysInYear(this.input.year)) return kind("partYear");
+    }
     if (person.province === code) return kind(state.kinds.includes("resident") ? "resident" : "none");
     const work = this.rules.otherStates.get(code);
     const home = person.province ?? "";
     if (!state.kinds.includes("nonresident") || work?.wages !== "taxed" || !this.rules.otherStates.has(home) || work.reciprocity.includes(home)) return kind("none");
     const key = this.key(person.id, ["line", ...splitLine(STATE_WAGES_LINE)], code);
     const wages = this.node(key);
-    if (wages.value === null) return { ...MISSING, label, reads: [key] };
+    if (wages.value === null) return { ...MISSING, label, reads: [...reads, key] };
     return kind((wages.value as Dec).isPositive() ? "nonresident" : "none", [key], wages.status);
+  }
+
+  /**
+   * The days a person lived in a state in each month of the year (0 to the month's days), from where they lived
+   * (RESIDENCE): all of it in their state on December 31, or each period of their answers, from the day it starts to the
+   * day before the next, the last to December 31. It reads the shared line that checks those answers first, for the
+   * state's return (its refusals are in that state's words): an answer that doesn't hold leaves it missing, with why.
+   */
+  private monthDays(person: EngineInput["people"][number], code: string): Node {
+    const named = this.rules.states.find((each) => each.code === code)?.name ?? code;
+    const label = `${named}: the days this person lived there in each month of ${this.input.year}`;
+    const checkKey = this.key(person.id, ["line", ...splitLine(RESIDENCE.line)], code);
+    const checked = this.node(checkKey);
+    const reads = [checkKey];
+    if (checked.value === null) return { ...MISSING, status: checked.status, label, reads };
+    const count = Number((checked.value as Dec).toString());
+    const answer = (id: string) => {
+      const key = this.key(person.id, ["answer", id]);
+      reads.push(key);
+      return this.node(key).value;
+    };
+    // Each period's state and the day of the year it starts; the line has checked them, the last being the December 31 state's.
+    const periods =
+      count === 1
+        ? [{ state: person.province, first: 1 }]
+        : RESIDENCE.periods.slice(0, count).map((period) => ({ state: answer(period.state) as string, first: "from" in period ? Number((answer(period.from) as Dec).toString()) : 1 }));
+    const last = daysInYear(this.input.year);
+    const months = Array.from({ length: 12 }, () => 0);
+    periods.forEach((period, index) => {
+      if (period.state !== code) return;
+      const end = index + 1 < periods.length ? periods[index + 1]!.first - 1 : last;
+      for (let day = period.first; day <= end; day += 1) months[new Date(Date.UTC(this.input.year, 0, day)).getUTCMonth()]! += 1;
+    });
+    return { value: months.map((days) => Dec.of(days)), status: checked.status, label, reads };
   }
 
   /** The family facts: the same for both returns. */
@@ -846,7 +923,7 @@ export class Evaluation {
       case "boolean":
         return { value: formula.value, status: "complete" };
       case "ref": {
-        const key = this.refKey(personId, formula.path, state);
+        const key = this.refKey(personId, formula.path, state, reads);
         reads.push(key);
         const node = this.node(key);
         return { value: node.value, status: node.status };
@@ -869,6 +946,28 @@ export class Evaluation {
         if (formula.name === "unsupported") {
           notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads, state));
           return MISSING;
+        }
+        if (formula.name === "given") {
+          // Whether the question has an answer, the person's or the spouse's: reading it asks it.
+          const path = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path;
+          const key = this.refKey(personId, path, state, reads);
+          reads.push(key);
+          const whose = path[0] === "spouse" ? this.spouseOf(personId) : personId;
+          const answers = whose === undefined ? undefined : this.input.answers[whose];
+          return { value: answers?.[path[path.length - 1]!] !== undefined, status: "complete" };
+        }
+        if (formula.name === "stateMonths") {
+          // The months of the year with at least that many days lived in the state of the return, or all of a shorter one.
+          const least = evaluate(formula.args[0]!);
+          if (least.value === null) return MISSING;
+          const days = Number((least.value as Dec).toString());
+          if (!Number.isInteger(days) || days < 1 || days > 31) throw new EngineError("ENGINE_RULES", `stateMonths takes a whole number of days from 1 to 31, not ${days}`);
+          const key = this.refKey(personId, ["state", "monthDays"], state, reads);
+          reads.push(key);
+          const node = this.node(key);
+          if (node.value === null) return { ...MISSING, status: worst(node.status, least.status) };
+          const counted = (node.value as Dec[]).filter((lived, month) => lived.gte(Math.min(days, new Date(Date.UTC(this.input.year, month + 1, 0)).getUTCDate()))).length;
+          return { value: Dec.of(counted), status: worst(node.status, least.status) };
         }
         if (formula.name === "countIssuers") {
           // The list's values carry no issuer, so the slip box is read here, where its slips are.
@@ -1114,6 +1213,20 @@ export function moneyText(value: Dec | null): string {
 function monthsUnder6(birthDate: string, year: number): number {
   const sixth = `${Number(birthDate.slice(0, 4)) + 6}${birthDate.slice(4)}`;
   return Array.from({ length: 12 }, (_, month) => `${year}-${String(month + 1).padStart(2, "0")}-01`).filter((first) => first >= birthDate && first < sixth).length;
+}
+
+/** The days of a year: 365, or 366 in a leap year. */
+function daysInYear(year: number): number {
+  return new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1 ? 366 : 365;
+}
+
+/** A date's day of its year (January 1 is 1), when it is a real 'YYYY-MM-DD' date of `year`; null otherwise. */
+export function dayOfYear(date: string, year: number): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match || Number(match[1]) !== year) return null;
+  const time = Date.UTC(year, Number(match[2]) - 1, Number(match[3]));
+  if (new Date(time).toISOString().slice(0, 10) !== date) return null;
+  return (time - Date.UTC(year, 0, 1)) / 86_400_000 + 1;
 }
 
 /** `T1.10100` → ["T1", "10100"]. */

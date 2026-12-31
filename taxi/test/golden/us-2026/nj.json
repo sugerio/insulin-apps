@@ -76,7 +76,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -87,7 +88,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -358,7 +360,8 @@
 "careBenefitsCarriedOver":"0",
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -596,7 +599,8 @@
 "careBenefitsCarriedOver":"0",
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -811,7 +815,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -937,7 +942,7 @@
 {"id":"p1","name":"Riley Brandt","role":"self","birthDate":"1983-05-19","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -991,7 +996,8 @@
 "njCojOtherIncome":"no",
 "njCojIncome":"70000",
 "njCojTax":"3250",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1074,7 +1080,7 @@
 {"id":"p1","name":"Jesse Navarro","role":"self","birthDate":"1986-11-23","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1144,7 +1150,8 @@
 "njCojOtherIncome":"no",
 "njCojTax":"2945",
 "njCojIncome":"70000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1265,7 +1272,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"njTelecommuteNJ":false,"njCojOtherIncome":"no","njCojTax":"288728","njCojIncome":"3000000"}}
+"p1":{
+"differ":{
+"njTelecommuteNJ":false,
+"njCojOtherIncome":"no",
+"njCojTax":"288728",
+"njCojIncome":"3000000",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1361,7 +1376,7 @@
 {"id":"p1","name":"Casey Moreau","role":"self","birthDate":"1992-08-08","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1440,7 +1455,8 @@
 "njCojOtherIncome":"no",
 "njCojTax":"4273",
 "njCojIncome":"90000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1544,7 +1560,8 @@
 "njCojOtherIncome":"no",
 "njCojTax":"4273",
 "njCojIncome":"90000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1624,7 +1641,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1771,7 +1789,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1889,7 +1908,8 @@
 "njExemptDividends":"50",
 "qbiLossCarryforward":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2013,7 +2033,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rae Lopez","role":"self","birthDate":"2004-06-06","province":"NJ","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2126,7 +2155,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2277,7 +2307,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2399,7 +2430,8 @@
 "earlierMarriageInCommunityState":false,
 "brokerBasisCorrection":false,
 "nomineeAmounts":false,
-"njExemptDividends":"0"
+"njExemptDividends":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2581,7 +2613,8 @@
 "hasBrokerSales":true,
 "brokerBasisCorrection":false,
 "nomineeAmounts":false,
-"njExemptDividends":"0"
+"njExemptDividends":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2743,7 +2776,8 @@
 "publicBenefitEligible":"yes",
 "njRent":"18000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2869,7 +2903,8 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "njHsaEarned":true,
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2952,7 +2987,8 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "njHsaEarned":false,
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3084,7 +3120,8 @@
 "earlierMarriageInCommunityState":false,
 "cashGiftsNot12f":"no",
 "njPropertyTax":"9000",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3261,7 +3298,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"paidHalfOfHome":true,"tin":"itin","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"hasValidSSN":false,
+"paidHalfOfHome":true,
+"tin":"itin",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -3428,7 +3472,8 @@
 "earlierMarriageInCommunityState":false,
 "njPropertyTax":"11000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3612,7 +3657,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3724,7 +3770,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"NJ","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"njHealthCoverage":false,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"njHealthCoverage":false,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3798,7 +3846,8 @@
 "njPensionContributory":false,
 "njMilitaryPension":"0",
 "njJointInterestDividends":"6000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3998,7 +4047,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4116,7 +4167,8 @@
 "indirectRollover":false,
 "njPensionContributory":true,
 "njPensionExcludable":"3900",
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -4243,7 +4295,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "njPensionContributory":false,
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4423,7 +4476,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "njPensionContributory":false,
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4603,7 +4657,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "njPensionContributory":false,
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4798,7 +4853,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "njPensionContributory":false,
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4994,7 +5050,8 @@
 "hasPension":true,
 "indirectRollover":false,
 "njPensionContributory":false,
-"njMilitaryPension":"0"
+"njMilitaryPension":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -5150,7 +5207,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5232,7 +5290,8 @@
 "njPropertyTax":"8000",
 "njPensionContributory":false,
 "njMilitaryPension":"0",
-"njSeniorFreeze":false
+"njSeniorFreeze":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -5443,7 +5502,8 @@
 "businessOtherExpenses":"0",
 "njBusLossCarryforward":"2000",
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -5568,7 +5628,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"NJ","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"njExemptInterestNJ":"100","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"njExemptInterestNJ":"100",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5688,7 +5758,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "njPropertyTax":"12000",
-"njSameHomeSeparate":true
+"njSameHomeSeparate":true,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5701,7 +5772,8 @@
 "heldCommunityProperty":false,
 "njPropertyTax":"12000",
 "njSameHomeSeparate":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5915,7 +5987,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"njHomeStatus":"tenant","njUseTax":"25","njRent":"14400","nomineeAmounts":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"njHomeStatus":"tenant",
+"njUseTax":"25",
+"njRent":"14400",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -6035,7 +6116,8 @@
 "publicBenefitEligible":"yes",
 "njRent":"10000",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6161,7 +6243,8 @@
 "njUseTax":"25",
 "njRent":"14400",
 "nomineeAmounts":false,
-"njExemptInterestNJ":"1000"
+"njExemptInterestNJ":"1000",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6282,7 +6365,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6398,7 +6482,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6509,7 +6594,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"NJ","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

@@ -1242,6 +1242,57 @@ questions:
       you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
       counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
       that doesn't meet this test.
+  # Which number a child's is when it was issued after the return's due date (dependantTin `late`, SUG-9810): Form IT-213
+  # has no date test (figures SUG-9811 §3.3), but it counts a child with an ITIN, one with a social security number only
+  # if a U.S. citizen or national (nyCitizenOrNational), and never one with an ATIN, and `late` may be any of the three.
+  # dependantTin says which for a number issued in time, so this asks nothing new: Taxi Lead's answer on SUG-9189 (a
+  # short choice taxi-routine §4 lets Taxi Lead approve). Asked of a `late` child who meets New York's other tests, of a
+  # filer with the numbers the credit needs, where counting every `late` child could give a credit after the reduction
+  # (DEP.esccLateAsk). Only the choice is stored, with the return, never in a log or a usage count (identifier). No
+  # default: a saved return that now needs it shows it as missing, and the child isn't counted until it is answered. A
+  # what-if counts it as an ATIN while it has no answer (whatIf), as nyCitizenOrNational's counts No.
+  nyLateTin:
+    type: choice
+    module: about
+    dependant: true
+    identifier: true
+    whatIf: { counts: atin, atBest: itin }
+    ask: The number issued after the return's due date
+    help: >-
+      For New York's Empire State child credit (Form IT-213), which counts a child with an ITIN, or with a social security
+      number who is a U.S. citizen or national, whenever the number was issued, and never a child with an adoption
+      taxpayer identification number (IT-213-I). Taxi doesn't ask for the number or keep it. Needed to know if they
+      qualify for this credit.
+    options: [ssn, itin, atin]
+    optionLabels:
+      ssn: A social security number
+      itin: An ITIN (individual taxpayer identification number)
+      atin: An adoption taxpayer identification number (ATIN)
+  # New York's Empire State child credit counts a child who "is a citizen or national of the United States, or an
+  # individual with an individual taxpayer identification number" (Tax Law 606(c-1)(1-a)(D)(vi); IT-213-I (2026) word for
+  # word), the literal reading Chengjun Yuan chose (card e664fef4 on SUG-9159). citizenOrResident puts a resident alien
+  # with them, and an SSN says nothing of it, so it is asked of a child with an SSN (issued in time, or late: nyLateTin)
+  # who answered Yes to citizenOrResident and meets every other test, on a return where it can change Form IT-213
+  # (DEP.esccAsk; figures SUG-11288 §1.3, §1.4).
+  # Only the yes or no is stored, with the return, never in a log or a usage count (identifier). No default: a saved
+  # return that now needs it shows it as missing, and never assumes citizenship. On Personal info (about), under the
+  # dependant's name, like every dependant's question (SUG-10176). A return filed the other way can ask it where this one
+  # doesn't (the phase-out of a separate return, not of a joint one): a what-if counts it as No while it has no answer
+  # (whatIf), so the filing-status hints still show, their saving counting the child out until it is answered.
+  nyCitizenOrNational:
+    type: boolean
+    module: about
+    dependant: true
+    identifier: true
+    whatIf: { counts: false, atBest: true }
+    ask: A citizen or national of the United States
+    help: >-
+      For New York's Empire State child credit (Form IT-213), a qualifying child "is a citizen or national of the United
+      States or an individual with an individual taxpayer identification number issued by the Internal Revenue Service"
+      (IT-213-I). A U.S. national who isn't a citizen owes allegiance to the United States, such as an American Samoan. A
+      child with a social security number who is neither, such as a lawful permanent resident, isn't counted for this
+      credit, though they count as a U.S. resident alien elsewhere on your return. Needed to know if they qualify for this
+      credit.
   # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
   # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
   # dependent" (2026's, updated November 10, 2026, says the same). Asked on every New York return of a married filer not
@@ -2110,28 +2161,193 @@ lines:
     label: Total taxes
     formula: "line.IT201.61"
 
-  # Form IT-213: the Empire State child credit.
+  # Form IT-213: the Empire State child credit, for New York's own qualifying child (Tax Law 606(c-1)(1-a)(D)), not the
+  # federal one: nothing bars a filer someone can claim, and a child counts by an SSN or an ITIN, as (vi) and the
+  # department's number rule say (incident SUG-9159, E1 to E3; figures SUG-9187 and SUG-11288; Chengjun Yuan's card
+  # e664fef4 and Taxi Lead's decisions Q1 to Q3). Each test is the child's own line, so Part 2 lists exactly the children
+  # lines 1 and 3 count (forms.yaml, which: line.DEP.esccChild), and the citizen-or-national question is read last,
+  # behind every other test. A number issued after the return's due date counts as the same number issued in time: IT-213
+  # has no date test (figures SUG-9811 §3.3). A child's `late` number may be an SSN, an ITIN or an ATIN, so the child is
+  # asked which (nyLateTin) and then follows that number's path, an SSN's to the citizen-or-national question too (Taxi
+  # Lead's answer on SUG-9189). Until it is answered, every `late` child counts as one who could qualify where the credit
+  # decides whether to ask (NYS.esccLateMost), and as missing everywhere else.
+  NYS.esccNumbers:
+    label: You, and your spouse on a joint return, have the social security number or ITIN the Empire State child credit needs (1 for yes)
+    formula: >-
+      if(if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "late", 1, 0)) == 1
+      and if(line.US.joint == 1, if(spouse.answer.hasValidSSN, 1, if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin"
+      or spouse.answer.tin == "renewing" or spouse.answer.tin == "late", 1, 0)), 1) == 1, 1, 0)
+    source: >-
+      tax.ny.gov, Empire State child credit: "a valid Social Security number (SSN) or individual taxpayer identification
+      number (ITIN) for you"; on a joint return, both spouses' (IT-201-I). An expired ITIN being renewed counts; one applied
+      for with this return doesn't until it is issued (Taxi Lead's decisions Q1 and Q2, SUG-9187). One issued after the due
+      date counts, an adult's `late` being an SSN or an ITIN: IT-213 has no date test (figures SUG-9811 §3.3)
+  DEP.esccTests:
+    each: dependant
+    label: Your child, sibling or a descendant of one, with you more than half the year, under 17, who didn't provide over half of their own support or file a joint return (1 for yes)
+    formula: >-
+      if(line.DEP.relatedChild == 1 and dependant.age < 17 and line.DEP.livedHalfYear == 1
+      and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn, 1, 0)
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(i) to (v), and (E): a child (an offspring, stepchild, eligible foster child or adopted
+      child), sibling or stepsibling, or a descendant of one; the same principal place of abode for more than half the
+      year, in its federal meaning (Tax Law 607(a); figures SUG-9187 §1), so a child born, adopted or placed with you in
+      the year counts as the federal test counts them (DEP.livedHalfYear); not yet 17; not over half of their own
+      support; no joint return. No federal age, dependency or residence test
+  DEP.esccItinInTime:
+    each: dependant
+    label: Has an ITIN issued by the return's due date, or one being renewed (1 for yes)
+    formula: 'if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing", 1, 0))'
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(vi): "an individual with an individual taxpayer identification number issued by the internal
+      revenue service", whatever their citizenship. An expired ITIN being renewed counts (Q1)
+  DEP.esccInTime:
+    each: dependant
+    label: Meets New York's tests for a qualifying child but the citizen-or-national question, with an SSN or ITIN issued by the return's due date (1 for yes)
+    formula: >-
+      if(line.DEP.esccTests == 1 and (line.DEP.esccItinInTime == 1 or ((dependant.answer.hasSSN or dependant.answer.dependantTin == "ssn")
+      and dependant.answer.citizenOrResident)), 1, 0)
+    source: >-
+      Tax Law 606(c-1)(1-a)(D)(vi), and tax.ny.gov, Empire State child credit: "a valid Social Security number (SSN) or
+      individual taxpayer identification number (ITIN) … for each child you list on your Form IT-213". An ATIN, an ITIN
+      applied for and no number don't count. A child with an SSN who is neither a citizen, a national nor a resident alien
+      has no ITIN either, so fails (vi)
+  DEP.esccOwn:
+    each: dependant
+    label: Your own or foster child (1 for yes)
+    formula: 'if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 1, 0)'
+  DEP.esccLate:
+    each: dependant
+    label: Has a number issued after the return's due date, and meets New York's tests for a qualifying child but the citizen-or-national question (1 for yes)
+    formula: 'if(if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "late") and line.DEP.esccTests == 1, 1, 0)'
+    source: >-
+      dependantTin `late` (SUG-9810): a social security number, or an ITIN or ATIN not applied for by the due date, issued
+      after it. IT-213 has no date test (figures SUG-9811 §3.3), so which of the three it is decides (nyLateTin)
+  DEP.esccLateMost:
+    each: dependant
+    label: The most the child can add to the Empire State child credit, a number issued after the due date counted as one that qualifies
+    formula: >-
+      if(return.line.NYS.esccNumbers == 1 and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1)
+      and (line.DEP.esccLate == 1 or line.DEP.esccInTime == 1), line.DEP.esccAmount, 0)
+    source: >-
+      Taxi Lead's answer on SUG-9189: which number was issued late is asked where the credit is more than 0 counting the
+      child, so a child not answered yet counts as one who could qualify (DEP.esccLateAsk). Every `late` child counts so,
+      whatever another has answered, as NYS.esccAsked counts every child whatever another's citizen-or-national answer:
+      a gate that read another child's answer would read its own through that child's
+  NYS.esccLateMost:
+    label: The Empire State child credit before the reduction, counting every child who could qualify and every child whose number was issued after the due date
+    formula: "sum(dependants.DEP.esccLateMost)"
+  DEP.esccLateAsk:
+    each: dependant
+    label: Asked which number was issued after the return's due date (1 for yes)
+    formula: >-
+      if(line.DEP.esccLate == 1 and return.line.NYS.esccNumbers == 1 and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1),
+      if(return.line.NYS.esccLateMost > return.line.IT213.8, 1, 0), 0)
+    source: >-
+      Taxi Lead's answer on SUG-9189: asked only where the credit is at stake, for a child who meets (D)(i) to (v) and Q3's
+      claimant test, of filers with the numbers the credit needs, where the credit counting the child is more than 0
+      (IT-213-I (2026), line 9)
+  DEP.esccItin:
+    each: dependant
+    label: Has an ITIN, issued by the return's due date or after it (1 for yes)
+    formula: 'if(line.DEP.esccItinInTime == 1, 1, if(line.DEP.esccLateAsk == 1, if(dependant.answer.nyLateTin == "itin", 1, 0), 0))'
+    source: "Tax Law 606(c-1)(1-a)(D)(vi), whenever the ITIN was issued (figures SUG-9811 §3.3)"
+  DEP.esccPossible:
+    each: dependant
+    label: Meets New York's tests for a qualifying child but the citizen-or-national question, with an SSN or ITIN (1 for yes)
+    formula: >-
+      if(line.DEP.esccInTime == 1, 1, if(line.DEP.esccLateAsk == 1, if(dependant.answer.nyLateTin == "itin", 1,
+      if(dependant.answer.nyLateTin == "ssn" and dependant.answer.citizenOrResident, 1, 0)), 0))
+    source: >-
+      A number issued after the due date as the same number issued in time (DEP.esccInTime): an ITIN counts, an SSN only
+      with citizenOrResident Yes, and then the citizen-or-national question, an ATIN never (Taxi Lead's answer on SUG-9189)
+  DEP.esccCandidate:
+    each: dependant
+    label: A qualifying child for the Empire State child credit if a U.S. citizen or national, on this return (1 for yes)
+    formula: >-
+      if(return.line.NYS.esccNumbers == 1 and line.DEP.esccPossible == 1, if(return.line.US.claimable == 1, line.DEP.esccOwn, 1), 0)
+    source: >-
+      A filer someone can claim as a dependent counts only their own or foster child: a parent of the child comes first,
+      often the person who can claim the filer, and anyone else claims only if no parent does and with a higher federal
+      AGI than every parent's (Tax Law 606(c-1)(1-a)(F)(i), (iii)). Taxi asks neither, so this is the cautious side of (F),
+      not all of it (Taxi Lead's decision Q3, SUG-9187)
+  DEP.esccAmount:
+    each: dependant
+    label: The Empire State child credit for the child, before the reduction
+    formula: "if(dependant.age < 4, param.esccYoung, param.esccOlder)"
+  DEP.esccMost:
+    each: dependant
+    label: The most the child can add to the Empire State child credit
+    formula: "if(line.DEP.esccCandidate == 1, line.DEP.esccAmount, 0)"
+  NYS.esccMost:
+    label: The Empire State child credit before the reduction, counting every child who could qualify
+    formula: "sum(dependants.DEP.esccMost)"
+  NYS.esccAsked:
+    label: Counting every child who could qualify, the Empire State child credit is more than 0, so whether each child with an SSN is a U.S. citizen or national is asked (1 for yes)
+    formula: "if(line.NYS.esccMost > line.IT213.8, 1, 0)"
+    source: >-
+      IT-213-I (2026), line 9: "If the amount is zero or less, you are not eligible to claim the Empire State child
+      credit. Do not complete this form or submit it with your return" (figures SUG-11288 §1.4)
+  # A `late` child not asked which number it is (the filers' numbers fail, or the credit is 0 on this return) isn't counted
+  # anywhere in the Empire State child credit, the notes' DEP.esccPending included: until it is answered, the child
+  # isn't counted (Taxi Lead, SUG-9189).
+  DEP.esccPending:
+    each: dependant
+    label: The child's Empire State child credit before the reduction once each ITIN applied for with this return is issued, theirs or the filers', unless answered neither a U.S. citizen nor a U.S. national
+    formula: >-
+      if(line.DEP.esccNotCitizen == 0 and line.DEP.esccTests == 1
+      and (line.DEP.esccPossible == 1 or if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"))
+      and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1), line.DEP.esccAmount, 0)
+    source: >-
+      Q1 (Taxi Lead, SUG-9187): an ITIN applied for counts once it is issued, on an amended return; Q3 still applies, and
+      a child answered No to nyCitizenOrNational stays out (point 4)
+  NYS.esccPending:
+    label: The Empire State child credit before the reduction once each ITIN applied for with this return is issued, counting every child who could qualify but one answered neither a U.S. citizen nor a U.S. national
+    formula: "sum(dependants.DEP.esccPending)"
+  # The children a filer someone can claim leaves out (Q3), weighed together for the claimant note (NYESCCCLAIMABLE): each
+  # child not their own or foster child who meets every other test but the citizen-or-national question, or whose number
+  # was issued after the due date (not asked which).
+  DEP.esccClaimableLeft:
+    each: dependant
+    label: The child's Empire State child credit before the reduction, left out because a filer someone can claim counts only their own or foster child
+    formula: >-
+      if(return.line.US.claimable == 1 and line.DEP.esccOwn == 0 and (line.DEP.esccPossible == 1 or line.DEP.esccLate == 1),
+      line.DEP.esccAmount, 0)
+  NYS.esccClaimableLeft:
+    label: The Empire State child credit before the reduction for the children a filer someone can claim leaves out, as not their own or foster child
+    formula: "sum(dependants.DEP.esccClaimableLeft)"
+  DEP.esccAsk:
+    each: dependant
+    label: Asked whether the child is a U.S. citizen or national (1 for yes)
+    formula: "if(line.DEP.esccCandidate == 1 and line.DEP.esccItin == 0, return.line.NYS.esccAsked, 0)"
   DEP.esccChild:
     each: dependant
     label: A qualifying child for the Empire State child credit (1 for yes)
-    formula: "if(dependant.age < 17, line.DEP.qualifyingChild, 0)"
+    formula: >-
+      if(line.DEP.esccCandidate == 0, 0, if(line.DEP.esccItin == 1, 1,
+      if(line.DEP.esccAsk == 1, if(dependant.answer.nyCitizenOrNational, 1, 0), 0)))
     source: >-
-      IT-213-I: your child, sibling, stepsibling or a descendant of one, who lived with you more than half the year, was
-      under 17 on December 31, didn't provide over half of their own support, filed no joint return and is a U.S.
-      citizen or national or has an ITIN (as the federal qualifying child of dependants.yaml)
+      Tax Law 606(c-1)(1-a)(D)(vi): "is a citizen or national of the United States, or an individual with an individual
+      taxpayer identification number issued by the internal revenue service" (IT-213-I (2026), word for word): a child
+      with an ITIN, or with an SSN who is a U.S. citizen or national (Chengjun Yuan's card e664fef4). Where the question
+      isn't asked (the credit is 0 whatever it says), only a child with an ITIN is counted
+  DEP.esccNotCitizen:
+    each: dependant
+    label: Not counted for the Empire State child credit, as neither a U.S. citizen nor a U.S. national (1 for yes)
+    formula: "if(line.DEP.esccAsk == 1, if(dependant.answer.nyCitizenOrNational, 0, 1), 0)"
   DEP.esccYoung:
     each: dependant
     label: A qualifying child under 4 for the Empire State child credit (1 for yes)
     formula: "if(dependant.age < 4, line.DEP.esccChild, 0)"
   IT213.1:
     label: Qualifying children under 4
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.esccYoung), 0)"
+    formula: "sum(dependants.DEP.esccYoung)"
   IT213.2:
     label: Credit for children under 4
     formula: "line.IT213.1 * param.esccYoung"
   IT213.3:
     label: Qualifying children at least 4 and under 17
-    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.esccChild), 0) - line.IT213.1"
+    formula: "sum(dependants.DEP.esccChild) - line.IT213.1"
   IT213.4:
     label: Credit for children at least 4 and under 17
     formula: "line.IT213.3 * param.esccOlder"
@@ -2260,8 +2476,9 @@ lines:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with an adoption taxpayer identification number (1 for yes)
     formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
-  # A number issued after the due date (`late`) is an SSN, an ITIN or an ATIN, and Taxi doesn't ask which: refused as an
-  # ATIN is, since it may be one (SUG-9810).
+  # A number issued after the due date (`late`) is an SSN, an ITIN or an ATIN. The care credit doesn't yet read which
+  # (nyLateTin, asked only for the Empire State child credit, SUG-9189), so it's refused as an ATIN is, since it may be
+  # one (SUG-9810). Reading it here is a follow-up (Taxi Lead, card 5f9ba6ef on SUG-9189).
   DEP.nyCareLate:
     each: dependant
     label: A qualifying person on Form IT-216, line 3, with a number issued after the due date (1 for yes)
@@ -2282,13 +2499,14 @@ lines:
       if(sum(dependants.DEP.nyCareAtin) > 0,
       unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
       if(sum(dependants.DEP.nyCareLate) > 0,
-      unsupported("A qualifying person for the care credit has a number issued after the return's due date, and Taxi doesn't ask whether it is an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
+      unsupported("A qualifying person for the care credit has a number issued after the return's due date. New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the adoption taxpayer identification number (ATIN), and this app doesn't yet prepare New York's credit for a number issued after the due date"),
       if(line.NYS.careNumbers == 0, 0,
       if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0))))))))
     source: >-
       IT-216, line 14: line 12 times line 13, for the qualifying persons and the conditions of federal Form 2441, and with
       the numbers line 3 column E asks for (NYS.careNumbers). An ATIN isn't named by Form IT-216, so it is refused (Taxi
-      Lead's decision on SUG-8922), and so is a number issued after the due date, which may be one (SUG-9810)
+      Lead's decision on SUG-8922), and so is a number issued after the due date, which may be one: the care credit
+      doesn't yet read nyLateTin (SUG-9810, SUG-9189)
   # Any qualifying person under 4: a qualifying child, or a child who can't care for themselves (who counts even for a
   # filer who can be claimed as a dependent).
   DEP.nycCareChild:
@@ -2772,3 +2990,70 @@ notes:
       and (if(answer.hasValidSSN, false, answer.tin == "none")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none")))
     worksheet: false
+  # The Empire State child credit's notes (incident SUG-9159; figures SUG-9187 §2, §3 and SUG-11288 §1.5), on Finish only,
+  # like the notes on numbers: why a child, or the whole credit, is left out of Form IT-213. A child has at most one of
+  # them, and only where counting what it leaves out would give a credit after the reduction (IT-213-I (2026), line 9):
+  # Q1's and Q3's weighed on every child together (NYS.esccPending), each ITIN applied for counted and a child answered No
+  # left out, Q3's with every child it leaves out too (NYS.esccClaimableLeft); point 4's wherever the question is asked,
+  # which counts every child who could qualify (NYS.esccAsked).
+  # An ITIN applied for (Q1): claim the credit on an amended return once it is issued. A possibility, not a promise: the
+  # credit weighed may count a child with an SSN whom the return doesn't ask whether they are a U.S. citizen or national.
+  NYESCCPENDING:
+    text: >-
+      New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse on a joint
+      return (tax.ny.gov, Empire State child credit), and an ITIN applied for with this return isn't issued yet, so Taxi
+      leaves Form IT-213 out of your New York return. Once each ITIN applied for is issued, you may be able to claim the
+      credit on an amended New York return (Form IT-201-X): it counts a child with a social security number only as a U.S.
+      citizen or national
+    applies: >-
+      (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 0
+      and (if(answer.hasValidSSN, false, answer.tin == "applying")
+      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying")))
+      and if(answer.hasValidSSN, true, answer.tin != "none")
+      and (line.US.joint == 0 or if(spouse.answer.hasValidSSN, true, spouse.answer.tin != "none"))
+      and line.NYS.esccPending > line.IT213.8
+    worksheet: false
+  NYESCCPENDINGDEP:
+    text: >-
+      New York's Empire State child credit counts a child with a social security number or ITIN on Form IT-213
+      (tax.ny.gov, Empire State child credit), and {name}'s ITIN, applied for with this return, isn't issued yet, so Taxi
+      leaves {name} out of it. Once each ITIN applied for with this return is issued, you may be able to claim the credit
+      for {name} on an amended New York return (Form IT-201-X): it counts a child with a social security number only as a
+      U.S. citizen or national
+    applies: >-
+      line.DEP.esccTests == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying")
+      and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1)
+      and return.line.NYS.esccPending > return.line.IT213.8
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1'
+  # A filer someone can claim (Q3): only their own or foster child is counted, the cautious side of Tax Law
+  # 606(c-1)(1-a)(F), which turns on facts Taxi doesn't ask. A child whose number was issued after the due date isn't
+  # asked which (DEP.esccLateAsk), so is weighed as one who could qualify.
+  NYESCCCLAIMABLE:
+    text: >-
+      Taxi leaves {name} out of New York's Empire State child credit. Someone can claim you, or your spouse on a joint
+      return, as a dependent, and New York gives a child to a parent of the child first, often the person who can claim
+      you; anyone else may claim the child
+      only if no parent does and their federal adjusted gross income is higher than every parent's (Tax Law
+      606(c-1)(1-a)(F)). Taxi doesn't ask either, so it counts only your own or foster child, which may leave out a credit
+      you could claim
+    applies: >-
+      line.DEP.esccClaimableLeft > 0
+      and return.line.NYS.esccPending + return.line.NYS.esccClaimableLeft > return.line.IT213.8
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1 and line.US.claimable == 1'
+  # A child with an SSN answered No to nyCitizenOrNational (point 4, Chengjun Yuan's card e664fef4): why, and that an
+  # amended return is a possibility if New York reads (D)(vi) otherwise, not a promise.
+  NYESCCCITIZEN:
+    text: >-
+      Taxi leaves {name} out of New York's Empire State child credit. It counts a child who is a citizen or national of
+      the United States, or who has an ITIN issued by the IRS (Tax Law 606(c-1)(1-a)(D)(vi); Form IT-213-I), and you
+      answered that {name} is neither a U.S. citizen nor a U.S. national; a child with a social security number has no
+      ITIN. If New York reads this condition otherwise, you may be able to claim the credit for {name} on an amended New
+      York return (Form IT-201-X), generally within three years of filing this one
+    applies: "line.DEP.esccNotCitizen == 1"
+    worksheet: false
+    each: dependant
+    when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1'

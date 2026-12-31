@@ -47,7 +47,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"registeredPartnerInCommunityState":false,"claimedAsDependent":false}}},
+"answers":{
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"registeredPartnerInCommunityState":false,
+"claimedAsDependent":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -93,7 +102,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"registeredPartnerInCommunityState":false,"claimedAsDependent":true}}},
+"answers":{
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"registeredPartnerInCommunityState":false,
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -143,7 +161,14 @@
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
-"p1":{"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{"differ":{"hasStudentLoan":false},"absent":["extensionPayment","hasMarketplace","studentLoanInterest"]}
 },
 "slips":[
@@ -211,7 +236,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"canBeClaimed":true,"hasStudentLoan":false,"claimedAsDependent":false},
 "absent":["extensionPayment","paidForCare","hasMarketplace","studentLoanInterest"]
@@ -257,7 +289,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Noel Grant","role":"self","birthDate":"1995-12-12","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

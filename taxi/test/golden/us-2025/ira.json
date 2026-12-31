@@ -58,7 +58,8 @@
 "hsaContributions":"3000",
 "hsaCoverage":"self",
 "iraContribution":"8000",
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -127,7 +128,8 @@
 "hsaCoverage":"family",
 "iraContribution":"7000",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{

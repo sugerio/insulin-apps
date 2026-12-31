@@ -67,7 +67,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"w7Mailed":"onTime"}}},
+"answers":{
+"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"w7Mailed":"onTime","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -125,7 +127,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -184,7 +186,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -223,7 +225,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -288,7 +290,8 @@
 "tin":"applying",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -339,7 +342,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"none","priorYearCare":false}}},
+"answers":{
+"p1":{
+"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"none","priorYearCare":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

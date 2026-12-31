@@ -21,7 +21,10 @@ case), with:
 - **Slips:** each adult's slips for the year, box by box as printed, and whether someone confirmed them against the
   paper slip (who and when).
 - **Answers:** each adult's answers to the year's questions, such as an RRSP deduction or whether they had rental
-  income.
+  income. From 2026, an adult of a US year who didn't live all of it in the state they lived in on December 31 also gives
+  where they lived: each state (at most three) and the day they started living in each after the first, never an address.
+  It is kept with the year's answers while they answer that they didn't, removed when they answer that they did or clear
+  that answer, or when they are taken out of the year or out of the profile, and never written to a log or a usage count.
 - **Uploaded files:** each file uploaded for a year, kept as it was uploaded, with its name, size and fingerprint
   (SHA-256), and what reading it found. Slips read from a file link to it.
 - **Shares:** the address of each person the profile is shared with, their role, who shared it and when.
@@ -629,7 +632,10 @@ document.
   31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
   December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
   such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
-  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
+  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1 building in a
+  separate class chosen for it (Income Tax Regulations 1101(5b.1), with an extra 6% or 2%), a building for
+  manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
+  100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
   or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
@@ -640,7 +646,10 @@ document.
 - A T5008 without its cost (box 20), which brokers often leave blank, can't be counted until the cost is typed in at
   Confirm.
 - Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
-  the months of CPP), and business, investment, mining and similar tax credits.
+  the months of CPP), business, investment, mining and similar tax credits, and the choice to put a building bought in
+  the year in a separate class (Income Tax Regulations 1101(5b.1)), which can only be made on that year's return, even
+  when no capital cost allowance is claimed, and a new purpose-built rental building whose rent is business income
+  (Form T2125).
 - When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
 - The 2025 and 2026 tax years, for Canada and the United States (the 2026 forms aren't in Taxi yet). A new year opens
   one country at a time (see "Tax years and their forms", above).

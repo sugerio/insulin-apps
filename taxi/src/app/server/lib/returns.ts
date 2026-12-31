@@ -1,6 +1,7 @@
 import { isAdult, slipAmountSchema, unreadBoxes, type ConfirmSlips, type CreateSlip, type SaveAnswers, type SlipList, type TaxYear, type UpdateSlip } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { documentName, neededBoxes, slipCode, type SlipType } from "../../shared/engine/rules.ts";
+import { dayOfYear } from "../../shared/engine/evaluate.ts";
+import { RESIDENCE, documentName, neededBoxes, slipCode, type SlipType } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type YearRow } from "./people.ts";
 import { ApiError, notFound } from "./http.ts";
@@ -60,6 +61,9 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
     } else if (question.type === "boolean" && typeof value !== "boolean") issues.push({ path, message: "Answer yes or no" });
     else if (question.type === "choice" && !(typeof value === "string" && question.options!.includes(value))) {
       issues.push({ path, message: `Choose one of ${question.options!.join(", ")}` });
+    } else if (question.type === "date" && !(typeof value === "string" && dayOfYear(value, year.year) !== null)) {
+      // A date is a day of the year, written as it is kept.
+      issues.push({ path, message: `Enter a date of ${year.year}, like ${year.year}-06-15` });
     }
   }
   if (issues.length > 0) throw new ApiError("validation_failed", "Some answers don't fit their questions", issues);
@@ -68,17 +72,31 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
     .filter(([, value]) => value !== null)
     .flatMap(([id]) => rules.questions.get(id)!.replaces ?? [])
     .filter((old) => !(old in input.answers));
+  // Where someone lived in the year (RESIDENCE) is kept only while they answer that they didn't live all of it in their
+  // state on December 31: a Yes, or clearing that answer, removes it in the same batch, also when it is sent with them
+  // (Personal info sends what it shows); sent without a No, given now or stored, it isn't kept. The stored answer is read
+  // under the revision this batch checks, so a change to it meanwhile refuses the batch (409).
+  const history = RESIDENCE.periods.flatMap((period): string[] => [period.state, ...("from" in period ? [period.from] : [])]).filter((id) => rules.questions.has(id));
+  const allYear =
+    RESIDENCE.allYear in input.answers
+      ? input.answers[RESIDENCE.allYear]
+      : history.some((id) => input.answers[id] != null)
+        ? (await loadWorkspace(db, caller.owner, row.id)).answers[input.personId]?.[RESIDENCE.allYear]
+        : false;
+  const moved = allYear === false ? [] : history;
+  const answers = Object.entries(input.answers).filter(([question]) => !moved.includes(question));
   // (One sent as null is cleared by its own statement.)
   await runGuarded(db, [
     bumpRevision(db, caller.owner, row.id, input.revision, now),
-    ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now, rules.questions.get(question)!.type)),
+    ...answers.map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now, rules.questions.get(question)!.type)),
     ...replaced.map((old) => answerStatement(db, caller.owner, row.id, input.personId, old, null, now)),
+    ...moved.map((old) => answerStatement(db, caller.owner, row.id, input.personId, old, null, now)),
     audit(db, caller, "answers.saved", row.id, now),
   ]);
   return getYear(db, caller.owner, year);
 }
 
-/** Saves one answer, or clears it (null). A choice is kept as chosen: its option may be a code such as Indiana's "06". */
+/** Saves one answer, or clears it (null). A choice is kept as chosen (its option may be a code such as Indiana's "06"), and a date as written. */
 export function answerStatement(db: Db, owner: string, taxYearId: string, personId: string, question: string, value: string | boolean | null, now: number, type?: string): D1PreparedStatement {
   if (value === null) {
     return db.prepare("DELETE FROM answers WHERE org_id = ? AND tax_year_id = ? AND person_id = ? AND question = ?").bind(owner, taxYearId, personId, question);
@@ -89,7 +107,7 @@ export function answerStatement(db: Db, owner: string, taxYearId: string, person
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(tax_year_id, person_id, question) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     )
-    .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(type === "choice" ? value : canonical(value)), now, now);
+    .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(type === "choice" || type === "date" ? value : canonical(value)), now, now);
 }
 
 /** Money as canonical decimal text ("1200.5" not "1200.50", "-5000" not "-5000.00"), so equal amounts are stored alike. */

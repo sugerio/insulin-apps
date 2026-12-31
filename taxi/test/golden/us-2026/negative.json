@@ -100,7 +100,8 @@
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "spouseItemizes",
@@ -200,7 +201,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasItemized":false},
+"differ":{"hasItemized":false,"hasForeignAssets8938Us":false},
 "absent":[
 "itemStateTax",
 "itemPersonalPropertyTax",
@@ -266,7 +267,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Nora Vale","role":"self","birthDate":"1990-02-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemMedical":"1000","itemRealEstateTax":"0"}}},
+"answers":{"p1":{"differ":{"itemMedical":"1000","itemRealEstateTax":"0","hasForeignAssets8938Us":false}}},
 "slips":[]
 },
 "expected":{

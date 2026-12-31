@@ -66,7 +66,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorYearCare":false,"priorDisallowedEic":false}}},
+"answers":{
+"p1":{
+"differ":{"qualifyingChildOfOther":"no","priorYearCare":false,"priorDisallowedEic":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -150,7 +154,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

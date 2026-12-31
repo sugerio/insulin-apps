@@ -432,6 +432,8 @@ const BASELINE = (field: IrsField) => Math.round((field.y + (field.height - 6.5)
 const round = (value: number) => Math.round(value * 10) / 10;
 /** The baseline of a text on a box's first line (`firstLine`): as far below its top as BASELINE puts it in a box of 12. */
 const FIRST_LINE = (field: IrsField) => round(field.y + field.height - (12 + 6.5) / 2);
+/** The least height of a box with more than one line (`firstLine`): two lines of FIRST_LINE's 9.25 points. */
+const FIRST_LINE_BOX = 12 + 6.5;
 
 /**
  * An IRS form's layout: each amount row by its line number (`rows`, all `plain`: the IRS's boxes have no cents line,
@@ -486,6 +488,7 @@ export function measureIrsForm(
     if (place.firstLine && (field.kind !== "text" || field.comb || field.right || place.count || place.amount || place.cells || place.comb || place.text || place.digits || place.printed !== undefined || place.cents !== undefined || place.printedCents)) {
       fail(`${key}: firstLine is for a text box alone, not an amount, a tick box or a comb`);
     }
+    if (place.firstLine && field.height < FIRST_LINE_BOX) fail(`${key}: firstLine is for a box of more than one line, at least ${FIRST_LINE_BOX} points tall: ${place.field} is ${round(field.height)}`);
     if (place.printedCents) {
       if (field.kind !== "text" || field.comb || place.count || place.amount || place.cells || place.comb || place.text || place.digits || place.printed !== undefined || place.cents !== undefined) {
         fail(`${key}: printedCents is for an amount's text box alone, not a tick box or a comb, nor with count, amount, cells, comb, text, digits, printed or cents`);
@@ -664,7 +667,10 @@ export function measureIrsForm(
 function placedByName(fields: IrsField[], places: Record<string, IrsPlace | IrsPlaceByLabel>): Record<string, IrsPlace> {
   return Object.fromEntries(
     Object.entries(places).map(([key, place]) => {
-      if ("field" in place) return [key, place];
+      if ("field" in place) {
+        if ("page" in place || "nth" in place || "of" in place) throw new Error(`${key}: name a place by its field, or by its label, page and record, not both`);
+        return [key, place];
+      }
       const { page, nth, of, ...rest } = place;
       const found = fields.filter((field) => field.page === page && field.label === place.label).sort((a, b) => b.y + b.height - (a.y + a.height) || a.x - b.x);
       if (found.length !== of) throw new Error(`${key}: page ${page} has ${found.length} field${found.length === 1 ? "" : "s"} labelled "${place.label}", not ${of}`);

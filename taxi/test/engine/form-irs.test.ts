@@ -571,6 +571,9 @@ describe("an IRS form's layout", () => {
       expect(() => measureIrsForm(fields, { "1@3": record(3) }, { lineOf: () => null })).toThrow("1@3: nth is 1 to 2, not 3");
       expect(() => measureIrsForm(fields, { "1@1": record(0) }, { lineOf: () => null })).toThrow("1@1: nth is 1 to 2, not 0");
       expect(() => measureIrsForm(fields, { "1@1": { ...record(1), label: "Box 1" } }, { lineOf: () => null })).toThrow('1@1: page 1 has 0 fields labelled "Box 1", not 2');
+      // A place named by its field and by its label too would take the field and drop the record: refused.
+      const both = { ...record(2), field: "Page 1 Zone 19" } as unknown as IrsPlace;
+      expect(() => measureIrsForm(fields, { "1@2": both }, { lineOf: () => null })).toThrow("1@2: name a place by its field, or by its label, page and record, not both");
     });
 
     it("writes a text on the first line of a box of more than one line (`firstLine`), leaving the lines below for the person", () => {
@@ -588,6 +591,10 @@ describe("an IRS form's layout", () => {
       }
       expect(() => measureIrsForm([box], { "payer@1": { ...place, firstLine: true, amount: true } }, { lineOf: () => null })).toThrow(refused);
       expect(() => measureIrsForm([box], { "payer@1": { ...place, firstLine: true, printedCents: true } }, { lineOf: () => null, printed: [] })).toThrow(refused);
+      // A box of one line has no first line to keep: its text would sink to the bottom, or out of it.
+      expect(() => measureIrsForm([{ ...box, height: 14 }], { "payer@1": { ...place, firstLine: true } }, { lineOf: () => null })).toThrow(
+        "payer@1: firstLine is for a box of more than one line, at least 18.5 points tall: Page 1 Zone 15 is 14",
+      );
     });
   });
 

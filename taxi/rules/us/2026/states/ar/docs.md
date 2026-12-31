@@ -73,7 +73,7 @@ Arkansas's
   (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form AR-OI), the
   adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate returns
   where a spouse itemizes, dependent care benefits Arkansas may tax in part (over its $5,000 limit, $2,500 on some separate
-  returns, or with active-duty pay on the Regular Tax Table), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
+  returns, with active-duty pay on the Regular Tax Table, or when part of them is taxable on your federal return), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
   averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
   applied to next year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210)
   to you. Taxi doesn't fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the
@@ -138,7 +138,7 @@ It doesn't prepare a part-year
 or nonresident return (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form
 AR-OI), the adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate
 returns where a spouse itemizes, dependent care benefits Arkansas may tax in part (over its $5,000 limit, $2,500 on some separate
-returns, or with active-duty pay on the Regular Tax Table), income from Canada, a rollover or conversion to a Roth account, the early childhood or business
+returns, with active-duty pay on the Regular Tax Table, or when part of them is taxable on your federal return), income from Canada, a rollover or conversion to a Roth account, the early childhood or business
 credits, lump-sum averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund applied to next
 year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210) to you. Taxi doesn't
 fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the Arkansas Department of

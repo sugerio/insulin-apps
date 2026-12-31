@@ -828,11 +828,16 @@ lines:
     label: Gross income for Arkansas's filing requirement, the exempt pension and active-duty pay included
     formula: >-
       if(line.AR.return == 0, 0, line.AR.l23 - line.AR.w13 - line.AR.w14 + max(0, line.SC.7) + if(line.AR.joint == 1, max(0, spouse.line.SC.7), 0)
-      + max(0, line.AR.ownShort + if(line.AR.joint == 1, spouse.line.AR.ownShort, 0)) + max(0, line.AR.ownLong + if(line.AR.joint == 1, spouse.line.AR.ownLong, 0)))
+      + max(0, line.US.ownShortProceeds - line.US.ownShortCost)
+      + max(0, line.US.ownLongProceeds - line.US.ownLongCost + line.US.ownCapitalGainDistributions)
+      + if(line.AR.joint == 1, max(0, spouse.line.US.ownShortProceeds - spouse.line.US.ownShortCost)
+      + max(0, spouse.line.US.ownLongProceeds - spouse.line.US.ownLongCost + spouse.line.US.ownCapitalGainDistributions), 0))
     source: >-
       [I], Who must file: "Gross Income is all income (before deductions) other than income specifically described as
       exempt", and the 50% of a gain Form AR1000D leaves out isn't: each net gain in full and no loss, and Schedule C's gross
-      income (line 7) before its expenses; the $6,000 retirement exemption and active-duty pay count (tax check SUG-13540, M1)
+      income (line 7) before its expenses; the $6,000 retirement exemption and active-duty pay count (tax check SUG-13540, M1).
+      Each person's gains count before a loss carried over from an earlier year, and one spouse's loss doesn't hide the
+      other's gain (tax check SUG-13588, L3)
   AR.threshold:
     label: Arkansas's filing threshold for the return
     formula: >-

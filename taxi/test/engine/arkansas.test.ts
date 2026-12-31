@@ -386,7 +386,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(lineOf(rollover, "AR1000F.38")).toBeNull();
   });
 
-  it("refuses dependent care benefits Arkansas's Form AR2441 can tax in part (R-AR10): over its $5,000, or with active-duty pay", () => {
+  it("refuses dependent care benefits Arkansas's Form AR2441 can tax in part (R-AR10): over its $5,000, with active-duty pay, or taxable on the federal return", () => {
     // A head of household with one child in care, $8,000 of it, paid in part from a dependent care account (W-2 box 10).
     const benefits = (box10: string, answers: Answers = {}) => {
       const input = withBoxes(golden("ar-care-credit", { p1: { careBenefitsForfeited: "0", ...answers } }), "p1", "W2", { "10": box10 });
@@ -411,6 +411,37 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(lineOf(separate("3000"), "US.careUnmarried")).toBe("0");
     expect(unhandled(separate("3000")).join("\n")).toContain(refusal);
     expect(unhandled(separate("2500")).join("\n")).not.toContain(refusal);
+    // Benefits the federal return taxes (Form 2441, line 26, over the care expenses or the earned income), which AR2441
+    // line 25 then adds to line 8 and box 16 doesn't hold (tax check SUG-13588, H2): earned income under the benefits, or a
+    // spouse with none.
+    const lowWages = withBoxes(benefits("4000"), "p1", "W2", { "1": "3000", "5": "3000", "16": "3000" });
+    expect(lineOf(lowWages, "F2441.26")).toBe("1000");
+    expect(unhandled(lowWages).join("\n")).toContain(refusal);
+    const couple = (box10: string) => {
+      const care = { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, spouseNeedsCare: false };
+      const input = withBoxes(golden("ar-low-income-joint", { p1: { ...care, careDisabledMonths: "0", careStudentMonths: "0" }, p2: { careDisabledMonths: "0", careStudentMonths: "0" } }), "p2", "W2", { "1": "90000", "5": "90000", "16": "90000", "17": "3100", "10": box10 });
+      const dependants = input.family.dependants.map((child, n) => ({ ...child, answers: { ...child.answers, careExpenses: n === 0 ? "6000" : "0", careAccountPaid: n === 0 ? box10 : "0", cantCareForSelf: false } }));
+      return { ...input, family: { ...input.family, dependants } };
+    };
+    expect([lineOf(couple("4000"), "F2441.20"), lineOf(couple("4000"), "F2441.26")]).toEqual(["0", "4000"]);
+    expect(unhandled(couple("4000")).join("\n")).toContain(refusal);
+    expect(blockers(couple("4000")).p1!.join("\n")).toContain(refusal);
+    expect(unhandled(couple("0"))).toEqual([]);
+    // A married head of household not treated as unmarried (route (i), a nonresident alien spouse at home): Arkansas's
+    // $2,500 or "All others" reading of AR2441 lines 18 and 20 is open, so over $2,500 is refused under both (SUG-13588, L1).
+    const marriedHoh = (box10: string, spouseEarned: string) => {
+      const answers = { livedApartLastSixMonths: false, spouseNonresidentAlien: true, paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, careSpouseEarned: spouseEarned, careSpouseStudentOrDisabled: false };
+      const input = withBoxes(golden("ar-hoh-married-lived-apart", { p1: answers }), "p1", "W2", { "1": "40000", "5": "40000", "16": "40000", "10": box10 });
+      const dependants = input.family.dependants.map((child) => ({ ...child, answers: { ...child.answers, careExpenses: "4000", careAccountPaid: box10, cantCareForSelf: false } }));
+      return { ...input, family: { ...input.family, dependants } };
+    };
+    expect([lineOf(marriedHoh("3000", "20000"), "US.marriedHoh"), lineOf(marriedHoh("3000", "20000"), "US.careUnmarried"), lineOf(marriedHoh("3000", "20000"), "F2441.26")]).toEqual(["1", "0", "0"]);
+    expect(unhandled(marriedHoh("3000", "20000")).join("\n")).toContain(refusal);
+    expect(unhandled(marriedHoh("2500", "20000"))).toEqual([]);
+    // With a spouse who earned nothing, the federal return taxes them all (line 26).
+    expect(unhandled(marriedHoh("2500", "0")).join("\n")).toContain(refusal);
+    // The refusal says Arkansas adds what it doesn't exclude to line 8.
+    expect(unhandled(couple("4000")).join("\n")).toContain("adds what it doesn't exclude to line 8 (Form AR2441, Part III)");
   });
 
   it("refuses what every state's return refuses, in Arkansas's words", () => {
@@ -509,7 +540,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
       expect(required(wages(golden("ar-hoh-two-children"), "25563"))).toBe("1");
     });
 
-    it("counts a gain in full in gross income, and neither a loss nor business expenses", () => {
+    it("counts a gain in full in gross income, and neither a loss, a loss carried over nor business expenses", () => {
       // $10,000 of wages, $120 of interest and a $6,000 long-term gain, which line 14 halves: $16,120 of gross income.
       const gain = wages(golden("ar-single-wages", { p1: { hasBrokerSales: true } }), "10000", "200");
       gain.slips = [...gain.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "16000", "1E": "10000" } }];
@@ -520,6 +551,15 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
       loss.slips = [...loss.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "7000", "1E": "10000" } }];
       expect(lineOf(loss, "AR1000F.14")).toBe("-3000");
       expect([lineOf(loss, "AR.grossIncome"), required(loss)]).toEqual(["16120", "1"]);
+      // A loss carried over from an earlier year isn't this year's income: the gain counts before it (tax check SUG-13588, L3).
+      const carryover = wages(golden("ar-single-wages", { p1: { hasBrokerSales: true, hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "6000" } }), "10000", "200");
+      carryover.slips = [...carryover.slips, { id: "p1-b", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "16000", "1E": "10000" } }];
+      expect(lineOf(carryover, "AR1000F.14")).toBe("0");
+      expect([lineOf(carryover, "AR.grossIncome"), required(carryover)]).toEqual(["16120", "1"]);
+      // On a joint return, one spouse's loss doesn't hide the other's gain.
+      const couple = golden("ar-capital-gains-joint", { p2: { hasBrokerSales: true } });
+      const spouseLoss = { ...couple, slips: [...couple.slips, { id: "p2-b", person: "p2", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "10000", "1E": "40000" } }] };
+      expect([lineOf(couple, "AR.grossIncome"), lineOf(spouseLoss, "AR.grossIncome")]).toEqual(["208000", "208000"]);
       // Schedule C's gross income (line 7), before its expenses.
       const freelancer = golden("ar-freelancer-single");
       expect(Number(lineOf(freelancer, "AR.grossIncome"))).toBe(Number(lineOf(freelancer, "AR.l23")) - Number(lineOf(freelancer, "AR1000F.13")) + Number(lineOf(freelancer, "SC.7")));

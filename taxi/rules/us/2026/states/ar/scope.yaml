@@ -1,7 +1,7 @@
 # What Taxi's 2026 Form AR1000F refuses (SUG-11016 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
 # Arkansas's own, R-AR1 to R-AR7, with two the figures leave open (R-AR8 and R-AR9, refused rather than guessed: Taxi
-# Lead's Virginia checklist on SUG-11002) and R-AR10 from the PR's tax check (SUG-13540, H1). Each says which form or
+# Lead's Virginia checklist on SUG-11002) and R-AR10 from the PR's tax checks (SUG-13540, SUG-13588). Each says which form or
 # credit Taxi doesn't prepare, and stops the printing: the filer's combined tax (line 30) adds them. Each question is
 # per person; on a joint federal return either spouse's Yes refuses, with the same words, said once. Hints and the
 # golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
@@ -90,13 +90,18 @@ lines:
   # spouse's earned income on line 18, as federal line 19 then takes it), or with active-duty pay on the Regular Tax Table,
   # which leaves it out of line 8 and so out of Part III's earned income (lines 17 and 18). Whether box 1 of the W-2
   # already holds a taxable excess isn't on a form Taxi reads, so it is refused rather than worked out (SUG-13540, H1).
+  # Also refused: benefits the federal return taxes, over the care expenses or the earned income (Form 2441, line 26, on
+  # Form 1040 line 1e), which AR2441 line 25 then adds to line 8 while box 16 doesn't hold them (SUG-13588, H2); and a
+  # married head of household not treated as unmarried (route (i)) over $2,500, where AR2441's "All others" and
+  # 26-51-404(b)(12)'s §129 $2,500 differ, so it is refused under both readings, as federal line 21 tests it (SUG-13588, L1).
   ARSCOPE.careBenefits:
     label: Dependent care benefits Arkansas's Form AR2441 can tax in part
     formula: >-
       if(line.AR.return == 0 or line.F2441.15 == 0, 0, if(line.F2441.15 > param.arCareBenefitsMax
-      or (line.AR.baseStatus == 5 and line.F2441.15 > param.arCareBenefitsMaxSeparate and line.US.careUnmarried == 0)
-      or (line.AR.low == 0 and line.AR.w9 > 0),
-      unsupported("Your dependent care benefits may be taxed in part in Arkansas: Arkansas excludes at most ${param.arCareBenefitsMax} (${param.arCareBenefitsMaxSeparate} filing separately with your spouse's earned income on Form AR2441, line 18), and counts earned income without active-duty military pay (Form AR2441, Part III), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))
+      or ((line.AR.baseStatus == 5 or line.US.marriedHoh == 1) and line.F2441.15 > param.arCareBenefitsMaxSeparate and line.US.careUnmarried == 0)
+      or (line.AR.low == 0 and line.AR.w9 > 0) or line.F2441.26 > 0,
+      unsupported("Your dependent care benefits may be taxed in part in Arkansas: Arkansas excludes at most ${param.arCareBenefitsMax} (${param.arCareBenefitsMaxSeparate} filing separately with your spouse's earned income on Form AR2441, line 18), counts earned income without active-duty military pay, and adds what it doesn't exclude to line 8 (Form AR2441, Part III), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))
     source: >-
       [2441], Part III, lines 17 to 25: "If line 25 is more than zero, you have taxable dependent care benefits. Add amount
-      to income on line 8 of the AR1000F/NR"; earned income from Form AR1000F line 8
+      to income on line 8 of the AR1000F/NR"; earned income from Form AR1000F line 8; Ark. Code 26-51-404(b)(12) (IRC §129
+      as of January 1, 2005)

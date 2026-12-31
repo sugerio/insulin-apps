@@ -3492,7 +3492,15 @@
 "people":[{"id":"p1","name":"Tess Ward","role":"self","birthDate":"2003-06-06","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"hasStudentLoan":true,"studentLoanInterest":"600","claimedAsDependent":true}}
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"hasStudentLoan":true,
+"studentLoanInterest":"600",
+"claimedAsDependent":true,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {

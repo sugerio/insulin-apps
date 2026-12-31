@@ -11,7 +11,13 @@ import { goldenInput } from "../support/golden.ts";
 // these cases are those, or SUG-4230's federal cases moved to Virginia, changed only as each test says (Figures §8).
 
 const rules = rulesFor("us", 2026)!;
-const caseInput = (file: string): EngineInput => goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
+// The saver's credit's question (SUG-8956) is answered No for every adult unless a test says otherwise: these tests
+// change a case's wages or people, which can bring the credit's limits within reach.
+const caseInput = (file: string): EngineInput => {
+  const input = goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
+  for (const person of input.people) input.answers[person.id] = { hasSaverContributions: false, ...input.answers[person.id] };
+  return input;
+};
 
 /** A federal case moved to Virginia, with the Virginia answers every return there carries. */
 function movedToVirginia(file: string, answers: Record<string, string | boolean> = {}): EngineInput {

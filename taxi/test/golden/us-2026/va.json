@@ -6133,7 +6133,8 @@
 "vaDependantIncome":"0",
 "vaSpouseFamily":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["otherSchedule2Tax","inmateWages"]
 }

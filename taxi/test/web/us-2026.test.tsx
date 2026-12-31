@@ -156,7 +156,7 @@ describe("the United States' 2026 tax year", () => {
     await router.navigate(`/returns/${YEAR}-us/${danaId}/deductions`);
     expect(await screen.findByRole("button", { name: "Contributions to a Roth IRA" })).toBeTruthy();
     await clickWhenEnabled(pageSave);
-    await waitFor(async () => expect(await answers()).toMatchObject({ hasRothContribution: false }));
+    await waitFor(async () => expect(await answers()).toMatchObject({ hasRothContribution: false, hasSaverContributions: false }));
     await router.navigate(`/returns/${YEAR}-us/${danaId}/credits`);
     expect(await screen.findByRole("button", { name: "California use tax" })).toBeTruthy();
     await clickWhenEnabled(pageSave);

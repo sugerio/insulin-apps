@@ -577,7 +577,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasForeignAccounts":false,"hasCanadianIncome":false,"hasCanadianPension":true},
+"differ":{"hasForeignAccounts":false,"hasCanadianIncome":false,"hasCanadianPension":true,"hasSaverContributions":false},
 "absent":["canadianWagesTax","canadianQualifiedDividends"]
 }
 },

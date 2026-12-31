@@ -1771,7 +1771,8 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "claimerRefundOnly":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare","hasMarketplace"]
 }
@@ -3916,7 +3917,7 @@
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"canBeClaimed":true,"nmTeacherSupplies":"500","claimedAsDependent":false,"hasSaverContributions":false},
+"differ":{"canBeClaimed":true,"nmTeacherSupplies":"500","hasSaverContributions":false},
 "absent":[
 "paidForCare",
 "registeredPartnerInCommunityState",

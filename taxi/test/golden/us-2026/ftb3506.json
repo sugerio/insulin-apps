@@ -224,7 +224,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "householdEmployer",

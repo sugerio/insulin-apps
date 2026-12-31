@@ -3044,7 +3044,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }
@@ -3246,7 +3247,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }

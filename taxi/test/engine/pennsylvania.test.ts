@@ -213,7 +213,7 @@ describe("Pennsylvania's 2026 PA-40", () => {
       // The spouse's $800 of box 8: $600 from Guam's bonds, and $200 from another state's, taxed.
       const input = changed("pa-retirees-joint", {
         add: [bond("p2", "800")],
-        answers: { p2: { hasInterest: true, nomineeAmounts: false, paExemptInterestPa: "0", [TERRITORIES]: "600" } },
+        answers: { p2: { hasInterest: true, nomineeAmounts: false, paExemptInterestPa: "0", [TERRITORIES]: "600", hasSaverContributions: false } },
       });
       const after = new Evaluation(rules, input);
       const spouse = after.result().people.find((person) => person.personId === "p2")!;

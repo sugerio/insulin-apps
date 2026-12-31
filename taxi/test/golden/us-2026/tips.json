@@ -50,7 +50,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Dana Reyes","role":"self","birthDate":"1994-07-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifiedTips":"5000","unreportedTips":"yes"}}},
+"answers":{"p1":{"differ":{"qualifiedTips":"5000","unreportedTips":"yes","hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

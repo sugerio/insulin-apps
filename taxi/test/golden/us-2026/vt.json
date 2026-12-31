@@ -1564,7 +1564,6 @@
 "qualifyingChildOfOther":"taxpayer",
 "vtCivilUnion":false,
 "priorYearCare":false,
-"claimedAsDependent":false,
 "hasSaverContributions":false
 },
 "absent":["hasMarketplace"]

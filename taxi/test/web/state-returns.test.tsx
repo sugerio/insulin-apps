@@ -27,7 +27,7 @@ vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false },
   ...{ hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false },
-  ...{ hasSocialSecurity: false, hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false },
+  ...{ hasSocialSecurity: false, hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, hasOtherIncome: false },
   ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, hasOtherInterest: false },
   ...{ foreignTrust: false, nomineeAmounts: false, hasForeignAccounts: false, paidForCare: false, digitalAssets: false, hasValidSSN: true, livedAbroadPartYear: false },
   ...{ hasForeignIncomeOrFunds: false, died: "no", livedInStateAllYear: true, hasMarketplace: false, registeredPartnerInCommunityState: false },

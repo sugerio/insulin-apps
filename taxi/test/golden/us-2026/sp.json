@@ -805,7 +805,15 @@
 "people":[{"id":"p1","name":"Ari Moss","role":"self","birthDate":"2008-01-01","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"caBondInterest":"0","parentAlive":true,"fullTimeStudentSelf":false,"caEarnedNotOverHalfSupport":true}}
+"p1":{
+"differ":{
+"caBondInterest":"0",
+"parentAlive":true,
+"fullTimeStudentSelf":false,
+"caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -853,7 +861,15 @@
 "people":[{"id":"p1","name":"Ari Moss","role":"self","birthDate":"2008-01-01","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"caBondInterest":"0","parentAlive":true,"fullTimeStudentSelf":true,"caEarnedNotOverHalfSupport":true}}
+"p1":{
+"differ":{
+"caBondInterest":"0",
+"parentAlive":true,
+"fullTimeStudentSelf":true,
+"caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -901,7 +917,15 @@
 "people":[{"id":"p1","name":"Ari Moss","role":"self","birthDate":"2009-01-01","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"caBondInterest":"0","parentAlive":true,"fullTimeStudentSelf":false,"caEarnedNotOverHalfSupport":false}}
+"p1":{
+"differ":{
+"caBondInterest":"0",
+"parentAlive":true,
+"fullTimeStudentSelf":false,
+"caEarnedNotOverHalfSupport":false,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -949,7 +973,15 @@
 "people":[{"id":"p1","name":"Ari Moss","role":"self","birthDate":"2009-01-01","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"caBondInterest":"0","parentAlive":true,"fullTimeStudentSelf":false,"caEarnedNotOverHalfSupport":true}}
+"p1":{
+"differ":{
+"caBondInterest":"0",
+"parentAlive":true,
+"fullTimeStudentSelf":false,
+"caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false
+}
+}
 },
 "slips":[
 {
@@ -1169,7 +1201,8 @@
 "claimedAsDependent":true,
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"caEarnedNotOverHalfSupport":false
+"caEarnedNotOverHalfSupport":false,
+"hasSaverContributions":false
 }
 }
 },

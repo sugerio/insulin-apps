@@ -45,9 +45,9 @@ questions:
       They reduce the contributions the retirement savings contributions credit counts (Form 8880, line 4): from a
       traditional or Roth IRA (even tax free), an ABLE account, a 401(k), 403(b), governmental 457(b), SEP, SIMPLE or
       501(c)(18)(D) plan, the federal Thrift Savings Plan or another qualified plan. Your Forms 1099-R show those of each
-      year. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7a of your {year} Form 1099-R, box 7
-      of an earlier one), conversions to a Roth IRA, loans treated as distributions, excess contributions or deferrals
-      taken out, IRA contributions returned by the due date, ESOP dividends, military retirement pay (other than the
-      Thrift Savings Plan), in-plan rollovers to a designated Roth account, and an inherited IRA's distributions unless
-      you inherited it from your spouse. If you were outside the United States on April 15, {nextYear}, and qualify for
+      year, and Form 1099-QA an ABLE account's. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7a
+      of your {year} Form 1099-R, box 7 of an earlier one), conversions to a Roth IRA, loans treated as distributions,
+      excess contributions or deferrals taken out, IRA contributions returned by the due date, ESOP dividends, military
+      retirement pay (other than the Thrift Savings Plan), in-plan rollovers to a designated Roth account, and an
+      inherited IRA's distributions unless you inherited it from your spouse. If you were outside the United States on April 15, {nextYear}, and qualify for
       the automatic 2-month extension, count those through June 14, {nextYear}. Enter 0 if none.

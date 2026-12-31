@@ -565,7 +565,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }
@@ -683,7 +684,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }

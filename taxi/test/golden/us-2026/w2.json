@@ -441,7 +441,11 @@
 {"id":"p1","name":"Quinn Halvorsen","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{
+"p1":{
+"differ":{"paidHalfOfHome":false,"hasSaverContributions":false,"fullTimeStudentSelf":false,"saverDistributions":"0"}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -466,7 +470,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Emery Ito","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -493,7 +497,7 @@
 {"id":"p1","name":"Reese Kowalczyk","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -520,7 +524,7 @@
 {"id":"p1","name":"Parker Quintero","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -547,7 +551,7 @@
 {"id":"p1","name":"Rowan Ellery","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -601,7 +605,7 @@
 {"id":"p1","name":"Sage Zielinski","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -628,7 +632,7 @@
 {"id":"p1","name":"Jordan Abernathy","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -761,7 +765,7 @@
 {"id":"p1","name":"Morgan Pryce","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"paidHalfOfHome":false,"movingExpensesDiffer":true}}},
+"answers":{"p1":{"differ":{"paidHalfOfHome":false,"movingExpensesDiffer":true,"hasSaverContributions":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

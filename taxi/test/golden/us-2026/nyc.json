@@ -283,7 +283,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -350,7 +351,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasSaverContributions":false
 }
 },
 "p2":{

@@ -821,15 +821,7 @@
 ]
 },
 "answers":{
-"p1":{
-"differ":{
-"canBeClaimed":true,
-"careBenefitsForfeited":"0",
-"paidHalfOfHome":false,
-"claimedAsDependent":false,
-"hasSaverContributions":false
-}
-}
+"p1":{"differ":{"canBeClaimed":true,"careBenefitsForfeited":"0","paidHalfOfHome":false,"hasSaverContributions":false}}
 },
 "slips":[
 {

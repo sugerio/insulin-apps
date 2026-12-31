@@ -43,7 +43,7 @@ describe("the Roth IRA answer", () => {
     expect((await server.call("GET", `/api/years/2025-us/returns/${alex.id}/forms`)).status).toBe(409);
 
     // Answered No, the return is finished, with the same lines as before the question was asked.
-    year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: alex.id, answers: { hasRothContribution: false } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: alex.id, answers: { hasRothContribution: false, hasSaverContributions: false } } }));
     estimate = await json<Estimate>(server.call("GET", "/api/years/2025-us/estimate"));
     expect(estimate.result.people[0]!.missing).toEqual([]);
     expect([line(estimate, "F1040.24").value, line(estimate, "F1040.34").value]).toEqual(["2675", "825"]);

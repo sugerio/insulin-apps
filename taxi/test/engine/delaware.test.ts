@@ -447,7 +447,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
   it("gives Filing Status 4's earned income tax credit to one column only, the one with the greater line 33, and files the balance it was compared on", () => {
     // $20,000 and $15,000 of wages with three children: a federal earned income credit, and Filing Status 4 compared.
     const input = withWages("de-joint-children", { p1: "20000", p2: "15000" });
-    const benefit = { publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes", wantsPublicBenefit: "yes", priorDisallowedEic: false };
+    const benefit = { publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes", wantsPublicBenefit: "yes", priorDisallowedEic: false, hasSaverContributions: false };
     input.answers = { ...input.answers, p1: { ...input.answers.p1, ...benefit }, p2: { ...input.answers.p2, ...benefit } };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.result().people.flatMap((person) => person.missing.map((each) => each.question))).toEqual([]);

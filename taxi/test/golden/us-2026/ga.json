@@ -1344,7 +1344,10 @@
 "people":[{"id":"p1","name":"Casey Lin","role":"self","birthDate":"2006-09-09","province":"GA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"gaUnbornDependents":"1","claimedAsDependent":true},"absent":["hasMarketplace"]}
+"p1":{
+"differ":{"canBeClaimed":true,"gaUnbornDependents":"1","claimedAsDependent":true,"hasSaverContributions":false},
+"absent":["hasMarketplace"]
+}
 },
 "slips":[
 {

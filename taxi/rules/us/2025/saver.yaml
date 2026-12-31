@@ -8,12 +8,13 @@
 # return's. A person who fails one of the form's three tests (born after January 1, 18 years before the year; claimed as
 # a dependent on someone else's return; a student) has line 3 at 0, as the caution says.
 #
-# The answers this credit adds (hasSaverContributions with ableContribution and saverOtherContributions, and
-# saverDistributions with saverDistributionsNotJoint) are asked only where Form 8880 can give this person a credit
-# (US.saverCan): they pass the age and dependency tests, line 8 is within the table's limit for the filing status (line 9
-# more than 0), and the Credit Limit Worksheet leaves tax (US.saverTaxLeft). The student question, fullTimeStudentSelf, is
-# asked on top only where the person has contributions (lines 1 and 2), and the distributions only where a column can give
-# a credit (US.saverClaims). The traditional and Roth IRA contributions are Schedule 1's own answers (adjustments.yaml),
+# The answers this credit adds are asked only where they can change the return. The contributions (hasSaverContributions,
+# with ableContribution and saverOtherContributions) are asked where the return can get the credit (US.saverReturn: line 8
+# within the table's limit for the filing status, so line 9 is more than 0, and the Credit Limit Worksheet leaves tax) of
+# someone 18 or older (US.saverCan). Only someone with contributions (lines 1 and 2) is then asked the dependency test
+# (claimedAsDependent, of someone who can be claimed, as for the education credits) and the student test
+# (fullTimeStudentSelf), and the distributions (saverDistributions, with saverDistributionsNotJoint) only where a column
+# can give a credit (US.saverClaims). The traditional and Roth IRA contributions are Schedule 1's own answers (adjustments.yaml),
 # whose limit they share; an excess is refused there (US.ownIraScope: Form 5329). Each new answer is stored only as the
 # answer: never copied to another field, a document or a table, never logged, and never in the usage report (Chengjun
 # Yuan, 2026-12-19, and card 4444d670 on SUG-8947, 2026-12-25, "approve").
@@ -109,11 +110,11 @@ questions:
       They reduce the contributions the retirement savings contributions credit counts (Form 8880, line 4): from a
       traditional or Roth IRA (even tax free), an ABLE account, a 401(k), 403(b), governmental 457(b), SEP, SIMPLE or
       501(c)(18)(D) plan, the federal Thrift Savings Plan or another qualified plan. Your Forms 1099-R show those of each
-      year. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7 of your Form 1099-R), conversions
-      to a Roth IRA, loans treated as distributions, excess contributions or deferrals taken out, IRA contributions
-      returned by the due date, ESOP dividends, military retirement pay (other than the Thrift Savings Plan), in-plan
-      rollovers to a designated Roth account, and an inherited IRA's distributions unless you inherited it from your
-      spouse. If you were outside the United States on April 15, {nextYear}, and qualify for the automatic 2-month
+      year, and Form 1099-QA an ABLE account's. Leave out rollovers and trustee-to-trustee transfers (code G or H in box 7
+      of your Form 1099-R), conversions to a Roth IRA, loans treated as distributions, excess contributions or deferrals
+      taken out, IRA contributions returned by the due date, ESOP dividends, military retirement pay (other than the
+      Thrift Savings Plan), in-plan rollovers to a designated Roth account, and an inherited IRA's distributions unless you
+      inherited it from your spouse. If you were outside the United States on April 15, {nextYear}, and qualify for the automatic 2-month
       extension, count those through June 14, {nextYear}. Enter 0 if none.
   saverDistributionsNotJoint:
     type: money
@@ -145,8 +146,7 @@ lines:
       Form 8880 instructions, line 11, Credit Limit Worksheet: Form 1040 line 18 less Schedule 3 lines 1 through 3, 6d and
       6l (6d and 6l, the credit for the elderly or disabled and Form 8978, aren't worked out by this app); zero or less,
       no credit
-  # The return's tests come first, so that the dependency question (claimedAsDependent, for someone who can be claimed)
-  # is read only where the credit can apply too.
+  # The return's tests come first, so that nothing is asked where the credit can't apply.
   US.saverReturnHere:
     label: Form 8880 can give this return a credit, worked out on this side (1 for yes)
     formula: "if(line.F8880.9 == 0, 0, if(line.US.saverTaxLeft > 0, 1, 0))"
@@ -157,11 +157,12 @@ lines:
     label: Form 8880 can give this return a credit (1 for yes)
     formula: 'if(line.US.joint == 1, if(person.role == "spouse", spouse.line.US.saverReturnHere, line.US.saverReturnHere), line.US.saverReturnHere)'
   US.saverCan:
-    label: Form 8880 can give this person a credit (1 for yes)
-    formula: "if(line.US.saverReturn == 0, 0, line.US.saverPerson)"
+    label: Form 8880 can count this person's contributions (1 for yes)
+    formula: "if(line.US.saverReturn == 0, 0, if(person.ageDayBefore >= param.saverMinimumAge, 1, 0))"
     source: >-
-      Form 8880: the return's tests (US.saverReturn), then the person's age and dependency tests; where it is 0, this
-      credit's questions aren't asked (Figures SUG-8950 §C.7)
+      Form 8880: the return's tests (US.saverReturn), then the person's age; where it is 0, this credit's questions aren't
+      asked (Figures SUG-8950 §C.7). The dependency and student tests are asked only of someone with contributions
+      (F8880.3, US.ownSaverStudent)
   US.ownAbleContribution:
     label: This person's contributions to their own ABLE account
     formula: "if(line.US.saverCan == 0, 0, if(answer.hasSaverContributions, answer.ableContribution, 0))"
@@ -175,7 +176,9 @@ lines:
       federal Thrift Savings Plan
   US.ownSaverStudent:
     label: This person was a student in part of 5 calendar months, for Form 8880 (1 for yes)
-    formula: "if(line.US.saverCan == 0, 0, if(line.F8880.1 + line.F8880.2 == 0, 0, if(answer.fullTimeStudentSelf, 1, 0)))"
+    formula: >-
+      if(line.US.saverCan == 0, 0, if(line.F8880.1 + line.F8880.2 == 0, 0, if(line.US.saverPerson == 0, 0,
+      if(answer.fullTimeStudentSelf, 1, 0))))
     source: >-
       Form 8880 instructions, You were a student: enrolled as a full-time student at a school, or taking a full-time
       on-farm training course, during any part of 5 calendar months of {year} (IRC 25B(c)(2)(B), 152(f)(2)); asked only of
@@ -199,10 +202,13 @@ lines:
       spouse didn't file a joint return for the year the distribution was received
   # The IRA contributions this app doesn't work out (an excess over the limit the two kinds share, on Form 5329, or a
   # reduced Roth IRA limit; adjustments.yaml US.ownIraScope) leave line 1 unknown where the credit can apply: the return
-  # says why (SUG-9425 §3.4).
+  # says why (SUG-9425 §3.4), on a joint return the spouse's in the spouse's words, from the return's side
+  # (US.spouseIraScope), as before.
   F8880.1:
     label: Traditional and Roth IRA contributions, and ABLE account contributions
-    formula: "line.US.ownIraContribution + line.US.ownRothContribution + line.US.ownAbleContribution + if(line.US.saverCan == 1, line.US.ownIraScope, 0)"
+    formula: >-
+      line.US.ownIraContribution + line.US.ownRothContribution + line.US.ownAbleContribution + if(line.US.saverCan == 1,
+      if(line.US.joint == 1 and person.role == "spouse", spouse.line.US.spouseIraScope, line.US.ownIraScope), 0)
     source: >-
       Form 8880, line 1: traditional and Roth IRA contributions, and ABLE account contributions by the designated
       beneficiary, for {year}; not rollover contributions
@@ -254,8 +260,8 @@ lines:
     source: "Form 8880, line 9: by line 8 and the filing status; a qualifying surviving spouse and married filing separately use the single column"
   F8880.10:
     label: Credit before the tax limit
-    formula: "if(line.F8880.9 == 0, 0, line.F8880.7 * line.F8880.9)"
-    source: "Form 8880, line 10: line 7 times line 9; zero, no credit"
+    formula: "if(line.F8880.9 == 0, 0, round(line.F8880.7 * line.F8880.9, 2))"
+    source: "Form 8880, line 10: line 7 times line 9, to the cent; zero, no credit"
   F8880.11:
     label: Credit limit based on tax liability
     formula: "if(line.F8880.10 == 0, 0, line.US.saverTaxLeft)"

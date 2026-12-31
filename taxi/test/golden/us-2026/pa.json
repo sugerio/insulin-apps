@@ -3548,7 +3548,8 @@
 "paUseTax":"23",
 "nomineeAmounts":false,
 "paExemptInterestPa":"500",
-"paExemptInterestTerritories":"1500"
+"paExemptInterestTerritories":"1500",
+"hasSaverContributions":false
 }
 }
 },
@@ -3747,7 +3748,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }

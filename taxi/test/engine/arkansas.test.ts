@@ -314,7 +314,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
   it("takes a traditional IRA deduction by Arkansas's IRA Phase-Out Chart, refusing it within the chart's range (R-AR4)", () => {
     const words = "Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart";
     expect(asked(golden("ar-single-wages"))).not.toContain("coveredByPlan");
-    const ira = { hasIraContribution: true, iraContribution: "3000", hasRothContribution: false };
+    const ira = { hasIraContribution: true, iraContribution: "3000", hasRothContribution: false, hasSaverContributions: false };
     const atWages = (wages: string, covered: boolean) =>
       withBoxes(golden("ar-single-wages", { p1: { ...ira, coveredByPlan: covered } }), "p1", "W2", { "1": wages, "3": wages, "5": wages, "16": wages });
     // Not covered: the federal deduction, whatever the income.

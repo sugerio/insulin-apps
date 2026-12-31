@@ -1529,7 +1529,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1655,7 +1656,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 },
 "absent":["hasMarketplace"]
 }
@@ -5199,7 +5201,8 @@
 "spouseNonresidentAlien":false,
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasSaverContributions":false
 }
 }
 },
@@ -5272,7 +5275,8 @@
 "spouseNonresidentAlien":false,
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasSaverContributions":false
 }
 }
 },

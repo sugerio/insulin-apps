@@ -6313,7 +6313,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -6454,7 +6455,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }

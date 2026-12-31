@@ -54,12 +54,24 @@ describe("who the saver's credit asks", () => {
     expect(saverAsked(golden("f8880-ira-single"))).toEqual(["hasSaverContributions", "ableContribution", "saverOtherContributions", "fullTimeStudentSelf", "saverDistributions"]);
   });
 
-  it("asks nothing new over line 9's limit, with no tax left, or of someone claimed as a dependent or under 18", () => {
+  it("asks nothing new over line 9's limit, with no tax left, or of someone under 18", () => {
     expect(saverAsked(golden("f8880-w2-code-d-1-over"))).toEqual([]);
     expect(saverAsked(golden("f8880-abroad-excluded-wages"))).toEqual([]);
     expect(saverAsked(golden("f8880-no-tax-left"))).toEqual([]);
-    expect(saverAsked(golden("f8880-claimed-as-dependent"))).toEqual([]);
     expect(saverAsked(golden("f8880-born-january-2-2009"))).toEqual([]);
+  });
+
+  it("asks someone who can be claimed whether they are only once they have contributions, and a claimed person nothing after it", () => {
+    // f8880-claimed-as-dependent: $1,000 to a Roth IRA, claimed by a parent: no student test and no distributions.
+    const claimed = golden("f8880-claimed-as-dependent");
+    expect(saverAsked(claimed)).toEqual(["hasSaverContributions"]);
+    expect(asked(claimed)).toContain("claimedAsDependent");
+    // Without contributions, being claimed changes nothing here: it isn't asked, and the credit is 0 and complete.
+    claimed.answers.p1 = { ...claimed.answers.p1, hasRothContribution: false };
+    delete claimed.answers.p1!.claimedAsDependent;
+    expect(asked(claimed)).not.toContain("claimedAsDependent");
+    const line = new Evaluation(rules2026, claimed).line("p1", "S3.4");
+    expect([line.value?.toString(), line.status]).toEqual(["0", "complete"]);
   });
 
   it("asks the student test and the distributions only of someone with contributions", () => {
@@ -82,6 +94,19 @@ describe("who the saver's credit asks", () => {
     input.slips.push({ id: "p2-w2-1", person: "p2", type: "W2", issuer: "Bay Library", boxes: { 1: "20000", 2: "900", 3: "21000", 4: "1302.00", 5: "21000", 6: "304.50" } });
     expect(saverAsked(input, "p1")).toEqual(["hasSaverContributions", "fullTimeStudentSelf", "saverDistributions"]);
     expect(saverAsked(input, "p2")).toEqual(expect.arrayContaining(["saverDistributions", "saverDistributionsNotJoint"]));
+  });
+
+  it("counts, filing jointly, the distributions of a spouse who can't take the credit against the other's column", () => {
+    // f8880-joint-distribution-exception with Eli a full-time student (column (b)'s line 3 is 0), and Eli's $2,000 received
+    // in a year filed jointly: Noa's line 4 is $1,000 + $2,000, line 5 $3,500 - $3,000 = $500, line 7 $500, and at 50%
+    // line 10 $250, within the $1,633 of tax.
+    const input = golden("f8880-joint-distribution-exception");
+    input.answers.p2 = { ...input.answers.p2, fullTimeStudentSelf: true, saverDistributionsNotJoint: "0" };
+    const evaluation = new Evaluation(rules2026, input);
+    const lines = (personId: string, ids: string[]) => ids.map((id) => evaluation.line(personId, id).value?.toString());
+    expect(lines("p2", ["F8880.3", "F8880.4", "F8880.6"])).toEqual(["0", "3000", "0"]);
+    expect(lines("p1", ["F8880.3", "F8880.4", "F8880.5", "F8880.6", "F8880.7", "F8880.10", "F8880.12", "S3.4"])).toEqual(["3500", "3000", "500", "500", "500", "250", "250", "250"]);
+    expect(saverAsked(input, "p2")).toEqual(expect.arrayContaining(["fullTimeStudentSelf", "saverDistributions", "saverDistributionsNotJoint"]));
   });
 
   it("keeps a blank amount unanswered, never 0", () => {

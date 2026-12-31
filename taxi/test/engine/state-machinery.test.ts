@@ -41,7 +41,7 @@ const ANSWERS = {
   hasSocialSecurity: false,
   hasLossCarryover: false,
   hasHsa: false,
-  hasIraContribution: false, hasRothContribution: false,
+  hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false,
   hasItemized: false,
   hasOtherIncome: false,
   medicaidWaiverPayments: false,

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace, type IrsPlaceByLabel } from "./form-irs.ts";
 import { measureCtForm, measureForm, measureRqForm, measureWiForm, type CtPlace, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 import { decryptPdf } from "../src/app/server/lib/pdf-decrypt.ts";
@@ -19,7 +19,8 @@ import { decryptPdf } from "../src/app/server/lib/pdf-decrypt.ts";
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its url
-// on tax.ny.gov), an Arizona form (azdor.gov) or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
+// on tax.ny.gov; 2025's IT-2 and IT-1099-R as reissued from their tooltips, IRS_PLACES_IN), an Arizona form (azdor.gov)
+// or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
 // (its url on tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
 // dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names,
@@ -1228,8 +1229,9 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     standard: { field: "34Deduction#1", label: "34Deduction" },
     itemized: { field: "34Deduction#2", label: "34Deduction" },
   },
-  // Form IT-2: two W-2 records, the second's fields named with "2_" before them. Box 15b, the W-2's other state, is a
-  // comb of two cells written as text: box 15 holds a state's two letters (its codes in slips.yaml).
+  // Form IT-2 as 2025's was first issued and 2026's is: two W-2 records, the second's fields named with "2_" before
+  // them. Box 15b, the W-2's other state, is a comb of two cells written as text: box 15 holds a state's two letters (its
+  // codes in slips.yaml). 2025's as reissued is placed by IRS_PLACES_IN.
   IT2: Object.fromEntries(
     ["", "2_"].flatMap((prefix, index) =>
       [
@@ -1249,7 +1251,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
       ].map(([key, field]) => [`${key}@${index + 1}`, { field: `${prefix}${field}`, label: `${prefix}${field}`, ...(key === "15b" ? { text: true as const } : {}) }]),
     ),
   ),
-  // Form IT-1099-R: three records, the second's fields named with "2" after them and the third's (on page 2) with "3".
+  // Form IT-1099-R as 2025's was first issued and 2026's is: three records, the second's fields named with "2" after
+  // them and the third's (on page 2) with "3". 2025's as reissued is placed by IRS_PLACES_IN.
   IT1099R: {
     names: { field: "Recipent's Name", label: "Recipent's Name" },
     ...Object.fromEntries(
@@ -1697,15 +1700,80 @@ const studentRow = (who: string, row: number, box: "Taxpayer" | "Spouse"): Recor
 });
 
 /**
+ * A table's places found by their tooltips (New York's 2025 IT-2 and IT-1099-R as reissued): each record, by its page
+ * and its order from the top of the records on that page, of how many; each box, by its key, its whole tooltip and
+ * what it holds: an amount, placed where the form prints its cents, a text on its first line (`firstLine`), or else a
+ * text. Box `key` of record n is `key@n`.
+ */
+function nyRecords(records: [page: number, nth: number, of: number][], boxes: [key: string, label: string, kind?: "amount" | "firstLine"][]): Record<string, IrsPlaceByLabel> {
+  const kinds = { amount: { printedCents: true as const }, firstLine: { firstLine: true as const } };
+  return Object.fromEntries(records.flatMap(([page, nth, of], index) => boxes.map(([key, label, kind]) => [`${key}@${index + 1}`, { label, page, nth, of, ...(kind ? kinds[kind] : {}) }])));
+}
+
+/**
  * A year's places for a form whose PDF names its fields differently from the year before's, by year, then form: the
  * year's PDFs are placed by these, and earlier years' still by IRS_PLACES, so each year's layout can be measured again.
+ * New York's 2025 Forms IT-2 and IT-1099-R as reissued in 2026 (incident SUG-13400, SUG-13427): every field is named
+ * by its zone ("Page 1 Zone 24") and labelled by its tooltip, each record's the same, so each place is found by its
+ * tooltip, its page and its record from the top (nyRecords), and each amount where the form prints its cents: the boxes
+ * end 1 to 6 points short of them.
  * New York's 2026 forms (SUG-9200): IT-196's box above line 40 is renamed; IT-2's box 8 is box 8a; IT-213's fields are
  * all renamed, lines 1 and 3 small boxes for a number of children; IT-215 adds line 3's Yes and line 4's student and
  * disability boxes; IT-216 is rebuilt (line A's box, line 1's count and table, line 2); IT-270 adds Part 1's boxes; and
  * IT-225 is new to Taxi (its box for Form IT-201, and line 10a's code and amount). IT-196's line 8 takes the type of
  * its other taxes in the box after "list type and amount" (line8a, a text box despite its name; SUG-9144).
  */
-const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = {
+const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | IrsPlaceByLabel>>> = {
+  "2025": {
+    // The keys are the first issue's, which forms.yaml fills: each W-2 box by its number, and 15b its other state.
+    IT2: nyRecords(
+      [
+        [1, 1, 2],
+        [1, 2, 2],
+      ],
+      [
+        ["employer", "Employer’s name"],
+        ["1", "Box 1 Wages, tips, other compensation", "amount"],
+        ["8", "Box 8 Allocated tips", "amount"],
+        ["10", "Box 10 Dependent care benefits", "amount"],
+        ["11", "Box 11 Nonqualified plans", "amount"],
+        ["16a", "Box 16a NYS wages, tips, etc.", "amount"],
+        ["17a", "Box 17a NYS income tax withheld", "amount"],
+        ["15b", "Box 15b other state"],
+        ["16b", "Box 16b Other state wages, tips, etc.", "amount"],
+        ["17b", "Box 17b Other state income tax withheld", "amount"],
+        ["18a", "Box 18 Local wages, tips, etc. Locality a", "amount"],
+        ["19a", "Box 19 Local income tax withheld Locality a", "amount"],
+        ["20a", "Box 20 Locality name Locality a"],
+      ],
+    ),
+    // The payer's name goes on the first line of box A, which is for the payer's name and full address: the address
+    // stays for the person, below it. The reissued form's tooltips give the 1099-R's own box numbers (2025's: IT-1099-R instructions, "Each box in the
+    // 1099-R Record section corresponds to a numbered box on federal Form 1099-R"); the keys stay the first issue's field
+    // names: 12a is box 14, the state tax withheld; 14 is box 16, the state distribution; 15a box 17, the local tax
+    // (locality a); the locality box 18; and 17a box 19, the local distribution.
+    IT1099R: {
+      names: { label: "Name(s) as shown on return", page: 1, nth: 1, of: 1 },
+      ...nyRecords(
+        [
+          [1, 1, 2],
+          [1, 2, 2],
+          [2, 1, 1],
+        ],
+        [
+          ["payer", "Box A Payer’s name and full address", "firstLine"],
+          ["1", "Box 1 Gross distribution", "amount"],
+          ["2a", "Box 2a Taxable amount", "amount"],
+          ["code", "Box 7 Distribution code(s)"],
+          ["12a", "Box 14 State tax withheld (for NY State)", "amount"],
+          ["14", "Box 16 State distribution", "amount"],
+          ["15a", "Box 17 Local tax withheld (NYC or Yonkers) Locality a", "amount"],
+          ["locality", "Box 18 Locality name Locality a"],
+          ["17a", "Box 19 Local distribution Locality a", "amount"],
+        ],
+      ),
+    },
+  },
   "2026": {
     IT196: {
       names: { field: "Name", label: "Name" },
@@ -1937,7 +2005,7 @@ for (const spec of specs) {
     : publishedOn(form, "ftb.ca.gov")
       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
-        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
+        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
         : publishedOn(form, "azdor.gov")
           ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: azLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
           : publishedOn(form, "ksrevenue.gov")

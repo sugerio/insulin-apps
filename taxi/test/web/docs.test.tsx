@@ -357,7 +357,7 @@ describe("the in-app Docs", () => {
     // 26 USC §152(d)(2)(C), (D); Pub. 501, p. 19, "but not foster parent" (figures SUG-13924 §1).
     const flat = (text: string) => text.replace(/\s+/g, " ").replace(/\*\*/g, "");
     const listed = "your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother,";
-    const earlier = /Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to live with you: .*answer the new question on their card \(how they are related to you\) and print it again/;
+    const earlier = /Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to live with you: .*answer the new question on their card where Personal info asks it \(how they are related to you\) and print it again/;
     const publicPage = (name: string) => flat(readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8"));
     expect(publicPage("tax-basics")).toContain(listed);
     expect(publicPage("overview")).toMatch(earlier);

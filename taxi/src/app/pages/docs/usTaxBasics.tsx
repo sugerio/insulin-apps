@@ -213,11 +213,12 @@ export const usTaxBasics: DocTopic = {
             Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't
             have to live with you: as your dependent after living with you less than all year, and as making you head of household, even after
             living with you all year; for the credit for child care, such a person who can't care for themselves counted without living with
-            you all year too. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed with a parent,
-            grandparent or stepparent as a dependant, answer the new question on their card (how they are related to you) and print it again:
-            the filing status, the credit for other dependents, the credit for child care and the refund or amount owed can change, and so can
-            the state returns that count your federal dependents. If you already mailed it, a return already filed is corrected with Form
-            1040-X, which Taxi doesn't prepare.
+            you all year too. A return where that made them your dependent or your qualifying person for the credit for child care, or made
+            you head of household, claimed too much. If you printed a 2025 or 2026 US return before this changed with a parent, grandparent or
+            stepparent as a dependant, answer the new question on their card where Personal info asks it (how they are related to you) and
+            print it again: for a step-grandparent or a foster parent, the filing status, the credit for other dependents, the credit for child
+            care and the refund or amount owed can change, and so can the state returns that count your federal dependents. If you already
+            mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the

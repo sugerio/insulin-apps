@@ -777,6 +777,7 @@ describe("signing templates", () => {
     expect((within(dialog).getByLabelText(/^Template name/) as HTMLInputElement).value).toBe("Notice of grant (2)");
     fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Notice of grant (2) restored")).toBeTruthy();
     expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([{ version: 2, archived: false }, { version: 2, name: "Notice of grant (2)", archived: false }]);
   }, 60_000);
 

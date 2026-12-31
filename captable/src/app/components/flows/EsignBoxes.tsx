@@ -390,7 +390,7 @@ function ChooseDocumentDialog({ onClose, onChosen }: { onClose: () => void; onCh
 }
 
 /** Renames a template; or, with `restoreAs`, restores one whose name another template has taken, under that name or another. */
-function RenameTemplateDialog({ template, restoreAs, onClose, onDone }: { template: api.EsignTemplate; restoreAs?: string; onClose: () => void; onDone: () => void }) {
+function RenameTemplateDialog({ template, restoreAs, onClose, onDone }: { template: api.EsignTemplate; restoreAs?: string; onClose: () => void; onDone: (name: string) => void }) {
   const { orgId } = useWorkspace();
   const [name, setName] = useState(restoreAs ?? template.name);
   const [problem, setProblem] = useState<string | null>(null);
@@ -406,7 +406,7 @@ function RenameTemplateDialog({ template, restoreAs, onClose, onDone }: { templa
     setProblem(null);
     try {
       await apiRequest(api.routes.patchEsignTemplate, { params: { orgId, id: template.id }, body: { version: template.version, name: name.trim(), ...(restoreAs === undefined ? {} : { archived: false }) }, idempotencyKey: key });
-      onDone();
+      onDone(name.trim());
     } catch (error) {
       setProblem(problemText(error));
       setBusy(false);
@@ -504,7 +504,7 @@ export function SigningTemplatesSection() {
       {dialog?.kind === "new" ? <NewTemplateDialog document={dialog.document} onClose={close} onDone={() => { close(); templates.reload(); }} /> : null}
       {dialog?.kind === "edit" ? <EditTemplateDialog template={dialog.template} onClose={close} onDone={() => { close(); toast({ message: `${dialog.template.name}'s boxes saved` }); templates.reload(); }} /> : null}
       {dialog?.kind === "rename" ? <RenameTemplateDialog template={dialog.template} onClose={close} onDone={() => { close(); templates.reload(); }} /> : null}
-      {dialog?.kind === "restore" ? <RenameTemplateDialog template={dialog.template} restoreAs={dialog.name} onClose={close} onDone={() => { close(); toast({ message: `${dialog.template.name} restored` }); templates.reload(); }} /> : null}
+      {dialog?.kind === "restore" ? <RenameTemplateDialog template={dialog.template} restoreAs={dialog.name} onClose={close} onDone={(name) => { close(); toast({ message: `${name} restored` }); templates.reload(); }} /> : null}
     </Card>
   );
 }

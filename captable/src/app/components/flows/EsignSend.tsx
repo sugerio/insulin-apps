@@ -48,7 +48,7 @@ const LEFT_OUT: Record<Pending, string> = {
 /** Whom the grant waited for when its packet was prepared, which may be after this page was read. */
 const awaited = ({ waiting }: api.EsignPacket): Pending => (waiting.length > 1 ? "pending_both" : waiting[0] === "holder" ? "pending_holder" : "pending_company");
 
-/** A box a signer is missing: on which document (`id`; "" for all of them), whose, which, and what sending without it means. */
+/** A box a signer is missing: on which document (`id`; "" for all of several), whose, which, and what sending without it means. */
 interface MissingBox { id: string; on: string; who: string; missing: string; means: string }
 
 /**
@@ -59,9 +59,11 @@ function missingBoxes(packet: api.EsignPacket, security: Pick<api.Security, "dis
   const name = (party: Parties[number]) => (party === "holder" ? signers.holder.name : "Company signatory");
   const several = packet.documents.length > 1;
   const all = several ? "All documents" : packet.documents[0]?.filename ?? "Document";
+  // One document is asked about once, so what holds for all of them is its own.
+  const every = several ? "" : packet.documents[0]?.documentId ?? "";
   if (packet.signaturePage) {
     return packet.parties.map((party) => ({
-      id: "", on: all, who: name(party), missing: "No boxes",
+      id: every, on: all, who: name(party), missing: "No boxes",
       means: `Cap Table adds a signature page at the end of the ${several ? "last document" : "document"}, to sign and date.`,
     }));
   }
@@ -69,11 +71,11 @@ function missingBoxes(packet: api.EsignPacket, security: Pick<api.Security, "dis
   for (const party of packet.waiting) {
     const who = name(party);
     if (!packet.parties.includes(party)) {
-      notes.push({ id: "", on: all, who, missing: "No boxes", means: `They won't be asked or e-mailed. ${security.displayId} is marked executed without them, once every box placed is filled in.` });
+      notes.push({ id: every, on: all, who, missing: "No boxes", means: `They won't be asked or e-mailed. ${security.displayId} is marked executed without them, once every box placed is filled in.` });
       continue;
     }
     if (packet.summary[party].signatures === 0) {
-      notes.push({ id: "", on: all, who, missing: "No signature box", means: `They're still e-mailed to fill in their other boxes, but their signature won't show, and ${security.displayId} is marked executed without it.` });
+      notes.push({ id: every, on: all, who, missing: "No signature box", means: `They're still e-mailed to fill in their other boxes, but their signature won't show, and ${security.displayId} is marked executed without it.` });
       continue;
     }
     for (const { documentId: id, filename, summary } of packet.documents) {
@@ -82,7 +84,9 @@ function missingBoxes(packet: api.EsignPacket, security: Pick<api.Security, "dis
       if (has.signatures > 0 && has.dates === 0) notes.push({ id, on: filename, who, missing: "No date box", means: "Cap Table still records the day they sign, but the document won't show it." });
     }
   }
-  return notes;
+  // By document, in the order listed, not by signer.
+  const order = ["", ...packet.documents.map((entry) => entry.documentId)];
+  return notes.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
 /** Asks before sending with boxes missing: who misses what on each document, then what each means, said once. */

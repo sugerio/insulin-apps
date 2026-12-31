@@ -616,6 +616,25 @@ describe("uploading a document, placing its boxes and sending it", () => {
     expect(within(asked).getAllByText(/Cap Table still records the day they sign/)).toHaveLength(1);
   }, 60_000);
 
+  it("asks about each document once, in the order listed, whoever misses a box", async () => {
+    // Alone: the holder misses a date and the company has no box at all.
+    const one1 = { ...oneOff(), parties: ["holder" as const], documents: oneOff().documents.map((document) => ({ ...document, summary: { ...summary, holder: { ...NO_BOXES, signatures: 1 }, company: NO_BOXES } })) };
+    const alone = { ...one1, summary: { ...summary, holder: { ...NO_BOXES, signatures: 1 }, company: NO_BOXES } };
+    // Together: the company misses a date on the first, the holder a signature on the second.
+    const boxes = { holder: { ...NO_BOXES, signatures: 1, dates: 1 }, company: { ...NO_BOXES, signatures: 1, dates: 1 }, prefill: [] };
+    const both = { ...packet(), summary: boxes, documents: packet().documents.map((document, index) => ({ ...document, summary: index === 0
+      ? { ...boxes, company: { ...NO_BOXES, signatures: 1 } } : { ...boxes, holder: { ...NO_BOXES, dates: 1 } } })) };
+    for (const [prepare, expected] of [[alone, [["Signed today.pdf", 2]]], [both, [["OPT-49 Exhibit A.pdf", 1], ["OPT-49 Notice of grant.pdf", 1]]]] as const) {
+      renderPage(`securities/${IDS.opt49}?send=1`, handlers({ signers: one, prepare }), { role: "admin_rw" });
+      await plus();
+      fireEvent.change(await screen.findByLabelText("Or a document already here"), { target: { value: NOTICE } });
+      await pressSend();
+      const sections = within(await screen.findByRole("dialog", { name: "Send with boxes missing?" })).getAllByRole("region");
+      expect(sections.map((section) => [section.getAttribute("aria-label"), within(section).getAllByRole("listitem").length])).toEqual(expected);
+      cleanup();
+    }
+  }, 60_000);
+
   it("keeps two documents of one name apart when both miss a box", async () => {
     const undated = { holder: { ...NO_BOXES, signatures: 1 }, company: { ...NO_BOXES, signatures: 1, dates: 1 }, prefill: [] };
     const twins = { ...packet(), summary: undated, documents: packet().documents.map((document) => ({ ...document, filename: "Agreement.pdf", summary: undated })) };

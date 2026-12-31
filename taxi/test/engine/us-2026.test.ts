@@ -931,6 +931,12 @@ describe("Form 2441, line 12: dependent care benefits over the plan's exclusion,
     const result = new Evaluation(rules, probe({})).result();
     expect(result.people[0]!.questions).toEqual(expect.arrayContaining(["paidForCare", "careBenefitsCarriedOver", "careBenefitsOverPlan"]));
     expect(result.dependants[0]!.questions).toContain("careAccountPaid");
+    // And Personal info offers its starting amount, the smaller of the care and the benefits, as with a No.
+    const offered = (answers: Record<string, string | boolean>) => {
+      const input = probe(answers);
+      return new Evaluation(rules, input).line(input.family.dependants[0]!.id, "DEP.careAccountSuggest").value?.toString() ?? null;
+    };
+    expect([offered({}), offered({ careBenefitsOverPlan: false })]).toEqual(["6000", "6000"]);
     // No dependant: whether you paid for care is still asked with box 10, as before.
     const alone = new Evaluation(rules, oneW2({ wages: "40000", box10: "3000" })).result().people[0]!;
     expect(alone.questions).toEqual(expect.arrayContaining(["paidForCare", "careBenefitsOverPlan"]));

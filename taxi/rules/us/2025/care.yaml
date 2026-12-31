@@ -438,10 +438,12 @@ lines:
     each: dependant
     label: Care paid by a dependent care account, more than the care (1 for yes)
     formula: "if(line.DEP.careCounted == 0, 0, if(return.line.US.carePartIII == 0, 0, if(dependant.answer.careAccountPaid > line.DEP.careCounted, 1, 0)))"
+  # Line 15 from box 10 (US.careBox10), as it is on every return that isn't refused, so Personal info offers it before
+  # Credits answers careBenefitsOverPlan.
   DEP.careAccountSuggest:
     each: dependant
     label: Care paid by a dependent care account, with one person in care (a starting amount)
-    formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, return.line.F2441.15), 0)"
+    formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, max(0, return.line.US.careBox10 + return.line.F2441.13 - return.line.F2441.14)), 0)"
     source: "Form 2441, lines 15 and 16: the benefits for {year} pay for the care, up to the care; with one person in care, all of it is theirs"
   # Form 2441, line 2, column (d): each person's care less their share of line 28 (the excluded benefits; none are
   # deductible here), so that the column adds up to line 30. Every benefit excluded, the share is the care the account

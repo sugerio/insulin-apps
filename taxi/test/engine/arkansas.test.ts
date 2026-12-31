@@ -249,16 +249,26 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(asked(golden("ar-single-wages"))).not.toContain("arMilitaryRetirement");
   });
 
-  it("refuses a traditional IRA deduction Arkansas reduces on its own chart (R-AR4), asked of no one without a contribution", () => {
-    const words = "Your traditional IRA deduction is reduced on Arkansas's own chart";
+  it("takes a traditional IRA deduction by Arkansas's IRA Phase-Out Chart, refusing it within the chart's range (R-AR4)", () => {
+    const words = "Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart";
     expect(asked(golden("ar-single-wages"))).not.toContain("coveredByPlan");
-    const covered = golden("ar-single-wages", { p1: { hasIraContribution: true, iraContribution: "3000", coveredByPlan: true, hasRothContribution: false } });
-    expect(unhandled(covered).filter((reason) => reason.includes(words))).toHaveLength(1);
-    expect(lineOf(covered, "AR1000F.38")).toBeNull();
-    // Not covered, and no spouse who is: the federal deduction, on AR1000ADJ.
-    const uncovered = golden("ar-single-wages", { p1: { hasIraContribution: true, iraContribution: "3000", coveredByPlan: false, hasRothContribution: false } });
-    expect(unhandled(uncovered).filter((reason) => reason.includes(words))).toEqual([]);
-    expect(lineOf(uncovered, "AR1000F.24")).toBe("3000");
+    const ira = { hasIraContribution: true, iraContribution: "3000", hasRothContribution: false };
+    const atWages = (wages: string, covered: boolean) =>
+      withBoxes(golden("ar-single-wages", { p1: { ...ira, coveredByPlan: covered } }), "p1", "W2", { "1": wages, "3": wages, "5": wages, "16": wages });
+    // Not covered: the federal deduction, whatever the income.
+    expect(lineOf(atWages("40000", false), "AR1000F.24")).toBe("3000");
+    // Covered, the Arkansas AGI before it ($40,120 and $80,880) at most the chart's $81,000: the whole contribution.
+    expect(lineOf(atWages("40000", true), "AR1000F.24")).toBe("3000");
+    expect(lineOf(atWages("80880", true), "AR.ownIraIncome")).toBe("81000");
+    expect(lineOf(atWages("80880", true), "AR1000F.24")).toBe("3000");
+    // Over $81,000 and under $100,000: Publication 590's worksheet, refused.
+    const within = atWages("80881", true);
+    expect(unhandled(within).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(lineOf(within, "AR1000F.38")).toBeNull();
+    // From $100,000: none, and nothing refused.
+    const over = atWages("99880", true);
+    expect(unhandled(over).filter((reason) => reason.includes(words))).toEqual([]);
+    expect([lineOf(over, "AR.ownIraEnd"), lineOf(over, "AR1000F.24")]).toEqual(["100000", "0"]);
   });
 
   it("refuses separate returns where a spouse itemizes (R-AR6), asking about a spouse elsewhere only where it changes the return", () => {

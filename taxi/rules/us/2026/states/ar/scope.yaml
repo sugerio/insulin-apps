@@ -33,14 +33,14 @@ lines:
       if(answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
       + if(line.AR.joint == 1, if(spouse.answer.arOtherCredits, unsupported("You claim an Arkansas credit Taxi doesn't prepare (Form AR1000TC, lines 1 to 5, 7 or 8; the early childhood program credit on line 43), or average a lump-sum distribution (Form AR1000TD), so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
     source: "[TC]; [I], lines 31 and 43"
-  # R-AR4: a traditional IRA deduction of someone covered by a workplace plan, or whose spouse is, which Arkansas reduces
-  # on its own chart by Arkansas income.
+  # R-AR4: a traditional IRA deduction of someone covered by a workplace plan, or married to someone who is, while the
+  # return's Arkansas AGI is within the chart's phase-out range, where it sends the person to IRS Publication 590.
   ARSCOPE.ira:
-    label: A traditional IRA deduction Arkansas reduces on its own chart
+    label: A traditional IRA deduction within the IRA Phase-Out Chart's range
     formula: >-
-      if(line.US.ownIraContribution > 0, if(line.US.iraPhasedOut == 1, unsupported("Your traditional IRA deduction is reduced on Arkansas's own chart, by your Arkansas income, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
-      + if(line.AR.joint == 1, if(spouse.line.US.ownIraContribution > 0, if(spouse.line.US.iraPhasedOut == 1, unsupported("Your traditional IRA deduction is reduced on Arkansas's own chart, by your Arkansas income, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0), 0)
-    source: "[ADJ], line 3; [I], IRA phase-out chart: on Arkansas AGI, for someone covered by a workplace plan or whose spouse is"
+      if(line.AR.ownIraIncome > line.AR.ownIraStart and line.AR.ownIraIncome < line.AR.ownIraEnd, unsupported("Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart, by your Arkansas income, with IRS Publication 590's worksheet, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0)
+      + if(line.AR.joint == 1, if(spouse.line.AR.ownIraIncome > spouse.line.AR.ownIraStart and spouse.line.AR.ownIraIncome < spouse.line.AR.ownIraEnd, unsupported("Your traditional IRA deduction is reduced on Arkansas's IRA Phase-Out Chart, by your Arkansas income, with IRS Publication 590's worksheet, which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0), 0)
+    source: "[ADJ], line 3; [I], IRA Phase-Out Chart: \"If your Arkansas AGI is within one of the above phaseout ranges, see IRS Publication 590 to figure your allowable IRA deduction\""
   # R-AR5: asked only of someone with pension income.
   ARSCOPE.military:
     label: Military retirement pay (line 17)

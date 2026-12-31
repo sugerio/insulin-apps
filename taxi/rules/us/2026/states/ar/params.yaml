@@ -118,6 +118,39 @@ params:
     label: How much the additional tax credit for qualified individuals falls for each $100 above its start
     value: 5
     source: "[I], AR1000TC line 6 table"
+  # AR1000ADJ line 3, the IRA Phase-Out Chart ([I]): where a covered person's deduction phases out, and where it is zero.
+  arIraStartSingle:
+    label: Arkansas AGI above which a traditional IRA deduction phases out, single or head of household
+    value: 81000
+    source: "[I], IRA Phase-Out Chart"
+  arIraEndSingle:
+    label: Arkansas AGI at which a traditional IRA deduction is zero, single or head of household
+    value: 100000
+    source: "[I], IRA Phase-Out Chart"
+  arIraStartJoint:
+    label: Arkansas AGI above which a traditional IRA deduction phases out, Filing Status 2, 4 or 6
+    value: 129000
+    source: "[I], IRA Phase-Out Chart: \"Married Filing on Same Return (Status 2 or 4), or Surviving Spouse\""
+  arIraEndJoint:
+    label: Arkansas AGI at which a traditional IRA deduction is zero, Filing Status 2, 4 or 6
+    value: 149000
+    source: "[I], IRA Phase-Out Chart"
+  arIraStartSeparate:
+    label: Arkansas AGI above which a traditional IRA deduction phases out, Filing Status 5
+    value: 0
+    source: "[I], IRA Phase-Out Chart: \"Married Filing on Separate Returns (Status 5)\""
+  arIraEndSeparate:
+    label: Arkansas AGI at which a traditional IRA deduction is zero, Filing Status 5
+    value: 10000
+    source: "[I], IRA Phase-Out Chart"
+  arIraStartSpouse:
+    label: Arkansas AGI above which the traditional IRA deduction of a spouse not covered by a plan phases out
+    value: 242000
+    source: "[I], IRA Phase-Out Chart: \"Nonactive Spouse (Income Computed Jointly)\""
+  arIraEndSpouse:
+    label: Arkansas AGI at which the traditional IRA deduction of a spouse not covered by a plan is zero
+    value: 252000
+    source: "[I], IRA Phase-Out Chart"
   # AR1000ADJ line 6, the student loan interest worksheet ([I]).
   arStudentLoanMax:
     label: Most student loan interest Arkansas deducts

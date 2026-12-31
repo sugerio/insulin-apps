@@ -115,13 +115,44 @@ lines:
   AR.ownRetirementTaxed:
     label: This person's employer pension and qualified IRA income Arkansas taxes, after their $6,000
     formula: "line.AR.ownRetirement - line.AR.ownExemption"
+  # AR1000ADJ line 3 ([I], IRA Phase-Out Chart): the federal deduction of someone neither covered by a workplace plan nor
+  # married to someone who is; otherwise the contribution up to the limit while the return's Arkansas AGI (before the IRA
+  # deductions) is at most the chart's start, none from its end, and R-AR4 between, where the chart sends you to IRS
+  # Publication 590.
+  AR.ownIraStart:
+    label: Where the IRA Phase-Out Chart starts to reduce this person's traditional IRA deduction
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0 or line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan,
+      if(line.US.jointRates == 1, param.arIraStartJoint, if(line.US.iraSeparate == 1, param.arIraStartSeparate, param.arIraStartSingle)),
+      if(line.US.joint == 1, param.arIraStartSpouse, param.arIraStartSeparate)))
+    source: >-
+      [I], IRA Phase-Out Chart: single or head of household $81,000; Filing Status 2, 4 or 6 $129,000; Filing Status 5 $0;
+      a spouse not covered, income computed jointly, $242,000
+  AR.ownIraEnd:
+    label: Where the IRA Phase-Out Chart leaves this person no traditional IRA deduction
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0 or line.US.iraPhasedOut == 0, 0, if(answer.coveredByPlan,
+      if(line.US.jointRates == 1, param.arIraEndJoint, if(line.US.iraSeparate == 1, param.arIraEndSeparate, param.arIraEndSingle)),
+      if(line.US.joint == 1, param.arIraEndSpouse, param.arIraEndSeparate)))
+    source: "[I], IRA Phase-Out Chart: $100,000; $149,000; $10,000; $252,000"
+  AR.ownAdjustOther:
+    label: "This person's AR1000ADJ adjustments but the traditional IRA and student loan interest: HSA and early withdrawal penalty"
+    formula: "if(line.AR.files == 1, round(line.F8889.13 + sum(INT.box2), 0), 0)"
+    source: "[ADJ], lines 5 and 11: Form 8889 line 13, and Form 1099-INT box 2"
+  AR.ownIraIncome:
+    label: The return's Arkansas AGI before the traditional IRA and student loan interest deductions, for the IRA Phase-Out Chart
+    formula: >-
+      if(line.AR.ownIraStart + line.AR.ownIraEnd == 0, 0, if(line.AR.return == 1, line.AR.w23 - line.AR.wAdjustOther,
+      spouse.line.AR.w23 - spouse.line.AR.wAdjustOther))
+  AR.ownIra:
+    label: This person's traditional IRA deduction (AR1000ADJ line 3)
+    formula: >-
+      if(line.AR.files == 0 or line.US.ownIraContribution == 0, 0, round(if(line.US.iraPhasedOut == 0, line.US.ownIraDeduction,
+      if(line.AR.ownIraIncome <= line.AR.ownIraStart, min(line.US.ownIraContribution, line.US.ownIraLimit), 0)), 0))
+    source: '[ADJ], line 3; [I], IRA Phase-Out Chart: "If your Arkansas AGI is within one of the above phaseout ranges, see IRS Publication 590" (R-AR4)'
   AR.ownAdjust:
     label: "This person's AR1000ADJ adjustments but student loan interest: traditional IRA, HSA and early withdrawal penalty"
-    formula: >-
-      if(line.AR.files == 1, round(if(line.US.ownIraContribution > 0, if(line.US.iraPhasedOut == 0, line.US.ownIraDeduction, 0), 0) + line.F8889.13 + sum(INT.box2), 0), 0)
-    source: >-
-      [ADJ], lines 3, 5 and 11: the traditional IRA deduction of someone neither covered by a workplace plan nor with a
-      spouse who is (otherwise R-AR4), Form 8889 line 13, and Form 1099-INT box 2
+    formula: "line.AR.ownIra + line.AR.ownAdjustOther"
   AR.ownLoanPaid:
     label: Student loan interest this person paid, for Arkansas's worksheet
     formula: "if(line.AR.files == 1 and line.US.ownClaimedOnAnother == 0, line.US.ownStudentLoan, 0)"
@@ -271,6 +302,9 @@ lines:
     formula: >-
       if(line.AR.return == 0, 0, line.AR.w8 + line.AR.w10 + line.AR.w11 + line.AR.w13 + line.AR.w14 + line.AR.w16
       + line.AR.ownRetirementTaxed + if(line.AR.joint == 1, spouse.line.AR.ownRetirementTaxed, 0))
+  AR.wAdjustOther:
+    label: "One column: HSA and early withdrawal penalty adjustments"
+    formula: "if(line.AR.return == 1, line.AR.ownAdjustOther + if(line.AR.joint == 1, spouse.line.AR.ownAdjustOther, 0), 0)"
   AR.wAdjust:
     label: "One column: AR1000ADJ adjustments but student loan interest"
     formula: "if(line.AR.return == 1, line.AR.ownAdjust + if(line.AR.joint == 1, spouse.line.AR.ownAdjust, 0), 0)"

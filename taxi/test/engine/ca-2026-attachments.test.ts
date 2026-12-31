@@ -214,15 +214,20 @@ describe("California's 2026 notes: what is left to write by hand", () => {
   });
 
   it("names FTB 3514's lines 1a and 1b when it is printed, and lines 18a to 18e with business income (ftb3514-G8, ftb3514-G9)", () => {
-    const LINES_1 =
-      "California's FTB 3514, Part I: check Yes or No on line 1a, whether the IRS has disallowed your federal earned income credit before, and on line 1b, whether the Franchise Tax Board has disallowed your California EITC before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet, Specific Instructions)";
+    // Line 1a's box as the answers give it (test/server/ca-2026-ftb3514-line-1a.test.ts has each case; SUG-11448).
+    const LINE_1A =
+      "California's FTB 3514, Part I, line 1a: check No. As you answered, the IRS has never disallowed the federal earned income credit of you (or your spouse), in whole or in part";
+    const LINE_1B =
+      "California's FTB 3514, Part I: check Yes or No on line 1b, whether the Franchise Tax Board has disallowed your California EITC before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet, Specific Instructions)";
     const LINES_18 =
       "California's FTB 3514, lines 18a to 18e: your business's name and street address, its business license number and its state employer identification number (SEIN) from the Employment Development Department (each left blank if it has none), and on line 18e the six-digit code from box B of federal Schedule C; with more than one business, the one with the largest net profit or loss (3514 Booklet, lines 18 a–e)";
     const employee = caNotes(golden("ca-eitc-child-itin-renewing").input).map(words);
-    expect(employee).toContain(LINES_1);
+    expect(employee).toContain(LINE_1A);
+    expect(employee).toContain(LINE_1B);
     expect(employee).not.toContain(LINES_18);
     const business = caNotes(golden("ca-self-employed-parent").input).map(words);
-    expect(business).toContain(LINES_1);
+    expect(business).toContain(LINE_1A);
+    expect(business).toContain(LINE_1B);
     expect(business).toContain(LINES_18);
     // Line 18 is "Business income or (loss)", but a business loss is refused for now, so line 18 is never below 0 on a
     // return Taxi finishes. $15,000 of California wages and a business that lost $2,000 ($3,000 of income, $5,000 of
@@ -243,7 +248,9 @@ describe("California's 2026 notes: what is left to write by hand", () => {
     expect([evaluation.line("p1", "F3514.16").value?.toString(), evaluation.line("p1", "F3514.19").value?.toString()]).toEqual(["8999", "9000"]);
     expect(evaluation.line("p1", "CAL.form3514").value?.toString()).toBe("1");
     expect(evaluation.line("p1", "CAL.form3514Business").value?.toString()).toBe("0");
-    expect(caNotes(cents).map(words)).toContain(LINES_1);
+    // California's question for line 1a isn't answered here: line 1b's note alone.
+    expect(caNotes(cents).map(words)).toContain(LINE_1B);
+    expect(caNotes(cents).map(words)).not.toContain(LINE_1A);
     expect(caNotes(cents).map(words)).not.toContain(LINES_18);
     const copy = named(cents, FEDERAL_COPY);
     expect(copy).toHaveLength(1);

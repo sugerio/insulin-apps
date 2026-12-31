@@ -9,12 +9,14 @@ import { renderApp } from "./support.tsx";
 // what Taxi leaves out of it. The test states of test/fixtures/state-machinery/ are in the 2026 rules by real states'
 // codes, so Personal info takes them: Wren, a resident's return that takes another state's wages, as Wyoming (a state with
 // no income tax return, so no rules folder of its own), and Yarrow, which prepares a nonresident's return too, as Idaho
-// (one with no folder yet, that taxes a nonresident's wages). The person, the employer and the amounts are fictional.
+// (one that taxes a nonresident's wages; Yarrow's folder takes the place of Idaho's once Taxi prepares it). Maryland's
+// folder is left out, so it stands for a state Taxi doesn't prepare (Taxi prepares it since #263). The person, the
+// employer and the amounts are fictional.
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const { testStateRules } = await import("../support/state-machinery.ts");
-  const withStates = testStateRules({ WW: "WY", YY: "ID" });
+  const withStates = testStateRules({ WW: "WY", YY: "ID" }, undefined, ["MD"]);
   return {
     ...actual,
     rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 ? withStates : actual.rulesFor(country, year)),

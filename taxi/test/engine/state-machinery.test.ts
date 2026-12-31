@@ -612,9 +612,11 @@ describe("several state returns for one person: Finish, the worksheet, the estim
   }, 60_000);
 
   it("keeps an unprepared state's notes as before, and once Taxi prepares another state's return says only that it doesn't prepare the person's own", () => {
-    const out = allOut(rules);
+    // Maryland stands for a state Taxi doesn't prepare: these rules leave its folder out (Taxi prepares it since #263).
+    const withoutMaryland = testStateRules({ ZZ: "ZZ", YY: "YY", WW: "WW" }, undefined, ["MD"]);
+    const out = allOut(withoutMaryland);
     const otherState = (input: EngineInput) => worksheetOf(out, input).intro.filter((text) => /other software|no state income tax/.test(text));
-    const named = (input: EngineInput) => formsToAdd(rules, new Evaluation(rules, input), "p1").map((each) => each.form);
+    const named = (input: EngineInput) => formsToAdd(withoutMaryland, new Evaluation(withoutMaryland, input), "p1").map((each) => each.form);
     const maryland = (slips: InputSlip[]) => single("MD", { slips: [w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "MD", "16": "40000", "17": "1600" }), ...slips] });
     // Maryland's return, which Taxi doesn't prepare: as before, alone or with New Jersey's nonresident return, which
     // Taxi doesn't prepare either and which takes the note's place.
@@ -641,6 +643,14 @@ describe("several state returns for one person: Finish, the worksheet, the estim
     expect(evaluation.stateReturns("p1")).toEqual([{ code: "WW", kind: "resident" }, { code: "YY", kind: "nonresident" }]);
     expect(statesOf(unfiled, evaluation, "p1").map((state) => state.title)).toEqual(["Wren"]);
     expect(formsToAdd(unfiled, evaluation, "p1").map((each) => each.form)).toContain("YY's nonresident return");
+  }, 60_000);
+
+  it("puts a test state by a real state's code in place of that state's own folder, and leaves out the folders `without` names (testStateRules)", () => {
+    // Yarrow by Illinois's code takes Illinois's folder whole, as it takes Idaho's in the browser's tests once Taxi
+    // prepares Idaho: laid over it, both would define IL.files, and the compiler would refuse them.
+    const asIllinois = testStateRules({ YY: "IL" }, undefined, ["MD"]);
+    expect(asIllinois.states.find((state) => state.code === "IL")).toMatchObject({ title: "Yarrow", kinds: ["resident", "nonresident"] });
+    expect(asIllinois.states.some((state) => state.code === "MD")).toBe(false);
   }, 60_000);
 
   it("keeps the notes of a joint return of spouses in two states as before: a state one of them lives in isn't another state's return", () => {

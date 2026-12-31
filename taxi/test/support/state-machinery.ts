@@ -29,16 +29,25 @@ export function zephyrRules(code = "ZZ"): RuleSet {
 /**
  * The 2026 US rules with the test states `codes` names, each by the code given: its own, added to the state codes of the
  * slips' state boxes and to other-states.yaml as a state that taxes a nonresident's wages, or a real state's, whose entry
- * there stays as it is (the browser's tests take only a real state on Personal info). `edit` changes a test state's file
- * first, for a test's variant of it.
+ * there stays as it is (the browser's tests take only a real state on Personal info), in place of that state's own folder
+ * once Taxi prepares it. `edit` changes a test state's file first, for a test's variant of it. `without` names real
+ * states whose folders the scratch copy leaves out, so a test can take one as a state Taxi doesn't prepare, whichever
+ * states the year's rules cover: a state its folder alone declares, not California or New York, which
+ * rules/us/2025/states.yaml declares too.
  */
-export function testStateRules(codes: Partial<Record<TestState, string>>, edit: (state: TestState, text: string) => string = (_, text) => text): RuleSet {
+export function testStateRules(
+  codes: Partial<Record<TestState, string>>,
+  edit: (state: TestState, text: string) => string = (_, text) => text,
+  without: readonly string[] = [],
+): RuleSet {
   const root = mkdtempSync(join(tmpdir(), "taxi-zephyr-"));
   try {
     cpSync(join(RULES_ROOT, "us"), join(root, "us"), { recursive: true });
+    for (const code of without) rmSync(join(root, "us/2026/states", code.toLowerCase()), { recursive: true, force: true });
     const own = (Object.keys(codes) as TestState[]).filter((state) => codes[state] === state);
     for (const [state, code] of Object.entries(codes) as [TestState, string][]) {
       const folder = join(root, "us/2026/states", code.toLowerCase());
+      rmSync(folder, { recursive: true, force: true });
       cpSync(join(APP_ROOT, "test/fixtures/state-machinery", state.toLowerCase()), folder, { recursive: true });
       for (const file of readdirSync(folder)) writeFileSync(join(folder, file), edit(state, readFileSync(join(folder, file), "utf8")).replaceAll(state, code));
     }

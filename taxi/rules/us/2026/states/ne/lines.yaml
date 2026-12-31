@@ -103,7 +103,13 @@ lines:
     formula: "if(line.NE.prepared == 1, if(line.US.claimable == 1, min(round(line.US.standard, 0), line.NE.chart), line.NE.chart), 0)"
     source: >-
       [BOOK] p. 11: with line 2b checked, "your standard deduction is the smaller of the federal standard deduction allowed
-      on line 12e ... or the Nebraska standard deduction from the following chart"; Neb. Rev. Stat. 77-2716.01(3)(a)
+      on line 12e ... or the Nebraska standard deduction from the following chart"; Neb. Rev. Stat. 77-2716.01(3)(a). With
+      no federal standard deduction, as the spouse itemizes (US.noStandard), DOR's forms: the chart for someone who can't
+      be claimed, and $0 for someone who can ([BOOK] p. 11; DOR guidance 8-364, Rev. 3-2023, p. 6: "a taxpayer required
+      to itemize deductions under the federal rules for married, filing separately returns" may use "the larger of the
+      itemized deductions or the Nebraska standard deduction"), not 77-2716.01(3)(a)'s "the smaller of the federal standard
+      deduction actually allowed" read as $0 for anyone who doesn't itemize federally (Chengjun Yuan's decision, 2026-12-31,
+      tax check SUG-13299)
   NE1040.7:
     label: "Form 1040N, line 7: federal itemized deductions (Schedule A, line 18)"
     formula: "if(line.NE.prepared == 1, if(line.US.itemizes == 1, round(line.SA.17, 0), 0), 0)"
@@ -120,7 +126,11 @@ lines:
   NE1040.10:
     label: "Form 1040N, line 10: the larger of lines 6 and 9"
     formula: "if(line.NE.prepared == 1, if(line.US.itemizes == 1, max(line.NE1040.6, line.NE1040.9), line.NE1040.6), 0)"
-    source: "[BOOK] p. 11: \"If you use the standard deduction on the federal return, you must use the Nebraska standard deduction\"; Neb. Rev. Stat. 77-2716.01(4)"
+    source: >-
+      [BOOK] p. 11: "If you use the standard deduction on the federal return, you must use the Nebraska standard
+      deduction", and "All taxpayers that claimed itemized deductions ... are allowed the larger of the Nebraska standard
+      deduction or federal itemized deductions", a spouse's itemizing on their own return included (DOR guidance 8-364,
+      Rev. 3-2023, p. 6; tax check SUG-13299); Neb. Rev. Stat. 77-2716.01(4)
   NE1040.11:
     label: "Form 1040N, line 11: line 5 less line 10, negative if it is"
     formula: "line.NE1040.5 - line.NE1040.10"

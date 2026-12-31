@@ -80,7 +80,7 @@ export const everydayTasks: DocTopic = {
             <b>Send for signature.</b> With e-signature on, <b>Actions › Send for signature</b> on a grant or share issuance
             waiting for signatures sends it through Esign (a grant recorded awaiting signatures opens it straight away).
             Press the plus sign to add a file: <b>Upload document</b> uploads a PDF, then opens it to place the signature and
-            date boxes, with who signs and by when on the same screen. <b>Add file</b> takes you back to the files, where
+            date boxes, with who signs and by when on the same screen. <b>Add file</b> takes you back to the files, where{" "}
             <b>Add another file</b> adds the next, up to 10 (5 MB and 100 pages in all), <b>Edit</b> opens the boxes of one again and <b>Remove</b> takes
             it out. <b>Send</b> sends them all, together as one agreement, in the order listed; one without boxes goes along
             to be read. Add them all before you send: once they sign,
@@ -89,7 +89,7 @@ export const everydayTasks: DocTopic = {
             them first. If a box is missing, Cap Table says what that means, naming the documents when several go together, and
             asks before it sends: anyone with a
             box of any kind is e-mailed to fill it in; a signer without one isn't asked, and the security is executed
-            without them; and with no box for anyone, everyone signs on a page added at the end.
+            without them; and with no box for anyone, everyone signs on a page added at the end.{" "}
             <b>Save template</b> keeps the document with its boxes to send again, and takes you back
             to where you choose a file, and <b>Or use a template</b> lists it: choosing one opens the document it was made on,
             with its boxes in place, ready to add, and <b>Save template</b> then offers to update that template or save a new
@@ -163,7 +163,7 @@ export const everydayTasks: DocTopic = {
             the termination takes effect. The personal e-mail given in step 1 is added as their own address at once, even for a
             scheduled termination, unless they already have one; without domains it is added beside the others. Every address is
             told of each change, and the stakeholder's page then offers to invite the personal address to Cap Table. When their
-            company account leaves the organization and no one else signs in for them, Needs attention lists them under
+            company account leaves the organization and no one else signs in for them, Needs attention lists them under{" "}
             <b>Holders who lost their sign-in</b> until someone signs in at their personal address.
           </p>
         </>

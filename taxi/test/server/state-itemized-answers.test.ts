@@ -65,7 +65,7 @@ describe("New York's and California's itemized deduction answers", () => {
     expect((await estimate()).result.people[0]!.unhandled).toEqual([
       "Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions",
     ]);
-    expect((await server.call("GET", `/api/years/2026-us/returns/${ida.id}/forms`)).status).not.toBe(200);
+    expect((await server.call("GET", `/api/years/2026-us/returns/${ida.id}/forms`)).status).toBe(409);
 
     // Within it: subtraction F, and the return prints. No log line holds the amounts, each is kept as its answer only,
     // and the usage report counts nothing of them.

@@ -1,0 +1,226 @@
+# What goes where on Nebraska's 2026 forms (SUG-11019 §9 and §9.1, printing): form-layout.yaml says where, measured by
+# npm run form-layout from DOR's fill-in PDFs (never committed), each field placed by its name, the line it is for. Every
+# form is in whole dollars, its "00" printed beside each box ([BOOK] p. 4: "Do not change the pre-printed zeros in the
+# cents column", F1: wholeDollars, every amount rounded on its line); a negative amount (Form 1040N lines 5, 9 and 11, and
+# Form 2441N line 7, the same federal AGI as line 5) is written with a minus sign, as a person typing into DOR's fill-in
+# form would (F3); line 5 and line 59 are written even when 0 ("line 5 cannot be left blank", "If no use tax is due,
+# enter -0- on line 59", F2); and both questions at the top of page 1 are answered (F4: "Do not leave the question
+# blank"). The text is Helvetica, as DOR's forms (F5, 7-203 p. 2).
+# The Social Security numbers, the address, the high school district code, line 48's certificate number, Form PTC's
+# parcels and direct deposit stay for the person, as Finish says.
+forms:
+  NE1040N:
+    title: Form 1040N, Nebraska Individual Income Tax Return
+    url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n.pdf
+    applies: "line.NE.return == 1"
+    wholeDollars: true
+    sign: minus
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.NE.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.NE.joint == 1" }
+      # F4: the digital assets question, the federal return's answer (Yes on a joint return when either spouse answered
+      # Yes); the foreign adversarial company question, No: Taxi claims no business credit (R-NE3 refuses them).
+      digitalAssetsYes: { tick: "answer.digitalAssets or (line.NE.joint == 1 and spouse.answer.digitalAssets)" }
+      digitalAssetsNo: { tick: "not answer.digitalAssets and (line.NE.joint == 0 or not spouse.answer.digitalAssets)" }
+      foreignAdversarialNo: { tick: "line.NE.return == 1" }
+      # Line 1, the federal filing status ([BOOK] p. 10). The spouse's name and SSN on the married, filing separately line
+      # stay for the person: a separate return reads nothing of the other spouse (SUG-11019 §2).
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      # Lines 2a and 2b, as the federal return's line 12d boxes and line 12a.
+      you65: { tick: "person.ageDayBefore >= 65" }
+      youBlind: { tick: answer.isBlind }
+      spouse65: { tick: "line.NE.joint == 1 and spouse.person.ageDayBefore >= 65" }
+      spouseBlind: { tick: "line.NE.joint == 1 and spouse.answer.isBlind" }
+      claimYou: { tick: answer.canBeClaimed }
+      claimSpouse: { tick: "line.NE.joint == 1 and spouse.answer.canBeClaimed" }
+      # Line 3: a full-year resident's return (ST.scope refuses the others).
+      resident: { tick: "line.NE.return == 1" }
+      4a: { count: line.NE1040.4a }
+      4b: { count: line.NE1040.4b, when: "line.NE.joint == 1" }
+      4c: { count: line.NE1040.4c }
+      "4": { count: line.NE1040.4 }
+      "5": { value: line.NE1040.5, zero: true }
+      "6": line.NE1040.6
+      "7": line.NE1040.7
+      "8": line.NE1040.8
+      "9": line.NE1040.9
+      "10": line.NE1040.10
+      "11": line.NE1040.11
+      "12": line.NESI.15
+      "13": line.NESI.49
+      "14": line.NE1040.14
+      "15": line.NE1040.15
+      16b: line.NE1040.16b
+      16c: line.NE1040.16c
+      "16": line.NE1040.16
+      "17": line.NE1040.17
+      "18": line.NE1040.18
+      "23": line.NE1040.23
+      "34": line.NE1040.34
+      # Line 35's box: the Federal Tax Liability Worksheet's line 3 is used ([BOOK] p. 15).
+      federalTax: { tick: "line.NE.federalTaxUsed == 1" }
+      "35": line.NE1040.35
+      "36": line.NE1040.36
+      "37": line.NE1040.37
+      "40": line.NE1040.40
+      "42": line.NE1040.42
+      # Line 44's boxes: 97, the qualifying children; 98, the federal credit.
+      "97": { count: line.NE.eicChildren, when: "line.NE.eicFederal > 0" }
+      "98": line.NE.eicFederal
+      "44": line.NE1040.44
+      "45": line.NE1040.45
+      "48": line.NE1040.48
+      "54": line.NE1040.54
+      "56": line.NE1040.56
+      "58": line.NE1040.58
+      "59": { value: "0", zero: true }
+      "60": line.NE1040.60
+      "61": line.NE1040.61
+      "64": line.NE1040.64
+    # Line 4c's dependents, three on the form: those counted for the child tax credit or the credit for other
+    # dependents (Schedule 8812 lines 4 and 6: DEP.odcDependent), with "if more than three, see instructions" ([BOOK]
+    # p. 11): the worksheet lists the others for the statement. Each one's Social Security number stays for the person.
+    dependants:
+      when: "line.US.claimsDependants == 1 and line.US.filersTin == 1"
+      which: "line.DEP.odcDependent == 1"
+      columns: 3
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+      statement:
+        title: A statement with your other dependents, attached to Form 1040N
+        note: >-
+          Form 1040N's line 4c has room for three dependents: list the others, below, on a statement attached to your
+          return, with your name and Social Security number on it. The count on line 4c already includes them.
+        columns:
+          - { heading: "first name", field: firstName }
+          - { heading: "last name", field: lastName }
+          - { heading: "Social Security number" }
+  # Schedule I, when Form 1040N's line 12 or 13 isn't 0 (its PDF's pages 1 and 2; Schedules II and III, pages 3 and 4,
+  # are refused).
+  NESI:
+    title: Nebraska Schedule I, Nebraska Adjustments to Income for Nebraska Residents
+    url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n_schs.pdf
+    applies: "line.NE.return == 1 and (line.NE1040.12 != 0 or line.NE1040.13 != 0)"
+    wholeDollars: true
+    sign: minus
+    printPages: { never: [3, 4] }
+    fields:
+      names: { text: returnNames }
+      "1": line.NESI.1
+      "2": line.NESI.2
+      "3": line.NESI.3
+      "15": line.NESI.15
+      "17": line.NESI.17
+      "19": line.NESI.19
+      "22": line.NESI.22
+      "34": line.NESI.34
+      "35": line.NESI.35
+      "41": line.NESI.41
+      "49": line.NESI.49
+  # Form 2441N, the refundable child and dependent care credit, when line 42 has it (federal AGI $29,000 or less): page 1;
+  # page 2 (Part III, dependent care benefits) when the federal Form 2441 has its Part III, its lines 14 to 31 those of
+  # federal lines 12 to 29 and lines 32 and 33 column (C)'s total and line 3; its instructions (pages 3 to 5) never.
+  # Part I's care providers stay for the person, as on the federal form.
+  NE2441N:
+    title: Form 2441N, Nebraska Child and Dependent Care Expenses
+    url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_2441n.pdf
+    applies: "line.NE.return == 1 and line.NE1040.42 > 0"
+    wholeDollars: true
+    sign: minus
+    printPages: { never: [3, 4, 5], ifCompleted: [2] }
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames, when: "line.US.carePartIII == 1" }
+      # Line 3 adds column (C), each person's expenses in whole dollars (NE2441N.3); lines 4 and 5 are the federal Form
+      # 2441's, in whole dollars as Form 2441N asks ([BOOK] p. 4).
+      "3": line.NE2441N.3
+      "4": { value: "round(line.F2441.4, 0)", when: "line.US.paidForCare == 1" }
+      "5": { value: "round(line.F2441.5, 0)", when: "line.US.paidForCare == 1" }
+      "6": line.NE2441N.6
+      "7": line.NE1040.5
+      # The federal and the state decimals about the point the form prints: the whole part before it (form-layout.ts
+      # places it there), the hundredths after it, as Form 8863's decimals are written ("1" and "00" for 1.00).
+      "8": { count: "floor(line.NE2441N.8, 1)", digits: 1 }
+      8digits: { count: "(line.NE2441N.8 - floor(line.NE2441N.8, 1)) * 100", digits: 2 }
+      "9": { count: "floor(line.NE2441N.9, 1)", digits: 1 }
+      9digits: { count: "(line.NE2441N.9 - floor(line.NE2441N.9, 1)) * 100", digits: 2 }
+      "10": line.NE2441N.10
+      "11": line.NE2441N.11
+      # Part III, as the federal Form 2441's: no benefits from a sole proprietorship or partnership (line 24), none
+      # deductible (26). Line 32 adds column (C), as line 3 does, and line 33 is the smaller of lines 31 and 32.
+      "14": { value: "round(line.F2441.12, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "15": { value: "round(line.F2441.13, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "16": { value: "round(line.F2441.14, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "17": { value: "round(line.F2441.15, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "18": { value: "round(line.F2441.16, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "19": { value: "round(line.F2441.17, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "20": { value: "round(line.F2441.18, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "21": { value: "round(line.F2441.19, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "22": { value: "round(line.F2441.20, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "23": { value: "round(line.F2441.21, 0)", when: "line.US.carePartIII == 1" }
+      "24": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "25": { value: "round(line.F2441.15, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "26": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "27": { value: "round(line.F2441.25, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "28": { value: "round(line.F2441.26, 0)", when: "line.US.carePartIII == 1", zero: true }
+      "29": { value: "round(line.F2441.27, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1" }
+      "30": { value: "round(line.F2441.25, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "31": { value: "round(line.F2441.29, 0)", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "32": { value: "line.NE.careExpenses", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "33": { value: "line.NE2441N.3", when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+    # Part II, the qualifying persons, as the federal Form 2441's line 2: three on the form, in its order, and with more,
+    # "attach a statement to your return with the required information. Be sure to put your name and SSN on the
+    # statement" ([2441N] p. 3, line 2; tax check SUG-12818, N1): the worksheet lists the others for it. Each one's Social
+    # Security number and expenses (columns B and C) stay for the person: their expenses are DEP.careNetExpenses in whole
+    # dollars (DEP.neCareExpenses), which lines 3 and 32 add (NE.careRefundable's note; tax check SUG-13019, O8-1).
+    dependants:
+      when: "line.US.paidForCare == 1"
+      which: "line.DEP.careQualifies == 1"
+      order: { highest: line.DEP.careNetExpenses }
+      columns: 3
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+      statement:
+        title: A statement with your other qualifying persons, attached to Form 2441N
+        note: >-
+          Form 2441N's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying
+          expenses. On a statement attached to your return, give the same information for each of the others, below, and
+          put your name and Social Security number on it. The credit Taxi worked out already counts them.
+        columns:
+          - { heading: "(A) first name", field: firstName }
+          - { heading: "(A) last name", field: lastName }
+          - { heading: "(B) Social Security number" }
+          - { heading: "(C) qualified expenses incurred and paid in {year} for them, in whole dollars: the care you entered for them in Taxi or, when Taxi filled in Form 2441N's Part III, their column (d) on your federal Form 2441's statement" }
+  # Form PTC, the community college property tax credit, when line 45 has it: page 1, lines 1 and 2a (the total the
+  # person entered); Part B's parcels stay for the person. Its instructions (pages 2 and 3) never print.
+  NEPTC:
+    title: Form PTC, Nebraska Property Tax Credit
+    url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_ptc.pdf
+    applies: "line.NE.return == 1 and line.NE1040.45 > 0"
+    wholeDollars: true
+    printPages: { never: [2, 3] }
+    fields:
+      name: { text: returnNames }
+      form1040N: { tick: "line.NE.return == 1" }
+      "1": line.NE1040.45
+      2a: line.NE1040.45
+  # Form 1040N-V, the payment voucher, with an amount due ([V]: "mail this voucher and payment").
+  NE1040V:
+    title: Form 1040N-V, Nebraska Individual Payment Voucher
+    url: https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n-v.pdf
+    applies: "line.NE.return == 1 and line.NE1040.60 > 0"
+    wholeDollars: true
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.NE.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.NE.joint == 1" }
+      amount: line.NE1040.60

@@ -91,7 +91,7 @@ Run from `taxi/` unless noted.
 | `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic; `states.tsx` places the states' Docs text in them |
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/`: overview, tax basics and how it works are written from `docs/templates/` by `npm run docs` |
 | `docs/templates/`, `docs/fragments.md`, `rules/us/<year>/states/<code>/docs.md` | The public pages that speak of the states, with a `{{…}}` where each slot's states go (`scripts/docs-source.ts`); each state's Docs text, by slot (`src/app/shared/docs/state-docs.ts`); Washington's, which has no rules folder |
-| `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them (`test/support/stored-files.ts`; never the compiled rule sets, which are in `node_modules`), stay within 24 MiB and 2,900 files, under Taxi's allowance of 25 MiB and 3,000 files (`insulin.storage` in `package.json`). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
+| `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them (`test/support/stored-files.ts`; never the compiled rule sets, which are in `node_modules`), stay within 38 MiB and 2,900 files, under Taxi's allowance of 40 MiB and 3,000 files (`insulin.storage` in `package.json`, the owner's decision of 2026-12-30). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
 | `test/support/states/`, `test/support/state-fixtures.ts` | Each US state's test fixture, `<code>.ts`, which the shared tests build their lists of the states from ("A US state's rules") |
 
@@ -194,9 +194,9 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
   `<a download>`; no fonts, scripts or images from CDNs.
 - **Dependencies:** exact versions from registry.npmjs.org, pure JavaScript, no install scripts.
 - **Stored files:** 1 MiB a file at most. The Insulin AppBuilder stores at most 2,000 files and 10 MiB of an app;
-  Taxi declares more, 3,000 files and 25 MiB (`insulin.storage` in `package.json`, the owner's decision of 2026-12-21),
+  Taxi declares more, 3,000 files and 40 MiB (`insulin.storage` in `package.json`, the owner's decision of 2026-12-30),
   so every jurisdiction fits. Until the AppBuilder allows that much, a Taxi that stores more than 2,000 files or 10 MiB
-  can't be copied into the Insulin console; it still deploys from this repository. Taxi keeps within 24 MiB and 2,900 files
+  can't be copied into the Insulin console; it still deploys from this repository. Taxi keeps within 38 MiB and 2,900 files
   (`test/server/stored-size.test.ts`), with its golden cases in their stored form; its compiled rule sets are build output in
   `node_modules`, which the platform never stores.
 

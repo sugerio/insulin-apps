@@ -23,8 +23,8 @@ case), with:
 - **Answers:** each adult's answers to the year's questions, such as an RRSP deduction or whether they had rental
   income. From 2026, an adult of a US year who didn't live all of it in the state they lived in on December 31 also gives
   where they lived: each state (at most three) and the day they started living in each after the first, never an address.
-  It is kept with the year's answers, removed when they answer that they lived all year in that state, or when they are
-  taken out of the year or out of the profile, and never written to a log or a usage count.
+  It is kept with the year's answers while they answer that they didn't, removed when they answer that they did or clear
+  that answer, or when they are taken out of the year or out of the profile, and never written to a log or a usage count.
 - **Uploaded files:** each file uploaded for a year, kept as it was uploaded, with its name, size and fingerprint
   (SHA-256), and what reading it found. Slips read from a file link to it.
 - **Shares:** the address of each person the profile is shared with, their role, who shared it and when.

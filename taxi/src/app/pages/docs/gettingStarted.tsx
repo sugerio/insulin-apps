@@ -298,7 +298,7 @@ export const gettingStarted: DocTopic = {
             December 31, and each adult's province and whether they lived in Canada all year. For each return: its slips, your answers and the
             hints you applied. From 2026, an adult of a US year who didn't live all of it in the state they lived in on December 31 also gives
             where they lived: each state, at most three, and the day they started living in each after the first, never an address. That is
-            kept with the year's answers, removed when they answer that they lived all year in that state or are taken out of the year, and
+            kept with the year's answers while they answer that they didn't, removed when they answer that they did or clear that answer, or are taken out of the year, and
             never written to a log or a usage count. A file that is saved is kept as you uploaded it, until you delete it or a new version of it is read. Every change records who made it and when.
           </p>
           <p>

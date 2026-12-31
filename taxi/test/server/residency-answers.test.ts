@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -151,6 +153,36 @@ describe("where each adult lived in 2026, through the API", () => {
     estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     expect(estimate.result.people.flatMap((person) => person.unhandled)).toEqual([]);
     expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+  });
+
+  it("keeps where someone lived only beside a No: sent alone after a Yes or with no answer, it isn't stored, and clearing the No removes it", async () => {
+    let { ids, year } = await enter();
+    const p2 = ids.p2!;
+    const history = { residence1State: "OH", residence2State: "IL", residence2From: "2026-06-15" };
+    // The golden case's Yes is stored: the history sent alone, by a later request, is dropped; so it is with no answer.
+    year = await json<TaxYear>(save(year, p2, history));
+    expect(await holding("residence")).toEqual([]);
+    year = await json<TaxYear>(save(year, p2, { livedInStateAllYear: null }));
+    year = await json<TaxYear>(save(year, p2, history));
+    expect(await holding("residence")).toEqual([]);
+    expect(await holding("2026-06-15")).toEqual([]);
+    // After a No it is kept, sent alone; clearing the No (null) removes it with it.
+    year = await json<TaxYear>(save(year, p2, { livedInStateAllYear: false }));
+    year = await json<TaxYear>(save(year, p2, history));
+    expect(await holding("residence")).toHaveLength(3);
+    year = await json<TaxYear>(save(year, p2, { livedInStateAllYear: null }));
+    expect(await holding("residence")).toEqual([]);
+  });
+
+  it("says in the catalog and the API's docs how a date is answered, and that where someone lived is kept only beside their No", async () => {
+    const catalog = (await json<{ endpoints: { method: string; path: string; summary: string }[] }>(server.call("GET", "/api/catalog"))).endpoints;
+    const summary = catalog.find((each) => each.method === "PUT" && each.path.endsWith("/answers"))!.summary;
+    const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8");
+    const row = api.split("\n").find((line) => line.startsWith("| `PUT /api/years/{year}/answers` |"))!;
+    for (const text of [summary, row].map((each) => each.replaceAll("`", ""))) {
+      expect(text).toMatch(/A date is YYYY-MM-DD, a day of the year's own/);
+      expect(text).toMatch(/where an adult of a US year lived \(residence1State to residence3From\) is kept only beside their No to livedInStateAllYear: a Yes, or clearing that answer, removes it/);
+    }
   });
 
   it("asks a third state after a move to another state first, and refuses a fourth by name", async () => {

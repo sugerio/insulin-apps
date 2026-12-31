@@ -72,10 +72,18 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
     .filter(([, value]) => value !== null)
     .flatMap(([id]) => rules.questions.get(id)!.replaces ?? [])
     .filter((old) => !(old in input.answers));
-  // Where someone lived in the year (RESIDENCE) is kept only while they didn't live all of it in their state on December
-  // 31: a Yes to that removes it, in the same batch, also when it is sent with the Yes (Personal info sends what it shows).
-  const history = RESIDENCE.periods.flatMap((period): string[] => [period.state, ...("from" in period ? [period.from] : [])]);
-  const moved = input.answers[RESIDENCE.allYear] === true ? history.filter((id) => rules.questions.has(id)) : [];
+  // Where someone lived in the year (RESIDENCE) is kept only while they answer that they didn't live all of it in their
+  // state on December 31: a Yes, or clearing that answer, removes it in the same batch, also when it is sent with them
+  // (Personal info sends what it shows); sent without a No, given now or stored, it isn't kept. The stored answer is read
+  // under the revision this batch checks, so a change to it meanwhile refuses the batch (409).
+  const history = RESIDENCE.periods.flatMap((period): string[] => [period.state, ...("from" in period ? [period.from] : [])]).filter((id) => rules.questions.has(id));
+  const allYear =
+    RESIDENCE.allYear in input.answers
+      ? input.answers[RESIDENCE.allYear]
+      : history.some((id) => input.answers[id] != null)
+        ? (await loadWorkspace(db, caller.owner, row.id)).answers[input.personId]?.[RESIDENCE.allYear]
+        : false;
+  const moved = allYear === false ? [] : history;
   const answers = Object.entries(input.answers).filter(([question]) => !moved.includes(question));
   // (One sent as null is cleared by its own statement.)
   await runGuarded(db, [

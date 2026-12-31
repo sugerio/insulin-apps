@@ -14,6 +14,7 @@ import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { insertChallenge } from '../src/db/mfa.ts'
 import { accountBySso, joinOrgBySso, markSsoLinked, touchProviderUse } from '../src/db/sso.ts'
+import { emailKey } from '../src/owner-domain.ts'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
@@ -106,8 +107,8 @@ async function seedAccount(email, { confirmed = true, name = 'Seeded Person' } =
   const id = randomUUID()
   const now = Date.now()
   await h.sql(
-    'INSERT INTO users (id, email, name, password_hash, email_verified_at, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)',
-    id, email, name, await passwordHash(), confirmed ? now : null, now,
+    'INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, created_at, updated_at) VALUES (?1, ?2, ?7, ?3, ?4, ?5, ?6, ?6)',
+    id, email, name, await passwordHash(), confirmed ? now : null, now, emailKey(email),
   )
   await h.sql(
     'INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at) VALUES (?1, ?2, NULL, 0, ?3, ?3, ?4)',

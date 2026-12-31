@@ -197,7 +197,7 @@ test('the domain check is inside the insert and the acceptance: a setting turned
   assert.equal(await insertInvitation(h.db, { id, email: insider.email, ...fields }), true)
   assert.equal((await findInvitation(h.db, id)).status, 'pending')
   await h.sql("DELETE FROM sso_domains WHERE org_id = ?1 AND domain = 'race-corp.test'", orgId)
-  assert.equal(await acceptInvitation(h.db, id, insider.id, insider.email, Date.now(), 100), false)
+  assert.equal(await acceptInvitation(h.db, { id, userId: insider.id, invitedEmail: insider.email, now: Date.now(), memberLimit: 100 }), false)
   assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, insider.id))[0].n, 0)
   assert.equal((await findInvitation(h.db, id)).status, 'pending')
 

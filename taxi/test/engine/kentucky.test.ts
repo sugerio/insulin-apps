@@ -583,6 +583,32 @@ describe("Kentucky's 2026 return (Form 740)", () => {
       for (const who of ["p1", "p2"]) expect(asked(twoStates, who), who).not.toContain("kyNationalGuard");
     });
 
+    it("on Filing Status 4, a spouse's refused return doesn't stop the other's, which reads its line 18 (KRS 141.081(4))", () => {
+      // ky-separate-low-income: spouses living together, each on their own Form 740, whose deductions are chosen together
+      // from both returns' line 18. The spouse didn't live in Kentucky all year, or has a W-2 for Ohio: the spouse's return
+      // is refused, and the person preparing's is still worked out ($302, a $250 refund), so the spouse is still asked.
+      const partYear = golden("ky-separate-low-income", { p2: { livedInStateAllYear: false } });
+      const ohio = golden("ky-separate-low-income");
+      ohio.slips = ohio.slips.map((slip) => (slip.type === "W2" && slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "15": "OH" } } : slip));
+      for (const [name, input] of [["part-year", partYear], ["Ohio W-2", ohio]] as const) {
+        expect(unhandled(input, "p2"), name).toHaveLength(1);
+        expect([lineOf(input, "KY.sepBoth"), lineOf(input, "KY740.19"), lineOf(input, "KY740.41"), lineOf(input, "KY740.19", "p2")], name).toEqual(["1", "302", "250", null]);
+        expect(unhandled(input), name).toEqual([]);
+        expect(asked(input, "p2"), name).toContain("kyNationalGuard");
+      }
+      // The other way round: the person preparing's return refused, the spouse's still worked out ($197, a $150 refund).
+      const selfPartYear = golden("ky-separate-low-income", { p1: { livedInStateAllYear: false } });
+      expect([lineOf(selfPartYear, "KY740.19", "p2"), lineOf(selfPartYear, "KY740.41", "p2"), lineOf(selfPartYear, "KY740.19")]).toEqual(["197", "150", null]);
+      expect(unhandled(selfPartYear, "p2")).toEqual([]);
+      expect(asked(selfPartYear)).toContain("kyNationalGuard");
+      // Both returns refused: the answer changes neither, so neither spouse is asked.
+      const bothPartYear = golden("ky-separate-low-income", { p1: { livedInStateAllYear: false }, p2: { livedInStateAllYear: false } });
+      for (const who of ["p1", "p2"]) {
+        expect(unhandled(bothPartYear, who), who).toHaveLength(1);
+        expect(asked(bothPartYear, who), who).not.toContain("kyNationalGuard");
+      }
+    });
+
     it("Yes without military pay: $20 on line 17 and in Schedule ITC, Section B; No: none", () => {
       // ky-single-wages: Kentucky AGI $40,120 less $3,360 is $36,760; 3.5% is $1,286.60, $1,287; less $20, $1,267; $1,300
       // withheld, a $33 refund. No (the golden case): $1,287, a $13 refund.

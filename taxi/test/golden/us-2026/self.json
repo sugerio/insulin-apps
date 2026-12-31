@@ -84,7 +84,11 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{
+"p1":{
+"differ":{"priorYearCare":false,"careOwnBusinessBenefits":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}
+}
+},
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1A":"20000"}}]
 },
 "expected":{

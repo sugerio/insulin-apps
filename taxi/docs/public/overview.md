@@ -40,7 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's, Vermont's and Arkansas's 2026 returns: once the agency's forms are out (Minnesota's and Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -60,7 +60,7 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Nebraska's Form 1040N, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Maryland's Form 502 and Vermont's Form IN-111 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Nebraska's Form 1040N, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Maryland's Form 502, Vermont's Form IN-111 and Arkansas's Form AR1000F for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -501,9 +501,23 @@ the Department's own fill-in forms from tax.vermont.gov, then print, sign and ma
 and the worksheet say so once its 2026 forms are out; until then Finish names them as not out yet, by the Vermont
 Department of Taxes. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Arkansas's return (Form AR1000F, with AR1000ADJ, AR1000D, AR3, AR4, AR2441 and AR1000TC where they
+apply) for a full-year Arkansas resident. It adds up your income as Arkansas counts it: wages, interest (but U.S. and Arkansas
+bond interest), dividends, half of your net long-term capital gains, business profit, and your pension and IRA income less
+$6,000 each, leaving out social security and active-duty military pay. Then it takes the AR1000ADJ adjustments, the standard
+deduction or Arkansas's own itemized deductions (Form AR3), the tax table, the personal and dependant credits, the child care
+credit (AR2441) and the additional credit for qualified individuals. For a married couple filing jointly, it works out both a
+joint Arkansas return and one with a column for each spouse, and prepares the one that owes less. It doesn't fill in the
+Arkansas Department of Finance and Administration's forms, as the Department's rules have it approve forms produced by tax
+software. Until the Arkansas Department of Finance and Administration says whether its rules for tax software let Taxi fill in
+its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dfa.arkansas.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then Finish names
+them as not out yet, by the Arkansas Department of Finance and Administration. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones (North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's and Vermont's are listed instead, to type in, and Connecticut's to write by
+the federal ones (North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's, Vermont's and Arkansas's are listed instead, to type in, and Connecticut's to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
@@ -697,6 +711,12 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
+  has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
+  the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
+  and whether your plan's maximum is less than box 10 and the grace period's benefits together (line 21) where the
+  benefits excluded could be more than box 10; someone with a business of their own is asked whether they received
+  benefits from its own plan (lines 12, 22 and 24). A Yes to any of them is said on the return, which isn't printed.
   Married and filing separately, or married as head of household, without living apart from your spouse all of the last
   6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
   their U.S. gross income) and $2,500 (a spouse who was a full-time student or couldn't care for themselves counts as
@@ -916,14 +936,33 @@ interest, gifts carried over from an earlier year, a casualty or theft loss, or 
 qualified disaster loss added to the standard deduction included), and with car loan interest that another car's could
 raise, whether you also paid interest on a loan for another car that qualifies; and Credits, whether you owe another tax listed on
 Schedule 2. A Yes to any of them keeps the return from printing
-until Taxi works it out. A W-2 with wages
+until Taxi works it out. Credits also asks, for each of the earned income credit, the child tax credits (with the credit
+for other dependents) and the American opportunity credit the return claims, whether the IRS reduced or disallowed it
+for an earlier year, other than for a math or clerical error, by a decision final before you file; after a yes, a ban
+the IRS has told you of keeps the return from printing, and otherwise Finish names Form 8862 with that credit's part,
+unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
+math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
-education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
+education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the
+return is mailed, only where a credit that needs the number by the due date rests on it: mailed after the due date
+(with extensions), it no longer counts for the credit for other dependents, the child tax credit on a joint return or,
+for 2025, the education credits, and Finish says so; a deadline postponed for a disaster or a combat zone isn't worked
+out, as the sources don't say whether it moves that date. A number issued after the due date, and not applied for by
+then, is an answer of its own: it goes on the return, and counts for head of household, a qualifying surviving spouse
+and the credit for child care, but not for those credits; a 2025 lifetime learning credit lost only to the date says
+how the Code and the Instructions for Form 8863 differ, so you can claim it yourself knowingly. Form W-7 for a
+dependant goes only with a benefit the return claims for them (head of household, a qualifying surviving spouse, the
+credit for child care, the credit for other dependents or, for 2025, the American opportunity credit); without one,
+Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
+A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
+is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
+wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
+never makes you head of household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -961,6 +1000,18 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
+year.** Taxi used to count an ITIN applied for with Form W-7 for the credit for other dependents, the child tax credit
+on a joint return and, for 2025, the education credits, however late the return was mailed; it had no answer for a
+number issued after the due date; it sent Form W-7 for a dependant the return claimed no benefit for; and it counted a
+cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child
+or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your
+dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived
+with you all year. Such a return claimed too much. If you printed a 2025 or 2026 US return before this changed and one of these was yours, answer the new questions on Personal info and print it again: the credit for
+other dependents, the child tax credit, the education credits and the filing status can change, and Form W-7 for a
+dependant can be gone. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
+doesn't prepare.
 
 **A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
 child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security

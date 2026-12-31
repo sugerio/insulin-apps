@@ -85,7 +85,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -179,7 +179,7 @@
 }
 ]
 },
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

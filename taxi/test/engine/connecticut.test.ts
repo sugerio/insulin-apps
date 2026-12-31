@@ -69,8 +69,9 @@ const BASES: Record<Status | "qss", { name: string; person: string }> = {
 };
 function earning(status: Status | "qss", wages: number): EngineInput {
   const { name, person } = BASES[status];
-  // At a low income the federal earned income credit asks Schedule 3-A's questions, answered as ct-eitc-no-child-15000's.
-  const federal = { qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes" };
+  // At a low income the federal earned income credit asks Schedule 3-A's questions, and whether the IRS disallowed the
+  // credit before (SUG-8979), answered as ct-eitc-no-child-15000's.
+  const federal = { qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes", priorDisallowedEic: false };
   const input = golden(name, { p1: { ...federal, ctPropertyTaxHome: "0", ctPropertyTaxAuto1: "0", ctPropertyTaxAuto2: "0" }, p2: federal });
   let first = true;
   const slips = input.slips

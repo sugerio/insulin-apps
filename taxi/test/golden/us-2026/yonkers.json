@@ -64,7 +64,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Tara Quinn","role":"self","birthDate":"1986-07-07","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

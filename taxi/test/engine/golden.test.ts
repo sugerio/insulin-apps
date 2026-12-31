@@ -143,7 +143,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // joint-spouse-roth-conversion.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
-    // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
+    // (SUG-11452): non-zero in us-2026's moved-to-us-*.json. Form 8938's presence-abroad test met (SUG-11456, tax check
+    // SUG-13755 M1): non-zero in us-2026's form-8938-abroad-all-year-test-met.json.
     // A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3, SUG-8971): non-zero in us-2026's
     // abroad-ftc-us-loss-refused.json.
     // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
@@ -159,6 +160,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
     // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
     // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
+    // A child with an SSN who is neither a U.S. citizen nor a U.S. national, not counted for New York's Empire State
+    // child credit (incident SUG-9159, point 4; figures SUG-11288): non-zero in us-2026's ny-escc-resident-alien-child-ssn.json.
+    // A child whose number was issued after the return's due date (dependantTin late, SUG-9810), asked which for that credit
+    // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json. A sibling a filer someone can claim leaves out of that credit,
+    // weighed for the claimant note: non-zero in us-2026's ny-escc-claimable-sibling.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -198,6 +204,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.ownAbroadSales",
       "US.ownRothConversion",
       "US.partYearAbroad",
+      "US.ownLivesAbroad8938",
+      "US.livesAbroad8938",
       "F1116.usLoss",
       "S3.10",
       "US.ownInheritedTaxable",
@@ -229,6 +237,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.giftsTrustFundNote",
       "US.noStandard",
       "US.hohItemizes",
+      "DEP.esccNotCitizen",
+      "DEP.esccLate",
+      "DEP.esccLateAsk",
+      "DEP.esccClaimableLeft",
+      "NYS.esccClaimableLeft",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

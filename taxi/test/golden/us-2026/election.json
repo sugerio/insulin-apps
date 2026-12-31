@@ -57,7 +57,7 @@
 {"id":"p1","name":"Harper Cole","role":"self","birthDate":"1975-10-10","province":"TX","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["hasForeignAssets8938"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -91,7 +91,9 @@
 {"id":"p1","name":"Harper Cole","role":"self","birthDate":"1975-10-10","province":"TX","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasForeignIncomeOrFunds":true}}},
+"answers":{
+"p1":{"differ":{"hasForeignIncomeOrFunds":true,"hasForeignAssets8938Us":false},"absent":["hasForeignAssets8938"]}
+},
 "slips":[
 {
 "id":"p1-w2-0",

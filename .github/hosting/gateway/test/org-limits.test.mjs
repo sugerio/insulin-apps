@@ -13,7 +13,7 @@ import { COMPATIBILITY_DATE, gatewayDir } from './helpers/bundle.mjs'
 import { splitStatements, startGateway } from './helpers/harness.mjs'
 import { canonicalAllowanceKey, createOrg, orgAllowance, reconcileOwnerDomains } from '../src/db/orgs.ts'
 import { orgRequestMail } from '../src/mail/templates.ts'
-import { PUBLIC_MAIL_DOMAINS, checkOwnerDomain, isPublicMailDomain, ownerDomainOf, subdomainSuffix } from '../src/owner-domain.ts'
+import { PUBLIC_MAIL_DOMAINS, checkOwnerDomain, emailKey, isPublicMailDomain, ownerDomainOf, subdomainSuffix } from '../src/owner-domain.ts'
 
 let h
 before(async () => { h = await startGateway({ vars: { SUPPORT_EMAIL: 'help@example.test' } }) })
@@ -534,7 +534,7 @@ test('the daily reconcile puts owner domains and allowance keys in the form the 
   // Provider domains as constants, so no literal address of a real provider sits in the source (check-public-content).
   const regional = 'yahoo.co.uk'
   const googlemail = 'googlemail.com'
-  const user = async (id, email) => h.sql('INSERT INTO users (id, email, name, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)', id, email, 'Reconcile Person', now)
+  const user = async (id, email) => h.sql('INSERT INTO users (id, email, email_key, name, created_at, updated_at) VALUES (?1, ?2, ?5, ?3, ?4, ?4)', id, email, 'Reconcile Person', now, emailKey(email))
   await user('11111111-1111-4111-8111-111111111111', `alice@${regional}`)
   await user('22222222-2222-4222-8222-222222222222', `j.doe+x@${googlemail}`)
   await user('33333333-3333-4333-8333-333333333333', 'bea@team.reconcile.test')

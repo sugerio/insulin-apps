@@ -53,6 +53,8 @@ const ANSWERS = {
   foreignTrust: false,
   nomineeAmounts: false,
   hasForeignAccounts: false,
+  hasForeignAssets8938Us: false,
+  hasForeignAssets8938JointUs: false,
   paidForCare: false,
   digitalAssets: false,
   hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
@@ -473,6 +475,144 @@ describe("each person's state returns by kind, and the shared lines worked out f
       "You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare",
       zephyrRefuses,
     ]);
+  });
+});
+
+describe("where each adult lived in 2026, and the part-year resident's returns it gives (SUG-12314)", () => {
+  // Personal info asks where someone lived once they say they didn't live all year in their state on December 31
+  // (state-returns.yaml's residence questions, checked by ST.residence): each state in order, the day each move's period
+  // starts, the last the December 31 state's, at most three. Zephyr prepares a resident's return alone, as every real
+  // state does today; here Yarrow prepares a part-year resident's return too, and its lines count the days and months
+  // someone lived there, as a state's own lines would.
+  const rules = zephyrRules("ZZ", { partYear: true });
+  const HISTORY = ["residence1State", "residence2State", "residence2From"];
+  /** Someone in `state` on December 31 who didn't live there all year, with where they lived as `history` says. */
+  const moved = (state: string, history: Answers = {}) => single(state, { answers: { livedInStateAllYear: false, ...history } });
+  const resultOf = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!;
+  const missing = (input: EngineInput) => resultOf(input).missing.map((each) => each.question);
+  /** Yarrow's days, and its months by any day, by 15 days or more, and whole, for the person preparing. */
+  const yarrow = (input: EngineInput) => {
+    const evaluation = new Evaluation(rules, input);
+    return ["YY.daysLived", "YY.anyDayMonths", "YY.halfMonths", "YY.wholeMonths"].map((id) => evaluation.line("p1", id).value?.toString());
+  };
+  const zephyrMoved = (from: string) => `You didn't live in Zephyr all of 2026, and lived in ${from} on January 1: you file Form ZZ-40NR, which Taxi doesn't prepare`;
+  const zephyrGeneric = "You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare";
+
+  it("asks where they lived only after a No, the third state only after a move to another state than December 31's, and refuses until then in today's words", () => {
+    expect(resultOf(single("ZZ")).questions).not.toEqual(expect.arrayContaining(["residence1State"]));
+    expect(missing(single("ZZ"))).toEqual([]);
+    // A No asks the state on January 1, the state moved to and the day; Zephyr's return is refused as it always was.
+    const no = moved("ZZ");
+    expect(missing(no)).toEqual(HISTORY);
+    expect(unhandled(rules, no)).toEqual([zephyrGeneric]);
+    // A move straight to Zephyr: two periods, and nothing more to ask.
+    const once = moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: "2026-06-15" });
+    expect(missing(once)).toEqual([]);
+    expect(resultOf(once).questions).toEqual(expect.arrayContaining(HISTORY));
+    expect(resultOf(once).questions).not.toContain("residence3State");
+    // A move to another state first asks the next one and its day.
+    const twice = moved("ZZ", { residence1State: "FL", residence2State: "GA", residence2From: "2026-03-01" });
+    expect(missing(twice)).toEqual(["residence3State", "residence3From"]);
+    // A No on a nonresident's return asks it too, and its refusal stays in its own words (Yarrow preparing no part-year
+    // return here, a Florida resident's Yarrow wages give a nonresident's).
+    const nonresidentOnly = zephyrRules();
+    const florida = single("FL", { answers: { livedInStateAllYear: false }, slips: [w2("w1", "p1", { "1": "20000", "5": "20000", "15": "YY", "16": "20000", "17": "900" })] });
+    const result = new Evaluation(nonresidentOnly, florida).result().people[0]!;
+    expect(result.missing.map((each) => each.question)).toEqual(HISTORY);
+    expect(result.unhandled).toEqual([
+      "You didn't live all of 2026 in the state you lived in on December 31: Taxi works out Yarrow's nonresident return (Form YY-40NR) only for someone who lived all year in another state",
+    ]);
+  }, 60_000);
+
+  it("counts the days and months lived in each state at January 1, December 31 and the edges of a year without February 29", () => {
+    // All year in Yarrow: 365 days, every month by each rule.
+    expect(yarrow(single("YY"))).toEqual(["365", "12", "12", "12"]);
+    // Moved to Yarrow on January 2: 364 days, January short of a whole month.
+    expect(yarrow(moved("YY", { residence1State: "ZZ", residence2State: "YY", residence2From: "2026-01-02" }))).toEqual(["364", "12", "12", "11"]);
+    // Moved away from Yarrow on January 2: January 1 alone.
+    expect(yarrow(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-01-02" }))).toEqual(["1", "1", "0", "0"]);
+    // Moved away on December 31: January 1 to December 30.
+    expect(yarrow(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-12-31" }))).toEqual(["364", "12", "12", "11"]);
+    // Moved to Yarrow on December 31: that day alone.
+    expect(yarrow(moved("YY", { residence1State: "ZZ", residence2State: "YY", residence2From: "2026-12-31" }))).toEqual(["1", "1", "0", "0"]);
+    // Moved away on March 1: January and all 28 days of February, whole months both.
+    expect(yarrow(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-03-01" }))).toEqual(["59", "2", "2", "2"]);
+    // Moved away on February 15: 14 days of February, short of 15. Moved to Yarrow on February 14: 15 of them.
+    expect(yarrow(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-02-15" }))).toEqual(["45", "2", "1", "1"]);
+    expect(yarrow(moved("YY", { residence1State: "ZZ", residence2State: "YY", residence2From: "2026-02-14" }))).toEqual(["321", "11", "11", "10"]);
+    // Left Yarrow on March 1 and came back on July 1: January and February, then July to December.
+    expect(yarrow(moved("YY", { residence1State: "YY", residence2State: "FL", residence2From: "2026-03-01", residence3State: "YY", residence3From: "2026-07-01" }))).toEqual(["243", "8", "8", "8"]);
+    // Never in Yarrow: none.
+    expect(yarrow(moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: "2026-05-01" }))).toEqual(["0", "0", "0", "0"]);
+  });
+
+  it("refuses answers that don't hold, and more than three states, by name, and stops the printing", () => {
+    const refusals = (history: Answers) => unhandled(rules, moved("ZZ", history)).filter((reason) => reason !== zephyrGeneric && !reason.startsWith("You didn't live in Zephyr"));
+    const twiceInARow = "Where you lived in 2026 names the same state twice in a row: on Personal info, give each state you moved to, in order, ending with the one you lived in on December 31";
+    expect(refusals({ residence1State: "ZZ", residence2State: "ZZ", residence2From: "2026-06-01" })).toEqual([twiceInARow]);
+    expect(refusals({ residence1State: "FL", residence2State: "GA", residence2From: "2026-03-01", residence3State: "GA", residence3From: "2026-09-01" })).toEqual([
+      "You lived in more than three states in 2026, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your state returns",
+      twiceInARow,
+    ]);
+    expect(refusals({ residence1State: "FL", residence2State: "ZZ", residence2From: "2026-01-01" })).toEqual([
+      "You moved on January 1, 2026: the state you lived in on January 1 is then the one you moved to. Check where you lived in 2026 on Personal info",
+    ]);
+    const order = "The day you moved again comes before, or on, the day of your first move: check where you lived in 2026 on Personal info";
+    expect(refusals({ residence1State: "FL", residence2State: "GA", residence2From: "2026-06-01", residence3State: "ZZ", residence3From: "2026-05-31" })).toEqual([order]);
+    expect(refusals({ residence1State: "FL", residence2State: "GA", residence2From: "2026-06-01", residence3State: "ZZ", residence3From: "2026-06-01" })).toEqual([order]);
+    // Three states are taken; a fourth (the third named isn't December 31's) is refused.
+    expect(refusals({ residence1State: "FL", residence2State: "GA", residence2From: "2026-03-01", residence3State: "ZZ", residence3From: "2026-09-01" })).toEqual([]);
+    const four = moved("ZZ", { residence1State: "FL", residence2State: "GA", residence2From: "2026-03-01", residence3State: "TX", residence3From: "2026-09-01" });
+    const more = "You lived in more than three states in 2026, the last the one you lived in on December 31: Taxi takes three at most, and doesn't prepare your state returns";
+    expect(unhandled(rules, four)).toContain(more);
+    expect(blockers(rules, four).p1).toContain(more);
+    // A day that isn't one of 2026's isn't an answer the engine takes (the server refuses it first).
+    for (const day of ["2025-12-31", "2026-02-29", "June 1"]) {
+      expect(() => new Evaluation(rules, moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: day })), day).toThrow("The answer to residence2From doesn't fit a date question");
+    }
+  });
+
+  it("gives a part-year resident's return in each state named that prepares one, and keeps the refusal of one that doesn't, naming the state lived in on January 1", () => {
+    // From Yarrow to Zephyr: Yarrow's part-year return, and Zephyr's resident return refused, naming Yarrow.
+    const toZephyr = moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-06-15" });
+    const evaluation = new Evaluation(rules, toZephyr);
+    expect(evaluation.stateReturns("p1")).toEqual([
+      { code: "YY", kind: "partYear" },
+      { code: "ZZ", kind: "resident" },
+    ]);
+    expect(unhandled(rules, toZephyr)).toContain(zephyrMoved("Yarrow"));
+    expect(blockers(rules, toZephyr).p1).toContain(zephyrMoved("Yarrow"));
+    // From Zephyr to Yarrow: Yarrow, the December 31 state, prepares it, so its residency isn't refused; Zephyr's isn't one.
+    const toYarrow = moved("YY", { residence1State: "ZZ", residence2State: "YY", residence2From: "2026-06-15", hasWages: false });
+    const there = new Evaluation(rules, toYarrow);
+    expect(there.stateReturns("p1")).toEqual([{ code: "YY", kind: "partYear" }]);
+    expect(unhandled(rules, toYarrow).filter((reason) => /all of 2026/.test(reason))).toEqual([]);
+    // Left Zephyr and came back: the refusal can't name a state lived in on January 1 other than Zephyr, so it says what it always did.
+    const back = moved("ZZ", { residence1State: "ZZ", residence2State: "YY", residence2From: "2026-03-01", residence3State: "ZZ", residence3From: "2026-07-01" });
+    expect(new Evaluation(rules, back).stateReturns("p1")).toEqual([{ code: "YY", kind: "partYear" }, { code: "ZZ", kind: "resident" }]);
+    expect(unhandled(rules, back)).toContain(zephyrGeneric);
+    // A state that doesn't prepare a part-year return gives none: from Florida to Zephyr, only Zephyr's.
+    expect(new Evaluation(rules, moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: "2026-06-15" })).stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
+    // The part-year kind reads where they lived: those answers are what Yarrow's lines read.
+    expect(evaluation.answersRead("p1", "YY.daysLived").map((each) => each.question)).toEqual(expect.arrayContaining(["livedInStateAllYear", ...HISTORY]));
+  });
+
+  it("reads the spouse's part-year state on a joint return only, and counts the kinds it reads as the line's inputs", () => {
+    // A couple in Zephyr on December 31; the spouse moved there from Yarrow on April 1, and files Yarrow's part-year return.
+    const history = { livedInStateAllYear: false, residence1State: "YY", residence2State: "ZZ", residence2From: "2026-04-01" };
+    const together = joint(["ZZ", "ZZ"], { answers: [{}, history] });
+    const apart: EngineInput = { ...together, family: { ...together.family, filingStatus: "separate" } };
+    for (const [name, input, withheld] of [["jointly", together, "0"], ["separately", apart, "2500"]] as const) {
+      const evaluation = new Evaluation(rules, input);
+      expect(evaluation.stateReturns("p2"), name).toEqual([{ code: "YY", kind: "partYear" }, { code: "ZZ", kind: "resident" }]);
+      // Yarrow's line read for the person preparing, who lived all year in Zephyr: the couple's Yarrow return's withholding
+      // (none of theirs is for Yarrow) filing jointly; filing separately, their own state's, Zephyr's $2,500, as before.
+      expect(evaluation.line("p1", "YY.ownWithheld").value?.toString(), name).toBe(withheld);
+    }
+    // Filing jointly, the kinds that chose the instance are the line's inputs: the spouse's history is asked, and shown.
+    const read = new Evaluation(rules, together).answersRead("p1", "YY.ownWithheld").map((each) => `${each.personId}.${each.question}`);
+    expect(read).toEqual(expect.arrayContaining(["p1.livedInStateAllYear", "p2.livedInStateAllYear", ...HISTORY.map((id) => `p2.${id}`)]));
+    expect(new Evaluation(rules, together).explain("p1", "line.YY.ownWithheld").inputs.map((each) => each.label)).toContain("Yarrow: the kind of return this person files there that Taxi prepares");
   });
 });
 
@@ -940,6 +1080,39 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(() => compileRules(chain, () => "test")).toThrow("visitor isn't a kind of state return: resident, partYear, nonresident");
   }, 60_000);
 
+  it("takes where each adult lived: a date on Personal info only, days and months where state.* is read, a choice's words in a reason, and a check that reads no kind (SUG-12314)", () => {
+    expect(withLine("ST.scopeOtherState", { formula: "if(state.days + stateMonths(1) + stateMonths(31) > 0, 0, 0)" })).not.toThrow();
+    expect(withLine("SCOPE.return", { formula: "stateMonths(15)" })).toThrow("stateMonths: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return");
+    expect(withLine("ST.scopeOtherState", { formula: "stateMonths(32)" })).toThrow("stateMonths takes a whole number of days from 1 to 31, or a param that holds one");
+    expect(withLine("ST.scopeOtherState", { formula: "stateMonths(0.5)" })).toThrow("stateMonths takes a whole number of days from 1 to 31");
+    // A date is an adult's, asked on Personal info, with no default.
+    const question = (id: string, change: Record<string, unknown>) => load((rules) => ({ ...rules, questions: { ...rules.questions, [id]: { ...rules.questions[id]!, ...change } } }));
+    expect(question("residence2From", { module: "income" })).toThrow("questions.residence2From: A date is an adult's answer on Personal info (module about)");
+    expect(question("residence2From", { default: "2026-01-01" })).toThrow("questions.residence2From: A date is an adult's answer on Personal info");
+    // A reason names a choice's answer in its option's words, and nothing else of an answer.
+    expect(withLine("ST.scopeSpouse", { formula: 'if(given(answer.residence1State), unsupported("You lived in {answer.residence1State}"), 0)' })).not.toThrow();
+    expect(withLine("ST.scopeSpouse", { formula: 'unsupported("You moved on {answer.residence2From}")' })).toThrow("{answer.residence2From}: a reason names the answer of an adult's choice");
+    expect(withLine("ST.scopeSpouse", { formula: "if(given(line.ST.scope), 1, 0)" })).toThrow("given takes an answer: answer.<id> or spouse.answer.<id>");
+    // A state that prepares a part-year return needs the questions and the check, which reads no kind of return.
+    const partYear = (change: (rules: CompiledRules) => CompiledRules) => load((rules) => change({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, kinds: ["resident", "partYear"] } } }));
+    expect(partYear((rules) => rules)).not.toThrow();
+    expect(partYear((rules) => ({ ...rules, lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: 'if(state.kind == "partYear", 1, 0)' } } }))).toThrow(
+      "states.CA: ST.residence finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ST.residence does",
+    );
+    const without = (rules: CompiledRules): CompiledRules => ({
+      ...rules,
+      lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: "1" } },
+      questions: Object.fromEntries(Object.entries(rules.questions).filter(([id]) => id !== "residence3From")),
+    });
+    // Nor through a spouse's shared line its reasons name, whose instance a kind chooses when the reason is said.
+    expect(partYear((rules) => ({ ...rules, lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: 'unsupported("Your spouse had {spouse.line.ST.ownWithheld} withheld")' } } }))).toThrow(
+      "states.CA: ST.residence finds a part-year return, so it reads no kind of return",
+    );
+    expect(partYear(without)).toThrow(
+      "states.CA: Where a person lived in the year needs an adult's question residence3From, a date",
+    );
+  }, 60_000);
+
   it("takes a state's other returns, each with a name, result lines, a balance and an outcome line of its own (SUG-12311)", () => {
     // New Jersey's entry with a second return, as its part-year build will give it (the NJ-1040NR): loading checks each.
     const nj = compiled.states!.NJ!;
@@ -983,8 +1156,18 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(withFormToAdd({ applies: 'state.kind == "resident"' })).toThrow(
       `formsToAdd.${year.id}, column 1: state.kind: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`,
     );
+    // It counts the days or months someone lived there as a line of the folder does, from where they lived (SUG-12314).
+    expect(withFormToAdd({ applies: "state.days + stateMonths(15) > 0", state: "NJ" })).not.toThrow();
+    expect(
+      load((rules) => ({
+        ...rules,
+        questions: Object.fromEntries(Object.entries(rules.questions).filter(([id]) => id !== "residence3From")),
+        lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: "1" } },
+        formsToAdd: rules.formsToAdd.map((each) => (each.id === year.id ? { ...each, applies: "stateMonths(15) > 6", state: "NJ" } : each)),
+      })),
+    ).toThrow(`formsToAdd.${year.id}: Where a person lived in the year needs an adult's question residence3From, a date`);
     expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
-    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code and kind");
+    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind and days");
     expect(withLine("NJ.scope", { state: "ZZ" })).toThrow("lines.NJ.scope: Worked out for states.ZZ, which the year doesn't have");
     expect(withLine("ST.scope", { state: "NJ" })).toThrow("lines.ST.scope: A shared state line (ST.*) is the year's");
     // The wages that find a nonresident's return read no kind of return.

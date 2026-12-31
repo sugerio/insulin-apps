@@ -66,7 +66,13 @@
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"ri529":"1200","studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"ri529":"1200",
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
 "p2":{
@@ -203,7 +209,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -321,7 +328,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -439,7 +447,8 @@
 "brokerBasisCorrection":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
@@ -573,7 +582,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"hasForeignAssets8938Us":false},
 "absent":["paidForCare","hasMarketplace","wantsPublicBenefit","publicBenefitEligible"]
 }
 },
@@ -683,7 +692,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":false},
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasForeignAssets8938Us":false},
 "absent":["paidForCare","hasMarketplace","wantsPublicBenefit","publicBenefitEligible"]
 }
 },
@@ -791,7 +800,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"riFullYearCoverage":false,"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{
+"riFullYearCoverage":false,
+"nomineeAmounts":false,
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -948,7 +966,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1061,7 +1080,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace","wantsPublicBenefit","publicBenefitEligible"]
 }
@@ -1207,7 +1227,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1313,7 +1334,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Jo Park","role":"self","birthDate":"1986-08-08","province":"RI","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false}}},
+"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1420,7 +1441,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"riEstimatedPayments":"400","riExtensionPayment":"500","nomineeAmounts":false,"qualifyingChildOfOther":"no"}
+"differ":{
+"riEstimatedPayments":"400",
+"riExtensionPayment":"500",
+"nomineeAmounts":false,
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1555,7 +1582,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1671,7 +1699,8 @@
 "riOtherStateInterest":"800",
 "riUsObligationDividends":"300",
 "nomineeAmounts":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1781,7 +1810,12 @@
 {"residentAllYear":true,"province":"RI","id":"p1","name":"Rafa Mendes","role":"self","birthDate":"1996-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin"},"absent":["wantsPublicBenefit","publicBenefitEligible"]}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"tin":"itin","hasForeignAssets8938Us":false},
+"absent":["wantsPublicBenefit","publicBenefitEligible"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1941,7 +1975,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
@@ -2101,7 +2136,8 @@
 "nomineeAmounts":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2262,7 +2298,8 @@
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
 "riSpouseExemption":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2404,7 +2441,8 @@
 "riSpouseExemption":true,
 "riPropertyTaxRelief":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2519,7 +2557,8 @@
 "riMilitaryPension":"24000",
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
-"indirectRollover":false
+"indirectRollover":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2634,7 +2673,11 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"riOtherAdditions":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{"riOtherAdditions":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2744,7 +2787,11 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"riOtherCredits":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{"riOtherCredits":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2857,7 +2904,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"riOtherSubtractions":true,"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{
+"riOtherSubtractions":true,
+"nomineeAmounts":false,
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2970,7 +3026,12 @@
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
 "p2":{
@@ -3122,7 +3183,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3243,7 +3305,12 @@
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
 "p2":{
@@ -3370,7 +3437,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3510,7 +3577,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3628,7 +3696,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3753,7 +3821,8 @@
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
 "missedRmd":false,
-"riPropertyTaxRelief":true
+"riPropertyTaxRelief":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3877,7 +3946,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3996,7 +4066,8 @@
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
 "missedRmd":false,
-"riPropertyTaxRelief":false
+"riPropertyTaxRelief":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4114,7 +4185,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4232,7 +4304,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4350,7 +4423,8 @@
 "nomineeAmounts":false,
 "qualifyingChildOfOther":"no",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4476,7 +4550,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "medicaidWaiverPayments",
@@ -4635,7 +4710,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "medicaidWaiverPayments",
@@ -4794,7 +4870,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":[
 "medicaidWaiverPayments",
@@ -4961,7 +5038,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages","wantsPublicBenefit","publicBenefitEligible"]
 }
@@ -5076,7 +5154,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"riSpouseExemption":false
+"riSpouseExemption":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["wantsPublicBenefit","publicBenefitEligible"]
 },
@@ -5089,7 +5168,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
-"riSpouseExemption":false
+"riSpouseExemption":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","wantsPublicBenefit","publicBenefitEligible"]
 }
@@ -5297,7 +5377,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"riSpouseExemption":false
+"riSpouseExemption":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["wantsPublicBenefit","publicBenefitEligible"]
 },
@@ -5307,7 +5388,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"riSpouseExemption":false
+"riSpouseExemption":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","wantsPublicBenefit","publicBenefitEligible"]
 }
@@ -5539,7 +5621,8 @@
 "riSpouseExemption":true,
 "riPropertyTaxRelief":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5681,7 +5764,8 @@
 "riSpouseExemption":false,
 "riPropertyTaxRelief":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5791,7 +5875,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"ri529":"750","riUseTax":"35","nomineeAmounts":false},
+"differ":{"hasInterest":true,"ri529":"750","riUseTax":"35","nomineeAmounts":false,"hasForeignAssets8938Us":false},
 "absent":["wantsPublicBenefit","publicBenefitEligible"]
 }
 },
@@ -5900,7 +5984,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6008,7 +6092,12 @@
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
 "p2":{
@@ -6135,7 +6224,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6240,7 +6329,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"RI","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"riUseTax":"120","nomineeAmounts":false,"qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{"differ":{"riUseTax":"120","nomineeAmounts":false,"qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

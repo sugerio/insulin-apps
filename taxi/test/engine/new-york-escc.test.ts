@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput, goldenNames } from "../support/golden.ts";
@@ -96,8 +97,7 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     for (const [name, children] of Object.entries(listed)) {
       const input = golden(name);
       expect(partTwo(input), name).toEqual(children);
-      const counted = input.family.dependants.filter((child) => line(input, "DEP.esccChild", child.id) === "1").length;
-      expect(Number(line(input, "IT213.1")) + Number(line(input, "IT213.3")), name).toBe(children.length || counted);
+      expect(Number(line(input, "IT213.1")) + Number(line(input, "IT213.3")), name).toBe(children.length);
     }
   });
 
@@ -124,12 +124,61 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     expect(notes(golden("ny-escc-itin-renewing"))).toEqual([expect.stringMatching(/Ari Moss's ITIN, applied for with this return/)]);
     expect(notes(golden("ny-escc-joint-spouse-applying"))).toEqual([expect.stringMatching(/^New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse/)]);
     // Q3: a sibling of a filer someone can claim.
-    expect(notes(golden("ny-escc-claimable-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Leo Moss out of New York's Empire State child credit\. Someone can claim you as a dependent/)]);
+    expect(notes(golden("ny-escc-claimable-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Leo Moss out of New York's Empire State child credit\. Someone can claim you, or your spouse on a joint return, as a dependent/)]);
     expect(notes(golden("ny-escc-claimable-own-child-and-sibling"))).toEqual([expect.stringMatching(/^Taxi leaves Ivy Chen out/)]);
     // Nothing to say where every child is counted, or where none would be.
     for (const name of ["ny-escc-citizen-child-ssn", "ny-escc-claimable-mother", "ny-escc-phase-out-not-asked", "ny-hoh-household-credit-no-number"]) {
       expect(notes(golden(name)), name).toEqual([]);
     }
+  });
+
+  it("says nothing where what it leaves out would give no credit after the reduction, or never could count", () => {
+    const wages = (input: EngineInput, amount: string) => {
+      for (const slip of input.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": amount, "5": amount, "16": amount };
+      return input;
+    };
+    // At $400,000 of wages the reduction takes any child's credit: no amended-return or claimant note.
+    expect(notes(wages(golden("ny-escc-child-applying"), "400000"))).toEqual([]);
+    expect(notes(wages(golden("ny-escc-claimable-sibling"), "400000"))).toEqual([]);
+    // The filer and the child both applying: the filer's note, once (the child would count too once both are issued).
+    const both = golden("ny-escc-child-applying");
+    both.answers.p1 = { ...both.answers.p1, hasValidSSN: false, tin: "applying" };
+    expect(notes(both)).toEqual([expect.stringMatching(/^New York's Empire State child credit needs the social security number or ITIN of you/)]);
+    // A filer someone can claim, applying, with only a sibling: the sibling would never count (Q3), so no promise.
+    const sibling = golden("ny-escc-claimable-sibling");
+    sibling.family.dependants = sibling.family.dependants.filter((child) => child.name === "Leo Moss");
+    sibling.answers.p1 = { ...sibling.answers.p1, hasValidSSN: false, tin: "applying" };
+    expect(notes(sibling)).toEqual([]);
+    // Joint, the spouse applying but you with no number at all: no promise either.
+    const none = golden("ny-escc-joint-spouse-applying");
+    none.answers.p1 = { ...none.answers.p1, hasValidSSN: false, tin: "none" };
+    expect(notes(none)).toEqual([]);
+  });
+
+  it("counts a child with an ITIN, and only them, on lines 1 and 3 when the question isn't asked", () => {
+    // Rosa (6, an ITIN, $500) and Leo (2, an SSN, $1,000): at $166,000 the $1,502 reduction takes both, so Leo isn't
+    // asked, and line 3 counts Rosa alone, settled without the question (figures SUG-11288 §1.4). IT-213 isn't filed.
+    const input = golden("ny-escc-phase-out-asked-itin-and-ssn");
+    for (const slip of input.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "166000", "5": "166000", "16": "166000" };
+    delete input.family.dependants[1]!.answers!.nyCitizenOrNational;
+    expect(["IT213.8", "NYS.esccAsked", "IT213.1", "IT213.3", "IT213.9"].map((id) => line(input, id))).toEqual(["1502", "0", "0", "1", "0"]);
+    expect(asked(input)).toEqual([]);
+    expect(evaluate(input).line("p1", "IT213.9").status).toBe("complete");
+    expect(partTwo(input)).toEqual([]);
+  });
+
+  it("works out each separate return's own children, the question asked on the return that claims the child", () => {
+    // Theo and Rosa file separately, Rosa claiming Noa: Rosa's return (no wages, no reduction) asks and counts Noa, and
+    // lists her in Part 2; Theo's counts no one.
+    const separate = golden("ny-escc-citizen-child-ssn");
+    separate.family.filingStatus = "separate";
+    const community = { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, earlierMarriageInCommunityState: false, registeredPartnerInCommunityState: false };
+    Object.assign(separate.answers.p1!, community, { livedApartLastSixMonths: false, qualifiedOvertime: "0" });
+    Object.assign(separate.answers.p2!, community, { livedApartLastSixMonths: false });
+    separate.family.dependants[0]!.claimedBy = "p2";
+    expect(["IT213.1", "IT213.9"].map((id) => line(separate, id, "p2"))).toEqual(["1", "1000"]);
+    expect(["IT213.1", "IT213.9"].map((id) => line(separate, id, "p1"))).toEqual(["0", "0"]);
+    expect(asked(separate)).toEqual(["Noa Lind"]);
   });
 
   it("shows the answer as missing on a return saved before it was asked, and never assumes citizenship", () => {
@@ -155,6 +204,29 @@ describe("New York's Empire State child credit, New York's own qualifying child"
     const itin = golden("ny-escc-child-itin-nonresident-alien");
     itin.family.dependants[1]!.answers = { ...itin.family.dependants[1]!.answers, [QUESTION]: false };
     expect(line(itin, "IT213.3")).toBe("2");
+  });
+
+  it("counts the question as No in a what-if filed the other way, so the filing-status hint still shows", () => {
+    // Theo ($120,000) and Rosa file separately, Theo claiming Noa, 2, with an SSN. Separately, his $1,073 reduction takes
+    // the whole $1,000, so Noa isn't asked; jointly the reduction is $165, so the joint what-if reads the question. Counted
+    // as No while unanswered (whatIf), the hint keeps its amount, as with a No given, instead of vanishing.
+    const separate = golden("ny-escc-citizen-child-ssn");
+    separate.family.filingStatus = "separate";
+    for (const slip of separate.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "120000", "5": "120000", "16": "120000" };
+    const community = { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, earlierMarriageInCommunityState: false, registeredPartnerInCommunityState: false };
+    Object.assign(separate.answers.p1!, community, { livedApartLastSixMonths: false, qualifiedOvertime: "0" });
+    Object.assign(separate.answers.p2!, community);
+    delete separate.family.dependants[0]!.answers!.nyCitizenOrNational;
+    expect(["IT213.8", "NYS.esccAsked", "IT213.9"].map((id) => line(separate, id))).toEqual(["1073", "0", "0"]);
+    expect(asked(separate)).toEqual([]);
+    expect(evaluate(separate).result().people.flatMap((each) => each.missing)).toEqual([]);
+    const fileJointly = (input: EngineInput) => findHints(rules[2026], input).filter((hint) => hint.id === "fileJointly").map((hint) => [hint.title, hint.effect]);
+    const no = structuredClone(separate);
+    no.family.dependants[0]!.answers!.nyCitizenOrNational = false;
+    expect(fileJointly(separate)).toEqual([["Filing jointly would cost you less", "8340"]]);
+    expect(fileJointly(no)).toEqual(fileJointly(separate));
+    // Nothing is kept: the answer is still not given.
+    expect(separate.family.dependants[0]!.answers).not.toHaveProperty(QUESTION);
   });
 
   it("counts a qualifying child of a filer someone can claim, no longer gated on claiming dependants (E1)", () => {

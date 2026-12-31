@@ -224,8 +224,9 @@ export interface Question {
    * worked out with `counts` (decide.ts), so no saving and no choice rests on an answer nobody gave; a hint that saves
    * only with `atBest` shows its `unanswered` words, with no amount. For a count, whose outcome needn't rise or fall
    * with it, the two are the ends of the answers it can be: a hint's what-if that reads it is worked out at each whole
-   * number from one to the other, and keeps the least (hints.ts); the best decisions count `counts`. Neither is ever
-   * kept as an answer.
+   * number from one to the other, and keeps the least (hints.ts); the best decisions count `counts`. A dependant's yes/no
+   * (New York's nyCitizenOrNational) is counted as `counts` in every what-if, never `atBest` (whatIfInput). Neither is
+   * ever kept as an answer.
    */
   whatIf?: { counts: string | boolean; atBest: string | boolean };
 }
@@ -2056,7 +2057,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     if (question.whatIf !== undefined) {
       if (question.type !== "boolean" && question.type !== "choice" && question.type !== "count") fail(entry, "whatIf is for a yes/no, a choice or a count");
-      if (question.default !== undefined || question.decision || question.dependant) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision or about a dependant");
+      if (question.default !== undefined || question.decision) fail(entry, "A question with whatIf has no default: it is a person's own answer, not a decision");
+      if (question.dependant && question.type !== "boolean") fail(entry, "A dependant's question with whatIf is a yes/no, counted as its counts answer in every what-if");
       const { counts, atBest } = question.whatIf;
       if (question.type === "count") {
         // A count's answers aren't listed: each is a whole number from its min (0 without one) to its max, if it has one.

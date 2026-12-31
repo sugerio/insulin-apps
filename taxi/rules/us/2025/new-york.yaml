@@ -1249,12 +1249,15 @@ questions:
   # and meets every other test, on a return where it can change Form IT-213 (DEP.esccAsk; figures SUG-11288 §1.3, §1.4).
   # Only the yes or no is stored, with the return, never in a log or a usage count (identifier). No default: a saved
   # return that now needs it shows it as missing, and never assumes citizenship. On Personal info (about), under the
-  # dependant's name, like every dependant's question (SUG-10176).
+  # dependant's name, like every dependant's question (SUG-10176). A return filed the other way can ask it where this one
+  # doesn't (the phase-out of a separate return, not of a joint one): a what-if counts it as No while it has no answer
+  # (whatIf), so the filing-status hints still show, their saving counting the child out until it is answered.
   nyCitizenOrNational:
     type: boolean
     module: about
     dependant: true
     identifier: true
+    whatIf: { counts: false, atBest: true }
     ask: A citizen or national of the United States
     help: >-
       For New York's Empire State child credit (Form IT-213), a qualifying child "is a citizen or national of the United
@@ -2189,16 +2192,31 @@ lines:
       often the person who can claim the filer, and anyone else claims only if no parent does and with a higher federal
       AGI than every parent's (Tax Law 606(c-1)(1-a)(F)(i), (iii)). Taxi asks neither, so this is the cautious side of (F),
       not all of it (Taxi Lead's decision Q3, SUG-9187)
+  DEP.esccAmount:
+    each: dependant
+    label: The Empire State child credit for the child, before the reduction
+    formula: "if(dependant.age < 4, param.esccYoung, param.esccOlder)"
   DEP.esccMost:
     each: dependant
     label: The most the child can add to the Empire State child credit
-    formula: 'if(line.DEP.esccCandidate == 1, if(dependant.age < 4, param.esccYoung, param.esccOlder), 0)'
+    formula: "if(line.DEP.esccCandidate == 1, line.DEP.esccAmount, 0)"
+  NYS.esccMost:
+    label: The Empire State child credit before the reduction, counting every child who could qualify
+    formula: "sum(dependants.DEP.esccMost)"
   NYS.esccAsked:
     label: Counting every child who could qualify, the Empire State child credit is more than 0, so whether each child with an SSN is a U.S. citizen or national is asked (1 for yes)
-    formula: "if(sum(dependants.DEP.esccMost) > line.IT213.8, 1, 0)"
+    formula: "if(line.NYS.esccMost > line.IT213.8, 1, 0)"
     source: >-
       IT-213-I (2026), line 9: "If the amount is zero or less, you are not eligible to claim the Empire State child
       credit. Do not complete this form or submit it with your return" (figures SUG-11288 §1.4)
+  DEP.esccPending:
+    each: dependant
+    label: Would count for the Empire State child credit once an ITIN applied for with this return is issued, theirs or the filers' (1 for yes)
+    formula: >-
+      if(line.DEP.esccTests == 1 and (line.DEP.esccPossible == 1 or if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"))
+      and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1), line.DEP.esccAmount, 0)
+    source: >-
+      Q1 (Taxi Lead, SUG-9187): an ITIN applied for counts once it is issued, on an amended return; Q3 still applies
   DEP.esccAsk:
     each: dependant
     label: Asked whether the child is a U.S. citizen or national (1 for yes)
@@ -2864,18 +2882,21 @@ notes:
     worksheet: false
   # The Empire State child credit's notes (incident SUG-9159; figures SUG-9187 §2, §3 and SUG-11288 §1.5), on Finish only,
   # like the notes on numbers: why a child, or the whole credit, is left out of Form IT-213. A child has at most one of
-  # them. An ITIN applied for (Q1): claim the credit on an amended return once it is issued.
+  # them, and only where counting what it leaves out would give a credit after the reduction (IT-213-I (2026), line 9).
+  # An ITIN applied for (Q1): claim the credit on an amended return once it is issued.
   NYESCCPENDING:
     text: >-
       New York's Empire State child credit needs the social security number or ITIN of you, and of your spouse on a joint
       return (tax.ny.gov, Empire State child credit), and an ITIN applied for with this return isn't issued yet, so Taxi
-      leaves Form IT-213 out of your New York return. Once the ITIN is issued, you can claim the credit on an amended New
-      York return (Form IT-201-X)
+      leaves Form IT-213 out of your New York return. Once each ITIN applied for is issued, you can claim the credit on an
+      amended New York return (Form IT-201-X)
     applies: >-
       (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 0
       and (if(answer.hasValidSSN, false, answer.tin == "applying")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying")))
-      and sum(dependants.DEP.esccPossible) > 0
+      and if(answer.hasValidSSN, true, answer.tin != "none")
+      and (line.US.joint == 0 or if(spouse.answer.hasValidSSN, true, spouse.answer.tin != "none"))
+      and sum(dependants.DEP.esccPending) > line.IT213.8
     worksheet: false
   NYESCCPENDINGDEP:
     text: >-
@@ -2886,6 +2907,7 @@ notes:
     applies: >-
       line.DEP.esccTests == 1 and if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying")
       and (return.line.US.claimable == 0 or line.DEP.esccOwn == 1)
+      and return.line.NYS.esccMost + line.DEP.esccAmount > return.line.IT213.8
     worksheet: false
     each: dependant
     when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1'
@@ -2893,12 +2915,13 @@ notes:
   # 606(c-1)(1-a)(F), which turns on facts Taxi doesn't ask.
   NYESCCCLAIMABLE:
     text: >-
-      Taxi leaves {name} out of New York's Empire State child credit. Someone can claim you as a dependent, and New York
-      gives a child to a parent of the child first, often the person who can claim you; anyone else may claim the child
+      Taxi leaves {name} out of New York's Empire State child credit. Someone can claim you, or your spouse on a joint
+      return, as a dependent, and New York gives a child to a parent of the child first, often the person who can claim
+      you; anyone else may claim the child
       only if no parent does and their federal adjusted gross income is higher than every parent's (Tax Law
       606(c-1)(1-a)(F)). Taxi doesn't ask either, so it counts only your own or foster child, which may leave out a credit
       you could claim
-    applies: "line.DEP.esccPossible == 1 and line.DEP.esccOwn == 0"
+    applies: "line.DEP.esccPossible == 1 and line.DEP.esccOwn == 0 and return.line.NYS.esccMost + line.DEP.esccAmount > return.line.IT213.8"
     worksheet: false
     each: dependant
     when: '(person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.NYS.esccNumbers == 1 and line.US.claimable == 1'

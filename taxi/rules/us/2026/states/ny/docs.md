@@ -106,8 +106,9 @@ Form IT-201 yourself.
   issued), as you and your spouse on a joint return need. Personal info asks whether a child with a social security
   number is a U.S. citizen or national, only where it can change the credit, and keeps only the Yes or No: unlike New York's 2026 care credit, which
   counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
-  another person can claim as a dependent gets it, for their own or foster child only, and Finish says why a child is
-  left out; the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  another person can claim as a dependent gets it, for their own or foster child only. Finish says why it leaves out a
+  sibling or grandchild of such a filer, a child who isn't a U.S. citizen or national, or one whose ITIN is applied for; the earned income
+  credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
   on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend
@@ -396,7 +397,8 @@ resident or another resident alien with a social security number and no ITIN isn
 New York's 2026 care credit counts such a child, as it takes any federal dependent (606(c-2)(2)(B)(iii)). Someone another person can
 claim as a dependent still gets the credit, for their own or foster child only: New York gives the credit for a sibling or
 grandchild to a parent of the child first, and to anyone else only with a higher federal AGI than every parent's, which Taxi doesn't
-ask, so this is the cautious side of the rule. Finish says why it leaves a child out, and when an amended return (Form IT-201-X) may
+ask, so this is the cautious side of the rule. Finish says why it leaves out a sibling or grandchild then, a child who isn't a U.S.
+citizen or national, or one whose ITIN (or yours, or your spouse's) is applied for, and when an amended return (Form IT-201-X) may
 claim the credit later.
 
 In Taxi: When your home was elsewhere in New York, Personal info asks whether you or your spouse kept living quarters in New York City (and

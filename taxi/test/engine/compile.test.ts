@@ -230,6 +230,11 @@ describe("compiling rule files", () => {
       expect(compileError(withQuestions(months({ whatIf }))), JSON.stringify(whatIf)).toContain("A count's whatIf answers are two different whole numbers from its min to its max");
     }
     expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", whatIf: { counts: "0", atBest: "1" } } }))).toContain("whatIf is for a yes/no, a choice or a count");
+    // About a dependant, only a yes/no (New York's nyCitizenOrNational, SUG-9189): every what-if counts it as `counts`.
+    const ofDependant = (fields: object) => withQuestions({ citizen: { type: "boolean", module: "about", dependant: true, ask: "A citizen", whatIf: { counts: false, atBest: true }, ...fields } });
+    expect(loadRuleSet(compileRules(ofDependant({}), hash)).questions.get("citizen")!.whatIf).toEqual({ counts: false, atBest: true });
+    expect(compileError(ofDependant({ type: "choice", options: ["yes", "no"], whatIf: { counts: "no", atBest: "yes" } }))).toContain("A dependant's question with whatIf is a yes/no");
+    expect(compileError(ofDependant({ default: false }))).toContain("A question with whatIf has no default");
   });
 
   it("checks a bracket base printed on a form against the brackets below it", () => {

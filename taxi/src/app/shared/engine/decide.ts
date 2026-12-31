@@ -54,21 +54,34 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
 /**
  * The year as a what-if works it out: each person's questions that have a `whatIf` and no answer, answered with its
  * `counts` answer (or, with `atBest`, its better one), so a what-if that reads one has an outcome that rests on no answer
- * anybody gave. Never stored: only what-ifs and the best decisions are worked out with it. The same input when nothing is
- * added.
+ * anybody gave. A dependant's question with a `whatIf` (New York's nyCitizenOrNational, which a return filed the other
+ * way may ask) is answered with its `counts` answer either way: a hint's `unanswered` words speak of the person's own
+ * answers (Schedule 3-A's), never a dependant's. Never stored: only what-ifs and the best decisions are worked out with
+ * it. The same input when nothing is added.
  */
 export function whatIfInput(rules: RuleSet, input: EngineInput, which: "counts" | "atBest" = "counts"): EngineInput {
   const questions = [...rules.questions.values()].filter((question) => question.whatIf !== undefined);
   if (questions.length === 0) return input;
+  const own = questions.filter((question) => !question.dependant);
+  const ofDependants = questions.filter((question) => question.dependant);
   let answers: EngineInput["answers"] | null = null;
   for (const person of input.people) {
     const answered = input.answers[person.id] ?? {};
-    const unanswered = questions.filter((question) => !(question.id in answered));
+    const unanswered = own.filter((question) => !(question.id in answered));
     if (unanswered.length === 0) continue;
     answers ??= { ...input.answers };
     answers[person.id] = { ...answered, ...Object.fromEntries(unanswered.map((question) => [question.id, question.whatIf![which]])) };
   }
-  return answers === null ? input : { ...input, answers };
+  let dependants: EngineInput["family"]["dependants"] | null = null;
+  for (const [at, dependant] of input.family.dependants.entries()) {
+    const answered = dependant.answers ?? {};
+    const unanswered = ofDependants.filter((question) => !(question.id in answered));
+    if (unanswered.length === 0) continue;
+    dependants ??= [...input.family.dependants];
+    dependants[at] = { ...dependant, answers: { ...answered, ...Object.fromEntries(unanswered.map((question) => [question.id, question.whatIf!.counts])) } };
+  }
+  if (answers === null && dependants === null) return input;
+  return { ...input, answers: answers ?? input.answers, family: dependants === null ? input.family : { ...input.family, dependants } };
 }
 
 /**

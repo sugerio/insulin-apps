@@ -318,7 +318,7 @@ for, as it doesn't prepare that return yet; Pennsylvania wages are taxed by New 
 agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
 part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
 elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
-Philadelphia's wage tax (it printed those returns without the credit before), the shared responsibility payment for
+Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that names no state (box 15), as Taxi takes New Jersey's wages from box 16, or that shows tax withheld for a state with no income tax, such as Texas (it printed the first without that W-2's wages before), the shared responsibility payment for
 months without health coverage, or New Jersey's rarer deductions and credits. Two returns wait for New Jersey to say how it treats them: one whose HSA earned
 interest, dividends or gains (New Jersey doesn't treat an HSA as tax-free), and one whose federal Schedule 3-A pays back
 part of the earned income credit (New Jersey's instructions don't say whether its earned income tax credit counts the

@@ -157,7 +157,9 @@ export class Evaluation {
   readonly input: EngineInput;
   private readonly nodes = new Map<string, Node>();
   private readonly inProgress = new Set<string>();
-  /** The people two of whose returns' credits read each other's tax (otherState): refused on both. */
+  /** The other states' tax lines a credit is reading (otherState), innermost last. */
+  private readonly hooks: string[] = [];
+  /** The tax lines of returns whose credits read each other's tax (otherState): those returns are refused. */
   private readonly crossCredits = new Set<string>();
   /** The keys asked for while a reading is under way (`reading().during`), one set for each, innermost last. */
   private readonly recorders: Set<string>[] = [];
@@ -1003,8 +1005,10 @@ export class Evaluation {
    * income it taxed (otherStateIncome; rules.ts StateReturn.creditHook): the line the other state's entry names, worked
    * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none") and doesn't
    * refuse it; otherwise the entry the credit's form asks for it, read only then, so it is asked only where it counts,
-   * and missing until it is answered (never a 0 assumed). Two returns whose credits read each other's tax wait on each
-   * other: that is refused on both, with the states named, as no order of the states is assumed.
+   * and missing until it is answered (never a 0 assumed). Whether Taxi refuses that return is read once, from its tax
+   * line (which reads its refusals: rules.ts checkRuleSet), for the tax and the income alike, so a refused return gives
+   * neither. Two returns whose credits read each other's tax wait on each other: that is refused on both, with the states
+   * named, as no order of the states is assumed.
    */
   private otherState(formula: Extract<Formula, { kind: "call" }>, personId: string, reads: string[], notes: string[], state: ForState | undefined): Computed {
     const code = this.formula(formula.args[0]!, personId, reads, notes, state);
@@ -1012,27 +1016,34 @@ export class Evaluation {
     const other = this.rules.states.find((each) => each.code === code.value && each.creditHook !== undefined);
     if (other !== undefined) {
       const kindKey = this.key(personId, ["state", "kind"], other.code);
+      const taxKey = this.key(personId, ["line", ...splitLine(other.creditHook!.tax)]);
+      const lineKey = formula.name === "otherStateTax" ? taxKey : this.key(personId, ["line", ...splitLine(other.creditHook!.income)]);
       reads.push(kindKey);
-      const kind = this.node(kindKey).value;
-      if (kind !== null && kind !== "none") {
-        const lineKey = this.key(personId, ["line", ...splitLine(formula.name === "otherStateTax" ? other.creditHook!.tax : other.creditHook!.income)]);
-        try {
-          if (this.inProgress.has(lineKey)) throw new EngineError("ENGINE_CYCLE", `${lineKey} depends on itself`);
-          const node = this.node(lineKey);
-          // A return of the other state that Taxi refuses (a reason on the way to its line, which reads its refusals:
-          // rules.ts checkRuleSet) is one it doesn't prepare: the entries are asked, as for any other state's. But not
-          // where the two returns' credits read each other's tax: that refusal stands on both.
-          if (node.value !== null || !this.refusedOn(lineKey) || this.crossCredits.has(personId)) {
+      this.hooks.push(taxKey);
+      try {
+        const kind = this.node(kindKey).value;
+        if (kind !== null && kind !== "none") {
+          const tax = this.node(taxKey);
+          // The tax line decides which is read, the line or the entry: it is read either way.
+          reads.push(taxKey);
+          // A return of the other state that Taxi refuses (a reason on the way to its tax line) is one it doesn't prepare:
+          // both entries are asked, as for any other state's. But not where the two returns' credits read each other's
+          // tax: that refusal stands on both.
+          if (tax.value !== null || !this.refusedOn(taxKey) || this.crossCredits.has(taxKey)) {
+            const node = lineKey === taxKey ? tax : this.node(lineKey);
             reads.push(lineKey);
             return { value: node.value, status: node.status };
           }
-        } catch (error) {
-          if (!(error instanceof EngineError) || error.code !== "ENGINE_CYCLE") throw error;
-          this.crossCredits.add(personId);
-          const mine = this.rules.states.find((each) => each.code === (state === undefined ? undefined : this.wordsOf(personId, state)));
-          notes.push(`Your ${mine?.name ?? "state"} return and your ${other.name} return each credit the tax of the other, so each waits on the other: Taxi doesn't work out which comes first, and doesn't prepare them`);
-          return MISSING;
         }
+      } catch (error) {
+        if (!(error instanceof EngineError) || error.code !== "ENGINE_CYCLE") throw error;
+        // Every credit on the way round reads a tax that waits on itself: each of those returns is refused.
+        for (const each of this.hooks) this.crossCredits.add(each);
+        const mine = this.rules.states.find((each) => each.code === (state === undefined ? undefined : this.wordsOf(personId, state)));
+        notes.push(`Your ${mine?.name ?? "state"} return and your ${other.name} return each credit the tax of the other, so each waits on the other: Taxi doesn't work out which comes first, and doesn't prepare them`);
+        return MISSING;
+      } finally {
+        this.hooks.pop();
       }
     }
     return this.formula(formula.args[1]!, personId, reads, notes, state);

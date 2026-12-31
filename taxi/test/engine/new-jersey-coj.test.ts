@@ -177,7 +177,7 @@ describe("the hook through which a state's credit reads another state's tax (rul
     expect(person(input, "p1", withDelaware({ kinds: ["resident"] })).missing.map((each) => each.question)).toEqual(expect.arrayContaining(["njCojIncome", "njCojTax"]));
   });
 
-  it("asks the entries when Taxi refuses the other state's return, as when it doesn't prepare it", () => {
+  it("asks both entries when Taxi refuses the other state's return, as when it doesn't prepare it", () => {
     const set = withDelaware({}, (rules) => ({
       ...rules,
       lines: { ...rules.lines, "PITRES.33": { ...rules.lines["PITRES.33"]!, formula: 'if(line.DESCOPE.return == 0, unsupported("A test refusal"), 0)', state: "DE" } },
@@ -185,6 +185,10 @@ describe("the hook through which a state's credit reads another state's tax (rul
     const input = golden("nj-coj-de-asked");
     expect(line(input, "NJCOJ.9a", "p1", set)).toBe("3250");
     expect(new Evaluation(set, input).answersRead("p1", "NJCOJ.9a").map((each) => each.question)).toContain("njCojTax");
+    // The refused return's income line is still worked out, but a refused return gives neither: the income is the entry's.
+    expect(new Evaluation(set, input).line("p1", "PITRES.23").value).not.toBeNull();
+    expect(line(input, "NJCOJ.taxedIncome", "p1", set)).toBe("70000");
+    expect(new Evaluation(set, input).answersRead("p1", "NJCOJ.taxedIncome").map((each) => each.question)).toContain("njCojIncome");
   });
 
   it("refuses two returns whose credits read each other's tax, naming both states", () => {
@@ -198,6 +202,12 @@ describe("the hook through which a state's credit reads another state's tax (rul
     expect(person(input, "p1", set).unhandled).toContain(
       "Your Delaware return and your New Jersey return each credit the tax of the other, so each waits on the other: Taxi doesn't work out which comes first, and doesn't prepare them",
     );
+    // Both returns are refused, whichever is worked out first: neither credit falls back to the entries.
+    for (const first of ["NJ1040.44", "PITRES.33"]) {
+      const evaluation = new Evaluation(set, input);
+      evaluation.line("p1", first);
+      expect([evaluation.line("p1", "NJ1040.44").value, evaluation.line("p1", "PITRES.33").value]).toEqual([null, null]);
+    }
   });
 
   it("is checked when the rules load: both lines named, lines of the return, and never a refund or a balance", () => {
@@ -239,6 +249,32 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
     });
     expect(blocked(input, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
     expect(line(input, "NJ1040.79")).toBeNull();
+  });
+
+  it("refuses a W-2 with no state line, whose wages line 15 would leave out", () => {
+    const input = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000" }, "Brandywine Mills")] });
+    expect(line(input, "NJSCOPE.w2Lines")).toBeNull();
+    expect(blocked(input, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+    expect(line(input, "NJ1040.79")).toBeNull();
+  });
+
+  it("refuses state tax withheld for a state with no income tax, and takes Pennsylvania's and DC's, whose refunds Finish names", () => {
+    const withheld = (code: string) =>
+      changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000", "15": code, "16": "70000", "17": "500" }, "Brandywine Mills")] });
+    const reason = "A W-2 shows state income tax withheld (box 17) for a state that doesn't tax your wages there";
+    expect(blocked(withheld("TX"), reason)).toBe(true);
+    expect(line(withheld("TX"), "NJ1040.79")).toBeNull();
+    for (const [code, refund] of [["PA", "Form PA-40"], ["DC", "Form D-40B"]] as const) {
+      expect(blocked(withheld(code), reason)).toBe(false);
+      expect(person(withheld(code)).unhandled).toEqual([]);
+      expect([line(withheld(code), "NJ1040.15"), line(withheld(code), "NJ1040.44")]).toEqual(["70000", "0"]);
+      expect(notesOf(rules, new Evaluation(rules, withheld(code)), "p1", "finish").join("\n")).toContain(refund);
+    }
+    // The tax of Schedule NJ-COJ's own state is box 9a's, not refused here; a spouse's on a joint return is.
+    expect(line(golden("nj-coj-de-asked"), "NJSCOPE.cojOtherTax")).toBe("0");
+    const joint = golden("nj-coj-ny-limit-binds-joint");
+    const spouse = changed("nj-coj-ny-limit-binds-joint", { slips: joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "TX", "17": "100" } } : slip)) });
+    expect(blocked(spouse, reason)).toBe(true);
   });
 
   it("refuses another state's tax withheld with no wages for it", () => {

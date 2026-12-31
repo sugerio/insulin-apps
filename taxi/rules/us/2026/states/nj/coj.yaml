@@ -175,14 +175,33 @@ lines:
       if(line.NJCOJ.applies == 1 and line.NJCOJ.wages == 0,
       unsupported("A W-2 shows another state's income tax withheld (box 17) with no wages for that state (box 16): Taxi can't tell which of your wages that state taxed, so it doesn't work out Schedule NJ-COJ"), 0)
     source: "[I-26] p.32, Line 1: the income properly taxed by the other jurisdiction"
-  # R-NR3 (SUG-13783 §11): a W-2 of two state lines, neither New Jersey's, doesn't say which box 16 is the State wages New
-  # Jersey taxes (line 15 would take its first line's).
+  # R-NR3 (SUG-13783 §11): a W-2 with no state line (box 15 blank: wages in box 1 only), or of two state lines neither New
+  # Jersey's, doesn't say which box 16 is the State wages New Jersey taxes (line 15 would take none, or its first line's).
+  # A box 15 left blank with an amount in box 16 or 17 is refused by the shared line (state-returns.yaml ST.ownUnnamedState).
+  # A W-2's federal boxes come with its first state line (year.yaml's reading notes), so a slip with box 1 and no box 15
+  # is a W-2 with no state line.
   NJSCOPE.w2Lines:
-    label: A W-2 with two or more state lines, none of them New Jersey's
+    label: A W-2 with no state line, or with two or more state lines none of them New Jersey's
     formula: >-
-      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box15, "NJ"), 0) > 0,
+      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box15, "NJ"), 0)
+      + sumWhere(W2.box1, W2.box15, "") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box1, spouse.W2.box15, ""), 0) > 0,
       unsupported("A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
     source: "[I-26] p.9, line 15: take the amount from box 16 of your W-2; SUG-13783 §3.1 and R-NR3"
+
+  # State tax withheld (box 17) for a state other than New Jersey, the state of Schedule NJ-COJ, Pennsylvania (the
+  # agreement: Finish names its PA-40 refund) and DC (which taxes no nonresident's wages: Finish names Form D-40B), such as
+  # Texas, which has no income tax: no credit counts it, and Taxi can't tell what it is. Two other states are refused by
+  # NJSCOPE.coj2 instead. A box 15 left blank is ST.ownUnnamedState's.
+  NJSCOPE.cojOtherTax:
+    label: State income tax withheld on a W-2 for a state whose tax no credit of the NJ-1040 counts
+    formula: >-
+      if(line.NJ.files == 1 and line.NJCOJ.states <= 1
+      and sum(W2.box17) - sumWhere(W2.box17, W2.box15, "NJ", "PA", "DC", "", creditState(W2.box16, W2.box17, W2.box15))
+      + if(line.NJ.joint == 1, sum(spouse.W2.box17) - sumWhere(spouse.W2.box17, spouse.W2.box15, "NJ", "PA", "DC", "", creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), 0) > 0,
+      unsupported("A W-2 shows state income tax withheld (box 17) for a state that doesn't tax your wages there, such as one with no income tax: check boxes 15 to 17 of each W-2 at Confirm. No credit on your New Jersey return counts that tax, and Taxi can't tell what it is, so it doesn't prepare your New Jersey return"), 0)
+    source: >-
+      [I-26] p.31, Line 44: the credit is for income or wage tax another jurisdiction imposed on income New Jersey also
+      taxes; [RECIP]; other-states.yaml (wages: none, wages: dc)
 
 questions:
   # The two amounts Schedule NJ-COJ asks when Taxi doesn't prepare the other state's return (Taxi Lead, under Chengjun

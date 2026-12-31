@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { FormulaSyntaxError, RuleError } from "./errors.ts";
-import { parseFormula, references, type Formula } from "./formula.ts";
+import { functionsCalled, parseFormula, references, type Formula } from "./formula.ts";
 
 // A rule set: everything the engine knows about one country and year, compiled from the YAML rule files
 // (rules/<country>/<year>/) into one JSON document that the browser and the Worker import. The engine itself knows
@@ -132,7 +132,26 @@ export const STATE_WAGES_LINE = "ST.ownWages";
 export const STATE_KINDS = ["resident", "partYear", "nonresident"] as const;
 export type StateKind = (typeof STATE_KINDS)[number];
 
-export type QuestionType = "money" | "percent" | "count" | "boolean" | "choice";
+/**
+ * Where a person lived in the year, as the residency history asks it (state-returns.yaml, SUG-12314): the yes/no of
+ * living all year in the state they lived in on December 31, then each state in order with the day its period starts
+ * (the first's is January 1), the last the December 31 state's; and the shared line that checks those answers and gives
+ * the number of periods. The evaluation reads them, through that line, for the days and months a person lived in a
+ * state (state.days, stateMonths) and for a part-year resident's return (stateKind).
+ */
+export const RESIDENCE = {
+  line: "ST.residence",
+  allYear: "livedInStateAllYear",
+  periods: [{ state: "residence1State" }, { state: "residence2State", from: "residence2From" }, { state: "residence3State", from: "residence3From" }],
+} as const;
+
+/**
+ * A question's kind of answer: an amount, a percent, a count, a yes/no, a choice, or a date (`YYYY-MM-DD`, a day of
+ * the rule set's year, which a formula reads as its day of the year: January 1 is 1).
+ */
+export type QuestionType = "money" | "percent" | "count" | "boolean" | "choice" | "date";
+/** What a formula reads a question's answer as: a number (an amount, a percent, a count, a date's day of the year), a yes/no or a text. */
+const answerType = (type: QuestionType): "number" | "boolean" | "string" => (isNumberQuestion(type) || type === "date" ? "number" : type === "boolean" ? "boolean" : "string");
 /** A question whose answer is a number: an amount, a percent or a count. */
 export const isNumberQuestion = (type: QuestionType) => type === "money" || type === "percent" || type === "count";
 export interface Question {
@@ -801,9 +820,13 @@ export interface Note {
  */
 export const NOTE_WORDS = ["due"] as const;
 
-/** A line's amount, as a form to add's or a note's words name it, `{line.<id>}`, and as an unsupported() reason's, also the spouse's. */
+/**
+ * A line's amount, as a form to add's or a note's words name it, `{line.<id>}`; and what an unsupported() reason names
+ * when it is shown, also the spouse's: a line's amount, and a choice's answer in its option's words, `{answer.<id>}`
+ * (evaluate.ts reasonWords).
+ */
 const LINE_AMOUNT = /^line\.[^}]+$/;
-const REASON_AMOUNT = /^(?:spouse\.)?line\.[^}]+$/;
+const REASON_NAMED = /^(?:spouse\.)?(?:line\.[^}]+|answer\.[A-Za-z][A-Za-z0-9_]*)$/;
 
 /**
  * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
@@ -1174,7 +1197,7 @@ export const compiledRulesSchema = z.strictObject({
   questions: z.record(
     z.string(),
     z.strictObject({
-      type: z.enum(["money", "percent", "count", "boolean", "choice"]),
+      type: z.enum(["money", "percent", "count", "boolean", "choice", "date"]),
       ask: z.string(),
       module: z.enum(MODULES).optional(),
       help: z.string().optional(),
@@ -1409,7 +1432,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
    * is a mistake, but for those written in when it is shown (`shownWith`): a form to add's or a note's for each
    * dependant, {name}; a note's, {due}; an unsupported() reason's, the words of the state of its return (STATE_WORDS,
    * evaluate.ts); and the amounts it may name (`amounts`): a form to add's and a note's, a line's, {line.<id>} (print.ts),
-   * and an unsupported() reason's, also the spouse's, {spouse.line.<id>} (evaluate.ts reasonWords).
+   * and an unsupported() reason's, also the spouse's, {spouse.line.<id>}, and a choice's answer, {answer.<id>} (evaluate.ts
+   * reasonWords).
    */
   const text = (entry: string, value: string, named = false, shownWith: readonly string[] = [], amounts?: RegExp): string => {
     // A percentage is {param.<id>%}: {param.<id>}% would print the rate itself, 0.15%.
@@ -1423,7 +1447,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   };
   const texts = (entry: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, text(entry, value)]));
   /** A formula's source as an explanation shows it: its unsupported() reasons as evaluated (a text value holds no quote). */
-  const shown = (entry: string, source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)}"`);
+  const shown = (entry: string, source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${text(entry, reason, false, STATE_WORDS, REASON_NAMED)}"`);
 
   const params = new Map<string, Param>();
   for (const [id, param] of Object.entries(compiled.params)) {
@@ -1447,7 +1471,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (error instanceof FormulaSyntaxError) fail(entry, error.message, error.column);
       throw error;
     }
-    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)) : formula;
+    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS, REASON_NAMED)) : formula;
   };
   /** A compiled field's place, and its condition. */
   const placeOf = (where: string, field: z.infer<typeof compiledFieldSchema>) => ({
@@ -2017,6 +2041,28 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
         ? "number"
         : "takes return.dependants.<line>, in a line for each dependant",
   },
+  // given(answer.x): whether the question has an answer (a default isn't one). It reads the answer, so the question is
+  // asked where it is read: a reason that names an answer ({answer.x}) is said once it is given, another one before.
+  given: {
+    args: [1, 1],
+    check: (_types, args) => {
+      const arg = args[0];
+      const path = arg?.kind !== "ref" ? [] : arg.path[0] === "spouse" ? arg.path.slice(1) : arg.path;
+      return path.length === 2 && path[0] === "answer" ? "boolean" : "takes an answer: answer.<id> or spouse.answer.<id>";
+    },
+  },
+  // stateMonths(15): the months of the year in which the person lived in the state of the return on at least that many
+  // days, or all of a month shorter than that (stateMonths(1): any day of the month; stateMonths(31): whole months), from
+  // where they lived in the year (RESIDENCE, as state.days counts its days). Read where state.* is. A state counts by its
+  // own rule: the number of days is its own, written out or as a param.
+  stateMonths: {
+    args: [1, 1],
+    check: (types, args) => {
+      const arg = args[0];
+      const literal = arg?.kind === "number" && /^\d+$/.test(arg.value) && Number(arg.value) >= 1 && Number(arg.value) <= 31;
+      return types[0] === "number" && (literal || (arg?.kind === "ref" && arg.path[0] === "param")) ? "number" : "takes a whole number of days from 1 to 31, or a param that holds one";
+    },
+  },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -2063,6 +2109,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const [id, question] of ruleSet.questions) {
     const entry = `questions.${id}`;
     if (question.type === "choice" && !question.options?.length) fail(entry, "A choice needs options");
+    // A date is an adult's, asked on Personal info, with no default: a day of the year, which only they can give.
+    if (question.type === "date" && (question.module !== "about" || question.dependant || question.default !== undefined || question.parent !== undefined || question.askedWhen !== undefined || question.decision || question.whatIf !== undefined || question.min !== undefined || question.max !== undefined || question.note !== undefined)) {
+      fail(entry, "A date is an adult's answer on Personal info (module about), with no default, parent, condition, decision, what-if, note or bounds");
+    }
     if (question.type !== "choice" && question.options) fail(entry, "Only a choice has options");
     if (question.slip !== undefined && (question.type !== "boolean" || !ruleSet.slips.has(question.slip))) {
       fail(entry, "A question's slip must be a slip type, on a yes/no question");
@@ -2176,6 +2226,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         if (spouse && line.each === "dependant") fail(entry, `{spouse.line.${id}}: a line for each dependant has no spouse`);
         reads.add(id!);
       }
+      // A choice's answer it names ({answer.<id>}) is said in its option's words: an adult's choice, read where it is.
+      for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?answer\.([^}]+)\}/g)) {
+        const question = ruleSet.questions.get(id!);
+        if (question?.type !== "choice" || question.dependant) fail(entry, `{answer.${id}}: a reason names the answer of an adult's choice`);
+        if (spouse && line.each === "dependant") fail(entry, `{spouse.answer.${id}}: a line for each dependant has no spouse`);
+        if (line.each === "dependant") fail(entry, `{answer.${id}}: a line for each dependant names no adult's answer`);
+      }
       return reason;
     });
     edges.set(line.id, reads);
@@ -2200,6 +2257,35 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     for (const id of [balance.refund, balance.owing]) if (!ruleSet.result.includes(id)) fail(`balances.${balance.name}`, `${id} must be a line of the result`);
     if (ruleSet.balances.filter((each) => each.name === balance.name).length > 1) fail(`balances.${balance.name}`, "Two balances have this name");
   }
+  // A line that finds a kind of return reads none: not directly, nor through a state's own lines or the spouse's shared
+  // lines, whose instance the kinds of return choose, nor where a person lived, which gives a part-year one.
+  const kindRead = (id: string) => {
+    const formula = ruleSet.lines.get(id)!.formula;
+    // A reason's amounts are read when it is said: a spouse's shared line there is chosen by a kind too.
+    const named = (reason: string) => /\{spouse\.line\.ST\./.test(reason);
+    let reasonRead = false;
+    withReasons(formula, (reason) => ((reasonRead ||= named(reason)), reason));
+    return (
+      reasonRead ||
+      ruleSet.lines.get(id)!.state !== undefined ||
+      functionsCalled(formula).includes("stateMonths") ||
+      references(formula).some(({ path }) => ["state.kind", "state.days"].includes((path[0] === "spouse" ? path.slice(1) : path).join(".")) || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))))
+    );
+  };
+  // Where a person lived in the year (RESIDENCE), for a state that prepares a part-year resident's return or a line that
+  // counts the days or months someone lived in a state: its questions, and the line that checks them, which gives a
+  // part-year return (evaluate.ts stateKind) and so reads no kind of return.
+  const residenceNeeded = (entry: string) => {
+    if (!ruleSet.lines.has(RESIDENCE.line)) fail(entry, `Where a person lived in the year needs the shared line ${RESIDENCE.line}`);
+    const asked: [string, QuestionType][] = [[RESIDENCE.allYear, "boolean"], ...RESIDENCE.periods.flatMap((period): [string, QuestionType][] => [[period.state, "choice"], ...("from" in period ? [[period.from, "date"] as [string, QuestionType]] : [])])];
+    for (const [id, type] of asked) if (ruleSet.questions.get(id)?.type !== type || ruleSet.questions.get(id)!.dependant) fail(entry, `Where a person lived in the year needs an adult's question ${id}, a ${type}`);
+    const reader = [...linesReached(RESIDENCE.line)].find(kindRead);
+    if (reader !== undefined) fail(entry, `${RESIDENCE.line} finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ${reader} does`);
+  };
+  // A formula that counts the days or months someone lived in the state of its return: a line's, or a form to add's.
+  const countsWhereLived = (formula: Formula) =>
+    functionsCalled(formula).includes("stateMonths") || references(formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days");
+  for (const line of ruleSet.lines.values()) if (countsWhereLived(line.formula)) residenceNeeded(`lines.${line.id}`);
   // Each state return: a state with more than one has its checks made for each, its own first.
   for (const state of ruleSet.states) {
     const entry = `states.${state.code}`;
@@ -2209,23 +2295,10 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     // The kinds of return it prepares, each once; a nonresident's is found from the wages reported to the state.
     if (new Set(state.kinds).size !== state.kinds.length) fail(entry, `Its kinds name a kind twice: ${state.kinds.join(", ")}`);
+    if (state.kinds.includes("partYear")) residenceNeeded(entry);
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
-      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return: not directly, nor
-      // through a state's own lines or the spouse's shared lines, whose instance the kinds of return choose.
-      // A spouse's shared line named as an amount in an unsupported() reason ({spouse.line.ST.x}) is read too.
-      const spouseShared = (formula: Formula) => {
-        let named = false;
-        withReasons(formula, (reason) => {
-          named ||= /\{spouse\.line\.ST\.[^}]+\}/.test(reason);
-          return reason;
-        });
-        return named;
-      };
-      const kindRead = (id: string) =>
-        ruleSet.lines.get(id)!.state !== undefined ||
-        spouseShared(ruleSet.lines.get(id)!.formula) ||
-        references(ruleSet.lines.get(id)!.formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.kind" || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))));
+      // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return (kindRead).
       const reader = [...linesReached(STATE_WAGES_LINE)].find(kindRead);
       if (reader !== undefined) fail(entry, `${STATE_WAGES_LINE} finds a nonresident's return, so it reads no state.kind, no state's own line and no spouse's shared line: ${reader} does`);
     }
@@ -2259,7 +2332,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (!question) return fail(entry, `No question ${change.question}`);
       // A hint's decision keeps the answers it changed (hint_decisions): never one about an identifying number.
       if (question.identifier) fail(entry, `A hint never changes ${change.question}, an answer about an identifying number`);
-      const want = isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
+      if (question.type === "date") fail(entry, `A hint never changes ${change.question}, a date`);
+      const want = answerType(question.type);
       if (formulaType(ruleSet, change.formula, at, reads) !== want) fail(entry, `The change to ${change.question} must be a ${want === "boolean" ? "yes/no value" : want}`);
     }
     if (hint.kind === "saving" && hint.change.length === 0) fail(entry, "A saving hint changes at least one answer");
@@ -2392,6 +2466,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     checkWhen(each, at, forState);
     for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set(), "person", forState) !== "boolean") at("A sentence's when must be a yes/no value");
+    if ([each.applies, ...(each.when === undefined ? [] : [each.when]), ...each.more.map((part) => part.when)].some(countsWhereLived)) residenceNeeded(`formsToAdd.${each.id}`);
   }
   for (const each of ruleSet.notes) {
     const at = (message: string, column?: number) => fail(`notes.${each.id}`, message, column);
@@ -2484,6 +2559,9 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
+      // The months of the state of the return: known where state.* is (a state's own lines and forms to add, the shared
+      // state lines).
+      if (formula.name === "stateMonths" && !forState) fail("stateMonths: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return", formula.column);
       const at = WHERE.get(formula.name);
       if (at !== undefined) {
         // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.
@@ -2547,7 +2625,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
-        return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
+        return answerType(question.type);
       }
       return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
     }
@@ -2584,7 +2662,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       const question = rest.length === 1 ? ruleSet.questions.get(rest[0]!) : undefined;
       if (!question) return fail(`No question ${rest.join(".")}`);
       if (question.dependant) return fail(`${name}: ${question.id} is asked about each dependant; read it in a line with each: dependant`);
-      return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
+      return answerType(question.type);
     }
     case "family":
       if (spouse) return fail(`${name}: the family facts are the same for both spouses; write family.${rest.join(".")}`);
@@ -2603,7 +2681,9 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       // state lines, only.
       if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
       if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind")) return "string";
-      return fail(`${name}: the state of a return has code and kind`);
+      // The days of the year the person lived in it, from where they lived (RESIDENCE): stateMonths counts its months.
+      if (rest.length === 1 && rest[0] === "days") return "number";
+      return fail(`${name}: the state of a return has code, kind and days`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);

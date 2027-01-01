@@ -21,7 +21,7 @@ const ANSWERS = {
   ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0" },
   ...{ nySalesTax: "0", nyGovernmentPension: "0", nyRealPropertyCredit: false, registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false },
-  ...{ qualifiedOpportunityFund: false, hasOtherSales: false, hasRothContribution: false, medicaidWaiverPayments: false, unreportedTips: "no" },
+  ...{ qualifiedOpportunityFund: false, hasOtherSales: false, hasRothContribution: false, hasSaverContributions: false, medicaidWaiverPayments: false, unreportedTips: "no" },
 };
 
 /** Noor Alvarez, single in New York outside New York City, a server with $14,000 of wages and $4,000 of them tips. */

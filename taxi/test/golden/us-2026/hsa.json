@@ -60,7 +60,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hsaContributions":"2000","hsaCoverage":"self","hasForeignAssets8938Us":false},
+"differ":{"hsaContributions":"2000","hsaCoverage":"self","hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",

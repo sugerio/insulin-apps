@@ -90,8 +90,23 @@
 ],
 "family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Léa Fortin","birthDate":"2007-01-20"}]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":true,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}},
-"p2":{"differ":{"qcChildTransfer":"0","qcChildTuitionTransfer":"0","hasDisability":true,"qcWorkPremiumStudent":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{
+"differ":{
+"qcChildTransfer":"0",
+"qcChildTuitionTransfer":"0",
+"hasDisability":true,
+"qcWorkPremiumStudent":"no",
+"qcScheduleDLivedAlone":false
+}
+}
 },
 "slips":[
 {

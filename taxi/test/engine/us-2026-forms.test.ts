@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
-import { formsNotOut, notesOf } from "../../src/app/shared/print.ts";
+import { formsNotOut, formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput, goldenNames } from "../support/golden.ts";
 
@@ -180,6 +180,21 @@ describe("the 2026 schedules", () => {
     const paid = golden("extension-payment-single");
     expect(amounts(form(paid, "S3"))).toEqual(rows(paid, { "10": "S3.10", "15": "S3.15" }));
     expect(rules.forms.get("F6251")!.fields.find((field) => field.key === "3")).toBeTruthy();
+  });
+
+  // The saver's credit (SUG-8956, Figures SUG-9425): Form 8880 isn't printed, so its line 12 shows on Schedule 3 line 4,
+  // which line 8 adds, and Finish names Form 8880 to fill in and attach, as 2025 does (us-forms.test.ts).
+  it("print the saver's credit on Schedule 3 line 4, in line 8, and name Form 8880 to attach (SUG-8956)", () => {
+    const saver = golden("f8880-ira-single");
+    expect(amounts(form(saver, "S3"))).toEqual({ "4": "818", "8": "818" });
+    expect(rows(saver, { "4": "S3.4", "8": "S3.8" })).toEqual({ "4": "818", "8": "818" });
+    const toAdd = formsToAdd(rules, new Evaluation(rules, saver), "p1").filter(({ form }) => form.startsWith("Form 8880"));
+    expect(toAdd.map(({ form }) => form)).toEqual(["Form 8880, Credit for Qualified Retirement Savings Contributions"]);
+    // Over line 9's limit there is no credit: no row 4, and no Form 8880 named.
+    const over = golden("f8880-w2-code-d-1-over");
+    expect(line(over, "S3.4")).toBe("0");
+    expect(amounts(form(over, "S3"))["4"]).toBeUndefined();
+    expect(formsToAdd(rules, new Evaluation(rules, over), "p1").filter(({ form }) => form.startsWith("Form 8880"))).toEqual([]);
   });
 
   it("attach Form 6251 whenever line 7 is more than line 10, an AMT of 0 included (incident SUG-8926)", () => {

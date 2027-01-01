@@ -45,6 +45,43 @@ test('each envelope says how far along it is and whose turn it is, and offers Re
   } finally { await app.unmount(); }
 });
 
+test('a long signer or owner name is cut short inside its cell, and stays whole on hover and for a screen reader', async () => {
+  // 80 characters, fictional: longer than the Status column's box (12rem) and than the Owner column's cap.
+  const LONG = 'Aurelia Florentina Kittiwake-Villanueva-Pemberton-Lindqvist de la Fictional Isle';
+  const OWNER = 'Bartholomew Quillfeather-Ravensworth-Abernathy of the Fictional Example Company';
+  assert.equal(LONG.length, 80);
+  const LONG_OUT = {
+    ...OUT, id: '44444444-4444-4444-8444-444444444444', documentName: 'Supply agreement', progress: { signed: 0, total: 2 },
+    signers: [{ role: 'a', name: LONG, email: 'aurelia@partner.example', status: 'ACTIVE' }, { role: 'b', name: 'Bo Signer', email: 'bo@partner.example', status: 'PENDING' }],
+    current: { taskId: 'task-1', name: LONG, email: 'aurelia@partner.example', delivery: 'email' },
+    owner: { id: 'u2', kind: 'person', name: OWNER, email: 'bartholomew@example.com' }, myRole: 'editor',
+  };
+  const app = await renderMember('/envelopes', (c) => {
+    if (c.path === '/api/me') return json(EDITOR);
+    if (c.path.startsWith('/api/envelopes?')) return json({ envelopes: [LONG_OUT, OUT] });
+  });
+  const span = (text: string) => app.renderer.root.findAll((n: any) => n.type === 'span' && visibleText(n.children) === text)[0];
+  const classes = (node: any) => String(node.props.className).split(/\s+/);
+  try {
+    // Status: the label keeps to the progress bar's box, with an ellipsis; its text is still the whole name, which a
+    // screen reader reads, and pointing at it lists every signer in order, whole.
+    const label = span(`Waiting for ${LONG}`);
+    assert.ok(label, `the whole name is in the label's text: ${app.text()}`);
+    assert.ok(classes(label).includes('truncate') && classes(label).includes('max-w-full'), `cut short inside its box: ${label.props.className}`);
+    assert.ok(classes(label.parent).includes('w-48'), 'the box is the progress bar\'s width');
+    assert.equal(label.props.title, `1. ${LONG} (aurelia@partner.example): Asked to sign\n2. Bo Signer (bo@partner.example): Waiting for an earlier signer`);
+    // A short name reads as before.
+    assert.ok(span('Waiting for Bo Signer'));
+    // Owner: cut short at the same width, whole in its title and its text.
+    const owner = span(OWNER);
+    assert.ok(owner, `the whole owner name is in the cell's text: ${app.text()}`);
+    // A block, since an inline span ignores max-width.
+    assert.ok(['block', 'truncate', 'max-w-48'].every((c) => classes(owner).includes(c)), `cut short inside its cell: ${owner.props.className}`);
+    assert.equal(owner.props.title, OWNER);
+    assert.ok(span('You'), 'the member\'s own envelope says You');
+  } finally { await app.unmount(); }
+});
+
 test('the search, its suggested filters, the filter buttons, their chips and Clear all, and pages', async () => {
   const pages: Record<string, unknown> = { '': { envelopes: [OUT], next: '111.env-out' }, '111.env-out': { envelopes: [DONE] } };
   const app = await renderMember('/envelopes', (c) => {

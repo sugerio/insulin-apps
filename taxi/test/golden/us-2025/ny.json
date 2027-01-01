@@ -298,6 +298,7 @@
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
@@ -545,6 +546,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -655,6 +657,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -764,6 +767,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -851,6 +855,7 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -960,6 +965,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -1072,6 +1078,7 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -1288,6 +1295,7 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false,
 "careBenefitsOverPlanOrInWages":false
 },
@@ -1299,6 +1307,7 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
@@ -2387,12 +2396,19 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"nyLocality":"nyc","nyTuitionPaid":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{
+"nyLocality":"nyc",
+"nyTuitionPaid":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":["extensionPayment","paidForCare","hasMarketplace","nycLivingQuarters","registeredPartnerInCommunityState"]
 }
 },

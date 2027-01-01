@@ -62,7 +62,9 @@ export type Bindings = Omit<EnvironmentEnv, 'TEST_MAIL'> & SealEnv & MailEnv & M
   APP_ORIGIN?: string;
   /**
    * Tests only: the scheduled sends' timing (sendScheduled): their budget, the member status wait, and a clock to count
-   * the budget on instead of Date.now; never set by the router.
+   * the budget on instead of Date.now; never set by the router. The wait is used as given where a next wave must have
+   * that much of the budget left (sendScheduledInTurn), but a question itself waits at most STATUS_TIMEOUT_MS, 5 s:
+   * organizationNow caps it, so a longer wait keeps no question open longer.
    */
   SCHEDULED_TIMING?: { budgetMs: number; statusTimeoutMs: number; now?: () => number };
 };

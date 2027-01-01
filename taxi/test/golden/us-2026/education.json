@@ -229,6 +229,7 @@
 "educationCredit":"aotc",
 "fullTimeStudent":true,
 "tin":"itin",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -542,12 +543,13 @@
 "tin":"itin",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
 "p2":{
-"differ":{"paidForEducation":false},
+"differ":{"paidForEducation":false,"hasSaverContributions":false},
 "absent":["extensionPayment","registeredPartnerInCommunityState","hasMarketplace","educationExpenses"]
 }
 },
@@ -623,6 +625,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorDisallowedAotc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
@@ -634,7 +637,8 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "tin":"itin",
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -859,6 +863,7 @@
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"late",
 "priorDisallowedAotc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
@@ -870,7 +875,8 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "tin":"applying",
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -955,6 +961,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorDisallowedAotc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
@@ -966,7 +973,8 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "tin":"late",
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",

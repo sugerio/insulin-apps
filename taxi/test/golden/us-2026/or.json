@@ -513,6 +513,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -684,6 +685,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1480,6 +1482,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2456,6 +2459,7 @@
 "qualifiedOvertime":"0",
 "tin":"itin",
 "unreportedTips":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2810,6 +2814,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2966,6 +2971,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3288,6 +3294,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3453,6 +3460,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3631,6 +3639,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3911,6 +3920,7 @@
 "earlierMarriageInCommunityState":false,
 "orFederalPension":false,
 "orSeniorMedical":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -3924,7 +3934,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "orFederalPension":false,
-"orSeniorMedical":"0"
+"orSeniorMedical":"0",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4225,6 +4236,7 @@
 "orOtherStateInterest":"200",
 "nomineeAmounts":false,
 "orSeniorMedical":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4354,6 +4366,7 @@
 "orOtherStateInterest":"200",
 "nomineeAmounts":false,
 "orSeniorMedical":"2500",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4504,6 +4517,7 @@
 "itemizedNotTaken":"no",
 "orFederalPension":false,
 "orSeniorMedical":"10500",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -4517,7 +4531,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "orFederalPension":false,
-"orSeniorMedical":"1500"
+"orSeniorMedical":"1500",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4980,6 +4995,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -5225,6 +5241,7 @@
 "orSevereDisability":true,
 "nomineeAmounts":false,
 "orSeniorMedical":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5348,7 +5365,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"OR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5957,6 +5976,7 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

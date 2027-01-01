@@ -150,6 +150,7 @@
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
@@ -274,6 +275,7 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "cashGiftsNot12f":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
@@ -384,6 +386,7 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
@@ -476,11 +479,11 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorDisallowedCtc":false,"priorYearCare":false,"hasForeignAssets8938Us":false},
+"differ":{"priorDisallowedCtc":false,"priorYearCare":false,"hasForeignAssets8938Us":false,"hasSaverContributions":false},
 "absent":["separateSpouseBoxes"]
 },
 "p2":{
-"differ":{"priorDisallowedCtc":false,"hasForeignAssets8938Us":false},
+"differ":{"priorDisallowedCtc":false,"hasForeignAssets8938Us":false,"hasSaverContributions":false},
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }
 },

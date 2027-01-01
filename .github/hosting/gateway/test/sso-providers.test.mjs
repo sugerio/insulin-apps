@@ -171,6 +171,87 @@ function listRow(text, id) {
   return text.slice(start, end)
 }
 
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+
+/**
+ * A page's elements in document order, each with its tag, attributes, parent and where its markup starts and ends. The
+ * markup is React's: it leaves no `>` inside a tag and closes every element, so a scan of its tags is enough (as
+ * helpers/styles.mjs scans them).
+ */
+function elementsOf(html) {
+  const elements = []
+  const open = []
+  for (const tag of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    const [whole, closing, name, rest] = tag
+    const end = tag.index + whole.length
+    if (closing) {
+      const at = open.findLastIndex((element) => element.name === name)
+      if (at >= 0) for (const element of open.splice(at)) element.end = end
+      continue
+    }
+    const attrs = Object.fromEntries([...rest.matchAll(/([^\s=/]+)(?:="([^"]*)")?/g)].map(([, key, value = '']) => [key, value]))
+    const element = { name, attrs, parent: open.at(-1) ?? null, start: tag.index, end }
+    elements.push(element)
+    if (!VOID.has(name)) open.push(element)
+  }
+  return elements
+}
+const ancestorsOf = (element) => {
+  const chain = []
+  for (let at = element.parent; at; at = at.parent) chain.push(at)
+  return chain
+}
+const within = (outer, element) => element !== outer && element.start > outer.start && element.end <= outer.end
+/** A piece of markup's text, each tag a space. */
+const words = (html) => plain(html.replace(/<[^>]+>/g, ' ')).trim()
+
+/**
+ * The settings page's Turn off password and Google sign-in, after checking where it is: its own form posting the
+ * setting, in no other form and holding none, in the Identity providers card's footer after the providers list, under
+ * its `<h3>`, holding only the checkbox (its hint, which it points to, in its label) and Save. Returns what the owner
+ * sees: checked or not, the checkbox and Save disabled or not, the hint's text, and the form's markup.
+ */
+function ssoRequiredForm(html, orgId) {
+  const elements = elementsOf(html)
+  const text = (element) => words(html.slice(element.start, element.end))
+  const forms = elements.filter((element) => element.name === 'form' && element.attrs.action === `/orgs/${orgId}/sso/settings`)
+  assert.equal(forms.length, 1, 'one form posts the setting')
+  const [form] = forms
+  assert.equal(form.attrs.method, 'post')
+  const ancestors = ancestorsOf(form)
+  assert.ok(!ancestors.some((element) => element.name === 'form'), 'the form is in no other form')
+  assert.ok(!elements.some((element) => element.name === 'form' && within(form, element)), 'and holds none')
+  const card = ancestors.find((element) => element.attrs['data-slot'] === 'card')
+  assert.ok(card, 'the form is in a card')
+  assert.equal(text(elements.find((element) => element.name === 'h2' && within(card, element))), 'Identity providers')
+  const footer = ancestors.find((element) => element.attrs['data-slot'] === 'card-footer')
+  assert.ok(footer && footer.parent === card, 'in the card\'s footer')
+  const list = elements.filter((element) => within(card, element) && (element.name === 'table' || (element.name === 'p' && text(element) === 'No identity providers yet.')))
+  assert.equal(list.length, 1, 'the card has the providers list')
+  assert.ok(list[0].end <= footer.start, 'the footer comes after the list')
+  const headings = elements.filter((element) => element.name === 'h3' && within(footer, element))
+  assert.deepEqual(headings.map(text), ['Turn off password and Google sign-in'])
+  assert.ok(headings[0].end <= form.start, 'the form is under its heading')
+  const fields = elements.filter((element) => within(form, element) && ['input', 'select', 'textarea'].includes(element.name))
+  assert.deepEqual(fields.map((field) => field.attrs.name), ['sso_required'], 'the form posts the setting only')
+  const [checkbox] = fields
+  assert.deepEqual([checkbox.attrs.type, checkbox.attrs.id, checkbox.attrs['aria-describedby']], ['checkbox', 'sso-required', 'sso-required-hint'])
+  const hints = elements.filter((element) => element.attrs.id === 'sso-required-hint')
+  assert.equal(hints.length, 1, 'one hint')
+  const [hint] = hints
+  assert.ok(within(form, hint) && hint.parent.name === 'label' && hint.parent.attrs.for === 'sso-required', 'the hint is in the checkbox\'s label')
+  const buttons = elements.filter((element) => element.name === 'button' && within(form, element))
+  assert.deepEqual(buttons.map(text), ['Save'])
+  assert.equal(buttons[0].attrs.type, 'submit')
+  return {
+    html: html.slice(form.start, form.end),
+    checked: 'checked' in checkbox.attrs,
+    checkboxDisabled: 'disabled' in checkbox.attrs,
+    saveDisabled: 'disabled' in buttons[0].attrs,
+    hint: text(hint),
+  }
+}
+
 /** Follows a settings write's redirect to the list. */
 async function followed(owner, response) {
   return owner.client.get(new URL(response.location, h.url('apex')).href)
@@ -195,12 +276,13 @@ test('T1: identity provider settings are for owners only; other members, strange
   const on = await added(owner, orgId, { domain, name: 'T1 On' })
   const off = await added(owner, orgId, { domain, name: 'T1 Off', enabled: false })
 
-  // The owner: the page, its four cards in order, and both Add pages.
+  // The owner: the page, its three cards in order (no Sign-in settings: its one setting is in Identity providers), and
+  // both Add pages.
   const page = await owner.client.get(settingsUrl(orgId))
   assert.equal(page.status, 200)
   const cards = [...page.text.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((match) => match[1].trim())
   assert.deepEqual(cards.filter((title) => ['Domains', 'Sign-in settings', 'Identity providers', 'SCIM provisioning'].includes(title)),
-    ['Domains', 'Sign-in settings', 'Identity providers', 'SCIM provisioning'])
+    ['Domains', 'Identity providers', 'SCIM provisioning'])
   for (const protocol of ['saml', 'oidc']) assert.equal((await owner.client.get(addPageUrl(orgId, protocol))).status, 200, protocol)
 
   // Every new write, with fields that would work for an owner (the Add id from the owner's own Add page).
@@ -210,8 +292,11 @@ test('T1: identity provider settings are for owners only; other members, strange
     ['Disable', actionUrl(orgId, on, 'disable'), {}],
     ['Enable', actionUrl(orgId, off, 'enable'), {}],
     ['Delete', actionUrl(orgId, on, 'delete'), {}],
-    ['settings', signInSettingsUrl(orgId), { default_role: 'EDITOR', sso_required: 'on' }],
+    // What the page's Turn off password and Google sign-in posts: the setting only.
+    ['settings', signInSettingsUrl(orgId), { sso_required: 'on' }],
   ]
+  // The old role for new members, set in the database to what no page sends now: no write below reads or changes it.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   const before = await snapshot(orgId)
 
   // Every other kind of member: an app role in specific apps, and a custom role, included.
@@ -291,7 +376,9 @@ test('T1: identity provider settings are for owners only; other members, strange
   assert.equal((await providerRow(freshId)).name, 'T1 Sneaky')
   assert.equal(await providerRow(on), null)
   assert.equal((await providerRow(off)).enabled, 1)
+  // The setting saved, and the role column as the database had it: never written.
   assert.deepEqual((await h.sql('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1', orgId))[0], { sso_required: 1, sso_default_role: 'EDITOR' })
+  assert.equal((await providerRow(freshId)).default_role, 'VIEWER', 'nor copied into the provider Add made')
 })
 
 test('T2: with no verified domain the page says why, the Add links are off, and Add answers 409 before reading any field', async () => {
@@ -758,7 +845,7 @@ test('T28: every new POST without the apex\'s Origin is 403 and changes nothing;
     ['Disable', owner.client, actionUrl(orgId, on, 'disable'), {}],
     ['Enable', owner.client, actionUrl(orgId, off, 'enable'), {}],
     ['Delete', owner.client, actionUrl(orgId, on, 'delete'), {}],
-    ['settings', owner.client, signInSettingsUrl(orgId), { default_role: 'EDITOR', sso_required: 'on' }],
+    ['settings', owner.client, signInSettingsUrl(orgId), { sso_required: 'on' }],
     ['/sso/start', h.client(), h.url('apex', '/sso/start'), { email, provider: on }],
   ]
   for (const [what, client, url, fields] of writes) {
@@ -883,7 +970,7 @@ test('T34: Disable with another organization\'s provider id leaves that provider
   assert.equal(await challengeCount(challenge), 0)
 })
 
-test('E22: on a phone, long names, domains and addresses wrap: the list and its Delete confirmation, the domains\' provider count, Sign-in settings and /sso stay inside the page', async () => {
+test('E22: on a phone, long names, domains and addresses wrap: the list and its Delete confirmation, the domains\' provider count, Turn off password and Google sign-in and /sso stay inside the page', async () => {
   // No hyphen: a domain breaks only at hyphens, so one like this widened the Identity providers table at 390px.
   const domain = 'subsidiary.engineering.e22corporation.test'
   const { owner, orgId } = await orgWithDomain(domain, 'E22 Robotics')
@@ -912,8 +999,10 @@ test('E22: on a phone, long names, domains and addresses wrap: the list and its 
   // The domains table's "1 identity provider" wraps too: the Status column kept it on one line, past a phone's width.
   const count = /<div class="([^"]*)">1 identity provider<\/div>/.exec(page.text)?.[1]
   assert.ok(count && has(count, 'whitespace-normal'), `the provider count: ${count}`)
-  // Sign-in settings' coverage line, in the checkbox's label: a flex item no narrower than its longest word.
-  const covers = new RegExp(`<span class="([^"]*)">Covers ${domain.replaceAll('.', '\\.')}\\.</span>`).exec(page.text)?.[1]
+  // Turn off password and Google sign-in's coverage line, in the Identity providers card's form, in the checkbox's
+  // label (ssoRequiredForm checks where they are): a flex item no narrower than its longest word.
+  const setting = ssoRequiredForm(page.text, orgId)
+  const covers = new RegExp(`<span class="([^"]*)">Covers ${domain.replaceAll('.', '\\.')}\\.</span>`).exec(setting.html)?.[1]
   assert.ok(covers && has(covers, '[overflow-wrap:anywhere]'), `the coverage line: ${covers}`)
 
   // /sso: the names may shrink and wrap, so Continue stays inside the card; so does the address it lists them for.
@@ -925,4 +1014,116 @@ test('E22: on a phone, long names, domains and addresses wrap: the list and its 
   for (const wanted of ['min-w-0', '[overflow-wrap:anywhere]']) assert.ok(has(names, wanted), `/sso's names: ${wanted}`)
   const forAddress = new RegExp(`<span class="([^"]*)">Single sign-on for ${email.replaceAll('.', '\\.')}</span>`).exec(list.text)?.[1]
   assert.ok(forAddress && has(forAddress, '[overflow-wrap:anywhere]'), `/sso's address: ${forAddress}`)
+})
+
+test('S20: no Sign-in settings; Turn off password and Google sign-in is its own form in the Identity providers card, disabled with its reason while it is off and no provider is on for a verified domain', async () => {
+  const domain = 's20-covered.test'
+  const other = 's20-uncovered.test'
+  const acme = await orgWithDomain(null, 'S20 Acme Robotics')
+  const REASON = 'Turn on an identity provider for a verified domain first.'
+  const NONE_NOW = 'Covers no domain now: no identity provider is on for a verified domain.'
+  const LOCK_OUT = 'People with these addresses can then sign in only through your identity providers.'
+  const OWNERS = "Every owner's address is covered: keep a session open while you check that single sign-on works."
+  const required = async ({ orgId }) => (await h.sql('SELECT sso_required FROM orgs WHERE id = ?1', orgId))[0].sso_required
+  const save = ({ owner, orgId }, fields) => owner.client.post(signInSettingsUrl(orgId), fields)
+
+  /** The page as the organization's owner sees it, the old card and its role gone, and Turn off password and Google sign-in. */
+  async function setting({ owner, orgId }) {
+    const page = await owner.client.get(settingsUrl(orgId))
+    assert.equal(page.status, 200, page.text.slice(0, 300))
+    assert.doesNotMatch(page.text, /<h2[^>]*>\s*Sign-in settings\s*<\/h2>/, 'no Sign-in settings card')
+    assert.ok(!elementsOf(page.text).some((element) => element.name === 'select' && element.attrs.name === 'default_role'), 'no select[name="default_role"]')
+    assert.doesNotMatch(page.text, /default_role/)
+    assert.doesNotMatch(plain(page.text), /Role for new members/)
+    return ssoRequiredForm(page.text, orgId)
+  }
+  /** Off with nothing to cover: unchecked, the checkbox and Save disabled, the reason first. A forged post is refused. */
+  async function assertBlocked(org, when) {
+    const form = await setting(org)
+    assert.deepEqual({ checked: form.checked, checkbox: form.checkboxDisabled, save: form.saveDisabled }, { checked: false, checkbox: true, save: true }, when)
+    assert.ok(form.hint.startsWith(REASON), `${when}: ${form.hint}`)
+    assert.ok(form.hint.includes(LOCK_OUT), `${when}: the lock-out warning`)
+    assert.ok(!form.hint.includes(OWNERS), `${when}: no owner is covered`)
+    const forged = await save(org, { sso_required: 'on' })
+    assert.equal(forged.status, 409, `${when}: ${forged.text.slice(0, 300)}`)
+    assert.match(forged.text, /Turn on an identity provider first\./)
+    assert.equal(await required(org), 0, `${when}: still off`)
+    return form
+  }
+  /** The checkbox and Save enabled, with no reason. */
+  async function assertOpen(org, when, checked) {
+    const form = await setting(org)
+    assert.deepEqual({ checked: form.checked, checkbox: form.checkboxDisabled, save: form.saveDisabled }, { checked, checkbox: false, save: false }, when)
+    assert.ok(!form.hint.includes(REASON), `${when}: ${form.hint}`)
+    assert.ok(form.hint.includes(LOCK_OUT), `${when}: the lock-out warning`)
+    return form
+  }
+
+  // Disabled: no domain; verified domains without a provider; every provider off (one added off, one from before 0013
+  // tied to no domain).
+  await assertBlocked(acme, 'no domain')
+  await verifiedDomain(acme.orgId, domain)
+  await verifiedDomain(acme.orgId, other)
+  const noProvider = await assertBlocked(acme, 'verified domains without a provider')
+  assert.ok(noProvider.hint.includes(`Doesn't cover ${domain}, ${other}: no identity provider is on there.`), noProvider.hint)
+  await added(acme.owner, acme.orgId, { domain, name: 'S20 Off', enabled: false })
+  await insertProvider(acme.orgId, { domain: null, name: 'SAML', enabled: 0 })
+  await assertBlocked(acme, 'every provider off')
+
+  // A provider on for one domain: enabled, and the hint says what it covers and doesn't. The owner's address is
+  // elsewhere, so no warning about owners.
+  const on = await added(acme.owner, acme.orgId, { domain, name: 'S20 On' })
+  const covering = await assertOpen(acme, 'a provider on', false)
+  assert.ok(covering.hint.includes(`Covers ${domain}. Doesn't cover ${other}: no identity provider is on there.`), covering.hint)
+  assert.ok(!covering.hint.includes(OWNERS), 'the owner\'s address isn\'t covered')
+  // The control: saved on, as the form posts it.
+  const saved = await save(acme, { sso_required: 'on' })
+  assert.equal(saved.status, 303, saved.text.slice(0, 300))
+  assert.equal(saved.location, noticeUrl(acme.orgId, 'sso-required-on'))
+  assert.equal(await required(acme), 1)
+  assert.ok((await assertOpen(acme, 'on, a provider on', true)).hint.includes(`Covers ${domain}.`))
+
+  // On while no provider is on any more: still enabled, so it can be turned off, and the hint says it covers no domain.
+  assert.equal((await acme.owner.client.post(actionUrl(acme.orgId, on, 'disable'), {})).status, 303)
+  assert.equal(await required(acme), 1, 'turning the provider off leaves the setting on')
+  const coversNothing = await assertOpen(acme, 'on, every provider off', true)
+  assert.ok(coversNothing.hint.includes(`${NONE_NOW} Doesn't cover ${domain}, ${other}: no identity provider is on there.`), coversNothing.hint)
+  // Unchecked, the form posts nothing: off, and disabled again.
+  const off = await save(acme, {})
+  assert.equal(off.status, 303, off.text.slice(0, 300))
+  assert.equal(off.location, noticeUrl(acme.orgId, 'sso-required-off'))
+  assert.equal(await required(acme), 0)
+  await assertBlocked(acme, 'off again, every provider off')
+
+  // On with no domain at all (set in the database): enabled, covering no domain now.
+  const bare = await orgWithDomain(null, 'S20 Bare Org')
+  await h.sql('UPDATE orgs SET sso_required = 1 WHERE id = ?1', bare.orgId)
+  assert.ok((await assertOpen(bare, 'on, no domain', true)).hint.includes(NONE_NOW))
+
+  // Every owner's address covered: the warning, once a provider is on for their domain.
+  const owners = 's20-owners.test'
+  const ida = await h.user({ name: 'Ida Owner', email: `ida@${owners}` })
+  const idaOrg = { owner: ida, orgId: await h.org(ida.client, 'S20 Owners Org') }
+  await verifiedDomain(idaOrg.orgId, owners)
+  await assertBlocked(idaOrg, 'the owner\'s domain without a provider')
+  await added(ida, idaOrg.orgId, { domain: owners, name: 'S20 Owners' })
+  const warned = await assertOpen(idaOrg, 'every owner covered', false)
+  assert.ok(warned.hint.includes(`Covers ${owners}.`), warned.hint)
+  assert.ok(warned.hint.includes(OWNERS), warned.hint)
+})
+
+test('S21: Add writes VIEWER into the provider\'s old role column whatever the organization\'s old role for new members holds', async () => {
+  const domain = 's21-role.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'S21 Acme Robotics')
+  const orgRole = async () => (await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role
+  // The organization's old role, set in the database as the previous release's page could leave it.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
+  assert.equal(await orgRole(), 'EDITOR')
+  for (const [protocol, enabled] of [['saml', true], ['oidc', true], ['saml', false]]) {
+    const id = await added(owner, orgId, { protocol, domain, name: `S21 ${protocol} ${enabled ? 'on' : 'off'}`, enabled })
+    const row = await providerRow(id)
+    assert.equal(row.enabled, enabled ? 1 : 0, `${protocol}: added`)
+    assert.equal(row.default_role, 'VIEWER', `${protocol}, ${enabled ? 'on' : 'off'}: the constant, not the organization's role`)
+  }
+  assert.equal(await orgRole(), 'EDITOR', 'and the organization\'s column is left as it was')
 })

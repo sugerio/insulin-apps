@@ -77,7 +77,7 @@ lines:
   ORSCOPE.kidsReleased:
     label: The Oregon Kids Credit for a child whose exemption you released (R-OR5)
     formula: >-
-      if(line.US.separate == 0 and sum(dependants.DEP.orReleasedYoung) > 0,
+      if(if(line.US.separate == 0, sum(dependants.DEP.orReleasedYoung) > 0, false),
       unsupported("Oregon's Kids Credit may be yours for a child whose exemption you released to the other parent, and Taxi doesn't claim it in that case yet"), 0)
     source: "[I40] p. 20: the custodial parent \"may be able to claim this credit even if the child's dependent exemption has been released\""
   # R-OR6: someone on the return has no Social Security number valid for work (you, your spouse filing jointly, or a

@@ -79,9 +79,9 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}},
+"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}},
 "p2":{
-"differ":{"hasInterest":false,"hasWages":false},
+"differ":{"hasInterest":false,"hasWages":false,"hasForeignAssets8938Us":false},
 "absent":[
 "paidForCare",
 "livedApartLastSixMonths",
@@ -156,7 +156,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -222,7 +222,8 @@
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

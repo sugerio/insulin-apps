@@ -71,7 +71,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{
+"differ":{"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"w",

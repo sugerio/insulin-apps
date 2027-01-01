@@ -84,7 +84,6 @@
 "canadianInterest":"200",
 "canadianDividends":"500",
 "canadianQualifiedDividends":"400",
-"hasForeignAssets8938":false,
 "canadianWagesTax":"3500",
 "canadianInvestmentTax":"100",
 "claimForeignExclusion":false,
@@ -96,7 +95,8 @@
 "livedApartLastSixMonths":false,
 "spouseItemizes":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -140,7 +140,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
 "canadianWages":"50000",
@@ -153,7 +152,8 @@
 "partnerNotMarried":true,
 "canadianWagesWorkInUs":"no",
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 },
@@ -163,7 +163,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
 "canadianWages":"35000",
@@ -211,7 +210,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -266,7 +266,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":true,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -308,7 +309,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Jesse Kim","role":"self","birthDate":"1984-05-17","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"divorced","dependants":[]},
-"answers":{"p1":{"differ":{"livedInCommunityState":false,"spouseLivedInCommunityState":true}}},
+"answers":{
+"p1":{"differ":{"livedInCommunityState":false,"spouseLivedInCommunityState":true,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -347,7 +350,7 @@
 {"id":"p1","name":"Casey Morgan","role":"self","birthDate":"1979-04-30","province":"TX","residentAllYear":true}
 ],
 "family":{"maritalStatus":"divorced","dependants":[]},
-"answers":{"p1":{"differ":{"livedInCommunityState":true}}},
+"answers":{"p1":{"differ":{"livedInCommunityState":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -388,7 +391,7 @@
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":true}},
+"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":true,"hasForeignAssets8938JointUs":false}},
 "p2":{"absent":["extensionPayment","hasMarketplace"]}
 },
 "slips":[
@@ -434,7 +437,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Pat Lind","role":"self","birthDate":"1976-10-10","province":"WI","residentAllYear":true}],
 "family":{"maritalStatus":"separated","dependants":[]},
-"answers":{"p1":{"differ":{"livedInCommunityState":true}}},
+"answers":{"p1":{"differ":{"livedInCommunityState":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -473,7 +476,13 @@
 "family":{"maritalStatus":"married","filingStatus":"separate","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"spouseItemizes":false,"partnerNotMarried":false,"livedInCommunityState":true,"separateSpouseBoxes":false}
+"differ":{
+"spouseItemizes":false,
+"partnerNotMarried":false,
+"livedInCommunityState":true,
+"separateSpouseBoxes":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -524,7 +533,8 @@
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caEstimatedPayments":"0",
-"caPaidRent":false
+"caPaidRent":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -566,7 +576,7 @@
 {"id":"p1","name":"Morgan Tate","role":"self","birthDate":"1992-03-03","province":"OR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -611,7 +621,7 @@
 {"id":"p1","name":"Sky Brennan","role":"self","birthDate":"1986-06-21","province":"OR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":true}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -651,7 +661,10 @@
 {"id":"p2","name":"Morgan Lee","role":"spouse","birthDate":"1989-12-03","province":"NV","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
-"answers":{"p1":{"differ":{"partnerNotMarried":true}},"p2":{"absent":["extensionPayment","hasMarketplace"]}},
+"answers":{
+"p1":{"differ":{"partnerNotMarried":true,"hasForeignAssets8938JointUs":false}},
+"p2":{"absent":["extensionPayment","hasMarketplace"]}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -705,7 +718,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":true,
 "separateSpouseBoxes":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -758,7 +772,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":true,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -802,8 +817,16 @@
 ],
 "family":{"maritalStatus":"married","filingStatus":"separate","dependants":[]},
 "answers":{
-"p1":{},
-"p2":{"differ":{"livedInCaliforniaAllYear":true,"caFullYearCoverage":true,"caUseTax":"0","caEstimatedPayments":"0"}}
+"p1":{"differ":{"hasForeignAssets8938Us":false}},
+"p2":{
+"differ":{
+"livedInCaliforniaAllYear":true,
+"caFullYearCoverage":true,
+"caUseTax":"0",
+"caEstimatedPayments":"0",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -869,7 +892,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":true,
-"separateSpouseBoxes":false
+"separateSpouseBoxes":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -913,7 +937,7 @@
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
-"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false}},
 "p2":{"absent":["extensionPayment","hasMarketplace"]}
 },
 "slips":[

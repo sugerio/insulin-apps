@@ -63,10 +63,11 @@
 "paidForCare":false,
 "partnerNotMarried":false,
 "unreportedTips":"no",
-"carLoanSecondCar":"no"
+"carLoanSecondCar":"no",
+"hasForeignAssets8938Us":false
 }
 },
-"p2":{"differ":{"hasTipsOrOvertime":false,"hasCarLoan":false}}
+"p2":{"differ":{"hasTipsOrOvertime":false,"hasCarLoan":false,"hasForeignAssets8938Us":false}}
 },
 "slips":[
 {

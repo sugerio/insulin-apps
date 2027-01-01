@@ -68,7 +68,8 @@
 "earlierMarriageInCommunityState":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -210,7 +211,8 @@
 "ksStillbirths":"0",
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -342,7 +344,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "brokerBasisCorrection":false,
-"ksFederalOtherTest":false
+"ksFederalOtherTest":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -489,7 +492,8 @@
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
 "ksExcludedHomeSale":false,
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -655,7 +659,8 @@
 "ksStillbirths":"0",
 "indirectRollover":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -790,7 +795,8 @@
 "claimedAsDependent":true,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","hasMarketplace"]
 }
@@ -919,7 +925,8 @@
 "claimedAsDependent":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","hasMarketplace"]
 }
@@ -1055,7 +1062,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":false
+"ksExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1188,7 +1196,8 @@
 "claimedAsDependent":true,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1323,7 +1332,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":false
+"ksExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1459,7 +1469,8 @@
 "nomineeAmounts":false,
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1592,7 +1603,8 @@
 "earlierMarriageInCommunityState":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"1"
+"ksStillbirths":"1",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1767,7 +1779,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1927,7 +1940,8 @@
 "ksSpouseSsn":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2091,7 +2105,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2225,7 +2240,8 @@
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
 "ksExcludedHomeSale":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2363,7 +2379,8 @@
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
-"ksFederalOtherTest":true
+"ksFederalOtherTest":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2524,7 +2541,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2677,7 +2695,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2831,7 +2850,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2962,7 +2982,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":true
+"ksExcludedHomeSale":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3117,7 +3138,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3272,7 +3294,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3415,7 +3438,8 @@
 "itemNoncashGifts":"300",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3552,7 +3576,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3676,7 +3701,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"tin":"itin","ksDisabledVeteran":false,"ksSsnIssuedInYear":false,"ksStillbirths":"0"}
+"differ":{
+"hasValidSSN":false,
+"tin":"itin",
+"ksDisabledVeteran":false,
+"ksSsnIssuedInYear":false,
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -3830,7 +3862,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "tin":"itin",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3967,7 +4000,8 @@
 "ksFederalOtherTest":false,
 "ksExcludedHomeSale":false,
 "ksJointApartAtYearEnd":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4115,7 +4149,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksJointApartAtYearEnd":true,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4307,7 +4342,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4453,7 +4489,8 @@
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
-"ksFederalOtherTest":false
+"ksFederalOtherTest":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4633,7 +4670,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4784,7 +4822,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":false
+"ksExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4921,7 +4960,8 @@
 "publicBenefitEligible":"yes",
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5060,7 +5100,8 @@
 "ksStillbirths":"0",
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5188,7 +5229,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5334,7 +5376,8 @@
 "ksStillbirths":"0",
 "claimedAsDependent":false,
 "indirectRollover":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5484,7 +5527,8 @@
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
-"claimedAsDependent":false
+"claimedAsDependent":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5634,7 +5678,8 @@
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
 "ksExcludedHomeSale":false,
-"claimedAsDependent":false
+"claimedAsDependent":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5814,7 +5859,8 @@
 "ksSpouseSsn":true,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5951,7 +5997,8 @@
 "publicBenefitEligible":"yes",
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6089,7 +6136,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6242,7 +6290,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6373,7 +6422,8 @@
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":false
+"ksExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6507,7 +6557,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6637,7 +6688,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6772,7 +6824,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6907,7 +6960,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7075,7 +7129,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7229,7 +7284,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7364,7 +7420,8 @@
 "earlierMarriageInCommunityState":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -7541,7 +7598,8 @@
 "notaryFees":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -7665,7 +7723,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7799,7 +7858,8 @@
 "heldCommunityProperty":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -7812,7 +7872,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -8051,7 +8112,8 @@
 "claimedAsDependent":false,
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -8075,7 +8137,8 @@
 "itemNoncashGifts":"0",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -8344,7 +8407,8 @@
 "ksSsnIssuedInYear":false,
 "ksDisabledVeteran":false,
 "ksStillbirths":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8492,7 +8556,8 @@
 "ksStillbirths":"0",
 "ksFederalOtherTest":false,
 "ksExcludedHomeSale":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8640,7 +8705,8 @@
 "itemNoncashGifts":"0",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -8653,7 +8719,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -8890,7 +8957,8 @@
 "heldCommunityProperty":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -8901,7 +8969,8 @@
 "heldCommunityProperty":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -9170,7 +9239,8 @@
 "ksStillbirths":"0",
 "ksDisabledVeteran":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -9189,7 +9259,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -9311,7 +9382,8 @@
 "ksStillbirths":"0",
 "ksDisabledVeteran":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -9330,7 +9402,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -9415,7 +9488,8 @@
 "itemizedNotTaken":"no",
 "ksSpouseItemizes":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -9425,7 +9499,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -9620,7 +9695,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -9780,7 +9856,8 @@
 "ksSpouseSsn":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -9920,7 +9997,8 @@
 "ksSsnIssuedInYear":false,
 "ksStillbirths":"0",
 "ksSpouseItemizes":"standard",
-"ksSpouseSsn":true
+"ksSpouseSsn":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -10061,7 +10139,8 @@
 "itemNoncashGifts":"0",
 "itemizedNotTaken":"no",
 "ksStillbirths":"0",
-"ksDisabledVeteran":false
+"ksDisabledVeteran":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -10089,7 +10168,8 @@
 "ksStillbirths":"0",
 "ksDisabledVeteran":false,
 "ksFederalOtherTest":false,
-"ksExcludedHomeSale":false
+"ksExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -10189,7 +10269,8 @@
 "nomineeAmounts":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -10318,7 +10399,8 @@
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":true,
 "ksStillbirths":"0",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -10448,7 +10530,8 @@
 "ksStillbirths":"0",
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -10577,7 +10660,8 @@
 "earlierMarriageInCommunityState":false,
 "ksDisabledVeteran":false,
 "ksSsnIssuedInYear":false,
-"ksStillbirths":"0"
+"ksStillbirths":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -10719,7 +10803,8 @@
 "ksStillbirths":"0",
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -10904,7 +10989,8 @@
 "ksStillbirths":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },

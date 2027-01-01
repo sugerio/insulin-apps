@@ -31,6 +31,28 @@ export function domainOf(email: string): string {
 }
 
 /**
+ * The key accounts are matched by (DESIGN.md §5.1, §7; users.email_key): an address as normalizeEmail gives it, with an
+ * internationalized domain in punycode, so `ida@bücher.example` and `ida@xn--bcher-kva.example` reach one account. The
+ * local part stays as given. A domain written in printable ASCII is kept as it is, unparsed (a port, a `%`, a `#` or a
+ * malformed `xn--` label is never read as anything else); any other domain goes through the URL host parser (UTS #46,
+ * as domainOf), but only if its ASCII characters are letters, digits, `-` and `.`, the parser accepts it and gives a
+ * hostname that isn't all digits. Otherwise the address is its own key. Never `local@domainOf(domain)`: domainOf cuts
+ * a domain at `/`, `?` or `#` and drops a port. Never throws; emailKey(emailKey(x)) is emailKey(x).
+ */
+export function emailKey(email: string): string {
+  const at = email.lastIndexOf('@')
+  const domain = email.slice(at + 1)
+  if (at === -1 || /^[\x20-\x7e]*$/.test(domain) || /[\x00-\x2c\x2f\x3a-\x40\x5b-\x60\x7b-\x7f]/.test(domain)) return email
+  let host: string
+  try {
+    host = new URL(`http://${domain}`).hostname
+  } catch {
+    return email
+  }
+  return HOSTNAME.test(host) && !/^[\d.]+$/.test(host) ? `${email.slice(0, at)}@${host}` : email
+}
+
+/**
  * Public mail providers: anyone can have an address there. Ours and email-providers' list (free and regional providers
  * such as hotmail.co.uk, web.de or naver.com), lower case and in punycode.
  */

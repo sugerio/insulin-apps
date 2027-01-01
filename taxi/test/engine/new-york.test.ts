@@ -110,6 +110,8 @@ function newYorker(options: {
       releasedToOther: false,
       // No New York tuition for them, asked when their federal education amount is 0 (SUG-12031).
       nyStudentTuitionPaid: false,
+      // A U.S. citizen, for the Empire State child credit (Form IT-213), which asks it of a child with an SSN (SUG-9189).
+      nyCitizenOrNational: true,
       ...each.answers,
     },
   });

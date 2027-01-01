@@ -1,9 +1,11 @@
-// The platform's five-minute tick to apps that declare `insulin.scheduled` (DESIGN.md §8.5), and the stricter per-IP
-// limit on requests to public paths that change something (RL_PUBLIC, DESIGN.md §8.1).
+// The platform's five-minute tick to apps that declare `insulin.scheduled` (DESIGN.md §8.5), the stricter per-IP limit
+// on requests to public paths that change something (RL_PUBLIC, DESIGN.md §8.1), and the fill of the addresses' keys on
+// the trigger and after state-changing requests (DESIGN.md §5.1).
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { APPS, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { form } from './helpers/oauth.mjs'
+import { emailKey } from '../src/owner-domain.ts'
 
 const CAPTABLE = APPS.find((app) => app.name === 'captable')
 // The failing apps come first: the tick must reach the apps after them all the same.
@@ -162,4 +164,65 @@ test('RL_PUBLIC: public requests that change something are limited per app and I
   } finally {
     await limited.close()
   }
+})
+
+/** The gateway's `email_keys_filled` log lines (db/users.ts fillEmailKeys), oldest first. */
+function fillLogs() {
+  return h.logs.map((entry) => { try { return JSON.parse(entry.message) } catch { return null } }).filter((line) => line?.event === 'email_keys_filled')
+}
+
+async function waitForFillLogs(count) {
+  for (let attempt = 0; attempt < 200 && fillLogs().length < count; attempt += 1) await new Promise((accept) => setTimeout(accept, 25))
+  return fillLogs()
+}
+
+test("T23: the five-minute trigger runs the fill of the addresses' keys, and so does a request that changes something: at most 500 rows a run, logged as counts only", async () => {
+  const domain = 'bücher-t23.test'
+  const punycode = emailKey(`x@${domain}`).slice(2)
+  const total = 520
+  const now = Date.now()
+  // Rows without a key, as a release before the key wrote them (on purpose: what the fill is for), in one statement.
+  await h.sql(
+    `INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at)
+     WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+     SELECT 't23-' || i, 'bulk.' || i || '@' || ?2, 'Bulk Person', ?3, ?3, ?3 FROM n`,
+    total, domain, now,
+  )
+  const unkeyed = async () => (await h.sql("SELECT COUNT(*) AS n FROM users WHERE id LIKE 't23-%' AND email_key IS NULL"))[0].n
+  const keyed = async () => (await h.sql("SELECT email, email_key FROM users WHERE id LIKE 't23-%' AND email_key IS NOT NULL ORDER BY id")).map((row) => ({ ...row }))
+  assert.equal(await unkeyed(), total)
+  assert.equal((await h.sql('SELECT COUNT(*) AS n FROM users WHERE email_key IS NULL'))[0].n, total, 'no other row waits')
+
+  const logged = fillLogs().length
+  const result = await (await h.mf.getWorker('gateway')).scheduled({ cron: TICK })
+  assert.equal(result.outcome, 'ok')
+  const [first] = (await waitForFillLogs(logged + 1)).slice(logged)
+  assert.deepEqual(first, { event: 'email_keys_filled', keyed: 500, remaining: total - 500 })
+  assert.equal(await unkeyed(), total - 500, 'at most 500 rows a run')
+  const firstRun = await keyed()
+  assert.equal(firstRun.length, 500)
+  for (const row of firstRun) assert.equal(row.email_key, row.email.replace(`@${domain}`, `@${punycode}`), "the Worker's key: the domain in punycode")
+
+  // Reading changes nothing and runs no fill.
+  assert.equal((await h.client().get(h.url('auth', '/login'))).status, 200)
+  await new Promise((accept) => setTimeout(accept, 300))
+  assert.equal(await unkeyed(), total - 500)
+  assert.equal(fillLogs().length, logged + 1)
+
+  // A request that changes something (a sign-in, refused) runs the fill after its response, and finishes the backlog.
+  assert.equal((await h.signIn(h.client(), { email: 'nobody.t23@example.test', password: 'not a real account' })).status, 401)
+  const [second] = (await waitForFillLogs(logged + 2)).slice(logged + 1)
+  assert.deepEqual(second, { event: 'email_keys_filled', keyed: total - 500, remaining: 0 })
+  assert.equal(await unkeyed(), 0)
+  const all = await keyed()
+  assert.equal(all.length, total)
+  assert.deepEqual(all.filter((row) => firstRun.some((earlier) => earlier.email === row.email)), firstRun, 'the first run\'s keys stay')
+  for (const row of all) assert.equal(row.email_key, row.email.replace(`@${domain}`, `@${punycode}`))
+
+  // Every line of the fill holds counts only; no address, in either spelling, is logged.
+  for (const line of fillLogs()) {
+    assert.deepEqual(Object.keys(line).sort(), ['event', 'keyed', 'remaining'])
+    assert.ok(Number.isInteger(line.keyed) && Number.isInteger(line.remaining), JSON.stringify(line))
+  }
+  assert.doesNotMatch(h.logText(), /bulk\.|cher-t23/i)
 })

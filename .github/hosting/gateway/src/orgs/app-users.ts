@@ -15,7 +15,7 @@ import {
 } from '../db/invitations.ts'
 import { ORG_INVITATION_LIMIT, countOrgInvitationMail } from '../db/mail.ts'
 import { countMembers, findMembership, listMembers, listMemberships, type MembershipRow } from '../db/orgs.ts'
-import { findUserByEmail } from '../db/users.ts'
+import { findUserByAddress } from '../db/users.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse, redirect } from '../http/response.ts'
 import { log } from '../log.ts'
@@ -125,7 +125,7 @@ export async function inviteToApp(ctx: Context): Promise<Response> {
   const grant = parseGrant(app, field(ctx.form, 'role'), customRoles)
   if (!grant || grant === 'invalid') return problem('Choose a role.', 400)
 
-  const invitee = await findUserByEmail(db, email)
+  const invitee = await findUserByAddress(db, email)
   const existing = invitee ? await findMembership(db, orgId, invitee.id) : null
   if (existing && invitee) {
     if (existing.role !== 'APPS') return problem('That person already has access to every app through their organization role.', 409)

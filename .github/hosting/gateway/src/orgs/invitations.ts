@@ -6,14 +6,14 @@ import { apexUrl } from '../context.ts'
 import { newId } from '../crypto.ts'
 import { listCustomRoles } from '../db/grants.ts'
 import {
-  acceptInvitation as acceptForUser, claimResend, countOpenInvitations, declineInvitation as declineForUser,
+  acceptInvitation as acceptForUser, claimResend, countOpenInvitations, declineInvitation as declineForUser, isInvitee,
   deleteInvitation, findInvitation, insertInvitation, listInvitationGrants, restoreResend, revokeInvitation as markRevoked,
   type InvitationGrantRow, type InvitationRow,
 } from '../db/invitations.ts'
 import { ORG_INVITATION_LIMIT, countOrgInvitationMail } from '../db/mail.ts'
 import { countMembers, findMembership, invitePolicy } from '../db/orgs.ts'
 import { domainOf } from '../db/sso.ts'
-import { findUserByEmail } from '../db/users.ts'
+import { findUserByAddress } from '../db/users.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse, redirect } from '../http/response.ts'
 import { safeReturnTo } from '../http/return-to.ts'
@@ -75,7 +75,7 @@ export async function invite(ctx: Context, [orgId]: string[]): Promise<Response>
   if ('problem' in parsed) return problem(parsed.problem, parsed.status)
   const { role, grants } = parsed
 
-  const invitee = await findUserByEmail(db, email)
+  const invitee = await findUserByAddress(db, email)
   if (invitee && await findMembership(db, membership.org_id, invitee.id)) return problem('That person is already a member.', 409)
   const outside = await outsideVerifiedDomains(ctx, membership.org_id, email)
   if (outside) return problem(outside, 403)
@@ -168,10 +168,16 @@ function isOpen(ctx: Context, invitation: InvitationRow | null): invitation is I
   return invitation !== null && invitation.status === 'pending' && invitation.expires_at > ctx.now
 }
 
-function viewFor(ctx: Context, session: Session | null, invitation: InvitationRow | null): InvitationView {
+/**
+ * Who may answer an invitation: a confirmed account with its address, or, in another spelling of its domain, the
+ * address's one confirmed account (db/invitations.ts invitee; DESIGN.md §5.1). The statements check it again.
+ */
+async function viewFor(ctx: Context, session: Session | null, invitation: InvitationRow | null): Promise<InvitationView> {
   if (!isOpen(ctx, invitation)) return 'closed'
   if (!session) return 'signed-out'
-  return session.user.verified && session.user.email === invitation.email ? 'open' : 'mismatch'
+  if (!session.user.verified) return 'mismatch'
+  if (session.user.email === invitation.email) return 'open'
+  return (await isInvitee(ctx.config.db, invitation.email, session.user.id)) ? 'open' : 'mismatch'
 }
 
 const VIEW_STATUS: Record<InvitationView, number> = { 'signed-out': 200, open: 200, mismatch: 403, closed: 410 }
@@ -180,7 +186,7 @@ export async function invitationView(ctx: Context, [invitationId]: string[]): Pr
   const invitation = await findInvitation(ctx.config.db, invitationId!)
   if (!invitation) return notFoundPage(ctx)
   const session = await loadSession(ctx)
-  const view = viewFor(ctx, session, invitation)
+  const view = await viewFor(ctx, session, invitation)
   return htmlResponse(invitationPage(ctx, session, invitation, await grantsOf(ctx, invitation.id), view), { status: VIEW_STATUS[view] })
 }
 
@@ -189,7 +195,7 @@ async function answerable(ctx: Context, invitationId: string): Promise<{ session
   if (session instanceof Response) return session
   const invitation = await findInvitation(ctx.config.db, invitationId)
   if (!invitation) return notFoundPage(ctx)
-  const view = viewFor(ctx, session, invitation)
+  const view = await viewFor(ctx, session, invitation)
   if (view !== 'open') return htmlResponse(invitationPage(ctx, session, invitation, await grantsOf(ctx, invitation.id), view), { status: VIEW_STATUS[view] })
   return { session, invitation }
 }
@@ -199,7 +205,7 @@ export async function acceptInvitation(ctx: Context, [invitationId]: string[]): 
   if (found instanceof Response) return found
   const { session, invitation } = found
   const db = ctx.config.db
-  if (!(await acceptForUser(db, invitation.id, session.user.id, session.user.email, ctx.now, MEMBER_LIMIT))) {
+  if (!(await acceptForUser(db, { id: invitation.id, userId: session.user.id, invitedEmail: invitation.email, now: ctx.now, memberLimit: MEMBER_LIMIT }))) {
     const fresh = await findInvitation(db, invitation.id)
     const grants = await grantsOf(ctx, invitation.id)
     // Someone new whose address is outside the verified domains the organization now invites only from.
@@ -225,7 +231,7 @@ export async function acceptInvitation(ctx: Context, [invitationId]: string[]): 
 export async function declineInvitation(ctx: Context, [invitationId]: string[]): Promise<Response> {
   const found = await answerable(ctx, invitationId!)
   if (found instanceof Response) return found
-  await declineForUser(ctx.config.db, found.invitation.id, found.session.user.email, ctx.now)
+  await declineForUser(ctx.config.db, { id: found.invitation.id, userId: found.session.user.id, invitedEmail: found.invitation.email, now: ctx.now })
   log('invitation_declined', { org: found.invitation.org_id, invitation: found.invitation.id, user: found.session.user.id })
   return redirect(apexUrl(ctx, '/?notice=invitation-declined'), 303)
 }

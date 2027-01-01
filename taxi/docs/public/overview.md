@@ -89,7 +89,11 @@ The returns cover:
 
 - Income: employment, pensions (OAS, CPP or QPP, workplace pensions, annuities, RRIFs and RRSP withdrawals), EI and
   parental benefits, investments, self-employment (including farming and fishing), rental income with capital cost
-  allowance, income earned abroad, support payments, scholarships and the sale of real estate.
+  allowance, income earned abroad, support payments, scholarships and the sale of real estate. Capital cost allowance
+  is worked out for one class, and a building (class 1) at 4% only: once class 1 is chosen, Income asks whether the
+  building is in a separate class you chose for it, whether it is a building for manufacturing or processing bought or
+  built in the year, and for a rental whether it is a new purpose-built rental building, and a yes is refused, saying
+  so (as general information: those buildings can get more than 4%).
 - Deductions: RRSP and FHSA contributions, pension income splitting, child care, moving and home-office expenses,
   support payments, carrying charges, disability supports and losses of other years.
 - Credits: tuition, donations, medical expenses, the disability and caregiver amounts, the home buyers' and home
@@ -629,7 +633,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt
   interest). Everyone is asked about financial accounts outside the United States, wherever they live: a Yes names
-  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file.
+  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file. Everyone is also asked whether their foreign
+  accounts and assets were over Form 8938's threshold (more than $50,000 living in the United States, $100,000 for a couple
+  filing jointly, asked once; more than $200,000 living abroad with a tax home there and its presence-abroad test met): a
+  Yes names Form 8938.
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
@@ -649,7 +656,7 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
-  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 (at the abroad thresholds only with a tax home abroad and Form 8938's presence-abroad test met, which is asked between the two thresholds) as forms to file, and
   state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
   on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
   who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
@@ -1536,7 +1543,15 @@ Form IT-201 yourself.
   have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213), for New York's own qualifying child: under 17, a U.S. citizen or national
+  or a child with an ITIN, with a social security number or ITIN, whenever it was issued (not an ATIN, nor an ITIN
+  applied for until it is issued), as you and your spouse on a joint return need. Personal info asks which number a child's
+  is when it was issued after the return's due date, and whether a child with a social security number is a U.S. citizen
+  or national, each only where the credit, counting every child who could qualify, is more than 0, and keeps only the
+  answers: unlike New York's 2026 care credit, which counts a U.S. resident alien as any federal dependent, it doesn't count a resident-alien child with no ITIN. Someone
+  another person can claim as a dependent gets it, for their own or foster child only. Where a credit is still at stake,
+  Finish says why it leaves out a sibling or grandchild of such a filer, a child who isn't a U.S. citizen or national, or one whose ITIN is applied for; the earned income
+  credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
   on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend

@@ -4,18 +4,19 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // Maryland's 2026 Form 502 through the API (SUG-12604), the United States' 2026 being open: a couple filing jointly with
 // three children in Baltimore City, from the golden case md-joint-two-children-and-a-teen, is worked out as the case
 // says, with Form 502B's dependants and the city's tax on line 29, only the answers Maryland stores are kept, and its PDF
-// is the worksheet alone, naming Form 502 and Form 502B as not out yet by the Comptroller of Maryland; a refusal keeps it
-// from printing.
+// is the IRS's 2026 forms it uses and the worksheet, naming Form 502 and Form 502B as not out yet by the Comptroller of
+// Maryland; a refusal keeps it from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Maryland's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -25,6 +26,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -107,8 +109,9 @@ describe("a 2026 Form 502 through the API", () => {
     expect(self.questions).toEqual(expect.arrayContaining(["mdCounty", "mdJointDifferentArea"]));
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Form 502 and Form 502B by their agency, and sums Form 502 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // Maryland's 2026 forms aren't out: the worksheet names Form 502 and Form 502B by their agency, and sums Form 502 up.
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Maryland's aren't.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.");
     expect(text).toContain("Comptroller of Maryland: Form 502, Maryland Resident Income Tax Return");
     expect(text).toContain("Form 502B, Dependents' Information");
     // Each amount comes before its line.

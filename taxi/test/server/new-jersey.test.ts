@@ -9,6 +9,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase, goldenInput } from "../support/golden.ts";
 
@@ -31,6 +32,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -132,6 +134,8 @@ describe("a 2026 NJ-1040 through the API", () => {
         },
       },
     });
+    // The IRS's 2026 forms, which print first, are the ones measured (kept as downloaded).
+    await keepIrsForms2026(server.db);
     const { ids } = await enter();
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

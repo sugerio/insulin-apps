@@ -166,23 +166,24 @@ describe("the United States' 2026 tax year", () => {
     const summary = await screen.findByRole("group", { name: "Estimate" });
     await within(summary).findByText(/^Federal (refund|balance owing) \$[\d,.]+ · California (refund|balance owing) \$[\d,.]+/);
 
-    // Finish: the IRS's and the Franchise Tax Board's 2026 forms aren't out yet, and each is named by its agency.
+    // Finish: the Franchise Tax Board's 2026 forms aren't out yet, and are named by its agency; the IRS's this return uses
+    // are out and print (SUG-8864).
     await router.navigate(`/returns/${YEAR}-us/${danaId}/finish`);
     const forms = await screen.findByRole("region", { name: "Your forms" });
     expect(within(forms).getByText(/Some of your return's 2026 forms aren't out yet/)).toBeTruthy();
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
-    expect(within(notOut).getByText(/^IRS:/).textContent).toMatch(/^IRS: Form 1040,? /);
+    expect(within(notOut).queryByText(/^IRS:/)).toBeNull();
     expect(within(notOut).getByText(/^[^:]*Franchise Tax Board[^:]*:/).textContent).toMatch(/: Form 540, California Resident Income Tax Return/);
   });
 
-  it("downloads a finished 2026 California resident's return as the worksheet alone, naming the forms not out yet", async () => {
+  it("downloads a finished 2026 California resident's return as the IRS's forms and the worksheet, naming FTB's forms not out yet", async () => {
     const saved = catchDownloads();
     await renderApp(`/returns/${YEAR}-us/finish`, { seed: seedFinished, server: { forms: noForms } });
     const forms = await screen.findByRole("region", { name: "Your forms" });
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
-    expect(within(notOut).getByText(/^IRS:/).textContent).toContain("Form 1040");
+    expect(within(notOut).queryByText(/^IRS:/)).toBeNull();
     expect(within(notOut).getByText(/Franchise Tax Board/).textContent).toContain("Form 540");
-    fireEvent.click(within(forms).getByRole("button", { name: "Download the worksheet (PDF)" }));
+    fireEvent.click(within(forms).getByRole("button", { name: "Download the forms that are out (PDF)" }));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]!.name).toBe(`Taxi ${YEAR} US return - ${NAME}.pdf`);
   });

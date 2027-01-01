@@ -64,10 +64,13 @@ every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec r
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
-aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
-2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
+3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
+2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
+8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return: Finish names the others the return needs as not out yet, and
+the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
+Finish names its forms as not out yet and the download is the worksheet alone until they are; once Revenu Québec's 2026
+forms are out, the download lists what to copy onto them by hand, as for 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
 deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
@@ -267,7 +270,8 @@ nonresidents), the credit for tax paid to another state or a Canadian province (
 additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property tax
 refund on Form M1PR, which Taxi doesn't prepare. It doesn't fill in the Minnesota Department of Revenue's forms, as the
 Department asks software for its individual income tax to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out,
-so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See
+so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those of the IRS's that
+aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the
@@ -277,7 +281,8 @@ It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit f
 MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of
 Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them
 into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its
-2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
+2026 forms are out, so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those
+of the IRS's that aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Delaware's return (Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule PIT-RSS) for
@@ -710,7 +715,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
   each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  up to the benefits. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion
+  and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't
+  prepare such a return and says so; nor one with box 10 over the law's limit.
+  Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is

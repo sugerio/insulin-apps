@@ -391,7 +391,10 @@
 "childCareExpenses":"4000",
 "dependantNetIncome":"0",
 "eligibleDependantInYear":true,
-"childCareOtherSupporter":"no"
+"childCareOtherSupporter":"no",
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes"
 }
 }
 },

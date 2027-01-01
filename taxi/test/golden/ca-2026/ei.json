@@ -82,7 +82,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Mathis Lavoie","role":"self","birthDate":"1994-06-09","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"childProvincialTuitionTransfer":"0","cryptoHeld":false,"qcForestProducer":false}}},
+"answers":{
+"p1":{
+"differ":{"childProvincialTuitionTransfer":"0","cryptoHeld":false,"qcForestProducer":false,"qcWorkPremiumChild":false}
+}
+},
 "slips":[
 {
 "id":"s1",

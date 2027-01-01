@@ -26,12 +26,12 @@ before(async () => {
 after(async () => { await h?.close() })
 
 /** Fires the gateway's cron trigger and waits until the stub app has `count` ticks in all. */
-async function tick(cron, count) {
-  const result = await (await h.mf.getWorker('gateway')).scheduled({ cron })
+async function tick(cron, count, gateway = h) {
+  const result = await (await gateway.mf.getWorker('gateway')).scheduled({ cron })
   assert.equal(result.outcome, 'ok')
   let ticks = []
   for (let attempt = 0; attempt < 200; attempt += 1) {
-    ticks = await h.ticks()
+    ticks = await gateway.ticks()
     if (ticks.length >= count) break
     await new Promise((accept) => setTimeout(accept, 25))
   }
@@ -67,6 +67,34 @@ test('the tick POSTs to each declared path with only the app id and x-suger-acce
     for (const name of ['authorization', 'cookie', 'origin', 'user-agent']) assert.equal(received.headers[name], undefined, name)
     const others = Object.keys(received.headers).filter((name) => !name.startsWith('x-suger-') && name !== 'content-length')
     assert.deepEqual(others, [], 'nothing else but the length of the empty body')
+  }
+})
+
+test("on the local stack (SITE_LOCAL_ORIGIN) the tick reaches the app at the stack's own origin, its scheme and port, and changes nothing else", async () => {
+  for (const [origin, expected] of [
+    ['https://insulinapps.localhost:8797', 'https://captable.insulinapps.localhost:8797/api/scheduled'],
+    ['http://insulinapps.localhost:8787', 'http://captable.insulinapps.localhost:8787/api/scheduled'],
+  ]) {
+    const local = await startGateway({ apps: [{ ...CAPTABLE, scheduled: '/api/scheduled', publicPaths: ['/api/public/'] }], vars: { SITE_LOCAL_ORIGIN: origin } })
+    try {
+      const ticks = await tick(TICK, 1, local)
+      assert.equal(ticks.length, 1, origin)
+      const [received] = ticks
+      assert.equal(received.url, expected)
+      // An ordinary request to the stack (a public path: no session needed) reaches the app at the same origin.
+      const ordinary = JSON.parse((await local.client().get(new URL('/api/public/echo', expected).href)).text)
+      assert.equal(new URL(ordinary.url).origin, new URL(received.url).origin, "the origin the app's other requests arrive at")
+      assert.equal(received.method, 'POST')
+      assert.equal(received.body, '', 'an empty body')
+      const suger = Object.keys(received.headers).filter((name) => name.startsWith('x-suger-')).sort()
+      assert.deepEqual(suger, ['x-suger-access-via', 'x-suger-app-id'], 'no user, organization, role or permissions')
+      assert.equal(received.headers['x-suger-access-via'], 'schedule')
+      assert.equal(received.headers['x-suger-app-id'], 'insulin-apps-captable')
+      const others = Object.keys(received.headers).filter((name) => !name.startsWith('x-suger-') && name !== 'content-length')
+      assert.deepEqual(others, [], 'nothing else but the length of the empty body')
+    } finally {
+      await local.close()
+    }
   }
 })
 

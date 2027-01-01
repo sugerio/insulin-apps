@@ -145,9 +145,9 @@ states:
           forms, filled in by Taxi) needs its approval.
         disclosures: >-
           New York taxes a nonresident on the wages of work done in New York State: Taxi works them out from your Forms W-2
-          that show New York and, when some workdays were elsewhere, from your days on Form IT-203-B. It doesn't allocate
-          income from stock options, restricted stock, a termination agreement or commissions earned partly in New York
-          (Form IT-203-F), which would change them.
+          that show New York and, when some workdays were elsewhere, from your days on Form IT-203-B, and stops the return for
+          income New York allocates otherwise (stock options, restricted stock, a termination agreement or commissions earned
+          partly in New York: Form IT-203-F).
         toDo:
           alone: >-
             New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your

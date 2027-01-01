@@ -19,8 +19,11 @@ const shown = () => [LONG_TERM_CARE, STAR, FOREIGN].filter((label) => screen.que
 
 const golden = (name: string) => goldenInput(`us-2026/${name}`);
 
-/** A single resident's golden case entered through the API, in `province` if given, with `answers` over its own. */
-function seedGolden(name: string, change: { province?: string; answers?: Record<string, string> } = {}) {
+/**
+ * A single resident's golden case entered through the API, in `province` if given, with `answers` over its own; with
+ * `noStateLines`, its W-2s without their state lines (boxes 15 to 17).
+ */
+function seedGolden(name: string, change: { province?: string; answers?: Record<string, string>; noStateLines?: boolean } = {}) {
   return async (server: TestServer) => {
     const input = golden(name);
     const call = async <T,>(method: string, path: string, body: unknown) => {
@@ -34,7 +37,8 @@ function seedGolden(name: string, change: { province?: string; answers?: Record<
     const adults = [{ personId: person.id, province: change.province ?? each!.province, residentAllYear: true }];
     year = await call<TaxYear>("PUT", "/api/years/2026-us/personal-info", { revision: year.revision, maritalStatus: "single", adults });
     for (const slip of input.slips) {
-      year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes });
+      const boxes = change.noStateLines && slip.type === "W2" ? Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) : slip.boxes;
+      year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes });
     }
     const answers = { ...input.answers[each!.id], ...change.answers };
     year = await call<TaxYear>("PUT", "/api/years/2026-us/answers", { revision: year.revision, personId: person.id, answers });
@@ -72,8 +76,9 @@ describe("the state itemized answers on the Deductions page", () => {
   });
 
   it("shows a Texan none of them, and saves none of them", async () => {
-    // The New Yorker's answers to the three are stored: moved to Texas, the return reads none of them.
-    const { server, router } = await openDeductions(seedGolden("ny-itemized-long-term-care", { province: "TX" }));
+    // The New Yorker's answers to the three are stored: moved to Texas, the return reads none of them. (Without its W-2's
+    // New York line: with it, a Texan files New York's nonresident Form IT-203, whose line 33 is Form IT-196's, SUG-12313.)
+    const { server, router } = await openDeductions(seedGolden("ny-itemized-long-term-care", { province: "TX", noStateLines: true }));
     expect(shown()).toEqual([]);
     const saves = recordSaves();
     await clickWhenEnabled(() => screen.getByRole("button", { name: "Save and continue" }));

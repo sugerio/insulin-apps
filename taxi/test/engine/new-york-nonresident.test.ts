@@ -53,7 +53,7 @@ function blockers(input: EngineInput, personId = "p1"): string[] {
 
 // The IT-203 questions, each asked only where it changes the return.
 const NONRESIDENT = [
-  "nyLivingQuarters", "nyAbodeSubstantiallyAllYear", "ny184Days", "nyYonkersEarnings", "nyWorkedOutside", "nyDaysTotal", "nyDaysWeekend", "nyDaysHolidays",
+  "nyLivingQuarters", "nyAbodeSubstantiallyAllYear", "ny184Days", "nyYonkersEarnings", "nyAllocatedIncome", "nyWorkedOutside", "nyDaysTotal", "nyDaysWeekend", "nyDaysHolidays",
   "nyDaysSick", "nyDaysVacation", "nyDaysOther", "nyDaysOutside", "nyDaysHome", "nyHomeOfficeEmployer", "nyOtherW2NyWork",
 ];
 const askedOf = (input: EngineInput, personId = "p1") => person(input, personId).questions.filter((id) => NONRESIDENT.includes(id)).sort();
@@ -95,7 +95,7 @@ describe("Form IT-203's New York wages (line 1)", () => {
     // Without Schedule A (every workday in New York) line 1 is box 1 too, whatever box 16 says.
     const inNewYork = changed(differs, { nyWorkedOutside: false });
     expect(line(inNewYork, "IT203.1s")).toBe("85000");
-    expect(askedOf(inNewYork)).toEqual(["nyLivingQuarters", "nyWorkedOutside", "nyYonkersEarnings"]);
+    expect(askedOf(inNewYork)).toEqual(["nyAllocatedIncome", "nyLivingQuarters", "nyWorkedOutside", "nyYonkersEarnings"]);
   });
 
   it("take Schedule A's days: line 1f's other nonworking days too, and line 1n to four decimals", () => {
@@ -181,7 +181,7 @@ describe("New York's hook for another state's credit", () => {
 
 describe("Item H and the statutory residency test", () => {
   it("are asked of every IT-203 filer, the abode only after a Yes and the days only after a second Yes", () => {
-    expect(askedOf(njWages)).toEqual(["nyLivingQuarters", "nyWorkedOutside", "nyYonkersEarnings"]);
+    expect(askedOf(njWages)).toEqual(["nyAllocatedIncome", "nyLivingQuarters", "nyWorkedOutside", "nyYonkersEarnings"]);
     const quarters = changed(njWages, { nyLivingQuarters: true });
     expect(askedOf(quarters)).toContain("nyAbodeSubstantiallyAllYear");
     expect(askedOf(quarters)).not.toContain("ny184Days");
@@ -228,6 +228,32 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     expect(lines(iraAll, ["IT203.19", "IT203.19s", "IT203.31s"])).toEqual(["82000", "82000", "82000"]);
   });
 
+  it("refuses income New York allocates on Form IT-203-F or by business volume, as the person answers (refusal 8)", () => {
+    expect(refused(changed(njWages, { nyAllocatedIncome: true }))).toContain("Income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F");
+    // Asked only of someone with wages on a W-2 that shows New York: not of the Connecticut spouse without one.
+    expect(askedOf(joint, "p2")).not.toContain("nyAllocatedIncome");
+  });
+
+  it("refuses other income (a nonqualified plan's pension in box 11), and the tips subtraction with wages only partly New York's", () => {
+    // The hand-over W-2 of w2-box11-nqdc-new-york, its $9,000 all a nonqualified plan's distribution (Schedule 1, line 8t).
+    const nqdc = golden("w2-box11-nqdc-new-york").slips[0]!;
+    const other = changed(njWages, {}, [...njWages.slips, { ...nqdc, id: "p1-w2-1", issuer: "Former Employer" }]);
+    expect(refused(changed(other, { nyOtherW2NyWork: false }))).toContain("Other income on your federal return (Schedule 1, line 9");
+    // ny-tips-server's $9,000 of qualified tips, on the Floridian's Schedule A job (0.8712 of the days in New York).
+    const tips = golden("ny-tips-server");
+    const partly = changed(scheduleA, { hasTipsOrOvertime: true, qualifiedTips: "9000", qualifiedOvertime: "0", unreportedTips: "no" }, scheduleA.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "7": "9000", "12TP": "9000" } } : slip)));
+    expect(tips.slips[0]!.boxes["12TP"]).toBe("9000");
+    expect(refused(partly)).toContain("New York's subtraction for qualified tips, with wages only partly for work done in New York State");
+  });
+
+  it("refuses a spouse's Schedule A on a joint IT-203: Taxi prints the person preparing's", () => {
+    const both = changed(
+      changed(joint, { nyWorkedOutside: true, nyAllocatedIncome: false, nyOtherW2NyWork: undefined, nyDaysTotal: "365", nyDaysWeekend: "104", nyDaysHolidays: "10", nyDaysSick: "0", nyDaysVacation: "10", nyDaysOther: "0", nyDaysOutside: "20", nyDaysHome: "0" }, joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)), "p2"),
+      {},
+    );
+    expect(refused(both)).toContain("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for each of you");
+  });
+
   it("refuses New York tax withheld on a 1099-INT, and stops the printing", () => {
     const withheld = changed(pair, {}, [...pair.slips.filter((slip) => slip.type !== "INT"), { id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Savings Bank", boxes: { "1": "200", "15": "NY", "17": "10" } }]);
     expect(refused(withheld)).toContain("shows New York tax withheld on interest, dividends or nonemployee compensation, which Taxi can't claim on Form IT-203");
@@ -252,7 +278,7 @@ describe("Form IT-203's filing requirement and Form IT-203-C", () => {
 
   it("goes with a joint IT-203 when only one spouse has New York income", () => {
     expect(line(joint, "IT203C.files")).toBe("1");
-    const both = changed(joint, { nyWorkedOutside: false, nyOtherW2NyWork: undefined }, joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)), "p2");
+    const both = changed(joint, { nyWorkedOutside: false, nyAllocatedIncome: false, nyOtherW2NyWork: undefined }, joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)), "p2");
     expect(lines(both, ["IT203.1s", "IT203C.files"])).toEqual(["120000", "0"]);
   });
 });
@@ -275,8 +301,17 @@ describe("Form IT-203's printing", () => {
     expect(it203b.marks).toMatchObject({ "1a": "365", "1b": "104", "1g": "132", "1h": "233", "1i": "58", "1j": "28", "1k": "30", "1l": "203", "1m": "233" });
     expect([it203b.amounts["1n"], it203b.amounts["1o"], it203b.amounts["1p"]]).toEqual(["0.8712", "110000", "95832"]);
     expect(forms.map((each) => each.id)).toContain("IT2");
-    // No Schedule A without workdays outside New York.
+    // No Schedule A without workdays outside New York; but with item H's Yes, Form IT-203-B for Schedule B, which the person
+    // completes by hand, with Schedule A left blank.
     expect(printed(njWages).map((each) => each.id)).not.toContain("IT203B");
+    const quarters = printed(golden("ny-nr-nj-living-quarters")).find((each) => each.id === "IT203B")!;
+    expect([quarters.amounts, quarters.marks["1a"]]).toEqual([{}, undefined]);
+  });
+
+  it("prints Form IT-203-C with a joint IT-203 where one spouse has no New York income, the tax year written in", () => {
+    const it203c = printed(joint).find((each) => each.id === "IT203C")!;
+    expect(it203c.marks).toEqual({ taxYear: "2026" });
+    expect(printed(njWages).map((each) => each.id)).not.toContain("IT203C");
   });
 
   it("names Form IT-203 among the Department's forms not out yet, not Form IT-201", () => {

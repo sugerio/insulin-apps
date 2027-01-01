@@ -9022,7 +9022,8 @@
 "nyYonkersEarnings":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"nyAllocatedIncome":false
 },
 "absent":["nyLocality","nyGovernmentPension","nyRealPropertyCredit","nycLivingQuarters","yonkersLivingQuarters"]
 },
@@ -9150,7 +9151,8 @@
 "nyDaysOutside":"58",
 "nyDaysHome":"28",
 "nyHomeOfficeEmployer":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyAllocatedIncome":false
 },
 "absent":["nycLivingQuarters","yonkersLivingQuarters"]
 }
@@ -9277,7 +9279,8 @@
 "nyDaysOutside":"47",
 "nyDaysHome":"47",
 "nyHomeOfficeEmployer":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyAllocatedIncome":false
 },
 "absent":["nyLocality","nyGovernmentPension","nyRealPropertyCredit","nycLivingQuarters","yonkersLivingQuarters"]
 }
@@ -9390,7 +9393,8 @@
 "nyLivingQuarters":true,
 "nyYonkersEarnings":false,
 "nyAbodeSubstantiallyAllYear":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyAllocatedIncome":false
 },
 "absent":["nyLocality","nyGovernmentPension","nyRealPropertyCredit","nycLivingQuarters","yonkersLivingQuarters"]
 }
@@ -9486,7 +9490,8 @@
 "nyWorkedOutside":false,
 "nyLivingQuarters":false,
 "nyYonkersEarnings":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyAllocatedIncome":false
 },
 "absent":["nyLocality","nyGovernmentPension","nyRealPropertyCredit","nycLivingQuarters","yonkersLivingQuarters"]
 }
@@ -9587,7 +9592,8 @@
 "nyYonkersEarnings":false,
 "njCojOtherIncome":"no",
 "hasForeignAssets8938Us":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"nyAllocatedIncome":false
 },
 "absent":["nyLocality","nyGovernmentPension","nyRealPropertyCredit","nycLivingQuarters","yonkersLivingQuarters"]
 }

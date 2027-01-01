@@ -1838,6 +1838,11 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | Irs
       "1o": { field: "o dollarsA", label: "o dollarsA" },
       "1p": { field: "p dollarsA", label: "p dollarsA" },
     },
+    // Form IT-203-C (edition 12/24, not a year's own): the tax year it certifies, the rest (the names, the social security
+    // numbers, the signature and the date) for the spouse to write.
+    IT203C: {
+      taxYear: { field: "tax year", label: "tax year" },
+    },
     // The IRS's 2026 forms (SUG-8864). Form 1040: the filing status boxes leave their group (head of household and
     // qualifying surviving spouse are in a group of their own), the work-authorization question is new (Yes for you and
     // for your spouse; No stays for the person), the Dependents table gains row (5)(b), "And in the U.S.", so its boxes

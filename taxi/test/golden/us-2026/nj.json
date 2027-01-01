@@ -1220,7 +1220,8 @@
 "ny529":"0",
 "nyOtherAdditions":false,
 "nyOtherSubtractions":false,
-"nyEstimatedPayments":"0"
+"nyEstimatedPayments":"0",
+"nyAllocatedIncome":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1365,7 +1366,8 @@
 "ny529":"0",
 "nyOtherAdditions":false,
 "nyOtherSubtractions":false,
-"nyEstimatedPayments":"0"
+"nyEstimatedPayments":"0",
+"nyAllocatedIncome":false
 }
 }
 },
@@ -1553,7 +1555,8 @@
 "ny529":"0",
 "nyOtherAdditions":false,
 "nyOtherSubtractions":false,
-"nyEstimatedPayments":"0"
+"nyEstimatedPayments":"0",
+"nyAllocatedIncome":false
 }
 }
 },

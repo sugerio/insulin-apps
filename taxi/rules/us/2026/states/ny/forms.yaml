@@ -368,15 +368,16 @@ forms:
 
   # Form IT-203-B, Schedule A, for a nonresident's New York job with workdays outside New York State (nonresident.yaml,
   # SUG-12313): its lines 1a to 1p, the days as whole numbers, line 1n to the fourth decimal place, zeros included ("rounded
-  # to the fourth decimal place", as IT-270's line 5), and the wages in whole dollars. One Schedule A a person; a joint
-  # return's spouse has a copy of their own (IT203BS). Schedule B's living quarters and days stay for the person (the
+  # to the fourth decimal place", as IT-270's line 5), and the wages in whole dollars. One Schedule A, the person
+  # preparing's (a joint return's spouse's is refused: NYNRSCOPE.wages). It prints with item H's Yes too, for Schedule B, whose
+  # living quarters and days the person writes (the return's toDo); Schedule B's living quarters and days stay for the person (the
   # return's toDo), and Schedule C is refused (NYNRSCOPE.income). Fetched 2026-12-31 (SHA-256 in form-layout.yaml).
   IT203B:
     title: Form IT-203-B, Nonresident and Part-Year Resident Income Allocation and College Tuition Itemized Deduction Worksheet
     url: https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
-    applies: "line.NYNR.ownScheduleA == 1"
+    applies: "line.NYNR.ownScheduleA == 1 or line.IT203.H == 1"
     wholeDollars: true
-    fields: &it203b
+    fields:
       names: { text: returnNames }
       1a: { count: line.IT203B.1a }
       1b: { count: line.IT203B.1b }
@@ -394,14 +395,16 @@ forms:
       1n: { value: line.IT203B.1n, decimals: 4, fixed: true }
       1o: line.IT203B.1o
       1p: line.IT203B.1p
-  IT203BS:
-    title: Form IT-203-B, Nonresident and Part-Year Resident Income Allocation and College Tuition Itemized Deduction Worksheet (spouse)
-    url: https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
-    applies: "line.IT203.joint == 1 and spouse.line.NYNR.ownScheduleA == 1"
-    side: spouse
-    layout: IT203B
-    wholeDollars: true
-    fields: *it203b
+
+  # Form IT-203-C, with a joint Form IT-203 where only one spouse has New York source income (IT203C.files; IT-203-I
+  # (2026), Item A; Figures SUG-12306 §11): the current edition (12/24), which isn't a year's own, with the tax year
+  # written in; the names, social security numbers, signature and date are the spouse's to write (the return's toDo).
+  IT203C:
+    title: Form IT-203-C, Nonresident or Part-Year Resident Spouse's Certification
+    url: https://www.tax.ny.gov/pdf/current_forms/it/it203c_fill_in.pdf
+    applies: "line.IT203C.files == 1"
+    fields:
+      taxYear: { write: "{year}" }
 
   # Form IT-2: a W-2 record for each W-2, the spouse's after yours filing jointly (two on a form: the others go on another
   # copy, which the worksheet says). The SSN, the employer's EIN and address stay for the person. Box 8 is box 8a from

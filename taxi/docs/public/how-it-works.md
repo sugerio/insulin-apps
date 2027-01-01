@@ -306,7 +306,9 @@ left under Before you file, and the download is refused.
   (FTB Publication 1345), and the FTB hasn't said whether its own form, filled in by software, is one.
 - A nonresident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A when some workdays were
   outside New York State (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
-  whole numbers, line 1n a decimal to the fourth place, such as 0.8712), and Form IT-2.
+  whole numbers, line 1n a decimal to the fourth place, such as 0.8712), or blank for Schedule B with item H's Yes; Form IT-2;
+  and, with a joint return where only one spouse had New York income, Form IT-203-C (the current 12/24 edition, with the
+  tax year written in).
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from

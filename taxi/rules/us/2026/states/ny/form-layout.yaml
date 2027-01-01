@@ -413,3 +413,10 @@ formLayout:
     plain: [ 1n, 1o, 1p, 2n, 2o, 3n, 3o ]
     text:
       names: [ 1, 38, 686.8, 218 ]
+  IT203C:
+    sha256: 9c67a1596d168834a980f03d52bb0c299537eabee6524b3920647e7e0ad9dd00
+    pages: 2
+    rows: {}
+    plain: []
+    text:
+      taxYear: [ 1, 488, 483.3, 85.5 ]

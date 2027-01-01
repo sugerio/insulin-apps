@@ -165,12 +165,14 @@ prepare for them. Interest, dividends, pensions and social security aren't taxed
 Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on. Taxi doesn't
 yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
 wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203), more than one job with workdays
-in and outside New York, a home office that is your employer's own office, a W-2's New York line entered without its
+in and outside New York (or, on a joint return, the spouse's job with such days), a home office that is your employer's own office, a W-2's New York line entered without its
 federal boxes, work in New York for a job whose W-2 doesn't show it, a business or other income, an IRA deduction or the
-tips subtraction with wages only partly New York's, college tuition when itemizing, and New York tax withheld on a 1099-INT,
-1099-DIV or 1099-NEC. It doesn't allocate income from stock options, restricted stock or commissions earned partly in New
-York (Form IT-203-F), and Finish says so. Form IT-203 itself isn't out for 2026: Finish names it among the forms not out
-yet, and prints Form IT-203-B and Form IT-2.
+tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
+1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
+stock option, restricted stock or a termination agreement, or commissions for sales made partly in New York: Form
+IT-203-F). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
+(with Schedule A, or blank for Schedule B when you had living quarters in New York State), Form IT-2 and, with a joint
+return where only one of you had New York income, Form IT-203-C for the other spouse to complete and sign.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67
@@ -298,7 +300,9 @@ New York's that are out for a New York return
 @@ how-it-works.printBullets
 - A nonresident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A when some workdays were
   outside New York State (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
-  whole numbers, line 1n a decimal to the fourth place, such as 0.8712), and Form IT-2.
+  whole numbers, line 1n a decimal to the fourth place, such as 0.8712), or blank for Schedule B with item H's Yes; Form IT-2;
+  and, with a joint return where only one spouse had New York income, Form IT-203-C (the current 12/24 edition, with the
+  tax year written in).
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from

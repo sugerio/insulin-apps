@@ -365,7 +365,7 @@ lines:
   NB428.90:
     label: Unused low-income tax reduction your spouse or common-law partner can claim
     formula: "if(line.HH.partner == 1 or line.HH.lateSpouse == 1, max(0, line.NB428.86 - line.NB428.67), 0)"
-    source: "NB428 lines 88 to 90, for a spouse or common-law partner; for one who died in {year}, what their final return may claim (NB ITA 49.1(4))"
+    source: "NB428 lines 88 to 90, for a spouse or common-law partner; for one who died in {year}, what their final return may claim if they were resident in New Brunswick on the day they died (NB ITA 49.1(4))"
   NB428.91:
     label: New Brunswick political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"

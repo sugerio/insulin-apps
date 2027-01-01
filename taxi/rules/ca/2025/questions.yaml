@@ -919,7 +919,7 @@ questions:
   lateSpouseInNovaScotia:
     type: choice
     module: credits
-    ask: Did they live in Nova Scotia when they died?
+    ask: Were they resident in Nova Scotia on the day they died?
     help: >-
       Nova Scotia's low-income tax reduction (Form NS428) counts a spouse or partner who died in {year} only if they were
       resident in Nova Scotia on the day they died (Nova Scotia Income Tax Act, s. 35(1)(d)). Resident means for income
@@ -1744,8 +1744,8 @@ questions:
       relationship broke down, and later in {year} you separated (for 90 days or more), divorced, or your spouse or
       partner died. No if you were living apart because your relationship broke down all of {year} until the change, for
       example if you separated in an earlier year and divorced in {year} (but yes if you got back together for a time in
-      {year}). Schedule 5's box 55220 asks about any change, but only a change from married or common-law counts here
-      (Schedule 5, box 55220; Income Tax Act 118(1)(a)). The box isn't ticked from this answer: it is written in by hand,
+      {year}). Schedule 5's box 55220 asks about a change to a status other than married or living common-law, but only
+      a change from married or living common-law counts here (Schedule 5, box 55220; Income Tax Act 118(1)(a)). The box isn't ticked from this answer: it is written in by hand,
       with the date of the change.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is

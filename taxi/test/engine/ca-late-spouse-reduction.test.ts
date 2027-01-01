@@ -279,13 +279,16 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
         const nb = evaluate(inputOf(CASES.NB, year));
         expect(nb.notes()).toContain("Your New Brunswick low-income tax reduction counts your spouse or partner who died in");
         expect(nb.notes("worksheet")).toContain("(Form NB428, line 86): it can't also be claimed on their final return");
-        expect(nb.notes()).not.toContain("Their final return may claim");
-        // With less tax than the reduction, the rest is the final return's (NB ITA 49.1(4); NL ITA 21.1(4)).
+        expect(nb.notes()).not.toContain("final return may claim");
+        // With less tax than the reduction, the rest is the final return's (NL ITA 21.1(4)); in New Brunswick only if they were
+        // resident there on the day they died (NB ITA 49.1(4): the qualified relation is also an eligible individual).
         const low = evaluate(withChanges(inputOf(CASES.NB, year), interestOnly("20000"), answering({ [INCOME]: "5000" })));
         const left = Number(low.value("NB428.86")) - Number(low.value("NB428.67"));
         expect(left).toBeGreaterThan(0);
         expect(low.value("NB428.90")).toBe(String(Math.round(left * 100) / 100));
-        expect(low.notes()).toMatch(/Their final return may claim the part this return doesn't use: \$[\d,.]+, line 86 less the New Brunswick tax it reduced/);
+        // Explain says the same of line 90.
+        expect(rulesFor("ca", year)!.lines.get("NB428.90")!.source).toContain("what their final return may claim if they were resident in New Brunswick on the day they died");
+        expect(low.notes()).toMatch(/If they were resident in New Brunswick on the day they died, their final return may claim the part this return doesn't use: \$[\d,.]+, line 86 less the New Brunswick tax it reduced/);
         const nl = evaluate(withChanges(inputOf(CASES.NL, year), interestOnly("20000"), answering({ [INCOME]: "5000" })));
         expect(Number(nl.value("NL428.108"))).toBeGreaterThan(0);
         expect(nl.notes()).toContain("(Form NL428, line 104): it can't also be claimed on their final return");

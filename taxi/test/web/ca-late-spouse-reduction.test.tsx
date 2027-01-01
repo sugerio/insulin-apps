@@ -15,7 +15,7 @@ import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 const KEY = "2026-ca";
 const GATE = "Did your marital status change in 2026 from married or living common-law?";
 const COHABITING = "Were you and your spouse or partner living together when they died (not apart for 90 days or more because of a breakdown)?";
-const IN_NOVA_SCOTIA = "Did they live in Nova Scotia when they died?";
+const IN_NOVA_SCOTIA = "Were they resident in Nova Scotia on the day they died?";
 const INCOME = "Their net income for 2026 while you were married or living common-law and not separated";
 const NOTE = "Your New Brunswick low-income tax reduction counts your spouse or partner who died in 2026, with their net income for the year, and is claimed on this return (Form NB428, line 86)";
 const golden = goldenInput("ca-2026/nb-survivor-low-income-reduction");
@@ -61,7 +61,7 @@ describe("New Brunswick's low-income tax reduction after a spouse died, on the p
     // Personal info: the gate, with Schedule 5's words.
     await router.navigate(`/returns/${KEY}/${jo.id}/personal`);
     const gate = await screen.findByRole("radiogroup", { name: GATE });
-    expect(document.body.textContent).toContain("Schedule 5's box 55220 asks about any change, but only a change from married or common-law counts here");
+    expect(document.body.textContent).toContain("Schedule 5's box 55220 asks about a change to a status other than married or living common-law, but only a change from married or living common-law counts here");
     fireEvent.click(within(gate).getByRole("radio", { name: "Yes" }));
     fireEvent.click(pageSave());
     await waitFor(async () => {

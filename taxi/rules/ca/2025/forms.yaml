@@ -3648,7 +3648,9 @@ notes:
   # A low-income tax reduction that counts a spouse or partner who died in the year (federal.yaml HH.lateSpouse) is
   # claimed on the survivor's return, once for the two of them (NL ITA 21.1(3); NS ITA 35(5); NB ITA 49.1(3)).
   # Newfoundland and Labrador and New Brunswick let the final return claim what the survivor's return doesn't use (NL
-  # 21.1(4); NB 49.1(4)); Taxi prepares no final return, so the note names that amount (figures, SUG-11526 §H).
+  # 21.1(4); NB 49.1(4), only if the late spouse is also an eligible individual: resident in New Brunswick on the day
+  # they died, which Taxi doesn't ask, so the note says it). Taxi prepares no final return, so the note names that amount
+  # (figures, SUG-11526 §H; the tax check, SUG-14644).
   LATESPOUSENL:
     text: "Your Newfoundland and Labrador low-income tax reduction counts your spouse or partner who died in {year}, with their net income for the year, and is claimed on this return (Form NL428, line 104): it can't also be claimed on their final return"
     applies: 'person.province == "NL" and line.HH.lateSpouse == 1 and line.NL428.104 > 0'
@@ -3666,7 +3668,7 @@ notes:
     worksheet: true
     more:
       - when: "line.NB428.90 > 0"
-        text: "Their final return may claim the part this return doesn't use: {line.NB428.90}, line 86 less the New Brunswick tax it reduced"
+        text: "If they were resident in New Brunswick on the day they died, their final return may claim the part this return doesn't use: {line.NB428.90}, line 86 less the New Brunswick tax it reduced"
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

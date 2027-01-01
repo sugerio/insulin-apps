@@ -74,9 +74,10 @@ describe("the custodial parent's rule for the care credit (IRC 21(e)(5))", () =>
   });
 
   it("counts the child of a custodial parent who can be claimed as someone else's dependent (situation 2)", () => {
-    // With you all year, and you can be claimed: the rules before dropped them, as you can't claim dependants.
+    // With you all year, and you can be claimed by someone who must file: the rules before dropped them, as you can't
+    // claim dependants (claimerRefundOnly No; incident SUG-9532).
     const claimable = child({ monthsWithYou: "12", careSpecialRule: "you" });
-    claimable.answers.p1 = { ...claimable.answers.p1, canBeClaimed: true, claimedAsDependent: false };
+    claimable.answers.p1 = { ...claimable.answers.p1, canBeClaimed: true, claimedAsDependent: false, claimerRefundOnly: false };
     expect(asked(claimable)).toContain("careSpecialRule");
     expect(lines(claimable)).toEqual(COUNTED);
     // Not the custodial parent, or the rule doesn't apply: still not counted.

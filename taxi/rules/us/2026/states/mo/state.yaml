@@ -18,7 +18,10 @@
 #     separate PDFs (forms.yaml)
 #   [5695] Form 5695 (Revised 12-2026), [DOR]5695.pdf; [WFTC] Form MO-WFTC 2026 and its instructions,
 #     [DOR]MO-WFTC_2026.pdf
-#   RSMo sections (143.011, 143.091, 143.131, 143.151, 143.161, 143.171, 143.177, 135.030): Revised Statutes of
+#   [4711] Form 4711 (Revised 12-2026), 2026 Missouri Income Tax Reference Guide, [DOR]4711_2026.pdf, 29 pp. (SHA-256
+#     1b24f15587499a1ee941c4d86c982ba755a7f8d99c3df7585efd55d1cb1693d2, read 2026-12-31 by SUG-13568; pages as the PDF
+#     numbers them): pp. 10-11 the standard deduction table and Missouri Itemized Deductions
+#   RSMo sections (143.011, 143.091, 143.131, 143.141, 143.151, 143.161, 143.171, 143.177, 135.030): Revised Statutes of
 #     Missouri, revisor.mo.gov
 states:
   MO:

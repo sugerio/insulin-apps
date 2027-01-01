@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace, type IrsPlaceByLabel } from "./form-irs.ts";
 import { measureCtForm, measureForm, measureRqForm, measureWiForm, type CtPlace, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -18,7 +18,8 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its url
-// on tax.ny.gov), an Arizona form (azdor.gov) or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
+// on tax.ny.gov; 2025's IT-2 and IT-1099-R as reissued from their tooltips, IRS_PLACES_IN), an Arizona form (azdor.gov)
+// or an Oklahoma one (oklahoma.gov) from its fields' names, a Virginia form
 // (its url on tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field", as is a Missouri form (its url on
 // dor.mo.gov), whose tooltips name no line, and an Iowa form (revenue.iowa.gov) only by the fields IRS_PLACES names,
@@ -1226,8 +1227,9 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     standard: { field: "34Deduction#1", label: "34Deduction" },
     itemized: { field: "34Deduction#2", label: "34Deduction" },
   },
-  // Form IT-2: two W-2 records, the second's fields named with "2_" before them. Box 15b, the W-2's other state, is a
-  // comb of two cells written as text: box 15 holds a state's two letters (its codes in slips.yaml).
+  // Form IT-2 as 2025's was first issued and 2026's is: two W-2 records, the second's fields named with "2_" before
+  // them. Box 15b, the W-2's other state, is a comb of two cells written as text: box 15 holds a state's two letters (its
+  // codes in slips.yaml). 2025's as reissued is placed by IRS_PLACES_IN.
   IT2: Object.fromEntries(
     ["", "2_"].flatMap((prefix, index) =>
       [
@@ -1247,7 +1249,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
       ].map(([key, field]) => [`${key}@${index + 1}`, { field: `${prefix}${field}`, label: `${prefix}${field}`, ...(key === "15b" ? { text: true as const } : {}) }]),
     ),
   ),
-  // Form IT-1099-R: three records, the second's fields named with "2" after them and the third's (on page 2) with "3".
+  // Form IT-1099-R as 2025's was first issued and 2026's is: three records, the second's fields named with "2" after
+  // them and the third's (on page 2) with "3". 2025's as reissued is placed by IRS_PLACES_IN.
   IT1099R: {
     names: { field: "Recipent's Name", label: "Recipent's Name" },
     ...Object.fromEntries(
@@ -1650,15 +1653,80 @@ const studentRow = (who: string, row: number, box: "Taxpayer" | "Spouse"): Recor
 });
 
 /**
+ * A table's places found by their tooltips (New York's 2025 IT-2 and IT-1099-R as reissued): each record, by its page
+ * and its order from the top of the records on that page, of how many; each box, by its key, its whole tooltip and
+ * what it holds: an amount, placed where the form prints its cents, a text on its first line (`firstLine`), or else a
+ * text. Box `key` of record n is `key@n`.
+ */
+function nyRecords(records: [page: number, nth: number, of: number][], boxes: [key: string, label: string, kind?: "amount" | "firstLine"][]): Record<string, IrsPlaceByLabel> {
+  const kinds = { amount: { printedCents: true as const }, firstLine: { firstLine: true as const } };
+  return Object.fromEntries(records.flatMap(([page, nth, of], index) => boxes.map(([key, label, kind]) => [`${key}@${index + 1}`, { label, page, nth, of, ...(kind ? kinds[kind] : {}) }])));
+}
+
+/**
  * A year's places for a form whose PDF names its fields differently from the year before's, by year, then form: the
  * year's PDFs are placed by these, and earlier years' still by IRS_PLACES, so each year's layout can be measured again.
+ * New York's 2025 Forms IT-2 and IT-1099-R as reissued in 2026 (incident SUG-13400, SUG-13427): every field is named
+ * by its zone ("Page 1 Zone 24") and labelled by its tooltip, each record's the same, so each place is found by its
+ * tooltip, its page and its record from the top (nyRecords), and each amount where the form prints its cents: the boxes
+ * end 1 to 6 points short of them.
  * New York's 2026 forms (SUG-9200): IT-196's box above line 40 is renamed; IT-2's box 8 is box 8a; IT-213's fields are
  * all renamed, lines 1 and 3 small boxes for a number of children; IT-215 adds line 3's Yes and line 4's student and
  * disability boxes; IT-216 is rebuilt (line A's box, line 1's count and table, line 2); IT-270 adds Part 1's boxes; and
  * IT-225 is new to Taxi (its box for Form IT-201, and line 10a's code and amount). IT-196's line 8 takes the type of
  * its other taxes in the box after "list type and amount" (line8a, a text box despite its name; SUG-9144).
  */
-const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = {
+const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | IrsPlaceByLabel>>> = {
+  "2025": {
+    // The keys are the first issue's, which forms.yaml fills: each W-2 box by its number, and 15b its other state.
+    IT2: nyRecords(
+      [
+        [1, 1, 2],
+        [1, 2, 2],
+      ],
+      [
+        ["employer", "Employer’s name"],
+        ["1", "Box 1 Wages, tips, other compensation", "amount"],
+        ["8", "Box 8 Allocated tips", "amount"],
+        ["10", "Box 10 Dependent care benefits", "amount"],
+        ["11", "Box 11 Nonqualified plans", "amount"],
+        ["16a", "Box 16a NYS wages, tips, etc.", "amount"],
+        ["17a", "Box 17a NYS income tax withheld", "amount"],
+        ["15b", "Box 15b other state"],
+        ["16b", "Box 16b Other state wages, tips, etc.", "amount"],
+        ["17b", "Box 17b Other state income tax withheld", "amount"],
+        ["18a", "Box 18 Local wages, tips, etc. Locality a", "amount"],
+        ["19a", "Box 19 Local income tax withheld Locality a", "amount"],
+        ["20a", "Box 20 Locality name Locality a"],
+      ],
+    ),
+    // The payer's name goes on the first line of box A, which is for the payer's name and full address: the address
+    // stays for the person, below it. The reissued form's tooltips give the 1099-R's own box numbers (2025's: IT-1099-R instructions, "Each box in the
+    // 1099-R Record section corresponds to a numbered box on federal Form 1099-R"); the keys stay the first issue's field
+    // names: 12a is box 14, the state tax withheld; 14 is box 16, the state distribution; 15a box 17, the local tax
+    // (locality a); the locality box 18; and 17a box 19, the local distribution.
+    IT1099R: {
+      names: { label: "Name(s) as shown on return", page: 1, nth: 1, of: 1 },
+      ...nyRecords(
+        [
+          [1, 1, 2],
+          [1, 2, 2],
+          [2, 1, 1],
+        ],
+        [
+          ["payer", "Box A Payer’s name and full address", "firstLine"],
+          ["1", "Box 1 Gross distribution", "amount"],
+          ["2a", "Box 2a Taxable amount", "amount"],
+          ["code", "Box 7 Distribution code(s)"],
+          ["12a", "Box 14 State tax withheld (for NY State)", "amount"],
+          ["14", "Box 16 State distribution", "amount"],
+          ["15a", "Box 17 Local tax withheld (NYC or Yonkers) Locality a", "amount"],
+          ["locality", "Box 18 Locality name Locality a"],
+          ["17a", "Box 19 Local distribution Locality a", "amount"],
+        ],
+      ),
+    },
+  },
   "2026": {
     IT196: {
       names: { field: "Name", label: "Name" },
@@ -1735,6 +1803,105 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
       "10aCode": { field: "10a_num", label: "10a_num", text: true },
       "10a": { field: "10a_total", label: "10a_total" },
     },
+    // The IRS's 2026 forms (SUG-8864). Form 1040: the filing status boxes leave their group (head of household and
+    // qualifying surviving spouse are in a group of their own), the work-authorization question is new (Yes for you and
+    // for your spouse; No stays for the person), the Dependents table gains row (5)(b), "And in the U.S.", so its boxes
+    // are renumbered, and lines 3c, 4c and 5c's boxes come before lines 4c, 5c and 6d's.
+    F1040: {
+      ...Object.fromEntries(
+        ["firstName", "lastName", "spouseFirstName", "spouseLastName", "qualifyingChildName", "digitalAssetsNo", "claimYou", "claimSpouse", "youBlind", "spouseBlind", "spouseItemizes"].map(
+          (key) => [key, IRS_PLACES.F1040![key]!],
+        ),
+      ),
+      single: { field: "c1_8[0]", label: "Single" },
+      joint: { field: "c1_8[1]", label: "Married filing jointly" },
+      separate: { field: "c1_8[2]", label: "Married filing separately" },
+      separateSpouseName: { field: "f1_28[0]", label: "full name here" },
+      hoh: { field: "HOH-QSS_ReadOrder[0].c1_8[0]", label: "Head of household" },
+      qss: { field: "HOH-QSS_ReadOrder[0].c1_8[1]", label: "Qualifying surviving spouse" },
+      livedApart: { field: "c1_34[0]", label: "lived apart from your spouse" },
+      digitalAssetsYes: { field: "c1_10[0]", label: "dispose of a digital asset" },
+      workAuthorized: { field: "c1_11[0]", label: "an alien lawfully authorized to work in the U.S.?" },
+      spouseWorkAuthorized: { field: "c1_12[0]", label: "Spouse: Yes." },
+      moreDependants: { field: "Dependents_ReadOrder[0].c1_13[0]", label: "more than four dependents" },
+      ...columns("firstName", "(1) First name", ["f1_31", "f1_32", "f1_33", "f1_34"].map((each) => `Table_Dependents[0].Row1[0].${each}[0]`)),
+      ...columns("lastName", "(2) Last name", ["f1_35", "f1_36", "f1_37", "f1_38"].map((each) => `Table_Dependents[0].Row2[0].${each}[0]`)),
+      ...columns("relationship", "(4) Relationship", ["f1_43", "f1_44", "f1_45", "f1_46"].map((each) => `Table_Dependents[0].Row4[0].${each}[0]`)),
+      ...columns("livedWithYou", "(a) Yes", [14, 16, 18, 20].map((box, index) => `Table_Dependents[0].Row5[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("student", "Full-time student", [22, 24, 26, 28].map((box, index) => `Table_Dependents[0].Row6[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("disabled", "Permanently and totally disabled", [23, 25, 27, 29].map((box, index) => `Table_Dependents[0].Row6[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("childTaxCredit", "Child tax credit", [30, 31, 32, 33].map((box, index) => `Table_Dependents[0].Row7[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("otherDependents", "Credit for other dependents", [30, 31, 32, 33].map((box, index) => `Table_Dependents[0].Row7[0].Dependent${index + 1}[0].c1_${box}[1]`)),
+      youSenior: { field: "c2_5[0]", label: "You: Were born before January 2, 1962" },
+      spouseSenior: { field: "c2_7[0]", label: "Spouse: Was born before January 2, 1962" },
+      iraRollover: { field: "c1_37[0]", label: "4c. Check if (see instructions): 1. Rollover" },
+      pensionRollover: { field: "c1_40[0]", label: "5c. Check if (see instructions): 1. Rollover" },
+      benefitsLivedApart: { field: "c1_44[0]", label: "lived apart from your spouse the entire year" },
+      noEic: { field: "c2_13[0]", label: "If you do not want to receive the E I C, check here" },
+      noScheduleD: { field: "c1_45[0]", label: "Schedule D not required" },
+    },
+    // Schedule 1-A: Parts II and III list each employer (lines 4 and 16) and each business (lines 6 and 18) in tables
+    // whose rows have no line number of their own; Part IV's car loan rows are lines 28a and 28b, each with two Yes boxes.
+    S1A: {
+      ...names("f1_01[0]"),
+      "28a": { field: "Table_Line28a[0].Line28a[0].f3_03[0]", label: "Row: 28a. Column: Interest for this loan: (i i i) Schedule 1-A" },
+      "28b": { field: "Table_Line28b[0].Line28b[0].f3_06[0]", label: "Row: 28b. Column: Interest for this loan: (i i i) Schedule 1-A" },
+      originalUse28a: { field: "c3_1[0]", label: "28a(1). Did the original use of this vehicle start with you" },
+      assembly28a: { field: "c3_2[0]", label: "28a(2). Did final assembly of this vehicle occur within the United States" },
+      originalUse28b: { field: "c3_3[0]", label: "28b(1). Did the original use of this vehicle start with you" },
+      assembly28b: { field: "c3_4[0]", label: "28b(2). Did final assembly of this vehicle occur within the United States" },
+    },
+    // Schedule 1: line 20's box for a separate return whose spouses lived apart all year.
+    S1: { ...IRS_PLACES.S1!, line20LivedApart: { field: "c2_2[0]", label: "lived apart from your spouse for the entire year" } },
+    // Schedule 2: the 10% additional tax on IRAs is line 5 (2025's line 8).
+    S2: { ...names("f1_01[0]"), line5NoForm: { field: "c1_6[0]", label: "If not required, check here" } },
+    // Schedule C: line 1's amount has a box of its own after the box ticked for statutory employees; Part V's rows.
+    SC: {
+      name: { field: "f1_1[0]", label: "Name of proprietor" },
+      otherKind: { field: "f2_15[0]", label: "Part V. Other Expenses" },
+      otherAmount: { field: "f2_16[0]", label: "Amount. 1." },
+      ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((row) => [`partV${row}`, { field: `f2_${16 + (row - 1) * 2}[0]`, label: `Amount. ${row}.` }])),
+    },
+    // Form 6251: line 1a's label follows the part's heading without a full stop, so its line number is named.
+    F6251: { ...names("f1_1[0]"), "1a": { field: "f1_3[0]", label: "1a. Subtract Schedule 1-A (Form 1040), line 43" } },
+    // Form 1116: Part I's boxes are renumbered (line 1a's columns, line 1b's new box), and Part II moves to page 2, its
+    // taxes in U.S. dollars in columns (r) to (v) and their total in column (w).
+    F1116P: {
+      names: { field: "f1_01[0]", label: "Name" },
+      passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
+      general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
+      residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+      residentOfUs: { field: "f1_03[0]", label: "Resident of (name of country)" },
+      ...Object.fromEntries(
+        (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `territory. ${column}.` }]),
+      ),
+      incomeKind: { field: "Table_Part1_LinesI-1a[0].Line1a[0].Line1a_Text[0].f1_07[0]", label: "Row: 1a. Gross income" },
+      ...Object.fromEntries(
+        (["A", "B", "C"] as const).map((column, index) => [
+          `1a${column}`,
+          { field: `Table_Part1_LinesI-1a[0].Line1a[0].Col${column}[0].f1_${(8 + index).toString().padStart(2, "0")}[0]`, label: `territory. ${column}.` },
+        ]),
+      ),
+      "1a": { field: "f1_11[0]", label: "Column: Total" },
+      ...Object.fromEntries(
+        ["2", "3a", "3b", "3c", "3d", "3e", "3f", "3g", "4a", "4b", "5", "6"].flatMap((row, rowIndex) =>
+          (["A", "B", "C"] as const).map((column, index) => [
+            `${row}${column}`,
+            { field: `Table_Part1_Lines2-6[0].Line${row}[0].f1_${12 + rowIndex * 3 + index}[0]`, label: `Row: ${row}. ` },
+          ]),
+        ),
+      ),
+      "6": { field: "f1_48[0]", label: "Column: Total" },
+      accrued: { field: "Credit_ReadOrder[0].c2_1[1]", label: "(k) Accrued" },
+      dateA: { field: "Table_Part2_ColsL-Q[0].RowA[0].f2_01[0]", label: "(l) Date paid or accrued" },
+      otherTaxA: { field: "Table_Part2_ColsR-W[0].RowA[0].f2_27[0]", label: "In U.S. dollars. (v) Other foreign taxes" },
+      totalTaxA: { field: "Table_Part2_ColsR-W[0].RowA[0].f2_28[0]", label: "(w) Total foreign taxes" },
+      "9": { field: "Line9_ReadOrder[0].f2_44[0]", label: "9. Enter the amount from line 8" },
+    },
+    // Form 8863: Part III's student name is f2_5 (2025's was f2-5).
+    F8863: Object.fromEntries(
+      Object.entries(IRS_PLACES.F8863!).map(([key, place]) => [key, place.field === "f2-5[0]" ? { ...place, field: "f2_5[0]" } : place]),
+    ),
   },
 };
 
@@ -1867,7 +2034,7 @@ for (const spec of specs) {
     : publishedOn(form, "ftb.ca.gov")
       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
-        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
+        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
         : publishedOn(form, "azdor.gov")
           ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: azLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
           : publishedOn(form, "ksrevenue.gov")

@@ -126,12 +126,14 @@
 "adoptedChildren":"1",
 "otherDependantMedical":"3000",
 "otherDependantIncome":"10000",
-"childTuitionStudentResided":"yes"
+"childTuitionStudentResided":"yes",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 },
 "p2":{
-"differ":{"medicalExpenses":"1000","fertilityExpenses":"1000","hasDisability":true},
+"differ":{"medicalExpenses":"1000","fertilityExpenses":"1000","hasDisability":true,"northernHome":"alone"},
 "absent":["hasPensionIncome","hasEiBenefits"]
 }
 },
@@ -390,11 +392,16 @@
 "foreignInvestmentIncome":"3000",
 "foreignInvestmentTax":"450",
 "foreignEmploymentIncome":"0",
-"foreignEmploymentTax":"0"
+"foreignEmploymentTax":"0",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 },
 "absent":["maritalChangeInYear"]
 },
-"p2":{"differ":{"medicalExpenses":"3000","hasPensionIncome":true,"hasOasPension":true},"absent":["maritalChangeInYear"]}
+"p2":{
+"differ":{"medicalExpenses":"3000","hasPensionIncome":true,"hasOasPension":true,"northernHome":"alone"},
+"absent":["maritalChangeInYear"]
+}
 },
 "slips":[
 {"id":"s1","person":"p1","type":"T4A","issuer":"Northern Pension Plan","boxes":{"016":"32000","022":"4000"}},

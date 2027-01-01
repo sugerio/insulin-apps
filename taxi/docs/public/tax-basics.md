@@ -62,6 +62,30 @@ two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees
 all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
 territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
 
+Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income.
+Your spouse or common-law partner is one only if you lived together at some time in the year and again at some time in
+the first 60 days of the next (Income Tax Act 63(3)). If you didn't (apart all of the year, or all of the first 60 days
+of the next), each of you claims only what you paid while the child lived with you. Someone else who lived with you then
+can be a supporting person too: the child's other parent, a spouse or partner you had separated from (also one you lived
+with again), or someone who claims an amount for the child. A couple who lived apart at the end of the year, for 90 days
+or more because the relationship broke down, were separated on December 31, even if they got back together in the first
+60 days of the next. Ontario's CARE credit adds a supporting person's income only if they lived in Ontario on December
+31. Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until
+you answer, Taxi takes Yes, as an estimate; if your two returns answer differently, Taxi says so and doesn't print them
+until they agree. It also asks whether anyone else who lived with you then is a supporting person: child care shared
+with them isn't worked out yet, so Taxi says so and doesn't print the return. A spouse whose return isn't prepared here
+is taken as living in Ontario for the CARE credit, which can make it too low if they lived elsewhere on December 31.
+
+The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional
+amount for the days you kept and lived in a home there. Only one person in a home claims the additional amount, and only
+if no one else living there claims the basic amount, such as an adult child or a roommate. Spouses in separate homes,
+for work in two communities say, each claim for their own home, both amounts when no one else there claims the basic
+amount. When both your returns are prepared here and you both lived in the North, Deductions asks the one of you with
+the higher net income where the two of you lived. In one home on the same days, one of you claims both amounts for it,
+or each of you the basic amount when that gives you more (the 20% of net income limit), and only the basic amounts when
+someone else in the home claims it too. In separate homes, each return claims for its own home. Some days together and
+some apart, or one home on different days, isn't worked out yet: Taxi says so.
+
 Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
 a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
 day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
@@ -400,6 +424,16 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
   credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
   social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent,
+  unless the person who can claim you (each of them, if more than one can) needn't file a return and files none, or
+  files only to get back tax withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or
+  the credit for other dependents for them, head of household through a qualifying relative or a parent, and the credits
+  for child care and education that need a dependent, and, where your state follows the federal dependents, your state
+  return's exemptions and credits for dependents follow. Your standard deduction is still the one for someone who can be
+  claimed (line 12a stays checked). Filing
+  jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
+  file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
@@ -1881,12 +1915,21 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Nebraska's Form 1040N, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Maryland's Form 502, Vermont's Form IN-111 and Arkansas's Form AR1000F for their
-residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner, the Comptroller of Maryland, the Vermont Department of Taxes and the Arkansas Department of Finance and Administration), with the forms new in 2026 your return needs: Schedule 3-A when it
-claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+residents, worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are
+out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959
+and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi
+prints Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's: when your return needs one that isn't out, **Finish** says the return isn't ready to file and
+names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of Taxation
+and Finance, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner, the Comptroller of Maryland, the Vermont Department of Taxes and the Arkansas Department of Finance and Administration), with the forms new
+in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the
+refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's
+forms that are out, filled in, and the worksheet, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return. Taxi adds each form once it is out; don't
+file before. On Form 1040's new
+question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an
+alien lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid
+for employment, and leaves both boxes for you to tick otherwise: **Finish** says which, as the answer is about the day
+you file. On Schedule 1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list
+each employer, or each business, on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -2215,7 +2258,9 @@ needs its approval.
 A full-year Kansas resident files Form K-40 with the Kansas Department of Revenue, by the same April 15 deadline, when
 they must file a federal return or their gross income is more than their Kansas standard deduction and exemption
 allowance ($12,765 single, $26,560 filing jointly, $17,660 as head of household, $13,280 filing separately, more at 65 or
-blind), or to get back Kansas tax withheld. Kansas starts from the federal AGI. Its Schedule S adds interest on other
+blind), or to get back Kansas tax withheld. Those figures count head of household's $2,320 and no dependant's, as
+the Kansas booklet's table does (read by its own words, the law would count each dependant's $2,320 instead).
+Someone Kansas doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)). Kansas starts from the federal AGI. Its Schedule S adds interest on other
 states' bonds and contributions to KPERS and the other Kansas public retirement systems, and subtracts social security,
 interest on U.S. obligations, the retirement pay Kansas exempts (federal civil service and military retirement, the
 Thrift Savings Plan, Railroad Retirement, KPERS and the other Kansas public pensions) and up to $3,000 of 529
@@ -2232,12 +2277,18 @@ beyond the tax; both need a social security number for you, your spouse and each
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
-Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and Credits, what your Kansas return needs. Where Kansas doesn't
+require your return, Taxi prints line 8 as $0, refunds what was withheld or paid and the earned income tax credit, and
+says so on the worksheet. To tell, it works out the federal filing requirement from your return, and where that leaves
+it open and Kansas tax could be due, it asks whether you and your spouse lived apart at the end of the year (filing
+jointly), whether you had one of the federal requirement's other tests (church employee income, an amount under section
+965, a clean vehicle credit transferred to a dealer, an Archer or Medicare Advantage MSA distribution), and whether you
+sold your main home at a gain you exclude. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
-they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+they itemize on it; if they aren't required, or file as head of household considered unmarried under IRC 7703(b), yours takes whichever
+deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
 spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
 each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
@@ -2245,10 +2296,11 @@ in the year for a child of yours, for page 1's exemptions. Where a credit would 
 (filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
 all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
-and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
-Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
-file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
-tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a return where Taxi can't tell whether Kansas requires it and Kansas tax could be due (filing jointly with someone who
+can be claimed as a dependent, sales on Forms 1099-B whose gains could decide it, or a main home sold at a gain you
+exclude), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated tax (Schedule K-210), the credit forward and the contributions of
+lines 34 to 42, and the credit for foreign tax on your Forms 1099 that the federal credit doesn't use: where there is
+some and Kansas has tax it could lower, the worksheet says Kansas may credit it. The Kansas Department of Revenue hasn't
 confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Iowa's Form IA 1040 (2026)

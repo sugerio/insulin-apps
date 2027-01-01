@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // Form 8938 (SUG-11456; the audit SUG-9517's M5 and O2): yes/no answers about foreign accounts and assets over its
@@ -13,6 +14,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 let server: TestServer;
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 afterEach(() => server.close());
 
@@ -23,7 +25,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026), and Form 8938 isn't printed: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -35,7 +37,7 @@ const NEW_ANSWERS = /hasForeignAssets8938|presenceAbroad8938/;
 const F8938 = "Form 8938, Statement of Specified Foreign Financial Assets";
 const lineOf = (estimate: Estimate, id: string) => estimate.result.people[0]!.lines.find((each) => each.id === id)?.value ?? null;
 
-/** The text of the person's printed return: for 2026, the worksheet, which names the forms to add. */
+/** The text of the person's printed return: the IRS's 2026 forms it uses, then the worksheet, which names the forms to add. */
 async function printed(path: string, personId: string): Promise<string> {
   const response = await server.call("GET", `${path}/returns/${personId}/forms`);
   expect(response.status, await response.clone().text()).toBe(200);

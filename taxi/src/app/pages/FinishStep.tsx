@@ -348,7 +348,13 @@ function Download({
       {ready ? (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" onClick={() => void download()} disabled={state.status === "preparing"}>
+            {/* The label wraps on a narrow screen (SUG-14041), the icon beside its first line; on a wide one it stays on one line. */}
+            <Button
+              size="sm"
+              className="h-auto min-h-7 shrink items-start py-1 text-left leading-4.5 whitespace-normal [&_svg]:mt-0.5"
+              onClick={() => void download()}
+              disabled={state.status === "preparing"}
+            >
               <FileDown aria-hidden="true" />
               {!printed && listed.length === 0
                 ? "Download the worksheet (PDF)"

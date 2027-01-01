@@ -183,15 +183,41 @@ describe("the 2025 US rules", () => {
     });
 
     it("tax the dependent care benefits that care expenses don't use, as wages on line 1e", () => {
-      const input = withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+      const input = withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careBenefitsOverPlan: false } });
       expect(line(input, "F1040.1e")).toBe("2000");
       expect(line(input, "F1040.1z")).toBe("42000");
       expect(line(input, "S3.2")).toBe("0");
     });
 
+    it("ask the person with box 10 whether part of it is over the plan's exclusion and in box 1, and refuse a Yes (2025's own line 12; SUG-13371)", () => {
+      const benefits = (answer?: boolean) =>
+        withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", ...(answer === undefined ? {} : { careBenefitsOverPlan: answer }) } });
+      const unanswered = new Evaluation(rules, benefits()).result().people[0]!;
+      expect(unanswered.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlan"]);
+      const refused = new Evaluation(rules, benefits(true));
+      expect(refused.result().people[0]!.unhandled).toEqual([
+        "Some or all of your dependent care benefits in box 10 are over your plan's exclusion and already in your wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet",
+      ]);
+      expect(refused.line("p1", "F2441.12").value).toBeNull();
+      expect(line(benefits(false), "F2441.12")).toBe("5000");
+      // Without box 10 it isn't asked.
+      expect(new Evaluation(rules, withCare({ wages: "40000" })).result().people[0]!.questions).not.toContain("careBenefitsOverPlan");
+      // Filing jointly with box 10 on the spouse's W-2 only: the spouse is asked, and their Yes is refused on the joint
+      // return in words about them.
+      const joint = withCare({ wages: "50000", joint: true, dependants: 1, answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+      joint.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290", 10: "3000" } });
+      joint.answers.p2 = { ...joint.answers.p2, careBenefitsOverPlan: true };
+      const spouse = new Evaluation(rules, joint).result();
+      expect(spouse.people[0]!.questions).not.toContain("careBenefitsOverPlan");
+      expect(spouse.people[1]!.questions).toContain("careBenefitsOverPlan");
+      expect(spouse.people[0]!.unhandled).toEqual([
+        "Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion and already in their wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet",
+      ]);
+    });
+
     it("give the credit filing separately only to someone treated as unmarried, and exclude $2,500 of benefits", () => {
       const separate = (livedApart: boolean) => {
-        const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+        const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careBenefitsOverPlan: false } });
         input.people.push({ id: "p2", name: "Sam", role: "spouse", birthDate: "1991-06-06", province: "FL", residentAllYear: true });
         input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
         input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290" } });
@@ -208,7 +234,7 @@ describe("the 2025 US rules", () => {
 
     it("ask for the spouse's earned income filing separately when the spouse's return isn't prepared here", () => {
       // Line 19 is the spouse's earned income: without their return in the year, it is asked.
-      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500" } });
+      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500", careBenefitsOverPlan: false } });
       expect([line(input, "F2441.19"), line(input, "F2441.25"), line(input, "F1040.1e")]).toEqual(["1500", "1500", "3500"]);
     });
 
@@ -1502,7 +1528,7 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
     // parent ("but for section 152(e)") doesn't change: no married persons who live apart, so no head of household.
     const input = goldenInput("hoh-married-lived-apart-released");
     expect(lines(input, ["US.livingApart", "US.hoh", "US.separate"])).toEqual({ "US.livingApart": "1", "US.hoh": "1", "US.separate": "0" });
-    input.answers.p1!.canBeClaimed = true;
+    input.answers.p1!.canBeClaimed = true; input.answers.p1!.claimerRefundOnly = false;
     expect(lines(input, ["US.livingApart", "US.considerUnmarried", "US.hoh", "US.separate"])).toEqual({
       "US.livingApart": "0",
       "US.considerUnmarried": "0",
@@ -1707,10 +1733,12 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
   });
 
   it("bars someone who can be claimed only without a qualifying child, unless the person who can claim them files only for a refund", () => {
-    // A claimable filer with a qualifying child isn't asked about the person who can claim them.
-    const parent = oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true } });
-    expect(evaluate(parent).result().people[0]!.questions).not.toContain("claimerRefundOnly");
-    expect(line(parent, "F1040.27a", "p1")).toBe("1709");
+    // A claimable filer with a qualifying child is asked about the person who can claim them for the dependants only
+    // (incident SUG-9532): the credit is the same either way.
+    const parent = (claimerRefundOnly?: boolean) =>
+      oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true, ...(claimerRefundOnly === undefined ? {} : { claimerRefundOnly }) } });
+    expect(evaluate(parent()).result().people[0]!.missing.map((item) => item.question)).toContain("claimerRefundOnly");
+    expect([line(parent(false), "F1040.27a", "p1"), line(parent(true), "F1040.27a", "p1")]).toEqual(["1709", "1709"]);
     // Without one, at 30: asked, and it decides.
     const alone = oneW2({ wages: "4000", answers: { canBeClaimed: true } });
     expect(evaluate(alone).result().people[0]!.missing.map((item) => item.question)).toEqual(["claimerRefundOnly"]);

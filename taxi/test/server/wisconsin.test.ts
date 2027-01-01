@@ -6,6 +6,7 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
@@ -149,6 +150,8 @@ describe("a 2026 Wisconsin Form 1 through the API", () => {
         },
       },
     });
+    // The IRS's 2026 forms the return uses are kept, as the server keeps those it downloaded: they print first (SUG-8864).
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(read("wi-single-renter"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

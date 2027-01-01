@@ -131,7 +131,9 @@
 "adoptionExpenses":"17000",
 "adoptedChildren":"1",
 "rentPaid":"0",
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 }

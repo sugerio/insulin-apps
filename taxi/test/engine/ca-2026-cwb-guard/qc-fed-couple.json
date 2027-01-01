@@ -190,7 +190,9 @@
         "sinStatus": "sin",
         "cryptoHeld": false,
         "qcForestProducer": false,
-        "qcHsfSectorBusiness": "no"
+        "qcHsfSectorBusiness": "no",
+        "childCareLivedTogether": "yes",
+        "childCareOtherSupporter": "no"
       }
     },
     "slips": [

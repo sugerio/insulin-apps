@@ -53,9 +53,10 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   (the compiler checks each). A credit reads them with `otherStateTax(code, entry)` and `otherStateIncome(code,
   entry)` on the person's return of that state when Taxi prepares it and doesn't refuse it, and otherwise the entry,
   an answer the credit's form asks, never a 0 assumed; two returns whose credits read each other's tax are refused.
-  `creditState` and `creditStates` give the other states a credit is for, and `sumFormsWhere` counts a W-2 read as
-  two slips once (`rules.ts` FUNCTIONS); its `agency` and `site`, who publishes its forms and where,
-  so Finish names its form as not out yet by them until the year's folder has it; its hooks, lines of its own that
+  `creditState` and `creditStates` give the other states a credit is for, and `countFormsWithout` counts the W-2s
+  that don't show a state's wages, a W-2 read as two slips once (`rules.ts` FUNCTIONS); its `agency` and `site`,
+  who publishes its forms and where, so Finish names its form as not out yet by them until the year's folder has it;
+  its hooks, lines of its own that
   the shared machinery reads: `joint`, 1 when its return of a couple is a joint one (without it, as the federal return
   is filed), and `required`, 1 when its filing requirement asks for the return (where it is 0, Finish says so); the
   kinds of its return Taxi prepares, `kinds` (`resident`, `partYear` and `nonresident`: `resident` alone when it names

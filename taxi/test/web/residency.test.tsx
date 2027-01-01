@@ -85,10 +85,18 @@ describe("where you lived in 2026, on Personal info", () => {
     const self = (await estimateOf(server, seeded.key)).result.people.find((each) => each.personId === seeded.ids.p1)!;
     expect(self.missing).toEqual([]);
     expect(self.unhandled).toContain("You didn't live in Illinois all of 2026, and lived in Ohio on January 1: you file Form IL-1040 with Schedule NR, which Taxi doesn't prepare");
+    // The server has the answers before the page draws them again: the save's new revision reloads the estimate, and the
+    // questions about the person come from it, so until it is back none is drawn. Wait for the form drawn again, the
+    // state moved to as saved and no longer locked, which only it shows (SUG-14329).
+    const movedToSaved = await waitFor(() => {
+      const select = screen.getByRole("combobox", { name: MOVED_TO }) as HTMLSelectElement;
+      expect([select.value, select.disabled]).toEqual(["IL", false]);
+      return select;
+    });
     expect(screen.queryByRole("combobox", { name: THEN })).toBeNull();
 
     // A first move to Indiana asks the next state and its day.
-    fireEvent.change(screen.getByRole("combobox", { name: MOVED_TO }), { target: { value: "IN" } });
+    fireEvent.change(movedToSaved, { target: { value: "IN" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("combobox", { name: THEN })).toBeTruthy();
     expect(screen.getByLabelText("The day you started living in the state you moved to after that")).toBeTruthy();

@@ -186,7 +186,8 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       florida.people[0]!.province = "FL";
       florida.slips = florida.slips.filter((slip) => !(slip.type === "W2" && slip.boxes["15"] === "NY"));
       expect(asked(florida, "nyGovernmentRothRollover")).toBe(false);
-      expect(missing(answering(florida, "p1", { nyGovernmentRothRollover: undefined }))).toEqual([]);
+      // Without the New York W-2 the income is low enough for the saver's credit to ask its question (Form 8880).
+      expect(missing(answering(florida, "p1", { nyGovernmentRothRollover: undefined, hasSaverContributions: false }))).toEqual([]);
       // No code G: the pension alone. A stale answer changes no line.
       const noCodeG = { ...a1, slips: a1.slips.filter((slip) => slip.issuer !== "Thrift Savings Plan") };
       expect(asked(noCodeG, "nyGovernmentRothRollover")).toBe(false);

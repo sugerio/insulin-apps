@@ -211,7 +211,10 @@ answered.
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
-year. Quebec residents also file a separate Quebec return.
+year. Quebec residents also file a separate Quebec return. Revenu Québec works out the solidarity tax credit only for
+someone who files Schedule D with the TP-1 and meets its conditions, among them that on December 31 you or your spouse
+was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary
+resident permit who had been living in Canada for the last 18 months.
 
 ## Quebec: a spouse who died, dependent children and the impairment amount
 
@@ -240,6 +243,61 @@ until the birthday, and Taxi counts January to the month of the birthday (for a 
 Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
 yet. None of these has a usual
 answer: the TP-1 isn't worked out until each is answered.
+
+## Quebec: the work premium and the senior assistance credit
+
+Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium
+(Schedule P's column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an
+eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31
+you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
+minor, and none of these may apply to you:
+
+- **A full-time student.** You were one for the year if you began a term in the year and completed it, in full-time
+  attendance, in vocational training at the secondary level or in post-secondary studies (at least 9 hours a week of
+  courses or work; 20 hours of instruction a month with a major functional deficiency). One such term is enough,
+  whatever the months you worked. An RL-8 with an amount in box A shows it. A full-time student who was the mother or
+  father of a child living with them on December 31 still qualifies.
+- **Someone counts you as their child.** For the year, someone received the Family Allowance from Retraite Québec for
+  you (unless you turned 18 before December 1), claimed the amount of Schedule A, line 21 for you, received an amount
+  you transferred as a student on your Schedule S, or designated you as their dependent child on Schedule P, line 50.
+- **The status condition.** On December 31 you weren't a Canadian citizen, an Indian registered under the Indian Act, a
+  permanent resident, or a person on whom Canada conferred refugee protection. A work or study permit, or a refugee
+  protection claim not yet decided, isn't one of these.
+
+The premium is higher with a designated dependent child (Schedule P, line 50), your child or your spouse's who is one
+of these: a child for whom you or your spouse received the Family Allowance for December; one under 18 at the end of
+the year who ordinarily lived with you, doesn't live with a child of their own and isn't an emancipated minor (in shared
+custody, only if you or your spouse had them at least 40% of the time in December); a full-time student under 18 at the
+end of the year for whom the amount of Schedule A, line 21 is claimed (or could be, but for their income); or a
+full-time student 18 or older with an RL-8 showing an amount in box A. Not a child who was confined to a prison or a
+similar institution at the end of the year, for more than 183 days in it. A child listed in your year who lived with
+their other parent at the end of it may not be one. You write the child's name on line 50 and their SIN on line 51
+yourself, and a child you designate can't claim the work premium.
+
+A couple gets one premium, worked out on both spouses' work income, even when only one of them qualifies. Schedule P
+lets a couple split it; Taxi doesn't, and gives it to the spouse who qualifies or, when both do, to the one with the
+higher work income (with equal work income, the person preparing).
+
+The senior assistance tax credit (line 463) has a status condition of its own, one for the household: on December 31
+you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the
+holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
+Taxation Act, s. 1029.8.61.103).
+
+In Taxi, Credits asks each question only where it changes the credit. Whether you have a dependent child to designate,
+where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the return of the
+person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor without a spouse
+is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone who turned 18 in
+December, or a student parent. The status conditions are asked as Yes, No or Not sure, because they are needed to know
+if you qualify for the credit, and only where Taxi would otherwise give it: the work premium's of the spouse who claims
+it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
+that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
+conditions. Taxi keeps only the answer, with that year's return, never which status, and doesn't list it on the
+worksheet. For the work premium, a spouse whose return isn't prepared here is never asked about: if they qualify, they
+may claim it on their own return. The senior credit's condition is met if you or your spouse meets it, so that spouse
+can count there. Taxi has no question for your own prison condition of line 456 (a designated child's is in that
+question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the like,
+or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is
+answered.
 
 ## Nunavut's supplement for single parents
 
@@ -465,7 +523,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   claimed (line 12a stays checked). Filing
   jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
   file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
-  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too; in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a

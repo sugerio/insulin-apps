@@ -254,7 +254,8 @@ slips:
       A: Amount for post-secondary studies
       B: Tuition or examination fees
       C: Charitable donations
-    informational: [A]   # a student transfers it to a parent on Schedule S, which the parent's return enters
+    # Box A: the student's own work premium reads it (a full-time student, qc-credits.yaml QCP.student); an amount a
+    # student transfers to a parent on Schedule S is entered on the parent's return.
   RL16:
     name: RL-16
     title: RL-16 slip, Trust Income (Revenu Québec)

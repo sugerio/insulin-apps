@@ -108,7 +108,10 @@
         "cryptoDisposed": false,
         "sinStatus": "sin",
         "cryptoHeld": false,
-        "qcForestProducer": false
+        "qcForestProducer": false,
+        "qcWorkPremiumChild": true,
+        "qcWorkPremiumStudent": "no",
+        "qcWorkPremiumStatus": "yes"
       },
       "p2": {
         "hasSelfEmployment": true,
@@ -195,7 +198,8 @@
         "qcForestProducer": false,
         "qcHsfSectorBusiness": "no",
         "childCareLivedTogether": "yes",
-        "childCareOtherSupporter": "no"
+        "childCareOtherSupporter": "no",
+        "qcWorkPremiumStudent": "no"
       }
     },
     "slips": [

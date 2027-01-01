@@ -9,7 +9,8 @@
 #
 # The federal lines it reads: Form 1040 lines 1z, 2a, 2b, 3b, 4b, 5b, 6a, 6b, 7a, 9, 11a and 15; Schedule 1 lines 21 and
 # 26; Schedule A lines 1, 5b, 5c, 8a, 11 and 12; Schedule C line 31 and Schedule SE line 13; Form 6251 line 2g; Form 2441
-# lines 3 to 5; Form 8960 line 12; whether someone can be claimed (US.claimable), earned income (US.earnedIncome,
+# lines 3 to 5; Form 8960 line 12; whether someone can be claimed (US.claimable) and whether the return claims
+# dependants (US.claimsDependants, with claimerRefundOnly for Schedule M1CWFC), earned income (US.earnedIncome,
 # US.dependentEarned), each person's wages and taxable IRA and pension amounts, and the person's own Forms 1099-INT (boxes
 # 3 and 8), 1099-DIV (box 12) and SSA-1099 (box 5), with the state tax withheld for Minnesota (ST.ownWithheld). Its
 # filing requirement also reads the federal one as Colorado's does, and a business's gross income (MN.federalRequired):
@@ -117,6 +118,38 @@ states:
       # [M1MT] p. 2: "Include a copy of federal Form 6251, Part I" with Schedule M1MT.
       - line: MN.amtNote
         text: Include a copy of Part I of your federal Form 6251 with Schedule M1MT.
+      # Incident SUG-9532, figures SUG-13881 §2.2: Taxi's entries for someone who can be claimed, under the federal
+      # exception, against [M1-I] p. 14 and [M1CWFC] p. 3, which don't name it (Taxi Lead, SUG-13866 (A); SUG-13881 TQ1).
+      - line: MN.exemptionNote
+        text: >-
+          Someone can claim you as a dependent, but each person who can needn't file a {year} return and files none, or
+          one only to get back tax withheld or estimated tax paid. So, as on your federal return, you claim your
+          dependents: Schedule M1DQC lists them with the box in row 6 checked, and line 5 counts them, because Minnesota's
+          exemption counts your dependents as sections 151 and 152 of the Internal Revenue Code define them (Minn. Stat.
+          290.0121, subd. 1). The instructions for line 5 say to leave it blank if you can be claimed as a dependent; they
+          don't name this exception, which the federal instructions give (Form 1040 instructions, Dependents, Step 2,
+          question 4).
+      - line: MN.cwfcNote
+        text: >-
+          Taxi includes Schedule M1CWFC's credit though someone can claim you as a dependent: each person who can needn't
+          file a {year} return and files none, or one only to get back tax withheld or estimated tax paid. Minnesota's law
+          ties the credit to eligibility for the federal earned income credit, with exceptions of its own (Minn. Stat.
+          290.0671, subd. 1), and for that credit the federal rules then don't count you as that person's dependent or
+          qualifying child (Pub. 596, Rules 10, 12 and 13; Form 1040 instructions, line 27a, Steps 3 and 4). The schedule
+          says a dependent or qualifying child of another person isn't eligible. Those words paraphrase the titles of the
+          federal rules, and the rules themselves give this exception.
+      # Chengjun Yuan's rule for state returns (SUG-12036): follow Schedule M1CWFC, with a note naming the statute's
+      # reading (Taxi Lead, SUG-13881 TQ2).
+      - line: MN.cwfcLawNote
+        text: >-
+          Schedule M1CWFC says a dependent of another person isn't eligible for the child tax credit and working family
+          credit, and Taxi follows it: someone can claim you as a dependent, and a person who can must file a {year}
+          return or files one for more than getting back tax withheld or estimated tax paid. Minnesota's law ties these
+          credits to eligibility for the federal earned income credit, with exceptions of its own (Minn. Stat. 290.0661,
+          subd. 2, and 290.0671, subd. 1(a)). For someone with a qualifying child, the federal credit has no separate test
+          of being someone else's dependent (Internal Revenue Code section 32(c)(1)(A)(i)). It does bar someone else's
+          qualifying child (section 32(c)(1)(B)), and your answers say you aren't one. Read that way, the law may allow you
+          these credits. Ask the Minnesota Department of Revenue or a tax professional before claiming them.
     # [M1] p. 2; [M1-I] pp. 10, 21 and 22: the one address, a payment sent apart, the due date and the paperclip.
     mail: >-
       Mail Form M1 and its schedules by April 15, {nextYear}, whether you have a refund, a payment or neither, to

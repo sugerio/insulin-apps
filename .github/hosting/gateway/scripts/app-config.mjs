@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes the wrangler configs of a local run: the gateway's and one per app Worker it proxies to.
 //
-//   node scripts/app-config.mjs                           # the stub app (dev/stub-app.mjs) as captable: echoes what the gateway forwards
+//   node scripts/app-config.mjs                           # the stub app (dev/stub-app.mjs) as captable, and as diary: echoes what the gateway forwards
 //   node scripts/app-config.mjs --app captable            # a built Cap Table: NITRO_PRESET=cloudflare_module npm run build first
 //   node scripts/app-config.mjs --app captable --app esign  # several built apps, each on its own host
 //
@@ -169,6 +169,8 @@ export async function writeDevConfigs(apps = ['stub'], { gatewayVars = {}, appVa
   const enginePaths = []
   for (const app of apps) {
     appPaths.push(await write(app === 'stub' ? 'app.wrangler.json' : `${app}.wrangler.json`, await appConfig(app, appVars[app] ?? {}, platform)))
+    // stub-personal: the same stub again, as diary, a personal app that lets AI agents in (wrangler.local.jsonc).
+    if (app === 'stub') appPaths.push(await write('stub-personal.wrangler.json', { ...(await appConfig('stub')), name: workerName('diary') }))
     const engine = app === 'stub' ? null : await engineConfig(app)
     if (engine) enginePaths.push(await write(`${app}-engine.wrangler.json`, engine))
   }

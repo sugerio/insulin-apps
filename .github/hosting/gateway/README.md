@@ -45,7 +45,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/scheduled.ts` | the crons: the apps' five-minute tick to their `insulin.scheduled` path, and which cron runs the daily cleanup |
 | `src/metrics/report.ts`, `src/db/metrics.ts` | the apps' hourly usage reports (`POST /__insulin/metrics`, DESIGN.md §8.6): checking them, storing them hourly and daily, and reading them back for the console |
 | `src/super/` | the operator console (DESIGN.md §11): its routes and actions (`routes.ts`), its Google Workspace SAML sign-in and session (`auth.ts`), its queries, standings and audit log (`db.ts`), the Cloudflare snapshot (`cloudflare.ts`) and the hourly job that takes it (`jobs.ts`), and what admins type into a limit's form (`limits.ts`); its pages are in `src/pages/super/` (`limits.tsx`: an app's limits page and each organization's Limits section) |
-| `src/oauth/` | the authorization server: metadata, registration, authorize and consent, token, revoke; token formats and lifetimes, `resolveBearer`, and calls to an app with a token (`app-api.ts`); organizations' grants and, for a personal app that opts in (`agentAccess`, DESIGN.md §2.6), personal grants, whose codes and tokens have prefixes of their own (`ia_pac_`, `ia_pat_`, `ia_prt_`) |
+| `src/oauth/` | the authorization server: metadata, registration, authorize and consent, token, revoke; token formats and lifetimes, `resolveBearer`, and calls to an app with a token (`app-api.ts`); organizations' grants and, for a personal app that opts in (`agentAccess`, DESIGN.md §2.6), personal grants (`personal.ts`), whose codes and tokens have prefixes of their own (`ia_pac_`, `ia_pat_`, `ia_prt_`) |
 | `src/db/personal.ts` | a person's own AI agents for a personal app: grants, codes, tokens, and the confirmations of Confirm it's you (`session_confirmations`) |
 | `src/mcp/server.ts` | each app's `/mcp` (stateless JSON-RPC; tools `whoami`, `endpoints`, `read`, `change`) and its protected-resource metadata |
 | `src/mcp/docs.ts` | the docs' MCP server at `/docs/mcp` on the apex: public, no sign-in, tools `search_docs`, `read_doc`, `list_docs` |
@@ -245,6 +245,14 @@ Browsers and curl resolve `*.localhost` to your machine. The local config uses C
 keys: in a browser the widget loads from `challenges.cloudflare.com` and always passes; with curl, send
 `cf-turnstile-response=XXXX.DUMMY.TOKEN.XXXX`. With `SITE_ENV=test` that token is checked locally, with no network
 call. Google sign-in is off locally.
+
+### A personal app that lets AI agents in
+
+`npm run dev` runs the stub app twice: as `captable`, an organization's app, and as `diary` (stub-personal), a personal
+app that sets `agentAccess` (DESIGN.md §2.6), as no app on `main` does yet. So a person can connect an MCP client to
+`http://diary.insulinapps.localhost:8787/mcp` on the local stack: Confirm it's you, the consent page with Viewer or Editor,
+the personal Connect AI page and Account → AI agents. The stub behaves as such an app must: it answers 403 to an agent
+(a request on `mcp` with `x-suger-client-id`) whose role isn't `VIEWER` or `EDITOR`, and to a Viewer's change.
 
 ### With Cap Table
 

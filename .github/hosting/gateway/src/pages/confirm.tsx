@@ -92,7 +92,7 @@ export function confirmPage(ctx: Context, session: Session, state: ConfirmState)
       ) : null}
       {none ? (
         <p className={cn("text-sm text-muted-foreground", proseLinks)}>
-          Your account has no way to sign in again here. Sign out, then choose <a href="/forgot-password">Forgot password</a> on the sign-in
+          Your account has no way to sign in again here. Sign out, then choose <a href="/forgot-password">Forgot your password?</a> on the sign-in
           page: the link we e-mail you signs you in afresh.
         </p>
       ) : (

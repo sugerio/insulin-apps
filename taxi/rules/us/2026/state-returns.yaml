@@ -164,7 +164,8 @@ lines:
   ST.scopeResidency:
     label: A part-year resident or nonresident of the state
     # Asked only once the couple lived in one state (ST.scopeSpouse refuses the rest). A nonresident who didn't live all
-    # year in their state on December 31 may have lived in the return's state for part of it. Someone who didn't live
+    # year in their state on December 31 may have lived in the return's state for part of it, where the state prepares a
+    # part-year resident's return too (elsewhere that gives none: evaluate.ts stateKind). Someone who didn't live
     # all year in their state on December 31 is asked where they lived (ST.residence), on either kind of return. On a
     # resident's return they are refused unless the state prepares a part-year resident's return (state.kind partYear,
     # its entry's kinds), which its own build works out; once they give the state they lived in on January 1, the

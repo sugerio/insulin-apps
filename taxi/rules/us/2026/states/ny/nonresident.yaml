@@ -3,8 +3,8 @@
 # the tax another state's credit counts (states.NY's creditTax, new-york.yaml). Build SUG-12313 (B4 of SUG-12266's plan),
 # from Figures: New York 2026 part-year and nonresident return (SUG-12306), with Taxi Lead's four decisions of card
 # 93c0013b (2026-12-31) and Chengjun Yuan's approval of IT-203-B's day counts (SUG-12266, card f911a17a). A part-year
-# resident stays refused (ST.scopeResidency) until SUG-12315, and so does a part-year resident's New York City or
-# Yonkers tax (Form IT-360.1).
+# resident gets no Form IT-203 until SUG-12315 (evaluate.ts stateKind: New York's part-year resident return is named;
+# Taxi Lead, SUG-14401), and a part-year resident's New York City or Yonkers tax (Form IT-360.1) stays refused.
 #
 # The short names in a source are these documents:
 #   IT-203-I (2026): the 2026 Instructions for Form IT-203 (updated December 22, 2026), with those for Forms IT-203-B
@@ -310,9 +310,10 @@ lines:
       if(line.IT203.files == 1 and answer.livedInStateAllYear,
       if(answer.nyLivingQuarters, if(answer.nyAbodeSubstantiallyAllYear, if(answer.ny184Days, 0, 1), 1), 1), 0)
     source: >-
-      A mover's Form IT-203, which Taxi doesn't prepare yet (ST.scopeResidency), isn't one prepared here, nor a statutory
-      resident's, who files Form IT-201 (NYNRSCOPE.residency, from the same answers in the same order, each asked only
-      after a Yes to the one before: the refusal lines read NYS.itemizes)
+      A mover's Form IT-203 isn't one prepared here (Taxi doesn't prepare a part-year resident's yet, and refuses one who
+      moved between two other states: ST.scopeResidency), nor a statutory resident's, who files Form IT-201
+      (NYNRSCOPE.residency, from the same answers in the same order, each asked only after a Yes to the one before: the
+      refusal lines read NYS.itemizes)
   NYNR.itemizingRule:
     label: This person's Form IT-203 is prepared here and New York requires it, so the rule that both spouses itemize or neither does binds it (1 for yes)
     formula: 'if(line.NYNR.preparedHere == 1 and line.IT203.31 > line.NYS.standard and line.IT203.31s != 0, 1, 0)'
@@ -666,7 +667,7 @@ lines:
 
   # What Form IT-203 refuses (Figures §14), each naming the form; each stops the printing. Read on the return's side,
   # the person preparing's on a joint return, with the spouse's in the spouse's words. The shared refusals (ST.scope)
-  # are in a nonresident's words on this return: spouses in two states, and a mover, until SUG-12315's part-year return.
+  # are in a nonresident's words on this return: spouses in two states, and a move between two other states.
   NYNRSCOPE.return:
     label: New York nonresident situations Taxi doesn't handle yet
     formula: >-

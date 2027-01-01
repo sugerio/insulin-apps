@@ -165,9 +165,11 @@ York State (item H), then whether you kept a permanent place of abode there for 
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
 prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
 Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
-refuses the IT-203, asks them). Taxi doesn't
-yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
-wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
+refuses the IT-203 or doesn't prepare it, asks them). Taxi doesn't
+yet prepare Form IT-203 for someone who lived in New York for part of the year, nor for a couple filing jointly who lived
+in one state on December 31, either of whom did: it names the New York return they need instead (its part-year resident return, for a W-2 of the one who lived
+there). It says so instead of giving a
+wrong amount for: someone who lived all year outside New York but moved between two other states, a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
 than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
 days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
 New York for a job whose W-2 doesn't show it (or pay for earlier New York work there), a business or other income, taxable dependent care benefits, an IRA deduction
@@ -512,8 +514,8 @@ In Taxi: A nonresident all year with New York wages gets Form IT-203, with Form 
 Income asks whether they were and then the days, and whether you worked in New York for a job whose W-2 doesn't show New York
 (or were paid for earlier New York work there);
 Personal info asks item H's living quarters and then the statutory residency test, which stops the return when it is met. Taxi
-doesn't prepare Form IT-203 for someone who moved into or out of New York during the year yet, and stops it for the cases it
-doesn't work out (a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays
+doesn't prepare Form IT-203 for someone who lived in New York for part of the year yet (Finish names New York's part-year
+resident return), and stops it for the cases it doesn't work out (a move between two other states, a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays
 were outside New York, and the others the overview lists). Form IT-203 isn't out for 2026: Finish names it among the forms not out yet.
 
 In Taxi: Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing

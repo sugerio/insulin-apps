@@ -1668,9 +1668,11 @@ York State (item H), then whether you kept a permanent place of abode there for 
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
 prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
 Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
-refuses the IT-203, asks them). Taxi doesn't
-yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
-wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
+refuses the IT-203 or doesn't prepare it, asks them). Taxi doesn't
+yet prepare Form IT-203 for someone who lived in New York for part of the year, nor for a couple filing jointly who lived
+in one state on December 31, either of whom did: it names the New York return they need instead (its part-year resident return, for a W-2 of the one who lived
+there). It says so instead of giving a
+wrong amount for: someone who lived all year outside New York but moved between two other states, a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
 than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
 days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
 New York for a job whose W-2 doesn't show it (or pay for earlier New York work there), a business or other income, taxable dependent care benefits, an IRA deduction

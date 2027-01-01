@@ -239,9 +239,71 @@ describe("Item H and the statutory residency test", () => {
 });
 
 describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () => {
-  it("refuses a part-year resident, in a nonresident's words, until SUG-12315", () => {
+  it("gives a part-year resident no Form IT-203, naming New York's part-year resident return, until SUG-12315 (Taxi Lead, SUG-14401)", () => {
+    const wholeYear = "Taxi works out New York's nonresident return (Form IT-203) only for someone who lived all year in another state";
+    const named = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId).map((each) => each.form);
+    // From New York to New Jersey on June 15: New York's resident for a time, not a nonresident.
     const moved = changed(njWages, { livedInStateAllYear: false, residence1State: "NY", residence2State: "NJ", residence2From: "2026-06-15" });
-    expect(refused(moved)).toContain("Taxi works out New York's nonresident return (Form IT-203) only for someone who lived all year in another state");
+    expect(new Evaluation(rules, moved).stateReturns("p1")).toEqual([{ code: "NJ", kind: "partYear" }]);
+    expect(line(moved, "IT203.files")).toBe("0");
+    expect(refused(moved)).not.toContain(wholeYear);
+    expect(named(moved)).toContain("New York's part-year resident return");
+    expect(named(moved)).not.toContain("New York's nonresident return");
+    // The middle state of three: Pennsylvania, New York from March 1, New Jersey from September 1.
+    const middle = changed(njWages, { livedInStateAllYear: false, residence1State: "PA", residence2State: "NY", residence2From: "2026-03-01", residence3State: "NJ", residence3From: "2026-09-01" });
+    expect(line(middle, "IT203.files")).toBe("0");
+    expect(named(middle)).toContain("New York's part-year resident return");
+    // Never in New York (Pennsylvania, then New Jersey): still a nonresident, and refused in a nonresident's words, as before.
+    const elsewhere = changed(njWages, { livedInStateAllYear: false, residence1State: "PA", residence2State: "NJ", residence2From: "2026-06-15" });
+    expect(line(elsewhere, "IT203.files")).toBe("1");
+    expect(refused(elsewhere)).toContain(wholeYear);
+    // Where they lived not given yet: the kind of return waits on it, never reading it as 0 days in New York, and is
+    // asked of a Floridian too, whose state has no return to ask it.
+    const unsaid = changed(njWages, { livedInStateAllYear: false });
+    expect(line(unsaid, "IT203.files")).toBeNull();
+    const floridian = changed(scheduleA, { livedInStateAllYear: undefined });
+    expect(line(floridian, "IT203.files")).toBeNull();
+    expect(person(floridian).missing.map((each) => each.question)).toEqual(["livedInStateAllYear"]);
+    // New Jersey's credit for New York's tax waits on it too, asking neither of its entries meanwhile.
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const waiting = changed(pair, { livedInStateAllYear: undefined });
+    expect(person(waiting).missing.map((each) => each.question)).toEqual(["livedInStateAllYear"]);
+    expect(person(waiting).questions).not.toEqual(expect.arrayContaining(["njCojTax"]));
+  });
+
+  it("gives a couple filing jointly no Form IT-203 when either of them lived in New York for part of the year", () => {
+    const wholeYear = "only for someone who lived all year in another state";
+    // New Jersey residents filing jointly, the person preparing with a New York W-2; either of them, or both, from New
+    // York. The spouse who lived in New York all year elsewhere would otherwise make it a joint Form IT-203 that refuses
+    // the mover for the whole year (ST.nonresident, ST.scopeResidency). New Jersey's own refusal of spouses who didn't
+    // live there for the same part of the year is #309's to keep.
+    const couple = golden("nj-coj-ny-limit-binds-joint");
+    const fromNewYork = { livedInStateAllYear: false, residence1State: "NY", residence2State: "NJ", residence2From: "2026-06-15" };
+    const both = changed(changed(couple, fromNewYork, undefined, "p1"), fromNewYork, undefined, "p2");
+    for (const input of [changed(couple, fromNewYork, undefined, "p1"), changed(couple, fromNewYork, undefined, "p2"), both]) {
+      const evaluation = new Evaluation(rules, input);
+      expect(["p1", "p2"].map((id) => evaluation.value(id, "state.kind@NY"))).toEqual(["none", "none"]);
+      expect(["p1", "p2"].map((id) => line(input, "IT203.files", id))).toEqual(["0", "0"]);
+      expect([refused(input), refused(input, "p2")].join(" ")).not.toContain(wholeYear);
+    }
+  });
+
+  it("reads the spouse's days only for a state without a part-year resident's return, and only of a spouse in the same state", () => {
+    // New Jersey prepares a part-year resident's return and takes a couple itself: a Floridian's New Jersey wages keep
+    // their NJ-1040NR though the spouse lived in New Jersey until June, or hasn't said where they lived.
+    const floridians = golden("nj-nr-joint-one-earner");
+    const spouseFromNewJersey = changed(floridians, { livedInStateAllYear: false, residence1State: "NJ", residence2State: "FL", residence2From: "2026-06-15" }, undefined, "p2");
+    expect(new Evaluation(rules, spouseFromNewJersey).value("p1", "state.kind@NJ")).toBe("nonresident");
+    expect(new Evaluation(rules, changed(floridians, { livedInStateAllYear: undefined }, undefined, "p2")).value("p1", "state.kind@NJ")).toBe("nonresident");
+    // New York's kind waits on the spouse's answer on a joint return, as on the person's own.
+    const unsaid = changed(golden("nj-coj-ny-limit-binds-joint"), { livedInStateAllYear: undefined }, undefined, "p2");
+    expect(new Evaluation(rules, unsaid).value("p1", "state.kind@NY")).toBeNull();
+    // Not on a spouse outside the United States on December 31, who isn't asked where they lived: that joint return is
+    // refused, as before.
+    const abroad = changed({ ...joint, people: joint.people.map((each) => (each.id === "p2" ? { ...each, province: "ABROAD" } : each)) }, { livedInStateAllYear: undefined }, undefined, "p2");
+    expect(new Evaluation(rules, abroad).value("p1", "state.kind@NY")).toBe("nonresident");
+    expect(refused(abroad)).toContain("One of you lived in another state on December 31");
+    expect(person(abroad, "p2").questions).not.toContain("livedInStateAllYear");
   });
 
   it("refuses spouses in two states on a joint return", () => {
@@ -375,7 +437,7 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     // care-benefits-taxable's Floridian, the W-2 from a New York job: $1,700 of the $5,000 in box 10 is taxable (Form 1040,
     // line 1e), in line 1's Federal amount and not in its New York State amount, which would lower line 45.
     const care = golden("care-benefits-taxable");
-    const input = changed(care, { nyWorkedOutside: false, nyLivingQuarters: false, nyYonkersEarnings: false, nySalesTax: "0", nyPublicRetirement: "0", ny529: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyEstimatedPayments: "0", nyAllocatedIncome: false }, care.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY", "16": slip.boxes["1"]!, "17": "2000" } } : slip)));
+    const input = changed(care, { livedInStateAllYear: true, nyWorkedOutside: false, nyLivingQuarters: false, nyYonkersEarnings: false, nySalesTax: "0", nyPublicRetirement: "0", ny529: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyEstimatedPayments: "0", nyAllocatedIncome: false }, care.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY", "16": slip.boxes["1"]!, "17": "2000" } } : slip)));
     expect(lines(input, ["IT203.files", "F1040.1e", "IT203.1", "IT203.1s"])).toEqual(["1", "1700", "49700", "48000"]);
     expect(refused(input)).toContain("Taxable dependent care benefits on your federal return (Form 1040, line 1e, from Form 2441)");
   });
@@ -445,7 +507,8 @@ describe("Form IT-203's deduction beside a spouse's New York return (line 33)", 
 
   it("asks the New York resident about a spouse's New York return that Taxi doesn't prepare (a part-year resident's)", () => {
     const moved = separately("40000", "20000", { livedInStateAllYear: false, residence1State: "NY", residence2State: "FL", residence2From: "2026-06-15" });
-    expect(refused(moved, "p2")).toContain("only for someone who lived all year in another state");
+    expect(line(moved, "IT203.files", "p2")).toBe("0");
+    expect(formsToAdd(rules, new Evaluation(rules, moved), "p2").map((each) => each.form)).toContain("New York's part-year resident return");
     expect(person(moved).questions).toContain("nySpouseNyReturn");
   });
 

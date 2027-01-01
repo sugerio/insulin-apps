@@ -120,7 +120,7 @@ describe("a dependant's date of birth", () => {
                     applies: "true",
                     ...settings,
                     fields: {},
-                    dependants: { which: "true", columns: 2, fields: { first: { text: "firstName" }, born: { text: "birthDate" }, year: { text: "birthYear" } } },
+                    dependants: { which: "true", columns: 2, fields: { first: { text: "givenNames" }, last: { text: "surname" }, born: { text: "birthDate" }, year: { text: "birthYear" } } },
                   },
                 },
                 formLayout: {
@@ -129,7 +129,14 @@ describe("a dependant's date of birth", () => {
                     pages: 1,
                     rows: {},
                     text: { "year@1": [1, 400, 700, 40], "year@2": [1, 400, 680, 40] },
-                    letters: { "first@1": [1, 40, 700, 14.5, 15], "first@2": [1, 40, 680, 14.5, 15], "born@1": [1, 260, 700, 14.5, 10], "born@2": [1, 260, 680, 14.5, 10] },
+                    letters: {
+                      "first@1": [1, 40, 700, 14.5, 15],
+                      "first@2": [1, 40, 680, 14.5, 15],
+                      "last@1": [1, 100, 700, 14.5, 17],
+                      "last@2": [1, 100, 680, 14.5, 17],
+                      "born@1": [1, 260, 700, 14.5, 10],
+                      "born@2": [1, 260, 680, 14.5, 10],
+                    },
                   },
                 },
               },
@@ -146,7 +153,7 @@ describe("a dependant's date of birth", () => {
       maritalStatus: "single",
       dependants: [
         { id: "d1", name: "Mo Ross", birthDate: "2023-01-01" },
-        { id: "d2", name: "Al Ross", birthDate: "2018-06-06" },
+        { id: "d2", name: "Al Ross Jr.", birthDate: "2018-06-06" },
       ],
     },
     answers: { a: {} },
@@ -158,16 +165,54 @@ describe("a dependant's date of birth", () => {
     return fillForms(rules, evaluation, "a", personalFacts(family, "a"))[0]!.marks;
   };
 
-  it("is written month, day and year in its boxes, the dashes' boxes left, with the name a letter to a box", () => {
+  it("is written month, day and year in its boxes, the dashes' boxes left, with the name a letter to a box, its suffix left out", () => {
     expect(marksOf({ capitals: true, dates: "MM-DD-YYYY" })).toEqual([
       { kind: "text", key: "first@1", page: 1, x: 40, y: 700, text: "MO", cell: 14.5, cells: 15 },
+      { kind: "text", key: "last@1", page: 1, x: 100, y: 700, text: "ROSS", cell: 14.5, cells: 17 },
       { kind: "text", key: "born@1", page: 1, x: 260, y: 700, text: "01 01 2023", cell: 14.5, cells: 10 },
       { kind: "text", key: "year@1", page: 1, x: 400, y: 700, text: "2023", width: 40 },
       { kind: "text", key: "first@2", page: 1, x: 40, y: 680, text: "AL", cell: 14.5, cells: 15 },
+      { kind: "text", key: "last@2", page: 1, x: 100, y: 680, text: "ROSS", cell: 14.5, cells: 17 },
       { kind: "text", key: "born@2", page: 1, x: 260, y: 680, text: "06 06 2018", cell: 14.5, cells: 10 },
       { kind: "text", key: "year@2", page: 1, x: 400, y: 680, text: "2018", width: 40 },
     ]);
     // Without the setting, as a person's date is written: year, month and day.
     expect(marksOf({}).find((mark) => mark.key === "born@1")).toMatchObject({ text: "20230101" });
+  });
+});
+
+describe("a name without its suffix", () => {
+  // Form 500 has a SUFFIX box of its own after LAST NAME (SUG-12347 §2.2, §8.2): the last name is the last word but a
+  // generational suffix after it, and the first name the words before that. The suffix box stays for the person (§6).
+  const person = (name: string, spouse?: string): EngineInput => ({
+    year: 2025,
+    people: [
+      { id: "a", name, role: "self", birthDate: "1980-01-01", province: null },
+      ...(spouse ? [{ id: "b", name: spouse, role: "spouse" as const, birthDate: "1981-01-01", province: null }] : []),
+    ],
+    family: { maritalStatus: spouse ? "married" : "single", dependants: [{ id: "d", name: "Tom Lee III", birthDate: "2020-05-05" }] },
+    answers: {},
+    slips: [],
+  });
+  const names = (name: string, spouse?: string) => {
+    const facts = personalFacts(person(name, spouse), "a");
+    return [facts.givenNames, facts.surname, facts.spouseGivenNames, facts.spouseSurname];
+  };
+
+  it("is the last word but a suffix after it, and the first name the words before", () => {
+    expect(names("Sam Lee Jr.", "Ada Lee")).toEqual(["Sam", "Lee", "Ada", "Lee"]);
+    expect(names("Mary Ann Smith III")).toEqual(["Mary Ann", "Smith", null, null]);
+    expect(names("John Smith, Sr")).toEqual(["John", "Smith", null, null]);
+    // A name with no suffix is split as splitName splits it; a one-word name is a first name only.
+    expect(names("Alex Rivera")).toEqual(["Alex", "Rivera", null, null]);
+    expect(names("Cher")).toEqual(["Cher", null, null, null]);
+  });
+
+  it("is written on a form, a capital letter to a box", () => {
+    const compiled = compile({ ...GEORGIA, fields: { firstName: { text: "givenNames" }, lastName: { text: "surname" } } }, LETTERS);
+    const rules = loadRuleSet(compiled);
+    const input = person("Sam Lee Jr.");
+    const evaluation = new Evaluation(rules, input);
+    expect(fillForms(rules, evaluation, "a", personalFacts(input, "a"))[0]!.marks.map((mark) => (mark.kind === "text" ? mark.text : ""))).toEqual(["SAM", "LEE"]);
   });
 });

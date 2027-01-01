@@ -117,6 +117,18 @@ export function dateInBoxes(date: string, form: Pick<FormSpec, "dates">, cells?:
 const SUFFIX = /^(jr|sr|ii|iii|iv)\.?$/i;
 
 /**
+ * A name split as a form with a suffix box of its own asks it (Georgia's Form 500): the last name is the last word but a
+ * generational suffix after it ("Sam Lee Jr." is Sam, Lee), without a comma after it, and the first name the words before
+ * it. A name with no suffix is split as splitName splits it.
+ */
+export function splitNameBeforeSuffix(name: string): { first: string; last: string } {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  while (words.length > 2 && SUFFIX.test(words.at(-1)!)) words.pop();
+  const { first, last } = splitName(words.join(" "));
+  return { first, last: last.replace(/,$/, "") };
+}
+
+/**
  * The first four letters of a name's last name, in capitals, as Virginia's Form 760 asks for them beside each Social
  * Security number: the last word but a suffix after it ("Sam Lee Jr." is LEE), its letters only, past a hyphen or an
  * apostrophe ("O'Neil" is ONEI), and fewer when it has fewer; null with no last name. A last name of several words is
@@ -145,6 +157,8 @@ export function personalFacts(
   const spouse = options.spouseName ?? other?.name ?? null;
   const { first, last } = splitName(person.name);
   const spouseName = spouse === null ? null : splitName(spouse);
+  const own = splitNameBeforeSuffix(person.name);
+  const spouseOwn = spouse === null ? null : splitNameBeforeSuffix(spouse);
   return {
     firstName: first || null,
     lastName: last || null,
@@ -159,6 +173,10 @@ export function personalFacts(
     name: person.name.trim() || null,
     lastNameLetters: lastNameLetters(person.name),
     spouseLastNameLetters: spouse === null ? null : lastNameLetters(spouse),
+    givenNames: own.first || null,
+    surname: own.last || null,
+    spouseGivenNames: spouseOwn?.first || null,
+    spouseSurname: spouseOwn?.last || null,
   };
 }
 
@@ -357,6 +375,8 @@ const SPOUSE_FACT: Partial<Record<PersonalFact, PersonalFact>> = {
   lastName: "spouseLastName",
   birthDate: "spouseBirthDate",
   lastNameLetters: "spouseLastNameLetters",
+  givenNames: "spouseGivenNames",
+  surname: "spouseSurname",
 };
 
 /** What a field of a table of dependants writes for one of them: text, a tick, a count or an amount, or nothing. */
@@ -416,7 +436,16 @@ function fillDependants(
           : write.dates === "MM-DD-YYYY"
             ? `${month}-${day}-${year}`
             : dependant.birthDate;
-      const facts: Record<DependantFact, string> = { firstName: first, lastName: last, name: dependant.name.trim(), birthYear: dependant.birthDate.slice(0, 4), birthDate };
+      const own = splitNameBeforeSuffix(dependant.name);
+      const facts: Record<DependantFact, string> = {
+        firstName: first,
+        lastName: last,
+        name: dependant.name.trim(),
+        birthYear: dependant.birthDate.slice(0, 4),
+        birthDate,
+        givenNames: own.first,
+        surname: own.last,
+      };
       const answer = field.kind === "choice" ? dependant.answers?.[field.question] : undefined;
       const text = field.kind === "text" ? facts[field.fact] : typeof answer === "string" ? field.labels[answer] : undefined;
       return text ? { kind: "text", text } : null;

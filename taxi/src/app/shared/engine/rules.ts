@@ -380,7 +380,8 @@ export interface Hint {
  * The IRS's forms ask for the spouse's whole name (filing separately), each schedule for the names on the return
  * (`returnNames`: both spouses' on a joint return), and a person's own schedule for their whole name (`name`).
  * Virginia's Form 760 asks for the first four letters of each last name, in capitals (`lastNameLetters`,
- * `spouseLastNameLetters`).
+ * `spouseLastNameLetters`). Georgia's Form 500 has a suffix box of its own, so its names leave out a generational suffix
+ * after the last name (`givenNames` and `surname`: Sam Lee Jr. is Sam, Lee; and the spouse's).
  */
 export const PERSONAL_FACTS = [
   "firstName",
@@ -395,6 +396,10 @@ export const PERSONAL_FACTS = [
   "name",
   "lastNameLetters",
   "spouseLastNameLetters",
+  "givenNames",
+  "surname",
+  "spouseGivenNames",
+  "spouseSurname",
 ] as const;
 export type PersonalFact = (typeof PERSONAL_FACTS)[number];
 /**
@@ -403,11 +408,12 @@ export type PersonalFact = (typeof PERSONAL_FACTS)[number];
  */
 export const FACT_LENGTHS: Partial<Record<PersonalFact, number>> = { lastNameLetters: 4, spouseLastNameLetters: 4 };
 /**
- * What a dependant's text box can hold: their name split at its last space, their whole name, and their year of birth,
- * or their date of birth, written as a person's is (Georgia's IND-CR 215 asks each child's, MM-DD-YYYY). A field can
- * also write a dependant's answer to a choice question in the form's own words (`labels`).
+ * What a dependant's text box can hold: their name split at its last space, or before a suffix after it (`givenNames`,
+ * `surname`: Georgia's Form 500 and IND-CR 215), their whole name, and their year of birth, or their date of birth,
+ * written as a person's is (Georgia's IND-CR 215 asks each child's, MM-DD-YYYY). A field can also write a dependant's
+ * answer to a choice question in the form's own words (`labels`).
  */
-export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear", "birthDate"] as const;
+export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear", "birthDate", "givenNames", "surname"] as const;
 export type DependantFact = (typeof DEPENDANT_FACTS)[number];
 export const FIELD_KINDS = ["amount", "count", "tick", "text", "write", "names"] as const;
 

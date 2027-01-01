@@ -560,6 +560,10 @@ const FACT_BOXES: Record<PersonalFact, string> = {
   name: "name",
   lastNameLetters: "first four letters of last name",
   spouseLastNameLetters: "first four letters of spouse's last name",
+  givenNames: "first name",
+  surname: "last name",
+  spouseGivenNames: "spouse's first name",
+  spouseSurname: "spouse's last name",
 };
 
 /**

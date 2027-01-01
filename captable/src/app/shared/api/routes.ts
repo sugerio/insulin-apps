@@ -722,7 +722,7 @@ export const routes = {
     method: "POST",
     path: "/api/orgs/:orgId/esign/templates",
     section: "E-signature",
-    summary: "Keep the boxes saved in Esign's editor, opened on a document, as a signing template",
+    summary: "Keep the boxes saved in Esign's editor, opened on a document, as a signing template, new or in place of the one with its name",
     auth: "admin",
     permission: "With onlyTemplate, never on a document about the administrator's own holdings (403 self_dealing)",
     body: jsonBody(createEsignTemplateRequestSchema),
@@ -730,7 +730,7 @@ export const routes = {
     errors: ["self_dealing"],
     violations: [
       "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_EDITOR_SESSION_INVALID", "ESIGN_EDITOR_NOT_SAVED",
-      "ESIGN_BOXES_INVALID",
+      "ESIGN_BOXES_INVALID", "ESIGN_TEMPLATE_NAME_TAKEN",
     ],
   }),
   patchEsignTemplate: defineRoute({
@@ -745,7 +745,7 @@ export const routes = {
     version: true,
     violations: [
       "ESIGN_UNAVAILABLE", "ESIGN_NOT_SET_UP", "ESIGN_STOPPED", "ESIGN_SECRET_UNREADABLE", "ESIGN_EDITOR_SESSION_INVALID", "ESIGN_EDITOR_NOT_SAVED",
-      "ESIGN_BOXES_INVALID",
+      "ESIGN_BOXES_INVALID", "ESIGN_TEMPLATE_NAME_TAKEN",
     ],
   }),
   prepareEsignPacket: defineRoute({

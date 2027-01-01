@@ -74,6 +74,7 @@
 "extensionPayment":"0",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

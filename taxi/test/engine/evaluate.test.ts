@@ -31,6 +31,7 @@ const rules = loadRuleSet(
                 "R.total": { label: "Total", formula: "max(0, line.R.income - line.R.deduction)" },
                 "R.tax": { label: "Tax", formula: "round(bracket(param.brackets, line.R.total), 2)" },
                 "R.rate": { label: "Rate", formula: "step(param.brackets, line.R.total)" },
+                "R.taxAndRate": { label: "Tax and rate", formula: "line.R.tax + line.R.rate" },
                 "R.partner": { label: "Partner's total", formula: "spouse.line.R.total" },
                 "R.gated": { label: "Gated", formula: 'if(answer.hasPet and answer.petKind == "dog", answer.petCost, 0)' },
                 "R.older": { label: "Older", formula: "if(person.age >= 65, 1, 0)" },
@@ -199,6 +200,14 @@ describe("evaluating a year", () => {
     ]);
     expect(deduction).toMatchObject({ ref: "line.R.deduction", inputs: [{ ref: "answer.deduction", label: "Deduction", value: "0", status: "estimate" }] });
     expect(new Evaluation(rules, input()).explain("a", "line.R.partner").inputs[0]).toMatchObject({ ref: "spouse.line.R.total", value: "80" });
+  });
+
+  it("writes a value read under two lines once: both show the same explanation", () => {
+    const [tax, rate] = new Evaluation(rules, input()).explain("a", "line.R.taxAndRate").inputs;
+    expect([tax!.ref, rate!.ref]).toEqual(["line.R.tax", "line.R.rate"]);
+    const total = tax!.inputs.find((each) => each.ref === "line.R.total")!;
+    expect(total).toMatchObject({ value: "250.5", inputs: [{ ref: "line.R.income" }, { ref: "line.R.deduction" }] });
+    expect(rate!.inputs.find((each) => each.ref === "line.R.total")).toBe(total);
   });
 
   it("gives a name's value as its explanation does, without explaining it", () => {

@@ -163,6 +163,7 @@
 "mortgageInsurancePrepaid":"no",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -252,6 +253,7 @@
 "mortgageInsurancePrepaid":"no",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

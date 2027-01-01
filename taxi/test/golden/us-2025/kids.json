@@ -581,7 +581,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}
+"differ":{
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -645,7 +651,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}
+"differ":{
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -712,6 +724,7 @@
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -780,6 +793,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

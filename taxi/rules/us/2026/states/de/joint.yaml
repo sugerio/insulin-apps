@@ -199,14 +199,20 @@ lines:
   DEJ.dependants:
     label: Dependants the return claims
     formula: "if(line.DER.return == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0))"
+  # A separate return's spouse counts by the IRS's test that Taxi follows (card 82de0c8c, SUG-14064): no gross income, no
+  # federal return of their own and nobody who can claim them, asked only of a spouse not in Taxi. Taxi counts a spouse
+  # whose return it prepares as filing it, so that spouse gives the filer none (SUG-13097 is line 21 for that spouse), and
+  # so does one who itemizes on their own U.S. return (spouseItemizes, as the federal SCOPE.separateSpouse reads it).
   DEJ.exemptions:
     label: Personal credits (line 27a's count; the joint return)
     formula: >-
       if(line.DER.return == 0 or line.DE.ownClaimed == 1, 0, 1 + if(line.DER.joint == 1, 1, 0)
-      + if(line.DER.spouseOutside == 1 and answer.deSpouseNoIncome, 1, 0) + line.DEJ.dependants)
+      + if(line.DER.spouseOutside == 1 and not answer.spouseItemizes and answer.deSpouseNoIncomeNoReturn, 1, 0)
+      + line.DEJ.dependants)
     source: >-
       1110(b)(1) [DC]; [IRES] p. 8: the filer, the spouse on a joint return (or a separate return's spouse with no gross
-      income, IRC 151(b)), and each dependant; none for someone listed as a dependent on another's return
+      income who files no return and whom nobody can claim: IRC 151(b) as the IRS's instructions read it, Form 1040
+      instructions, line 12d, and Pub. 501), and each dependant; none for someone listed as a dependent on another's return
   DEJ.27a:
     label: Personal credits (line 27a; the joint return)
     formula: "param.deCredit * line.DEJ.exemptions"

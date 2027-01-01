@@ -81,10 +81,12 @@ export async function clearPendingSecret(db: D1Database, userId: string, now: nu
 
 /**
  * Whoever sets up two-step sign-in proved they own the account (auth/security.ts proveOwner), checked again in the
- * write (users ?1, now ?4, the session's hash ?5): the password, which the request checked, or for an account without
- * one the session ?5 fresh, so one that stopped being fresh in between sets nothing up (DESIGN.md §5.1).
+ * write (users ?1, the credential version the request verified ?3, now ?4, the session's hash ?5): the password, which
+ * the request checked, or for an account without one the session ?5 still live, at that version and fresh, so one that
+ * expired, changed version or stopped being fresh in between sets nothing up (DESIGN.md §5.1).
  */
-const OWNER_PROVEN = `(password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?5 AND s.user_id = ?1 AND ${freshSql('s', '?4')}))`
+const OWNER_PROVEN = `(password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?5 AND s.user_id = ?1
+  AND s.credential_version = ?3 AND s.expires_at > ?4 AND ${freshSql('s', '?4')}))`
 
 /** Sessions of the user from before their current credential version: no longer valid, so their rows go. */
 function staleSessions(db: D1Database, userId: string): D1PreparedStatement {
@@ -113,7 +115,8 @@ export async function enableMfa(db: D1Database, change: {
       `UPDATE users SET totp_secret = ?6, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
          credential_version = credential_version + 1, updated_at = ?4
        WHERE id = ?1 AND totp_secret IS NULL AND totp_pending = ?2 AND credential_version = ?3
-         AND (password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?7 AND s.user_id = ?1 AND ${freshSql('s', '?4')}))
+         AND (password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?7 AND s.user_id = ?1
+           AND s.credential_version = ?3 AND s.expires_at > ?4 AND ${freshSql('s', '?4')}))
        RETURNING credential_version`,
     ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step, change.secret, change.sessionHash),
     db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id = ?1 AND (SELECT totp_secret FROM users WHERE id = ?1) = ?2')

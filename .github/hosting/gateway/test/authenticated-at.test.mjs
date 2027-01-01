@@ -294,3 +294,25 @@ test('T-PW-3: the session stopping being fresh, ending or changing version betwe
   await h.sql('UPDATE sessions SET credential_version = ?2 WHERE id_hash = ?1', session.id_hash, version)
   assert.equal(await write(version), true)
 })
+
+test('T-AT-10: the two-step setup\'s writes need the session itself still live and at the account\'s version, not only its proof recent (second opinion)', async () => {
+  const { setPendingSecret, enableMfa } = await import('../src/db/mfa.ts')
+  const person = await h.user()
+  await h.sql('UPDATE users SET password_hash = NULL WHERE id = ?1', person.id)
+  const session = await sessionOf(person.client)
+  await setAuthenticatedAt(person.id, Date.now() - MINUTE)
+  const setup = (version) => setPendingSecret(h.db, { userId: person.id, sealed: 'v1.synthetic-sealed', verifiedVersion: version, sessionHash: session.id_hash, now: Date.now() })
+  await h.sql('UPDATE sessions SET expires_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now() - 1)
+  assert.equal(await setup(session.credential_version), false, 'an expired session, however fresh its proof')
+  await h.sql('UPDATE sessions SET expires_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now() + 60 * MINUTE)
+  await h.sql('UPDATE sessions SET credential_version = credential_version - 1 WHERE id_hash = ?1', session.id_hash)
+  assert.equal(await setup(session.credential_version), false, 'a session of an older credential version')
+  await h.sql('UPDATE sessions SET credential_version = credential_version + 1 WHERE id_hash = ?1', session.id_hash)
+  assert.equal(await setup(session.credential_version), true)
+  await h.sql('UPDATE sessions SET expires_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now() - 1)
+  const enabled = await enableMfa(h.db, {
+    userId: person.id, pending: 'v1.synthetic-sealed', secret: 'v1.synthetic-secret', verifiedVersion: session.credential_version, sessionHash: session.id_hash,
+    step: timeStep(Date.now()), codeHashes: [], now: Date.now(),
+  })
+  assert.equal(enabled, null, 'nor turns it on')
+})

@@ -98,7 +98,7 @@ describe("a 2026 Kansas return printed", () => {
     const [, nephew, grandparent] = input.family.dependants;
     nephew!.answers = { ...nephew!.answers, relationship: "descendant" };
     grandparent!.birthDate = "1950-01-01";
-    grandparent!.answers = { ...grandparent!.answers, relationship: "parent", fatherOrMother: false, grossIncome: "0", supportedByYou: true };
+    grandparent!.answers = { ...grandparent!.answers, relationship: "parent", parentKind: "ancestor", grossIncome: "0", supportedByYou: true };
     expect(marks(kansas(input)[0]!)).toMatchObject({ "relationship@1": "CHILD", "relationship@2": "RELATIVE", "relationship@3": "RELATIVE" });
   });
 

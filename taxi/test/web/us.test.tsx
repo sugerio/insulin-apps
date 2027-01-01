@@ -348,7 +348,7 @@ describe("dependants in the browser", () => {
     await router.navigate(`/returns/2025/${ids!.alex}/personal`);
     const card = (await screen.findByRole("heading", { name: "Dependant: Ava Rivera" })).closest<HTMLElement>("[data-slot=card]")!;
     const relationship = within(card).getByRole("combobox", { name: "Their relationship to you" }) as HTMLSelectElement;
-    expect([...relationship.options].map((option) => option.textContent)).toContain("Son, daughter, stepchild or adopted child");
+    expect([...relationship.options].map((option) => option.textContent)).toContain("Son, daughter, stepchild or adopted child (a child lawfully placed with you for legal adoption too)");
     fireEvent.change(relationship, { target: { value: "child" } });
     fireEvent.change(within(card).getByRole("textbox", { name: "Months they lived with you in 2025" }), { target: { value: "12" } });
     // The rest of the child's questions, once the relationship and months are saved, appear with them.
@@ -434,7 +434,7 @@ describe("the explanation of a line", () => {
     open(/^Kit Rivera: Meets the qualifying child's tests other than the citizen test/);
     expect(shown(/^Kit Rivera: Paid over half of their own support in 2025/)).toEqual(["Kit Rivera: Paid over half of their own support in 2025no"]);
     open(/^Kit Rivera: Related as a qualifying child can be/);
-    expect(shown(/^Kit Rivera: Their relationship to you/)).toEqual(["Kit Rivera: Their relationship to youSon, daughter, stepchild or adopted child"]);
+    expect(shown(/^Kit Rivera: Their relationship to you/)).toEqual(["Kit Rivera: Their relationship to youSon, daughter, stepchild or adopted child (a child lawfully placed with you for legal adoption too)"]);
     // The residency test, with the exception for a child adopted or placed in the year (SUG-8925 §B6.2).
     open(/^Kit Rivera: Lived with you more than half of 2025, or more than half the time since an adoption or placement in 2025/);
     open(/^Kit Rivera: Months they lived with you, a child born in 2025 counting as all year/);

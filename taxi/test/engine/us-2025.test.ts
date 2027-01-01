@@ -397,7 +397,7 @@ describe("the 2025 US rules", () => {
     expect(help).not.toMatch(/enter 12 if your home was theirs for more than half/);
     // Every other help that states how long someone lived with you applies the same rule.
     for (const [id, words] of [
-      ["fatherOrMother", "For someone who died in 2025, these halves are of the part of 2025 they were alive"],
+      ["parentKind", "For someone who died in 2025, these halves are of the part of 2025 they were alive"],
       ["livedWithOther", "someone born or who died in 2025 did if that person's home was theirs more than half of the time they were alive"],
       ["paidHalfOfHome", "through someone who lived with you more than half the year, or more than half of the part of it they were alive"],
       ["spouseDiedIn2023Or2024", "A child born or who died in 2025 lived with you all year if your home was theirs all of the time they were alive."],
@@ -464,7 +464,7 @@ describe("the 2025 US rules", () => {
       id: "d0",
       name: "Pat",
       birthDate: "1950-05-05",
-      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, fatherOrMother: true, paidHalfOfParentHome: true, hasSSN: true },
+      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, parentKind: "fatherMother", paidHalfOfParentHome: true, hasSSN: true },
     };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
@@ -1407,15 +1407,18 @@ describe("head of household through a parent elsewhere, and a child of parents w
       return { result: evaluation.result(), hoh: evaluation.line("p1", "US.hoh").value?.toString() };
     };
     const missingOf = ({ result }: ReturnType<typeof parent>) => [...result.people[0]!.missing, ...result.dependants[0]!.missing].map((item) => item.question);
-    expect(missingOf(parent({ monthsWithYou: "0" }))).toEqual(["fatherOrMother"]);
-    expect(missingOf(parent({ monthsWithYou: "0", fatherOrMother: true }))).toEqual(["paidHalfOfParentHome"]);
-    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: true }).hoh).toBe("1");
-    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).hoh).toBe("0");
+    expect(missingOf(parent({ monthsWithYou: "0" }))).toEqual(["parentKind"]);
+    expect(missingOf(parent({ monthsWithYou: "0", parentKind: "fatherMother" }))).toEqual(["paidHalfOfParentHome"]);
+    expect(parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: true }).hoh).toBe("1");
+    expect(parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: false }).hoh).toBe("0");
     // A grandparent or stepparent elsewhere: the cost of their home isn't asked, and they don't make you head of household.
-    const grandparent = parent({ monthsWithYou: "0", fatherOrMother: false });
-    expect([missingOf(grandparent), grandparent.hoh]).toEqual([[], "0"]);
-    // A parent with you more than half the year goes through your own home (Test 2): neither question is asked.
-    expect(missingOf(parent({ monthsWithYou: "8" }))).toEqual(["paidHalfOfHome"]);
+    for (const parentKind of ["ancestor", "stepparent"]) {
+      const grandparent = parent({ monthsWithYou: "0", parentKind });
+      expect([missingOf(grandparent), grandparent.hoh], parentKind).toEqual([[], "0"]);
+    }
+    // A parent with you more than half the year goes through your own home (Test 2): the cost of theirs isn't asked.
+    expect(missingOf(parent({ monthsWithYou: "8" }))).toEqual(["parentKind"]);
+    expect(missingOf(parent({ monthsWithYou: "8", parentKind: "fatherMother" }))).toEqual(["paidHalfOfHome"]);
     // Until they are known to be your qualifying relative, neither your home nor theirs is asked about.
     const noIncome = oneW2({ taxable: "40000", hoh: true });
     delete noIncome.answers.p1!.paidHalfOfHome;
@@ -1428,7 +1431,7 @@ describe("head of household through a parent elsewhere, and a child of parents w
     const income = evaluate(noIncome).result();
     expect([...income.people[0]!.missing, ...income.dependants[0]!.missing].map((item) => item.question)).toEqual(["grossIncome"]);
     // A parent is never asked about disability or someone else's qualifying child.
-    const questions = parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).result.dependants[0]!.questions;
+    const questions = parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: false }).result.dependants[0]!.questions;
     expect(questions).not.toContain("disabled");
     expect(questions).not.toContain("livedWithOther");
   });
@@ -1476,7 +1479,6 @@ describe("head of household through a parent elsewhere, and a child of parents w
     grandparent.monthsWithYou = "7";
     expect([line(input, "US.hoh"), line(input, "DEP.withYouAllYear", "d1")]).toEqual(["1", "0"]);
     grandparent.monthsWithYou = "3";
-    grandparent.fatherOrMother = false;
     expect(line(input, "US.hoh")).toBe("0");
   });
 

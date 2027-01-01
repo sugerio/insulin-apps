@@ -204,7 +204,9 @@ on Personal info). `ST.residence` checks them (a move on January 1, a state twic
 than three states are refused by name) and gives the number of periods. A state's own lines read what follows from them
 for the state of their return: `state.days`, the days the person lived there in the year, and `stateMonths(n)`, the
 months in which they lived there `n` days or more (all of a shorter month counts), so each state counts months by its
-own rule (`stateMonths(1)` any day, `stateMonths(15)` 15 days or more, `stateMonths(31)` whole months). A state whose
+own rule (`stateMonths(1)` any day, `stateMonths(15)` 15 days or more, `stateMonths(31)` whole months); `stateMonthsAway(n)`
+counts the months with `n` days or more not lived there by the same rule (New Jersey's NJ-1040NR prorates by the months
+of nonresidence), so a month can count on both sides of a move or on neither. A state whose
 `kinds` has `partYear` gets a part-year resident's return of a person who lived there for part of the year
 (`state.kind` `partYear`, December 31's state too), and `ST.scopeResidency` doesn't refuse it; a state without one keeps
 the refusal, which names the state lived in on January 1 once it is given (a reason names a choice's answer in its

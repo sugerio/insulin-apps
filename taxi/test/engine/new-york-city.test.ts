@@ -130,12 +130,13 @@ describe("New York City and Yonkers residents whose home was elsewhere", () => {
     expect(why(fromConnecticut)).toContain(
       "If you kept a permanent place of abode in New York State for substantially all of 2026 and spent 184 days or more there, you may be a New York resident for 2026 (a statutory resident) unless you were in active military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another state. Taxi prepares Form IT-201 only for someone whose home is in New York",
     );
-    // Another state's nonresident return doesn't say it.
-    const fromNewJersey = structuredClone(fromConnecticut);
-    for (const slip of fromNewJersey.slips) if (slip.type === "W2") slip.boxes["15"] = "NJ";
-    const newJersey = formsToAdd(rules, new Evaluation(rules, fromNewJersey), "p1").find((each) => each.form === "New Jersey's nonresident return");
-    expect(newJersey?.why).toMatch(/^because a W-2 shows wages reported to New Jersey/);
-    expect(newJersey!.why).not.toContain("statutory resident");
+    // Another state's nonresident return doesn't say it (Pennsylvania's, which Taxi doesn't prepare: New Jersey's it does,
+    // SUG-12316).
+    const fromPennsylvania = structuredClone(fromConnecticut);
+    for (const slip of fromPennsylvania.slips) if (slip.type === "W2") slip.boxes["15"] = "PA";
+    const pennsylvania = formsToAdd(rules, new Evaluation(rules, fromPennsylvania), "p1").find((each) => each.form === "Pennsylvania's nonresident return");
+    expect(pennsylvania?.why).toMatch(/^because a W-2 shows wages reported to Pennsylvania/);
+    expect(pennsylvania!.why).not.toContain("statutory resident");
   });
 });
 

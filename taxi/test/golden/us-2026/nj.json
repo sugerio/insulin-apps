@@ -6817,7 +6817,7 @@
 },
 "refused":{
 "p1":[
-"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+"A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
 ]
 }
 },
@@ -6883,7 +6883,7 @@
 },
 "refused":{
 "p1":[
-"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+"A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
 ]
 }
 },
@@ -6952,7 +6952,7 @@
 },
 "refused":{
 "p1":[
-"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+"A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
 ]
 }
 },
@@ -6998,7 +6998,7 @@
 },
 "refused":{
 "p1":[
-"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+"A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
 ]
 }
 },

@@ -2060,16 +2060,19 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
         ? "number"
         : "takes return.dependants.<line>, in a line for each dependant",
   },
-  // countFormsWithout(W2.box16, W2.box1, W2.box15, "NJ"): the forms whose amount for the codes may not be known, each
-  // form once, where one form is a slip with a box numbered below the code box and the slips of the same type and issuer
-  // that hold none (a W-2 with two state lines is two slips, the federal boxes on the first: year.yaml's reading notes).
+  // countFormsWithout(W2.box16, W2.box1, W2.box3, W2.box5, W2.box15, "NJ"): the forms whose amount for the codes may
+  // not be known, each form once, where one form is a slip with a box numbered below the code box and the slips of the
+  // same type and issuer that hold none (a W-2 with two state lines is two slips, the federal boxes on the first:
+  // year.yaml's reading notes).
   // The slips' order doesn't say which form such a slip is of: it is of the issuer's one form, or of its one form whose
   // own line shows wages, and otherwise of any of them, so the answer is the same in every order; a slip of an issuer
-  // with no form is a form of its own. A form may not be known when a line it holds or may hold of one of the codes has
-  // no amount box, or when it may hold none of the codes and shows wages, an amount other than 0 in the amount box or
-  // the wages box (box 1) of a line (such as a W-2 with no state line, or only another state's, whose box 16 measures
-  // that state's wages). A code "" is a code box left blank.
-  countFormsWithout: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
+  // with no form is a form of its own. A line shows wages when its amount box or one of the three wages boxes isn't 0:
+  // a W-2's boxes 1, 3 and 5, as a W-2 whose pay all went to a 403(b) has box 1 0 and boxes 3 and 5 not, while the
+  // extra W-2 for more than four box 12 codes has none of them (General Instructions for Forms W-2 and W-3, Multiple
+  // forms). A form may not be known when a line it holds or may hold of one of the codes has no amount box, or when it
+  // may hold none of the codes and shows wages (such as a W-2 with no state line, or only another state's, whose box 16
+  // measures that state's wages). A code "" is a code box left blank.
+  countFormsWithout: { args: [6, 40], check: (types, args) => whereCheck(types, args, 4) },
   // The hook through which a state's credit for tax paid to another state reads that state's tax (rules.ts
   // StateReturn.creditHook): otherStateTax(state.other, answer.njCojTax) is the line the other state's entry names as
   // its tax that counts (`creditTax`), worked out on the person's return of that state when Taxi prepares one
@@ -2121,7 +2124,7 @@ export const STATE_FUNCTIONS = ["otherStateTax", "otherStateIncome", "creditStat
 /** The functions that read a code box, each with the place of its code box: amount boxes' slips, kept by the code their code box holds. */
 const WHERE = new Map([
   ["sumWhere", 1],
-  ["countFormsWithout", 2],
+  ["countFormsWithout", 4],
   ["countWhere", 1],
   ["sumRoundedWhere", 1],
   ["sumMinWhere", 2],
@@ -2136,7 +2139,7 @@ function codeOf(types: Type[], args: Formula[]): boolean {
 function whereCheck(types: Type[], args: Formula[], amounts = 1): Type | string {
   const boxes = args.slice(0, amounts);
   const code = args[amounts];
-  const usage = `takes ${amounts === 1 ? "a slip box" : "two slip boxes"} of amounts, a code box of the same slip type, then the codes in quotes or as texts (person.province, creditState(…))`;
+  const usage = `takes ${["a slip box", "two slip boxes", "three slip boxes", "four slip boxes"][amounts - 1]} of amounts, a code box of the same slip type, then the codes in quotes or as texts (person.province, creditState(…))`;
   if (types.slice(0, amounts).some((type) => type !== "list") || types[amounts] !== "codes" || code?.kind !== "ref") return usage;
   if (boxes.some((box) => box.kind !== "ref")) return usage;
   if (args.slice(amounts + 1).some((arg, index) => !(arg.kind === "string" || types[index + amounts + 1] === "string"))) return usage;

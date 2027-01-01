@@ -1035,31 +1035,33 @@ export class Evaluation {
           // of its one form whose own line shows wages (the extra W-2 for more than four box 12 codes shows none), and
           // otherwise of any of its forms. The forms whose amount may not be known, whichever of them such a slip is of: a
           // line of it holding one of the codes has no amount box, or it holds none of the codes and shows wages (an
-          // amount other than 0 in the amount box or the wages box of a line). A slip of an issuer with no form is one.
+          // amount other than 0 in the amount box or a wages box of a line). A slip of an issuer with no form is one.
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
-          const wagesPath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
-          const codePath = (formula.args[2] as Extract<Formula, { kind: "ref" }>).path;
+          const wagesPaths = formula.args.slice(1, 4).map((arg) => (arg as Extract<Formula, { kind: "ref" }>).path);
+          const codePath = (formula.args[4] as Extract<Formula, { kind: "ref" }>).path;
           const codeBox = codePath[codePath.length - 1]!.slice("box".length);
-          const named = formula.args.slice(3).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          const named = formula.args.slice(5).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
           if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
-          const wagesKey = this.key(personId, wagesPath);
-          reads.push(amountKey, wagesKey, ...this.askedCode(personId, codePath));
+          const wagesKeys = wagesPaths.map((path) => this.key(personId, path));
+          reads.push(amountKey, ...wagesKeys, ...this.askedCode(personId, codePath));
           const node = this.node(amountKey);
-          const wagesNode = this.node(wagesKey);
-          if (node.value === null || wagesNode.value === null) return MISSING;
+          const wagesNodes = wagesKeys.map((key) => this.node(key));
+          if (node.value === null || wagesNodes.some((each) => each.value === null)) return MISSING;
           const slipType = this.rules.slips.get(codePath[codePath.length - 2]!)!;
           const before = Object.keys(slipType.boxes).filter((box) => Number.parseInt(box, 10) < Number.parseInt(codeBox, 10));
           const issuer = (name: string) => name.trim().toLowerCase();
           const amountBox = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.at(-1)!.slice("box".length);
-          const wagesBox = wagesPath.at(-1)!.slice("box".length);
+          const wagesBoxes = wagesPaths.map((path) => path.at(-1)!.slice("box".length));
           const slips = this.input.slips.filter((each) => each.person === this.ownerOf(amountKey) && each.type === slipType.id);
           const first = (slip: (typeof slips)[number]) => before.some((box) => box in slip.boxes);
-          type Line = { code: string; known: boolean; amount: Dec; wages: Dec };
+          type Line = { code: string; known: boolean; amount: Dec; wages: boolean };
           const boxOf = (slip: (typeof slips)[number], box: string) => (box in slip.boxes ? Dec.from(slip.boxes[box]!) : Dec.ZERO);
-          const lineOf = (slip: (typeof slips)[number]): Line => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: boxOf(slip, wagesBox) });
+          const lineOf = (slip: (typeof slips)[number]): Line => ({
+            code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: wagesBoxes.some((box) => !boxOf(slip, box).isZero()),
+          });
           const held = (line: Line) => codes.includes(line.code);
-          const shows = (line: Line) => !line.amount.isZero() || !line.wages.isZero();
+          const shows = (line: Line) => !line.amount.isZero() || line.wages;
           const issuers = new Map<string, { forms: (typeof slips)[number][]; rest: Line[] }>();
           for (const slip of slips) {
             const group = issuers.get(issuer(slip.issuer)) ?? { forms: [], rest: [] };
@@ -1067,7 +1069,7 @@ export class Evaluation {
             else group.rest.push(lineOf(slip));
             issuers.set(issuer(slip.issuer), group);
           }
-          const status = worst(node.status, wagesNode.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          const status = worst(node.status, ...wagesNodes.map((each) => each.status), ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           let unknown = 0;
           for (const { forms, rest } of issuers.values()) {
             if (forms.length === 0) {

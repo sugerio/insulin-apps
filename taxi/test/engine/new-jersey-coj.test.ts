@@ -489,6 +489,53 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
     }
   });
 
+  it("counts a W-2 whose Social Security or Medicare wages (box 3 or 5) aren't 0 as showing wages, such as a 403(b)'s (the tax check SUG-14231 L6)", () => {
+    const orders = <T,>(items: T[]): T[][] => (items.length <= 1 ? [items] : items.flatMap((item, at) => orders([...items.slice(0, at), ...items.slice(at + 1)]).map((rest) => [item, ...rest])));
+    const reason = "A W-2 doesn't show New Jersey's state wages (box 16)";
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const int = pair.slips.find((slip) => slip.type === "INT")!;
+    // New York's tax and income for the W-2 below, so that nothing but R-NR3 stands in the way.
+    const ny = { p1: { njCojIncome: "20000", njCojTax: "900" } };
+    // One employer's wage W-2 with a New York line only, and its W-2 whose pay all went to a 403(b) (box 1 0, boxes 3 and
+    // 5 $5,000, box 12 E), which New Jersey taxes, with a New York line of 0 and a second line, New Jersey's. That W-2
+    // shows wages, unlike the extra W-2 for box 12 codes (General Instructions for Forms W-2 and W-3, Multiple forms), so
+    // the New Jersey line may be either W-2's, and the wage W-2 may have none.
+    const wages = w2("a", { "1": "20000", "2": "2000", "3": "20000", "5": "20000", "15": "NY", "16": "20000", "17": "900" });
+    const deferred = w2("b", { "1": "0", "3": "5000", "5": "5000", "12E": "5000", "15": "NY", "16": "0", "17": "0" });
+    const njLine = w2("c", { "15": "NJ", "16": "5000", "17": "0" });
+    for (const slips of orders([wages, deferred, njLine])) {
+      const input = changed("nj-coj-pair-ny-commuter", { answers: ny, slips: [...slips, int] });
+      expect(blocked(input, `${reason}, or Taxi can't tell which of one employer's W-2s a second state line is on`)).toBe(true);
+      expect(line(input, "NJ1040.79")).toBeNull();
+    }
+    // The same with a New Jersey line on the wage W-2 too is refused as well: Taxi can't tell the two apart until the
+    // reading keeps each W-2's lines together (SUG-14150's way (b)), and refusing errs on the safe side.
+    const wagesNj = w2("d", { "15": "NJ", "16": "20000", "17": "0" });
+    for (const slips of orders([wages, wagesNj, deferred, njLine])) {
+      expect(blocked(changed("nj-coj-pair-ny-commuter", { answers: ny, slips: [...slips, int] }), reason)).toBe(true);
+    }
+    // Beside the employer's extra W-2 for box 12 codes instead, the 403(b) W-2 is the one that shows wages, and holds the
+    // New Jersey line in every order.
+    const extra = w2("x", { "12AA": "3000" });
+    for (const slips of orders([deferred, extra, njLine])) {
+      const input = changed("nj-coj-pair-ny-commuter", { add: slips.map((slip) => ({ ...slip, issuer: "Palisade Schools" })) });
+      expect(blockers(input)).toEqual(blockers(pair));
+      expect(line(input, "NJ1040.15")).toBe("95000");
+    }
+    // Such a W-2 alone, another employer's beside the pair's, with a New York line of 0 or no state line: its $5,000 is
+    // pay New Jersey taxes that no New Jersey line shows, so it is refused. With its New Jersey line, line 15 counts it.
+    const school = (boxes: Record<string, string>) => w2("z", { "1": "0", "3": "5000", "5": "5000", "12E": "5000", ...boxes }, "Palisade Schools");
+    // Box 5 alone too: Medicare wages, where a government employee outside Social Security has box 3 0.
+    for (const lone of [school({ "15": "NY", "16": "0", "17": "0" }), school({}), school({ "3": "0", "15": "NY", "16": "0", "17": "0" })]) {
+      const input = changed("nj-coj-pair-ny-commuter", { add: [lone] });
+      expect(blocked(input, reason)).toBe(true);
+      expect(line(input, "NJ1040.79")).toBeNull();
+    }
+    const counted = changed("nj-coj-pair-ny-commuter", { add: [school({ "15": "NJ", "16": "5000", "17": "0" })] });
+    expect(blockers(counted)).toEqual(blockers(pair));
+    expect(line(counted, "NJ1040.15")).toBe("95000");
+  });
+
   it("refuses Yonkers tax whose wages (box 18) aren't the New York wages, box 18 left blank included", () => {
     const pair = golden("nj-coj-pair-ny-commuter");
     const yonkers = (boxes: Record<string, string>) => changed("nj-coj-pair-ny-commuter", { slips: pair.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, ...boxes } } : slip)) });

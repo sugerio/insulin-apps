@@ -6,6 +6,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 
@@ -44,6 +45,7 @@ const oklahomaForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: oklahomaForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -480,6 +482,7 @@ describe("a 2026 Form 511 through the API", () => {
     expect(at(pages, "F511", "2")).toEqual(["46400"]);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: oklahomaForms });
+    await keepIrsForms2026(server.db);
     const itemized = await enter(goldenOf("ok-itemized-joint"));
     const sheets = await printed(itemized.ids.p1!);
     expect(sources(sheets)).toEqual(["511 p1", "511 p2", "511 p3", "511 p5"]);
@@ -529,6 +532,7 @@ describe("a 2026 Form 511 through the API", () => {
     // A spouse under 65 and not blind: Form 511 prints, with the spouse's regular exemption.
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: oklahomaForms });
+    await keepIrsForms2026(server.db);
     await spouse();
     const under = await enter(goldenOf("ok-separate-spouse-not-in-taxi"), separate(false));
     const pages = await printed(under.ids.p1!);
@@ -540,6 +544,7 @@ describe("a 2026 Form 511 through the API", () => {
     server.close();
     // The stand-ins, checked against the SHA-256 that pins OTC's own PDFs.
     server = await startServer({ now: () => 1_798_761_600_000, forms: { ...oklahomaForms, checkHash: true } });
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(goldenOf("ok-child-credit-agi-100000"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

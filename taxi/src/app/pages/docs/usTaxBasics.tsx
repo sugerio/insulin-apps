@@ -1556,11 +1556,20 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with {stateList("returnForm")} for their residents,
-            worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints
-            only {stateList("printed")} yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
-            (the IRS, {stateRun("app.us-tax-basics.notOutAgencies")} the {stateList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
-            earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29). The download is the worksheet alone, with {stateList("printedDownload")}, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are out: Form 1040 and
+            Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959 and 8960. Schedule A, Form
+            8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi prints {stateList("printed")}: when
+            your return needs one that isn't out, <b>Finish</b> says the return isn't ready to file and names each form that isn't out by
+            agency (the IRS, {stateRun("app.us-tax-basics.notOutAgencies")} the {stateList("notOutDepartmentOfRevenue")} Departments of
+            Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional
+            child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download
+            holds the IRS's forms that are out, filled in, and the worksheet, with {stateList("printedDownload")}. Taxi adds each form once it
+            is out; don't file before. On Form 1040's new
+            question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an alien
+            lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid for employment,
+            and leaves both boxes for you to tick otherwise: <b>Finish</b> says which, as the answer is about the day you file. On Schedule
+            1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list each employer, or each business,
+            on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

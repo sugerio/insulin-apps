@@ -712,3 +712,88 @@ export function measureCtForm(items: TextItem[], places: Record<string, CtPlace>
     ...(Object.keys(ticks).length > 0 ? { ticks } : {}),
   };
 }
+
+// The Georgia Department of Revenue's booklet pages (dor.georgia.gov) have no fill-in fields: every entry goes one
+// character to a box drawn with stroked line segments, in combs of boxes about 14.5 points wide and 17 to 18 high, an
+// amount's groups of boxes a printed comma apart (SUG-12347 §2.2). A comb is a top and a bottom edge of the same length
+// with the vertical edges of its boxes between them; its edges may be drawn box by box, and two combs a box apart (a
+// first name's and the middle initial's) are told apart by their top and bottom edges, which stop at each comb's ends.
+
+/** A comb of boxes drawn on a page: each box edge's x, left to right, and the comb's bottom and top. */
+export interface Comb {
+  page: number;
+  edges: number[];
+  y0: number;
+  y1: number;
+}
+
+/** A comb's height, for one character: Georgia's are 17 to 18 points. */
+const COMB_HEIGHT = [10, 26];
+/** How far two edges may be apart and still be taken for one. */
+const EDGE = 0.8;
+/** The size Taxi writes in (forms-pdf.ts SIZE), and a capital's height at it (Helvetica's 718 per 1000 em). */
+const CAPITAL = 9 * 0.718;
+
+/** The combs a page draws, from its stroked segments: by page, from the top of the page, left to right. */
+export function findCombs(shapes: Shape[]): Comb[] {
+  const strokes = shapes.filter((shape) => shape.paint === "stroke");
+  const verticals = strokes.filter((shape) => shape.x1 - shape.x0 < EDGE && shape.y1 - shape.y0 > 3);
+  // Horizontal edges on one line that touch are one edge (a comb drawn box by box).
+  const runs: { page: number; y: number; x0: number; x1: number }[] = [];
+  const horizontals = strokes.filter((shape) => shape.y1 - shape.y0 < EDGE && shape.x1 - shape.x0 > 3).sort((a, b) => a.page - b.page || a.y0 - b.y0 || a.x0 - b.x0);
+  for (const edge of horizontals) {
+    const run = runs.find((each) => each.page === edge.page && Math.abs(each.y - edge.y0) < EDGE && edge.x0 <= each.x1 + EDGE && edge.x1 >= each.x0 - EDGE);
+    if (run) {
+      run.x0 = Math.min(run.x0, edge.x0);
+      run.x1 = Math.max(run.x1, edge.x1);
+    } else runs.push({ page: edge.page, y: edge.y0, x0: edge.x0, x1: edge.x1 });
+  }
+  const combs: Comb[] = [];
+  for (const bottom of runs) {
+    const top = runs.find(
+      (each) =>
+        each.page === bottom.page &&
+        each.y - bottom.y >= COMB_HEIGHT[0]! &&
+        each.y - bottom.y <= COMB_HEIGHT[1]! &&
+        Math.abs(each.x0 - bottom.x0) < EDGE &&
+        Math.abs(each.x1 - bottom.x1) < EDGE,
+    );
+    if (!top) continue;
+    const xs = verticals
+      .filter((edge) => edge.page === bottom.page && edge.x0 >= bottom.x0 - EDGE && edge.x0 <= bottom.x1 + EDGE && edge.y0 <= bottom.y + EDGE && edge.y1 >= top.y - EDGE)
+      .map((edge) => (edge.x0 + edge.x1) / 2)
+      .sort((a, b) => a - b)
+      .filter((x, index, all) => index === 0 || x - all[index - 1]! >= EDGE);
+    // A comb's first and last box edges are its ends.
+    if (xs.length < 2 || Math.abs(xs[0]! - bottom.x0) >= EDGE || Math.abs(xs.at(-1)! - bottom.x1) >= EDGE) continue;
+    combs.push({ page: bottom.page, edges: xs.map(round), y0: round(bottom.y), y1: round(top.y) });
+  }
+  return combs.sort((a, b) => a.page - b.page || b.y0 - a.y0 || a.edges[0]! - b.edges[0]!);
+}
+
+/** The baseline that centres a capital in a comb's boxes. */
+const baselineOf = (comb: Comb) => round(comb.y0 + (comb.y1 - comb.y0 - CAPITAL) / 2);
+
+/**
+ * An amount's boxes: the comb given and the combs on its row that each sit less than a box from the next (the width of
+ * the comma printed between an amount's groups), each box by its centre, left to right, and the baseline.
+ */
+export function amountCells(combs: Comb[], comb: Comb): { page: number; y: number; centres: number[] } {
+  const row = combs.filter((each) => each.page === comb.page && Math.abs(each.y0 - comb.y0) < EDGE && Math.abs(each.y1 - comb.y1) < EDGE).sort((a, b) => a.edges[0]! - b.edges[0]!);
+  const box = comb.edges[1]! - comb.edges[0]!;
+  const near = (left: Comb, right: Comb) => right.edges[0]! - left.edges.at(-1)! > 0 && right.edges[0]! - left.edges.at(-1)! < box * 0.8;
+  let first = row.indexOf(comb);
+  let last = first;
+  while (first > 0 && near(row[first - 1]!, row[first]!)) first -= 1;
+  while (last < row.length - 1 && near(row[last]!, row[last + 1]!)) last += 1;
+  const centres = row.slice(first, last + 1).flatMap((each) => each.edges.slice(1).map((edge, index) => round((each.edges[index]! + edge) / 2)));
+  return { page: comb.page, y: baselineOf(comb), centres };
+}
+
+/** A comb for text in form-layout.yaml: its first box's left edge, the baseline, its box width and its number of boxes. */
+export function letterComb(comb: Comb): [page: number, x: number, y: number, cell: number, cells: number] {
+  const widths = comb.edges.slice(1).map((edge, index) => edge - comb.edges[index]!);
+  const cell = widths.reduce((sum, width) => sum + width, 0) / widths.length;
+  if (widths.some((width) => Math.abs(width - cell) > 0.3)) throw new Error(`The comb at ${comb.edges[0]}, ${comb.y0} on page ${comb.page}: its boxes aren't the same width (${widths.map(round).join(", ")})`);
+  return [comb.page, comb.edges[0]!, baselineOf(comb), round(cell), widths.length];
+}

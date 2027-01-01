@@ -867,12 +867,17 @@
 "careBenefitsForfeited":"0",
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","priorDisallowedCtc":false,"careBenefitsOverPlan":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"priorDisallowedCtc":false,
+"careBenefitsOverPlanOrInWages":false
+},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }
 },
@@ -952,7 +957,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1093,7 +1098,7 @@
 "legalSeparationApart":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 },
 "p2":{
@@ -1236,7 +1241,7 @@
 "careDisabledMonths":"0",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }

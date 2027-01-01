@@ -546,7 +546,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -656,7 +656,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -765,7 +765,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -961,7 +961,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -1073,7 +1073,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -1289,7 +1289,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1299,7 +1299,7 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
@@ -1448,7 +1448,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1458,7 +1458,7 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
@@ -2268,7 +2268,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["nycLivingQuarters"]
 }

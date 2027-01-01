@@ -416,7 +416,7 @@ describe("Nebraska's 2026 return (Form 1040N)", () => {
       // $1,501 each in column (C), line 32 $3,002 (the federal line 30, $3,001), line 33 the smaller of it and line 31's
       // $5,000, on line 3; line 10 3,002 x .46 = $1,381 and line 11 1,381 x .90 = $1,243.
       const input = twoInCare("ne-care-agi-22001", "2000.50", "500");
-      const benefits = { ...input, answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlan: false } }, slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)) };
+      const benefits = { ...input, answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlanOrInWages: false } }, slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)) };
       expect(lines(benefits, ["US.carePartIII", "F2441.30", "NE.careExpenses", "NE2441N.3", "NE2441N.6", "NE2441N.10", "NE2441N.11"])).toEqual(["1", "3001", "3002", "3002", "3002", "1381", "1243"]);
     });
   });

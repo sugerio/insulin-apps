@@ -955,10 +955,11 @@ describe("the 2026 California return: CalEITC's age, and when a spouse must item
   });
 });
 
-// Incident SUG-9223, Fix A (SUG-9228): FTB denies head of household to a California return without form FTB 3532 (2025
-// Form 540 Booklet, Head of Household). One entry shared by 2025 and 2026 (forms.yaml formsToAdd.F3532) names it on
-// Finish and the worksheet, with its year's form and what to write on each line (figures, SUG-9177 §1, §3 and §4); 2026
-// is tested as compiled, whether or not it is open.
+// Incident SUG-9223, Fix A (SUG-9228) and Build C (SUG-9232): FTB denies head of household to a California return
+// without form FTB 3532 (2025 Form 540 Booklet, Head of Household). One entry shared by 2025 and 2026 (forms.yaml
+// formsToAdd.F3532) names it on Finish and the worksheet for the person who qualifies you, the youngest who passes
+// California's test, with its year's form and what goes on each line from the F3532 lines (figures, SUG-9177 §1, §3 and
+// §4); 2026 is tested as compiled, whether or not it is open.
 describe("form FTB 3532 on a California head of household return, in 2025 and 2026", () => {
   const rules2026 = rulesFor("us", 2026)!;
   const YEARS = [
@@ -969,60 +970,59 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
   const forYear = (text: string, year: number) => text.replaceAll("{year}", String(year));
   const WHY =
     "because you file your California return as head of household, and FTB denies that status without it: get the {year} form at " +
-    "https://www.ftb.ca.gov/forms/{year}/{year}-3532.pdf, fill it in and attach it right after Form 540. At the top, write your name as on " +
-    "the return and your SSN or ITIN";
+    "https://www.ftb.ca.gov/forms/{year}/{year}-3532.pdf, fill it in with Kid 1 as the person who qualifies you, and attach it right " +
+    "after Form 540. At the top, write your name as on the return and your SSN or ITIN";
   const LINE_1: Record<string, string> = {
-    single: "Line 1: check a (not legally married or an RDP during {year})",
-    widowed: "Line 1: check b (your spouse died before {year})",
-    divorced: "Line 1: check a if your divorce was final before {year}, d if it was final in {year}, or c if your marriage was annulled",
-    separated: "Line 1: check d (a final decree of legal separation by December 31, {year})",
+    a: "Line 1: check a (not legally married or an RDP during {year})",
+    b: "Line 1: check b (your spouse died before {year})",
+    c: "Line 1: check c (your marriage was annulled)",
+    divorce: "Line 1: check d (a final decree of divorce in {year})",
+    separation: "Line 1: check d (a final decree of legal separation by December 31, {year})",
     married: "Line 1: check e if you didn't live with your spouse at any time in {year}, or f if you did, with the dates of each time you lived together",
   };
-  const LINES_2_TO_5 =
-    "Line 2: check the box for your relationship to the person who qualifies you, the youngest if more than one does: a for a son, " +
-    "daughter, stepson or stepdaughter; b for a grandchild, brother, sister, half brother, half sister, stepbrother, stepsister, nephew or " +
-    "niece; c for an eligible foster child; d for a father, mother, stepfather or stepmother; e for a grandfather, grandmother, uncle, aunt, " +
-    "or a son-, daughter-, father-, mother-, brother- or sister-in-law. Line 3: their first and last name, their SSN (or their ITIN, if " +
-    "they can't get an SSN) and their date of birth (mm/dd/yyyy); for someone born and died in {year} with neither number, write \"Died\" " +
-    "and attach copies of their birth and death certificates. Lines 3a and 3b only if they were 19 or older in {year}: whether they were " +
-    "a full-time student under 24, and whether they were permanently and totally disabled. Line 4: their gross income in {year}, the " +
-    "income taxable on a federal return (not welfare, nor social security benefits that aren't taxable), with, for someone married or an " +
-    "RDP, their community interest in their spouse's or partner's income, 0 if none. Line 5: the number of days they lived with you in {year}, counting the " +
-    "days they were away for a while, such as for illness, school, business, a vacation, military service or incarceration: more than " +
-    "half the year is 183 days, and for someone born or who died in {year}, write 365";
-  const HALF_DAYS =
-    "If you were married at some time in {year}, line 5 counts half of the days you, your spouse or former spouse and that person lived " +
-    "together in your home, and all of the days you and that person lived there without them";
+  // Kid 1, a son of 10 (11 in 2026) who lived with you all year, with no income.
+  const CHILD = [
+    "Line 2: check a (son, daughter, stepson or stepdaughter)",
+    "Line 3: Kid 1's first and last name, their SSN (or their ITIN, if they can't get an SSN) and their date of birth (mm/dd/yyyy); for " +
+      "someone born and died in {year} with neither number, write \"Died\" and attach copies of their birth and death certificates",
+    "Skip lines 3a and 3b: Kid 1 was under 19 in {year}",
+    "Line 4: $0.00, Kid 1's gross income in {year} (the income taxable on a federal return; for someone married or an RDP, with their " +
+      "community interest in their spouse's or partner's income)",
+    "Line 5: 365 days",
+  ];
   const MARRIED_DAYS =
     "As you were married on December 31, line 5 counts half of the days you, your spouse and that person lived together in your home, " +
     "and all of the days you and that person lived there without your spouse. If your spouse lived in your home at any time in the last " +
     "six months of {year}, California doesn't allow head of household";
-  const LINE_5: Record<string, string[]> = { divorced: [HALF_DAYS], separated: [HALF_DAYS], married: [MARRIED_DAYS] };
-  const why = (status: string, year: number) => forYear([WHY, LINE_1[status], LINES_2_TO_5, ...(LINE_5[status] ?? [])].join(". "), year);
+  const why = (year: number, ...sentences: string[]) => forYear([WHY, ...sentences].join(". "), year);
 
   /** The forms to add a return names, worked out with a year's rules. */
   const toAdd = (yearRules: RuleSet, input: EngineInput, personId = "p1") =>
     formsToAdd(yearRules, new Evaluation(yearRules, { ...input, year: yearRules.year }), personId);
   const named = (yearRules: RuleSet, input: EngineInput, personId = "p1") => toAdd(yearRules, input, personId).filter((each) => each.form === FTB3532);
   const line = (yearRules: RuleSet, input: EngineInput, id: string) => new Evaluation(yearRules, { ...input, year: yearRules.year }).line("p1", id).value?.toString() ?? null;
-  /** A Californian head of household with a child of 10, by their marital status. */
-  const parent = (maritalStatus: string, answers: Record<string, string | boolean> = {}) => {
+  /** A Californian head of household with a son of 10, with no income, by their marital status. */
+  const parent = (maritalStatus: string, answers: Record<string, string | boolean> = {}, child: Record<string, string | boolean> = {}) => {
     const input = californian({ wages: "60000", hoh: true, answers });
     input.family = { ...input.family, maritalStatus };
+    const kid = input.family.dependants[0]!;
+    kid.answers = { ...kid.answers, grossIncome: "0", ...child };
     return input;
   };
 
-  it("names it, with the year's form and what to write on line 1 by your marital status, then lines 2 to 5", () => {
+  it("names it for the person who qualifies you, with the year's form and line 1's box by your marital status, then lines 2 to 5", () => {
     for (const [year, yearRules] of YEARS) {
-      for (const [status, answers] of [
-        ["single", {}],
-        ["widowed", { spouseDiedIn2025: false, spouseDiedIn2023Or2024: false }],
-        ["divorced", {}],
-        ["separated", {}],
+      for (const [what, status, answers, child, box] of [
+        ["single", "single", {}, {}, "a"],
+        ["widowed before the year", "widowed", { spouseDiedIn2025: false, spouseDiedIn2023Or2024: false }, {}, "b"],
+        ["divorced before the year", "divorced", { marriageEnded: "before" }, {}, "a"],
+        ["divorced in the year", "divorced", { marriageEnded: "decree" }, { spouseInHome: false }, "divorce"],
+        ["annulled", "divorced", { marriageEnded: "annulled" }, {}, "c"],
+        ["legally separated", "separated", {}, { spouseInHome: false }, "separation"],
       ] as const) {
-        const input = parent(status, answers);
-        expect([line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], `${year} ${status}`).toEqual(["1", "1"]);
-        expect(named(yearRules, input), `${year} ${status}`).toEqual([{ form: FTB3532, why: why(status, year) }]);
+        const input = parent(status, answers, child);
+        expect([line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], `${year} ${what}`).toEqual(["1", "1"]);
+        expect(named(yearRules, input), `${year} ${what}`).toEqual([{ form: FTB3532, why: why(year, LINE_1[box]!, ...CHILD) }]);
       }
     }
     // 2026's words are 2025's a year on: 2026's form, never 2025's address.
@@ -1032,13 +1032,39 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     expect(in2026).toBe(named(rules, parent("single"))[0]!.why.replaceAll("2025", "2026"));
   });
 
+  // Line 1 is asked only of a divorced filer (Q6), and line 5's half days (Q7) only where line 1 is d.
+  it("asks how a marriage ended only of a divorced filer, and whether a spouse lived in the home only where line 1 is d", () => {
+    for (const [year, yearRules] of YEARS) {
+      const asked = (input: EngineInput) => {
+        const result = new Evaluation(yearRules, { ...input, year }).result();
+        return { you: result.people[0]!.questions.filter((id) => id === "marriageEnded"), kid: result.dependants[0]!.questions.filter((id) => id === "spouseInHome") };
+      };
+      expect(asked(parent("single")), `${year} single`).toEqual({ you: [], kid: [] });
+      expect(asked(parent("divorced", { marriageEnded: "before" })), `${year} divorced before`).toEqual({ you: ["marriageEnded"], kid: [] });
+      expect(asked(parent("divorced", { marriageEnded: "decree" }, { spouseInHome: false })), `${year} divorced in the year`).toEqual({ you: ["marriageEnded"], kid: ["spouseInHome"] });
+      expect(asked(parent("separated", {}, { spouseInHome: false })), `${year} separated`).toEqual({ you: [], kid: ["spouseInHome"] });
+      expect(asked(californian({ wages: "60000", state: "TX", box15: "TX", hoh: true })), `${year} Texas`).toEqual({ you: [], kid: [] });
+    }
+  });
+
+  it("refuses line 5's half days when a spouse or former spouse lived in the home, without denying head of household", () => {
+    for (const [year, yearRules] of YEARS) {
+      const result = new Evaluation(yearRules, { ...parent("separated", {}, { spouseInHome: true }), year }).result();
+      expect(result.people[0]!.unhandled.filter((note) => note.includes("FTB 3532")), String(year)).toEqual([
+        `Your spouse or former spouse lived in your home in ${year} at the same time as the person who qualifies you for head of household, and California's FTB 3532 may then count only half of those days on line 5. This app doesn't work out that count yet, which doesn't mean you don't qualify as head of household`,
+      ]);
+    }
+  });
+
   it("gives a married head of household who lived apart boxes e and f and the half days, on a return refused for community property", () => {
     for (const [year, yearRules] of YEARS) {
-      const input = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: true } });
+      const input = parent("married", { spouseNonresidentAlien: false, livedApartLastSixMonths: true });
+      const married = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: true } });
+      input.family = { ...married.family, dependants: input.family.dependants };
       const evaluation = new Evaluation(yearRules, { ...input, year });
       expect([line(yearRules, input, "US.livingApart"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
       expect(evaluation.result().people[0]!.unhandled.join(" "), String(year)).toMatch(/Filing separately while you live in a community property state/);
-      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("married", year) }]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why(year, LINE_1.married!, ...CHILD, MARRIED_DAYS) }]);
     }
   });
 
@@ -1046,8 +1072,9 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     for (const [year, yearRules] of YEARS) {
       const input = californian({ wages: "60000", joint: true, hoh: true, answers: { livedApartLastSixMonths: true }, spouseAnswers: { ...CALIFORNIAN, hasWages: false } });
       input.family = { ...input.family, filingStatus: "separate" };
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, grossIncome: "0" };
       expect([line(yearRules, input, "US.livingApart"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
-      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("married", year) }]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why(year, LINE_1.married!, ...CHILD, MARRIED_DAYS) }]);
       // Both returns are prepared here, so the spouse isn't a nonresident alien, and isn't asked about.
       expect(new Evaluation(yearRules, { ...input, year }).result().people[0]!.questions, String(year)).not.toContain("spouseNonresidentAlien");
     }
@@ -1058,8 +1085,9 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
   it("gives a married head of household with a nonresident-alien spouse boxes e and f, without the married rules for line 5", () => {
     for (const [year, yearRules] of YEARS) {
       const input = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: true } });
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, grossIncome: "0" };
       expect([line(yearRules, input, "US.considerUnmarried"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
-      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: forYear([WHY, LINE_1.married, LINES_2_TO_5].join(". "), year) }]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why(year, LINE_1.married!, ...CHILD) }]);
     }
   });
 
@@ -1069,9 +1097,9 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     for (const [year, yearRules] of YEARS) {
       const input = parent("widowed", { spouseDiedIn2025: true });
       const evaluation = new Evaluation(yearRules, { ...input, year });
-      expect([line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1"]);
+      expect([line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files"), line(yearRules, input, "F3532.1")], String(year)).toEqual(["1", "1", "0"]);
       expect(evaluation.result().people[0]!.unhandled.join(" "), String(year)).toMatch(/Your spouse died in/);
-      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: forYear([WHY, LINES_2_TO_5].join(". "), year) }]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why(year, ...CHILD) }]);
     }
   });
 
@@ -1090,17 +1118,43 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
         ["Florida", floridian, "p1"],
       ] as const) {
         expect(toAdd(yearRules, input, personId).map((each) => each.form), `${year} ${what}`).not.toContain(FTB3532);
+        expect(new Evaluation(yearRules, { ...input, year }).line(personId, "F3532.2").value?.toString(), `${year} ${what}`).toBe("0");
       }
     }
   });
+
+  // 2025's ca-hoh-care keeps its inputs (no new 2025 golden work), so Leo's gross income is asked there and line 4 waits
+  // for it; 2026's answers it (SUG-9177 §6).
+  const LEO = (year: number) => [
+    "Line 1: check a (not legally married or an RDP during {year})",
+    "Line 2: check a (son, daughter, stepson or stepdaughter)",
+    "Line 3: Leo Vale's first and last name, their SSN (or their ITIN, if they can't get an SSN) and their date of birth (mm/dd/yyyy); " +
+      "for someone born and died in {year} with neither number, write \"Died\" and attach copies of their birth and death certificates",
+    "Skip lines 3a and 3b: Leo Vale was under 19 in {year}",
+    ...(year === 2026 ? ["Line 4: $0.00, Leo Vale's gross income in {year} (the income taxable on a federal return; for someone married or an RDP, with their community interest in their spouse's or partner's income)"] : []),
+    "Line 5: 365 days",
+  ];
+  const leoWhy = (year: number) => why(year, ...LEO(year)).replace("with Kid 1 as", "with Leo Vale as");
 
   it("has one entry, shared by both years, and names it once on each year's golden case ca-hoh-care", () => {
     expect(rules.formsToAdd.filter((each) => each.form === FTB3532).map((each) => each.id)).toEqual(["F3532"]);
     expect(rules2026.formsToAdd.filter((each) => each.form === FTB3532).map((each) => each.id)).toEqual(["F3532"]);
     for (const [year, yearRules] of YEARS) {
       const input = goldenCase(`us-${year}/ca-hoh-care`).input as EngineInput;
-      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("single", year) }]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: leoWhy(year) }]);
     }
+  });
+
+  // Decision 3: the youngest who passes California's test. Lucia, born July 20 and with Teo from September 1, passes the
+  // federal test but not California's for a baby born in the second half of the year, so Rafael is named.
+  it("names the youngest who passes California's test, not the youngest dependant", () => {
+    const input = goldenCase("us-2026/ca-hoh-youngest-fails-ftb3532").input as EngineInput;
+    const evaluation = new Evaluation(rules2026, input);
+    expect(input.family.dependants.map((each) => [each.name, evaluation.line(each.id, "DEP.hohQualifying").value?.toString(), evaluation.line(each.id, "DEP.f3532Printed").value?.toString()])).toEqual([
+      ["Rafael Navarro", "1", "1"],
+      ["Lucia Navarro", "1", "0"],
+    ]);
+    expect(named(rules2026, input).map((each) => each.why.slice(each.why.indexOf("fill it in with"), each.why.indexOf(" as the person")))).toEqual(["fill it in with Rafael Navarro"]);
   });
 
   it("lists it under the worksheet's forms to fill in yourself, with what to write on each line, in both years", () => {
@@ -1121,7 +1175,7 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
         now: Date.UTC(year + 1, 1, 1),
       }).worksheet([]);
       const rows = worksheet.sections.find((section) => section.heading === "Forms to fill in yourself")?.rows ?? [];
-      expect(rows.filter((row) => row.text === FTB3532), String(year)).toEqual([{ text: FTB3532, notes: [why("single", year)] }]);
+      expect(rows.filter((row) => row.text === FTB3532), String(year)).toEqual([{ text: FTB3532, notes: [leoWhy(year)] }]);
     }
   });
 });

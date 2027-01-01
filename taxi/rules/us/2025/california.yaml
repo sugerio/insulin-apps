@@ -353,6 +353,16 @@ params:
     label: Age under which a qualifying child gives the Young Child Tax Credit
     source: "3514 Booklet, Young Child Tax Credit: a qualifying child younger than six years old as of the last day of the year"
     value: 6
+  # Form FTB 3532, line 5 (incident SUG-9223, Build C SUG-9232; figures, SUG-9177): days, not months. Neither 2025 nor
+  # 2026 is a leap year.
+  ftb3532YearDays:
+    label: Days in the year, for FTB 3532 line 5
+    source: "Instructions for Form FTB 3532 ({year}), line 5: A year has 365 days; for a birth or death of your qualifying person during the year, enter 365 days"
+    value: 365
+  ftb3532HalfYearDays:
+    label: Days with you that are more than half the year, for FTB 3532
+    source: "Instructions for Form FTB 3532 ({year}), line 5: more than half the year is 183 days; FTB Pub. 1540 ({year}), More Than Half the Year"
+    value: 183
 
 questions:
   livedInCaliforniaAllYear:
@@ -520,6 +530,74 @@ questions:
     default: deductsMore
     decision: true
     best: true
+  # Form FTB 3532, Head of Household Filing Status Schedule (incident SUG-9223, Build C SUG-9232; figures, SUG-9177 §1
+  # and §4, revision 5). Its questions are asked only on a California head of household return, where FTB 3532's lines
+  # read them (F3532.*), and the dependant's only of those its choice of the person printed reads, youngest first
+  # (DEP.f3532Printed). Each stores the answer only: no date and no number but line 5's count of days, which the form
+  # itself asks for.
+  # Line 1 for a divorced filer (Q6, decision 1): a divorce before the year is a, one in the year d, an annulment c.
+  marriageEnded:
+    type: choice
+    module: about
+    ask: How your marriage ended
+    help: >-
+      California's form FTB 3532 asks it on line 1 when you file as head of household. An annulment counts whenever it
+      was, as long as you didn't marry again.
+    options: [before, decree, annulled]
+    optionLabels:
+      before: "By a final decree of divorce before {year}: you weren't married at any time in {year}"
+      decree: By a final decree of divorce in {year}
+      annulled: It was annulled
+  # Line 5's days (Q2), for FTB 3532 only: the federal test stays in months. Asked where the months don't settle it (1
+  # to 11 months, not born in the year), and of a baby born before July with 7 months who died (DEP.f3532Qualifies).
+  daysWithYou:
+    type: count
+    module: about
+    dependant: true
+    max: 365
+    ask: Number of days they lived with you in {year}
+    help: >-
+      California's form FTB 3532 asks it, on line 5. You may include any days they were temporarily absent from your
+      home, for example for illness, education, business, vacations, military service or incarceration. A year has 365
+      days, and more than half the year is 183 days. For someone born or who died in {year}, count only the days they
+      lived with you while alive: FTB 3532 then asks for 365 on line 5, and Taxi tells you so.
+  # Line 5's half days (Q7, decision 4): asked of the person printed when line 1 is d (divorced in the year, or legally
+  # separated), where the form may count only half of the days the three of you lived together. A Yes is refused
+  # (CALSCOPE.f3532SpouseInHome).
+  spouseInHome:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Lived in your home at the same time as your spouse or former spouse, at some time in {year}
+    help: >-
+      Only days when the three of you lived in your home together count here; time away for illness, school, business,
+      a vacation, military service or incarceration counts as time at home. California's form FTB 3532 may count only
+      half of those days.
+  # A baby born in July or later whose months are every month since the birth (Q8, D4): Taxi's months count the birth
+  # month, so they can't tell a baby home from the birth from one who came later that month.
+  withYouSinceBirth:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Your home was their main home all the time since they were born
+    help: >-
+      Time away for a temporary absence, such as illness, counts as time at home. California counts a baby born in the
+      second half of {year} for head of household only if your home was theirs the whole time. For a baby who died in
+      {year}, all of the time they were alive.
+  # A death in the year (Q9, decision 8; approved by Taxi Lead under taxi-routine §4, SUG-9177 revision 5): asked only
+  # where it changes line 5 (the person printed, not born in the year, with 7 months or fewer) or California's test (a
+  # baby born before July with exactly 7 months). By the months question's help, someone who died is never 8 to 11.
+  diedInYear:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Died during {year}
+    help: >-
+      California's form FTB 3532 asks it: for someone who died during {year}, line 5 is 365 days. If they qualify you by
+      living with you, California counts them for head of household when your home was their main home for more than
+      half of {year}, or, if they were alive half of {year} or less, for all of the time they were alive. A father or
+      mother who lived in their own home needs no days with you: what counts is that you paid over half the cost of that
+      home while they were alive.
 
 lines:
   # Whether this return has a California return: the person preparing is a resident on December 31, or, filing
@@ -1498,7 +1576,165 @@ lines:
     label: California situations this app doesn't handle yet
     formula: >-
       line.CALSCOPE.residency + line.CALSCOPE.withholding + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa
-      + line.CALSCOPE.kiddie + line.CALSCOPE.amtiExclusion
+      + line.CALSCOPE.kiddie + line.CALSCOPE.amtiExclusion + line.CALSCOPE.f3532
+  # Form FTB 3532, Head of Household Filing Status Schedule (incident SUG-9223, Build C SUG-9232; figures, SUG-9177 §2
+  # and §4, revision 5): its lines, from the person who qualifies you, and its two refusals. Not printed: forms.yaml's
+  # formsToAdd.F3532 names it with what goes on each line, whose sentences read these lines, so only a California head of
+  # household return asks their questions. Lines 1e and 1f never come: a married Californian filing separately is
+  # refused (SCOPE.communityProperty).
+  #
+  # Who qualifies you under California's own test (DEP.f3532Qualifies): your father or mother through Test 1
+  # (DEP.hohParent: no days with you); otherwise someone who lived with you (DEP.hohQualifying) in the home whose cost you
+  # paid over half of, at least 183 days of the year (FTB counts days, not months: Instructions, line 5). For someone
+  # born or who died in the year, Pub. 1540's Death or Birth (D4): alive more than half the year, 183 days with you;
+  # alive half the year or less, all of the time they were alive. The support test is the statute's (Chengjun Yuan,
+  # SUG-9223 card 446ffcaa: R&TC 17042 adopts IRC 2(b)): a qualifying child needs no support from you, so no support
+  # answer is read here beyond the federal tests. A great-grandparent or more remote ancestor (parentKind `ancestor`)
+  # qualifies by the statute and goes in box 2e (decision 7, D7).
+  DEP.f3532Relationship:
+    each: dependant
+    label: "FTB 3532, line 2: the box for their relationship to you (1 to 5 for a to e, 0 for none)"
+    formula: >-
+      if(dependant.answer.relationship == "child", 1,
+      if(dependant.answer.relationship == "sibling" or dependant.answer.relationship == "descendant", 2,
+      if(dependant.answer.relationship == "foster", 3,
+      if(dependant.answer.relationship == "parent", if(dependant.answer.parentKind == "ancestor", 5, if(dependant.answer.parentKind == "other", 0, 4)),
+      if(dependant.answer.relationship == "relative", 5, 0)))))
+    source: >-
+      Form FTB 3532 ({year}), line 2: a son, daughter, stepson or stepdaughter; b grandchild, brother, sister, half
+      brother, half sister, stepbrother, stepsister, nephew or niece; c eligible foster child; d father, mother,
+      stepfather or stepmother; e grandfather, grandmother, son-in-law, daughter-in-law, father-in-law, mother-in-law,
+      brother-in-law, sister-in-law, uncle or aunt. FTB Pub. 1540 ({year}), Parent/Stepparent: stepparents are treated the
+      same as parents; 26 USC §152(d)(2)(C): the father or mother, or an ancestor of either (R&TC 17042 and 17056)
+  # The days California's test counts for someone not born in the year: all year with 12 months, none for a father or
+  # mother living elsewhere (0 months), and otherwise the days asked (Q2). A baby born in the year is 365.
+  DEP.f3532Days:
+    each: dependant
+    label: Days they lived with you in {year}, as FTB 3532 counts them
+    formula: >-
+      if(dependant.age == 0, param.ftb3532YearDays, if(dependant.answer.monthsWithYou == 12, param.ftb3532YearDays,
+      if(dependant.answer.monthsWithYou == 0, 0, dependant.answer.daysWithYou)))
+    source: "Instructions for Form FTB 3532 ({year}), line 5: the number of days your qualifying person lived with you; for a birth, 365 days"
+  # Line 5: 365 for a birth or a death (Q9), asked only with 7 months or fewer, as 8 to 11 months are someone alive at the
+  # end of the year by the months question's help.
+  DEP.f3532Line5:
+    each: dependant
+    label: "FTB 3532, line 5: days they lived with you in {year}"
+    formula: >-
+      if(dependant.age == 0, param.ftb3532YearDays, if(dependant.answer.monthsWithYou >= 8, line.DEP.f3532Days,
+      if(dependant.answer.diedInYear, param.ftb3532YearDays, line.DEP.f3532Days)))
+    source: "Form FTB 3532 ({year}), line 5: In the event of a birth or death of your qualifying person during the year, enter 365 days; FTB Pub. 1540 ({year}), More Than Half the Year"
+  # A baby born before July with 7 months may have died, with you more than half but not all of their life (the months
+  # question's help): Q9, then Q2's days. One born in July or later needs every month since the birth and Q8. The answer
+  # itself, not DEP.monthsWithYou, which counts a baby's 7 as 12.
+  DEP.f3532Qualifies:
+    each: dependant
+    label: Qualifies you as head of household under California's FTB 3532 (1 for yes)
+    formula: >-
+      if(line.DEP.hohParent == 1, 1, if(line.DEP.hohQualifying == 1 and return.line.CAL.f3532OwnHome == 1,
+      if(dependant.age == 0, if(dependant.birthMonth <= 6, if(dependant.answer.monthsWithYou >= 8, 1,
+      if(dependant.answer.monthsWithYou == 7, if(dependant.answer.diedInYear,
+      if(dependant.answer.daysWithYou >= param.ftb3532HalfYearDays, 1, 0), 1), 0)),
+      if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, if(dependant.answer.withYouSinceBirth, 1, 0), 0)),
+      if(line.DEP.f3532Days >= param.ftb3532HalfYearDays, 1, 0)), 0))
+    source: >-
+      Instructions for Form FTB 3532 ({year}), line 5: more than half the year is 183 days; FTB Pub. 1540 ({year}), Death
+      or Birth: the home must have been the person's main home for more than half the year, or, if the person was not
+      alive for more than half the year, for the period that the person was alive; Parent/Stepparent: your father or
+      mother need not live with you; Reg. §1.2-2(c)(1) and (2), which R&TC 17024.5(d) applies
+  # The person FTB 3532 names (decision 3): the youngest who passes California's test, the year's order breaking a tie.
+  # An older one's questions wait until every younger one fails (anyYounger).
+  DEP.f3532Printed:
+    each: dependant
+    label: The person who qualifies you on FTB 3532 (1 for yes)
+    formula: "if(anyYounger(return.dependants.DEP.f3532Qualifies) == 1, 0, line.DEP.f3532Qualifies)"
+    source: "Form FTB 3532 ({year}), Part II: the relationship of the person that qualifies you; Part III, one qualifying person"
+  # What FTB 3532 reads of the person it names, and of no one else: each through an if on DEP.f3532Printed, so its
+  # question (parentKind, fullTimeStudent, disabled, grossIncome, diedInYear, spouseInHome) is asked of them only.
+  DEP.f3532RelPrinted:
+    each: dependant
+    label: "FTB 3532, line 2, for the person it names"
+    formula: "if(line.DEP.f3532Printed == 1, line.DEP.f3532Relationship, 0)"
+  # Line 3a: under 19, skipped (0); 19 to 23, Yes (1) for a full-time student, else No (2); 24 or older, No.
+  DEP.f3532StudentPrinted:
+    each: dependant
+    label: "FTB 3532, line 3a, for the person it names (1 Yes, 2 No, 0 skipped)"
+    formula: "if(line.DEP.f3532Printed == 1, if(dependant.age < 19, 0, if(dependant.age < 24, if(dependant.answer.fullTimeStudent, 1, 2), 2)), 0)"
+    source: "Form FTB 3532 ({year}), line 3: if your qualifying person is age 19 or older, go to line 3a; line 3a: a full time student under age 24"
+  DEP.f3532DisabledPrinted:
+    each: dependant
+    label: "FTB 3532, line 3b, for the person it names (1 Yes, 2 No, 0 skipped)"
+    formula: "if(line.DEP.f3532Printed == 1, if(dependant.age < 19, 0, if(dependant.answer.disabled, 1, 2)), 0)"
+    source: "Form FTB 3532 ({year}), line 3b: permanently and totally disabled"
+  DEP.f3532IncomePrinted:
+    each: dependant
+    label: "FTB 3532, line 4, for the person it names"
+    formula: "if(line.DEP.f3532Printed == 1, round(dependant.answer.grossIncome, 0), 0)"
+    source: "Instructions for Form FTB 3532 ({year}), line 4: the qualifying person's gross income, taxable for federal income tax purposes"
+  DEP.f3532Line5Printed:
+    each: dependant
+    label: "FTB 3532, line 5, for the person it names"
+    formula: "if(line.DEP.f3532Printed == 1, line.DEP.f3532Line5, 0)"
+  DEP.f3532SpouseInHome:
+    each: dependant
+    label: The person FTB 3532 names lived in your home with your spouse or former spouse (1 for yes)
+    formula: "if(line.DEP.f3532Printed == 1, if(dependant.answer.spouseInHome, 1, 0), 0)"
+  # Test 2's home is yours: the answer US.hoh reads for someone who lived with you, as a line, since a dependant's line
+  # reads only the return's lines.
+  CAL.f3532OwnHome:
+    label: You paid over half the cost of keeping up your home (1 for yes)
+    formula: "if(answer.paidHalfOfHome, 1, 0)"
+    source: "Instructions for Form FTB 3532 ({year}), B: you paid more than half the cost of keeping up your home for the year"
+  # Line 1 (decision 1): single a; a spouse who died before the year b (one who died in it leaves you married at its end,
+  # Pub. 1540, Widow or Widower, and is refused: SCOPE.widowed);
+  # divorced before the year a, in it d, annulled c (Q6); legally separated d.
+  F3532.1:
+    label: "FTB 3532, line 1: your marital status (1 to 4 for a to d)"
+    formula: >-
+      if(line.CAL.files == 1 and line.US.hoh == 1, if(family.maritalStatus == "single", 1,
+      if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, 2), if(family.maritalStatus == "divorced",
+      if(answer.marriageEnded == "before", 1, if(answer.marriageEnded == "annulled", 3, 4)),
+      if(family.maritalStatus == "separated", 4, 0)))), 0)
+    source: >-
+      Form FTB 3532 ({year}), line 1: a not legally married/RDP during the year; b surviving spouse/RDP (died before the
+      year); c marriage/RDP was annulled; d received final decree of divorce, legal separation, dissolution, or
+      termination of marriage/RDP by December 31; FTB Pub. 1540 ({year}), Annulment
+  F3532.2:
+    label: "FTB 3532, line 2: the relationship of the person who qualifies you (1 to 5 for a to e)"
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, sum(dependants.DEP.f3532RelPrinted), 0)"
+  F3532.3a:
+    label: "FTB 3532, line 3a: a full-time student under 24 (1 Yes, 2 No, 0 skipped)"
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, sum(dependants.DEP.f3532StudentPrinted), 0)"
+  F3532.3b:
+    label: "FTB 3532, line 3b: permanently and totally disabled (1 Yes, 2 No, 0 skipped)"
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, sum(dependants.DEP.f3532DisabledPrinted), 0)"
+  F3532.4:
+    label: "FTB 3532, line 4: the qualifying person's gross income"
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, sum(dependants.DEP.f3532IncomePrinted), 0)"
+  F3532.5:
+    label: "FTB 3532, line 5: days the qualifying person lived with you"
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, sum(dependants.DEP.f3532Line5Printed), 0)"
+  # The refusals (CALSCOPE, decisions 4 and 8). No one passes California's test: line 5 under 183 days, or D4's rule for
+  # a birth or death (a baby born on July 1 is asked for one day more than California asks: figures, D4, What remains).
+  # And the half days of line 5 with a spouse or former spouse in the home (D2), which Taxi doesn't count. Each says
+  # what this app doesn't prepare, never that the person doesn't qualify.
+  CALSCOPE.f3532:
+    label: California head of household returns whose FTB 3532 this app doesn't prepare yet
+    formula: "if(line.CAL.files == 1 and line.US.hoh == 1, line.CALSCOPE.f3532Days + line.CALSCOPE.f3532SpouseInHome, 0)"
+  CALSCOPE.f3532Days:
+    label: No one qualifies you as head of household under FTB 3532's days
+    formula: >-
+      if(sum(dependants.DEP.f3532Printed) == 0,
+      unsupported("FTB 3532: California counts head of household through a qualifying person who lives with you only if your home was their main home at least 183 days of {year} or, for someone born or who died in {year} who was alive for half of {year} or less, all of the time they were alive; and you file California with the federal return's status. This app doesn't prepare that return yet"),
+      0)
+    source: "Instructions for Form FTB 3532 ({year}), line 5; FTB Pub. 1540 ({year}), More Than Half the Year, and Death or Birth; Form 540 Booklet ({year}), Filing Status"
+  CALSCOPE.f3532SpouseInHome:
+    label: FTB 3532's half days with a spouse or former spouse in the home
+    formula: >-
+      if(line.F3532.1 == 4, if(sum(dependants.DEP.f3532SpouseInHome) > 0,
+      unsupported("Your spouse or former spouse lived in your home in {year} at the same time as the person who qualifies you for head of household, and California's FTB 3532 may then count only half of those days on line 5. This app doesn't work out that count yet, which doesn't mean you don't qualify as head of household"),
+      0), 0)
+    source: "Instructions for Form FTB 3532 ({year}), line 5: half the number of days that you, your spouse/RDP, and your qualifying person lived together in your home"
   # Schedule P line 17 when its two readings (SP.17 and CAL.amtiLowExclusion) give a different AMT (line 26) or a
   # different care credit (Form 540, line 40, which can't take the tax below the tentative minimum tax): the instructions
   # don't settle which is right then (option R, SUG-9175 §2.4).

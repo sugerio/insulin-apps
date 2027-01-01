@@ -263,6 +263,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.spouseSaver5",
       "US.spouseSaver6",
       "S3.4",
+      // FTB 3532 (SUG-9232): lines 3a, 3b and 4 of someone 19 or older or with income, and line 5's half days with a
+      // spouse in the home: non-zero in us-2026's ca-hoh-*.json; 2025's figures cases are run in its PR (SUG-9177 §5).
+      "DEP.f3532SpouseInHome",
+      "F3532.3a",
+      "F3532.3b",
+      "F3532.4",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

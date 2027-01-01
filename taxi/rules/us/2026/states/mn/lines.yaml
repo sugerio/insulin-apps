@@ -1049,7 +1049,8 @@ lines:
   # someone who can be claimed takes it when every person who can claim them needn't file and files none or only for a
   # refund (incident SUG-9532; figures SUG-13881 §3.1, Taxi Lead's TQ1). claimerRefundOnly is read only for a claimable
   # filer not filing jointly, after the tests that read no dependant and before MN.cwfcChildren and MN.cwfcOlder, so the
-  # credit reads none of a dependant's own tests while it is unanswered.
+  # credit reads none of a dependant's own tests while it is unanswered. Without a dependant, it and qualifyingChildOfOther
+  # are read only where the working family credit is above 0 (MN.cwfcNoChild), as the federal credit's Step 1 comes first.
   MN.cwfcNotDependent:
     label: Not someone else's dependent for Schedule M1CWFC, or only of people who needn't file and file none or only for a refund (1 for yes)
     formula: "if(line.US.claimable == 0, 1, if(line.MN.joint == 1, 0, if(answer.claimerRefundOnly, 1, 0)))"
@@ -1067,12 +1068,20 @@ lines:
       return where someone can be claimed: none, Taxi's position for the federal return too (SUG-9533 Q1 (a)); for
       Minnesota, [M1CWFC] p. 3's same bullet, which applies to every filer; and Pub. 596 (2026), Rule 12, Joint returns
       (p. 18, in Chapter 3, without a qualifying child)
+  MN.cwfcNoChild:
+    label: Schedule M1CWFC's working family credit with no qualifying child or older child, whatever its other tests
+    formula: >-
+      max(0, round(min(max(0, round(line.US.earnedIncome, 0)), param.mnCwfcEarned) * param.mnCwfcRate, 0)
+      - round(max(0, max(line.MN1.1, max(0, round(line.US.earnedIncome, 0)))
+      - if(line.MN.joint == 1, param.mnCwfcStartJoint, param.mnCwfcStart)) * param.mnCwfcPhaseRate, 0))
+    source: "[M1CWFC] lines 2 to 15 with lines 5 and 8 blank: 4% of earned income up to $9,690, less 12% of the larger of AGI and earned income over $32,680"
   MN.cwfc:
     label: The return can take the child tax credit and working family credit (1 for yes)
     formula: >-
       if(line.MN.return == 0 or (line.US.claimable == 1 and line.MN.joint == 1), 0, if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
+      if(line.US.claimable == 1 and count(dependants.DEP.inYear) == 0 and (line.MN.cwfcAge == 0 or line.US.eicMarriedNotJoint == 1
+      or line.MN.cwfcNoChild == 0), 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0,
-      if(count(dependants.DEP.inYear) == 0 and (line.MN.cwfcAge == 0 or line.US.eicMarriedNotJoint == 1), 0,
       if(line.MN.cwfcNotDependent == 0, 0,
       if(line.MN.cwfcChildren + line.MN.cwfcOlder == 0 and line.MN.cwfcAge == 0, 0,
       if(line.US.eicMarriedNotJoint == 1, if(line.MN.cwfcChildren + line.MN.cwfcOlder > 0 and line.US.eicSeparated == 1,

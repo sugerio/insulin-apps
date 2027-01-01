@@ -554,7 +554,7 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(said("mn-claimable-hoh-refund-only")).toEqual([expect.stringMatching(exemption), expect.stringMatching(credit)]);
       expect(said("mn-claimable-wfc-refund-only")).toEqual([expect.stringMatching(credit)]);
       expect(said("mn-claimable-child-claimer-files")).toEqual([expect.stringMatching(law)]);
-      for (const name of ["mn-claimable-hoh", "mn-claimable-wfc", "mn-dependent-student"]) expect(said(name)).toEqual([]);
+      for (const name of ["mn-claimable-hoh", "mn-claimable-wfc", "mn-dependent-student", "mn-cwfc-two-children-renter-k12"]) expect(said(name)).toEqual([]);
     });
 
     it("asks whether the claimer files only for a refund of someone with no dependant only where it decides Schedule M1CWFC", () => {
@@ -572,6 +572,19 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(missing(unanswered((input) => { input.answers.p1!.qualifyingChildOfOther = "taxpayer"; }))).not.toContain("claimerRefundOnly");
       // Nor of someone who can't be claimed.
       expect(missing(unanswered((input) => { input.answers.p1!.canBeClaimed = false; }))).not.toContain("claimerRefundOnly");
+      // Nor where the working family credit, 4% of earned income less 12% of income over $32,680, is 0 whatever the
+      // answer: no earned income, or income past the phase-out. Just below it, it is asked.
+      expect(missing(unanswered((input) => { input.slips = [{ id: "p1-int-1", person: "p1", type: "INT", issuer: "Big Bank", boxes: { "1": "1000" } }]; }))).not.toContain("claimerRefundOnly");
+      expect(missing(unanswered((input) => { input.slips = lowerWages("mn-claimable-wfc-refund-only", "p1-w2-0", "37000"); }))).not.toContain("claimerRefundOnly");
+      expect(missing(unanswered((input) => { input.slips = lowerWages("mn-claimable-wfc-refund-only", "p1-w2-0", "34000"); }))).toContain("claimerRefundOnly");
+      // Nor, under 19 or at 65 or over, whether they are someone else's qualifying child, which the federal return doesn't
+      // ask them either; at 21 it is asked first.
+      for (const birthDate of ["2009-06-06", "1958-06-06"]) {
+        const input = unanswered((each) => { each.people[0]!.birthDate = birthDate; delete each.answers.p1!.qualifyingChildOfOther; });
+        expect(missing(input)).toEqual([]);
+        expect(line(input, "MN.cwfc")).toBe("0");
+      }
+      expect(missing(unanswered((input) => { delete input.answers.p1!.qualifyingChildOfOther; }))).toEqual(["qualifyingChildOfOther"]);
     });
 
     it("gives a joint return where a spouse can be claimed no line 5 and no Schedule M1CWFC, and doesn't ask", () => {

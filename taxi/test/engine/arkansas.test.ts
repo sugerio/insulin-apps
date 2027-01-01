@@ -449,7 +449,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     // active-duty pay out: with $2,000 of benefits, a spouse whose pay is all active-duty pay makes AR2441 line 25 more than
     // 0, while federal Form 2441 line 26 is 0 (tax check SUG-13588, L2).
     const refusal = "Arkansas excludes at most $5,000";
-    const care = { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", careBenefitsOverPlan: false, householdEmployer: false, priorYearCare: false, priorDisallowedCtc: false, livedApartLastSixMonths: false };
+    const care = { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", careBenefitsOverPlanOrInWages: false, householdEmployer: false, priorYearCare: false, priorDisallowedCtc: false, livedApartLastSixMonths: false };
     const child = { id: "d1", name: "Leo Vega", birthDate: "2021-02-02", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "4000", careAccountPaid: "2000", cantCareForSelf: false, releasedToOther: false } };
     /** The input with a child in care on `person`'s return, `amount` of it paid from their dependent care account (W-2 box 10). */
     const withBenefits = (input: EngineInput, amount: string, person = "p1") => {

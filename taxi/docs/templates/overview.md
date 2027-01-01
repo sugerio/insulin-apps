@@ -197,7 +197,7 @@ U.S. citizen living in Canada files both. A US year prepares the federal Form 10
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
 itself). For 2026, it also prepares {{list overview.alsoPrepares}} for
-their full-year residents.
+their full-year residents, and a state's part-year resident or nonresident return where its section says so.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
@@ -207,12 +207,12 @@ return (such as Texas or Florida) needs none.
 {{blocks overview.paragraphs}}
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
-Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
+Taxi has for the year (and for a part-year resident or nonresident where the state's section says so): its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones ({{list listedPossessive}} are listed instead, to type in, and {{list listedByHandPossessive}} to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
-was paid to New York). Taxi asks whether you lived in that state all year, and says what
+was paid to New York). Taxi asks whether you lived in that state all year, and, unless the state's section says Taxi prepares that return too, says what
 it doesn't prepare, and doesn't print the return, when:
 
 - you or your spouse didn't live in the state all year: the state's part-year or nonresident return;
@@ -580,7 +580,7 @@ the IRS has told you of keeps the return from printing, and otherwise Finish nam
 unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
 math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
-the two states means. Someone without a social security number valid for employment says which number the IRS knows them
+the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
 education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the

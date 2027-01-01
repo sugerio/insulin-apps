@@ -132,10 +132,12 @@ describe("Personal info with another state's return (SUG-12311)", () => {
 });
 
 describe("Docs on several state returns (SUG-12311)", () => {
-  it("say a person may get more than one state return once Taxi prepares them, each with its own balance, form and mailing", async () => {
+  it("say a person may get more than one state return, each with its own balance, form and mailing, and a state lived in for part of the year names its part-year return", async () => {
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Wages in another state" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
-    expect(section).toContain("Once Taxi prepares a state's nonresident return (none yet), you may get more than one state return");
+    expect(section).toContain("Where Taxi prepares a state's nonresident return (New Jersey's NJ-1040NR), you may get more than one state return");
+    expect(section).toContain("for a state you lived in for part of the year, they name its part-year resident return instead");
+    expect(section).not.toContain("once Taxi prepares them");
     expect(section).toContain("the download prints each, in place of the note that you may need it");
   });
 });

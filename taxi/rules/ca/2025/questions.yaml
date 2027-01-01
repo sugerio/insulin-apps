@@ -1544,7 +1544,7 @@ questions:
   # eligible individual (Taxation Act 1029.8.116.1), each asked only where the premium changes (qc-credits.yaml QCP.child,
   # QCP.student and QCP.eligible; figures, SUG-11580). Each stores a yes, a no or, for a student, no, yes or parent, on the
   # return of the person asked (qcWorkPremiumChild on the return of the person preparing, in a couple prepared together).
-  # Taxi Lead approved them (SUG-11606).
+  # Taxi Lead approved them (SUG-11606), and qcCountedAsChildChoice as a choice (SUG-14383).
   qcWorkPremiumChild:
     type: boolean
     module: credits
@@ -1582,15 +1582,32 @@ questions:
     help: >-
       Born after December 31, {year-18} and without a spouse, you can get Quebec's work premium only then: an emancipated
       minor is one a court or another competent authority recognized as such (TP-1 guide, line 456).
-  qcCountedAsChild:
-    type: boolean
+  # A choice with no default, not a yes/no card: Credits saves a card left off the return as No, and No is the answer that
+  # keeps the premium, so it would be paid to someone who turned 18 in December without their answer (SUG-14394). It
+  # stores "yes" or "no" only, with the year's return, never in a log, a usage count or AI reading. No what-if reaches it
+  # unanswered (no hint's change can raise Schedule P's premium from 0), so it has no whatIf.
+  qcCountedAsChildChoice:
+    type: choice
     module: credits
-    ask: Someone counted you as their child for {year} (Quebec work premium)
+    replaces: [qcCountedAsChild]
+    ask: Did someone count you as their child for {year}? (Quebec work premium)
     help: >-
       Yes if, for {year}, someone received the Family Allowance from Retraite Québec for you (unless you turned 18 before
       December 1), claimed the amount of Schedule A, line 21 for you, received an amount you transferred as a student on
       your Schedule S, or designated you as their dependent child on Schedule P, line 50. Then you can't claim the work
       premium (TP-1 guide, line 456).
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+  # Asked from PR #302 (SUG-11606, released 2027-01-01) until SUG-14394 made it the choice above: a stored false may be a
+  # No or a card the person didn't add, so it is read by nothing now, and a year saved with it asks qcCountedAsChildChoice
+  # before line 456 is worked out. Kept as a question so an answer saved before isn't refused as one the year doesn't use;
+  # saving qcCountedAsChildChoice removes it, and it can't be saved again (Question.replaces, server/lib/returns.ts).
+  qcCountedAsChild:
+    type: boolean
+    module: credits
+    ask: Someone counted you as their child for {year} (Quebec work premium)
   # The status conditions of the work premium (Taxation Act 1029.8.116.2) and the senior assistance credit
   # (1029.8.61.103, paragraph b), asked as a Yes / No / Not sure attestation only where the credit would otherwise be
   # paid (Chengjun Yuan, card 11d388f9 on SUG-11582). Only the answer is kept: never on the worksheet, in a log, a usage

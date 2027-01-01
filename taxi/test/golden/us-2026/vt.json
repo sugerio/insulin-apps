@@ -255,6 +255,7 @@
 "vtCivilUnion":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -921,6 +922,7 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtCivilUnion":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1227,6 +1229,7 @@
 "vtCivilUnion":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1406,6 +1409,7 @@
 "vtCivilUnion":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1569,6 +1573,7 @@
 "qualifyingChildOfOther":"taxpayer",
 "vtCivilUnion":false,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
@@ -2381,6 +2386,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -2691,6 +2697,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3582,6 +3589,7 @@
 "vtCivilUnion":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4391,6 +4399,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4540,6 +4549,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5575,6 +5585,7 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5648,6 +5659,7 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5721,6 +5733,7 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5956,6 +5969,7 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
@@ -5967,7 +5981,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -6125,6 +6140,7 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
@@ -6136,7 +6152,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -6610,6 +6627,7 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6896,6 +6914,7 @@
 "studentLoanInterest":"4000",
 "vtUsObligationIncome":"0",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -7612,6 +7631,7 @@
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -8056,6 +8076,7 @@
 "vtUsObligationIncome":"0",
 "vtVeteran":true,
 "vtCivilUnion":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

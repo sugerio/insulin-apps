@@ -244,7 +244,7 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
     });
 
     it("isn't asked without a Roth contribution, without taxable code G or under the start, and an answer left there changes nothing", () => {
-      const noRoth = answering(a, "p1", { hasRothContribution: false, rothContribution: undefined });
+      const noRoth = answering(a, "p1", { hasRothContribution: false, hasSaverContributions: false, rothContribution: undefined });
       const noCodeG = { ...a, slips: a.slips.filter((slip) => slip.type !== "R") };
       const under = near(-1000);
       for (const input of [noRoth, noCodeG, under]) {
@@ -288,7 +288,7 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       // Jointly: $60,000 of Alex's wages and Alex's $100,000 code G; Sam earns $90,000 and has a plan's $30,000 code G.
       // Joint modified AGI $280,000, over $242,000 (2026) or $236,000 (2025).
       const joint = withSlip(
-        withSlip(married(rules, a, "joint", { rothIraRollover: "30000", hasIraContribution: false, iraContribution: undefined, hasRothContribution: false, rothContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }),
+        withSlip(married(rules, a, "joint", { rothIraRollover: "30000", hasIraContribution: false, iraContribution: undefined, hasRothContribution: false, hasSaverContributions: false, rothContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }),
         "p2",
         "R",
         "Sam Plan",
@@ -305,7 +305,7 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       expect(value(joint, "US.ownRothIraRollover", "p2")).toBe("30000");
       // Only Sam, who has no code G, contributes to a Roth IRA: Alex's answer is still asked and subtracted.
       const samOnly = answering(
-        answering(withSlip(married(rules, a, "joint", { hasIraContribution: false, iraContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }), "p1", { hasRothContribution: false, rothContribution: undefined }),
+        answering(withSlip(married(rules, a, "joint", { hasIraContribution: false, iraContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }), "p1", { hasRothContribution: false, hasSaverContributions: false, rothContribution: undefined }),
         "p2",
         { rothIraRollover: undefined },
       );
@@ -319,7 +319,7 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       // $130,000 over (code G), $10,000 of it into a Roth IRA. $280,000 less $10,000 is still over the joint start.
       const jointStart = year === 2025 ? "$236,000.00" : "$242,000.00";
       const input = withSlip(
-        withSlip(married(rules, { ...a, slips: a.slips.filter((slip) => slip.type !== "R") }, "joint", { rothIraRollover: "10000", hasIraContribution: false, iraContribution: undefined, hasRothContribution: false, rothContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }),
+        withSlip(married(rules, { ...a, slips: a.slips.filter((slip) => slip.type !== "R") }, "joint", { rothIraRollover: "10000", hasIraContribution: false, iraContribution: undefined, hasRothContribution: false, hasSaverContributions: false, rothContribution: undefined }), "p2", "W2", "Sam Co", { 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305" }),
         "p2",
         "R",
         "Sam Plan",

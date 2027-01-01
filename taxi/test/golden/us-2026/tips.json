@@ -50,7 +50,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Dana Reyes","role":"self","birthDate":"1994-07-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifiedTips":"5000","unreportedTips":"yes","hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"qualifiedTips":"5000","unreportedTips":"yes","hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -162,7 +166,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -219,7 +223,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ari Bell","role":"self","birthDate":"1994-03-03","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin","hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasValidSSN":false,"tin":"itin","hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

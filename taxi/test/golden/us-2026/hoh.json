@@ -99,6 +99,7 @@
 "exclusionEarlierYear":false,
 "spouseItemizes":false,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
@@ -319,7 +320,8 @@
 "claimerRefundOnly":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -396,7 +398,8 @@
 "qualifyingChildOfOther":"refundOnly",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -474,7 +477,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -552,7 +559,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -624,6 +635,7 @@
 "heldCommunityProperty":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -683,7 +695,11 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -766,6 +782,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -849,6 +866,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

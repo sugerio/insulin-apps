@@ -786,6 +786,7 @@
 "careBenefitsCarriedOver":"0",
 "caCareInCalifornia":true,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1128,6 +1129,7 @@
 "publicBenefitEligibleJoint":"yes",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -1138,7 +1140,8 @@
 "careStudentMonths":"3",
 "careDisabledMonths":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -1234,6 +1237,7 @@
 "publicBenefitEligibleJoint":"yes",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -1245,7 +1249,8 @@
 "careDisabledMonths":"0",
 "caCareNightSchool":true,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -1368,6 +1373,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -1379,7 +1385,8 @@
 "careDisabledMonths":"0",
 "caCareNightSchool":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -1620,6 +1627,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1915,6 +1923,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -3227,6 +3236,7 @@
 "caHomeownerExemption":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
+"hasSaverContributions":false,
 "caIrsDisallowedEic":false,
 "hasForeignAssets8938Us":false
 }
@@ -4828,13 +4838,14 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "caIrsDisallowedEic":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"fosterYouth":true,"caIrsDisallowedEic":false},
+"differ":{"fosterYouth":true,"hasSaverContributions":false,"caIrsDisallowedEic":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4903,13 +4914,14 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "caIrsDisallowedEic":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"fosterYouth":true,"caIrsDisallowedEic":false},
+"differ":{"fosterYouth":true,"hasSaverContributions":false,"caIrsDisallowedEic":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -6042,6 +6054,7 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -8484,12 +8497,13 @@
 "caHomeownerExemption":false,
 "livedApartAllYear":true,
 "caPriorYearAmt":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"caHomeownerExemption":true,"caPriorYearAmt":false},
+"differ":{"caHomeownerExemption":true,"caPriorYearAmt":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -8656,12 +8670,13 @@
 "caHomeownerExemption":false,
 "livedApartAllYear":false,
 "caPriorYearAmt":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"caHomeownerExemption":true,"caPriorYearAmt":false},
+"differ":{"caHomeownerExemption":true,"caPriorYearAmt":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",

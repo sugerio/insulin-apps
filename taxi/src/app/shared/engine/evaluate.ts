@@ -339,13 +339,12 @@ export class Evaluation {
   /** Why a name (as a formula writes it, from this person's side; a shared state line's for one state, `line.ST.x@NJ`) has its value. */
   explain(personId: string, ref: string): Explanation {
     const [name, state] = atState(ref);
-    return this.explainKey(this.key(personId, name.split("."), state), ref, personId);
+    return this.explainKey(this.key(personId, name.split("."), state), ref, personId, new Map());
   }
 
   /**
    * A name's value as its explanation gives it, without explaining it. An explanation writes out everything the value
-   * read, again each time it is read: for line 6 of a 2026 US return's Schedule 3-A, hundreds of thousands of entries, or
-   * millions (test/golden/us-2026).
+   * read, each value once (explainKey); this reads the value alone.
    */
   value(personId: string, ref: string): string | null {
     const [name, state] = atState(ref);
@@ -1204,8 +1203,16 @@ export class Evaluation {
     return slip?.asked[codePath[codePath.length - 1]!.slice("box".length)] === undefined ? [] : [this.key(personId, codePath)];
   }
 
-  /** `viewer` is the person whose return is explained: the other person's values are named `spouse.`. */
-  private explainKey(key: string, ref: string, viewer: string): Explanation {
+  /**
+   * `viewer` is the person whose return is explained: the other person's values are named `spouse.`. A value read again
+   * under another line of the same explanation shares the explanation written the first time (`explained`), so an
+   * explanation is as big as the values it reads, not the paths to them: without it, a 2026 US return's Total payments
+   * wrote out the tax on line 18 again under every line of Form 8880 that reads the tax left, up to hundreds of millions
+   * of entries.
+   */
+  private explainKey(key: string, ref: string, viewer: string, explained: Map<string, Explanation>): Explanation {
+    const known = explained.get(`${key} ${ref}`);
+    if (known) return known;
     const node = this.node(key);
     const nameOf = (read: string) => {
       const colon = read.indexOf(":");
@@ -1218,8 +1225,8 @@ export class Evaluation {
     };
     const inputs = node.items
       ? node.items.map((item) => ({ ref, label: item.label, value: item.value.toString(), status: "complete" as const, inputs: [] }))
-      : node.reads.map((read) => this.explainKey(read, nameOf(read), viewer));
-    return {
+      : node.reads.map((read) => this.explainKey(read, nameOf(read), viewer, explained));
+    const explanation: Explanation = {
       ref,
       label: node.label,
       value: display(node.value),
@@ -1229,6 +1236,8 @@ export class Evaluation {
       ...(node.notes === undefined ? {} : { notes: node.notes }),
       inputs,
     };
+    explained.set(`${key} ${ref}`, explanation);
+    return explanation;
   }
 }
 

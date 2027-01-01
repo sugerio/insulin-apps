@@ -53,10 +53,11 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 }
 },
-"p2":{"differ":{"hasPension":false,"iraBasis":false,"rothConversion":false}}
+"p2":{"differ":{"hasPension":false,"iraBasis":false,"rothConversion":false,"hasSaverContributions":false}}
 },
 "slips":[
 {"id":"p1-ssa-0","person":"p1","type":"SSA","issuer":"Social Security Administration","boxes":{"5":"24000","6":"1200"}},

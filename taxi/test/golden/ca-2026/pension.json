@@ -319,7 +319,12 @@
 {"id":"p2","name":"Marc Tremblay","role":"spouse","birthDate":"1959-11-03","province":"QC"}
 ],
 "family":{"maritalStatus":"married","dependants":[]},
-"answers":{"p1":{"differ":{"pensionSplit":"6000","pensionSplitPartYear":true,"pensionSplitMonths":"4"}},"p2":{}},
+"answers":{
+"p1":{
+"differ":{"pensionSplit":"6000","pensionSplitPartYear":true,"pensionSplitMonths":"4","qcScheduleDLivedAlone":false}
+},
+"p2":{"differ":{"qcScheduleDLivedAlone":false}}
+},
 "slips":[
 {
 "id":"s1",

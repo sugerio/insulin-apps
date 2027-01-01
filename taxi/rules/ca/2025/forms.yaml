@@ -3294,51 +3294,51 @@ forms:
       "29": line.QC.work
       "38": line.QCP.49
       "49": line.QCP.49
-      # Part C – Family income
+      # Part C – Family income: a spouse's only when resident in Quebec on December 31, as Part E's section 1 (QCP.couple)
       "52": line.TP1.275
-      "53": line.QC.spouseNet
-      "54": line.QC.family
+      "53": "if(line.QCP.couple == 1, line.QC.spouseNet, 0)"
+      "54": line.QCP.family
       # Part E, section 1 – with a spouse (lines 66, 70 and 80 are printed). Column 2 (the adapted work premium) is filled when
       # it applies; its rate (line 75) has no measured box and stays for the person to write.
-      "64@1": { value: line.QCP.64, when: "line.HH.partner == 1" }
-      "64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "68@1": { value: "min(line.QCP.64, param.workPremiumCapCouple)", when: "line.HH.partner == 1" }
-      "72@1": { value: line.QCP.72, when: "line.HH.partner == 1" }
-      "68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildCouple, param.workPremiumRate) * 100", when: "line.HH.partner == 1" }
-      "76@1": { value: line.QCP.76, when: "line.HH.partner == 1" }
-      "76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "78@1": { value: line.QC.family, when: "line.HH.partner == 1" }
-      "78@2": { value: line.QC.family, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "82@1": { value: "max(0, line.QC.family - param.workPremiumCapCouple)", when: "line.HH.partner == 1" }
-      "83@1": { value: line.QCP.83, when: "line.HH.partner == 1" }
-      "82@2": { value: "max(0, line.QC.family - param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "84@1": { value: line.QCP.84, when: "line.HH.partner == 1" }
-      "84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "85": { value: line.QCP.87, when: "line.HH.partner == 1" }
-      "86": { value: "line.QCP.87 - line.QCP.90", when: "line.HH.partner == 1" }
-      "87": { value: line.QCP.90, when: "line.HH.partner == 1" }
+      "64@1": { value: line.QCP.64, when: "line.QCP.couple == 1" }
+      "64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "68@1": { value: "min(line.QCP.64, param.workPremiumCapCouple)", when: "line.QCP.couple == 1" }
+      "72@1": { value: line.QCP.72, when: "line.QCP.couple == 1" }
+      "68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildCouple, param.workPremiumRate) * 100", when: "line.QCP.couple == 1" }
+      "76@1": { value: line.QCP.76, when: "line.QCP.couple == 1" }
+      "76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "78@1": { value: line.QCP.family, when: "line.QCP.couple == 1" }
+      "78@2": { value: line.QCP.family, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "82@1": { value: "max(0, line.QCP.family - param.workPremiumCapCouple)", when: "line.QCP.couple == 1" }
+      "83@1": { value: line.QCP.83, when: "line.QCP.couple == 1" }
+      "82@2": { value: "max(0, line.QCP.family - param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "84@1": { value: line.QCP.84, when: "line.QCP.couple == 1" }
+      "84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "85": { value: line.QCP.87, when: "line.QCP.couple == 1" }
+      "86": { value: "line.QCP.87 - line.QCP.90", when: "line.QCP.couple == 1" }
+      "87": { value: line.QCP.90, when: "line.QCP.couple == 1" }
       # Part E, section 2 – without a spouse
-      "p2:64@1": { value: line.QCP.64, when: "line.HH.partner == 0" }
-      "p2:64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:68@1": { value: "min(line.QCP.64, param.workPremiumCapSingle)", when: "line.HH.partner == 0" }
-      "p2:72@1": { value: line.QCP.72, when: "line.HH.partner == 0" }
-      "p2:68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildSingle, param.workPremiumRate) * 100", when: "line.HH.partner == 0" }
-      "p2:76@1": { value: line.QCP.76, when: "line.HH.partner == 0" }
-      "p2:76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:78@1": { value: line.QC.family, when: "line.HH.partner == 0" }
-      "p2:78@2": { value: line.QC.family, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:82@1": { value: "max(0, line.QC.family - param.workPremiumCapSingle)", when: "line.HH.partner == 0" }
-      "p2:83@1": { value: line.QCP.83, when: "line.HH.partner == 0" }
-      "p2:82@2": { value: "max(0, line.QC.family - param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:84@1": { value: line.QCP.84, when: "line.HH.partner == 0" }
-      "p2:84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:87": { value: line.QCP.87, when: "line.HH.partner == 0" }
+      "p2:64@1": { value: line.QCP.64, when: "line.QCP.couple == 0" }
+      "p2:64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:68@1": { value: "min(line.QCP.64, param.workPremiumCapSingle)", when: "line.QCP.couple == 0" }
+      "p2:72@1": { value: line.QCP.72, when: "line.QCP.couple == 0" }
+      "p2:68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildSingle, param.workPremiumRate) * 100", when: "line.QCP.couple == 0" }
+      "p2:76@1": { value: line.QCP.76, when: "line.QCP.couple == 0" }
+      "p2:76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:78@1": { value: line.QCP.family, when: "line.QCP.couple == 0" }
+      "p2:78@2": { value: line.QCP.family, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:82@1": { value: "max(0, line.QCP.family - param.workPremiumCapSingle)", when: "line.QCP.couple == 0" }
+      "p2:83@1": { value: line.QCP.83, when: "line.QCP.couple == 0" }
+      "p2:82@2": { value: "max(0, line.QCP.family - param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:84@1": { value: line.QCP.84, when: "line.QCP.couple == 0" }
+      "p2:84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:87": { value: line.QCP.87, when: "line.QCP.couple == 0" }
       # Part F
       "89": line.QCP.90
       "90": line.TP1.456
@@ -3578,6 +3578,12 @@ formsToAdd:
     form: Schedule D, Solidarity Tax Credit (Revenu Québec)
     why: "with your TP-1, so Revenu Québec can work out whether you get the solidarity tax credit, and how much. Among its requirements (Schedule D, page 2): on December 31, {year}, you or your spouse (as Schedule D defines it) was a Canadian citizen, a permanent resident or a protected person within the meaning of the Immigration and Refugee Protection Act, or a temporary resident or the holder of a temporary resident permit under that Act who had been living in Canada for the last 18 months"
     applies: 'person.province == "QC"'
+    # Line 12's answer is its own question's (qc-credits.yaml QCD.12), read here so each return with Schedule D asks it.
+    more:
+      - when: "line.QCD.12 == 1"
+        text: "On line 12, tick Yes: you lived alone in a dwelling throughout {year} (or only with people under 18)"
+      - when: "line.QCD.12 == 0"
+        text: "On line 12, tick No: you didn't live alone in a dwelling throughout {year}"
   # Revenu Québec's Cryptoasset Return, for a resident of Quebec who owned, received, used or disposed of crypto-assets
   # (TP-1.G-V (2025), line 24, p. 17). A disposition is refused too (federal.yaml SCOPE.crypto); cryptoHeld is read
   # only when cryptoDisposed is no, so with a disposition it is never asked, and only once the province is Quebec: `if`

@@ -150,6 +150,7 @@ describe("New York's IT-196 and California's Schedule CA for state itemized dedu
     const joint = jointLongTermCare();
     joint.slips.push({ id: "p1-m1098-0", person: "p1", type: "F1098", issuer: "Example Home Lender", boxes: { "1": "12000", "2": "250000" } });
     joint.answers.p1 = { ...joint.answers.p1!, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no" };
+    joint.answers.p2 = { ...joint.answers.p2!, hasSaverContributions: false };
     const result = new Evaluation(rules, joint).result();
     const his = result.people.find((each) => each.personId === "p2")!;
     expect(his.questions.filter((id) => id.startsWith("mortgage"))).toEqual([]);

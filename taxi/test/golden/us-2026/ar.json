@@ -59,7 +59,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"arActiveDutyPay":"10000","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"arActiveDutyPay":"10000",
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -439,6 +447,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -606,7 +615,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 },
 "absent":["paidForCare"]
 }
@@ -930,6 +940,7 @@
 "heldCommunityProperty":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1052,6 +1063,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1163,6 +1175,7 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1462,6 +1475,7 @@
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1918,6 +1932,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2062,6 +2077,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2732,7 +2748,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"arOtherIncome":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"arOtherIncome":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -2904,6 +2928,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "arMilitaryRetirement":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -2916,7 +2941,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"arMilitaryRetirement":false
+"arMilitaryRetirement":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3054,7 +3080,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"AR","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3203,6 +3239,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -3220,6 +3257,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3415,7 +3453,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"AR","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3518,6 +3558,7 @@
 "hasStudentLoan":true,
 "studentLoanInterest":"600",
 "claimedAsDependent":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3617,6 +3658,7 @@
 "hasStudentLoan":true,
 "studentLoanInterest":"600",
 "claimedAsDependent":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

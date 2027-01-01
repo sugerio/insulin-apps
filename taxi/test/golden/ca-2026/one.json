@@ -81,7 +81,7 @@
 },
 "cases":{
 "one-earner-couple-student-qc":{
-"about":"A Quebec couple with one earner ($72,000, with an RPP) and a spouse with no income and a severe impairment; their child of 19 in CEGEP transfers an amount (Schedule S) and tuition (Schedule T); a group drug plan covers both. Synthetic data.",
+"about":"A Quebec couple with one earner ($72,000, with an RPP) and a spouse with no income and a severe impairment; their child of 19 in CEGEP transfers an amount (Schedule S) and tuition (Schedule T); a group drug plan covers both. The child is the designated dependent child of Schedule P (line 50; an eligible student, Taxation Act 1029.8.116.8, paragraph d), so the adapted work premium takes 20%: $1,284.50 on line 456. Synthetic data.",
 "input":{
 "year":2026,
 "people":[
@@ -89,7 +89,25 @@
 {"id":"p2","name":"Nadia Fortin","role":"spouse","birthDate":"1982-09-09","province":"QC"}
 ],
 "family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Léa Fortin","birthDate":"2007-01-20"}]},
-"answers":{"p1":{},"p2":{"differ":{"qcChildTransfer":"0","qcChildTuitionTransfer":"0","hasDisability":true}}},
+"answers":{
+"p1":{
+"differ":{
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{
+"differ":{
+"qcChildTransfer":"0",
+"qcChildTuitionTransfer":"0",
+"hasDisability":true,
+"qcWorkPremiumStudent":"no",
+"qcScheduleDLivedAlone":false
+}
+}
+},
 "slips":[
 {
 "id":"s1",
@@ -211,11 +229,11 @@
 "QCK.62":"12",
 "QCP.64":"72000",
 "QCP.72":"16228",
-"QCP.76":"1882.45",
+"QCP.76":"4057",
 "QCP.83":"4703.7",
 "QCP.adapted":"1",
 "QCP.72_2":"26170",
-"QCP.76_2":"3559.12",
+"QCP.76_2":"5234",
 "QCP.83_2":"3949.5",
 "QCR.14":"72000",
 "QCR.20":"31000",
@@ -256,11 +274,19 @@
 "TP1.450":"3551.42",
 "TP1.451":"9800",
 "TP1.451_2":"9800",
-"TP1.465":"9800",
-"TP1.468":"9800",
-"TP1.470":"-6248.58",
-"TP1.474":"6248.58",
-"TP1.478":"6248.58"
+"TP1.465":"11084.5",
+"TP1.468":"11084.5",
+"TP1.470":"-7533.08",
+"TP1.474":"7533.08",
+"TP1.478":"7533.08",
+"QCP.child":"1",
+"QCP.84_2":"1284.5",
+"QCP.87":"1284.5",
+"QCP.eligible":"1",
+"QCP.first":"1",
+"QCP.status":"1",
+"QCP.90":"1284.5",
+"TP1.456":"1284.5"
 },
 "p2":{
 "HH.partner":"1",

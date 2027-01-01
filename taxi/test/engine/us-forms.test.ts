@@ -1109,6 +1109,23 @@ describe("2025 US forms", () => {
     expect(["13", "14", "15", "16", "17", "18", "19"].map((key) => at(f3514, key))).toEqual(["6000", undefined, "4000", "2000", undefined, "20446", "22446"]);
   });
 
+  it("prints the saver's credit on Schedule 3 line 4, in line 8, and names Form 8880 to attach (SUG-8956)", () => {
+    // us-2026's f8880-ira-single a year back (Taxi Lead on SUG-8956: 2025's printed row and form to add, no 2025 golden
+    // case): $2,000 to a traditional IRA and $300 to an ABLE account, AGI $24,250, which 2025's table rates 20% (over
+    // $23,750, not over $25,500): line 7's $2,000 gives $400, under the tax.
+    const input = { ...(goldenCase("us-2026/f8880-ira-single") as Golden).input, year: 2025 };
+    const s3 = formOf(print(input), "S3");
+    expect(["1", "2", "3", "4", "8"].map((key) => at(s3, key))).toEqual([undefined, undefined, undefined, "400", "400"]);
+    const toAdd = formsToAdd(rules, new Evaluation(rules, input), "p1").filter(({ form }) => form.startsWith("Form 8880"));
+    expect(toAdd.map(({ form }) => form)).toEqual(["Form 8880, Credit for Qualified Retirement Savings Contributions"]);
+    expect(toAdd[0]!.why).toContain("on Schedule 3, line 4");
+    // Without the contributions there is no credit: the row is blank and no Form 8880 is named.
+    const none = structuredClone(input);
+    none.answers.p1 = { ...none.answers.p1, hasIraContribution: false, hasSaverContributions: false };
+    expect(at(formOf(print(none), "F1040"), "20")).toBeUndefined();
+    expect(formsToAdd(rules, new Evaluation(rules, none), "p1").filter(({ form }) => form.startsWith("Form 8880"))).toEqual([]);
+  });
+
   it("prints Schedule CA (540) rows 8tA and 9aA for such a pension, so column A's line 10 adds up (SUG-9912 M3)", () => {
     // ca-hsa-wages, whose HSA prints Schedule CA, with a second California W-2 of $9,000, all such a pension. Line 10
     // adds Section A's lines 1z to 7a, Section B's lines 1 to 7 and line 9a, not line 8t: line 9a is Schedule 1 line 9.

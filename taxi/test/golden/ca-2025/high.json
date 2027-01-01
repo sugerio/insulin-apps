@@ -95,9 +95,15 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasSupportPaid":true,"qcMunicipalPoliticalContributions":"250","supportPaid":"6000","childSupportPaid":"0"}
+"differ":{
+"hasSupportPaid":true,
+"qcMunicipalPoliticalContributions":"250",
+"supportPaid":"6000",
+"childSupportPaid":"0",
+"qcScheduleDLivedAlone":false
+}
 },
-"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500"}}
+"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -304,7 +310,7 @@
 "QCP.49":"45000",
 "QCP.64":"195000",
 "QCP.72":"15934",
-"QCP.76":"3983.5",
+"QCP.76":"1848.34",
 "QCP.83":"16943.7",
 "QCR.14":"148000",
 "QCU.11":"678",

@@ -46,7 +46,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Hal Rich","role":"self","birthDate":"1960-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Index Fund","boxes":{"4":"5000","1A":"100000","1B":"100000"}}
 ]
@@ -105,7 +105,8 @@
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
 "reitShortHeld":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

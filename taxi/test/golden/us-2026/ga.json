@@ -77,7 +77,8 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -233,7 +234,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -375,7 +377,8 @@
 "nyEstimatedPayments":"0",
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
-"nyRealPropertyCredit":false
+"nyRealPropertyCredit":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -520,7 +523,8 @@
 "qualifiedOvertime":"0",
 "partnerNotMarried":false,
 "unreportedTips":"no",
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -674,7 +678,8 @@
 "partnerNotMarried":false,
 "brokerBasisCorrection":false,
 "nomineeAmounts":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -897,7 +902,8 @@
 "careStudentMonths":"0",
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1088,7 +1094,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1342,7 +1349,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1466,7 +1474,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"gaUnbornDependents":"1","claimedAsDependent":true,"claimerRefundOnly":false},
+"differ":{
+"canBeClaimed":true,
+"gaUnbornDependents":"1",
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
+},
 "absent":["hasMarketplace"]
 }
 },
@@ -1597,7 +1611,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "earlyException":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -1732,7 +1747,8 @@
 "gaGeorgiaMuniInterest":"360",
 "qbiLossCarryforward":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1890,7 +1906,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2060,7 +2077,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2337,7 +2355,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2477,7 +2496,8 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "gaGeorgiaMuniInterest",
@@ -2551,7 +2571,8 @@
 "earlierMarriageInCommunityState":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2716,7 +2737,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -2736,7 +2758,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -2989,7 +3012,8 @@
 "iraBasis":false,
 "indirectRollover":false,
 "gaRailwayTips":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3214,7 +3238,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3375,7 +3400,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3538,7 +3564,8 @@
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3692,7 +3719,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"GA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false}}},
+"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3825,7 +3852,8 @@
 "livedApartAllYear":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3837,7 +3865,8 @@
 "nomineeAmounts":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4075,7 +4104,8 @@
 "gaMilitaryRetirement":"24000",
 "partnerNotMarried":false,
 "indirectRollover":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4262,7 +4292,8 @@
 "gaGeorgiaMuniInterest":"50",
 "qbiLossCarryforward":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4419,7 +4450,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"carLoanSecondCar":"no"
+"carLoanSecondCar":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4428,7 +4460,8 @@
 "livedApartAllYear":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4660,7 +4693,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasDividends":true,"gaEstimatedPayments":"1000","nomineeAmounts":false},
+"differ":{
+"hasWages":false,
+"hasDividends":true,
+"gaEstimatedPayments":"1000",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
 },
@@ -4796,7 +4835,8 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4946,7 +4986,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -5126,7 +5167,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"GA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"gaGeorgiaMuniInterest":"300","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"gaGeorgiaMuniInterest":"300",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5247,7 +5298,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"GA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5368,7 +5419,11 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"GA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"gaGeorgiaMuniInterest":"2000","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{"hasInterest":true,"gaGeorgiaMuniInterest":"2000","nomineeAmounts":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5490,7 +5545,11 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"GA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"gaGeorgiaMuniInterest":"3000","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{"hasInterest":true,"gaGeorgiaMuniInterest":"3000","nomineeAmounts":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5617,7 +5676,8 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
-"gaRailwayTips":false
+"gaRailwayTips":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

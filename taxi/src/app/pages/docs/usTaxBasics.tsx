@@ -484,6 +484,21 @@ export const usTaxBasics: DocTopic = {
               line 8, still asks about it.
             </li>
             <li>
+              <b>Form 8938, foreign accounts and assets:</b> Income asks everyone, wherever they live and with or without an account
+              abroad, whether their accounts outside the United States (an RRSP, RRIF or TFSA included) and foreign shares,
+              securities or interests in a foreign entity held for investment outside an account were over Form 8938's threshold: living in the
+              United States, more than $50,000 at the end of the year or $75,000 at any time, and for a couple filing jointly
+              $100,000 or $150,000, asked once about their total, on the return of the person preparing. Living abroad, with a tax
+              home there and its presence-abroad test met (a U.S. citizen's bona fide residence in another country for a period that
+              includes a whole tax year, or 330 full days in other countries in 12 months in a row ending in the year), the
+              threshold is $200,000 or $300,000
+              ($400,000 or $600,000 jointly, when either spouse meets the test). The lowest threshold is asked first: a No needs
+              nothing more. Someone abroad on December 31 is then asked the threshold for living abroad, and only between the two,
+              on Personal info, whether they met the test: living abroad all year isn't enough, as the tax home is the main place
+              of work, so a job in the United States you commute to from Canada puts it there. A Yes that puts them over names Form 8938, to list them and attach to the return, which Taxi
+              doesn't fill in.
+            </li>
+            <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E). Its
               boxes 2, 3 and 7 are checkboxes (Ordinary, Collectibles or QOF, a loss not allowed), and boxes 8 to 11 are for futures and other
               section 1256 contracts: a futures account's 1099-B is entered on its own, a loss without its minus sign.
@@ -1077,7 +1092,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar. Accounts outside
             the United States are reported on Schedule B, and when their total was over $10,000 at any time of the year, on FinCEN Form 114 (the
-            FBAR), filed online apart from the return; larger foreign assets also need Form 8938. Canadian mutual funds and ETFs are passive foreign
+            FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's threshold also need Form 8938: more than
+            $50,000 living in the United States, and more than $200,000 living abroad with a tax home there and its presence-abroad test met. Canadian mutual funds and ETFs are passive foreign
             investment companies for the United States (Form 8621 for each).
           </p>
           <InApp>
@@ -1177,6 +1193,15 @@ export const usTaxBasics: DocTopic = {
             Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new question on Income
             and print it again: the income, the foreign tax credit and the refund or amount owed can change. A return already filed is
             corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to ask about Form 8938 only of someone living outside the United States on December 31, and only whether their foreign
+            accounts and assets were over its threshold for living abroad ($200,000 at the end of the year or $300,000 at any time; $400,000
+            or $600,000 jointly). If you printed a US return before this changed, and lived in the United States, or abroad without meeting its
+            presence-abroad test (with a job in the United States you commute to, or after a move abroad during the year, for example), with
+            foreign accounts and assets over $50,000 at the end of the year or $75,000 at any time ($100,000 or $150,000 for a couple filing
+            jointly), answer the new questions on Income (and, living abroad, on Personal info) and print it again: Finish names Form 8938, to attach to the return, and no amount changes. A return already filed is corrected with Form 1040-X, with Form 8938 attached, which Taxi
+            doesn't prepare.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military
@@ -1359,7 +1384,12 @@ export const usTaxBasics: DocTopic = {
             ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
-            when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
+            when you or your spouse didn't (the state's part-year or nonresident return). From 2026, a No on <b>Personal info</b> also asks where
+            you lived during the year: the state you lived in on January 1, then each state you moved to, in order, up to the one you lived in on
+            December 31 (three states at most), and the day you started living in each. A move from or to another country is asked apart, as
+            living outside the United States for part of the year. Each state counts its own days or months from those dates; until a state's
+            part-year return is prepared, its return names the state you lived in on January 1 and isn't printed. It also says so when a
+            W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
             with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say

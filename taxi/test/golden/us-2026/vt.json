@@ -66,7 +66,8 @@
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
-"vtGainsExclusion":false
+"vtGainsExclusion":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -253,7 +254,8 @@
 "qualifyingChildOfOther":"no",
 "vtCivilUnion":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -454,7 +456,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -627,7 +630,8 @@
 "mortgageQualifies":"yes",
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -774,7 +778,8 @@
 "mortgageQualifies":"yes",
 "cashGiftsNot12f":"no",
 "itemizedNotTaken":"no",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -909,7 +914,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"VT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"vtUsObligationIncome":"0","vtCivilUnion":true}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"vtUsObligationIncome":"0",
+"vtCivilUnion":true,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1025,7 +1040,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1205,7 +1221,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"vtCivilUnion":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"vtCivilUnion":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1376,7 +1400,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"vtCivilUnion":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"vtCivilUnion":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1537,6 +1569,7 @@
 "qualifyingChildOfOther":"taxpayer",
 "vtCivilUnion":false,
 "priorYearCare":false,
+"hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
@@ -1728,7 +1761,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1880,7 +1914,8 @@
 "educationCredit":"aotc",
 "claimedAsDependent":true,
 "vtCivilUnion":false,
-"vtVeteran":false
+"vtVeteran":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -2023,7 +2058,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "earlyException":false,
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2167,7 +2203,8 @@
 "qualifyingChildOfOther":"no",
 "vtCivilUnion":false,
 "vtVeteran":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2343,7 +2380,8 @@
 "vtVeteran":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -2351,7 +2389,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -2651,7 +2690,8 @@
 "vtCivilUnion":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2814,7 +2854,8 @@
 "vtCivilUnion":false,
 "vtVeteran":false,
 "priorYearCare":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2867,7 +2908,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rafa Quint","role":"self","birthDate":"1986-02-02","province":"VT","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin","vtCivilUnion":false,"vtVeteran":false}}},
+"answers":{
+"p1":{"differ":{"hasValidSSN":false,"tin":"itin","vtCivilUnion":false,"vtVeteran":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2934,7 +2977,8 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "vtSelfEmploymentOutside":"10000",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -3082,7 +3126,8 @@
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
 "vtGainsExclusion":true,
-"vtUsObligationIncome":"0"
+"vtUsObligationIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3174,7 +3219,8 @@
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
 "vtGainsExclusion":false,
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3357,7 +3403,8 @@
 "publicBenefitEligible":"yes",
 "vtCivilUnion":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3534,7 +3581,8 @@
 "publicBenefitEligible":"yes",
 "vtCivilUnion":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3688,7 +3736,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3897,7 +3946,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4051,7 +4101,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4062,7 +4113,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
-"vtUsObligationIncome":"0"
+"vtUsObligationIncome":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4338,7 +4390,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4486,7 +4539,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4624,7 +4678,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
-"vtRetirementCommunityFees":"0"
+"vtRetirementCommunityFees":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4801,7 +4856,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
-"vtRetirementCommunityFees":"5000"
+"vtRetirementCommunityFees":"5000",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5013,7 +5069,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5212,7 +5269,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5368,7 +5426,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "vtCivilUnion":false,
-"vtVeteran":false
+"vtVeteran":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -5515,7 +5574,8 @@
 "vtOtherAdditions":true,
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5587,7 +5647,8 @@
 "vtOtherCredits":true,
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5659,7 +5720,8 @@
 "vtOtherSubtractions":true,
 "nomineeAmounts":false,
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5749,7 +5811,8 @@
 "couldFileJointlyYearOfDeath":true,
 "vtCivilUnion":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5892,7 +5955,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -6060,7 +6124,8 @@
 "vtEstimatedPayments":"200",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -6240,7 +6305,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -6397,7 +6463,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"VT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"vtUsObligationIncome":"0","vtCivilUnion":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"vtUsObligationIncome":"0",
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6527,7 +6603,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"VT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"vtUsObligationIncome":"0","vtCivilUnion":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"vtUsObligationIncome":"0",
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6664,7 +6750,8 @@
 "nomineeAmounts":false,
 "vtBondInterest":"100",
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6808,7 +6895,8 @@
 "nomineeAmounts":false,
 "studentLoanInterest":"4000",
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6951,7 +7039,8 @@
 "nomineeAmounts":false,
 "studentLoanInterest":"3004",
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7093,7 +7182,8 @@
 "nomineeAmounts":false,
 "studentLoanInterest":"3000",
 "vtUsObligationIncome":"0",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7227,7 +7317,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"VT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"vtUsObligationIncome":"0","vtCivilUnion":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"vtUsObligationIncome":"0",
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7368,7 +7468,8 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7510,7 +7611,8 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7664,7 +7766,8 @@
 "nomineeAmounts":false,
 "vtBondInterest":"150",
 "vtUsObligationIncome":"75",
-"vtCivilUnion":false
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7804,7 +7907,8 @@
 "qualifyingChildOfOther":"no",
 "vtVeteran":true,
 "vtCivilUnion":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7946,7 +8050,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"nomineeAmounts":false,"vtUsObligationIncome":"0","vtVeteran":true,"vtCivilUnion":false}
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"vtUsObligationIncome":"0",
+"vtVeteran":true,
+"vtCivilUnion":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -8094,7 +8205,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"vtVeteran":true
+"vtVeteran":true,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },

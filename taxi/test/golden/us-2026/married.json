@@ -54,8 +54,8 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"separate"},
 "answers":{
-"p1":{"differ":{"paidForCare":false,"partnerNotMarried":false}},
-"p2":{"differ":{"hasInterest":true,"estimatedPayments":"0","nomineeAmounts":false}}
+"p1":{"differ":{"paidForCare":false,"partnerNotMarried":false,"hasForeignAssets8938Us":false}},
+"p2":{"differ":{"hasInterest":true,"estimatedPayments":"0","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
 },
 "slips":[
 {

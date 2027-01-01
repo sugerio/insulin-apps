@@ -76,7 +76,8 @@
 "inmateWages":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying","priorDisallowedCtc":false}}
@@ -147,7 +148,8 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"itin","priorDisallowedCtc":false}}
@@ -217,7 +219,8 @@
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
 "inmateWages":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"none"}}
@@ -272,7 +275,8 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"hasValidSSN":false,"tin":"renewing","priorDisallowedCtc":false}}

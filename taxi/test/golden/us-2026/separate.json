@@ -55,7 +55,7 @@
 {"id":"p1","name":"Jordan Hale","role":"self","birthDate":"1978-04-04","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"separate"},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -133,7 +133,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["separateSpouseBoxes"]
 },
@@ -148,7 +149,8 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }
@@ -254,7 +256,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["separateSpouseBoxes"]
 },
@@ -270,7 +273,8 @@
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }
@@ -360,7 +364,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["separateSpouseBoxes"]
 },
@@ -378,7 +383,8 @@
 "itemizedNotTaken":"no",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
 }

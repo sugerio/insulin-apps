@@ -78,7 +78,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -144,7 +145,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

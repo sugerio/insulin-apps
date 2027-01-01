@@ -410,6 +410,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
           replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
           mail: mailOf(rules, evaluation, input.personId),
           lists,
+          stateForms: input.forms.some((form) => new URL(form.url).hostname !== "www.irs.gov"),
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong }, listedNames);
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
@@ -648,6 +649,7 @@ function usWorksheet(
     replaced,
     mail,
     lists,
+    stateForms,
   }: WorksheetText & {
     joint: boolean;
     /**
@@ -657,6 +659,8 @@ function usWorksheet(
     adults: { who: "self" | "spouse"; province: string | null; returns: string[] }[];
     replaced: ("self" | "spouse")[];
     mail: string | null;
+    /** A state's own forms print after the IRS's (2026's Virginia, New Jersey, New York and Arizona forms; 2025's California and New York). */
+    stateForms: boolean;
     /** A listed state's forms, which Taxi lists for the person to type into its agency's fill-in forms, or write by hand on them. */
     lists: { agency: ListedAgency; titles: string }[];
   },
@@ -712,15 +716,15 @@ function usWorksheet(
   ];
   return {
     intro: [
-      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.${lists
+      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's${stateForms ? " and the state's" : ""} own forms, filled in with what Taxi knows: ${formNames}.${lists
         .map(({ agency, titles }) =>
           agency.entry === "typed"
             ? ` After them comes the list of what to type into the ${agency.name}'s own fill-in forms, which Taxi doesn't fill in: ${titles}.`
             : ` After them comes ${listOf(agency)}, printed from its site, which Taxi doesn't fill in: ${titles}.`,
         )
         .join("")}`,
-      `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
-      `Still to do by hand before you file on paper: ${tooLong}${NUMBERS_BY_HAND} (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
+      `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name, their relationship where one word says it (such as Child or Foster child), the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
+      `Still to do by hand before you file on paper: ${tooLong}${NUMBERS_BY_HAND} (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S., and "And in the U.S." for each dependent); any other dependent's relationship (such as grandchild, niece, nephew or parent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, in foreign currency: column p on the 2025 form, q on the 2026 form);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
       // A return mailed with Form W-7 goes to the ITIN Operation, not to the usual address, and only on paper.
       ...(mail !== null
         ? [`${mail}.`]

@@ -3,8 +3,9 @@
 # amounts P.L. 119-21 writes into the Code for 2026 (Figures: US federal 2026). The law's other changes for 2026 (the
 # care credit's rate, the charitable gifts, the limit on itemized deductions, Schedule 3-A and the rest) are in the files
 # they change. Many 2026 forms are still drafts: a source marked "draft" is checked again on the final form. This year is
-# open (src/app/shared/rules/index.ts), with California's and New York's 2026 rules (states/ca/, states/ny/); it lists
-# no form of its own yet, so 2025's are its forms not out yet, which Finish and the worksheet name by agency.
+# open (src/app/shared/rules/index.ts), with California's and New York's 2026 rules (states/ca/, states/ny/); it prints
+# on the IRS's 2026 forms (forms.yaml), and 2025's forms it doesn't list yet (Schedule A, Form 8995) and Schedule 3-A
+# (schedule3a.yaml) are its forms not out yet, which Finish and the worksheet name by agency.
 #
 # The short names in a source are these documents:
 #   Rev. Proc. 2025-32: the 2026 inflation adjustments, as modified by P.L. 119-21. https://www.irs.gov/pub/irs-drop/rp-25-32.pdf

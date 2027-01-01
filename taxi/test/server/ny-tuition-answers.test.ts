@@ -6,6 +6,7 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // New York's college tuition credit on its own test through the API (SUG-12031, incident SUG-12028 F2 and F10; Figures
@@ -35,6 +36,7 @@ const nyForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: nyForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {

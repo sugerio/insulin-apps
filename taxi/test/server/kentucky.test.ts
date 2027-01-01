@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
@@ -17,7 +18,7 @@ import { goldenCase } from "../support/golden.ts";
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Kentucky's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -27,6 +28,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -105,7 +107,12 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("KY740"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses print first (SUG-8864), but for Schedule 3-A, which isn't out, with the earned
+    // income credit; Kentucky's aren't out either.
+    expect(text).toContain(
+      "filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule EIC (Form 1040), Earned Income Credit; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.",
+    );
+    expect(text).toContain("Forms not out yet IRS: Schedule 3-A (Form 1040), Federal Public Benefit");
     expect(text).toContain("Kentucky Department of Revenue: Form 740, Kentucky Individual Income Tax Return, Full-Year Residents Only");
     expect(text).toContain("Kentucky Department of Revenue: Schedule ITC, Individual Tax Credit Summary");
     expect(text).toContain("Kentucky Department of Revenue: Schedule KW-2, Kentucky Income Tax Withheld");

@@ -201,12 +201,22 @@ export const esignEditorSessionSchema = z.object({
 export type EsignEditorSession = z.infer<typeof esignEditorSessionSchema>;
 
 const templateNameSchema = z.string().trim().min(1, "Name the template").max(120, "At most 120 characters");
+/** What two template names are compared by: the case of A to Z doesn't tell them apart (SQLite's NOCASE). */
+export const templateNameKey = (name: string) => name.trim().replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 const sessionIdSchema = z.string().min(1).max(200);
 /** `POST …/esign/templates` (in a browser): keeps the boxes saved in an editing session opened on a document, as a template.
- * `onlyTemplate`: the document was uploaded just to make it, so it is archived, unless it is used elsewhere. */
-export const createEsignTemplateRequestSchema = z.strictObject({ sessionId: sessionIdSchema, name: templateNameSchema, onlyTemplate: z.boolean().optional() });
+ * `onlyTemplate`: the document was uploaded just to make it, so it is archived, unless it is used elsewhere.
+ * Templates in use have names of their own, whatever the case (ESIGN_TEMPLATE_NAME_TAKEN); `replace` names the one that has
+ * this name, as the person saw it, to archive in the same step. */
+export const createEsignTemplateRequestSchema = z.strictObject({
+  sessionId: sessionIdSchema,
+  name: templateNameSchema,
+  onlyTemplate: z.boolean().optional(),
+  replace: z.strictObject({ id: uuidSchema, version: versionSchema }).optional(),
+});
 export type CreateEsignTemplateRequest = z.output<typeof createEsignTemplateRequestSchema>;
-/** `PATCH …/esign/templates/:id` (in a browser): rename it, keep the boxes saved in a session opened on it, or archive (or restore) it. */
+/** `PATCH …/esign/templates/:id` (in a browser): rename it, keep the boxes saved in a session opened on it, or archive (or restore) it.
+ * A name another template in use has is refused; one restored may take a new `name` in the same change. */
 export const updateEsignTemplateRequestSchema = z.strictObject({
   version: versionSchema,
   name: templateNameSchema.optional(),
@@ -243,6 +253,7 @@ export const esignPacketSchema = z.object({
     templateId: uuidSchema.nullable(),
     templateName: z.string().nullable(),
     boxed: z.boolean(), // a signer has a box on its pages, from a template or placed for this send (else it is there to be read)
+    summary: esignBoxSummarySchema, // the boxes on its pages
     firstPage: z.number().int().positive(),
     pageCount: z.number().int().positive(),
   })),

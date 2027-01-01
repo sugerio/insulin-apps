@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
@@ -17,7 +18,7 @@ import { goldenCase } from "../support/golden.ts";
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and West Virginia's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -27,6 +28,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -137,9 +139,10 @@ describe("a 2026 IT-140 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("WV140"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names West Virginia's forms by their agency, and sums the IT-140 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
-    expect(text).toContain("West Virginia Tax Division: Form IT-140, West Virginia Personal Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); West Virginia's aren't: the worksheet
+    // names them by their agency, and sums the IT-140 up.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 1-A (Form 1040), Additional Deductions.");
+    expect(text).toContain("Forms not out yet West Virginia Tax Division: Form IT-140, West Virginia Personal Income Tax Return");
     expect(text).toContain("West Virginia Tax Division: Schedule M, Modifications to Adjusted Gross Income");
     // No credit: no Recap or FTC-1.
     expect(text).not.toContain("West Virginia Tax Division: Tax Credit Recap Schedule");

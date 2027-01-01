@@ -6,6 +6,7 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { openForTests } from "../../src/app/shared/rules/index.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
@@ -43,6 +44,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms }, { TAXI_TEST_OPEN_YEARS: "us:2026" });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -137,6 +139,7 @@ describe("U.S. territory bond interest on a 2026 state return, through the API",
     expect(text).not.toContain(NOTES.NY);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms }, { TAXI_TEST_OPEN_YEARS: "us:2026" });
+    await keepIrsForms2026(server.db);
     // ca-american-samoa-bond-interest's only 1099-INT is the tax-exempt one: a Californian with none instead.
     const californian = await enter(golden("ca-single-renter"));
     const californiaText = await worksheet(californian.id);

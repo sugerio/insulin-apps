@@ -46,9 +46,9 @@ const withMortgage = (input: EngineInput, box1: string): EngineInput => ({
   ...input,
   slips: input.slips.map((slip) => (slip.type === "F1098" ? { ...slip, boxes: { ...slip.boxes, 1: box1 } } : slip)),
 });
-/** The line 12b box on M's printed 2025 Form 1040. */
-function box12b(evaluation: Evaluation, personId: string): string | undefined {
-  const forms = fillForms(rules2025, evaluation, personId, personalFacts(evaluation.input, personId, { joint: false }));
+/** The line 12b box on M's printed Form 1040, 2025's unless `ruleSet` says otherwise. */
+function box12b(evaluation: Evaluation, personId: string, ruleSet = rules2025): string | undefined {
+  const forms = fillForms(ruleSet, evaluation, personId, personalFacts(evaluation.input, personId, { joint: false }));
   const mark = forms.find((each) => each.form.id === "F1040")!.marks.find((each) => each.key === "spouseItemizes");
   return mark?.kind === "tick" ? "X" : undefined;
 }
@@ -125,6 +125,18 @@ describe("the spouse filing separately of a head of household who itemizes, both
         const keeps = decide(rules2025, { ...input(withMortgage(ITEMIZES, "33700")), year: 2025 });
         expect(lines(keeps, m, ["US.noStandard", "F1040.12e"])).toEqual(["1", "3700"]);
         expect(box12b(keeps, m)).toBe("X");
+      });
+      it("a 2026 return: line 12b on M's Form 1040 follows H's itemizing, not M's own", () => {
+        // Case 3's default: H itemizes, so M has no standard deduction and takes line 12f's 900 without itemizing (line
+        // 12e 0): the box is ticked, as H itemizes on a separate return.
+        const gifts = new Evaluation(rules, input(GIFTS));
+        expect(lines(gifts, m, ["US.noStandard", "US.itemizes", "F1040.12e"])).toEqual(["1", "0", "0"]);
+        expect(box12b(gifts, m, rules)).toBe("X");
+        expect(box12b(gifts, h, rules)).toBeUndefined();
+        // Case 2: H takes the standard deduction and M itemizes 17,000 alone: blank, as H doesn't itemize.
+        const standard = decide(rules, input(STANDARD));
+        expect(lines(standard, m, ["US.noStandard", "US.itemizes"])).toEqual(["0", "1"]);
+        expect(box12b(standard, m, rules)).toBeUndefined();
       });
     });
   }

@@ -19,8 +19,8 @@ import { goldenCase } from "../support/golden.ts";
 // its IRS forms are drawn and the state's form is listed after them, before the worksheet, which names the list. No US
 // state's forms are listed yet, so the state here is a synthetic North Carolina folder added to 2025's real rules, whose
 // IRS forms are out, and in 2026 put in the place of the real one (rules/us/2026/states/nc/), on the year's rules
-// whose IRS forms aren't out, without the state folders the year's own files don't read (`withoutOtherStates`); its
-// form, Form D-400T, its address and its amounts are invented.
+// without its IRS forms, named as not out as before they were out (SUG-8864), and without the state folders the year's
+// own files don't read (`withoutOtherStates`); its form, Form D-400T, its address and its amounts are invented.
 
 const NC_FORM = "https://www.ncdor.gov/test-d-400t/open";
 const NOTES = ['Leave out page 1, "Do Not Include This Page".', "Don't mix the web-fill and handwritten versions of a form."];
@@ -116,7 +116,11 @@ function withNorthCarolina(year = 2025) {
       },
     },
   };
-  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...last.files, folder] }], () => "test"));
+  // In 2026 as before the IRS's 2026 forms were out (SUG-8864): without the year's own forms.yaml and form-layout.yaml,
+  // its federal forms are 2025's, named as not out.
+  const irsForms = year === 2026 ? [`${last.dir}/forms.yaml`, `${last.dir}/form-layout.yaml`] : [];
+  const files = last.files.filter((file) => !irsForms.includes(file.path));
+  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...files, folder] }], () => "test"));
 }
 
 /** A golden case's person, living in North Carolina. */

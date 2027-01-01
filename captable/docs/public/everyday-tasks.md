@@ -208,18 +208,25 @@ With e-signature on (**Company › Profile & Settings › E-signature**), a gran
 can go to its signers through Esign: choose **Actions › Send for signature** on its page. A grant recorded awaiting
 signatures opens it straight away.
 
-1. **Upload document.** Choose a PDF, or drop it in; it uploads by itself and is kept with the security. A document
-   already on the security or its plan can be chosen instead, or a template: the document it was made on opens with its
-   boxes in place.
+1. **Add a file.** Press the plus sign, then **Upload document** to choose a PDF or drop it in; it uploads by itself and
+   is kept with the security. A document already on the security or its plan can be chosen instead, or a template: the
+   document it was made on opens with its boxes in place.
 2. **Place the boxes.** Drag a signature and a date box to where each signer signs. On the same screen, check who signs:
    the holder's address, the company signatory (an active one with an e-mail, never the holder) and **Sign by**, which
    starts at the holder's exercise deadline if they have left, else 30 days from today. A signer Cap Table has never seen
    signed in at that address is named: invite them first (**Invite to Cap Table** for the holder; the platform's People
-   page for a signatory).
-3. **Send.** The holder signs first, then the company signatory. Each is e-mailed when it's their turn, and signs in Cap
-   Table, signed in at that address: Esign e-mails them a code to confirm it's them.
+   page for a signatory). **Add file** takes you back to the files, this one among them. Nothing is sent yet.
+3. **Add the others.** **Add another file** does the same for the next, up to 10, and 5 MB and 100
+   pages in all. **Edit** opens a file's boxes again, and
+   **Remove** takes it out of this send. A file without boxes goes along for the signers to read. Add them all now: they
+   go as one agreement, in the order listed, and once it is signed, the security is marked executed and no more can be
+   sent for it. To add one before that, void the agreement and send them all again.
+4. **Send.** It sends every file listed.
+5. **The signers sign.** The holder signs first, then the company signatory. Each is e-mailed when it's their turn, and
+   signs in Cap Table, signed in at that address: Esign e-mails them a code to confirm it's them.
 
-If a box is missing, Cap Table says what that means and asks before it sends; **Send anyway** sends:
+If a box is missing, Cap Table says what that means, and on which document when several go together, and asks before it
+sends; **Send anyway** sends:
 
 - **One signer has no box:** they aren't asked or e-mailed, and the security is marked executed without them once the
   other has filled in theirs.
@@ -227,17 +234,17 @@ If a box is missing, Cap Table says what that means and asks before it sends; **
   their signature, and the security is marked executed without it.
 - **A signer has signed already:** boxes placed for them are left out of this send, and kept only in a template.
 - **Nobody has a box:** Cap Table adds a signature page at the end, where everyone signs and dates.
+- **A signer has a signature box on one document, but only other boxes on another:** they fill those in, and that other
+  document won't show their signature. The security is still executed as signed by them.
 - **A signer has no date box:** the day they sign is recorded, but not shown beside the signature.
 
-**Save template** keeps the boxes for other documents of the same form, and sends nothing. A file you just uploaded is
+**Save template** keeps the document with its boxes to send again, and sends nothing. A file you just uploaded is
 kept only as the template, not among the security's documents (it is archived there); one already there stays. It takes you back to
-the first screen, where **Or use a template** lists it (**Manage templates**, there and on
+where you choose a file, and **Or use a template** lists it (**Manage templates**, there and on
 **Documents**, opens them under **Company › Profile & Settings** to edit, rename or archive). Choosing a template opens the document it was made on, with its
-boxes in place, ready to send; moving them there doesn't change the template. The signer sees that whole document, and Cap
-Table warns if it is also filed with another holder. To use a template's boxes on a different PDF, use **Send several
-documents together**, with one document or more. **Send several documents
-together** sends up to 10 PDFs in the order the signers read them, each with its own boxes, a template or **Read only (no
-signing)**; **Review boxes** there shows them all in Esign's editor before you send.
+boxes in place, ready to add; moving them there changes only that send. **Save template** then offers to update that template, or to save the boxes as a
+new one. Updating it archives the template as it was. The signer sees that whole document, and Cap
+Table warns if it is also filed with another holder.
 
 The **E-signature** section of the security's page follows what was sent: each signer's progress, the e-mail telling
 them their turn came (held while holder mail is on hold), and the sign-by date. **Check now** asks Esign at once; Cap
@@ -558,10 +565,12 @@ certificate is current again. While the records are frozen, no new certificate i
   **New template**: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date
   for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the
   holder's name or the number of options or shares), name the template and press **Save template**. No box is required,
-  for any signer. **Move boxes** opens the editor
-  again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; **Show
-  archived templates** lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app
-  admin turned it on, reload the page.
+  for any signer. **Update** opens the editor again to move, add or remove
+  boxes; documents already sent keep the boxes they were sent with. Two templates in use can't have the same name,
+  whatever its capitals (A to Z). If you save under a name already taken, Cap Table says who last updated that template and when:
+  **Replace it** puts the new one in its place and archives the old one, or save under another name. Archive a template
+  you no longer use; **Show archived templates** lists it, to restore it, under another name if its own was taken. The
+  editor needs e-signature to be on; if it stays blank after an app admin turned it on, reload the page.
 - The time zone decides when "today" starts for vesting and deadlines. The share unit can't change once the first record
   is in.
 - **Recent Activity** lists every change: what changed (before and after), who made it, and when. Nothing in it can be

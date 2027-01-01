@@ -1728,7 +1728,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1978,7 +1979,8 @@
 "careNextYearPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },

@@ -410,12 +410,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
-  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
-  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
-  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
-  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
-  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
-  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), your father or mother, a
+  grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of your brother
+  or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+  spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's
+  husband or wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a
+  step-grandparent (a parent of your stepparent, or a stepparent of your parent) or a foster parent is your qualifying
+  relative only if they lived with you all year as a member of your household, and as your qualifying relative never
+  makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -423,9 +425,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   let one of you who paid over 10% claim them. Head of household needs, besides being unmarried, either a qualifying
   person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
   (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
-  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
-  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
-  for a parent count toward their support, not toward the cost of their home.
+  year: they don't have to live with you. A grandparent or stepparent who didn't legally adopt you qualifies you only
+  by living with you more than half the year, or, if they died during it, more than half of the part of it they were
+  alive. Medical bills you pay for a parent count toward their support, not toward the cost of their home.
   When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
   child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
   decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
@@ -1062,7 +1064,11 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
   losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
   return yet; and it doesn't work out a combined separate
-  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A separate return
+  claims your spouse's $110 personal credit too only when your spouse isn't in Taxi and you answer that they had no gross
+  income, aren't filing a federal return and nobody can claim them as a dependent: Taxi follows the IRS's instructions,
+  which count a spouse's exemption on a separate return only when the spouse files no return, a condition Delaware's
+  statute doesn't name. Taxi counts a spouse whose return it prepares too as filing that return. A 2026 law asks 3
   years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
   or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
   prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the

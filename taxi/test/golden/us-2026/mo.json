@@ -4573,7 +4573,7 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
+"parentKind":"fatherMother",
 "paidHalfOfParentHome":true
 }
 }
@@ -6761,7 +6761,7 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
+"parentKind":"fatherMother",
 "paidHalfOfParentHome":true
 }
 }

@@ -534,12 +534,16 @@ describe("the in-app Docs", () => {
     const confirm = ((await screen.findAllByText(/^Confirm\.$/, { selector: "b" }))[0]!.closest("li")!.textContent ?? "").replace(/\s+/g, " ");
     expect(confirm).toMatch(/A box AI couldn't read at all shows with no amount, as couldn't be read: enter it with Edit \(0 if it is blank on the paper slip\) before the slip can be confirmed/);
     expect(confirm).toMatch(/A box marked \(check\) with its amount is one AI wasn't sure of, or one whose amount isn't in the file's own text: compare it with the document and change it if it differs; the slip can be confirmed as it stands/);
-    expect(confirm).toMatch(/it doesn't check PNG or JPEG files, scans and photos, a PDF with a blank or scanned page, one of more than 2 MiB or 50 pages, or a slip none of whose other amounts is in the file, such as a slip with a single amount/);
+    expect(confirm).toMatch(/it doesn't check PNG or JPEG files, scans and photos, a PDF with a blank or scanned page, one of more than 2 MiB or 50 pages, an encrypted PDF, a PDF that embeds its fonts, other PDFs whose reading it can't bound beforehand \(the Docs' How it works page says which\), or a slip none of whose other amounts is in the file, such as a slip with a single amount/);
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     expect(howItWorks).toMatch(/One with \*\*no amount\*\* is a box AI couldn't read at all/);
     expect(howItWorks).toMatch(/One marked \*\*with its amount\*\*, shown with \(check\), is a box AI wasn't sure of, or one whose amount isn't in the file's text/);
     expect(howItWorks).toMatch(/\*\*Not checked:\*\* PNG and JPEG files; scans and photos, so a PDF holding a picture of 400 pixels or more each way \(as a scanned page or a photo is, and a logo stored that large\), or with a page that has no number in its text \(a blank or scanned page\), isn't checked at all, even behind a digital cover page that prints the totals/);
     expect(howItWorks).toMatch(/a slip none of whose other amounts is in the file, such as a slip with a single amount/);
+    // What the check leaves unchecked so that no file makes it take unbounded time or memory (text-layer.ts, opensSafely; SUG-14524).
+    expect(howItWorks).toMatch(/a PDF that is encrypted \(even one that opens without a password\), is damaged or is an XFA form/);
+    expect(howItWorks).toMatch(/one of more than 2 MiB or 50 pages, or of more than 2 MiB once what it holds compressed is inflated; one showing more text than Taxi reads \(100,000 pieces of text or 500,000 characters\)/);
+    expect(howItWorks).toMatch(/one that embeds its fonts \(as many programs' PDFs do\) or has Type 3 fonts, is compressed other than the usual way, maps very many codes in its fonts, or holds reusable drawings \(form XObjects\) when its pages draw anything from elsewhere in the file/);
     // A save of the boxes sends every box with an amount, and each box sent is no longer marked (updateSlip): only a box that couldn't be read stays.
     expect(howItWorks).toMatch(/Saving the slip's boxes \(Edit, or Save and continue\) takes the mark off every box that has an amount; a box that couldn't be read stays marked until it is entered/);
     expect(howItWorks).not.toMatch(/leaves a box marked/);

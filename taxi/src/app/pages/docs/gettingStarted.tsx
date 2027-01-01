@@ -223,7 +223,9 @@ export const gettingStarted: DocTopic = {
               sure of, or one whose amount isn't in the file's own text: compare it with the document and change it if it differs; the slip can be
               confirmed as it stands. Taxi looks for each amount AI read in the text of a PDF a program made (in its fields too, for a filled-in
               form), and marks one it doesn't find; it doesn't check PNG or JPEG files, scans and photos, a PDF with a blank or scanned page, one
-              of more than 2 MiB or 50 pages, or a slip none of whose other amounts is in the file, such as a slip with a single amount. A mark is a
+              of more than 2 MiB or 50 pages, an encrypted PDF, a PDF that embeds its fonts, other PDFs whose reading it can't bound beforehand
+              (the Docs' How it works page says which), or a slip none of whose other amounts is in the file, such as a slip with a single
+              amount. A mark is a
               reason to look, not a proof: the number found may be another box's, and an amount AI added up where the document prints no total is
               marked. A T5008 often has no cost (box 20): type it in from your records, or the gain
               can't be worked out. Changing a slip makes it unconfirmed again. A slip that may be the same as one above it (the same kind, from the same issuer,

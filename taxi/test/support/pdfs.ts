@@ -236,3 +236,80 @@ function concat(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   }
   return out;
 }
+
+/** A part of a hand-written PDF: an object's text, or a stream's dictionary entries and its data. */
+export type RawObject = string | { dict: string; data: Uint8Array | string };
+
+/**
+ * A PDF written by hand, object by object (the first is the catalog), for files pdf-lib won't write: the hostile ones the
+ * check must leave unchecked without reading them (text-layer.ts, opensSafely).
+ */
+export function rawPdf(objects: RawObject[]): Uint8Array<ArrayBuffer> {
+  const parts: Uint8Array[] = [latin1("%PDF-1.7\n")];
+  let length = parts[0]!.length;
+  const offsets: number[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(length);
+    const body =
+      typeof object === "string"
+        ? latin1(`${index + 1} 0 obj\n${object}\nendobj\n`)
+        : concat([latin1(`${index + 1} 0 obj\n<< ${object.dict} /Length ${object.data.length} >>\nstream\n`), typeof object.data === "string" ? latin1(object.data) : object.data, latin1("\nendstream\nendobj\n")]);
+    parts.push(body);
+    length += body.length;
+  });
+  const xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}`;
+  parts.push(latin1(`${xref}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`));
+  return concat(parts);
+}
+
+const latin1 = (text: string) => Uint8Array.from(text, (character) => character.charCodeAt(0));
+const HELVETICA = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+/** A page's text, with a number on it, in Helvetica as /F1: the page of a raw PDF that would otherwise be checked. */
+export const SLIP_TEXT = "BT /F1 12 Tf 72 700 Td (14 Employment income 60,000.00) Tj ET\n";
+
+/** A one-page raw PDF: its content stream (compressed unless `plain`), and more resources and objects after the page's. */
+export function rawPage(content: string | Uint8Array, options: { plain?: boolean; resources?: string; filter?: string; objects?: RawObject[] } = {}): Uint8Array<ArrayBuffer> {
+  const data = typeof content === "string" ? latin1(content) : content;
+  return rawPdf([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> ${options.resources ?? ""} >> /Contents 5 0 R >>`,
+    HELVETICA,
+    options.plain ? { dict: options.filter ?? "", data } : { dict: options.filter ?? "/Filter /FlateDecode", data: deflateSync(data) },
+    ...(options.objects ?? []),
+  ]);
+}
+
+/** A page whose content stream inflates to `mib` MiB: a slip's line, then spaces (a compression bomb, when large). */
+export function compressionBomb(mib: number): Uint8Array<ArrayBuffer> {
+  const content = new Uint8Array(SLIP_TEXT.length + mib * 1024 * 1024).fill(0x20);
+  content.set(latin1(SLIP_TEXT));
+  return rawPage(content);
+}
+
+/**
+ * A page drawing form XObject 6, the first of forms `levels` deep: each draws `names` (the next form, as /X, or the next
+ * two, as /A and /B) `fan` times, and the last shows a number (or, with `text` false, draws a line and shows nothing).
+ * Nested ten times five deep, that is 100,000 drawings.
+ */
+export function nestedForms(levels: number, fan: number, names: "X" | "AB" = "X", text = true): Uint8Array<ArrayBuffer> {
+  const width = names === "X" ? 1 : 2;
+  const objects: RawObject[] = [];
+  for (let level = 0; level < levels; level += 1) {
+    const leaf = level === levels - 1;
+    const next = 6 + (level + 1) * width;
+    const xobjects = names === "X" ? `/X ${next} 0 R` : `/A ${next} 0 R /B ${next + 1} 0 R`;
+    const body = leaf ? (text ? "BT /F1 1 Tf (12345.67) Tj ET" : "0 0 m 1 1 l S") : Array.from({ length: fan }, () => (names === "X" ? "/X Do" : "/A Do /B Do")).join(" ");
+    for (let copy = 0; copy < width; copy += 1) {
+      objects.push({ dict: `/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> ${leaf ? "" : `/XObject << ${xobjects} >>`} >>`, data: body });
+    }
+  }
+  return rawPage(`${SLIP_TEXT}${names === "X" ? "/X Do" : "/A Do /B Do"}`, { resources: names === "X" ? "/XObject << /X 6 0 R >>" : "/XObject << /A 6 0 R /B 7 0 R >>", objects });
+}
+
+/** The first bytes of a JPEG up to its frame header: `width` by `height`, of `colours` colours. */
+export function jpegHeader(width: number, height: number, colours = 3): Uint8Array<ArrayBuffer> {
+  const app0 = [0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00];
+  const frame = [0xff, 0xc0, 0x00, 8 + 3 * colours, 8, height >> 8, height & 0xff, width >> 8, width & 0xff, colours, ...Array.from({ length: colours }, (_, index) => [index + 1, 0x11, 0]).flat()];
+  return new Uint8Array([0xff, 0xd8, ...app0, ...frame, 0xff, 0xd9]) as Uint8Array<ArrayBuffer>;
+}

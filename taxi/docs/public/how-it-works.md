@@ -100,11 +100,16 @@ handled as any upload is (above): kept as uploaded and sent to AI to be read.
 
 **Not checked:** PNG and JPEG files; scans and photos, so a PDF holding a picture of 400 pixels or more each way (as a
 scanned page or a photo is, and a logo stored that large), or with a page that has no number in its text (a blank or
-scanned page), isn't checked at all, even behind a digital cover page that prints the totals; a PDF that needs a
-password, is damaged or is an XFA form (the IRS's fillable forms are); one of more than 2 MiB or 50 pages; a slip none
-of whose other amounts is in the file, such as a slip with a single amount; codes (a W-2's box 12 code) and amounts of 0.
-A box AI left out, or a slip read as someone else's or as another kind, isn't caught either. A reading that adds nothing
-to a slip already in the year isn't added (above), and a mark it would have had goes with it.
+scanned page), isn't checked at all, even behind a digital cover page that prints the totals; a PDF that is encrypted
+(even one that opens without a password), is damaged or is an XFA form (the IRS's fillable forms are); one of more than
+2 MiB or 50 pages, or of more than 2 MiB once what it holds compressed is inflated; one showing more text than Taxi
+reads (100,000 pieces of text or 500,000 characters); a PDF built in a way that could make reading it take unbounded
+time or memory in the app's server, which Taxi tells from the file's bytes before reading it: one that embeds its fonts
+(as many programs' PDFs do) or has Type 3 fonts, is compressed other than the usual way, maps very many codes in its
+fonts, or holds reusable drawings (form XObjects) when its pages draw anything from elsewhere in the file; a slip none
+of whose other amounts is in the file, such as a slip with a single amount; codes (a W-2's box 12 code) and amounts of
+0. A box AI left out, or a slip read as someone else's or as another kind, isn't caught either. A reading that adds
+nothing to a slip already in the year isn't added (above), and a mark it would have had goes with it.
 
 Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (the contributions made
 after the previous year's RRSP deadline, up to the year's own, 60 days after the year ends), official donation

@@ -7,7 +7,7 @@ import type { Person, ReadResult, SlipList, TaxYear } from "#shared";
 import type { ReadOutcome, ReadSlip, SlipReader } from "../../src/app/server/lib/reader.ts";
 import type { FileNumbers } from "../../src/app/server/lib/text-layer.ts";
 import { ORIGIN, OWNER, identityHeaders, startServer, type TestServer } from "../support/server.ts";
-import { digitalSlip, fillableSlip, scannedSlip, splitCentsSlip, withBlankPage, type Row } from "../support/pdfs.ts";
+import { compressionBomb, digitalSlip, fillableSlip, nestedForms, scannedSlip, splitCentsSlip, withBlankPage, type Row } from "../support/pdfs.ts";
 
 // An amount AI read from a digital PDF that the file's text holds nowhere comes back unsure, for the person to check at
 // Confirm (server/lib/text-layer.ts), on an upload and on a file read again. The reader gives recorded answers: no test
@@ -199,6 +199,18 @@ describe("a file that isn't checked", () => {
     await json<ReadResult>(upload(await scannedSlip(PRINTED), "scan.pdf"));
     expect(checks).toEqual([null]);
     expect((await slipsOf())[0]).toMatchObject({ boxes: { 22: "9100" }, unsure: [] });
+  });
+
+  it("flags nothing in a hostile PDF, left unchecked before PDF.js opens it, and the upload and its reading go on (SUG-14524)", async () => {
+    await couple();
+    answers.push(read([MISREAD]), read([{ ...MISREAD, issuer: "Birch Ltd" }]));
+    const started = performance.now();
+    // A 300 KB file that inflates to 300 MB, and forms five deep each drawing the next ten times.
+    expect((await json<ReadResult>(upload(compressionBomb(300), "bomb.pdf"))).status).toBe("read");
+    expect((await json<ReadResult>(upload(nestedForms(5, 10), "forms.pdf"))).status).toBe("read");
+    expect(checks).toEqual([null, null]);
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect((await slipsOf()).map((slip) => slip.unsure)).toEqual([[], []]);
   });
 
   it("flags nothing in a file with a blank page: an expected miss", async () => {

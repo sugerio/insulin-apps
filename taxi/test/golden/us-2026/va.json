@@ -1701,7 +1701,8 @@
 "vaDependantIncome":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace","vaOtherStateInterest"]
 }

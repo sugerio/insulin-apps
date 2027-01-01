@@ -225,7 +225,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -313,7 +314,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimerRefundOnly":false,"qualifyingChildOfOther":"taxpayer","priorYearCare":false}
+"differ":{
+"canBeClaimed":true,
+"claimerRefundOnly":false,
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -388,7 +395,8 @@
 "claimerRefundOnly":true,
 "qualifyingChildOfOther":"refundOnly",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

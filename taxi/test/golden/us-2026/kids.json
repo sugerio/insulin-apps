@@ -152,7 +152,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -241,7 +242,12 @@
 },
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"priorYearCare":false},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"priorYearCare":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState","wantsPublicBenefit","publicBenefitEligible"]
 },
 "p2":{

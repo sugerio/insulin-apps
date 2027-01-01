@@ -1221,7 +1221,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"gaUnbornDependents":"1","claimedAsDependent":false,"claimerRefundOnly":true},
+"differ":{
+"canBeClaimed":true,
+"gaUnbornDependents":"1",
+"claimedAsDependent":false,
+"claimerRefundOnly":true,
+"hasForeignAssets8938Us":false
+},
 "absent":["hasMarketplace"]
 }
 },
@@ -2234,7 +2240,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

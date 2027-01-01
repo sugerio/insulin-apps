@@ -761,9 +761,10 @@ test('S12: a credential change, and a suspension, landing just before the challe
   assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', control.id), 1)
 })
 
-// F1 (PR #290's review): a sign-in that grants nothing leaves the browser as it was, and `login` is logged once per
-// sign-in, only once its session exists. A sign-in's session used to delete the sessions the browser presented before
-// its own insert, which may refuse, and single sign-on logged `login` before its session or code step.
+// F1 (PR #290's review): a sign-in that grants nothing leaves the browser as it was, and single sign-on logs `login`
+// once per sign-in, only once its session exists (password and Google sign-in log it before their session is stored:
+// DESIGN.md §5.1). A sign-in's session used to delete the sessions the browser presented before its own insert, which
+// may refuse, and single sign-on logged `login` before its session or code step.
 
 /** A browser signed in as `person`: a session straight in the database, its cookie in the browser. */
 async function browserSignedIn(person) {

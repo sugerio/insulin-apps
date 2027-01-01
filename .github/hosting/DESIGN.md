@@ -432,8 +432,11 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 - **A sign-in's session.** Every way in ends in a brand-new session, never one the browser presented. The sessions the
   browser presented end in the batch that stores the new one, and only once it is stored, so a sign-in refused at the
   last moment (its identity provider turned off, a credential change, password sign-in turned off) leaves the browser
-  signed in as it was. `login` is logged once per sign-in, when its session exists: with two-step sign-in, by the
-  code step.
+  signed in as it was. Single sign-on logs `login` once its session exists (with two-step sign-in, at the code step).
+  Password and Google sign-in log `login` when the password or the Google identity checks out, before the session is
+  stored, so a sign-in refused at the last moment still logs one, and with two-step sign-in the code step logs a
+  second. A confirmation or reset link's sign-in logs `login` only with two-step sign-in, at the code step, once its
+  session exists.
 
 ### 5.2 MCP clients (Claude, Codex, Gemini, opencode, …)
 

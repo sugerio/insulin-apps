@@ -141,6 +141,11 @@ export interface Config {
   repositoryUrl: string | null
   /** SITE_ENV=test: capture mail in D1 and relax cookie rules on http://*.localhost. Never set by the deploy. */
   testMode: boolean
+  /**
+   * SITE_LOCAL_ORIGIN's scheme and port, or null: where the local stack listens, so that the tick reaches the apps at
+   * the origin their other requests arrive at (scheduled.ts). Always null outside test mode.
+   */
+  localOrigin: LocalOrigin | null
   db: D1Database
   /** Null in test mode, where mail goes to the `mail_capture` table instead. */
   email: SendEmail | null
@@ -157,6 +162,13 @@ export interface Config {
 }
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problems: string[] }
+
+/** The local stack's scheme and port (SITE_LOCAL_ORIGIN, local development and tests only). */
+export interface LocalOrigin {
+  scheme: 'http:' | 'https:'
+  /** 1 to 65535, never empty: a default port, which URL drops (`:443`, `:80`), is refused, as is 0. */
+  port: string
+}
 
 export const RESERVED_APP_NAMES = new Set([
   'auth', 'www', 'api', 'admin', 'app', 'apps', 'mail', 'email', 'cf-bounce', 'gateway', 'static', 'assets',
@@ -196,6 +208,23 @@ export function parseSender(input: unknown): { email: string; name: string } | n
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+/**
+ * SITE_LOCAL_ORIGIN: exactly `http://<domain>:<port>` or `https://<domain>:<port>`, or null. The value must be what URL
+ * makes of it, so a default port URL drops, a trailing slash, a path, a `?` or `#` (even empty), userinfo, another host
+ * and any spelling URL rewrites are all refused.
+ */
+export function parseLocalOrigin(value: string, domain: string): LocalOrigin | null {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+  if (value !== `${url.protocol}//${url.host}` || url.hostname !== domain || !/^[1-9][0-9]*$/.test(url.port)) return null
+  return { scheme: url.protocol, port: url.port }
 }
 
 function httpsUrl(value: unknown): string | null {
@@ -675,6 +704,16 @@ export function readConfig(env: Env): ConfigResult {
   const siteEnv = text(env.SITE_ENV)
   const testMode = siteEnv === 'test' && domain.endsWith('.localhost')
   if (siteEnv && !testMode) problems.push('SITE_ENV (only "test", and only with a .localhost SITE_DOMAIN)')
+  // The local stack's own origin (startDev sets it), which the tick reaches the apps at. It is never used outside test
+  // mode: a stray value is ignored and logged by name, so it can't take the site down or change its URLs.
+  const rawLocalOrigin: unknown = env.SITE_LOCAL_ORIGIN
+  const localOriginSet = rawLocalOrigin != null && (typeof rawLocalOrigin !== 'string' || rawLocalOrigin.trim() !== '')
+  let localOrigin: LocalOrigin | null = null
+  if (localOriginSet && !testMode) log('config_local_origin_ignored')
+  else if (localOriginSet) {
+    localOrigin = typeof rawLocalOrigin === 'string' ? parseLocalOrigin(rawLocalOrigin, domain) : null
+    if (!localOrigin) problems.push('SITE_LOCAL_ORIGIN (only http:// or https://, SITE_DOMAIN and a port)')
+  }
   const apps = HOSTNAME.test(domain) ? parseApps(env, domain, problems) : []
 
   const googleClientId = text(env.GOOGLE_CLIENT_ID)
@@ -721,6 +760,7 @@ export function readConfig(env: Env): ConfigResult {
       issuesUrl: issuesUrlFrom(apps),
       repositoryUrl: repositoryUrlFrom(apps),
       testMode,
+      localOrigin,
       db: env.DB!,
       email: testMode ? null : env.EMAIL!,
       rlAuth: env.RL_AUTH!,

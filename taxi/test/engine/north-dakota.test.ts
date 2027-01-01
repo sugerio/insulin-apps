@@ -304,7 +304,7 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
 
   it("counts each spouse's part of the taxable dependent care benefits (Form 1040, line 1e) in the credit's qualified income, as the filer's return shares them", () => {
     const care = (box10: Record<string, string>) => {
-      const input = golden("nd-marriage-penalty-credit", { p1: { careStudentMonths: "0", careDisabledMonths: "0" }, p2: { careStudentMonths: "0", careDisabledMonths: "0" } });
+      const input = golden("nd-marriage-penalty-credit", { p1: { careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false }, p2: { careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false } });
       input.slips = input.slips.map((slip) => (slip.type === "W2" && box10[slip.person] ? { ...slip, boxes: { ...slip.boxes, "10": box10[slip.person]! } } : slip));
       return input;
     };

@@ -405,7 +405,7 @@ federal adjusted gross income, takes off your social security, U.S. bond interes
 it subtracts its standard deduction ($3,605, $8,240 for a couple, $6,180 for a head of household), or your Kansas
 itemized deductions (allowed even if you don't itemize federally), and an exemption allowance of $9,160 ($18,320 for a
 couple) plus $2,320 for each dependant, each disabled veteran and each certificate of stillbirth, and taxes the rest at
-5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
+5.2% and 5.58%; someone Kansas doesn't require to file owes no Kansas tax, and Taxi prints line 8 as $0. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
 (17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
 (filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
 issued during the year or after it. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
@@ -715,7 +715,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
   each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  up to the benefits. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion
+  and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't
+  prepare such a return and says so; nor one with box 10 over the law's limit.
+  Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is

@@ -806,6 +806,7 @@ describe("2025 US forms", () => {
         answers: { ...ava.answers, careExpenses: paid, careAccountPaid: accountPaid },
       }));
       input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
+      input.answers.p1 = { ...input.answers.p1, careBenefitsOverPlan: false };
       return input;
     };
     // Two children under 4 at $2,500.50, $1,000 of each paid by the account, $2,000 of benefits excluded: column C is

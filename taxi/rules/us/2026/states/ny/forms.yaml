@@ -375,7 +375,7 @@ forms:
   IT203B:
     title: Form IT-203-B, Nonresident and Part-Year Resident Income Allocation and College Tuition Itemized Deduction Worksheet
     url: https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
-    applies: "line.NYNR.ownScheduleA == 1 or line.IT203.H == 1"
+    applies: "(line.NYNR.ownScheduleA == 1 and line.NYNR.ownScheduleARefused == 0) or line.IT203.H == 1"
     wholeDollars: true
     fields:
       names: { text: returnNames }

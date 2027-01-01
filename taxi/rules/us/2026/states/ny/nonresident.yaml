@@ -279,6 +279,17 @@ lines:
       Instructions, item D and line 55: Yonkers residents, domiciled there or residents without a home there (Resident,
       p. 31); none on a nonresident's Form IT-203 (IT-203-I (2026), line 54)
 
+  # Build America Bond interest changes a separate return's household credit (line 39, table 3) on Form IT-203 as on Form
+  # IT-201: a nonresident's separate return is a New York return too (the second opinion's review of SUG-12313).
+  NYS.babAsked:
+    label: Build America Bond interest can change this person's New York credits (1 for yes)
+    formula: >-
+      if(round(line.NYS.ownInterestBox1, 0) <= 0, 0,
+      if(line.US.separate == 1,
+      if((line.NYS.files == 0 and line.IT203.files == 0 or line.US.claimable == 1) and (not family.partnerInYear or spouse.line.NYS.files == 0 and spouse.line.IT203.files == 0 or spouse.line.US.claimable == 1), 0,
+      max(line.NYS.babTablesChange, if(line.US.claimable == 0, line.NYS.babCareChanges, 0))),
+      if(line.US.claimable == 1, 0, max(line.NYS.babTablesChange, line.NYS.babCareChanges))))
+
   # Each person's New York wages (Figures §4; decision 3): box 1 of a Form W-2 that shows New York when every workday of
   # the job was in New York State, or Schedule A's line 1p when some were outside it. A W-2 with two state lines is two
   # slips, the federal boxes on the first (year.yaml's reading notes): the New York line must be the first
@@ -310,11 +321,18 @@ lines:
       outside of New York State while a nonresident", days at home included (Figures §4)
   NYNR.ownNyWages:
     label: This person's wages for work done in New York State as a nonresident
-    formula: "if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleA == 1, line.IT203B.1p, line.NYNR.ownW2Wages))"
+    formula: >-
+      if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleA == 1, if(line.NYNR.ownScheduleARefused == 1, 0, line.IT203B.1p),
+      line.NYNR.ownW2Wages))
     source: >-
       IT-203-I (2026), line 1: box 1 of the job's Form W-2 when every workday was in New York State, otherwise Form
       IT-203-B, Schedule A, line 1p; never box 16 alone (Taxi Lead's decision 3, SUG-12306)
 
+  # A Schedule A Taxi refuses whatever its days (NYNRSCOPE.wages): a second New York job, or the spouse's on a joint IT-203.
+  # Its days aren't asked then.
+  NYNR.ownScheduleARefused:
+    label: This person's Schedule A is one Taxi refuses whatever its days (1 for yes)
+    formula: 'if(line.NYNR.ownScheduleA == 1 and (line.NYNR.ownW2s > 1 or (person.role == "spouse" and line.IT203.joint == 1)), 1, 0)'
   # Form IT-203-B, Schedule A, for the one job of this person with workdays in and outside New York State (IT-203-B
   # (2026), lines 1a to 1p).
   IT203B.1a:
@@ -560,7 +578,7 @@ lines:
     label: Form IT-203-C is filed with the joint Form IT-203 (1 for yes)
     formula: >-
       if(line.IT203.files == 1 and line.IT203.joint == 1 and person.role == "self",
-      if(line.NYNR.ownNyWages == 0 or spouse.line.NYNR.ownNyWages == 0, 1, 0), 0)
+      if((line.NYNR.ownNyWages == 0 and spouse.line.NYNR.ownNyWages > 0) or (line.NYNR.ownNyWages > 0 and spouse.line.NYNR.ownNyWages == 0), 1, 0), 0)
     source: >-
       IT-203-I (2026), Item A: both spouses nonresidents filing jointly, one with no New York source income: that spouse
       doesn't sign Form IT-203, and Form IT-203-C is completed and attached
@@ -603,9 +621,9 @@ lines:
   NYNR.ownWagesRefused:
     label: This person's wages Form IT-203 can't take as Taxi works it out (1 for each reason)
     formula: >-
-      if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownW2s > 1, 1, 0)
-      + if(line.NYNR.ownScheduleA == 1, if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, 1, 0), 0)
-      + if(line.NYNR.ownScheduleA == 1 and line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, 1, 0), 0)
+      if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleARefused == 1, 1, if(line.NYNR.ownScheduleA == 1,
+      if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, 1, 0)
+      + if(line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, 1, 0), 0), 0))
       + if(line.NYNR.ownNyLinesAlone > 0, 1, if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, 1, 0), 0)))
   NYNRSCOPE.wages:
     label: Wages Form IT-203 can't take as Taxi works it out, and the Yonkers nonresident earnings tax
@@ -615,9 +633,9 @@ lines:
       + if(line.NYNR.ownW2Wages > 0, if(answer.nyAllocatedIncome, unsupported("Income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F or a business volume allocation, which Taxi doesn't work out"), 0), 0)
       + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownW2Wages > 0, if(spouse.answer.nyAllocatedIncome, unsupported("Your spouse's income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F or a business volume allocation, which Taxi doesn't work out"), 0), 0), 0)
       + if(line.NYNR.ownWagesRefused == 0, 0,
-      if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownW2s > 1, unsupported("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs: Form IT-203-B needs a Schedule A for each job with workdays both in and outside New York, and Taxi works out one only for your only New York job"), 0)
-      + if(line.NYNR.ownScheduleA == 1, if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, unsupported("Your days for Form IT-203-B's Schedule A don't fit together: the days you worked (those employed less the days you didn't work) must be more than 0, the days worked outside New York State no more than them, and the days at home no more than those. Check them on Income"), 0), 0)
-      + if(line.NYNR.ownScheduleA == 1 and line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, unsupported("Your employer made your home office one of its own offices: the days you worked there count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out"), 0), 0)
+      if(line.NYNR.ownScheduleARefused == 1, unsupported("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs: Form IT-203-B needs a Schedule A for each job with workdays both in and outside New York, and Taxi works out one only for your only New York job"),
+      if(line.NYNR.ownScheduleA == 1, if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, unsupported("Your days for Form IT-203-B's Schedule A don't fit together: the days you worked (those employed less the days you didn't work) must be more than 0, the days worked outside New York State no more than them, and the days at home no more than those. Check them on Income"), 0)
+      + if(line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, unsupported("Your employer made your home office one of its own offices: the days you worked there count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out"), 0), 0), 0))
       + if(line.NYNR.ownNyLinesAlone > 0, unsupported("A Form W-2 shows New York on a line without its federal boxes: Form IT-203 takes a job's New York wages from its federal wages (box 1), not from box 16. If both are one W-2's two state lines, enter the federal boxes on the W-2 with New York's line at Confirm"),
       if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, unsupported("While you lived outside New York, you worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0)))
       + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownScheduleA == 1,

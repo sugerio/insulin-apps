@@ -116,6 +116,8 @@ describe("Form IT-203's New York wages (line 1)", () => {
     expect(refused(changed(scheduleA, { nyHomeOfficeEmployer: true }))).toContain("Your employer made your home office one of its own offices");
     const second = [...scheduleA.slips, w2("p1-w2-1", { "1": "20000", "2": "2000", "3": "20000", "4": "1240", "5": "20000", "6": "290", "15": "NY", "16": "20000", "17": "900" }, "Midtown Advisory LLC")];
     expect(refused(changed(scheduleA, {}, second))).toContain("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs");
+    // Refused whatever the days: they aren't asked then.
+    expect(askedOf(changed(scheduleA, {}, second))).not.toContain("nyDaysTotal");
     // Two New York jobs with every workday in New York: both W-2s' box 1.
     expect(line(changed(scheduleA, { nyWorkedOutside: false }, second), "IT203.1s")).toBe("130000");
   });
@@ -252,6 +254,8 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
       {},
     );
     expect(refused(both)).toContain("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for each of you");
+    // Refused whatever the days: the spouse isn't asked them.
+    expect(askedOf(changed(both, { nyDaysTotal: undefined, nyDaysOutside: undefined }, undefined, "p2"), "p2")).not.toContain("nyDaysTotal");
   });
 
   it("refuses New York tax withheld on a 1099-INT, and stops the printing", () => {

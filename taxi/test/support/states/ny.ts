@@ -44,6 +44,7 @@ export default {
     "NYNRSCOPE.income": "income and adjustments whose New York part Form IT-203 needs and Taxi doesn't work out: zero, or says so",
     "NYNRSCOPE.withholding": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, on Form IT-203: zero, or says so",
     "NYNR.ownWagesRefused": "a person's wages Form IT-203 can't take as Taxi works it out: zero, or NYNRSCOPE.wages says so",
+    "NYNR.ownScheduleARefused": "a Schedule A Taxi refuses whatever its days (a second New York job, or a joint return's spouse's): zero, or NYNRSCOPE.wages says so",
     "NYNR.ownNyLinesAlone": "a New York line of a Form W-2 entered without the federal boxes: zero, or NYNRSCOPE.wages says so",
     "IT203B.1f": "Form IT-203-B's other nonworking days, 0 in the figures' cases (SUG-12306): test/engine/new-york-nonresident.test.ts works Schedule A out with them",
   },

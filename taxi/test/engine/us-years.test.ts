@@ -277,6 +277,8 @@ describe("the year in the US rule texts", () => {
         // No New York City or Yonkers resident tax without a New York resident's return: Form IT-203 reads Form IT-201's
         // lines (SUG-12313, IT-203-I (2026) lines 51 to 54)
         ...["NYS.nyc", "NYS.yonkers"],
+        // A nonresident's separate Form IT-203 is a New York return for the Build America Bond question too (SUG-12313)
+        "NYS.babAsked",
       ].sort(),
     );
   });

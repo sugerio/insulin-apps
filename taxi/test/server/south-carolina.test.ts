@@ -4,18 +4,19 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
 // South Carolina's 2026 SC1040 through the API (SUG-11852), the United States' 2026 being open: a couple filing jointly
-// with three children, from the golden case sc-joint-children, is worked out as the case says, and its PDF is the
-// worksheet alone, naming the SC1040 and Schedule ADJ as not out yet by the South Carolina Department of Revenue, with
-// South Carolina's caution; a refusal keeps it from printing.
+// with three children, from the golden case sc-joint-children, is worked out as the case says, and its PDF is the IRS's
+// 2026 forms it uses and the worksheet, naming the SC1040 and Schedule ADJ as not out yet by the South Carolina
+// Department of Revenue, with South Carolina's caution; a refusal keeps it from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and South Carolina's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -25,6 +26,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -100,9 +102,12 @@ describe("a 2026 SC1040 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("SC1040"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names South Carolina's forms by their agency, and sums the SC1040 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
-    expect(text).toContain("South Carolina Department of Revenue: Form SC1040, Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); South Carolina's aren't: the worksheet
+    // names them by their agency, and sums the SC1040 up.
+    expect(text).toContain(
+      "filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.",
+    );
+    expect(text).toContain("Forms not out yet South Carolina Department of Revenue: Form SC1040, Individual Income Tax Return");
     expect(text).toContain("South Carolina Department of Revenue: Schedule ADJ, South Carolina Adjustments Schedule");
     // No earned income tax credit: no SC1040TC.
     expect(text).not.toContain("Form SC1040TC, Tax Credits");

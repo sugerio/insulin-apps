@@ -2521,6 +2521,9 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.mortgageDebtSeparate": "mortgage debt",
       "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
+      // 2026 only (rules/us/2026/amt.yaml): the same band, on Form 6251 line 6 without lines 2c through 3, for Who Must File
+      // item 4 (tax check SUG-13847, F1).
+      "lines US.amtBandSeparateX": "the AMT's 26% band",
       "lines MN.k12Credit": "Minnesota Form M1",
       "lines MNSCOPE.marriedHoh": "Minnesota Form M1",
       // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
@@ -2553,7 +2556,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "lines US.amtBandSeparateX", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {

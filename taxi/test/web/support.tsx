@@ -6,6 +6,7 @@ import { routes } from "../../src/app/router.tsx";
 import type { AppOptions } from "../../src/app/server/app.ts";
 import { rememberProfile } from "../../src/app/lib/profile.ts";
 import { openForTests, openedForTests } from "../../src/app/shared/rules/index.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { ORIGIN, OWNER, identityHeaders, startServer, type Identity, type TestBindings, type TestServer } from "../support/server.ts";
 
 // Renders the whole app (router, auth, shell) at a path, with the browser's fetch answered by the real server and a
@@ -33,6 +34,8 @@ export async function renderApp(
   } = {},
 ) {
   server = await startServer({ enforceSameOrigin: false, ...options.server }, options.env);
+  // The IRS's 2026 forms, as the server keeps them once downloaded: a 2026 US return prints on them (SUG-8864).
+  await keepIrsForms2026(server.db);
   await options.seed?.(server);
   const as = options.as ?? OWNER;
   const app = server;

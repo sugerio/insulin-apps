@@ -3,18 +3,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
 // Delaware's 2026 Form PIT-RES through the API (SUG-12300), the United States' 2026 being open: a couple filing jointly
 // with three children, from the golden case de-joint-children, gets a combined separate Form PIT-RES (Filing Status 4),
-// worked out as the case says, and its PDF is the worksheet alone, naming Form PIT-RES and Schedule PIT-RSS as not out
-// yet by the Delaware Division of Revenue, nothing of Delaware's drawn; a refusal keeps it from printing.
+// worked out as the case says, and its PDF is the IRS's 2026 forms it uses and the worksheet, naming Form PIT-RES and
+// Schedule PIT-RSS as not out yet by the Delaware Division of Revenue, nothing of Delaware's drawn; a refusal keeps it
+// from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Delaware's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -24,6 +26,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -98,7 +101,8 @@ describe("a 2026 Delaware Form PIT-RES through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("PITRES"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Delaware's aren't.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.");
     expect(text).toContain("Delaware Division of Revenue: Form PIT-RES, Delaware Individual Resident Income Tax Return");
     expect(text).toContain("Delaware Division of Revenue: Schedule PIT-RSS, Delaware Resident Schedules");
     expect(text).not.toContain("Schedule PIT-RSA");

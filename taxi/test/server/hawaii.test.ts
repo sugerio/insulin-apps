@@ -4,17 +4,18 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // Hawaii's 2026 Form N-11 through the API (SUG-12286), the United States' 2026 being open: a couple filing jointly with
-// three children, from the golden case hi-joint-children, is worked out as the case says, and its PDF is the worksheet
-// alone, naming Form N-11 as not out yet by the Hawaii Department of Taxation, with Hawaii's lines; a refusal keeps it from
-// printing.
+// three children, from the golden case hi-joint-children, is worked out as the case says, and its PDF is the IRS's 2026
+// forms it uses and the worksheet, naming Form N-11 as not out yet by the Hawaii Department of Taxation, with Hawaii's
+// lines; a refusal keeps it from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Hawaii's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -24,6 +25,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -99,8 +101,9 @@ describe("a 2026 Form N-11 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("HI11"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Hawaii's by its agency, and sums Form N-11 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Hawaii's aren't: the worksheet names them by
+    // their agency, and sums Form N-11 up.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.");
     expect(text).toContain("Hawaii Department of Taxation: Form N-11, Individual Income Tax Return (Resident)");
     // The $25 car seat credit is on Form N-11 itself: no schedule.
     expect(text).not.toContain("Schedule X, Tax Credits for Hawaii Residents");

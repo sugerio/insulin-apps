@@ -115,7 +115,7 @@ lines:
 
   # Whether the return of the state is a nonresident's: the person's own kind of return there (state.kind), or, on a joint
   # federal return of a couple who lived in one state, the spouse's, so a couple's return of a state where only the
-  # spouse earned is a nonresident's on both sides. No state Taxi prepares has one yet (each prepares a resident's).
+  # spouse earned is a nonresident's on both sides. New York's Form IT-203 is the first (SUG-12313).
   ST.nonresident:
     label: The return of the state is a nonresident's (1 for yes)
     formula: >-

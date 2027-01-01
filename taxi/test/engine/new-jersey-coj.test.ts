@@ -63,10 +63,12 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     // Line 3 to seven decimals, half up: 90,000 / 90,200 = 0.99778270…, and 10,000 / 2,560,000 = 0.00390625 exactly, an
     // eighth decimal 5, rounds up to 0.0039063 (half even would give 0.0039062).
     expect(line(binds, "NJCOJ.3")).toBe("0.9977827");
+    // On Delaware's lines, whose nonresident return Taxi doesn't prepare, so line 1 is the entry (New York's Form IT-203,
+    // which Taxi prepares from SUG-12313, would give its own line 31).
     const free2 = golden("nj-coj-ny-limit-not-binding");
     const tie = changed("nj-coj-ny-limit-not-binding", {
       answers: { p1: { njCojIncome: "10000" } },
-      slips: free2.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, ...(slip.boxes["1"] ? { "1": "2560000", "5": "2560000" } : {}), "16": "2560000" } })),
+      slips: free2.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, ...(slip.boxes["1"] ? { "1": "2560000", "5": "2560000" } : {}), "16": "2560000", ...(slip.boxes["15"] === "NY" ? { "15": "DE" } : {}) } })),
     });
     expect([line(tie, "NJCOJ.2"), line(tie, "NJCOJ.3")]).toEqual(["2560000", "0.0039063"]);
   });
@@ -323,18 +325,20 @@ describe("the hook through which a state's credit reads another state's tax (rul
 
 describe("Finish for a New Jersey resident with wages another state taxed", () => {
   it("names the other state's nonresident return, and says the NJ-1040 credits its tax on Schedule NJ-COJ", () => {
-    const toAdd = formsToAdd(rules, new Evaluation(rules, golden("nj-coj-pair-ny-commuter")), "p1");
-    const ny = toAdd.find((each) => each.form === "New York's nonresident return")!;
-    expect(ny.why).toContain("Your New Jersey return includes these wages, with its credit for tax paid to New York on Schedule NJ-COJ");
+    // Delaware's, which Taxi doesn't prepare. New York's Form IT-203, which it does (SUG-12313), is a return of its own
+    // instead (test/engine/new-york-nonresident.test.ts).
+    const toAdd = formsToAdd(rules, new Evaluation(rules, golden("nj-coj-de-asked")), "p1");
+    const de = toAdd.find((each) => each.form === "Delaware's nonresident return")!;
+    expect(de.why).toContain("Your New Jersey return includes these wages, with its credit for tax paid to Delaware on Schedule NJ-COJ");
   });
 
   it("claims no credit on Finish where Schedule NJ-COJ doesn't apply: under New Jersey's filing threshold", () => {
-    // $8,000 of New York wages and $1,000 of interest: New Jersey's $10,000 threshold isn't passed, so no schedule.
-    const input = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "8000", "2": "800", "15": "NY", "16": "8000", "17": "300" })], add: [] });
+    // $8,000 of Delaware wages and $1,000 of interest: New Jersey's $10,000 threshold isn't passed, so no schedule.
+    const input = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "8000", "2": "800", "15": "DE", "16": "8000", "17": "300" })], add: [] });
     const under = { ...input, slips: [...input.slips, ...golden("nj-coj-de-asked").slips.filter((slip) => slip.type === "INT")] };
     expect(line(under, "NJCOJ.applies")).toBe("0");
-    const ny = formsToAdd(rules, new Evaluation(rules, under), "p1").find((each) => each.form === "New York's nonresident return")!;
-    expect(ny.why).toContain("Your New Jersey return includes these wages, with its credit for tax paid to New York on Schedule NJ-COJ if one applies");
+    const de = formsToAdd(rules, new Evaluation(rules, under), "p1").find((each) => each.form === "Delaware's nonresident return")!;
+    expect(de.why).toContain("Your New Jersey return includes these wages, with its credit for tax paid to Delaware on Schedule NJ-COJ if one applies");
   });
 });
 
@@ -479,12 +483,16 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
       expect(blockers(input)).toEqual(blockers(pair));
       expect([line(input, "NJ1040.15"), line(input, "NJ1040.44")]).toEqual(["90000", "3549"]);
     }
-    // The same with the New Jersey line first and the New York line second.
+    // The same with the New Jersey line first and the New York line second. New York's Form IT-203 (SUG-12313) refuses a
+    // New York line without the federal boxes (Figures SUG-12306 §4), so Schedule NJ-COJ reads the case's two entries:
+    // New Jersey's return is as before.
     const njFirst = { ...ny, boxes: { ...ny.boxes, "15": "NJ", "16": "90000", "17": "0" } };
     const nySecond = { ...nj, boxes: { "15": "NY", "16": "90000", "17": "4400" } };
+    const newYorkLine = "A Form W-2 shows New York on a line without its federal boxes";
     for (const slips of orders([njFirst, nySecond, extra])) {
       const input = changed("nj-coj-pair-ny-commuter", { slips: [...slips, int] });
-      expect(blockers(input)).toEqual(blockers(pair));
+      expect(blockers(input).filter((text) => text.startsWith(newYorkLine))).toHaveLength(1);
+      expect(blockers(input).filter((text) => !text.startsWith(newYorkLine))).toEqual(blockers(pair));
       expect([line(input, "NJ1040.15"), line(input, "NJ1040.44")]).toEqual(["90000", "3549"]);
     }
   });

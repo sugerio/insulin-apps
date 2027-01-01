@@ -180,9 +180,11 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
     });
 
     it("isn't asked without a New York return or without taxable code G, and an answer left there changes nothing", () => {
-      // Moved to Florida: no New York return reads it.
+      // Moved to Florida, with no New York wages: no New York return reads it. (With a New York W-2, a Floridian files New
+      // York's nonresident Form IT-203, whose Federal amount column reads it: SUG-12313.)
       const florida = JSON.parse(JSON.stringify(a1)) as EngineInput;
       florida.people[0]!.province = "FL";
+      florida.slips = florida.slips.filter((slip) => !(slip.type === "W2" && slip.boxes["15"] === "NY"));
       expect(asked(florida, "nyGovernmentRothRollover")).toBe(false);
       expect(missing(answering(florida, "p1", { nyGovernmentRothRollover: undefined }))).toEqual([]);
       // No code G: the pension alone. A stale answer changes no line.

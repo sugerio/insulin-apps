@@ -12,6 +12,11 @@
 # IT-196, Form IT-225 ...", then "Form IT-2 (and Forms IT-1099-R ...)", IT-201-I (2026), Step 11), the credit forms in
 # their numbers' order, as 2025's.
 #
+# Form IT-203, the nonresident's return (nonresident.yaml, SUG-12313), isn't out for 2026 either: it is named among the
+# forms not out yet (formsNotOut, below) until a later build prints it. Forms IT-196, IT-2 and IT-1099-R, which Form IT-203
+# takes as Form IT-201 does ("Resident, Nonresident, and Part-Year Resident Itemized Deductions"; IT-203-I (2026), lines 33,
+# 62 and 63), print on a nonresident's return too.
+#
 # Whole dollars, as New York asks ("enter whole dollar amounts only", IT-201-I (2026), Entering whole dollar amounts):
 # each form's cents ".00" are preprinted. The SSNs, dates of birth, addresses and identifying numbers stay for the person
 # (states.NY.toDo, new-york.yaml).
@@ -20,7 +25,7 @@ forms:
   IT196:
     title: Form IT-196, New York Resident, Nonresident, and Part-Year Resident Itemized Deductions
     url: https://www.tax.ny.gov/pdf/2026/inc/it196_2026_fill_in.pdf
-    applies: "line.NYS.files == 1 and line.NYS.itemizes == 1"
+    applies: "(line.NYS.files == 1 or line.IT203.files == 1) and line.NYS.itemizes == 1"
     wholeDollars: true
     fields:
       names: { text: returnNames }
@@ -367,7 +372,7 @@ forms:
   IT2:
     title: Form IT-2, Summary of W-2 Statements
     url: https://www.tax.ny.gov/pdf/2026/inc/it2_2026_fill_in.pdf
-    applies: "line.NYS.files == 1 and count(W2.box1) + if(line.US.joint == 1, spouse.line.NYS.ownW2s, 0) > 0"
+    applies: "(line.NYS.files == 1 or line.IT203.files == 1) and count(W2.box1) + if(line.US.joint == 1, spouse.line.NYS.ownW2s, 0) > 0"
     wholeDollars: true
     fields: {}
     slips:
@@ -406,7 +411,7 @@ forms:
   IT1099R:
     title: Form IT-1099-R, Summary of Federal Form 1099-R Statements
     url: https://www.tax.ny.gov/pdf/2026/inc/it1099r_2026_fill_in.pdf
-    applies: "line.NYS.files == 1 and line.NYS.ownRetirementSlips + if(line.US.joint == 1, spouse.line.NYS.ownRetirementSlips, 0) > 0"
+    applies: "(line.NYS.files == 1 or line.IT203.files == 1) and line.NYS.ownRetirementSlips + if(line.US.joint == 1, spouse.line.NYS.ownRetirementSlips, 0) > 0"
     wholeDollars: true
     fields:
       names: { text: returnNames }
@@ -425,3 +430,12 @@ forms:
         15a: { box: "17", if: { box: "18", is: [NYC, YONKERS] } }
         locality: { box: "18", if: { box: "18", is: [NYC, YONKERS] } }
         17a: { box: "19", if: { box: "18", is: [NYC, YONKERS] } }
+
+# Form IT-203 itself, new in 2026 to Taxi's rules (no earlier year lists it): named among the Department's forms not out yet
+# on a nonresident's return, as Form IT-201 is on a resident's, until a build prints it (Figures SUG-12306 §11: its 2026
+# fill-in PDF is a page saying "This form is not yet available for the 2026 tax year").
+formsNotOut:
+  IT203:
+    title: Form IT-203, Nonresident and Part-Year Resident Income Tax Return (New York State)
+    site: tax.ny.gov
+    applies: "line.IT203.files == 1"

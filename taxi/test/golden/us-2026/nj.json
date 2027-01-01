@@ -1189,7 +1189,7 @@
 }
 },
 "nj-coj-ny-limit-binds-joint":{
-"about":"Synthetic (SUG-13783 §9): married filing jointly, New Jersey residents all year, homeowners ($9,000 of property taxes). One spouse earns $70,000 in New York (W-2 read as two slips: New York $70,000 with $3,000 withheld; New Jersey $70,000, none withheld), the other $30,000 in New Jersey ($600 withheld), and $500 of joint bank interest. New York taxes $70,000 on a joint IT-203: tax $4,228 on $84,450, income percentage 0.6965, line 50 $2,945. Schedule NJ-COJ: line 3 0.6965174; column A $1,512, column B $1,859, both under $2,945 (the limit binds). Worksheet I: the deduction saves $151, so line 41 $9,000, line 43 $2,171, line 44 $1,512",
+"about":"Synthetic (SUG-13783 §9): married filing jointly, New Jersey residents all year, homeowners ($9,000 of property taxes). One spouse earns $70,000 in New York (W-2 read as two slips: New York $70,000 with $3,000 withheld; New Jersey $70,000, none withheld), the other $30,000 in New Jersey ($600 withheld), and $500 of joint bank interest. New York taxes $70,000 on a joint IT-203: tax $4,228 on $84,450, income percentage 0.6965, line 50 $2,945. Schedule NJ-COJ: line 3 0.6965174; column A $1,512, column B $1,859, both under $2,945 (the limit binds). Worksheet I: the deduction saves $151, so line 41 $9,000, line 43 $2,171, line 44 $1,512. New York's Form IT-203 is prepared too (SUG-12313), with New York's answers: Schedule NJ-COJ reads its line 31 (New York State amount) and line 50 through New York's hook, and the two entries, no longer asked, are kept as they were",
 "input":{
 "country":"us",
 "year":2026,
@@ -1211,11 +1211,29 @@
 "njCojTax":"2945",
 "njCojIncome":"70000",
 "nomineeAmounts":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"nyWorkedOutside":false,
+"nyLivingQuarters":false,
+"nyYonkersEarnings":false,
+"nySalesTax":"0",
+"nyPublicRetirement":"0",
+"ny529":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false,
+"nyEstimatedPayments":"0"
 },
 "absent":["registeredPartnerInCommunityState"]
 },
-"p2":{"absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]}
+"p2":{
+"differ":{
+"nyOtherW2NyWork":false,
+"nyPublicRetirement":"0",
+"ny529":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false
+},
+"absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
+}
 },
 "slips":[
 {
@@ -1323,7 +1341,7 @@
 }
 },
 "nj-coj-ny-limit-not-binding":{
-"about":"Synthetic (SUG-13783 §9): single, a New Jersey resident all year with $3,000,000 of wages earned in New York (W-2 read as two slips: New York $3,000,000 with $288,000 withheld; New Jersey $3,000,000 with $700 withheld). New York: New York AGI over $1,077,550, so Tax computation worksheet 9 taxes all $2,992,000 at 9.65%, $288,728, income percentage 1.0000, line 50 $288,728. New Jersey: tax $289,466 on $2,999,000 (Tax Rate Schedule A, 10.75% over $1,000,000); Schedule NJ-COJ column B only (no property tax), line 3 1.0000000, line 8 $289,466: the New York tax is less, so the credit is $288,728 (the limit doesn't bind), and $738 of New Jersey tax",
+"about":"Synthetic (SUG-13783 §9): single, a New Jersey resident all year with $3,000,000 of wages earned in New York (W-2 read as two slips: New York $3,000,000 with $288,000 withheld; New Jersey $3,000,000 with $700 withheld). New York: New York AGI over $1,077,550, so Tax computation worksheet 9 taxes all $2,992,000 at 9.65%, $288,728, income percentage 1.0000, line 50 $288,728. New Jersey: tax $289,466 on $2,999,000 (Tax Rate Schedule A, 10.75% over $1,000,000); Schedule NJ-COJ column B only (no property tax), line 3 1.0000000, line 8 $289,466: the New York tax is less, so the credit is $288,728 (the limit doesn't bind), and $738 of New Jersey tax. New York's Form IT-203 is prepared too (SUG-12313), with New York's answers: Schedule NJ-COJ reads its line 31 (New York State amount) and line 50 through New York's hook, and the two entries, no longer asked, are kept as they were",
 "input":{
 "country":"us",
 "year":2026,
@@ -1338,7 +1356,16 @@
 "njCojOtherIncome":"no",
 "njCojTax":"288728",
 "njCojIncome":"3000000",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyWorkedOutside":false,
+"nyLivingQuarters":false,
+"nyYonkersEarnings":false,
+"nySalesTax":"0",
+"nyPublicRetirement":"0",
+"ny529":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false,
+"nyEstimatedPayments":"0"
 }
 }
 },
@@ -1498,7 +1525,7 @@
 }
 },
 "nj-coj-pair-ny-commuter":{
-"about":"Synthetic (SUG-13783 §9, pair A with New York's SUG-12306): single, a New Jersey resident all year renting in Jersey City ($24,000 of rent), working in Manhattan all year: one W-2 read as two slips (box 16 $90,000 to New York, $4,400 New York tax withheld; and to New Jersey, nothing withheld), and $200 of bank interest. New York taxes $90,000 on Form IT-203: tax $4,282 on $82,200, income percentage 0.9978, line 50 $4,273. Schedule NJ-COJ: line 3 0.9977827 ($90,000 / $90,200); the limit binds in both columns (A $3,273, B $3,549 against $4,273). Worksheet I: the deduction saves $1, less than $50, so the $50 credit (line 56), with line 44 $3,549 and $8 of New Jersey tax",
+"about":"Synthetic (SUG-13783 §9, pair A with New York's SUG-12306): single, a New Jersey resident all year renting in Jersey City ($24,000 of rent), working in Manhattan all year: one W-2 read as two slips (box 16 $90,000 to New York, $4,400 New York tax withheld; and to New Jersey, nothing withheld), and $200 of bank interest. New York taxes $90,000 on Form IT-203: tax $4,282 on $82,200, income percentage 0.9978, line 50 $4,273. Schedule NJ-COJ: line 3 0.9977827 ($90,000 / $90,200); the limit binds in both columns (A $3,273, B $3,549 against $4,273). Worksheet I: the deduction saves $1, less than $50, so the $50 credit (line 56), with line 44 $3,549 and $8 of New Jersey tax. New York's Form IT-203 is prepared too (SUG-12313), with New York's answers: Schedule NJ-COJ reads its line 31 (New York State amount) and line 50 through New York's hook, and the two entries, no longer asked, are kept as they were",
 "input":{
 "country":"us",
 "year":2026,
@@ -1517,7 +1544,16 @@
 "njCojTax":"4273",
 "njCojIncome":"90000",
 "nomineeAmounts":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"nyWorkedOutside":false,
+"nyLivingQuarters":false,
+"nyYonkersEarnings":false,
+"nySalesTax":"0",
+"nyPublicRetirement":"0",
+"ny529":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false,
+"nyEstimatedPayments":"0"
 }
 }
 },

@@ -1068,7 +1068,11 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
   });
 
   it("takes the kinds of return a state prepares, resident alone unless it says more, and refuses an unknown kind or one named twice", () => {
-    expect(rulesFor("us", 2026)!.states.every((state) => state.kinds.join() === "resident")).toBe(true);
+    // Every state prepares a resident's return; New York a nonresident's too (Form IT-203, SUG-12313), once for each of its
+    // returns.
+    const kinds = rulesFor("us", 2026)!.states;
+    expect(kinds.filter((state) => state.code !== "NY").every((state) => state.kinds.join() === "resident")).toBe(true);
+    expect([...new Set(kinds.filter((state) => state.code === "NY").map((state) => state.kinds.join()))]).toEqual(["resident,nonresident"]);
     expect(zephyrRules().states.find((state) => state.code === "YY")!.kinds).toEqual(["resident", "nonresident"]);
     expect(withState({ kinds: ["resident", "partYear", "nonresident"] })).not.toThrow();
     expect(withState({ kinds: ["resident", "resident"] })).toThrow("states.CA: Its kinds name a kind twice: resident, resident");

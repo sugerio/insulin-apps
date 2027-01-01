@@ -1,0 +1,289 @@
+# New Jersey's NJ-1040NR, a return of its own in New Jersey's entry (state.yaml `returns`): for someone who lived all of
+# 2026 in another state and earned wages in New Jersey, and for a part-year resident's New Jersey wages of the months they
+# lived elsewhere (Figures SUG-13783 §1, §3, §6, §10 and §11; Build SUG-12316, B7 of SUG-12266's plan).
+#
+# It taxes income from everywhere as if a resident (column A), then keeps the share of New Jersey sources (column B), the
+# income percentage to four decimals; a part-year nonresident's columns hold only the months they lived elsewhere, its
+# exemptions prorated by those months ([NRI-26] pp.4-6, pp.23-25; GIT-6 p.6). It has none of the NJEITC, the child tax,
+# care or property tax credits, or a credit for tax paid to another state ([NR-26] lines 30 to 56). A Pennsylvania
+# resident's New Jersey compensation isn't taxed (the agreement, other-states.yaml: their New Jersey kind is none, and
+# Finish names the NJ-1040NR refund with the signed statement).
+#
+# The short names in a source are state.yaml's, part-year.yaml's, and:
+#   [NR-26]: the 2026 Form NJ-1040NR, [CUR]1040nr.pdf (SHA-256 50cea655…1602)
+#
+# Its texts name the NJ-1040NR: {stateForm} is the state's first return's form, the NJ-1040 (#255's review, F3).
+lines:
+  # Who files it: a nonresident whose Forms W-2 report wages to New Jersey (state.kind nonresident: other-states.yaml's
+  # `wages: taxed`, no agreement leaving them to the home state), or a part-year resident with New Jersey wages beyond
+  # what the NJ-1040 took (SUG-13783 §1; GIT-6 pp.3-5).
+  NJNR.ownSourceWages:
+    label: This person's New Jersey wages for the NJ-1040NR (W-2 box 16 for NJ, less what a part-year resident's NJ-1040 took)
+    formula: >-
+      if(line.NJ.touches == 0, 0, if(line.NJ.partYear == 1, max(0, line.ST.ownWages - line.NJ.own15),
+      if(person.province == "NJ", 0, if(state.kind == "nonresident", line.ST.ownWages, 0))))
+    source: "[NRI-26] p.10, line 15, column B: the New Jersey part of the wages; Part-Year Nonresidents: only the nonresident period's"
+  NJNR.has:
+    label: This person has New Jersey income as a nonresident, for an NJ-1040NR (1 for yes)
+    formula: "if(line.NJNR.ownSourceWages > 0, 1, 0)"
+  NJNR.files:
+    label: An NJ-1040NR is filed with this one (1 for yes)
+    formula: "if(line.NJNR.has == 1 or (line.NJ.joint == 1 and spouse.line.NJNR.has == 1), 1, 0)"
+  # This person's income on the NJ-1040NR: on a joint one, both spouses' column A, even if only one had New Jersey income
+  # ([NRI-26] p.6); a part-year nonresident's of the months they lived elsewhere: the year's less the NJ-1040's.
+  NJNR.own15A:
+    label: This person's wages from everywhere on the NJ-1040NR (column A)
+    formula: "if(line.NJNR.files == 1, if(line.NJ.partYear == 1, max(0, line.NJ.ownYearWages - line.NJ.own15), line.NJ.ownYearWages), 0)"
+    source: >-
+      [NRI-26] p.9, line 15, column A: State wages "from all employment both inside and outside New Jersey"; p.10,
+      Part-Year Nonresidents: "the portion of your wages earned while you were a nonresident"
+  NJNR.own16A:
+    label: This person's interest from everywhere on the NJ-1040NR (column A)
+    formula: "if(line.NJNR.files == 1, if(line.NJ.partYear == 1, max(0, line.NJ.own16a - line.NJ.res16a), line.NJ.own16a), 0)"
+  NJNR.own17A:
+    label: This person's dividends from everywhere on the NJ-1040NR (column A)
+    formula: "if(line.NJNR.files == 1, if(line.NJ.partYear == 1, max(0, line.NJ.own17 - line.NJ.res17), line.NJ.own17), 0)"
+  NJNR.own50:
+    label: This person's New Jersey tax withheld on the NJ-1040NR's line 50 (a part-year resident's not withheld while a resident)
+    formula: >-
+      if(line.NJ.partYear == 1, if(line.NJNR.has == 1, max(0, line.ST.ownWithheld - line.NJ.own55), 0),
+      if(line.NJNR.has == 1, line.ST.ownWithheld, 0))
+    source: "[NRI-26] p.26, Line 50, Part-Year Nonresidents: only the tax withheld from wages earned while a nonresident; SUG-13783 Decision 5"
+
+  # The return, on its filer: the person preparing's on a joint NJ-1040NR, each spouse's on separate ones. Whole dollars
+  # ([NRI-26] p.5, Rounding).
+  NJNR.months:
+    label: Months of New Jersey nonresidence, a month counting with 15 days or more (12 for a nonresident all year)
+    formula: "if(line.NJ.partYear == 1, stateMonthsAway(15), 12)"
+    source: "[NRI-26] p.23, Line 30, Part-Year Nonresidents: \"For this calculation, 15 days or more is considered a month\""
+  NJNR.15A:
+    label: "Wages, salaries, tips and other employee compensation: column A, everywhere"
+    formula: "if(line.NJNR.files == 1, round(line.NJNR.own15A + if(line.NJ.joint == 1, spouse.line.NJNR.own15A, 0), 0), 0)"
+  NJNR.15B:
+    label: "Wages, salaries, tips and other employee compensation: column B, New Jersey sources"
+    formula: "if(line.NJNR.files == 1, round(line.NJNR.ownSourceWages + if(line.NJ.joint == 1, spouse.line.NJNR.ownSourceWages, 0), 0), 0)"
+    source: "[NRI-26] p.10, line 15, column B; p.33: a Pennsylvania resident's compensation is 0 (the agreement; such a person files no NJ-1040NR here)"
+  NJNR.16A:
+    label: "Interest: column A, everywhere"
+    formula: "if(line.NJNR.files == 1, round(line.NJNR.own16A + if(line.NJ.joint == 1, spouse.line.NJNR.own16A, 0), 0), 0)"
+  # A nonresident's interest and dividends aren't from New Jersey sources unless from a New Jersey business, which the
+  # NJ-1040NR refuses (NJSCOPE.nr2): column B is 0 ([NRI-26] p.11).
+  NJNR.16B:
+    label: "Interest: column B, New Jersey sources"
+    formula: "0"
+    source: "[NRI-26] p.11, Lines 16 and 17, column B: interest and dividends are New Jersey income only if from a business, trade or profession carried on in New Jersey"
+  NJNR.17A:
+    label: "Dividends: column A, everywhere"
+    formula: "if(line.NJNR.files == 1, round(line.NJNR.own17A + if(line.NJ.joint == 1, spouse.line.NJNR.own17A, 0), 0), 0)"
+  NJNR.17B:
+    label: "Dividends: column B, New Jersey sources"
+    formula: "0"
+    source: "[NRI-26] p.11, Lines 16 and 17, column B"
+  NJNR.27A:
+    label: "Total income: column A"
+    formula: "line.NJNR.15A + line.NJNR.16A + line.NJNR.17A"
+  NJNR.27B:
+    label: "Total income: column B"
+    formula: "line.NJNR.15B + line.NJNR.16B"
+  NJNR.29A:
+    label: "Gross income: column A (no retirement exclusions: NJSCOPE.nr2, nr6)"
+    formula: "max(0, line.NJNR.27A)"
+  NJNR.29B:
+    label: "Gross income: column B"
+    formula: "max(0, line.NJNR.27B)"
+  # The filing test: line 29, column A, over the threshold for a nonresident all year; a part-year nonresident's income
+  # for the entire year ([NRI-26] p.23, Line 29). At or under it, lines 39 and 40 are 0, and the return still gets back
+  # what was withheld.
+  NJNR.required:
+    label: New Jersey requires this NJ-1040NR, and taxes it (1 for yes)
+    formula: >-
+      if(line.NJNR.files == 1, if(if(line.NJ.partYear == 1, line.NJ.yearIncome, line.NJNR.29A) > line.NJ.threshold, 1, 0), 0)
+    source: "[NRI-26] p.23, Line 29: Required to file a return; Part-Year Nonresidents: income for the entire year"
+  # Lines 6 to 13 count the exemptions as the NJ-1040's lines 6 to 12 do; line 30 is their amount, prorated for a
+  # part-year nonresident by the months they lived elsewhere ([NRI-26] p.23, Line 30).
+  NJNR.30:
+    label: "Total exemption amount"
+    formula: "round(line.NJ1040.13 * line.NJNR.months / 12, 0) * line.NJNR.required"
+  # Medical expenses over 2% of line 29, column A, and the college deductions (line 29, column A, of $200,000 or less):
+  # a nonresident all year's, from the NJ-1040's questions. A part-year nonresident's of the months they lived
+  # elsewhere aren't asked, so none is taken (the entry's disclosures; Taxi Lead's answer on SUG-12316, card 03d0e734,
+  # nrDeductions).
+  NJNR.31:
+    label: "Medical expenses (Worksheet F)"
+    formula: >-
+      if(line.NJNR.required == 1 and line.NJ.partYear == 0, max(0, round(answer.njMedicalExpenses, 0) - round(line.NJNR.29A * param.njMedicalFloor, 0)), 0)
+    source: "[NRI-26] p.23, Line 31 and Worksheet F: over 2% of line 29, column A"
+  NJNR.college:
+    label: The NJ-1040NR's college affordability deductions apply (a nonresident all year with line 29, column A, of $200,000 or less; 1 for yes)
+    formula: "if(line.NJNR.required == 1 and line.NJ.partYear == 0 and line.NJNR.29A <= param.njCollegeIncomeLimit, 1, 0)"
+    source: "[NRI-26] p.25, Lines 37a to 37c: \"If your gross income was $200,000 or less\""
+  NJNR.37a:
+    label: "NJBEST deduction"
+    formula: "if(line.NJNR.college == 1, min(round(answer.njBest, 0), param.njBestLimit), 0)"
+  NJNR.37b:
+    label: "NJCLASS deduction"
+    formula: "if(line.NJNR.college == 1, min(round(answer.njClass, 0), param.njClassLimit), 0)"
+  NJNR.37c:
+    label: "NJ higher education tuition deduction"
+    formula: "if(line.NJNR.college == 1, min(round(answer.njTuition, 0), param.njTuitionLimit), 0)"
+  NJNR.38:
+    label: "Total exemptions and deductions"
+    formula: "line.NJNR.30 + line.NJNR.31 + line.NJNR.37a + line.NJNR.37b + line.NJNR.37c"
+  NJNR.39:
+    label: "Taxable income (line 29, column A, less line 38)"
+    formula: "max(0, line.NJNR.29A - line.NJNR.38) * line.NJNR.required"
+  # The resident's Tax Table under $100,000 and the Rate Schedules from it, as the NJ-1040's line 43 (the NJ-1040NR allows
+  # the Schedules under $100,000 too, which can differ by $1: Taxi uses the Table; SUG-13783 §3.2).
+  NJNR.40:
+    label: "Tax on the amount on line 39"
+    formula: >-
+      if(line.NJNR.39 <= 0, 0, round(if(line.NJ.tableB == 1,
+      bracket(param.njRatesB, if(line.NJNR.39 < param.njTaxTableLimit, floor(line.NJNR.39, 50) + 25, line.NJNR.39)),
+      bracket(param.njRatesA, if(line.NJNR.39 < param.njTaxTableLimit, floor(line.NJNR.39, 50) + 25, line.NJNR.39))), 0))
+    source: "[NRI-26] p.25, Line 40; [I-26] pp.54-63, the Tax Table and the Tax Rate Schedules"
+  NJNR.41:
+    label: "Income percentage (line 29, column B, divided by column A), to four decimals"
+    formula: "if(line.NJNR.29A > 0 and line.NJNR.29B > 0, round(line.NJNR.29B / line.NJNR.29A, 4), 0)"
+    source: "[NRI-26] p.25, Line 41: \"Carry your result to four decimal places\"; it can be more than 100%"
+  NJNR.42:
+    label: "New Jersey tax (line 40 times line 41)"
+    formula: "round(line.NJNR.40 * line.NJNR.41, 0)"
+  NJNR.47:
+    label: "Balance of tax after credits (lines 43 to 45 are 0)"
+    formula: "line.NJNR.42"
+  # What Taxi's NJ-1040NR refuses stops the return here, as no tax due is worked out then.
+  NJNR.49:
+    label: "Total tax due (line 48, interest on underpayment, isn't worked out)"
+    formula: "line.NJNR.47 + line.NJNR.scope"
+  NJNR.50:
+    label: "Total New Jersey income tax withheld"
+    formula: "if(line.NJNR.files == 1, round(line.NJNR.own50 + if(line.NJ.joint == 1, spouse.line.NJNR.own50, 0), 0), 0)"
+  NJNR.51:
+    label: "New Jersey estimated tax payments and credit from {lastYear}"
+    formula: "if(line.NJNR.files == 1, round(answer.njNrEstimatedPayments, 0), 0)"
+    source: "[NRI-26] p.26, Line 51"
+  NJNR.57:
+    label: "Total payments and credits (lines 52 to 56 are 0)"
+    formula: "line.NJNR.50 + line.NJNR.51"
+  NJNR.58:
+    label: "Tax due (line 49 less line 57)"
+    formula: "max(0, line.NJNR.49 - line.NJNR.57)"
+  NJNR.59:
+    label: "Overpayment (line 57 less line 49)"
+    formula: "max(0, line.NJNR.57 - line.NJNR.49)"
+  NJNR.63:
+    label: Balance due
+    formula: "line.NJNR.58"
+    source: "NJ-1040NR (2026), line 63: line 58 plus line 62 (no credit to {nextYear} or contributions)"
+  NJNR.64:
+    label: Refund
+    formula: "line.NJNR.59"
+    source: "NJ-1040NR (2026), line 64: line 59 less line 62"
+  NJNR.net:
+    label: New Jersey nonresident refund less the amount owed
+    formula: "line.NJNR.64 - line.NJNR.63"
+  # The worksheet's notes: a part-year nonresident writes the residency dates and Part IV's dwelling by hand (Taxi ticks
+  # the dwelling question's Yes); a nonresident files a copy of the federal return with a refund at or under the
+  # threshold ([NRI-26] p.23).
+  NJNR.partYearFiler:
+    label: The NJ-1040NR is a part-year nonresident's (1 for yes)
+    formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
+  NJNR.refundOnly:
+    label: The NJ-1040NR is filed at or under the filing threshold, for a refund (1 for yes)
+    formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.required == 0 and line.NJNR.50 + line.NJNR.51 > 0, 1, 0)'
+
+  # What Taxi's NJ-1040NR refuses (SUG-13783 §11), with the shared refusals (line.ST.scope: spouses in two states, and a
+  # nonresident who moved in the year) and New Jersey's own that the NJ-1040NR asks too: each stops the printing.
+  NJNR.scope:
+    label: Situations Taxi's NJ-1040NR doesn't handle
+    formula: >-
+      if(line.NJNR.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
+      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6, 0)
+  NJSCOPE.nr1:
+    label: Telecommuting for a New Jersey employer outside New Jersey (the NJ-1040NR's question)
+    formula: >-
+      if(line.NJNR.files == 1 and line.NJNR.15B > 0, if(answer.njNrTelecommute,
+      unsupported("You worked outside New Jersey for a New Jersey employer: which of those wages New Jersey taxes depends on its convenience of the employer test and the NJ-1040NR's Part II, which Taxi doesn't work out"), 0), 0)
+    source: "[NR-26] page 1; [NRI-26] p.10, line 15 column B, and p.29, Part II; SUG-13783 §11, R-NR1"
+  NJSCOPE.nr2:
+    label: An NJ-1040NR with income other than wages, interest and dividends
+    formula: >-
+      if(line.NJNR.files == 1 and (answer.hasSelfEmployment or line.NJ.ownSales + line.NJ.ownIraGross + line.NJ.ownPlanGross > 0 or sum(DIV.box2A) != 0
+      or (line.NJ.joint == 1 and (spouse.answer.hasSelfEmployment or spouse.line.NJ.ownSales + spouse.line.NJ.ownIraGross + spouse.line.NJ.ownPlanGross > 0 or sum(spouse.DIV.box2A) != 0))),
+      unsupported("Your NJ-1040NR has income other than wages, interest and dividends (a business, a sale, or a pension or IRA withdrawal), which Taxi doesn't work out on it"), 0)
+    source: "[NR-26] lines 18 to 26 and 28a; [NRI-26] pp.11-22; SUG-13783 §11, R-NR2"
+  # R-NR3 on an NJ-1040NR or a part-year resident's NJ-1040: a W-2 with no state line, or a state box left blank, whose
+  # New Jersey wages Taxi can't tell. A W-2 whose one line is another state's is in the asked wages for the year
+  # (njYearWages), which the NJ-1040's line 15 of a full-year resident never reads (NJSCOPE.w2Lines is its own).
+  NJSCOPE.nr3:
+    label: A W-2 with no state line, or with its state box left blank, on an NJ-1040NR or a part-year resident's NJ-1040
+    formula: >-
+      if((line.NJNR.files == 1 or line.NJ.partYear == 1) and sumWhere(W2.box1, W2.box15, "") + sumWhere(W2.box3, W2.box15, "")
+      + sumWhere(W2.box5, W2.box15, "") + sumWhere(W2.box16, W2.box15, "") + sumWhere(W2.box17, W2.box15, "")
+      + if(line.NJ.joint == 1, sumWhere(spouse.W2.box1, spouse.W2.box15, "") + sumWhere(spouse.W2.box3, spouse.W2.box15, "")
+      + sumWhere(spouse.W2.box5, spouse.W2.box15, "") + sumWhere(spouse.W2.box16, spouse.W2.box15, "") + sumWhere(spouse.W2.box17, spouse.W2.box15, ""), 0) > 0,
+      unsupported("A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
+    source: "[NRI-26] p.9, line 15: \"Take the amount from box 16 of your W-2\"; SUG-13783 §11, R-NR3"
+  # R-NR4: a dwelling in New Jersey (the NJ-1040NR's own question), asked of a nonresident all year; a part-year
+  # nonresident's answer is Yes (the New Jersey home they lived in), printed.
+  NJSCOPE.nr4:
+    label: A nonresident who kept or could use a home in New Jersey
+    formula: >-
+      if(line.NJNR.files == 1 and line.NJ.partYear == 0, if(answer.njDwelling,
+      unsupported("You kept or could use a home in New Jersey in {year}: the NJ-1040NR then lists each one (Part IV), and with more than 183 days there you may be a New Jersey resident, which Taxi doesn't work out"), 0), 0)
+    source: "[NR-26] page 1 and Part IV; [NRI-26] p.4 and p.31; SUG-13783 §11, R-NR4"
+  # The other retirement income exclusion (line 28b: Worksheet D, or E for a part-year nonresident) can apply at 62 or
+  # older with wages and business income of $3,000 or less ([NRI-26] p.22; [I-26] p.21, Worksheet D, lines 4 to 8).
+  NJSCOPE.nr6:
+    label: An NJ-1040NR filer 62 or older with $3,000 or less of wages, who may have the other retirement income exclusion
+    formula: >-
+      if(line.NJNR.files == 1 and (line.NJ.ownRetirementAge == 1 or (line.NJ.joint == 1 and spouse.line.NJ.ownRetirementAge == 1))
+      and line.NJNR.15A <= param.njRetirementEarnedLimit,
+      unsupported("You are 62 or older with little or no wages: your NJ-1040NR may take the other retirement income exclusion (line 28b, Worksheet D, or Worksheet E for a part-year nonresident), which Taxi doesn't work out"), 0)
+    source: "[NRI-26] p.22, Line 28b; [I-26] p.21, Worksheet D"
+
+questions:
+  # The NJ-1040NR's own questions on page 1 (Taxi Lead, taxi-routine §4; SUG-13783 §10).
+  njDwelling:
+    type: boolean
+    module: about
+    ask: You (or your spouse, on a joint return) maintained, owned, leased or had the right to use a dwelling in New Jersey in {year}
+    help: >-
+      The NJ-1040NR's own question: a house, an apartment or any other place to live in New Jersey, even one you didn't
+      use. A hotel room for a job isn't one. With a Yes, the NJ-1040NR lists each one (Part IV), and you may be a New
+      Jersey resident, so Taxi doesn't prepare it.
+  njNrTelecommute:
+    type: boolean
+    module: income
+    ask: You (or your spouse, on a joint return) telecommuted for a New Jersey employer from a place outside New Jersey in {year}
+    help: >-
+      The NJ-1040NR's own question: you worked from home, or another place outside New Jersey, for an employer in New
+      Jersey. New Jersey's convenience of the employer test then decides which of those wages it taxes (Part II), which
+      Taxi doesn't work out.
+  njNrEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: New Jersey estimated tax you paid for {year} as a nonresident, with an extension, or credited from your {lastYear} return
+    help: NJ-1040NR line 51. On a joint return, both of yours. A part-year resident's payments for the months they lived in New Jersey go on the NJ-1040's line 57.
+
+formsToAdd:
+  # [NRI-26] p.23, Line 29, Part-Year Nonresidents: at or under the threshold, for a refund, a copy of the federal return.
+  NJNRFEDERAL:
+    form: A copy of your federal return, with your NJ-1040NR
+    why: because your income is at or under New Jersey's filing threshold and you file the NJ-1040NR for a refund of the tax withheld
+    applies: "line.NJNR.refundOnly == 1"
+  # [NRI-26] p.26, Lines 53 to 55: excess UI/WF/SWF, DI or FLI withheld by two or more New Jersey employers, on Form NJ-2450.
+  NJNR2450:
+    form: Form NJ-2450, Claim for Excess UI/WF/SWF, Disability and Family Leave Insurance Withheld, if it applies
+    why: >-
+      because you had New Jersey wages from more than one employer. If the unemployment, disability or family leave
+      insurance withheld (W-2 box 14: UI/WF/SWF, DI, FLI) came to more than $190.40, $325.09 or $393.53, claim the excess
+      with Form NJ-2450 on the NJ-1040NR's lines 53 to 55. Taxi doesn't prepare it
+    applies: >-
+      line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0)
+      and (countWhere(W2.box16, W2.box15, "NJ") > 1 or (line.NJ.joint == 1 and countWhere(spouse.W2.box16, spouse.W2.box15, "NJ") > 1))
+  NJNRV:
+    form: Your check for the NJ-1040NR's balance due, payable to "State of New Jersey - TGI"
+    why: because you owe New Jersey tax on the NJ-1040NR (line 63). Write your social security number on it, or pay online at nj.gov/taxation
+    applies: 'line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.63 > 0'

@@ -1,0 +1,375 @@
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { formsToAdd, notesOf, printBlockers, statesOf } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { goldenInput } from "../support/golden.ts";
+
+// New Jersey's part-year NJ-1040, its NJ-1040NR for a nonresident and for the rest of a mover's year, and spouses in two
+// states (rules/us/2026/states/nj/part-year.yaml and nonresident.yaml; Build SUG-12316, figures SUG-13783 §1 to §3, §6,
+// §7 and §11). The golden cases (us-2026 nj-py-*, nj-nr-*, nj-joint-*) hold the figures' lines to the cent; these tests
+// hold what each rule changes, each failing without it, with amounts worked out by hand from the figures.
+
+const rules = rulesFor("us", 2026)!;
+const golden = (name: string): EngineInput => goldenInput(`us-2026/${name}`);
+type InputSlip = EngineInput["slips"][number];
+type Answers = Record<string, string | boolean | null>;
+
+/** A golden case's input with some answers changed (by person; null removes one), its people changed, and its slips replaced or added to. */
+function changed(name: string, { answers = {}, people = {}, slips, add = [] }: { answers?: Record<string, Answers>; people?: Record<string, Partial<EngineInput["people"][number]>>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
+  const input = golden(name);
+  for (const [personId, changes] of Object.entries(answers)) {
+    const next = { ...input.answers[personId] } as Record<string, string | boolean>;
+    for (const [id, value] of Object.entries(changes)) {
+      if (value === null) delete next[id];
+      else next[id] = value;
+    }
+    input.answers[personId] = next;
+  }
+  input.people = input.people.map((person) => ({ ...person, ...people[person.id] }));
+  input.slips = [...(slips ?? input.slips), ...add];
+  return input;
+}
+
+const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+const lines = (input: EngineInput, ids: string[], personId = "p1") => {
+  const evaluation = new Evaluation(rules, input);
+  return ids.map((id) => evaluation.line(personId, id).value?.toString() ?? null);
+};
+const person = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!;
+const missing = (input: EngineInput, personId = "p1") => person(input, personId).missing.map((each) => each.question);
+const unhandled = (input: EngineInput, personId = "p1") => person(input, personId).unhandled;
+const w2 = (id: string, boxes: Record<string, string>, issuer = "Raritan Example Works", who = "p1"): InputSlip => ({ id, person: who, type: "W2", issuer, boxes });
+
+/** What stands between the return and its printing (Finish's "Before you file"). */
+function blockers(input: EngineInput, personId = "p1"): string[] {
+  const result = new Evaluation(rules, input).result();
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1,
+  }));
+  const year = { rules: rules as RuleSet, issues: [], answers: input.answers, slips };
+  const own = result.people.find((each) => each.personId === personId)!;
+  const other = result.people.find((each) => each.personId !== personId);
+  return printBlockers(year, own, other ? { name: "Spouse", result: other, joint: input.family.filingStatus === "joint" } : undefined).map((blocker) => blocker.text);
+}
+
+/** What the worksheet says is left to do on each of the person's New Jersey returns (its notes whose line is 1). */
+function njNotes(input: EngineInput, personId = "p1"): string {
+  const evaluation = new Evaluation(rules, input);
+  return rules.states
+    .filter((state) => state.code === "NJ")
+    .flatMap((state) => state.notes.filter((note) => evaluation.line(personId, note.line).value?.toString() === "1").map((note) => note.text))
+    .join("\n");
+}
+
+/** The mover of nj-py-nr-to-texas (New Jersey to Texas on May 1), moved on another day, in or out. */
+const moved = (from: string, to: string, day: string, province = to) =>
+  changed("nj-py-nr-to-texas", { answers: { p1: { residence1State: from, residence2State: to, residence2From: day } }, people: { p1: { province } } });
+
+describe("New Jersey's months of residence and of nonresidence (15 days or more)", () => {
+  it("counts each return's months by its own rule, so a move month can count on both or on neither", () => {
+    // Out of New Jersey on May 1: January to April in New Jersey, May to December away.
+    expect(lines(golden("nj-py-nr-to-texas"), ["NJ.months", "NJNR.months"])).toEqual(["4", "8"]);
+    // Into New Jersey on June 16 from Delaware: June has 15 days on each side ([I-26] p.5; [NRI-26] p.23), so both count
+    // it, 7 and 6 months.
+    expect(lines(moved("DE", "NJ", "2026-06-16"), ["NJ.months", "NJNR.months"])).toEqual(["7", "6"]);
+    // Out on February 15: 14 days of February on each side, so neither counts it: 1 and 10 months.
+    expect(lines(moved("NJ", "TX", "2026-02-15"), ["NJ.months", "NJNR.months"])).toEqual(["1", "10"]);
+    // Out on June 17: June's 16 days in New Jersey count, its 14 away don't.
+    expect(lines(moved("NJ", "TX", "2026-06-17"), ["NJ.months", "NJNR.months"])).toEqual(["6", "6"]);
+    // A full-year resident: 12, as before, and no NJ-1040NR.
+    expect(lines(golden("nj-single"), ["NJ.months", "NJ.partYear", "NJNR.files"])).toEqual(["12", "0", "0"]);
+  });
+
+  it("prorates the exemptions, the property tax credit, the college deductions and the NJEITC by the months of residence", () => {
+    // $1,000 × 4/12 = $333 on the NJ-1040, $1,000 × 8/12 = $667 on the NJ-1040NR (SUG-13783 §9.3).
+    expect(lines(golden("nj-py-nr-to-texas"), ["NJ1040.30", "NJNR.30"])).toEqual(["333", "667"]);
+    // The credit compared unrounded: $50 × 4/12 = $16.67, under the deduction's $19 saving; at 7 months $29.17, over pair
+    // B's $1 saving, printed $29 on line 56.
+    expect(lines(golden("nj-py-nr-to-texas"), ["NJ.propertyTaxCredit", "NJWSH.7", "NJ1040.41", "NJ1040.56"]).map((each) => each?.slice(0, 7))).toEqual(["16.6666", "19", "1080", "0"]);
+    expect(lines(golden("nj-py-pair-from-ny"), ["NJWSI.4", "NJ1040.41", "NJ1040.56"])).toEqual(["1", "0", "29"]);
+    // NJBEST $6,000 for 4 months: $2,000 on line 37a ([I-26] p.25), the year's income deciding it ($73,200, under $200,000).
+    const best = changed("nj-py-nr-to-texas", { answers: { p1: { njBest: "6000" } } });
+    expect(lines(best, ["NJ.college37a", "NJ1040.37a"])).toEqual(["6000", "2000"]);
+  });
+});
+
+describe("a mover with both New Jersey returns (SUG-13783 §9.3: nj-py-nr-to-texas)", () => {
+  const input = golden("nj-py-nr-to-texas");
+
+  it("files the NJ-1040 and the NJ-1040NR, each with its own balance, mailing and line on Finish", () => {
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.stateReturns("p1")).toEqual([{ code: "NJ", kind: "partYear" }]);
+    expect(statesOf(rules, evaluation, "p1").map((state) => [state.title, state.form])).toEqual([["New Jersey", "Form NJ-1040"], ["New Jersey nonresident", "Form NJ-1040NR"]]);
+    expect(lines(input, ["NJ1040.80", "NJ1040.79", "NJNR.64", "NJNR.63"])).toEqual(["268", "0", "7", "0"]);
+    const [resident, nonresident] = statesOf(rules, evaluation, "p1");
+    expect(resident!.mail).toContain("PO Box 555, Trenton NJ 08647-0555");
+    expect(nonresident!.mail).toContain("PO Box 244, Trenton NJ 08646-0244");
+    // Both required: the year's income, $73,200, is over $10,000 ([I-26] p.5; [NRI-26] p.23).
+    expect(lines(input, ["NJ.yearIncome", "NJ.required", "NJNR.required"])).toEqual(["73200", "1", "1"]);
+  });
+
+  it("splits the New Jersey tax withheld between the two returns in their own lines: line 55 the asked part, line 50 the rest (#255's F10)", () => {
+    // One W-2's $750: $600 withheld while a resident (asked), $150 after.
+    expect(lines(input, ["ST.ownWithheld@NJ", "NJ1040.55", "NJNR.50"])).toEqual(["750", "600", "150"]);
+    // At most all of it: an answer over it gives the NJ-1040 all $750 and the NJ-1040NR none.
+    expect(lines(changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWithheld: "900" } } }), ["NJ1040.55", "NJNR.50"])).toEqual(["750", "0"]);
+    // Without New Jersey wages after the move there is no NJ-1040NR, nothing is asked, and line 55 takes it all.
+    const one = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "30000", njResidentWithheld: null, njNrTelecommute: null } } });
+    expect(lines(one, ["NJNR.files", "NJ1040.55"])).toEqual(["0", "750"]);
+    expect(person(one).questions).not.toContain("njResidentWithheld");
+    // A blank one waits: never taken as 0.
+    const blank = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWithheld: null } } });
+    expect(missing(blank)).toContain("njResidentWithheld");
+    expect(line(blank, "NJ1040.55")).toBeNull();
+  });
+
+  it("takes each column of the NJ-1040NR from the months away: the year's amounts less the NJ-1040's", () => {
+    // Column A: $72,000 of wages less the NJ-1040's $24,000, $1,200 of interest less $400; column B: New Jersey's box 16
+    // $30,000 less $24,000.
+    expect(lines(input, ["NJNR.15A", "NJNR.16A", "NJNR.15B", "NJNR.16B", "NJNR.41"])).toEqual(["48000", "800", "6000", "0", "0.123"]);
+    // The resident period's wages are at most the year's.
+    expect(line(changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "90000" } } }), "NJ1040.15")).toBe("72000");
+  });
+
+  it("prints the NJ-1040NR on the Division's form: its columns, percentage and balance, and a part-year nonresident's Yes to the dwelling question", () => {
+    const forms = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1"));
+    // The NJ-1040 (with Schedule NJ-HCC), then the NJ-1040NR.
+    expect(forms.map((each) => each.form.id).filter((id) => id.startsWith("NJ"))).toEqual(["NJ1040", "NJ1040NR", "NJHCC"]);
+    const nr = forms.find((each) => each.form.id === "NJ1040NR")!;
+    const amounts = Object.fromEntries(nr.amounts.map((each) => [each.key, Number(each.value.toString())]));
+    expect([amounts["15A"], amounts["15B"], amounts["16A"], amounts["16B"], amounts["29A"], amounts["29B"], amounts["30"], amounts["41"], amounts["42"], amounts["50"], amounts["64"]]).toEqual([
+      48000, 6000, 800, 0, 48800, 6000, 667, 12.3, 143, 150, 7,
+    ]);
+    const ticks = nr.marks.filter((each) => each.kind === "tick").map((each) => each.key);
+    expect(ticks).toEqual(expect.arrayContaining(["single", "dwellingYes", "telecommuteNo", "regularYou"]));
+    expect(ticks).not.toContain("dwellingNo");
+  });
+
+  it("says on the worksheet what the person writes by hand: the residency dates, and the NJ-1040NR's Part IV", () => {
+    const notes = njNotes(input);
+    expect(notes).toContain("New Jersey: at the top of the NJ-1040, under Part-Year Residents, write the dates you lived in New Jersey in 2026 (From and To)");
+    expect(notes).toContain("New Jersey: on the NJ-1040NR, under NJ Residency Status, write the dates you lived in New Jersey in 2026 (From and To), and in Part IV");
+    expect(njNotes(golden("nj-single"))).not.toContain("Part-Year Residents");
+  });
+});
+
+describe("a nonresident's NJ-1040NR (nj-nr-florida-resident-nj-wages)", () => {
+  it("takes the NJ-1040's questions for the year's medical expenses and college deductions, and its own for estimated payments", () => {
+    // Worked by hand: 31 = $3,000 less 2% of $65,300 ($1,306) = $1,694; 37a to 37c $2,000, $500 and $1,000; 38 = $1,000 +
+    // $1,694 + $3,500 = $6,194; 39 = $59,106; 40 = Table A at $59,125 = $280 + $262.50 + $175 + 5.525% × $19,125 =
+    // $1,774.16 → $1,774; 42 = $1,774 × 0.3828 = $679.09 → $679; 57 = $500 + $100; 63 = $79.
+    const input = changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { njMedicalExpenses: "3000", njBest: "2000", njClass: "500", njTuition: "1000", njNrEstimatedPayments: "100" } } });
+    expect(lines(input, ["NJNR.31", "NJNR.37a", "NJNR.37b", "NJNR.37c", "NJNR.38", "NJNR.39", "NJNR.40", "NJNR.42", "NJNR.51", "NJNR.57", "NJNR.63"])).toEqual([
+      "1694", "2000", "500", "1000", "6194", "59106", "1774", "679", "100", "600", "79",
+    ]);
+  });
+
+  it("takes dividends in column A and none in column B", () => {
+    const input = changed("nj-nr-florida-resident-nj-wages", { add: [{ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Index Fund", boxes: { "1A": "500" } }] });
+    expect(lines(input, ["NJNR.17A", "NJNR.17B", "NJNR.27A"])).toEqual(["500", "0", "65800"]);
+  });
+
+  it("gets back the tax withheld at or under the filing threshold, with a copy of the federal return", () => {
+    // $5,000 of New Jersey wages, $8,000 from everywhere: under $10,000, so lines 39 and 40 are 0, and the $100 comes back.
+    const input = changed("nj-nr-florida-resident-nj-wages", {
+      answers: { p1: { njYearWages: "8000", hasInterest: false } },
+      slips: [w2("a", { "1": "3000", "3": "3000", "5": "3000", "15": "FL", "16": "3000" }), w2("b", { "1": "5000", "3": "5000", "5": "5000", "15": "NJ", "16": "5000", "17": "100" }, "Newark Example Port")],
+    });
+    expect(lines(input, ["NJNR.required", "NJNR.39", "NJNR.40", "NJNR.42", "NJNR.64", "NJNR.refundOnly"])).toEqual(["0", "0", "0", "0", "100", "1"]);
+    expect(formsToAdd(rules, new Evaluation(rules, input), "p1").map((each) => each.form)).toContain("A copy of your federal return, with your NJ-1040NR");
+  });
+
+  it("is a nonresident's return only with New Jersey wages, and names the NJ-1040NR, never the NJ-1040, in its texts (#255's F3)", () => {
+    const evaluation = new Evaluation(rules, golden("nj-nr-florida-resident-nj-wages"));
+    expect(evaluation.stateReturns("p1")).toEqual([{ code: "NJ", kind: "nonresident" }]);
+    expect(statesOf(rules, evaluation, "p1").map((state) => state.title)).toEqual(["New Jersey nonresident"]);
+    expect(lines(golden("nj-nr-florida-resident-nj-wages"), ["NJ.files", "NJNR.files"])).toEqual(["0", "1"]);
+    // {stateForm} is the state's first return's form, the NJ-1040: no New Jersey text says it.
+    const texts = [...rules.lines.values()].filter((each) => each.id.startsWith("NJNR.") || each.id.startsWith("NJSCOPE.nr")).map((each) => each.text);
+    const nonresident = rules.states.find((each) => each.title === "New Jersey nonresident")!;
+    for (const text of [...texts, nonresident.finish, nonresident.mail, nonresident.toDo.alone, ...nonresident.notes.map((each) => each.text)]) expect(text).not.toContain("{stateForm}");
+    expect([nonresident.finish, nonresident.mail, nonresident.toDo.alone].every((text) => text.includes("NJ-1040NR"))).toBe(true);
+  });
+});
+
+describe("a Pennsylvania resident's New Jersey wages (the agreement, SUG-13783 §6)", () => {
+  it("get no New Jersey return, and Finish names the NJ-1040NR refund with the Statement of NJ Nonresidency", () => {
+    const input = changed("nj-nr-florida-resident-nj-wages", { people: { p1: { province: "PA" } }, answers: { p1: { livedInStateAllYear: true } } });
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.stateReturns("p1").map((each) => each.code)).not.toContain("NJ");
+    expect(lines(input, ["NJ.files", "NJNR.files"])).toEqual(["0", "0"]);
+    expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).toContain("Form NJ-1040NR with the Statement of NJ Nonresidency");
+    // None of the NJ-1040NR's questions is asked.
+    expect(person(input).questions.filter((each) => ["njYearWages", "njDwelling", "njNrTelecommute"].includes(each))).toEqual([]);
+  });
+});
+
+describe("who is asked where they lived, for New Jersey", () => {
+  it("asks it of someone whose W-2 reports New Jersey wages, and of no one else outside New Jersey", () => {
+    // A Florida resident with a New Jersey W-2 is asked whether they lived all year in Florida, as the NJ-1040NR needs.
+    expect(missing(changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { livedInStateAllYear: null } } }))).toContain("livedInStateAllYear");
+    // One without: nothing of New Jersey's, nor where they lived.
+    const florida = changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { livedInStateAllYear: null, njYearWages: null } }, slips: golden("nj-nr-florida-resident-nj-wages").slips.filter((slip) => slip.boxes["15"] !== "NJ") });
+    expect(person(florida).questions.filter((each) => each === "livedInStateAllYear" || each.startsWith("nj") || each.startsWith("residence"))).toEqual([]);
+    // A full-year New Jersey resident isn't asked the year's wages or the resident period's.
+    expect(person(golden("nj-single")).questions.filter((each) => each.startsWith("njResident") || each === "njYearWages")).toEqual([]);
+  });
+
+  it("asks a part-year resident the resident period's amounts of the income they have, each required", () => {
+    const blank = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: null, njResidentInterest: null, njYearWages: null } } });
+    expect(missing(blank)).toEqual(expect.arrayContaining(["njResidentWages", "njResidentInterest", "njYearWages"]));
+    expect(line(blank, "NJ1040.15")).toBeNull();
+    // Without dividends or tax-exempt interest, those aren't asked.
+    expect(person(golden("nj-py-nr-to-texas")).questions.filter((each) => each === "njResidentDividends" || each === "njResidentExemptInterest")).toEqual([]);
+  });
+});
+
+describe("Schedule NJ-COJ of a part-year resident", () => {
+  it("asks whether another state taxed wages of the resident period, and takes the schedule only on a Yes", () => {
+    // The June mover's New York W-2 was all before the move: No, and no schedule (GIT-3W example 12).
+    expect(lines(golden("nj-py-from-ny-june-nj-job"), ["NJ.pyCojGate", "NJCOJ.applies", "NJ1040.44"])).toEqual(["0", "0", "0"]);
+    expect(person(golden("nj-py-from-ny-june-nj-job")).questions).toContain("njPyOtherStateWages");
+    // Yes: the schedule, with its entries asked (no 0 assumed).
+    const yes = changed("nj-py-from-ny-june-nj-job", { answers: { p1: { njPyOtherStateWages: "yes" } } });
+    expect(line(yes, "NJCOJ.applies")).toBe("1");
+    expect(missing(yes)).toEqual(expect.arrayContaining(["njCojIncome", "njCojTax"]));
+    // Blank: it waits.
+    expect(missing(changed("nj-py-from-ny-june-nj-job", { answers: { p1: { njPyOtherStateWages: null } } }))).toContain("njPyOtherStateWages");
+    // Not asked of a full-year resident (pair A) nor of a mover whose other state doesn't tax wages (Florida).
+    expect(person(golden("nj-coj-pair-ny-commuter")).questions).not.toContain("njPyOtherStateWages");
+    expect(person(golden("nj-py-from-florida-credits-agree")).questions).not.toContain("njPyOtherStateWages");
+  });
+});
+
+describe("spouses in two states, one a New Jersey resident all year (SUG-13783 §7, Decision 3)", () => {
+  it("prepares the separate NJ-1040 they choose, as if filed separately federally: status 3, Table A, the resident's own income", () => {
+    const input = golden("nj-joint-spouses-nj-fl");
+    expect(lines(input, ["NJ.spousesApart", "NJ.separateApart", "NJ.joint", "NJ.mfs", "NJ.tableB", "NJ.threshold", "NJ1040.15", "NJ1040.13", "NJ1040.43"])).toEqual([
+      "1", "1", "0", "1", "0", "10000", "60000", "1000", "1769",
+    ]);
+    // The spouse in Florida files no New Jersey return.
+    expect(lines(input, ["NJ.files", "NJNR.files"], "p2")).toEqual(["0", "0"]);
+    const nj = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1", { joint: true })).find((each) => each.form.id === "NJ1040")!;
+    const ticks = nj.marks.filter((each) => each.kind === "tick").map((each) => each.key);
+    expect(ticks).toContain("separate");
+    expect(ticks).not.toContain("joint");
+    expect(njNotes(input)).toContain("New Jersey: on the NJ-1040's line 3, write your spouse's social security number.");
+  });
+
+  it("asks the resident which return, with no default, and refuses the joint one by name", () => {
+    const blank = changed("nj-joint-spouses-nj-fl", { answers: { p1: { njSpouseReturn: null } } });
+    expect(missing(blank)).toContain("njSpouseReturn");
+    expect(line(blank, "NJ1040.79")).toBeNull();
+    expect(person(blank, "p2").questions).not.toContain("njSpouseReturn");
+    const joint = golden("nj-joint-spouses-joint-refused");
+    const message = "You chose a joint NJ-1040, which taxes your joint income as if you both were New Jersey residents: Taxi doesn't prepare it. Taxi prepares only the separate NJ-1040 the New Jersey resident can file, with income and exemptions as if you had filed separate federal returns";
+    expect(blockers(joint)).toContain(message);
+    // Not asked of a couple who both lived in New Jersey, nor of one whose other spouse moved (ST.scopeSpouse refuses it).
+    expect(person(golden("nj-joint-children")).questions).not.toContain("njSpouseReturn");
+    const moving = changed("nj-joint-spouses-nj-fl", { answers: { p2: { livedInStateAllYear: false, residence1State: "GA", residence2State: "FL", residence2From: "2026-05-01" } } });
+    expect(line(moving, "NJ.spousesApart")).toBe("0");
+    expect(unhandled(moving)).toContain(
+      "One of you lived in another state on December 31: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare",
+    );
+  });
+
+  it("refuses the separate NJ-1040 where the nonresident spouse has New Jersey income (R-SP1)", () => {
+    const input = changed("nj-joint-spouses-nj-fl", { add: [w2("p2-w2-nj", { "1": "5000", "3": "5000", "5": "5000", "15": "NJ", "16": "5000", "17": "100" }, "Newark Example Port", "p2")] });
+    const message =
+      "Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, or your spouse, a nonresident, has New Jersey income";
+    expect(unhandled(input)).toContain(message);
+    expect(blockers(input)).toContain(message);
+  });
+
+  it("refuses spouses on one return who lived in New Jersey for different parts of the year (R-SP2)", () => {
+    const input = changed("nj-joint-spouses-nj-fl", {
+      people: { p2: { province: "NJ" } },
+      answers: { p1: { njSpouseReturn: null }, p2: { livedInStateAllYear: false, residence1State: "NY", residence2State: "NJ", residence2From: "2026-06-15", njResidentWages: "20000", njYearWages: "50000" } },
+    });
+    expect(lines(input, ["NJ.spousesApart", "NJ.joint", "NJ.samePeriod"])).toEqual(["0", "1", "0"]);
+    expect(unhandled(input)).toContain(
+      "You and your spouse didn't live in New Jersey for the same part of 2026: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year each of you was a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare",
+    );
+  });
+});
+
+describe("what the part-year NJ-1040 and the NJ-1040NR refuse, each stopping the printing (SUG-13783 §11)", () => {
+  const cases: [string, EngineInput, string, string][] = [
+    [
+      "R-PY2: a part-year resident's business",
+      changed("nj-py-nr-to-texas", { answers: { p1: { hasSelfEmployment: true } } }),
+      "As a part-year New Jersey resident with business, partnership or S corporation income, your NJ-1040 takes only the part earned while a resident, which Taxi doesn't work out",
+      "NJ1040.79",
+    ],
+    [
+      "R-PY3: a part-year resident's capital gain distributions",
+      changed("nj-py-from-florida-credits-agree", { add: [{ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Index Fund", boxes: { "1A": "100", "2A": "100" } }] }),
+      "As a part-year New Jersey resident, your NJ-1040 takes only the gains, pensions and IRA withdrawals you received while a resident, which Taxi doesn't work out yet",
+      "NJ1040.79",
+    ],
+    [
+      "R-PY4: a part-year resident's other retirement income exclusion, at 62 with no wages",
+      changed("nj-py-from-florida-credits-agree", { people: { p1: { birthDate: "1960-02-02" } }, answers: { p1: { njResidentWages: null, njYearWages: null, hasWages: false, hasInterest: true, njResidentInterest: "30000", nomineeAmounts: false } }, slips: [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Savings", boxes: { "1": "40000" } }] }),
+      "As a part-year New Jersey resident, your pension exclusion is prorated by months and the rest worked out on Worksheet E, which Taxi doesn't do yet",
+      "NJ1040.79",
+    ],
+    [
+      "R-NR1: telecommuting for a New Jersey employer from outside it",
+      changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { njNrTelecommute: true } } }),
+      "You worked outside New Jersey for a New Jersey employer: which of those wages New Jersey taxes depends on its convenience of the employer test and the NJ-1040NR's Part II, which Taxi doesn't work out",
+      "NJNR.63",
+    ],
+    [
+      "R-NR2: an NJ-1040NR with capital gain distributions",
+      changed("nj-nr-florida-resident-nj-wages", { add: [{ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Index Fund", boxes: { "1A": "100", "2A": "100" } }] }),
+      "Your NJ-1040NR has income other than wages, interest and dividends (a business, a sale, or a pension or IRA withdrawal), which Taxi doesn't work out on it",
+      "NJNR.63",
+    ],
+    [
+      "R-NR3: a W-2 with no state line on an NJ-1040NR",
+      changed("nj-nr-florida-resident-nj-wages", { add: [w2("none", { "1": "1000", "3": "1000", "5": "1000" }, "Example Cafe")] }),
+      "A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return",
+      "NJNR.63",
+    ],
+    [
+      "R-NR4: a nonresident's dwelling in New Jersey",
+      changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { njDwelling: true } } }),
+      "You kept or could use a home in New Jersey in 2026: the NJ-1040NR then lists each one (Part IV), and with more than 183 days there you may be a New Jersey resident, which Taxi doesn't work out",
+      "NJNR.63",
+    ],
+    [
+      "an NJ-1040NR filer 62 or older with $3,000 or less of wages (line 28b)",
+      changed("nj-nr-florida-resident-nj-wages", {
+        people: { p1: { birthDate: "1960-02-02" } },
+        answers: { p1: { njYearWages: "2000" } },
+        slips: [w2("nj", { "1": "2000", "3": "2000", "5": "2000", "15": "NJ", "16": "2000", "17": "40" }, "Newark Example Port")],
+      }),
+      "You are 62 or older with little or no wages: your NJ-1040NR may take the other retirement income exclusion (line 28b, Worksheet D, or Worksheet E for a part-year nonresident), which Taxi doesn't work out",
+      "NJNR.63",
+    ],
+  ];
+  for (const [name, input, message, balance] of cases) {
+    it(name, () => {
+      expect(unhandled(input)).toContain(message);
+      expect(blockers(input)).toContain(message);
+      expect(line(input, balance)).toBeNull();
+    });
+  }
+
+  it("R-PY5 and R-PY6: each credit on its own, printed when its two readings agree (Decision 1)", () => {
+    // The Florida mover in: $223 and $188 on either reading, printed.
+    expect(lines(golden("nj-py-from-florida-credits-agree"), ["NJ.care64A", "NJ.care64B", "NJ1040.64", "NJ.ctc65A", "NJ.ctc65B", "NJ1040.65"])).toEqual(["223", "223", "223", "188", "188", "188"]);
+    // The Texas mover: the care credit agrees ($233), the Child Tax Credit doesn't ($417 and $625): only line 65 refused.
+    const differs = golden("nj-py-ctc-differs-refused");
+    expect(lines(differs, ["NJ.care64A", "NJ.care64B", "NJ.ctc65A", "NJ.ctc65B"])).toEqual(["233", "233", "417", "625"]);
+    expect(unhandled(differs).filter((each) => each.includes("line 64"))).toEqual([]);
+    // Over $80,000 of taxable income for the year, the Child Tax Credit is 0 with no comparison and no refusal.
+    const over = changed("nj-py-ctc-differs-refused", { answers: { p1: { njYearWages: "90000" } } });
+    expect(lines(over, ["NJ.ctcEligible", "NJ1040.65"])).toEqual(["0", "0"]);
+    expect(unhandled(over).filter((each) => each.includes("line 65"))).toEqual([]);
+  });
+});

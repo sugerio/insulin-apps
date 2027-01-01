@@ -5,7 +5,7 @@ import type { StateFixture } from "../state-fixtures.ts";
 export default {
   code: "NJ",
   name: "New Jersey",
-  task: "SUG-9752 (figures SUG-9736)",
+  task: "SUG-9752 (figures SUG-9736); the part-year NJ-1040 and the NJ-1040NR SUG-12316 (figures SUG-13783)",
   years: [2026],
   // The Division of Taxation approves software "to produce the paper 2025 Income Tax Forms, NJ-1040" after testing it
   // (SUG-10763 §2.1; Chengjun Yuan's card c2f39cee on SUG-10770).
@@ -15,7 +15,7 @@ export default {
     printed: "New Jersey's",
     "app.getting-started.printedForms": "New Jersey's",
     printedDownload: "New Jersey's for a New Jersey return",
-    "overview.alsoPrepares": "New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms)",
+    "overview.alsoPrepares": "New Jersey's (Form NJ-1040, and Form NJ-1040NR for a nonresident or the rest of a mover's year, printed on the Division of Taxation's own 2026 forms)",
     canadaWages: "New Jersey (line 15)",
   },
   alwaysZero: {
@@ -41,5 +41,38 @@ export default {
     "NJSCOPE.cojWages": "another state's tax withheld with no wages reported to it, on Schedule NJ-COJ (test/engine/new-jersey-coj.test.ts): zero, or says so",
     "NJSCOPE.cojOtherTax": "state tax withheld on a W-2 for a state whose tax no credit counts, such as Texas (test/engine/new-jersey-coj.test.ts): zero, or says so",
     "NJSCOPE.w2Lines": "a W-2 with no New Jersey line (no state line, or only another state's) or a New Jersey line without box 16 (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    // The part-year NJ-1040 and the NJ-1040NR (rules/us/2026/states/nj/part-year.yaml and nonresident.yaml; SUG-12316,
+    // figures SUG-13783 §11): each refusal is zero, or says what they don't handle and stops the printing
+    // (test/engine/new-jersey-part-year.test.ts checks each).
+    "NJNR.scope": "situations Taxi's NJ-1040NR doesn't handle (ST.scope and New Jersey's own refusals there): zero, or says so",
+    "NJSCOPE.py1": "a part-year resident who lived in New Jersey twice, or in three states (test/engine/new-jersey.test.ts): zero, or says so",
+    "NJSCOPE.py2": "a part-year resident's business income: zero, or says so",
+    "NJSCOPE.py3": "a part-year resident's sales, capital gain distributions, pensions or IRA withdrawals: zero, or says so",
+    "NJSCOPE.py4": "a part-year resident's retirement income exclusion (Worksheet E): zero, or says so",
+    "NJSCOPE.py5": "a part-year resident's care credit whose two readings differ (nj-py-to-florida.json): zero, or says so",
+    "NJSCOPE.py6": "a part-year resident's Child Tax Credit whose two readings differ (nj-py-to-florida.json, nj-py-ctc-differs-refused.json): zero, or says so",
+    "NJSCOPE.sp1": "the separate NJ-1040 of spouses in two states with dependants, the EIC, the care credit or the spouse's New Jersey income: zero, or says so",
+    "NJSCOPE.sp2": "spouses on one New Jersey return who lived there for different parts of the year: zero, or says so",
+    "NJSCOPE.sp3": "spouses in two states who chose the joint NJ-1040 (nj-joint-spouses-joint-refused.json): zero, or says so",
+    "NJSCOPE.apartForms": "a form of the separate filer's that names no state, or a Form 1099 with another state's tax: zero, or says so",
+    "NJSCOPE.nr1": "telecommuting for a New Jersey employer from outside New Jersey, on the NJ-1040NR: zero, or says so",
+    "NJSCOPE.nr2": "an NJ-1040NR with income other than wages, interest and dividends: zero, or says so",
+    "NJSCOPE.nr3": "a W-2 with no state line, or its state box blank, on an NJ-1040NR or a part-year NJ-1040: zero, or says so",
+    "NJSCOPE.nr4": "a nonresident's dwelling in New Jersey (the NJ-1040NR's Part IV): zero, or says so",
+    "NJSCOPE.nr6": "an NJ-1040NR filer 62 or older with $3,000 or less of wages (line 28b): zero, or says so",
+    // Column B of interest and dividends is 0 on every NJ-1040NR: a nonresident's are New Jersey income only from a New
+    // Jersey business, which it refuses (NJSCOPE.nr2).
+    "NJNR.16B": "a nonresident's interest from New Jersey sources, which is always 0 here ([NRI-26] p.11)",
+    "NJNR.17B": "a nonresident's dividends from New Jersey sources, which is always 0 here ([NRI-26] p.11)",
+    // A nonresident's dividends, deductions, estimated payments and refund with the federal return attached, worked out by
+    // hand in test/engine/new-jersey-part-year.test.ts, in no golden case of the figures.
+    "NJNR.own17A": "a nonresident's dividends from everywhere (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.17A": "a nonresident's dividends from everywhere (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.31": "a nonresident's medical expenses (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.37a": "a nonresident's NJBEST deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.37b": "a nonresident's NJCLASS deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.37c": "a nonresident's tuition deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.51": "a nonresident's estimated payments (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
+    "NJNR.refundOnly": "an NJ-1040NR at or under the filing threshold, for a refund (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
   },
 } satisfies StateFixture;

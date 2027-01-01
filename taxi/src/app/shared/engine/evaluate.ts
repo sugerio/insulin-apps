@@ -956,17 +956,21 @@ export class Evaluation {
           const answers = whose === undefined ? undefined : this.input.answers[whose];
           return { value: answers?.[path[path.length - 1]!] !== undefined, status: "complete" };
         }
-        if (formula.name === "stateMonths") {
-          // The months of the year with at least that many days lived in the state of the return, or all of a shorter one.
+        if (formula.name === "stateMonths" || formula.name === "stateMonthsAway") {
+          // The months of the year with at least that many days lived in the state of the return (or away from it, not
+          // lived there), or all of a shorter one.
           const least = evaluate(formula.args[0]!);
           if (least.value === null) return MISSING;
           const days = Number((least.value as Dec).toString());
-          if (!Number.isInteger(days) || days < 1 || days > 31) throw new EngineError("ENGINE_RULES", `stateMonths takes a whole number of days from 1 to 31, not ${days}`);
+          if (!Number.isInteger(days) || days < 1 || days > 31) throw new EngineError("ENGINE_RULES", `${formula.name} takes a whole number of days from 1 to 31, not ${days}`);
           const key = this.refKey(personId, ["state", "monthDays"], state, reads);
           reads.push(key);
           const node = this.node(key);
           if (node.value === null) return { ...MISSING, status: worst(node.status, least.status) };
-          const counted = (node.value as Dec[]).filter((lived, month) => lived.gte(Math.min(days, new Date(Date.UTC(this.input.year, month + 1, 0)).getUTCDate()))).length;
+          const counted = (node.value as Dec[]).filter((lived, month) => {
+            const length = new Date(Date.UTC(this.input.year, month + 1, 0)).getUTCDate();
+            return (formula.name === "stateMonths" ? lived : Dec.of(length).sub(lived)).gte(Math.min(days, length));
+          }).length;
           return { value: Dec.of(counted), status: worst(node.status, least.status) };
         }
         if (formula.name === "countIssuers") {

@@ -35,9 +35,14 @@ lines:
       one Schedule NJ-COJ per jurisdiction; [RECIP] and GIT-3W p.10: none for Pennsylvania compensation
   # Asked only where the credit can change the tax: a return New Jersey taxes (line 29 over the threshold), with taxable
   # income before the property tax deduction (line 39).
+  # A part-year resident's schedule covers only the wages another state taxed while they lived in New Jersey ([I-26]
+  # p.33): asked, as a W-2 doesn't say when its wages were earned (part-year.yaml njPyOtherStateWages).
+  NJ.pyCojGate:
+    label: Schedule NJ-COJ can apply to this NJ-1040 (a part-year resident's only when another state taxed wages of the resident period; 1 for yes)
+    formula: 'if(line.NJ.partYear == 1, if(answer.njPyOtherStateWages == "yes", 1, 0), 1)'
   NJCOJ.applies:
     label: The NJ-1040 has a Schedule NJ-COJ, for one other state's tax on wages (1 for yes)
-    formula: "if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states == 1, 1, 0)"
+    formula: "if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states == 1 and line.NJ.pyCojGate == 1, 1, 0)"
   NJCOJ.wages:
     label: Wages the Forms W-2 report to the other state of Schedule NJ-COJ (box 16)
     formula: >-
@@ -140,7 +145,7 @@ lines:
   NJSCOPE.coj2:
     label: Wages taxed by two or more other states
     formula: >-
-      if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states > 1,
+      if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states > 1 and line.NJ.pyCojGate == 1,
       unsupported("Your forms show wages for more than one other state: New Jersey's credit then takes a Schedule NJ-COJ for each (with the Multiple Jurisdictions code on the NJ-1040, line 44), which Taxi doesn't prepare"), 0)
     source: "[I-26] pp.31-33: one Schedule NJ-COJ for each jurisdiction, line 44 their total"
   NJSCOPE.coj3:
@@ -176,8 +181,8 @@ lines:
     label: Yonkers tax on wages other than the New York wages
     formula: >-
       if(line.NJ.files == 1 and sumWhere(W2.box19, W2.box20, "YONKERS") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box19, spouse.W2.box20, "YONKERS"), 0) > 0
-      and sumWhere(W2.box18, W2.box20, "YONKERS") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box18, spouse.W2.box20, "YONKERS"), 0)
-      != sumWhere(W2.box16, W2.box15, "NY") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box16, spouse.W2.box15, "NY"), 0),
+      and (line.NJ.partYear == 1 or sumWhere(W2.box18, W2.box20, "YONKERS") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box18, spouse.W2.box20, "YONKERS"), 0)
+      != sumWhere(W2.box16, W2.box15, "NY") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box16, spouse.W2.box15, "NY"), 0)),
       unsupported("Taxi can't establish that New York and Yonkers taxed the same wages, so it can't tell whether their taxes share one Schedule NJ-COJ or take one each, and it doesn't prepare your New Jersey return"), 0)
     source: "[I-26] pp.31-33; GIT-3W p.7: the same income taxed by a state and a jurisdiction within it is one schedule"
   # The other state's tax withheld with no wages reported to it (box 16 blank or 0): line 1's wages can't be known.
@@ -204,7 +209,7 @@ lines:
   NJSCOPE.w2Lines:
     label: A W-2 that doesn't show the State wages New Jersey taxes (no New Jersey line, or a New Jersey line without box 16), or one employer's W-2s where Taxi can't tell which W-2 a second state line is on
     formula: >-
-      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box1, W2.box3, W2.box5, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box1, spouse.W2.box3, spouse.W2.box5, spouse.W2.box15, "NJ"), 0) > 0,
+      if(line.NJ.files == 1 and line.NJ.partYear == 0 and countFormsWithout(W2.box16, W2.box1, W2.box3, W2.box5, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box1, spouse.W2.box3, spouse.W2.box5, spouse.W2.box15, "NJ"), 0) > 0,
       unsupported("A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
     source: >-
       [I-26] p.9, line 15: take the amount from box 16 of your W-2, adjusted "to reflect New Jersey tax law" for wages

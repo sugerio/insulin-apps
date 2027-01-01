@@ -65,7 +65,7 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":false
+"parentKind":"ancestor"
 }
 }
 ]

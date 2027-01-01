@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
-import { functionsCalled, parseFormula, percentToDecimal, references } from "./formula.ts";
+import { functionsCalled, parseFormula, percentToDecimal, references, type Formula } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_FUNCTIONS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -453,6 +453,19 @@ const sourceState = z.strictObject({
     .array(z.enum(STATE_KINDS, { error: (issue) => `${String(issue.input)} isn't a kind of state return: ${STATE_KINDS.join(", ")}` }))
     .min(1)
     .optional(),
+  /**
+   * The credit for tax another state charged that its own lines work out (rules.ts StateReturn.credits, read as
+   * state.credits): `wages`, the wages another state taxed, which the shared refusals then leave to them.
+   */
+  credits: z.literal("wages").optional(),
+  /**
+   * The hook another state's credit for tax paid to this state reads (rules.ts StateReturn.creditHook; otherStateTax and
+   * otherStateIncome), on a person's return of this state that Taxi prepares: the line of the tax that counts, after the
+   * state's own credits and before its payments, never a refund or a balance (`creditTax`), and the line of the income
+   * that tax is on (`creditIncome`), named together.
+   */
+  creditTax: z.string().min(1).optional(),
+  creditIncome: z.string().min(1).optional(),
   ...sourceReturn,
   /** The state's other returns, after its own, each with the name its balance has: "New Jersey nonresident". */
   returns: z.array(z.strictObject({ name: z.string().min(1), ...sourceReturn })).min(1).optional(),
@@ -558,7 +571,8 @@ function readsStateReturn(formulas: string[], texts: string[] = []): boolean {
     try {
       const parsed = parseFormula(formula);
       if (functionsCalled(parsed).includes("stateMonths")) return true;
-      return references(parsed).some(({ path }) => {
+      // Another state's tax, and the states a credit is for, are read for the state of the return (STATE_FUNCTIONS).
+      return hookCalled(parsed) || references(parsed).some(({ path }) => {
         const own = path[0] === "spouse" ? path.slice(1) : path;
         return own[0] === "state" || (own[0] === "line" && isSharedStateLine(own.slice(1).join(".")));
       });
@@ -566,6 +580,20 @@ function readsStateReturn(formulas: string[], texts: string[] = []): boolean {
       return false;
     }
   });
+}
+
+/** Whether a formula calls a function worked out for the state of its return (rules.ts STATE_FUNCTIONS: another state's tax). */
+function hookCalled(formula: Formula): boolean {
+  switch (formula.kind) {
+    case "call":
+      return STATE_FUNCTIONS.includes(formula.name) || formula.args.some(hookCalled);
+    case "unary":
+      return hookCalled(formula.operand);
+    case "binary":
+      return hookCalled(formula.left) || hookCalled(formula.right);
+    default:
+      return false;
+  }
 }
 
 /** Whether a form to add reads the state of its return, in its formulas or the amounts its words name (readsStateReturn). */
@@ -700,6 +728,12 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     const nameOwner = new Map<string, { code: string; balance: SourceState["balance"] }>();
     for (const [code, state] of Object.entries(statesNow)) {
       const at = { file: origin.get(`states.${code}`) ?? manifestFile.path, entry: `states.${code}` };
+      // The hook another state's credit reads names lines of this state's own folder, of this year or the one it extends.
+      for (const id of [state.creditTax, state.creditIncome]) {
+        if (id !== undefined && !(origin.get(`lines.${id}`) ?? "").includes(`/states/${code.toLowerCase()}/`)) {
+          throw new RuleError(at, `${id} isn't a line of states/${code.toLowerCase()}/: its creditTax and creditIncome name lines of its own return`);
+        }
+      }
       for (const each of returnsOfState(state)) {
         for (const id of each.result) {
           const other = lineOwner.get(id);

@@ -468,12 +468,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
-  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
-  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
-  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
-  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
-  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
-  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), your father or mother, a
+  grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of your brother
+  or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+  spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's
+  husband or wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a
+  step-grandparent (a parent of your stepparent, or a stepparent of your parent) or a foster parent is your qualifying
+  relative only if they lived with you all year as a member of your household, and as your qualifying relative never
+  makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -481,9 +483,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   let one of you who paid over 10% claim them. Head of household needs, besides being unmarried, either a qualifying
   person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
   (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
-  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
-  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
-  for a parent count toward their support, not toward the cost of their home.
+  year: they don't have to live with you. A grandparent or stepparent who didn't legally adopt you qualifies you only
+  by living with you more than half the year, or, if they died during it, more than half of the part of it they were
+  alive. Medical bills you pay for a parent count toward their support, not toward the cost of their home.
   When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
   child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
   decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
@@ -983,9 +985,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
-  Credit, printed on the Division of Taxation's own forms. It doesn't prepare part-year or nonresident returns, the
-  credit for tax paid to another state (such as New York), the shared responsibility payment for months without health
-  coverage, or New Jersey's rarer deductions and credits, and says so. Two returns wait for New Jersey to say how it
+  Credit, printed on the Division of Taxation's own forms. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
+  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
+  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
+  part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+  elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
+  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+  months without health coverage, or New Jersey's rarer deductions and credits. It says so. Two returns wait for New Jersey to say how it
   treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
   the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing
   apart from their spouse that New Jersey's instructions leave open: one whose federal earned income credit comes from a

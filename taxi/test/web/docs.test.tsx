@@ -342,18 +342,40 @@ describe("the in-app Docs", () => {
     // A descendant of a brother or sister can be a qualifying child (IRC 152(c)(2)(B)): only as a qualifying relative must
     // they live with you all year (us-2026/hoh-sibling-grandchild), so neither page says such a return claimed too much.
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
-    expect(overview).toContain("an aunt's or uncle's husband or wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year");
+    expect(overview).toContain("an aunt's or uncle's husband or wife, a sibling's grandchild who isn't your qualifying child, a step-grandparent or a foster parent is a dependent only after living with you all year");
     expect(overview).not.toMatch(/or a sibling's grandchild is a dependent only after living with you all year/);
     // Head of household was given through such a relative who lived with you 7 months or more, all year included.
     const earlier = /it counted a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived with you all year\./;
     expect(overview).toMatch(earlier);
-    const relative = /a grandchild of your brother or sister, or a child or grandchild of a stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
+    const relative = /a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a step-grandparent \(a parent of your stepparent, or a stepparent of your parent\) or a foster parent is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(relative);
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1 });
     const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     expect(page).toMatch(earlier);
     expect(page).toMatch(relative);
+  });
+
+  it("say a step-grandparent or a foster parent isn't a relative who doesn't have to live with you, and what to do with a return printed before, in the app and in the public docs (SUG-13926)", async () => {
+    // 26 USC §152(d)(2)(C), (D); Pub. 501, p. 19, "but not foster parent" (figures SUG-13924 §1).
+    const flat = (text: string) => text.replace(/\s+/g, " ").replace(/\*\*/g, "");
+    const listed = "your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother,";
+    const earlier = /Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to live with you: .*answer the new question on their card where Personal info asks it \(how they are related to you\) and print it again/;
+    // Reg. §1.2-2(b)(4): a grandparent or stepparent who legally adopted you is your father or mother for Test 1.
+    const adopted = "A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year";
+    const publicPage = (name: string) => flat(readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8"));
+    expect(publicPage("tax-basics")).toContain(listed);
+    expect(publicPage("tax-basics")).toContain(adopted);
+    expect(publicPage("overview")).toMatch(earlier);
+    expect(publicPage("profile")).toContain("for a parent, grandparent or stepparent, another relative or a descendant, how they are related, where it decides");
+    expect(publicPage("profile")).not.toContain("whether they are your father or mother");
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = flat(screen.getByRole("article").textContent ?? "");
+    expect(page).toContain(listed);
+    expect(page).toContain(adopted);
+    expect(page).toMatch(earlier);
+    expect(page).toContain("Personal info asks how a parent, grandparent or stepparent is related to you, where it decides");
   });
 
   it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
@@ -789,8 +811,9 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
     expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
-    expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
-    expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
+    // Reg. §1.2-2(c)(2): one who legally adopted you passes Test 1 whatever their months (tax check SUG-14251 T3).
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you and lived with you until they died makes you head of household only when their months say so/);
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
   });
 

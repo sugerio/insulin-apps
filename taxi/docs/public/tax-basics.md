@@ -1062,7 +1062,11 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
   losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
   return yet; and it doesn't work out a combined separate
-  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A separate return
+  claims your spouse's $110 personal credit too only when your spouse isn't in Taxi and you answer that they had no gross
+  income, aren't filing a federal return and nobody can claim them as a dependent: Taxi follows the IRS's instructions,
+  which count a spouse's exemption on a separate return only when the spouse files no return, a condition Delaware's
+  statute doesn't name. Taxi counts a spouse whose return it prepares too as filing that return. A 2026 law asks 3
   years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
   or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
   prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the

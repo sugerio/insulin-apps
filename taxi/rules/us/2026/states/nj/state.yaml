@@ -99,7 +99,7 @@ states:
       - line: NJ.mfs
         text: "New Jersey: on the NJ-1040's line 3, write your spouse's social security number."
       # A part-year resident's NJ-1040 (part-year.yaml): the residency dates at the top are written by hand ([I-26] p.5;
-      # Taxi Lead's answer on SUG-12316, card 03d0e734, residencyDates).
+      # Taxi Lead's answer on SUG-12316, card 077ec1ec, residencyDates).
       - line: NJ.partYearFiler
         text: >-
           New Jersey: at the top of the NJ-1040, under Part-Year Residents, write the dates you lived in New Jersey in

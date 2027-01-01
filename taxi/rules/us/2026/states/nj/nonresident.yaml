@@ -15,12 +15,15 @@
 # Its texts name the NJ-1040NR: {stateForm} is the state's first return's form, the NJ-1040 (#255's review, F3).
 lines:
   # Who files it: a nonresident whose Forms W-2 report wages to New Jersey (state.kind nonresident: other-states.yaml's
-  # `wages: taxed`, no agreement leaving them to the home state), or a part-year resident with New Jersey wages beyond
-  # what the NJ-1040 took (SUG-13783 §1; GIT-6 pp.3-5).
+  # `wages: taxed`, no agreement leaving them to the home state), or a part-year resident with New Jersey wages of the
+  # months they lived elsewhere (SUG-13783 §1; GIT-6 pp.3-5), asked: the New Jersey lines' box 16 less the resident
+  # period's wages (SUG-13783 §3.1) misses them when some of those were another state's, such as a Pennsylvania job
+  # before a move and a New Jersey one after (the Codex review of this build; Taxi Lead's answer on SUG-12316, card
+  # 077ec1ec, nrSourceWages). At most the New Jersey lines' box 16.
   NJNR.ownSourceWages:
-    label: This person's New Jersey wages for the NJ-1040NR (W-2 box 16 for NJ, less what a part-year resident's NJ-1040 took)
+    label: This person's New Jersey wages for the NJ-1040NR (W-2 box 16 for NJ; a part-year resident's of the months they lived elsewhere)
     formula: >-
-      if(line.NJ.touches == 0, 0, if(line.NJ.partYear == 1, max(0, line.ST.ownWages - line.NJ.own15),
+      if(line.NJ.touches == 0, 0, if(line.NJ.partYear == 1, if(line.ST.ownWages > 0, min(answer.njNonresidentWages, line.ST.ownWages), 0),
       if(person.province == "NJ", 0, if(state.kind == "nonresident", line.ST.ownWages, 0))))
     source: "[NRI-26] p.10, line 15, column B: the New Jersey part of the wages; Part-Year Nonresidents: only the nonresident period's"
   NJNR.has:
@@ -106,7 +109,7 @@ lines:
     formula: "round(line.NJ1040.13 * line.NJNR.months / 12, 0) * line.NJNR.required"
   # Medical expenses over 2% of line 29, column A, and the college deductions (line 29, column A, of $200,000 or less):
   # a nonresident all year's, from the NJ-1040's questions. A part-year nonresident's of the months they lived
-  # elsewhere aren't asked, so none is taken (the entry's disclosures; Taxi Lead's answer on SUG-12316, card 03d0e734,
+  # elsewhere aren't asked, so none is taken (the entry's disclosures; Taxi Lead's answer on SUG-12316, card 077ec1ec,
   # nrDeductions).
   NJNR.31:
     label: "Medical expenses (Worksheet F)"
@@ -243,6 +246,17 @@ lines:
     source: "[NRI-26] p.22, Line 28b; [I-26] p.21, Worksheet D"
 
 questions:
+  # A part-year resident's New Jersey wages of the months they lived elsewhere (NJ-1040NR line 15, column B), an amount for
+  # a line of the state's own form (Taxi Lead, under Chengjun Yuan's rule of 2026-12-28; card 077ec1ec), required.
+  njNonresidentWages:
+    type: money
+    module: income
+    required: true
+    ask: New Jersey wages you earned while you lived outside New Jersey in {year} (NJ-1040NR, line 15, column B)
+    help: >-
+      From box 16 of your W-2s for New Jersey (box 15 NJ): the part you earned before you moved to New Jersey, or after
+      you moved away. 0 if all of your New Jersey wages were earned while you lived in New Jersey. Taxi files the
+      NJ-1040NR for them when there are any.
   # The NJ-1040NR's own questions on page 1 (Taxi Lead, taxi-routine §4; SUG-13783 §10).
   njDwelling:
     type: boolean

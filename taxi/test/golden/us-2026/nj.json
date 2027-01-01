@@ -5687,7 +5687,8 @@
 "residence2State":"TX",
 "residence2From":"2026-11-01",
 "hasForeignAssets8938Us":false,
-"njYearWages":"55000"
+"njYearWages":"55000",
+"njNonresidentWages":"0"
 }
 }
 },
@@ -5783,7 +5784,8 @@
 "residence2State":"NJ",
 "residence2From":"2026-04-01",
 "hasForeignAssets8938Us":false,
-"njYearWages":"78000"
+"njYearWages":"78000",
+"njNonresidentWages":"0"
 }
 }
 },
@@ -5888,7 +5890,8 @@
 "residence2From":"2026-06-01",
 "hasForeignAssets8938Us":false,
 "njYearWages":"79000",
-"njPyOtherStateWages":"no"
+"njPyOtherStateWages":"no",
+"njNonresidentWages":"0"
 }
 }
 },
@@ -5992,7 +5995,8 @@
 "hasForeignAssets8938Us":false,
 "nomineeAmounts":false,
 "njYearWages":"72000",
-"njNrEstimatedPayments":"0"
+"njNrEstimatedPayments":"0",
+"njNonresidentWages":"6000"
 }
 }
 },
@@ -6123,7 +6127,8 @@
 "nomineeAmounts":false,
 "njYearWages":"100000",
 "njPyOtherStateWages":"yes",
-"njCojOtherIncome":"no"
+"njCojOtherIncome":"no",
+"njNonresidentWages":"0"
 }
 }
 },
@@ -6260,7 +6265,8 @@
 "residence2From":"2026-09-01",
 "hasForeignAssets8938Us":false,
 "nomineeAmounts":false,
-"njYearWages":"68000"
+"njYearWages":"68000",
+"njNonresidentWages":"0"
 }
 }
 },

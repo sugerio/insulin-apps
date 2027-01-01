@@ -13,7 +13,7 @@ lines:
   # nonresident's New Jersey return is the NJ-1040NR (nonresident.yaml). Who could file one is found before their kind of
   # return, which reads where they lived (state.kind), so no one else is asked where they lived for New Jersey: a New
   # Jersey resident on December 31, or someone whose Forms W-2 report wages or tax to New Jersey, or whose spouse's do on
-  # a joint federal return (Taxi Lead's answer on SUG-12316, card 03d0e734, askEveryone). Someone outside the United
+  # a joint federal return (Taxi Lead's answer on SUG-12316, card 077ec1ec, askEveryone). Someone outside the United
   # States on December 31 files neither here.
   NJ.ownTouches:
     label: This person lived in New Jersey on December 31, or their Forms W-2 report wages or tax to New Jersey (1 for yes)

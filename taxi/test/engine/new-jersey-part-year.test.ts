@@ -118,7 +118,7 @@ describe("a mover with both New Jersey returns (SUG-13783 §9.3: nj-py-nr-to-tex
     // At most all of it: an answer over it gives the NJ-1040 all $750 and the NJ-1040NR none.
     expect(lines(changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWithheld: "900" } } }), ["NJ1040.55", "NJNR.50"])).toEqual(["750", "0"]);
     // Without New Jersey wages after the move there is no NJ-1040NR, nothing is asked, and line 55 takes it all.
-    const one = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "30000", njResidentWithheld: null, njNrTelecommute: null } } });
+    const one = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "30000", njNonresidentWages: "0", njResidentWithheld: null, njNrTelecommute: null } } });
     expect(lines(one, ["NJNR.files", "NJ1040.55"])).toEqual(["0", "750"]);
     expect(person(one).questions).not.toContain("njResidentWithheld");
     // A blank one waits: never taken as 0.
@@ -131,8 +131,22 @@ describe("a mover with both New Jersey returns (SUG-13783 §9.3: nj-py-nr-to-tex
     // Column A: $72,000 of wages less the NJ-1040's $24,000, $1,200 of interest less $400; column B: New Jersey's box 16
     // $30,000 less $24,000.
     expect(lines(input, ["NJNR.15A", "NJNR.16A", "NJNR.15B", "NJNR.16B", "NJNR.41"])).toEqual(["48000", "800", "6000", "0", "0.123"]);
-    // The resident period's wages are at most the year's.
+    // The resident period's wages are at most the year's, and column B's at most the New Jersey lines' box 16.
     expect(line(changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "90000" } } }), "NJ1040.15")).toBe("72000");
+    expect(line(changed("nj-py-nr-to-texas", { answers: { p1: { njNonresidentWages: "40000" } } }), "NJNR.15B")).toBe("30000");
+    // Column B is asked, not the New Jersey lines less the resident period's wages: a Pennsylvania job while a resident
+    // ($40,000) and a New Jersey one after the move ($20,000) would leave none (the Codex review of this build).
+    const pennsylvania = changed("nj-py-nr-to-texas", {
+      answers: { p1: { njYearWages: "60000", njResidentWages: "40000", njNonresidentWages: "20000", njResidentInterest: "400", njResidentWithheld: "0" } },
+      slips: [
+        w2("pa", { "1": "40000", "3": "40000", "5": "40000", "15": "PA", "16": "40000", "17": "0" }, "Keystone Example Mill"),
+        w2("nj", { "1": "20000", "3": "20000", "5": "20000", "15": "NJ", "16": "20000", "17": "400" }, "Trenton Example Works"),
+        ...golden("nj-py-nr-to-texas").slips.filter((slip) => slip.type === "INT"),
+      ],
+    });
+    expect(lines(pennsylvania, ["NJ1040.15", "NJNR.files", "NJNR.15A", "NJNR.15B", "NJNR.50"])).toEqual(["40000", "1", "20000", "20000", "400"]);
+    // Blank, it waits.
+    expect(missing(changed("nj-py-nr-to-texas", { answers: { p1: { njNonresidentWages: null } } }))).toContain("njNonresidentWages");
   });
 
   it("prints the NJ-1040NR on the Division's form: its columns, percentage and balance, and a part-year nonresident's Yes to the dwelling question", () => {

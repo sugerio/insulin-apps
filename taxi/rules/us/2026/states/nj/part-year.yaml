@@ -1,7 +1,7 @@
 # New Jersey's part-year resident: the NJ-1040 for the part of 2026 someone lived in New Jersey, and a couple one of whom
 # lived in New Jersey all year while the other lived in another state all year (Figures SUG-13783 §1, §2, §7, §10 and
 # §11, which replace SUG-12307's; Build SUG-12316, B7 of SUG-12266's plan). Taxi Lead's decisions on SUG-12307 (card
-# a99d94d3, 2026-12-30) are the figures' "Decisions"; Taxi Lead's answers on SUG-12316 (card 03d0e734) are named where
+# a99d94d3, 2026-12-30) are the figures' "Decisions"; Taxi Lead's answers on SUG-12316 (card 077ec1ec) are named where
 # they apply. The NJ-1040NR for the rest of the year, and for a nonresident, is nonresident.yaml.
 #
 # New Jersey has no part-year return: a part-year resident files the NJ-1040 for the resident period, "with the
@@ -41,7 +41,7 @@ lines:
     formula: "if(line.NJ.ownHasWages == 1, answer.njYearWages, 0)"
     source: >-
       [I-26] p.9 and [NRI-26] p.9, line 15: "the total of State wages ... from all employment both inside and outside New
-      Jersey", box 16 adjusted to New Jersey's law; Taxi Lead's answer on SUG-12316 (card 03d0e734, wagesEverywhere)
+      Jersey", box 16 adjusted to New Jersey's law; Taxi Lead's answer on SUG-12316 (card 077ec1ec, wagesEverywhere)
   NJ.own15:
     label: This person's wages on the NJ-1040's line 15 (a part-year resident's earned while a resident)
     formula: >-
@@ -64,7 +64,7 @@ lines:
     source: "[I-26] p.11, Part-Year Residents: \"Include only the dividends you received while you were a resident of New Jersey\""
   # Line 55 ([I-26] p.41: "include only tax withheld while you were a resident"): when the person also files the NJ-1040NR
   # (NJNR.has), the New Jersey tax withheld while a resident, asked, at most all of it, the NJ-1040NR's line 50 taking the
-  # rest (Decision 5; Taxi Lead's answer on SUG-12316, card 03d0e734, withheldSplit). A state's returns share one
+  # rest (Decision 5; Taxi Lead's answer on SUG-12316, card 077ec1ec, withheldSplit). A state's returns share one
   # instance of the shared lines (ST.ownWithheld), so the two returns split it in their own lines (#255's review, F10).
   NJ.own55:
     label: This person's New Jersey tax withheld on the NJ-1040's line 55 (a part-year resident's withheld while a resident)
@@ -115,7 +115,7 @@ lines:
     label: "Line 65, the amount for each child read on line 42, prorated"
     formula: "round(line.NJ.youngChildren * line.NJ.childTaxCredit * line.NJ.months / 12, 0)"
   # The worksheet's note that the person writes the residency dates at the top of the NJ-1040 (Taxi Lead's answer on
-  # SUG-12316, card 03d0e734, residencyDates).
+  # SUG-12316, card 077ec1ec, residencyDates).
   NJ.partYearFiler:
     label: The NJ-1040 is a part-year resident's, for the months of New Jersey residence (1 for yes)
     formula: 'if(line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
@@ -262,7 +262,7 @@ questions:
     ask: Dividends you received while you lived in New Jersey in {year} (NJ-1040, line 17)
     help: Only the dividends received while a New Jersey resident, as New Jersey taxes them.
   # Decision 5, asked of someone who files both New Jersey returns with New Jersey tax withheld (Taxi Lead, card
-  # a99d94d3; the wider condition, card 03d0e734, withheldSplit).
+  # a99d94d3; the wider condition, card 077ec1ec, withheldSplit).
   njResidentWithheld:
     type: money
     module: credits
@@ -288,7 +288,7 @@ questions:
       joint: A joint NJ-1040, which taxes your joint income as if you were both New Jersey residents
     help: Taxi prepares only the separate NJ-1040. The NJ-1040 booklet (Married/Civil Union Couples) explains both.
   # Schedule NJ-COJ of a part-year resident covers only the wages another state taxed while they lived in New Jersey
-  # ([I-26] p.33): a W-2 doesn't say when its wages were earned (Taxi Lead's answer on SUG-12316, card 03d0e734,
+  # ([I-26] p.33): a W-2 doesn't say when its wages were earned (Taxi Lead's answer on SUG-12316, card 077ec1ec,
   # pyCojGate). A choice, with no default: a blank waits.
   njPyOtherStateWages:
     type: choice

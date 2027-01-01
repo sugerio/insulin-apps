@@ -705,6 +705,48 @@
 }
 }
 },
+"nl-survivor-low-income-reduction":{
+"about":"Robin, Newfoundland and Labrador, widowed: Pat, the spouse Robin lived with, died in May 2026 with $30,000 of net income for 2026. Pat is Robin's qualified relation for the low-income tax reduction (NL Income Tax Act, 2000, 21.1(1)(c)), so the family income and the family amounts apply. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Robin Pike","role":"self","birthDate":"1970-03-15","province":"NL"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"maritalChangeInYear":false,
+"pensionSplitLateSpouse":false,
+"maritalStatusChangedFrom":true,
+"formerSpouseIncome":"30000",
+"lateSpouseCohabiting":true
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Avalon Fisheries",
+"boxes":{"14":"22000.00","16":"1100.75","18":"358.60","22":"1500.00","24":"22000.00","26":"22000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"21815",
+"T1.30300":"0",
+"T1.42000":"362.27",
+"NL428.85":"647.86",
+"NL428.93":"51815",
+"NL428.98":"1405",
+"NL428.100":"40906",
+"NL428.103":"1745.44",
+"NL428.104":"0",
+"NL428.105":"647.86"
+}
+}
+},
 "nl-volunteer":{
 "about":"An employee in Newfoundland and Labrador who is a volunteer firefighter: the 2026 basic personal amount of $13,094 (Budget 2026) and the Newfoundland and Labrador volunteer firefighters' amount doubled to $6,000, with the federal $6,000 amount. The low-income tax reduction is nil at this income. Synthetic data.",
 "input":{

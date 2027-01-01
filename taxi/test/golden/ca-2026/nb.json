@@ -706,6 +706,47 @@
 }
 }
 },
+"nb-survivor-low-income-reduction":{
+"about":"Jo, New Brunswick, widowed: the spouse Jo lived with died in 2026 with $20,000 of net income for 2026. Jo claims the reduction for a spouse who died in the year (NB428 line 78; New Brunswick tax information 2025), on the family's adjusted income, which gives more than Jo's alone. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Jo Cormier","role":"self","birthDate":"1966-06-06","province":"NB"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"maritalChangeInYear":false,
+"pensionSplitLateSpouse":false,
+"maritalStatusChangedFrom":true,
+"formerSpouseIncome":"20000",
+"lateSpouseCohabiting":true
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Moncton Mills",
+"boxes":{"14":"40000.00","16":"2171.75","18":"652.00","22":"5000.00","24":"40000.00","26":"40000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"39635",
+"T1.30300":"0",
+"T1.42000":"2691.25",
+"NB428.67":"2210.15",
+"NB428.75":"59635",
+"NB428.80":"1636",
+"NB428.85":"1118.31",
+"NB428.86":"517.69",
+"NB428.87":"1692.46"
+}
+}
+},
 "nb-tuition-to-spouse-federal-capped":{
 "about":"A married couple in New Brunswick, both returns prepared: Rene studies ($5,000 tuition) on $17,000 of interest and transfers the federal $4,452 (Schedule 11 line 23) to Avery, with the provincial amount the same as the federal one: New Brunswick's own room uses $3,336 of the tuition, so NB(S11) line 16 allows $1,664 and line 17 takes the federal amount up to it (SUG-11375). Synthetic data.",
 "input":{

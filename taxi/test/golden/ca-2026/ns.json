@@ -721,6 +721,92 @@
 }
 }
 },
+"ns-survivor-low-income-reduction":{
+"about":"Morgan, Nova Scotia, widowed: the spouse Morgan lived with died in August 2026, resident in Nova Scotia, with $20,000 of net income for 2026. The late spouse is Morgan's qualified relation for the low-income tax reduction (NS Income Tax Act 35(1)(d)): the spouse's $300 is added, but the family income ends the reduction. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Morgan Boudreau","role":"self","birthDate":"1976-09-09","province":"NS"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"pensionSplitLateSpouse":false,
+"maritalStatusChangedFrom":true,
+"formerSpouseIncome":"20000",
+"lateSpouseCohabiting":true,
+"lateSpouseInNovaScotia":true
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Truro Grocers",
+"boxes":{"14":"18000.00","16":"862.75","18":"293.40","22":"800.00","24":"18000.00","26":"18000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"17855",
+"T1.30300":"0",
+"NS428.64":"431.75",
+"NS428.70":"37855",
+"NS428.74":"600",
+"NS428.83":"1142.75",
+"NS428.84":"0",
+"NS428.85":"431.75"
+}
+}
+},
+"ns-survivor-low-income-reduction-with-child":{
+"about":"Taylor, Nova Scotia, widowed, with one child, Avery (born 2016): the spouse Taylor lived with died in March 2026, resident in Nova Scotia, with $1,000 of net income for 2026. Taylor claims the amount for an eligible dependant for Avery (line 58160). With the late spouse as qualified relation, line 72 is claimed and line 73 isn't (NS Income Tax Act 35(1)(d), (4)(b), (c)), so Avery stays in line 75's count (35(4)(d)). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Taylor Comeau","role":"self","birthDate":"1980-05-05","province":"NS"}],
+"family":{"maritalStatus":"widowed","dependants":[{"id":"d1","name":"Avery Comeau","birthDate":"2016-09-01"}]},
+"answers":{
+"p1":{
+"differ":{
+"pensionSplitLateSpouse":false,
+"maritalStatusChangedFrom":true,
+"formerSpouseIncome":"1000",
+"lateSpouseCohabiting":true,
+"lateSpouseInNovaScotia":true,
+"eligibleDependantInYear":true,
+"dependantNetIncome":"0"
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Annapolis Orchards",
+"boxes":{"14":"28000.00","16":"1457.75","18":"456.40","22":"2000.00","24":"28000.00","26":"28000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"27755",
+"NS428.8":"2439.66",
+"NS428.16":"11932",
+"NS428.25":"1669.15",
+"NS428.64":"195.3",
+"NS428.70":"28755",
+"NS428.74":"600",
+"NS428.75":"165",
+"NS428.76":"765",
+"NS428.83":"687.75",
+"NS428.84":"77.25",
+"NS428.85":"118.05"
+}
+}
+},
 "ns-young-family":{
 "about":"A young couple in Nova Scotia with a baby born in March and a toddler, both returns prepared: Morgan, a full-time student with the lower net income, claims the amount for young children and transfers unused tuition and education amounts to Taylor federally and through NS(S2); Taylor claims the spouse amount and unused tuition from earlier years. Synthetic data.",
 "input":{

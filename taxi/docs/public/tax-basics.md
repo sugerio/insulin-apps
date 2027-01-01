@@ -408,6 +408,26 @@ made one. In Quebec, someone widowed on December 31 is also asked whether their 
 they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
 (see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
 
+## The low-income tax reduction after a spouse or partner died (Newfoundland and Labrador, Nova Scotia, New Brunswick)
+
+In Newfoundland and Labrador, Nova Scotia and New Brunswick, the low-income tax reduction (Form NL428, NS428 or NB428)
+is worked out on the family's adjusted income: your net income and your spouse's or common-law partner's. If your
+spouse or partner died in the year and you were living together then (not apart for 90 days or more because your
+relationship broke down), they still count for it: their net income for the year is added to yours, and the
+reduction's amount for a spouse or partner applies, with Newfoundland and Labrador's family threshold, in place of
+the amount for an eligible dependant. Nova Scotia counts them only if they were resident in Nova Scotia on the day
+they died. This can raise the reduction or end it, depending on their income. It is claimed once, on your return or
+on their final return; in Newfoundland and Labrador and New Brunswick, the final return can claim the part your
+return doesn't use.
+
+In Taxi, Personal info asks a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick who was widowed on
+December 31 whether their marital status changed in the year from married or living common-law (Schedule 5's box
+55220), where the reduction with such a spouse or partner could be more than $0. After a yes, Credits asks whether you
+were living together when they died, in Nova Scotia whether they lived there then, and their net income for the year.
+Taxi claims the reduction on your return: Finish says it can't also be claimed on their final return and, in
+Newfoundland and Labrador and New Brunswick, names what that return may still claim. Where the reduction would be $0
+with them at any income, nothing is asked.
+
 ## Crypto-assets
 
 Selling crypto-assets, trading or exchanging them for money or for other crypto-assets, using them to buy goods or

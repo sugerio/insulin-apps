@@ -299,20 +299,35 @@ lines:
     formula: "max(0, line.NS428.60 - line.NS428.63)"
   # The low-income tax reduction is the family's: one spouse claims it, and it can't move to the other. The app claims
   # it on the return with more Nova Scotia tax to reduce (with equal tax, the higher net income, then the person preparing).
+  # A spouse or partner who died in {year}, whom you were living with and who was resident in Nova Scotia on the day they
+  # died, is your qualified relation (NS ITA 35(1)(d)): their net income for the year is added, and so is line 72, but not
+  # line 73, which is only without one (35(4)(c)), so the child it was claimed for stays in line 75's count (35(4)(d)).
+  # Asked only where the reduction with them, at an income of $0, would be more than $0 (NS.lateSpousePossible).
+  NS.lateSpousePossible:
+    label: Your Nova Scotia low-income tax reduction would be more than $0 with a spouse or partner who died in {year}, at an income of $0 (1 for yes)
+    formula: >-
+      if(line.NS.claimsReduction == 1 and min(param.nsTaxReductionMax, 2 * param.nsTaxReductionEach)
+      + param.nsTaxReductionChild * family.childrenUnder19
+      - round(max(0, line.T1.23600 - param.nsTaxReductionBase) * param.nsTaxReductionRate, 2) > 0, 1, 0)
+    source: "NS428 lines 70 to 84 with a qualified relation: lines 71 and 72, line 75 for every child born in {year-18} or later, and your net income alone on line 70"
+  NS.lateSpouse:
+    label: Your spouse or partner who died in {year} counts for your Nova Scotia low-income tax reduction (1 for yes)
+    formula: "if(line.HH.lateSpouse == 1, if(answer.lateSpouseInNovaScotia, 1, 0), 0)"
+    source: "NS ITA 35(1)(d): a cohabiting spouse or common-law partner who died in {year} and was resident in Nova Scotia on the day they died"
   NS428.70:
     label: Adjusted family income
-    formula: "line.T1.23600 + if(line.HH.partner == 1, line.HH.spouseNetIncome, 0)"
-    source: "NS428 lines 65 to 70: both net incomes. The UCCB and RDSP amounts aren't handled"
+    formula: "line.T1.23600 + if(line.HH.partner == 1, line.HH.spouseNetIncome, if(line.NS.lateSpouse == 1, answer.formerSpouseIncome, 0))"
+    source: "NS428 lines 65 to 70: both net incomes, or yours and that of your spouse or partner who died in {year} (NS ITA 35(1)(a), (d)). The UCCB and RDSP amounts aren't handled"
   NS428.74:
     label: Basic, spouse and eligible dependant reductions
     formula: >-
-      min(param.nsTaxReductionMax, param.nsTaxReductionEach + if(line.HH.partner == 1, param.nsTaxReductionEach, 0)
-      + if(line.HH.partner == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0))
-    source: "NS428 lines 71 to 74: $300 each, up to $600; line 73, for an eligible dependant, only without a spouse or partner (line 72), as NS s.35(4)(c)"
+      min(param.nsTaxReductionMax, param.nsTaxReductionEach + if(line.HH.partner == 1 or line.NS.lateSpouse == 1, param.nsTaxReductionEach, 0)
+      + if(line.HH.partner == 0 and line.NS.lateSpouse == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0))
+    source: "NS428 lines 71 to 74: $300 each, up to $600; line 72 for a spouse or partner (one who died in {year} counts, NS s.35(1)(d)); line 73, for an eligible dependant, only without one, as NS s.35(4)(c)"
   NS428.75:
     label: Reduction for dependent children
-    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.NS428.16 > 0, line.ED.under19, 0))"
-    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73 (taken out only when line 73 is claimed for one of them)"
+    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.NS.lateSpouse == 0 and line.NS428.16 > 0, line.ED.under19, 0))"
+    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73 (taken out only when line 73 is claimed for one of them, NS s.35(4)(d))"
   NS428.76:
     label: Nova Scotia tax reductions
     formula: "line.NS428.74 + line.NS428.75"

@@ -28,7 +28,7 @@ params:
     label: Saver's credit rate by line 8, single, married filing separately or qualifying surviving spouse
     source: >-
       Form 8880 (2025), line 9: 50% up to $23,750, 20% up to $25,500, 10% up to $39,500, 0 over; Notice 2024-80 (IRC
-      25B(b)(1) and (b)(3)): the amounts for all other filers are half of the joint amounts
+      25B(b)(1) and (b)(2)(B)): the amounts for all other filers are half of the joint amounts
     value:
       - { upTo: 23750, rate: 50% }
       - { upTo: 25500, rate: 20% }
@@ -38,7 +38,7 @@ params:
     label: Saver's credit rate by line 8, head of household
     source: >-
       Form 8880 (2025), line 9: 50% up to $35,625, 20% up to $38,250, 10% up to $59,250, 0 over; Notice 2024-80 (IRC
-      25B(b)(2)): three-fourths of the joint amounts
+      25B(b)(1) and (b)(2)(A)): three-fourths of the joint amounts
     value:
       - { upTo: 35625, rate: 50% }
       - { upTo: 38250, rate: 20% }

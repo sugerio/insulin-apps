@@ -207,6 +207,18 @@ describe("a nonresident's NJ-1040NR (nj-nr-florida-resident-nj-wages)", () => {
     expect(formsToAdd(rules, new Evaluation(rules, input), "p1").map((each) => each.form)).toContain("A copy of your federal return, with your NJ-1040NR");
   });
 
+  it("gets back the tax withheld at or under the filing threshold when married filing apart, without the college deductions the couple shares", () => {
+    // Lines 39 and 40 are 0 whatever lines 37a to 37c hold, so the spouses' combined limits ([NRI-26] p.25) can't change
+    // the tax: the deductions stay 0 and the return is prepared, where NJSCOPE.nrCollegeSeparate refuses one over it.
+    const input = changed("nj-nr-florida-resident-nj-wages", {
+      answers: { p1: { njYearWages: "8000", hasInterest: false, njBest: "1000" } },
+      slips: [w2("a", { "1": "3000", "3": "3000", "5": "3000", "15": "FL", "16": "3000" }), w2("b", { "1": "5000", "3": "5000", "5": "5000", "15": "NJ", "16": "5000", "17": "100" }, "Newark Example Port")],
+    });
+    input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+    expect(unhandled(input)).toEqual([]);
+    expect(lines(input, ["NJNR.required", "NJNR.30", "NJNR.37a", "NJNR.38", "NJNR.39", "NJNR.64"])).toEqual(["0", "1000", "0", "1000", "0", "100"]);
+  });
+
   it("is a nonresident's return only with New Jersey wages, and names the NJ-1040NR, never the NJ-1040, in its texts (#255's F3)", () => {
     const evaluation = new Evaluation(rules, golden("nj-nr-florida-resident-nj-wages"));
     expect(evaluation.stateReturns("p1")).toEqual([{ code: "NJ", kind: "nonresident" }]);
@@ -255,6 +267,16 @@ describe("the separate NJ-1040NR of a nonresident couple with one New Jersey ear
     expect(missing(blank)).toContain("njNrSpouseReturn");
     expect(person(blank, "p2").questions).not.toContain("njNrSpouseReturn");
     expect(line(blank, "NJNR.42")).toBeNull();
+    // Nothing of the NJ-1040 is asked meanwhile, or while either spouse's livedInStateAllYear is blank: neither files one,
+    // whichever the choice.
+    const nj1040 = ["njUninsuredNow", "njHomeStatus", "njHealthCoverage", "njUseTax", "njEstimatedPayments"];
+    const none = Object.fromEntries(nj1040.map((id) => [id, null]));
+    for (const p1 of [{ njNrSpouseReturn: null }, { livedInStateAllYear: null }] as Answers[]) {
+      const waiting = changed("nj-nr-spouses-separate-cheaper", { answers: { p1: { ...p1, ...none }, p2: none } });
+      expect(missing(waiting)).toEqual(Object.keys(p1));
+      expect(missing(waiting, "p2")).toEqual([]);
+      for (const personId of ["p1", "p2"]) expect(person(waiting, personId).questions.filter((id) => nj1040.includes(id)), personId).toEqual([]);
+    }
   });
 
   it("prints the separate one with status 3 and the earner alone, and the note for the spouse's number on line 3", () => {

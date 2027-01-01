@@ -28,9 +28,11 @@ lines:
   NJ.resides:
     label: This person lived in New Jersey in {year}, all of it or part (1 for yes)
     formula: 'if(line.NJ.touches == 0, 0, if(person.province == "NJ", 1, line.NJ.partYear))'
+  # The spouse's residence first: NJ.joint waits on a nonresident couple's choice of NJ-1040NR (NJ.nrSeparate), and
+  # neither of them files an NJ-1040 whichever they choose, so nothing the NJ-1040 reads is asked of them meanwhile.
   NJ.files:
     label: An NJ-1040 is filed with this one (1 for yes)
-    formula: "if(line.NJ.resides == 1 or (line.NJ.joint == 1 and spouse.line.NJ.resides == 1), 1, 0)"
+    formula: "if(line.NJ.resides == 1 or (line.US.joint == 1 and spouse.line.NJ.resides == 1 and line.NJ.joint == 1), 1, 0)"
   NJ.joint:
     label: The New Jersey return is a joint one (1 for yes)
     formula: "if(line.NJ.spousesApart == 1 or line.NJ.nrSeparate == 1, 0, line.US.joint)"

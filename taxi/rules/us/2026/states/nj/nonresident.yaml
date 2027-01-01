@@ -149,10 +149,13 @@ lines:
   # The college deductions (lines 37a to 37c): the year's contributions and payments, each up to its limit, with gross
   # income of $200,000 or less, line 29, column A, of a nonresident all year, the year's income of a part-year
   # nonresident, whose deductions are prorated by the months they lived elsewhere. The NJ-1040's questions ask the year's
-  # amounts, so they serve both returns (SUG-14469 §4.2).
+  # amounts, so they serve both returns (SUG-14469 §4.2). Married filing apart at or under the filing threshold, they stay
+  # 0: the spouses' combined limits, which NJSCOPE.nrCollegeSeparate refuses, can't change a tax that is 0 then.
   NJNR.college:
     label: The NJ-1040NR's college affordability deductions apply (gross income of $200,000 or less, a part-year nonresident's for the entire year; 1 for yes)
-    formula: "if(line.NJNR.files == 1 and if(line.NJ.partYear == 1, line.NJ.yearIncome, line.NJNR.29A) <= param.njCollegeIncomeLimit, 1, 0)"
+    formula: >-
+      if(line.NJNR.files == 1 and (line.NJ.apart == 0 or line.NJNR.required == 1)
+      and if(line.NJ.partYear == 1, line.NJ.yearIncome, line.NJNR.29A) <= param.njCollegeIncomeLimit, 1, 0)
     source: >-
       [NRI-26] p.25, Lines 37a to 37c: "If your gross income was $200,000 or less"; Part-Year Nonresidents: "You must use
       your income for the entire year when determining your eligibility. Prorate your deduction based on the number of

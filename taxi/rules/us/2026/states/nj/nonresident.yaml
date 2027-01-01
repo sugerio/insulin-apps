@@ -201,7 +201,7 @@ lines:
     label: Situations Taxi's NJ-1040NR doesn't handle
     formula: >-
       if(line.NJNR.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
-      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6, 0)
+      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate, 0)
   NJSCOPE.nr1:
     label: Telecommuting for a New Jersey employer outside New Jersey (the NJ-1040NR's question)
     formula: >-
@@ -235,6 +235,15 @@ lines:
       if(line.NJNR.files == 1 and line.NJ.partYear == 0, if(answer.njDwelling,
       unsupported("You kept or could use a home in New Jersey in {year}: the NJ-1040NR then lists each one (Part IV), and with more than 183 days there you may be a New Jersey resident, which Taxi doesn't work out"), 0), 0)
     source: "[NR-26] page 1 and Part IV; [NRI-26] p.4 and p.31; SUG-13783 §11, R-NR4"
+  # Spouses filing separately share each college deduction's limit ([NRI-26] p.25, Married, Filing Separately), and Taxi
+  # doesn't read the other spouse's NJ-1040NR: a married nonresident filing apart with any is refused (the Codex review of
+  # this build), as the NJ-1040 asks (NJSCOPE.collegeSeparate).
+  NJSCOPE.nrCollegeSeparate:
+    label: A married person filing apart from their spouse with college deductions on the NJ-1040NR
+    formula: >-
+      if(line.NJNR.files == 1 and line.NJ.apart == 1 and line.NJNR.37a + line.NJNR.37b + line.NJNR.37c > 0,
+      unsupported("Filing apart from your spouse, your and your spouse's New Jersey college deductions (NJ-1040NR lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition, and Taxi doesn't add your spouse's to yours, so it doesn't prepare your NJ-1040NR with them"), 0)
+    source: "[NRI-26] p.25, Lines 37a to 37c, Married, Filing Separately: \"the combined deduction amounts cannot exceed the amounts shown above\""
   # The other retirement income exclusion (line 28b: Worksheet D, or E for a part-year nonresident) can apply at 62 or
   # older with wages and business income of $3,000 or less ([NRI-26] p.22; [I-26] p.21, Worksheet D, lines 4 to 8).
   NJSCOPE.nr6:

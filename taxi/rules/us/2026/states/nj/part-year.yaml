@@ -196,7 +196,7 @@ lines:
       if(line.NJ.separateApart == 1 and person.province == "NJ",
       if(if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0) > 0 or line.F1040.27a > 0 or line.F2441.11 > 0
       or line.NJ.eitcAgeRule == 1 or spouse.state.kind != "none",
-      unsupported("Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, or your spouse, a nonresident, has New Jersey income"), 0), 0)
+      unsupported("Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, you would get New Jersey's earned income tax credit without a qualifying child, or your spouse, a nonresident, has New Jersey income"), 0), 0)
     source: "[I-26] p.6, Married/Civil Union Couples; SUG-13783 §7, R-SP1"
   # R-SP2: spouses on one New Jersey return who didn't live there for the same part of the year, in ST.scopeSpouse's
   # words (spouses in two states on December 31 are ST.scopeSpouse's own).

@@ -60,6 +60,7 @@ export default {
     "NJSCOPE.nr3": "a W-2 with no state line, or its state box blank, on an NJ-1040NR or a part-year NJ-1040: zero, or says so",
     "NJSCOPE.nr4": "a nonresident's dwelling in New Jersey (the NJ-1040NR's Part IV): zero, or says so",
     "NJSCOPE.nr6": "an NJ-1040NR filer 62 or older with $3,000 or less of wages (line 28b): zero, or says so",
+    "NJSCOPE.nrCollegeSeparate": "a married person filing apart with college deductions on the NJ-1040NR: zero, or says so",
     // Column B of interest and dividends is 0 on every NJ-1040NR: a nonresident's are New Jersey income only from a New
     // Jersey business, which it refuses (NJSCOPE.nr2).
     "NJNR.16B": "a nonresident's interest from New Jersey sources, which is always 0 here ([NRI-26] p.11)",

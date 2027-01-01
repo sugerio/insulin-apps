@@ -294,7 +294,7 @@ describe("spouses in two states, one a New Jersey resident all year (SUG-13783 Â
   it("refuses the separate NJ-1040 where the nonresident spouse has New Jersey income (R-SP1)", () => {
     const input = changed("nj-joint-spouses-nj-fl", { add: [w2("p2-w2-nj", { "1": "5000", "3": "5000", "5": "5000", "15": "NJ", "16": "5000", "17": "100" }, "Newark Example Port", "p2")] });
     const message =
-      "Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, or your spouse, a nonresident, has New Jersey income";
+      "Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, you would get New Jersey's earned income tax credit without a qualifying child, or your spouse, a nonresident, has New Jersey income";
     expect(unhandled(input)).toContain(message);
     expect(blockers(input)).toContain(message);
   });
@@ -366,6 +366,15 @@ describe("what the part-year NJ-1040 and the NJ-1040NR refuse, each stopping the
       "NJNR.63",
     ],
   ];
+  // Married filing separately, the spouse's return not in Taxi: the college deductions' limits are the couple's.
+  const apart = changed("nj-nr-florida-resident-nj-wages", { answers: { p1: { njBest: "1000" } } });
+  apart.family = { ...apart.family, maritalStatus: "married", filingStatus: "separate" };
+  cases.push([
+    "a married nonresident filing apart with college deductions on the NJ-1040NR",
+    apart,
+    "Filing apart from your spouse, your and your spouse's New Jersey college deductions (NJ-1040NR lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition, and Taxi doesn't add your spouse's to yours, so it doesn't prepare your NJ-1040NR with them",
+    "NJNR.63",
+  ]);
   for (const [name, input, message, balance] of cases) {
     it(name, () => {
       expect(unhandled(input)).toContain(message);

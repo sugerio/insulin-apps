@@ -6887,6 +6887,75 @@
 ]
 }
 },
+"nj-w2-same-issuer-ny-only-refused":{
+"about":"Synthetic (SUG-14150 F5): single, a New Jersey resident all year; two Forms W-2 from one employer. The first (box 1 $40,000) has two New Jersey lines: box 16 $30,000 with $700 withheld, and box 16 $10,000 with $300 withheld, read as a second slip with boxes 15 to 17 only. The second (box 1 $20,000) has only a New York line: box 16 $20,000 with $800 withheld. The second W-2 shows no New Jersey State wages ([I-26] p.9, line 15), so R-NR3 refuses, as for any W-2 with wages and no New Jersey line. The slips are stored first W-2, second W-2, then the first W-2's second New Jersey line, an order the app can give (slips read from one file share created_at and get random ids). At ebdaeb30 that line is joined to the second W-2, R-NR3 takes the return, and it prints line 15 $40,000, leaving out the second W-2's $20,000, with a Schedule NJ-COJ credit of $342 for New York's tax on it. Federal lines as for $60,000 of wages and $5,500 withheld",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Casey Moreau","role":"self","birthDate":"1992-08-08","province":"NJ","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"hasForeignAssets8938Us":false,
+"njCojIncome":"20000",
+"njCojTax":"800",
+"njTelecommuteNJ":false,
+"njCojOtherIncome":"no"
+}
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Garden State Example Labs",
+"boxes":{"1":"40000","2":"3500","3":"40000","4":"2480","5":"40000","6":"580","15":"NJ","16":"30000","17":"700"}
+},
+{
+"id":"p1-w2-1",
+"person":"p1",
+"type":"W2",
+"issuer":"Garden State Example Labs",
+"boxes":{"1":"20000","2":"2000","3":"20000","4":"1240","5":"20000","6":"290","15":"NY","16":"20000","17":"800"}
+},
+{
+"id":"p1-w2-2",
+"person":"p1",
+"type":"W2",
+"issuer":"Garden State Example Labs",
+"boxes":{"15":"NJ","16":"10000","17":"300"}
+}
+]
+},
+"expected":{
+"p1":{
+"F1040.1a":"60000",
+"F1040.2b":"0",
+"F1040.9":"60000",
+"F1040.11a":"60000",
+"F1040.12e":"16100",
+"F1040.15":"43900",
+"F1040.16":"5023",
+"F1040.24":"5023",
+"F1040.25c":"0",
+"F1040.27a":"0",
+"F1040.33":"5500",
+"F1040.34":"477",
+"F1040.37":"0",
+"F8959.7":"0",
+"S8812.12":"0"
+}
+},
+"refused":{
+"p1":[
+"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+]
+}
+},
 "nj-w2-second-nj-line-no-box16-refused":{
 "about":"Synthetic (SUG-14069 F4): single, a New Jersey resident all year; one W-2 with two New Jersey lines, the first with box 16 $60,000 and $1,000 withheld, the second with $500 withheld and no box 16. No box shows the State wages of the second line ([I-26] p.9, line 15), so R-NR3 refuses, as for a W-2 whose only New Jersey line has no box 16. At 73748dc9 only the first New Jersey line is checked, and the return prints with line 15 $60,000 and line 55 $1,500",
 "input":{

@@ -196,7 +196,9 @@ lines:
   # more than four box 12 codes) adds nothing, and isn't refused.
   # A box 15 left blank with an amount in box 16 or 17 is refused by the shared line (state-returns.yaml
   # ST.ownUnnamedState). A W-2's federal boxes come with its first state line (year.yaml's reading notes), so a slip
-  # with box 1 and no box 15 is a W-2 with no state line.
+  # with box 1 and no box 15 is a W-2 with no state line. A second state line is of its employer's one W-2, or of its one
+  # W-2 that shows wages; with two that do, Taxi can't tell which (the slips read from one file are stored in no order),
+  # and one with no New Jersey line of its own is refused (SUG-14150 F5).
   NJSCOPE.w2Lines:
     label: A W-2 that doesn't show the State wages New Jersey taxes (no New Jersey line, or a New Jersey line without box 16)
     formula: >-

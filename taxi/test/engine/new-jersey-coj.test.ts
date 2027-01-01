@@ -457,6 +457,38 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
     }
   });
 
+  it("gives one answer in every order of one employer's slips, refusing a W-2 that may be left without a New Jersey line (SUG-14150 F5)", () => {
+    // The slips read from one file share their time and get random ids, so they reach the engine in any order.
+    const orders = <T,>(items: T[]): T[][] => (items.length <= 1 ? [items] : items.flatMap((item, at) => orders([...items.slice(0, at), ...items.slice(at + 1)]).map((rest) => [item, ...rest])));
+    const reason = "A W-2 doesn't show New Jersey's state wages (box 16)";
+    // One employer's two W-2s, one with two New Jersey lines and one with a New York line only: the second New Jersey
+    // line's W-2 can't be told, and the New York W-2's wages may be left out of line 15, so it is refused.
+    const same = golden("nj-w2-same-issuer-ny-only-refused");
+    for (const slips of orders(same.slips)) {
+      const input = changed("nj-w2-same-issuer-ny-only-refused", { slips });
+      expect(blocked(input, reason)).toBe(true);
+      expect(line(input, "NJ1040.79")).toBeNull();
+    }
+    // The employer's extra W-2 with box 12 only beside its New York and New Jersey W-2: the W-2 that shows wages has the
+    // second line, in every order.
+    const pair = golden("nj-coj-pair-ny-commuter");
+    const [ny, nj, int] = pair.slips as [InputSlip, InputSlip, InputSlip];
+    const extra = w2("x", { "12AA": "3000" }, ny.issuer);
+    for (const slips of orders([ny, nj, extra])) {
+      const input = changed("nj-coj-pair-ny-commuter", { slips: [...slips, int] });
+      expect(blockers(input)).toEqual(blockers(pair));
+      expect([line(input, "NJ1040.15"), line(input, "NJ1040.44")]).toEqual(["90000", "3549"]);
+    }
+    // The same with the New Jersey line first and the New York line second.
+    const njFirst = { ...ny, boxes: { ...ny.boxes, "15": "NJ", "16": "90000", "17": "0" } };
+    const nySecond = { ...nj, boxes: { "15": "NY", "16": "90000", "17": "4400" } };
+    for (const slips of orders([njFirst, nySecond, extra])) {
+      const input = changed("nj-coj-pair-ny-commuter", { slips: [...slips, int] });
+      expect(blockers(input)).toEqual(blockers(pair));
+      expect([line(input, "NJ1040.15"), line(input, "NJ1040.44")]).toEqual(["90000", "3549"]);
+    }
+  });
+
   it("refuses Yonkers tax whose wages (box 18) aren't the New York wages, box 18 left blank included", () => {
     const pair = golden("nj-coj-pair-ny-commuter");
     const yonkers = (boxes: Record<string, string>) => changed("nj-coj-pair-ny-commuter", { slips: pair.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, ...boxes } } : slip)) });

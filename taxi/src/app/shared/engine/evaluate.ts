@@ -1029,11 +1029,13 @@ export class Evaluation {
           return { value: formula.name === "creditStates" ? Dec.of(codes.length) : (codes[0] ?? ""), status: worst(...nodes.map((node) => node.status)) };
         }
         if (formula.name === "countFormsWithout") {
-          // Each form once: a slip with a box numbered below the code box, and the slips of the same issuer holding none (a
-          // W-2's second state line, read as a W-2 of boxes 15 to 20), each joined to the nearest such slip before it, or
-          // after it when none is before. The forms whose amount isn't known: a line of it holding one of the codes has no
-          // amount box, or it holds none of the codes and shows wages (an amount other than 0 in the amount box or the
-          // wages box of a line).
+          // Each form once: a slip with a box numbered below the code box, with the slips of the same issuer holding none (a
+          // W-2's second state line, read as a W-2 of boxes 15 to 20). Their order doesn't tell which form such a slip is
+          // of (the slips read from one file are stored in no order: SUG-14150 F5), so it is of the issuer's one form, or
+          // of its one form whose own line shows wages (the extra W-2 for more than four box 12 codes shows none), and
+          // otherwise of any of its forms. The forms whose amount may not be known, whichever of them such a slip is of: a
+          // line of it holding one of the codes has no amount box, or it holds none of the codes and shows wages (an
+          // amount other than 0 in the amount box or the wages box of a line). A slip of an issuer with no form is one.
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           const wagesPath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
           const codePath = (formula.args[2] as Extract<Formula, { kind: "ref" }>).path;
@@ -1053,26 +1055,41 @@ export class Evaluation {
           const wagesBox = wagesPath.at(-1)!.slice("box".length);
           const slips = this.input.slips.filter((each) => each.person === this.ownerOf(amountKey) && each.type === slipType.id);
           const first = (slip: (typeof slips)[number]) => before.some((box) => box in slip.boxes);
-          const forms = new Map(slips.filter(first).map((slip) => [slip, [] as { code: string; known: boolean; amount: Dec; wages: Dec }[]]));
+          type Line = { code: string; known: boolean; amount: Dec; wages: Dec };
           const boxOf = (slip: (typeof slips)[number], box: string) => (box in slip.boxes ? Dec.from(slip.boxes[box]!) : Dec.ZERO);
-          const lineOf = (slip: (typeof slips)[number]) => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: boxOf(slip, wagesBox) });
-          slips.forEach((slip, at) => {
-            if (first(slip)) return void forms.get(slip)!.unshift(lineOf(slip));
-            const same = (other: (typeof slips)[number]) => first(other) && issuer(other.issuer) === issuer(slip.issuer);
-            const owner = slips.slice(0, at).findLast(same) ?? slips.slice(at + 1).find(same);
-            if (owner === undefined) forms.set(slip, [lineOf(slip)]);
-            else forms.get(owner)!.push(lineOf(slip));
-          });
+          const lineOf = (slip: (typeof slips)[number]): Line => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: boxOf(slip, wagesBox) });
+          const held = (line: Line) => codes.includes(line.code);
+          const shows = (line: Line) => !line.amount.isZero() || !line.wages.isZero();
+          const issuers = new Map<string, { forms: (typeof slips)[number][]; rest: Line[] }>();
+          for (const slip of slips) {
+            const group = issuers.get(issuer(slip.issuer)) ?? { forms: [], rest: [] };
+            if (first(slip)) group.forms.push(slip);
+            else group.rest.push(lineOf(slip));
+            issuers.set(issuer(slip.issuer), group);
+          }
           const status = worst(node.status, wagesNode.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
-          const lines = [...forms.values()];
-          // Every line holding one of the codes needs its amount box, the first or another (a W-2 with two New Jersey
-          // lines); a form of none of them and no wages (such as the extra W-2 an employer gives for more than four box 12
-          // codes) adds nothing.
-          const unknown = (form: (typeof lines)[number]) =>
-            form.some((line) => codes.includes(line.code))
-              ? form.some((line) => codes.includes(line.code) && !line.known)
-              : form.some((line) => !line.amount.isZero() || !line.wages.isZero());
-          return { value: Dec.of(lines.filter(unknown).length), status };
+          let unknown = 0;
+          for (const { forms, rest } of issuers.values()) {
+            if (forms.length === 0) {
+              unknown += rest.filter((line) => (held(line) ? !line.known : shows(line))).length;
+              continue;
+            }
+            const earning = forms.filter((slip) => shows(lineOf(slip)));
+            const owners = forms.length === 1 ? forms : earning.length === 1 ? earning : forms;
+            for (const slip of forms) {
+              const own = lineOf(slip);
+              // The issuer's other slips it may hold, and whether it surely holds them (their one form).
+              const may = owners.includes(slip) ? rest : [];
+              const sure = owners.length === 1;
+              // Every line holding one of the codes needs its amount box, the first or another (a W-2 with two New
+              // Jersey lines); one of none of them and no wages (such as the extra W-2 for more than four box 12 codes)
+              // adds nothing. A form holding none of the codes of its own may be left without one where it doesn't
+              // surely hold the issuer's other slips.
+              const coded = held(own) || (sure && may.some(held));
+              if ([own, ...may].some((line) => held(line) && !line.known) || (!coded && [own, ...may.filter((line) => !held(line))].some(shows))) unknown++;
+            }
+          }
+          return { value: Dec.of(unknown), status };
         }
         if (formula.name === "sumMinWhere") {
           // Each slip kept by its code gives the smaller of its two amount boxes; a slip without a box has 0 there.

@@ -40,6 +40,6 @@ export default {
     "NJSCOPE.coj7": "Yonkers tax on wages other than the New York wages (test/engine/new-jersey-coj.test.ts): zero, or says so",
     "NJSCOPE.cojWages": "another state's tax withheld with no wages reported to it, on Schedule NJ-COJ (test/engine/new-jersey-coj.test.ts): zero, or says so",
     "NJSCOPE.cojOtherTax": "state tax withheld on a W-2 for a state whose tax no credit counts, such as Texas (test/engine/new-jersey-coj.test.ts): zero, or says so",
-    "NJSCOPE.w2Lines": "a W-2 with no New Jersey line (no state line, or only another state's) or its New Jersey line without box 16 (test/engine/new-jersey-coj.test.ts): zero, or says so",
+    "NJSCOPE.w2Lines": "a W-2 with no New Jersey line (no state line, or only another state's) or a New Jersey line without box 16 (test/engine/new-jersey-coj.test.ts): zero, or says so",
   },
 } satisfies StateFixture;

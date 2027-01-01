@@ -2060,13 +2060,15 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
         ? "number"
         : "takes return.dependants.<line>, in a line for each dependant",
   },
-  // countFormsWithout(W2.box16, W2.box1, W2.box15, "NJ"): the forms whose amount for the codes isn't known, each form
-  // once, where one form is a slip with a box numbered below the code box and the slips of the same type and issuer that
-  // hold none (a W-2 with two state lines is two slips, the federal boxes on the first: year.yaml's reading notes), each
-  // joined to the nearest such slip before it, or after it when none is before. A form isn't known when a line of it
-  // holding one of the codes has no amount box, or when it holds none of the codes and shows wages, an amount other than
-  // 0 in the amount box or the wages box (box 1) of a line (such as a W-2 with no state line, or only another state's,
-  // whose box 16 measures that state's wages). A code "" is a code box left blank.
+  // countFormsWithout(W2.box16, W2.box1, W2.box15, "NJ"): the forms whose amount for the codes may not be known, each
+  // form once, where one form is a slip with a box numbered below the code box and the slips of the same type and issuer
+  // that hold none (a W-2 with two state lines is two slips, the federal boxes on the first: year.yaml's reading notes).
+  // The slips' order doesn't say which form such a slip is of: it is of the issuer's one form, or of its one form whose
+  // own line shows wages, and otherwise of any of them, so the answer is the same in every order; a slip of an issuer
+  // with no form is a form of its own. A form may not be known when a line it holds or may hold of one of the codes has
+  // no amount box, or when it may hold none of the codes and shows wages, an amount other than 0 in the amount box or
+  // the wages box (box 1) of a line (such as a W-2 with no state line, or only another state's, whose box 16 measures
+  // that state's wages). A code "" is a code box left blank.
   countFormsWithout: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
   // The hook through which a state's credit for tax paid to another state reads that state's tax (rules.ts
   // StateReturn.creditHook): otherStateTax(state.other, answer.njCojTax) is the line the other state's entry names as

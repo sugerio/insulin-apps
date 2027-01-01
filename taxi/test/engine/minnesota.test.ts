@@ -897,7 +897,7 @@ describe("Minnesota's 2026 Form M1", () => {
         const input = changed("mn-claimable-hoh-refund-only", { answers: { p1: { claimerRefundOnly } } });
         input.family.dependants.push({
           id: "d3", name: "Iris Vang", birthDate: "1962-09-09",
-          answers: { relationship: "parent", monthsWithYou: "12", grossIncome: "0", supportedByYou: true, filedJointReturn: false, citizenOrResident: true, hasSSN: true },
+          answers: { relationship: "parent", parentKind: "fatherMother", monthsWithYou: "12", grossIncome: "0", supportedByYou: true, filedJointReturn: false, citizenOrResident: true, hasSSN: true },
         });
         return input;
       };

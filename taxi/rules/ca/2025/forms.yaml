@@ -3212,11 +3212,11 @@ forms:
       "40": line.QCK.40
       "41": "if(line.HH.partner == 1, param.drugIncomeCouple, param.drugIncomeSingle)"
       "42": >-
-        if(line.HH.partner == 1, if(family.childrenUnder18 >= 2, param.drugChildrenCouple,
-        if(family.childrenUnder18 == 1, param.drugChildCouple, 0)), 0)
+        if(line.HH.partner == 1, if(line.QCK.children >= 2, param.drugChildrenCouple,
+        if(line.QCK.children == 1, param.drugChildCouple, 0)), 0)
       "44": >-
-        if(line.HH.partner == 0, if(family.childrenUnder18 >= 2, param.drugChildrenSingle,
-        if(family.childrenUnder18 == 1, param.drugChildSingle, 0)), 0)
+        if(line.HH.partner == 0, if(line.QCK.children >= 2, param.drugChildrenSingle,
+        if(line.QCK.children == 1, param.drugChildSingle, 0)), 0)
       "46": line.QCK.46
       "48": line.QCK.48
       # Part B – months with no premium to pay

@@ -58,6 +58,10 @@ params:
     label: Amount for a severe and prolonged impairment
     source: "MFQ26 Tableau 3, Montant pour déficience grave et prolongée des fonctions mentales ou physiques: 4,123 → 4,208"
     value: 4208
+  qcImpairmentMonthly:
+    label: Reduction of the amount for a severe and prolonged impairment, for each month of the supplement for handicapped children
+    source: "Guide, line 376, work chart, line 1: 4,208 ÷ 12 = 350.67, rounded to the cent as 2025's $343.58 is 4,123 ÷ 12 (to confirm on the 2026 guide's line 376 work chart)"
+    value: 350.67
   qcWorkerDeductionMax:
     label: Deduction for workers, most
     source: "MFQ26 Tableau 3, Montant maximal de la déduction pour les travailleurs: 1,420 → 1,450; RQF p. 6 (\"The maximum deduction for workers is $1,450 for 2026\")"
@@ -200,10 +204,6 @@ lines:
     formula: >-
       if(line.QC.couple == 1 and person.age >= 65, min(line.T1.21000, round(line.QCQ.20 * 50%, 2)), 0)
     source: "Schedule Q, line 22: up to 50% of line 20, for a person born before 1962. The app transfers what the federal T1032 splits (line 21000)"
-  TP1.376:
-    label: Amount for a severe and prolonged impairment
-    formula: "if(answer.hasDisability and person.age >= 18, param.qcImpairmentAmount, 0)"
-    source: "TP-1 line 376: $4,208 at 18 or older (the same certificate as the federal disability amount)"
   TP1.385:
     label: Interest paid on a student loan
     formula: "answer.studentLoanInterest"

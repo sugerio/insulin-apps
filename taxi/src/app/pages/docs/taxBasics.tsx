@@ -364,6 +364,46 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "quebec-year-end",
+      title: "Quebec: a spouse who died, dependent children and the impairment amount",
+      body: (
+        <>
+          <p>A few of Quebec's rules look past December 31:</p>
+          <ul className="list-disc pl-5">
+            <li>
+              <b>A spouse who died in the year.</b> If your spouse or common-law partner died in the year while you were living together, and you
+              had no new spouse on December 31, Revenu Québec counts them as your spouse on December 31 (TP-1 guide, line 12): your family income
+              includes their income for the year, and their age amount, retirement income amount and unused credits can count on your return.
+              Living together includes living apart for a reason other than a breakdown of your relationship (such as illness or work), or because
+              of a breakdown for less than 90 days.
+            </li>
+            <li>
+              <b>Dependent children for the drug insurance premium (Schedule K).</b> A child counts if you or your spouse received the Family
+              Allowance from Retraite Québec for them for December (for a child born or adopted in December, for January of the next year), and
+              so does a child 18 or older who transfers an amount to you or your spouse as a student (line 367). A child who moved in with you
+              during December, whose December allowance went to their other parent, doesn't count; one who turned 18 in December counts if the
+              December allowance was received for them.
+            </li>
+            <li>
+              <b>The amount for a severe and prolonged impairment (line 376) in the year you turn 18.</b> It is reduced for each month someone
+              received the supplement for handicapped children for you, which is paid until the month you turn 18.
+            </li>
+          </ul>
+          <InApp>
+            Personal info asks a resident of Quebec who was widowed on December 31 (a common-law partner who died counts) whether their spouse or
+            partner died in the year while they were living together. The app doesn't prepare that TP-1 yet: Finish says so, and the federal
+            return is still worked out. Where the drug insurance premium is worked out (not for someone covered by a group plan all year), each
+            dependant's card asks whether they are a dependent child for it, once for both of you; list a child 18 or older who transfers an
+            amount to you as a dependant. Credits asks a resident of Quebec with the disability tax credit who turned 18 in the year whether the
+            supplement was paid for them: every month until the birthday, and the app counts January to the month of the birthday (for a birthday
+            on the 1st of a month, Revenu Québec may leave that month out, which gives a higher amount); or only some of those months, which the
+            app doesn't work out yet. None
+            of these has a usual answer: the TP-1 isn't worked out until each is answered.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "canadian-2026",
       title: "2026 Canadian returns",
       body: (
@@ -435,7 +475,10 @@ export const taxBasics: DocTopic = {
             with the final return of their spouse or partner who died in the year (Form T1032), or, in Quebec, transferred retirement income
             (Schedule Q): the split goes on both returns, so the survivor's return isn't prepared either. A survivor who married again, or became a
             common-law partner, in the year of the death isn't asked: a split with the late spouse's final return isn't handled for them, so don't
-            prepare their return here if they made one.
+            prepare their return here if they made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner
+            died in the year while they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which the app doesn't
+            prepare yet (<DocLink to="tax-basics" section="quebec-year-end">Quebec: a spouse who died, dependent children and the impairment
+            amount</DocLink>).
           </InApp>
         </>
       ),

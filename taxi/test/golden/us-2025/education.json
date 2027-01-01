@@ -562,7 +562,7 @@
 }
 },
 "education-claimable-filer-child-aotc":{
-"about":"Single, 44, whom her parent can claim but doesn't, $4,500 of wages, and her child of 19 at college full time with $6,000 of tuition: she claims no dependants, so no education credit for the child (only the child can claim it) and no Form 8863 (incident SUG-8918, C5). Being claimable bars the earned income credit only without a qualifying child (incident SUG-8924, B2): her credit for one qualifying child is $1,539 (EIC Table, $4,500-$4,550), on lines 27a, 33 and 34",
+"about":"Single, 44, whom her parent can claim but doesn't, $4,500 of wages, and her child of 19 at college full time with $6,000 of tuition: she claims no dependants, so no education credit for the child (only the child can claim it) and no Form 8863 (incident SUG-8918, C5). Being claimable bars the earned income credit only without a qualifying child (incident SUG-8924, B2): her credit for one qualifying child is $1,539 (EIC Table, $4,500-$4,550), on lines 27a, 33 and 34. Her parent must file a 2025 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -599,7 +599,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },

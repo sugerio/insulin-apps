@@ -110,8 +110,8 @@ const esignPacket = {
   securityId: OPTION_ID,
   parties: ["holder", "company"],
   documents: [
-    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", templateId: null, templateName: null, boxed: false, firstPage: 1, pageCount: 1 },
-    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", templateId: ESIGN_TEMPLATE_ID, templateName: "Notice of stock option grant", boxed: true, firstPage: 2, pageCount: 2 },
+    { documentId: OTHER_DOCUMENT_ID, filename: "Plan summary.pdf", templateId: null, templateName: null, boxed: false, summary: { holder: { signatures: 0, dates: 0, titles: 0, texts: 0 }, company: { signatures: 0, dates: 0, titles: 0, texts: 0 }, prefill: [] }, firstPage: 1, pageCount: 1 },
+    { documentId: DOCUMENT_ID, filename: "Notice of grant.pdf", templateId: ESIGN_TEMPLATE_ID, templateName: "Notice of stock option grant", boxed: true, summary: { holder: { signatures: 1, dates: 1, titles: 0, texts: 0 }, company: { signatures: 1, dates: 1, titles: 0, texts: 0 }, prefill: ["holder.name"] }, firstPage: 2, pageCount: 2 },
   ],
   pageCount: 3,
   byteSize: 48_213,
@@ -690,9 +690,9 @@ export const ENDPOINT_EXAMPLES: Record<RouteId, EndpointExample> = {
   },
   createEsignTemplate: {
     params: orgParams,
-    body: { sessionId: "edit_example", name: "Notice of stock option grant" },
+    body: { sessionId: "edit_example", name: "Notice of stock option grant", replace: { id: ESIGN_TEMPLATE_ID, version: 1 } },
     response: esignTemplate,
-    invalid: [{ body: { sessionId: "edit_example", name: "   " } }, { body: { sessionId: "edit_example", name: "Grant", fields: [] } }],
+    invalid: [{ body: { sessionId: "edit_example", name: "   " } }, { body: { sessionId: "edit_example", name: "Grant", fields: [] } }, { body: { sessionId: "edit_example", name: "Grant", replace: { id: ESIGN_TEMPLATE_ID } } }],
   },
   patchEsignTemplate: {
     params: { orgId: ORG_ID, id: ESIGN_TEMPLATE_ID },

@@ -3,7 +3,7 @@
 import type { Context } from '../context.ts'
 import { isToken, randomToken, sha256Hex } from '../crypto.ts'
 import { listMemberships } from '../db/orgs.ts'
-import { deleteSession, findSession, insertSession, setSessionOrg, touchSession, type SessionRow, type SignInCheck } from '../db/sessions.ts'
+import { FRESH_MS, deleteSession, findSession, insertSession, setSessionOrg, touchSession, type SessionRow, type SignInCheck } from '../db/sessions.ts'
 import { cookieValues, serializeCookie, type CookieOptions } from '../http/cookies.ts'
 import { isRole, type Role } from '../roles.ts'
 
@@ -23,8 +23,12 @@ export interface Session {
   idHash: string
   /** The user's credential version this session was created under (findSession only returns matching ones). */
   credentialVersion: number
-  /** When it was created: a sign-in moments ago stands in for a password the account doesn't have. */
   createdAt: number
+  /**
+   * When its holder last proved a credential that a stolen cookie doesn't give (DESIGN.md §5.1), or null. Only the
+   * fresh checks read it: it is never logged, shown, forwarded to an app or put in /__insulin/me.
+   */
+  authenticatedAt: number | null
   user: { id: string; email: string; name: string; verified: boolean; hasPassword: boolean }
   /** The session's organization, when it is still one of the user's memberships. */
   activeOrg: ActiveOrg | null
@@ -40,6 +44,7 @@ function toSession(row: SessionRow): Session {
     idHash: row.id_hash,
     credentialVersion: row.credential_version,
     createdAt: row.created_at,
+    authenticatedAt: row.authenticated_at,
     user: {
       id: row.user_id,
       email: row.email,
@@ -55,6 +60,18 @@ function toSession(row: SessionRow): Session {
 
 function presentedTokens(ctx: Context): string[] {
   return cookieValues(ctx.request.headers.get('Cookie'), SESSION_COOKIE).filter(isToken).slice(0, MAX_CANDIDATES)
+}
+
+export { FRESH_MS }
+
+/**
+ * Whether the session is fresh (DESIGN.md §5.1): its holder proved a password, a two-step code, a link from their
+ * mailbox or Confirm it's you in the last ten minutes, with at least `leftMs` of that still to go. A write that needs
+ * it checks it again in its own statement (db/sessions.ts freshSql).
+ */
+export function isFresh(session: Session, now: number, leftMs = 0): boolean {
+  const at = session.authenticatedAt
+  return at !== null && at <= now && now - at < FRESH_MS - leftMs
 }
 
 /** The signed-in session for this request, or null; looked up once per request. */
@@ -80,11 +97,18 @@ export async function loadSession(ctx: Context): Promise<Session | null> {
  * `credentialVersion` is the user's version when the request verified who they are; if it has changed since (a reset
  * landed in between), no session is created and this returns false. A sign-in passes `signIn` (finishSignIn and the
  * code step): its condition holds in the insert itself (db/sessions.ts), or there is no session either. The session
- * re-issued after a credential change (auth/security.ts) isn't a sign-in and passes none. The sessions the browser
+ * re-issued after a credential change (auth/security.ts) isn't a sign-in and passes none. `authenticatedAt` is required,
+ * so that every caller says whether its request proved a credential (DESIGN.md §5.1): a password, a mailbox link or a
+ * two-step code sets it to now; Google and single sign-on alone leave it null; a re-issue keeps the replaced session's.
+ * The sessions the browser
  * presented end in the insert's batch, only once the new one is stored: when this returns false (or the batch fails),
  * the browser keeps the session it had.
  */
-export async function startSession(ctx: Context, user: { id: string; credential_version: number }, activeOrgId: string | null = null, signIn?: SignInCheck): Promise<boolean> {
+export async function startSession(ctx: Context, user: { id: string; credential_version: number }, { authenticatedAt, activeOrgId = null, signIn }: {
+  authenticatedAt: number | null
+  activeOrgId?: string | null
+  signIn?: SignInCheck
+}): Promise<boolean> {
   const replaces: string[] = []
   for (const token of presentedTokens(ctx)) replaces.push(await sha256Hex(token))
   const token = randomToken()
@@ -95,6 +119,7 @@ export async function startSession(ctx: Context, user: { id: string; credential_
     credentialVersion: user.credential_version,
     now: ctx.now,
     expiresAt: ctx.now + SESSION_TTL_MS,
+    authenticatedAt,
     signIn,
     replaces,
   })

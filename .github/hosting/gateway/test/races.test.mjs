@@ -50,13 +50,13 @@ test('review 2, first interleaving: a sign-in that verified the old password bef
   assert.equal(version, seen.credential_version + 1)
   // ...and the sign-in's session insert, conditional on the version it verified, creates nothing.
   const created = await insertSession(h.db, {
-    idHash: sha256('late sign-in'), userId: id, activeOrgId: null, credentialVersion: seen.credential_version, now: Date.now(), expiresAt: Date.now() + DAY,
+    idHash: sha256('late sign-in'), userId: id, activeOrgId: null, credentialVersion: seen.credential_version, now: Date.now(), expiresAt: Date.now() + DAY, authenticatedAt: null,
   })
   assert.equal(created, false)
   assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', sha256('late sign-in')), 0)
   // The same insert under the current version works: the guard is the version, nothing else.
   assert.equal(await insertSession(h.db, {
-    idHash: sha256('fresh sign-in'), userId: id, activeOrgId: null, credentialVersion: version, now: Date.now(), expiresAt: Date.now() + DAY,
+    idHash: sha256('fresh sign-in'), userId: id, activeOrgId: null, credentialVersion: version, now: Date.now(), expiresAt: Date.now() + DAY, authenticatedAt: null,
   }), true)
 })
 
@@ -1076,14 +1076,14 @@ test('review N9: turning two-step sign-in on after another session replaced the 
   const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', id)
   // Session A started a setup and its enable read the pending secret and checked a code...
   const mine = await seal(key, `totp-setup:${sha256('session a')}`, 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')
-  assert.ok(await setPendingSecret(h.db, id, mine, version, Date.now()))
+  assert.ok(await setPendingSecret(h.db, { userId: id, sealed: mine, verifiedVersion: version, sessionHash: sha256('session a'), now: Date.now() }))
   // ...session B started a new setup in the meantime...
   const theirs = await seal(key, `totp-setup:${sha256('session b')}`, 'KRSXG5BAMFZGK3TUKRSXG5BAMFZGK3TU')
-  assert.ok(await setPendingSecret(h.db, id, theirs, version, Date.now()))
+  assert.ok(await setPendingSecret(h.db, { userId: id, sealed: theirs, verifiedVersion: version, sessionHash: sha256('session b'), now: Date.now() }))
   // ...and A's write, conditional on the pending secret it read, changes nothing.
   const enabled = await enableMfa(h.db, {
-    userId: id, pending: mine, secret: await seal(key, 'totp', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'), verifiedVersion: version, step: timeStep(Date.now()),
-    codeHashes: [sha256('abcdefghijklmnop')], now: Date.now(),
+    userId: id, pending: mine, secret: await seal(key, 'totp', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'), verifiedVersion: version, sessionHash: sha256('session a'),
+    step: timeStep(Date.now()), codeHashes: [sha256('abcdefghijklmnop')], now: Date.now(),
   })
   assert.equal(enabled, null)
   assert.deepEqual(await h.sql('SELECT totp_secret, totp_pending, credential_version FROM users WHERE id = ?1', id), [{ totp_secret: null, totp_pending: theirs, credential_version: version }])

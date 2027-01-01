@@ -1,4 +1,7 @@
+import { FRESH_MS, freshSql } from './fresh.ts'
 import { notSsoRequired, providerAuthority, type SignInAuthority } from './sso.ts'
+
+export { FRESH_MS, freshSql }
 
 export interface SessionRow {
   id_hash: string
@@ -6,6 +9,8 @@ export interface SessionRow {
   active_org_id: string | null
   credential_version: number
   created_at: number
+  /** When the holder last proved a credential a stolen cookie doesn't give (DESIGN.md §5.1); null when never. */
+  authenticated_at: number | null
   last_seen_at: number
   expires_at: number
   email: string
@@ -20,7 +25,7 @@ export interface SessionRow {
 
 export function findSession(db: D1Database, idHash: string, now: number): Promise<SessionRow | null> {
   return db.prepare(
-    `SELECT s.id_hash, s.user_id, s.active_org_id, s.credential_version, s.created_at, s.last_seen_at, s.expires_at,
+    `SELECT s.id_hash, s.user_id, s.active_org_id, s.credential_version, s.created_at, s.authenticated_at, s.last_seen_at, s.expires_at,
        u.email, u.name, u.email_verified_at, (u.password_hash IS NOT NULL) AS has_password,
        m.role AS active_role, CASE WHEN m.role IS NULL THEN NULL ELSE o.name END AS active_org_name
      FROM sessions s
@@ -66,6 +71,9 @@ export function signInCondition(check: SignInCheck, at: number): { sql: string; 
  * becomes the session's organization only if the person is a member of it now, checked in the same statement: single
  * sign-on adds nobody (DESIGN.md §7), and someone removed meanwhile gets no active organization.
  *
+ * `authenticatedAt` is when the holder proved a credential for this session (a password, a mailbox link or a two-step
+ * code, in this request), or null (Google and single sign-on alone, DESIGN.md §5.1), or what the replaced session had.
+ *
  * `replaces` (the hashes of the sessions the browser presented) end in the same batch, and only if the new session was
  * stored: a sign-in refused here leaves the browser's session as it was. D1 runs a batch as one transaction, so a
  * delete that fails takes the new session with it, and the request fails with nothing changed. The answer is read
@@ -79,17 +87,19 @@ export async function insertSession(db: D1Database, session: {
   credentialVersion: number
   now: number
   expiresAt: number
+  authenticatedAt: number | null
   signIn?: SignInCheck
   replaces?: string[]
 }): Promise<boolean> {
-  const condition = session.signIn ? signInCondition(session.signIn, 7) : { sql: '1', params: [] }
+  const condition = session.signIn ? signInCondition(session.signIn, 8) : { sql: '1', params: [] }
   const replaces = session.replaces ?? []
   const results = await db.batch([
     db.prepare(
-      `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
-       SELECT ?1, ?2, (SELECT m.org_id FROM memberships m WHERE m.org_id = ?3 AND m.user_id = ?2), ?4, ?5, ?5, ?6
+      `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at, authenticated_at)
+       SELECT ?1, ?2, (SELECT m.org_id FROM memberships m WHERE m.org_id = ?3 AND m.user_id = ?2), ?4, ?5, ?5, ?6, ?7
        FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${condition.sql}`,
-    ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt, ...condition.params),
+    ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt,
+      session.authenticatedAt, ...condition.params),
     ...(replaces.length
       ? [db.prepare(
         `DELETE FROM sessions WHERE id_hash IN (${replaces.map((_, i) => `?${i + 2}`).join(', ')}) AND id_hash <> ?1

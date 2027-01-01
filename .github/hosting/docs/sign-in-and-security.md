@@ -100,10 +100,10 @@ On **Account** → **Security**, while two-step sign-in is on:
 Single sign-on lets your company's identity provider, such as Okta, Microsoft Entra ID or Google Workspace, sign people
 in to Insulin Apps with their work accounts. It works for addresses in e-mail domains your organization has verified,
 through identity providers you add for each domain. Only the organization's **owners** can set it up, under **Single
-sign-on** in the organization's settings (`https://insulinapps.com/settings/sso`). The page has four parts:
-**Domains**, **Sign-in settings**, **Identity providers** and **SCIM provisioning**.
+sign-on** in the organization's settings (`https://insulinapps.com/settings/sso`). The page has three parts:
+**Domains**, **Identity providers** (with **Turn off password and Google sign-in**) and **SCIM provisioning**.
 
-![The Single sign-on settings with Domains, Sign-in settings, Identity providers and SCIM provisioning](/docs/assets/screenshots/platform-sso.png "Single sign-on settings")
+![The Single sign-on settings with Domains, Identity providers (with Turn off password and Google sign-in) and SCIM provisioning](/docs/assets/screenshots/platform-sso.png "Single sign-on settings")
 
 ### Step 1: Verify your domain
 
@@ -220,7 +220,7 @@ was added; its **Status**, **On** or **Off**; and when it last signed someone in
   the app you set up for it in your identity provider can't serve another provider.
 
 When a domain's last identity provider that is on is turned off or deleted, password and Google sign-in work again for
-that domain, even with [Turn off password and Google sign-in](#sign-in-settings) on.
+that domain, even with [Turn off password and Google sign-in](#turn-off-password-and-google-sign-in) on.
 
 A provider marked **Not tied to a domain** was set up before identity providers belonged to one domain, in an
 organization that then had no verified domain or several. It can't be turned on: add a new provider on a verified
@@ -246,26 +246,23 @@ With five providers already, delete one before you add the new one.
   into your app in the identity provider (or into a new app), create the new secret there, add the provider with it,
   check it, then delete the old one.
 
-### Sign-in settings
+### Turn off password and Google sign-in
 
-Under **Sign-in settings**, choose these and **Save**:
+Under **Identity providers**, tick **Turn off password and Google sign-in** and choose **Save**. Password sign-in,
+Google, sign-up, password resets and confirmation links are then refused for every address in each verified domain that
+has an identity provider turned on, members of your organization or not. The form lists which domains it covers now,
+and which it doesn't because no identity provider is on there. People with a covered address see **Use single
+sign-on**, which sends them to **Sign in with SSO** with their address filled in. Addresses at other domains keep their
+password and Google.
 
-- **Role for new members**: **Viewer** or **Editor**. People who join through single sign-on or SCIM get this role. It
-  applies to the next people who join, not to members already in the organization; owners and admins change someone's
-  role on the People page.
-- **Turn off password and Google sign-in**: password sign-in, Google, sign-up, password resets and confirmation links
-  are then refused for every address in each verified domain that has an identity provider turned on, members of your
-  organization or not. The card lists which domains it covers now, and which it doesn't because no identity provider
-  is on there. People with a covered address see **Use single sign-on**, which sends them to **Sign in with SSO** with
-  their address filled in. Addresses at other domains keep their password and Google.
-
-Under the setting, the card warns: "People with these addresses can then sign in only through your identity
+Under the setting, the form warns: "People with these addresses can then sign in only through your identity
 providers. If an identity provider stops working, only someone already signed in can turn this off." When every
 owner's address is covered, it also asks you to keep a session open while you check that single sign-on works.
 
-It can be turned on only while at least one identity provider is on; otherwise the page says "Turn on an identity
-provider first." Turning it on signs nobody out, and AI agents and API clients stay connected: the people it covers
-sign in through your identity providers the next time they sign in.
+You can tick it only once an identity provider is on for a verified domain: until then it is greyed out, with the
+reason, "Turn on an identity provider for a verified domain first." While it is on, you can always untick it and
+choose **Save** to turn password and Google sign-in on again. Turning it on signs nobody out, and AI agents and API
+clients stay connected: the people it covers sign in through your identity providers the next time they sign in.
 
 ### How people sign in with SSO
 
@@ -274,20 +271,24 @@ sign in through your identity providers the next time they sign in.
    each with your organization's name and the provider's name, even when there is only one. They choose one with
    **Continue**.
 3. They sign in at your identity provider, and come back to Insulin Apps.
-4. If they have turned on two-step sign-in, they enter its code. Then they are signed in, in your organization.
+4. If they have turned on two-step sign-in, they enter its code. Then they are signed in. If they are a member of your
+   organization, it opens in it.
 
 An address whose domain has no identity provider turned on gets "There's no single sign-on for that address. Sign in
 with your password or Google instead." An identity provider signs in only addresses in its own domain: an answer for an
 address at another domain is refused, even one your organization also verified. If the provider is turned off or
 deleted while someone is signing in, that sign-in doesn't complete, also at the two-step code, and they start again.
+Someone who was already signed in in that browser stays signed in as before.
 
 What happens to the account:
 
 - **No account yet**: one is created, confirmed, without a password.
 - **An account whose address was never confirmed**: it is confirmed, and its password is removed and its sessions
   ended, so nobody who registered the address before can keep a way in.
-- **Not a member yet**: they join your organization with the **Role for new members**, and it becomes their active
-  organization.
+- **Not a member yet**: they are signed in, but single sign-on doesn't add them to your organization. To add people,
+  invite them on the **People** page, or let SCIM add them. Someone you removed on People stays out. An invited person
+  signs in with SSO, then accepts the invitation, and gets the role it offers (someone SCIM already added keeps their
+  role).
 - **An existing account with its own password or Google link**: they get an e-mail the first time they sign in through
   SSO, so they know.
 
@@ -330,16 +331,19 @@ A user has `userName` (the e-mail address), `name` (`formatted`, `givenName`, `f
   domain is written in ASCII (punycode) or in Unicode, and `PUT` and `PATCH` accept either spelling as the unchanged
   `userName`. SCIM shows `userName` with the domain in ASCII, except for an address over 254 characters in that form,
   or one of two accounts that already use the same address in different forms, which it shows as stored.
-- **Creating a user** adds the person to the organization with the organization's **Role for new members**, under
-  [Sign-in settings](#sign-in-settings). Send the address with its domain in ASCII (punycode). An address that already
+- **Creating a user** adds the person as **Viewer**, unless `active` is `false`, which adds nobody yet. Send the
+  address with its domain in ASCII (punycode). An address that already
   has an account, in any spelling, gets that account; one without gets a new account, confirmed. If two accounts
   already use the address in different forms and neither is exactly the address you sent, creating answers `409`
   (`uniqueness`): ask the operators. A `503` with `Retry-After` means the service is finishing an update to how it
   matches addresses: try again a minute later.
+- **`active: true`** adds someone who isn't a member as **Viewer**, also someone removed on the People page; a member
+  keeps their role.
 - **`active: false` or `DELETE`** removes the person from the organization (never its last owner) and ends their AI
   agents' access there. Their sessions stay, because they may belong to other organizations, but they can no longer act
-  in this one. Your identity provider can still see them, so it can turn them back on.
-- **Roles stay on the People page.** SCIM never changes a role; owners and admins do.
+  in this one. After `active: false`, your identity provider still sees them and can turn them back on; after
+  `DELETE`, it no longer sees them.
+- **Roles stay on the People page.** SCIM never sets or changes a role; owners and admins do.
 - SCIM calls are rate limited per token.
 
 ## Security at a glance

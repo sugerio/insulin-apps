@@ -87,6 +87,30 @@ states:
     # What only some returns have left (SUG-11014 §§7, 8): each said on the worksheet, under Kansas's name. The filing
     # requirement is KSR.required's (print.ts).
     notes:
+      # Where line 8 departs from the form's arithmetic (K.S.A. 79-3220(a)(1); SUG-12740 §1.4), and where the statute's
+      # own reading of the threshold would change whether Kansas requires the return (§3).
+      - line: KSR.notLiable
+        text: >-
+          Kansas doesn't require your Form K-40 for {year}: your gross income isn't over your Kansas standard deduction and
+          exemption allowance, and no federal return is required. Kansas law says someone it doesn't require to file isn't
+          liable for any Kansas tax (K.S.A. 79-3220(a)(1)), so line 8 is $0 although line 7 shows taxable income, and what
+          was withheld or paid is refunded. Form K-40 has no line for this rule, so the Kansas Department of Revenue may
+          ask you about it.
+      - line: KSR.thresholdReading
+        text: >-
+          Kansas's booklet sets the income from which Kansas requires Form K-40 at your standard deduction and exemption
+          allowance, counting head of household's ${param.ksExemptionEach} and no dependant's (Kansas instructions, Who
+          Must File), and Taxi uses it. Read by its own words, the law counts each dependant's
+          ${param.ksExemptionEach} and not head of household's (K.S.A. 79-3220(a)(1) and 79-32,121): for you, that
+          reading would change whether Kansas requires your return, and with it whether line 8's tax is due.
+      # Foreign tax on Forms 1099 the federal credit doesn't use (KSR.foreignTaxLeft; SUG-12511 L1): only where Kansas has
+      # tax a credit could lower, and without promising one.
+      - line: KSR.foreignTaxLeft
+        text: >-
+          Your federal foreign tax credit doesn't use all the foreign tax on your Forms 1099-DIV and 1099-INT (Schedule 3,
+          line 1). Kansas may credit tax paid to a foreign country on income it taxes, less the federal credit (K.S.A.
+          79-32,111(a); Form K-40, line 13, the credit for taxes paid to other states), which Taxi doesn't work out: your
+          Kansas return may overstate your Kansas tax or reduce your refund.
       - line: KSR.noCredits
         text: >-
           Kansas allows no credit on this return: you, your spouse or a dependant you claim has no social security number

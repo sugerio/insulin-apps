@@ -87,8 +87,8 @@ params:
     source: "K.S.A. 79-32,205(a): 17% of the federal earned income credit; [IP26] p. 8, Earned Income Tax Credit worksheet"
     value: 17%
   ksChartASeparate:
-    label: Gross income at which married filing separately must file a federal return (Chart A)
-    source: "[I1040] p. 12, Chart A: married filing separately, any age, $5"
+    label: Gross income from which a federal return is required, married filing separately or filing jointly while living apart at the end of the year
+    source: "[I1040] p. 12, Chart A: married filing separately, any age, $5; and its note ***: \"If you didn't live with your spouse at the end of {year} (or on the date your spouse died) and your gross income was at least $5, you must file a return regardless of your age\""
     value: 5
   ksPenaltyThreshold:
     label: Kansas tax due less withholding and credits at which the penalty for underpaid estimated tax may apply

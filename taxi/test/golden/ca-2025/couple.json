@@ -92,9 +92,9 @@
 "family":{
 "maritalStatus":"married",
 "dependants":[
-{"id":"d1","name":"Noah Gagnon","birthDate":"2016-05-10"},
-{"id":"d2","name":"Léa Gagnon","birthDate":"2020-09-01"},
-{"id":"d3","name":"Jade Gagnon","birthDate":"2024-11-14"}
+{"id":"d1","name":"Noah Gagnon","birthDate":"2016-05-10","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Léa Gagnon","birthDate":"2020-09-01","answers":{"qcDrugDependentChild":true}},
+{"id":"d3","name":"Jade Gagnon","birthDate":"2024-11-14","answers":{"qcDrugDependentChild":true}}
 ]
 },
 "answers":{

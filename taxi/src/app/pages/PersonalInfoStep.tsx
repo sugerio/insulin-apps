@@ -537,11 +537,14 @@ function YearFacts({
           </RadioGroup>
           {/* A Canadian return counts spouses or partners as separated only after 90 days apart because the relationship
               broke down, from the day they started living apart (the CRA's marital status; ITA 248(1)): apart for less,
-              they are still married or living common-law, and Personal info asks about the time apart (SUG-11374). */}
+              they are still married or living common-law, and Personal info asks about the time apart (SUG-11374). Widowed
+              covers a common-law partner who died, as the T1's box does, so a survivor in Quebec is asked whether the death
+              came in the year (qcSpouseDiedInYear, SUG-11578). */}
           {year.country === "ca" ? (
             <p className="text-xs text-muted-foreground">
               Separated means you have lived apart for at least 90 days because your relationship broke down; you count as separated from the day
-              you started living apart. Apart for less, you're still married or living common-law.
+              you started living apart. Apart for less, you're still married or living common-law. Widowed means your spouse or common-law partner
+              died and you had no new one on December 31.
             </p>
           ) : null}
           {/* Which of the app's choices fits an annulment: the US return treats Divorced and Single alike, and Divorced asks

@@ -12,8 +12,9 @@ forms:
     negative: marked
     fields:
       single: { tick: "line.US.single == 1" }
-      joint: { tick: "line.US.joint == 1" }
-      separate: { tick: "line.US.separate == 1" }
+      joint: { tick: "line.NJ.joint == 1" }
+      # Status 3 for the separate NJ-1040 of a resident whose spouse lived in another state all year, too (NJ.mfs).
+      separate: { tick: "line.NJ.mfs == 1" }
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
       # The digital-asset question, as the federal Form 1040 asks it (screening.yaml digitalAssets): Yes on a joint return
@@ -109,6 +110,93 @@ forms:
           give the same information for each of the others, below, with each one's social security number (or ITIN or
           ATIN) and whether they have health insurance, and put your name and social security number on it. The
           exemptions Taxi worked out already count them.
+        columns:
+          - { heading: "Name", field: name }
+          - { heading: "Birth year", field: birthYear }
+  # Form NJ-1040NR (1040nr.pdf; SUG-13783 §3, §8; Build SUG-12316), the return of New Jersey's entry for a nonresident
+  # and for a part-year resident's other months: each amount's dollars and cents in their boxes, column A (everywhere)
+  # and column B (New Jersey sources), every column A entry with one in column B, "0" if none ([NRI-26] p.6); lines 39 and
+  # 40 are 0 at or under the filing threshold ([NRI-26] p.23); line 41 the percentage, to two decimals of a percent (the
+  # ratio's four). Its page 1 questions: a part-year nonresident's dwelling is Yes (the New Jersey home they lived in,
+  # Part IV left for them), a nonresident's No (a Yes is refused, NJSCOPE.nr4); telecommuting No (a Yes is refused,
+  # NJSCOPE.nr1). Lines 6 to 12 are numbers of exemptions, 13a to 13c their totals by amount, line 30 the amount.
+  NJ1040NR:
+    title: Form NJ-1040NR, New Jersey Nonresident Income Tax Return
+    url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
+    applies: 'line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
+    fields:
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.NJ.joint == 1" }
+      separate: { tick: "line.NJ.mfs == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      dwellingYes: { tick: "line.NJ.partYear == 1" }
+      dwellingNo: { tick: "line.NJ.partYear == 0 and not answer.njDwelling" }
+      telecommuteNo: { tick: "not answer.njNrTelecommute" }
+      digitalAssetsYes: { tick: "answer.digitalAssets or (line.NJ.joint == 1 and spouse.answer.digitalAssets)" }
+      digitalAssetsNo: { tick: "not answer.digitalAssets and (line.NJ.joint == 0 or not spouse.answer.digitalAssets)" }
+      regularYou: { tick: "true" }
+      regularSpouse: { tick: "line.NJ.joint == 1" }
+      seniorYou: { tick: "person.age >= param.njSeniorAge" }
+      seniorSpouse: { tick: "line.NJ.joint == 1 and spouse.person.age >= param.njSeniorAge" }
+      blindYou: { tick: "answer.isBlind or answer.njDisabled" }
+      blindSpouse: { tick: "line.NJ.joint == 1 and (spouse.answer.isBlind or spouse.answer.njDisabled)" }
+      veteranYou: { tick: "answer.njVeteran" }
+      veteranSpouse: { tick: "line.NJ.joint == 1 and spouse.answer.njVeteran" }
+      "6": { count: "line.NJ1040.6 / param.njExemption" }
+      "7": { count: "line.NJ1040.7 / param.njExemption" }
+      "8": { count: "line.NJ1040.8 / param.njExemption" }
+      "9": { count: "line.NJ1040.9 / param.njExemptionVeteran" }
+      "10": { count: "line.NJ1040.10 / param.njExemptionDependent" }
+      "11": { count: "line.NJ1040.11 / param.njExemptionDependent" }
+      "12": { count: "line.NJ1040.12 / param.njExemptionCollege" }
+      13a: { count: "(line.NJ1040.6 + line.NJ1040.7 + line.NJ1040.8) / param.njExemption + line.NJ1040.12 / param.njExemptionCollege" }
+      13b: { count: "(line.NJ1040.10 + line.NJ1040.11) / param.njExemptionDependent" }
+      13c: { count: "line.NJ1040.9 / param.njExemptionVeteran" }
+      15A: line.NJNR.15A
+      15B: { value: line.NJNR.15B, zero: true, when: "line.NJNR.15A > 0" }
+      16A: line.NJNR.16A
+      16B: { value: line.NJNR.16B, zero: true, when: "line.NJNR.16A > 0" }
+      17A: line.NJNR.17A
+      17B: { value: line.NJNR.17B, zero: true, when: "line.NJNR.17A > 0" }
+      27A: { value: line.NJNR.27A, zero: true }
+      27B: { value: line.NJNR.27B, zero: true }
+      29A: { value: line.NJNR.29A, zero: true }
+      29B: { value: line.NJNR.29B, zero: true }
+      "30": line.NJNR.30
+      "31": line.NJNR.31
+      37a: line.NJNR.37a
+      37b: line.NJNR.37b
+      37c: line.NJNR.37c
+      "38": line.NJNR.38
+      "39": { value: line.NJNR.39, zero: true }
+      "40": { value: line.NJNR.40, zero: true }
+      "41": line.NJNR.41 * 100
+      "42": line.NJNR.42
+      "47": line.NJNR.47
+      "49": line.NJNR.49
+      "50": line.NJNR.50
+      "51": line.NJNR.51
+      "57": line.NJNR.57
+      "58": line.NJNR.58
+      "59": line.NJNR.59
+      "63": line.NJNR.63
+      "64": line.NJNR.64
+    # Line 14: each dependent on lines 10 and 11, by name and birth year, as the NJ-1040's (their SSNs stay for the
+    # person); more than four on a statement.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.NJ.depChild + line.NJ.depOther == 1"
+      columns: 4
+      fields:
+        name: { text: name }
+        birthYear: { text: birthYear }
+      statement:
+        title: A statement with your other dependents, enclosed with your NJ-1040NR
+        note: >-
+          The NJ-1040NR's line 14 has room for four dependents: Taxi listed four. On a statement enclosed with your return,
+          give the same information for each of the others, below, with each one's social security number (or ITIN or
+          ATIN), and put your name and social security number on it. The exemptions Taxi worked out already count them.
         columns:
           - { heading: "Name", field: name }
           - { heading: "Birth year", field: birthYear }

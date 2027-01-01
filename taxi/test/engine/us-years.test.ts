@@ -279,6 +279,8 @@ describe("the year in the US rule texts", () => {
         ...["NYS.nyc", "NYS.yonkers"],
         // A nonresident's separate Form IT-203 is a New York return for the Build America Bond question too (SUG-12313)
         "NYS.babAsked",
+        // ... and for the rule that both spouses itemize or neither does, beside a New York resident's return (SUG-12313)
+        "NYS.itemizes",
       ].sort(),
     );
   });

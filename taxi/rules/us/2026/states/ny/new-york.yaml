@@ -124,11 +124,11 @@ states:
         form: Form IT-203
         joint: IT203.joint
         required: IT203.required
-        result: [IT203.31, IT203.31s, IT203.45, IT203.46, IT203.59, IT203.66, IT203.68, IT203.70]
+        # Line 45, the income percentage, is a ratio: the estimate and the worksheet show each of these lines as money.
+        result: [IT203.31, IT203.31s, IT203.46, IT203.59, IT203.66, IT203.68, IT203.70]
         resultWhen:
           IT203.31: &newYorkNonresident 'line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0)'
           IT203.31s: *newYorkNonresident
-          IT203.45: *newYorkNonresident
           IT203.46: *newYorkNonresident
           IT203.59: *newYorkNonresident
           IT203.66: *newYorkNonresident
@@ -136,7 +136,7 @@ states:
           IT203.70: *newYorkNonresident
         balance: { refund: IT203.68, owing: IT203.70 }
         outcome: IT203.net
-        worksheet: [IT203.31, IT203.31s, IT203.45, IT203.46, IT203.59, IT203.66]
+        worksheet: [IT203.31, IT203.31s, IT203.46, IT203.59, IT203.66]
         finish: >-
           After them comes New York's Form IT-203, a nonresident's return, with Form IT-2 and, when some workdays were
           outside New York State, Form IT-203-B: sign it and mail it to the New York State Department of Taxation and

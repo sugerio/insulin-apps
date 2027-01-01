@@ -1133,9 +1133,11 @@ export class Evaluation {
   /**
    * The hook through which a state's credit for tax paid to another state reads that state's tax (otherStateTax) or the
    * income it taxed (otherStateIncome; rules.ts StateReturn.creditHook): the line the other state's entry names, worked
-   * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none") and doesn't
-   * refuse it; otherwise the entry the credit's form asks for it, read only then, so it is asked only where it counts,
-   * and missing until it is answered (never a 0 assumed). Whether Taxi refuses that return is read once, from its tax
+   * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none", or a return
+   * of that state is worked out on their side though it is "none": a joint one, as New York's Form IT-203 of a couple
+   * where only the spouse had New York wages, its `files` line 1) and doesn't refuse it; otherwise the entry the credit's
+   * form asks for it, read only then, so it is asked only where it counts, and missing until it is answered (never a 0
+   * assumed). Whether Taxi refuses that return is read once, from its tax
    * line (which reads its refusals: rules.ts checkRuleSet), for the tax and the income alike, so a refused return gives
    * neither. Two returns whose credits read each other's tax wait on each other: that is refused on both, with the states
    * named, as no order of the states is assumed.
@@ -1152,7 +1154,7 @@ export class Evaluation {
       this.hooks.push(taxKey);
       try {
         const kind = this.node(kindKey).value;
-        if (kind !== null && kind !== "none") {
+        if (kind !== null && (kind !== "none" || this.filesReturnOf(personId, other.code, reads))) {
           const tax = this.node(taxKey);
           // The tax line decides which is read, the line or the entry: it is read either way.
           reads.push(taxKey);
@@ -1177,6 +1179,18 @@ export class Evaluation {
       }
     }
     return this.formula(formula.args[1]!, personId, reads, notes, state);
+  }
+
+  /** Whether a return of the state is worked out on the person's side (one of its returns' `files` lines is 1). */
+  private filesReturnOf(personId: string, code: string, reads: string[]): boolean {
+    return this.rules.states
+      .filter((each) => each.code === code)
+      .some((each) => {
+        const key = this.key(personId, ["line", ...splitLine(each.files)]);
+        reads.push(key);
+        const files = this.node(key).value;
+        return files !== null && (files as Dec).eq(1);
+      });
   }
 
   /** Whether a value, or one it read, says why it isn't worked out (an unsupported() reason). */

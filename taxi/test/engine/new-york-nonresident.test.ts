@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
@@ -163,6 +164,34 @@ describe("New York's hook for another state's credit", () => {
     expect(person(pair).questions).not.toContain("njCojIncome");
   });
 
+  /** nj-coj-ny-limit-binds-joint with the couple's W-2s the other way round: only the spouse had New York wages. */
+  const spouseOnly = (): EngineInput => {
+    const base = golden("nj-coj-ny-limit-binds-joint");
+    const { njCojTax: _tax, njCojIncome: _income, ...own } = base.answers.p1 as Record<string, string | boolean>;
+    return {
+      ...base,
+      slips: base.slips.map((slip) => (slip.type === "W2" ? { ...slip, person: slip.person === "p1" ? "p2" : "p1" } : slip)),
+      answers: { ...base.answers, p1: { ...own, nyOtherW2NyWork: false }, p2: { ...base.answers.p2, nyWorkedOutside: false, nyAllocatedIncome: false } },
+    };
+  };
+
+  it("gives it on a joint New Jersey return where only the spouse has New York wages, as the joint IT-203 holds it", () => {
+    // The joint IT-203 is the same ($2,945 on $70,000), worked out on the person preparing's side though only the spouse
+    // had New York wages, so Schedule NJ-COJ reads it there and asks neither entry.
+    const swapped = spouseOnly();
+    expect(lines(swapped, ["IT203.files", "IT203.50", "NJCOJ.9a", "IT203.31s", "NJCOJ.1"])).toEqual(["1", "2945", "2945", "70000", "70000"]);
+    expect(person(swapped).questions).not.toContain("njCojTax");
+    expect(person(swapped).questions).not.toContain("njCojIncome");
+  });
+
+  it("falls back on the entries when Taxi refuses that joint IT-203 too", () => {
+    const yonkers = changed(spouseOnly(), { nyYonkersEarnings: true });
+    expect(refused(yonkers)).toContain("the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53");
+    expect(person(yonkers).questions).toEqual(expect.arrayContaining(["njCojTax", "njCojIncome"]));
+    expect(lines(yonkers, ["NJCOJ.9a", "NJCOJ.1"])).toEqual([null, null]);
+    expect(lines(changed(yonkers, { njCojTax: "2500", njCojIncome: "65000" }), ["NJCOJ.9a", "NJCOJ.1"])).toEqual(["2500", "65000"]);
+  });
+
   it("falls back on the entries when Taxi refuses the IT-203", () => {
     // The Yonkers nonresident earnings tax refuses the IT-203: New Jersey asks both entries, and reads them.
     const yonkers = changed(pair, { nyYonkersEarnings: true });
@@ -258,10 +287,116 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     expect(askedOf(changed(both, { nyDaysTotal: undefined, nyDaysOutside: undefined }, undefined, "p2"), "p2")).not.toContain("nyDaysTotal");
   });
 
+  it("refuses a W-2 that names Yonkers, as Form IT-201 does, whatever the answer about work in Yonkers", () => {
+    // Yonkers tax withheld from a nonresident's wages is the Yonkers nonresident earnings tax's (Form Y-203): without the
+    // refusal, line 64 would give the $425 back.
+    const yonkers = changed(njWages, { nyYonkersEarnings: false }, njWages.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, "18": "85000", "19": "425", "20": "YONKERS" } })));
+    expect(refused(yonkers)).toContain("A Form W-2 names Yonkers (box 20)");
+    expect(askedOf(yonkers)).not.toContain("nyYonkersEarnings");
+  });
+
+  it("refuses Yonkers on the spouse's W-2 on a joint IT-203", () => {
+    // The Connecticut spouse's W-2, with a second locality line (no box 1) for Yonkers.
+    const spouse = changed(joint, {}, [...joint.slips, w2("p2-w2-1", { "18": "48000", "19": "240", "20": "YONKERS" }, "Mystic Harbor Co", "p2")]);
+    expect(refused(spouse)).toContain("A Form W-2 names Yonkers (box 20)");
+    expect(askedOf(spouse)).not.toContain("nyYonkersEarnings");
+  });
+
+  it("refuses Yonkers on a W-2's second state or locality line too", () => {
+    // Pair A's W-2, read as two slips, with Yonkers on the New Jersey slip, which has no box 1.
+    const second = changed(pair, {}, pair.slips.map((slip) => (slip.type === "W2" && !("1" in slip.boxes) ? { ...slip, boxes: { ...slip.boxes, "18": "90000", "19": "425", "20": "YONKERS" } } : slip)));
+    expect(second.slips.some((slip) => slip.boxes["20"] === "YONKERS" && !("1" in slip.boxes))).toBe(true);
+    expect(refused(second)).toContain("A Form W-2 names Yonkers (box 20)");
+  });
+
+  it("refuses taxable dependent care benefits, which line 1's New York State amount would need a part of", () => {
+    // care-benefits-taxable's Floridian, the W-2 from a New York job: $1,700 of the $5,000 in box 10 is taxable (Form 1040,
+    // line 1e), in line 1's Federal amount and not in its New York State amount, which would lower line 45.
+    const care = golden("care-benefits-taxable");
+    const input = changed(care, { nyWorkedOutside: false, nyLivingQuarters: false, nyYonkersEarnings: false, nySalesTax: "0", nyPublicRetirement: "0", ny529: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyEstimatedPayments: "0", nyAllocatedIncome: false }, care.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY", "16": slip.boxes["1"]!, "17": "2000" } } : slip)));
+    expect(lines(input, ["IT203.files", "F1040.1e", "IT203.1", "IT203.1s"])).toEqual(["1", "1700", "49700", "48000"]);
+    expect(refused(input)).toContain("Taxable dependent care benefits on your federal return (Form 1040, line 1e, from Form 2441)");
+  });
+
   it("refuses New York tax withheld on a 1099-INT, and stops the printing", () => {
     const withheld = changed(pair, {}, [...pair.slips.filter((slip) => slip.type !== "INT"), { id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Savings Bank", boxes: { "1": "200", "15": "NY", "17": "10" } }]);
     expect(refused(withheld)).toContain("shows New York tax withheld on interest, dividends or nonemployee compensation, which Taxi can't claim on Form IT-203");
     expect(blockers(withheld).some((text) => text.includes("which Taxi can't claim on Form IT-203"))).toBe(true);
+  });
+});
+
+describe("Form IT-203's deduction beside a spouse's New York return (line 33)", () => {
+  /**
+   * ny-itemize-separate-spouse-nj-files-itemizes, filing separately, with the spouse a Floridian whose W-2 shows New York
+   * (`wages`, $1,500 withheld) and who has `spouseInterest` of mortgage interest, and the New York resident's mortgage
+   * interest `interest`.
+   */
+  const separately = (wages: string, interest: string, spouse: Record<string, string | boolean> = {}, spouseInterest = "3000"): EngineInput => {
+    const base = golden("ny-itemize-separate-spouse-nj-files-itemizes");
+    const items = Object.fromEntries(Object.entries(base.answers.p1!).filter(([id]) => /^item|^mortgage/.test(id)));
+    return {
+      ...base,
+      people: base.people.map((each) => (each.id === "p2" ? { ...each, province: "FL" } : each)),
+      slips: [
+        ...base.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "1": wages, "3": wages, "5": wages, "15": "NY", "16": wages, "17": "1500" } } : slip.type === "F1098" ? { ...slip, boxes: { ...slip.boxes, "1": interest } } : slip)),
+        { id: "p2-m1098-0", person: "p2", type: "F1098", issuer: "Example Home Lender", boxes: { "1": spouseInterest, "2": "100000" } },
+      ],
+      answers: {
+        ...base.answers,
+        p2: { ...base.answers.p2, ...items, hasItemized: true, livedInStateAllYear: true, nyWorkedOutside: false, nyLivingQuarters: false, nyYonkersEarnings: false, nySalesTax: "0", nyPublicRetirement: "0", ny529: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyEstimatedPayments: "0", nyAllocatedIncome: false, nyTuitionPaid: false, ...spouse },
+      },
+    };
+  };
+
+  it("follows the rule that both spouses itemize or neither does, with a New York resident spouse filing separately", () => {
+    // $40,000 of New York wages and the New York resident's $20,000 of mortgage interest: both New York returns are here and
+    // required, so the couple's choice is made once for both (Tax Law 615(b)(1)), and both itemize. The IT-203 alone taking
+    // the standard deduction would give $1,565.
+    const input = separately("40000", "20000");
+    // Every answer is given, so the choice is the one the couple pays less with, not its default.
+    expect([...person(input).missing, ...person(input, "p2").missing]).toEqual([]);
+    const decided = decide(rules, input);
+    expect(["p1", "p2"].map((id) => decided.line(id, "NYS.itemizes").value?.toString())).toEqual(["1", "1"]);
+    expect([decided.line("p1", "IT201.34"), decided.line("p2", "IT203.33"), decided.line("p2", "IT203.38")].map((each) => each.value?.toString())).toEqual(["20000", "3000", "1835"]);
+    // The New York resident isn't asked whether the spouse itemizes on a New York return that is prepared here.
+    expect(person(input).questions).not.toContain("nySpouseNyReturn");
+  });
+
+  it("doesn't bind a New York resident to a spouse's Form IT-203 that New York doesn't require, and asks neither", () => {
+    // $5,000 of New York wages, under the $8,000 standard deduction: the Floridian files Form IT-203 only to get back the
+    // $1,500 withheld, which New York doesn't require (651(a)(3)), so 615(b)(1) doesn't bind the two returns, both here: each
+    // itemizes the larger deductions (the New York resident's $9,000 and the Floridian's $10,000 of mortgage interest), and
+    // neither is asked about the other's New York return, which the couple's choice would have taken back.
+    const { nySpouseNyReturn: _answer, ...resident } = golden("ny-itemize-separate-spouse-nj-files-itemizes").answers.p1 as Record<string, string | boolean>;
+    const input = { ...separately("5000", "9000", {}, "10000"), answers: { ...separately("5000", "9000", {}, "10000").answers, p1: resident } };
+    expect(line(input, "IT203.required", "p2")).toBe("1");
+    expect([...person(input).questions, ...person(input, "p2").questions]).not.toContain("nySpouseNyReturn");
+    expect([...person(input).missing, ...person(input, "p2").missing]).toEqual([]);
+    const decided = decide(rules, input);
+    expect(["p1", "p2"].map((id) => decided.line(id, "NYS.itemizes").value?.toString())).toEqual(["1", "1"]);
+    // With the Floridian's $3,000, the couple's choice would take the standard deduction for both ($9,000 + $3,000 is less
+    // than $16,000): the New York resident itemizes the $9,000 alone, a tax of $2,105 rather than $2,159.
+    const low = { ...separately("5000", "9000"), answers: { ...separately("5000", "9000").answers, p1: resident } };
+    expect(person(low).questions).not.toContain("nySpouseNyReturn");
+    expect([decide(rules, low).line("p1", "NYS.itemizes"), decide(rules, low).line("p1", "IT201.39")].map((each) => each.value?.toString())).toEqual(["1", "2105"]);
+  });
+
+  it("asks the New York resident about a spouse's New York return that Taxi doesn't prepare (a part-year resident's)", () => {
+    const moved = separately("40000", "20000", { livedInStateAllYear: false, residence1State: "NY", residence2State: "FL", residence2From: "2026-06-15" });
+    expect(refused(moved, "p2")).toContain("only for someone who lived all year in another state");
+    expect(person(moved).questions).toContain("nySpouseNyReturn");
+  });
+
+  it("asks the New York resident about a statutory resident spouse's return, which is Form IT-201, not Taxi's", () => {
+    const statutory = separately("40000", "20000", { nyLivingQuarters: true, nyAbodeSubstantiallyAllYear: true, ny184Days: true });
+    expect(refused(statutory, "p2")).toContain("New York taxes you as a resident for all of 2026 (a statutory resident), on Form IT-201");
+    expect(person(statutory).questions).toContain("nySpouseNyReturn");
+    // The days only after a Yes to the abode, as on a return of one's own.
+    const quarters = separately("40000", "20000", { nyLivingQuarters: true, nyAbodeSubstantiallyAllYear: undefined as never, ny184Days: undefined as never });
+    const { nyAbodeSubstantiallyAllYear: _abode, ny184Days: _days, ...answered } = quarters.answers.p2 as Record<string, string | boolean>;
+    const asking = { ...quarters, answers: { ...quarters.answers, p2: answered } };
+    expect(askedOf(asking, "p2")).toContain("nyAbodeSubstantiallyAllYear");
+    expect(askedOf(asking, "p2")).not.toContain("ny184Days");
   });
 });
 
@@ -312,10 +447,33 @@ describe("Form IT-203's printing", () => {
     expect([quarters.amounts, quarters.marks["1a"]]).toEqual([{}, undefined]);
   });
 
+  it("prints the person preparing's Schedule A on a joint IT-203, with Form IT-203-C", () => {
+    // The Connecticut couple's New York earner with 20 workdays outside New York: 365 days less 124 not worked is 241, of
+    // which 221 in New York State, 0.9170 (221 / 241 = 0.91701…), and line 1p $72,000 × 0.9170 = $66,024. Line 45 is then
+    // $66,024 / $120,000 = 0.5502, and line 46 $5,363 × 0.5502 = $2,950.72 → $2,951.
+    const days = changed(joint, { nyWorkedOutside: true, nyDaysTotal: "365", nyDaysWeekend: "104", nyDaysHolidays: "10", nyDaysSick: "0", nyDaysVacation: "10", nyDaysOther: "0", nyDaysOutside: "20", nyDaysHome: "0" });
+    // No refusal of the IT-203's: only Connecticut's own, as without Schedule A.
+    expect(refused(days)).toBe(refused(joint));
+    const forms = printed(days);
+    const it203b = forms.find((each) => each.id === "IT203B")!;
+    expect(it203b.marks).toMatchObject({ "1a": "365", "1g": "124", "1h": "241", "1i": "20", "1k": "20", "1l": "221", "1m": "241" });
+    expect([it203b.amounts["1n"], it203b.amounts["1o"], it203b.amounts["1p"]]).toEqual(["0.917", "72000", "66024"]);
+    expect(forms.map((each) => each.id)).toContain("IT203C");
+    expect(printed(days, "p2").map((each) => each.id)).not.toContain("IT203B");
+    expect(lines(days, ["IT203.1s", "IT203.45", "IT203.46"])).toEqual(["66024", "0.5502", "2951"]);
+  });
+
   it("prints Form IT-203-C with a joint IT-203 where one spouse has no New York income, the tax year written in", () => {
     const it203c = printed(joint).find((each) => each.id === "IT203C")!;
     expect(it203c.marks).toEqual({ taxYear: "2026" });
     expect(printed(njWages).map((each) => each.id)).not.toContain("IT203C");
+  });
+
+  it("shows the return's amounts on the estimate and the worksheet, not line 45's income percentage, which isn't one", () => {
+    // Result and worksheet lines are shown as money: line 45's 0.8712 would read $0.87.
+    const nonresident = rules.states.find((state) => state.title === "New York nonresident")!;
+    expect(nonresident.result).not.toContain("IT203.45");
+    expect(nonresident.worksheet).not.toContain("IT203.45");
   });
 
   it("names Form IT-203 among the Department's forms not out yet, not Form IT-201", () => {

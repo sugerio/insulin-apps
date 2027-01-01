@@ -986,8 +986,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
   Credit, printed on the Division of Taxation's own forms. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
-  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+  Form IT-203 Taxi prepares (or, when it refuses it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+  and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
   agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
   part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
   elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as

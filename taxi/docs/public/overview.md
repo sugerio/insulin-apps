@@ -322,8 +322,9 @@ For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a full-year New Je
 New Jersey's own income categories, the pension and retirement income exclusions, the exemptions, medical expenses, the
 property tax deduction or credit, the college deductions, and the earned income tax credit, the child and dependent
 care credit and the Child Tax Credit. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
-credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+Form IT-203 Taxi prepares (or, when it refuses it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet; and Taxi
+asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
 agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
 part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
 elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
@@ -1548,10 +1549,11 @@ Form IT-201 yourself.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here and both of you in New York, both of you itemize or neither does,
-  whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
-  married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
-  or their state on December 31 isn't New York: Taxi doesn't read a spouse's Form IT-203 for this, nor prepares a
+  separately with both New York returns here (Form IT-201, or Form IT-203 for a spouse who lived in another state, when
+  New York requires it), both of you itemize or neither does, whichever costs the two of you less; with a Form IT-203
+  New York doesn't require, each of you takes the larger. Married and not filing
+  jointly (filing separately, or as a head of household married to a nonresident alien) with your spouse's New York return
+  not prepared here (their return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a
   part-year resident's), a return whose Form IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
@@ -1642,12 +1644,14 @@ worked in New York for a job whose W-2 doesn't show New York, and Personal info 
 York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
 prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
-Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on. Taxi doesn't
+Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
+refuses the IT-203, asks them). Taxi doesn't
 yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
-wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203), more than one job with workdays
-in and outside New York (or, on a joint return, the spouse's job with such days), a home office that is your employer's own office, a W-2's New York line entered without its
-federal boxes, work in New York for a job whose W-2 doesn't show it, a business or other income, an IRA deduction or the
-tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
+wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
+than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
+days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
+New York for a job whose W-2 doesn't show it, a business or other income, taxable dependent care benefits, an IRA deduction
+or the tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
 1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
 stock option, restricted stock or a termination agreement, or commissions for sales made partly in New York: Form
 IT-203-F). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B

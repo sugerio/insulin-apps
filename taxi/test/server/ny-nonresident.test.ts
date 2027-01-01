@@ -99,9 +99,11 @@ describe("a 2026 Form IT-203 through the API", () => {
     const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
-    for (const id of ["IT203.31", "IT203.31s", "IT203.45", "IT203.46", "IT203.59", "IT203.66", "IT203.68", "NJ1040.42", "NJ1040.43", "NJ1040.80"]) {
+    for (const id of ["IT203.31", "IT203.31s", "IT203.46", "IT203.59", "IT203.66", "IT203.68", "NJ1040.42", "NJ1040.43", "NJ1040.80"]) {
       expect(lines[id], id).toBe(pair.expected.p1![id]);
     }
+    // Line 45, a ratio, isn't among the amounts the estimate shows.
+    expect(lines["IT203.45"]).toBeUndefined();
     expect(self.lines.filter((line) => line.status !== "complete")).toEqual([]);
     expect([...self.missing, ...self.estimates]).toEqual([]);
     expect(self.unhandled).toEqual([]);
@@ -121,7 +123,7 @@ describe("a 2026 Form IT-203 through the API", () => {
     const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
     const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
     const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
-    for (const id of ["IT203.31", "IT203.31s", "IT203.45", "IT203.46", "IT203.68"]) expect(lines[id], id).toBe(florida.expected.p1![id]);
+    for (const id of ["IT203.31", "IT203.31s", "IT203.46", "IT203.68"]) expect(lines[id], id).toBe(florida.expected.p1![id]);
     expect(self.lines.some((line) => line.id.startsWith("NJ") || line.id.startsWith("IT201"))).toBe(false);
     const stored = estimate.input.answers[ids.p1!]!;
     expect([stored.nyDaysTotal, stored.nyDaysOutside, stored.nyDaysHome]).toEqual(["365", "58", "28"]);

@@ -150,7 +150,9 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     const yonkers = (wages: string) => changed("nj-coj-pair-ny-commuter", { slips: pair.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "18": wages, "19": "300", "20": "YONKERS" } } : slip)) });
     const differs = "Taxi can't establish that New York and Yonkers taxed the same wages, so it can't tell whether their taxes share one Schedule NJ-COJ or take one each, and it doesn't prepare your New Jersey return";
     expect(blockers(yonkers("50000"))).toContain(differs);
-    expect(person(yonkers("90000")).unhandled).toEqual([]);
+    // The same wages taxed by both: New Jersey's schedule would take them, but New York's Form IT-203 refuses a W-2 that
+    // names Yonkers (the Yonkers nonresident earnings tax, Form Y-203), and says so alone.
+    expect(person(yonkers("90000")).unhandled).toEqual(["A Form W-2 names Yonkers (box 20): the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, with the Yonkers tax withheld from a nonresident's wages, and Taxi doesn't prepare it"]);
     const unnamed = changed("nj-coj-de-asked", { slips: [w2("p1-w2-0", { "1": "70000", "2": "7000", "16": "70000", "17": "500" }, "Brandywine Mills")] });
     expect(blockers(unnamed).some((text) => text.startsWith("A form shows wages or state tax withheld for no state named"))).toBe(true);
     expect(line(unnamed, "NJ1040.79")).toBeNull();

@@ -68,10 +68,11 @@ Form IT-201 yourself.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here and both of you in New York, both of you itemize or neither does,
-  whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
-  married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
-  or their state on December 31 isn't New York: Taxi doesn't read a spouse's Form IT-203 for this, nor prepares a
+  separately with both New York returns here (Form IT-201, or Form IT-203 for a spouse who lived in another state, when
+  New York requires it), both of you itemize or neither does, whichever costs the two of you less; with a Form IT-203
+  New York doesn't require, each of you takes the larger. Married and not filing
+  jointly (filing separately, or as a head of household married to a nonresident alien) with your spouse's New York return
+  not prepared here (their return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a
   part-year resident's), a return whose Form IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
@@ -162,12 +163,14 @@ worked in New York for a job whose W-2 doesn't show New York, and Personal info 
 York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
 prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
-Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on. Taxi doesn't
+Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
+refuses the IT-203, asks them). Taxi doesn't
 yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
-wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203), more than one job with workdays
-in and outside New York (or, on a joint return, the spouse's job with such days), a home office that is your employer's own office, a W-2's New York line entered without its
-federal boxes, work in New York for a job whose W-2 doesn't show it, a business or other income, an IRA deduction or the
-tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
+wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
+than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
+days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
+New York for a job whose W-2 doesn't show it, a business or other income, taxable dependent care benefits, an IRA deduction
+or the tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
 1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
 stock option, restricted stock or a termination agreement, or commissions for sales made partly in New York: Form
 IT-203-F). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
@@ -504,19 +507,20 @@ In Taxi: A nonresident all year with New York wages gets Form IT-203, with Form 
 Income asks whether they were and then the days, and whether you worked in New York for a job whose W-2 doesn't show New York;
 Personal info asks item H's living quarters and then the statutory residency test, which stops the return when it is met. Taxi
 doesn't prepare Form IT-203 for someone who moved into or out of New York during the year yet, and stops it for the cases it
-doesn't work out (a business, the Yonkers nonresident earnings tax, more than one job with days in and outside New York, and
-the others the overview lists). Form IT-203 isn't out for 2026: Finish names it among the forms not out yet.
+doesn't work out (a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays
+were outside New York, and the others the overview lists). Form IT-203 isn't out for 2026: Finish names it among the forms not out yet.
 
 In Taxi: Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing
 separately, or as a head of household married to a nonresident alien, when your spouse's New York return isn't prepared here (their
-return isn't in the year, or their state on December 31 isn't New York: Taxi doesn't read a spouse's Form IT-203 for this, nor
-prepares a part-year resident's) and your New York itemized deductions are more than the standard deduction, Deductions asks whether the
+return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a part-year resident's) and your New
+York itemized deductions are more than the standard deduction, Deductions asks whether the
 spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
 under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
 asked when your answers, or your spouse's return here, already show that one of you is considered unmarried under IRC 7703(b),
 when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
 answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
-the answer changes nothing on your federal return. Filing separately with both returns prepared here and both of you in New York,
+the answer changes nothing on your federal return. Filing separately with both New York returns prepared here (Form IT-201, or a Form
+IT-203 New York requires of a spouse who lived in another state),
 unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
 
 In Taxi: Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses. It also

@@ -74,7 +74,7 @@ describe("Arkansas's 2026 child care credit on Filing Status 5 (Form AR2441)", (
     // Lived apart the last 6 months and paid more than half the cost of the home: the earned income credit it then opens
     // asks whether the child is another's qualifying child, of one disallowed before, and the federal public benefit
     // (Schedule 3-A).
-    const input = separate({ livedApartLastSixMonths: true, qualifyingChildOfOther: "no", priorDisallowedEic: false, ...publicBenefit });
+    const input = separate({ livedApartLastSixMonths: true, qualifyingChildOfOther: "no", priorDisallowedEic: false, hasSaverContributions: false, ...publicBenefit });
     expect(person(input).missing).toEqual([]);
     expect(lines(input, ["US.hoh", "US.careUnmarried", "AR.status"])).toEqual({ "US.hoh": "1", "US.careUnmarried": "1", "AR.status": "3" });
     // $3,000 at .20 (federal AGI $45,000), 20% of it.
@@ -110,7 +110,7 @@ describe("Arkansas's 2026 child care credit on Filing Status 5 (Form AR2441)", (
   it("keeps it on a joint federal return (Filing Status 2 or 4)", () => {
     // The same couple filing jointly.
     const { input } = goldenCase("us-2026/ar-care-credit-separate-living-together") as { input: EngineInput };
-    const together = { spouseNeedsCare: false, careDisabledMonths: "0", careStudentMonths: "0", earlierMarriageInCommunityState: false };
+    const together = { spouseNeedsCare: false, careDisabledMonths: "0", careStudentMonths: "0", earlierMarriageInCommunityState: false, hasSaverContributions: false };
     const answers = { p1: { ...input.answers.p1, ...together }, p2: { ...input.answers.p2, careDisabledMonths: "0", careStudentMonths: "0" } };
     const joint = { ...input, answers, family: { ...input.family, filingStatus: "joint" } } as EngineInput;
     expect(person(joint).missing).toEqual([]);

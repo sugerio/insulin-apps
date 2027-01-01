@@ -58,7 +58,7 @@ async function enter(): Promise<{ self: string; year: TaxYear }> {
     paidForCare: true,
     careBenefitsForfeited: "0",
     careBenefitsCarriedOver: "0",
-    careBenefitsOverPlan: false,
+    careBenefitsOverPlanOrInWages: false,
     householdEmployer: false,
     priorYearCare: false,
     priorDisallowedCtc: false,

@@ -861,14 +861,24 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
-  it("say that Credits asks whether part of box 10 is over the plan's exclusion and already in box 1, and that Taxi doesn't prepare that return, in the app and in the public docs (SUG-13371)", async () => {
+  it("say that Credits asks whether some or all of box 10 is over the plan's exclusion or already in box 1, and that Taxi doesn't prepare that return, in the app and in the public docs (SUG-13371, SUG-14027)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     for (const said of [text, overview]) {
-      expect(said).toMatch(/Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so/);
+      expect(said).toContain(
+        "Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more than the plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so",
+      );
+      expect(said).not.toContain("and so already in their wages in box 1");
+      // Each year's limit, and the benefits from the year before, not only 2025's (P.L. 119-21 sec. 70404; Form 2441, line 13).
+      expect(said).toMatch(/excluded up to \$5,000 for 2025 and \$7,500 for 2026/);
+      expect(said).toContain("the benefits from the year before");
+      expect(said).not.toMatch(/2024 benefits (your plan let you use in 2025's grace period|used in the grace period with no box 10)/);
     }
+    expect(text).toContain("and $2,500 for 2025 ($3,750 for 2026)");
+    // In the overview, the question is said next to the benefits it asks about (PR #281's review, F3), before the card's question.
+    expect(overview).toMatch(/with or without box 10\. Credits asks each person whose W-2s have box 10 .* over the law's limit\. With box 10 or benefits from the year before, Taxi asks on each person's card/);
   });
 
   it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {

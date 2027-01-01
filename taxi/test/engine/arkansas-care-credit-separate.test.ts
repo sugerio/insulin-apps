@@ -63,7 +63,7 @@ describe("Arkansas's 2026 child care credit on Filing Status 5 (Form AR2441)", (
   });
 
   it("gives none with $2,000 of dependent care benefits, whose exclusion and R-AR10 don't change", () => {
-    const input = withCare(separate({ careBenefitsOverPlan: false }), { "10": "2000" }, { careAccountPaid: "2000" });
+    const input = withCare(separate({ careBenefitsOverPlanOrInWages: false }), { "10": "2000" }, { careAccountPaid: "2000" });
     const result = person(input);
     expect([result.unhandled, result.missing]).toEqual([[], []]);
     expect(lines(input, ["F2441.25", "F2441.26", "AR1000F.8"])).toEqual({ "F2441.25": "2000", "F2441.26": "0", "AR1000F.8": "45000" });

@@ -41,6 +41,8 @@
   "lines.T778.1.source": "Form T778, Part B, line 1: $8,000 for each child born in 2019 or later the disability amount can't be claimed for. The counts come from the return that entered child care",
   "lines.T778.3.label": "Basic limit for children born from 2009 to 2018, and older infirm children",
   "lines.T778.3.source": "Form T778, Part B, line 3: $5,000 for each child born from 2009 to 2018, and born in 2008 or earlier with an infirmity, the disability amount can't be claimed for",
+  "lines.TP1.376.reason1": "The amount for a severe and prolonged impairment (line 376) in the year you turned 18, when the supplement for handicapped children was paid for you for only some of the months until your birthday, isn't worked out by this app yet: it is reduced by $343.58 for each month it was paid (the work chart for line 376 in Revenu Québec's guide)",
+  "lines.TP1.376.source": "TP-1 line 376 and its work chart: $4,123 at 18 or older (the same certificate as the federal disability amount), less $343.58 for each month of the year someone else received the supplement for handicapped children for you (Taxation Act s. 752.0.14)",
   "lines.T1.22200.source": "Schedule 8, Part 4 line 17 (no employment), or Part 5 lines 70 to 88: half of each contribution, twice for the additional ones, less the employment overpayment used. In Quebec, 5005-S8 Part 3 line 15 or Part 4 lines 68 to 86, which come to the same amount (its 84.375% split of lines 73 to 75 only divides it)",
   "lines.T1.22300.source": "5005-S10, Part A, line 9: line 7 × 43.736% (maximum $376.32)",
   "lines.EI.repayment.source": "T4E repayment chart, lines 1 to 4: 30% of box 15 (less box 30) or of net income over $82,125, whichever is less, when box 7 shows 30%",

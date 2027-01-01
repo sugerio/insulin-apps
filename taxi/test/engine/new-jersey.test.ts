@@ -177,12 +177,12 @@ describe("New Jersey's 2026 NJ-1040", () => {
     expect(asked(over)).toEqual(["njRent"]);
   });
 
-  it("prints on the Division's 2026 forms, which Finish and the worksheet don't name as not out, while the IRS's 2026 forms still are", () => {
+  it("prints on the Division's 2026 forms, which Finish and the worksheet don't name as not out, nor the IRS's 2026 Form 1040, which prints too", () => {
     // State.yaml names its form as forms.yaml's title starts, "Form NJ-1040" (PR #176's e2e, B1).
     for (const name of ["nj-single", "nj-joint-children", "nj-self-employed", "nj-low-income-eitc-ctc"]) {
       const notOut = formsNotOut(rules, new Evaluation(rules, golden(name)), "p1");
       expect(notOut.map((each) => each.agency), name).not.toContain("New Jersey Division of Taxation");
-      expect(notOut.find((each) => each.agency === "IRS")?.forms, name).toContain("Form 1040, U.S. Individual Income Tax Return");
+      expect(notOut.find((each) => each.agency === "IRS")?.forms ?? [], name).not.toContain("Form 1040, U.S. Individual Income Tax Return");
     }
   });
 

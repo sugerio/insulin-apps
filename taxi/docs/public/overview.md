@@ -1443,7 +1443,9 @@ box for your relationship on line 2, lines 3a and 3b only for someone 19 or olde
 days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only
 if your home was theirs at least 183 days of the year or, for someone born or who died in the year who was alive half
 of it or less, all of the time they were alive; line 5 is 365 for someone born or who died in the year. A father or
-mother who lived in their own home needs no days with you. With more than one such person, Taxi names the youngest
+mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
+the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
+guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
 who passes California's test, and asks the days, whether someone died and whether a baby born in the second half of the year was home since the birth only
 where the months don't already settle it. It doesn't prepare the California return when no one passes that test (it
 asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your

@@ -1590,7 +1590,9 @@ lines:
   # alive half the year or less, all of the time they were alive. The support test is the statute's (Chengjun Yuan,
   # SUG-9223 card 446ffcaa: R&TC 17042 adopts IRC 2(b)): a qualifying child needs no support from you, so no support
   # answer is read here beyond the federal tests. A great-grandparent or more remote ancestor (parentKind `ancestor`)
-  # qualifies by the statute and goes in box 2e (decision 7, D7).
+  # qualifies by the statute and goes in box 2e, with no follow-up question (decision 7, D7: Chengjun Yuan, SUG-9232
+  # card 9ec46fdd, "follow the statute"), though FTB 3532's box e and Pub. 1540's list name only a grandparent; the Docs
+  # say FTB may ask about it.
   DEP.f3532Relationship:
     each: dependant
     label: "FTB 3532, line 2: the box for their relationship to you (1 to 5 for a to e, 0 for none)"
@@ -1605,7 +1607,12 @@ lines:
       brother, half sister, stepbrother, stepsister, nephew or niece; c eligible foster child; d father, mother,
       stepfather or stepmother; e grandfather, grandmother, son-in-law, daughter-in-law, father-in-law, mother-in-law,
       brother-in-law, sister-in-law, uncle or aunt. FTB Pub. 1540 ({year}), Parent/Stepparent: stepparents are treated the
-      same as parents; 26 USC §152(d)(2)(C): the father or mother, or an ancestor of either (R&TC 17042 and 17056)
+      same as parents. A more remote ancestor in e, by the statute: R&TC 17042, "Section 2(b) and (c) of the Internal
+      Revenue Code, relating to definitions of head of household and certain married individuals living apart,
+      respectively, shall apply, except as otherwise provided"; R&TC 17056, "For the purposes of this part, the term
+      'dependents' has the same meaning as that term is defined by Section 152 of the Internal Revenue Code"; 26 USC
+      §2(b)(1)(A)(ii), "any other person who is a dependent of the taxpayer"; 26 USC §152(d)(2)(C), "The father or
+      mother, or an ancestor of either"
   # The days California's test counts for someone not born in the year: all year with 12 months, none for a father or
   # mother living elsewhere (0 months), and otherwise the days asked (Q2). A baby born in the year is 365.
   DEP.f3532Days:

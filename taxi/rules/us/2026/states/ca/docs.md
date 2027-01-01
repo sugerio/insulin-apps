@@ -136,7 +136,9 @@ box for your relationship on line 2, lines 3a and 3b only for someone 19 or olde
 days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only
 if your home was theirs at least 183 days of the year or, for someone born or who died in the year who was alive half
 of it or less, all of the time they were alive; line 5 is 365 for someone born or who died in the year. A father or
-mother who lived in their own home needs no days with you. With more than one such person, Taxi names the youngest
+mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
+the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
+guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
 who passes California's test, and asks the days, whether someone died and whether a baby born in the second half of the year was home since the birth only
 where the months don't already settle it. It doesn't prepare the California return when no one passes that test (it
 asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your
@@ -306,11 +308,14 @@ form FTB 3532, Head of Household Filing Status Schedule, to Form 540: it shows h
 qualifies you, their gross income and the days they lived with you), and without it the FTB denies the status. California counts
 days, not months: more than half the year is 183 days, so someone who lived with you from July 1 to December 31 (184 days) counts. For someone born or who died during the year, line 5 is 365 days, but they qualify you only if your home
 was theirs more than half the year or, if they were alive half the year or less, all of the time they were alive. Your father or
-mother doesn't have to live with you: what counts is that you paid over half the cost of their home.
+mother doesn't have to live with you: what counts is that you paid over half the cost of their home. A great-grandparent or more
+remote ancestor can qualify you too: the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts
+any ancestor. FTB's guide (Pub. 1540) and line 2's box e name only a grandparent, so the FTB may ask about it.
 
 In Taxi: FTB 3532 isn't printed yet. On a California head of household return Taxi prepares, Finish and the worksheet name it for the person who
 qualifies you, the youngest who passes California's test if more than one does, with the year's form at ftb.ca.gov and what goes on
-each line: line 1's box (a divorced filer is asked how the marriage ended), line 2's box, whether to skip lines 3a and 3b (for
+each line: line 1's box (a divorced filer is asked how the marriage ended), line 2's box (e for a great-grandparent or more remote
+ancestor, with no further question), whether to skip lines 3a and 3b (for
 someone under 19) or what to check there, their gross income (line 4) and line 5's days. Personal info asks the days they lived
 with you where their months don't settle it, whether someone died only where their months don't already say, and for a baby born
 in the second half of the year whether your home was theirs since the birth. Taxi doesn't prepare the California return when no one

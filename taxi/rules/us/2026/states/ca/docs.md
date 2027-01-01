@@ -130,7 +130,7 @@ The Franchise Tax Board hasn't confirmed whether a return printed this way (its 
 approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
-on every California head of household return, for the person who qualifies you, with the year's form at ftb.ca.gov and
+on every California head of household return Taxi prepares, for the person who qualifies you, with the year's form at ftb.ca.gov and
 what goes on each line: line 1's box for your marital status (a divorced filer is asked how the marriage ended), the
 box for your relationship on line 2, lines 3a and 3b only for someone 19 or older, their gross income (line 4) and the
 days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only
@@ -304,12 +304,11 @@ print. A 2025 return doesn't ask.
 Form 540 uses the filing status of your federal return, unless you are a registered domestic partner. A head of household must attach
 form FTB 3532, Head of Household Filing Status Schedule, to Form 540: it shows how you qualify (your marital status, the person who
 qualifies you, their gross income and the days they lived with you), and without it the FTB denies the status. California counts
-days, not months: more than half the year is 183 days, so someone who lived with you from July 1 to December 31 (184 days) counts,
-and seven months always do. For someone born or who died during the year, line 5 is 365 days, but they qualify you only if your home
+days, not months: more than half the year is 183 days, so someone who lived with you from July 1 to December 31 (184 days) counts. For someone born or who died during the year, line 5 is 365 days, but they qualify you only if your home
 was theirs more than half the year or, if they were alive half the year or less, all of the time they were alive. Your father or
 mother doesn't have to live with you: what counts is that you paid over half the cost of their home.
 
-In Taxi: FTB 3532 isn't printed yet. On a California head of household return, Finish and the worksheet name it for the person who
+In Taxi: FTB 3532 isn't printed yet. On a California head of household return Taxi prepares, Finish and the worksheet name it for the person who
 qualifies you, the youngest who passes California's test if more than one does, with the year's form at ftb.ca.gov and what goes on
 each line: line 1's box (a divorced filer is asked how the marriage ended), line 2's box, whether to skip lines 3a and 3b (for
 someone under 19) or what to check there, their gross income (line 4) and line 5's days. Personal info asks the days they lived

@@ -1437,7 +1437,7 @@ The Franchise Tax Board hasn't confirmed whether a return printed this way (its 
 approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
-on every California head of household return, for the person who qualifies you, with the year's form at ftb.ca.gov and
+on every California head of household return Taxi prepares, for the person who qualifies you, with the year's form at ftb.ca.gov and
 what goes on each line: line 1's box for your marital status (a divorced filer is asked how the marriage ended), the
 box for your relationship on line 2, lines 3a and 3b only for someone 19 or older, their gross income (line 4) and the
 days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only

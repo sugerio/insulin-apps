@@ -89,7 +89,10 @@
 {"id":"p1","name":"Antoine Pelletier","role":"self","birthDate":"1977-10-03","province":"QC"},
 {"id":"p2","name":"Isabelle Pelletier","role":"spouse","birthDate":"1979-05-27","province":"QC"}
 ],
-"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Émile Pelletier","birthDate":"2016-08-19"}]},
+"family":{
+"maritalStatus":"married",
+"dependants":[{"id":"d1","name":"Émile Pelletier","birthDate":"2016-08-19","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
 "p1":{
 "differ":{"hasSupportPaid":true,"qcMunicipalPoliticalContributions":"250","supportPaid":"6000","childSupportPaid":"0"}

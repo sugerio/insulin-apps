@@ -508,13 +508,39 @@ lines:
     label: Family income for the drug premium
     formula: "line.QC.family"
     source: "Schedule K, line 40"
+  # The dependent children of Schedule K (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; guide,
+  # line 447): not the dependants under 18 on December 31, but each child for whom you or your spouse on December 31
+  # received the Family Allowance for December (for January of the next year, for a child born or adopted in December;
+  # for a child who died in the year, had it been paid), and each child 18 or older who transfers an amount to you or
+  # your spouse as a student (line 367). A child who moved in during December, whose allowance went to their other
+  # parent, isn't one; one who turned 18 in December, still under 18 on December 1, is. The answer about each listed
+  # dependant says which (questions.yaml qcDrugDependentChild), once for the couple: the dependants are on the person
+  # preparing's return, so a spouse's return reads the count from there, and a couple's two Schedules K count the same
+  # children. Read only where the premium is worked out (TP1.447), so a household covered by a group plan all year, or
+  # without a listed dependant, is never asked (figures, SUG-11527 §L).
+  QCKD.child:
+    label: A dependent child for the drug insurance premium (1 for yes)
+    each: dependant
+    formula: "if(dependant.answer.qcDrugDependentChild, 1, 0)"
+    source: "Schedule K, lines 42 and 44, and guide, line 447: a dependent child for whom you or your spouse received the Family Allowance for December, or who transfers an amount to you or your spouse as a student (line 367)"
+  QCKX.children:
+    label: Dependent children for the drug insurance premium, as the person preparing's return counts them
+    formula: "sum(dependants.QCKD.child)"
+  QCK.children:
+    label: Dependent children for the drug insurance premium
+    formula: 'if(person.role == "self", line.QCKX.children, spouse.line.QCKX.children)'
+    source: "Schedule K, lines 42 and 44: the dependent children of you or your spouse on December 31"
   QCK.46:
     label: Income not subject to the premium
     formula: >-
-      if(line.HH.partner == 1, param.drugIncomeCouple + if(family.childrenUnder18 >= 2, param.drugChildrenCouple,
-      if(family.childrenUnder18 == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(family.childrenUnder18 >= 2,
-      param.drugChildrenSingle, if(family.childrenUnder18 == 1, param.drugChildSingle, 0)))
-    source: "Schedule K, lines 41 to 46 (a dependent child: under 18 at the end of the year)"
+      if(line.HH.partner == 1, param.drugIncomeCouple + if(line.QCK.children >= 2, param.drugChildrenCouple,
+      if(line.QCK.children == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(line.QCK.children >= 2,
+      param.drugChildrenSingle, if(line.QCK.children == 1, param.drugChildSingle, 0)))
+    source: >-
+      Schedule K, lines 41 to 46. A dependent child: one for whom you or your spouse on December 31 received the Family
+      Allowance for December (for a child born or adopted in December, for January of the next year), or who transfers an
+      amount to you or your spouse as a student 18 or older (line 367) (Act respecting the Régie de l'assurance maladie du
+      Québec, s. 37.1; guide, line 447)
   QCK.48:
     label: Income used to calculate the premium
     formula: "max(0, line.QCK.40 - line.QCK.46)"
@@ -588,12 +614,20 @@ lines:
     label: Work premium
     formula: "max(0, line.QCP.76 - line.QCP.83)"
     source: "Schedule P, line 84"
-  # Column 2, the adapted work premium: for someone (or their spouse) entitled to the amount for a severe and
-  # prolonged impairment (line 376). An allowance under the Social Solidarity or Basic Income Program isn't asked.
+  # Column 2, the adapted work premium: for someone (or their spouse) with the certified severe and prolonged impairment
+  # of line 376, even when line 376's amount is prorated to nil in the year of the 18th birthday. The age test stands in
+  # for the work premium's eligible-individual tests, which aren't asked yet (SUG-11606). An allowance under the Social
+  # Solidarity or Basic Income Program isn't asked.
   QCP.adapted:
     label: Column 2 (adapted work premium) applies (1 for yes)
-    formula: "if(line.TP1.376 > 0 or (line.QC.couple == 1 and spouse.line.TP1.376 > 0), 1, 0)"
-    source: "Schedule P, Part E: column 2 when you or your spouse were entitled to the amount on line 376"
+    formula: >-
+      if((answer.hasDisability and person.age >= 18)
+      or (line.QC.couple == 1 and spouse.answer.hasDisability and spouse.person.age >= 18), 1, 0)
+    source: >-
+      Taxation Act s. 1029.8.116.5.0.1, second paragraph, c: column 2 when you or your eligible spouse are a person to
+      whom subparagraphs a to d of the first paragraph of s. 752.0.14 apply (a certified severe and prolonged
+      impairment), even when line 376's amount is reduced or cancelled in the year you or your spouse turned 18
+      (Schedule P, Part E)
   QCP.72_2:
     label: Work income counted, adapted work premium
     formula: >-

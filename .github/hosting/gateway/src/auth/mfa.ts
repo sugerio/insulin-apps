@@ -184,8 +184,8 @@ export async function mfaVerify(ctx: Context): Promise<Response> {
   if (!(await takeChallenge(db, challenge.id_hash))) return htmlResponse(mfaExpiredPage(ctx), { status: 410 })
   closeChallenge(ctx)
   // Password and Google sign-in may have been turned off while the challenge waited: every way but single sign-on stops
-  // here too.
-  if (challenge.method !== 'sso' && await ssoRequired(ctx, mfa.email)) return ssoRequiredResponse(ctx, mfa.email, null)
+  // here too, keeping where the sign-in was going.
+  if (challenge.method !== 'sso' && await ssoRequired(ctx, mfa.email)) return ssoRequiredResponse(ctx, mfa.email, safeReturnTo(ctx, challenge.next))
   // Suspended or disabled while the challenge waited (DESIGN.md §11.3): no session.
   const refused = unavailable(ctx, await findUserById(ctx.config.db, challenge.user_id))
   if (refused) return refused
@@ -197,7 +197,7 @@ export async function mfaVerify(ctx: Context): Promise<Response> {
     const now = await findMfa(db, challenge.user_id)
     if (!now || now.credential_version !== challenge.credential_version) return credentialsChangedPage(ctx)
     if (method === 'sso') return htmlResponse(ssoFailedPage(ctx, SSO_TURNED_OFF), { status: 409 })
-    if (await ssoRequired(ctx, now.email)) return ssoRequiredResponse(ctx, now.email, null)
+    if (await ssoRequired(ctx, now.email)) return ssoRequiredResponse(ctx, now.email, safeReturnTo(ctx, challenge.next))
     return credentialsChangedPage(ctx)
   }
   log('login', { user: challenge.user_id, method: challenge.method, mfa: true })

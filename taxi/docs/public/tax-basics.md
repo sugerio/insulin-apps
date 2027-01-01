@@ -213,6 +213,34 @@ answered.
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
 year. Quebec residents also file a separate Quebec return.
 
+## Quebec: a spouse who died, dependent children and the impairment amount
+
+A few of Quebec's rules look past December 31:
+
+- **A spouse who died in the year.** If your spouse or common-law partner died in the year while you were living
+  together, and you had no new spouse on December 31, Revenu Québec counts them as your spouse on December 31 (TP-1
+  guide, line 12): your family income includes their income for the year, and their age amount, retirement income
+  amount and unused credits can count on your return. Living together includes living apart for a reason other than a
+  breakdown of your relationship (such as illness or work), or because of a breakdown for less than 90 days.
+- **Dependent children for the drug insurance premium (Schedule K).** A child counts if you or your spouse received the
+  Family Allowance from Retraite Québec for them for December (for a child born or adopted in December, for January of
+  the next year), and so does a child 18 or older who transfers an amount to you or your spouse as a student (line
+  367). A child who moved in with you during December, whose December allowance went to their other parent, doesn't
+  count; one who turned 18 in December counts if the December allowance was received for them.
+- **The amount for a severe and prolonged impairment (line 376) in the year you turn 18.** It is reduced for each month
+  someone received the supplement for handicapped children for you, which is paid until the month you turn 18.
+
+In Taxi, Personal info asks a resident of Quebec who was widowed on December 31 (a common-law partner who died counts)
+whether their spouse or partner died in the year while they were living together. Taxi doesn't prepare that TP-1 yet:
+Finish says so, and the federal return is still worked out. Where the drug insurance premium is worked out (not for
+someone covered by a group plan all year), each dependant's card asks whether they are a dependent child for it, once
+for both of you; list a child 18 or older who transfers an amount to you as a dependant. Credits asks a resident of
+Quebec with the disability tax credit who turned 18 in the year whether the supplement was paid for them: every month
+until the birthday, and Taxi counts January to the month of the birthday (for a birthday on the 1st of a month, Revenu
+Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
+yet. None of these has a usual
+answer: the TP-1 isn't worked out until each is answered.
+
 ## Nunavut's supplement for single parents
 
 Nunavut's cost of living tax credit (Form NU479, line 47900 of the return) adds a supplement for a single parent whose
@@ -288,7 +316,9 @@ they split pension income with the final return of their spouse or partner who d
 Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
 survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
 asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
-made one.
+made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner died in the year while
+they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
+(see "Quebec: a spouse who died, dependent children and the impairment amount", above).
 
 ## Crypto-assets
 
@@ -1734,7 +1764,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form AR-OI), the
   adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate returns
   where a spouse itemizes, dependent care benefits Arkansas may tax in part (over its $5,000 limit, $2,500 on some separate
-  returns, with active-duty pay on the Regular Tax Table, or when part of them is taxable on your federal return), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
+  returns, with your active-duty pay on the Regular Tax Table or, on some separate returns, your spouse's, or when part of them is taxable on your federal return), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
   averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
   applied to next year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210)
   to you. Taxi doesn't fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the

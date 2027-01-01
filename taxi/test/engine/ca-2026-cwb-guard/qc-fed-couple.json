@@ -24,7 +24,10 @@
         {
           "id": "d1",
           "name": "Émile Bouchard",
-          "birthDate": "2020-03-15"
+          "birthDate": "2020-03-15",
+          "answers": {
+            "qcDrugDependentChild": true
+          }
         }
       ]
     },

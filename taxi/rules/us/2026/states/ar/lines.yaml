@@ -709,11 +709,28 @@ lines:
     formula: "line.AR1000F.7C"
   # AR2441 with the Regular Tax Table, which leaves active-duty pay out of line 8, and with a Low Income Tax Table, which
   # keeps it there: each spouse's earned income starts from line 8, so each table has its own credit.
+  #
+  # Filing Status 5 not treated as unmarried takes no credit (SUG-14144, SUG-14096 F1): the federal Form 2441 keeps its
+  # line 6 then and gives no credit only on line 11, so Arkansas's lines 6 to 10 read AR.careAllowed. A married head of
+  # household (route (i)) is Filing Status 3 and keeps it, so it reads AR.baseStatus, not US.separate or US.marriedHoh.
+  # It reads US.careUnmarried only with care on line 6, where the federal line 11 reads it too: a separate return
+  # without care isn't asked whether they lived apart.
+  AR.careAllowed:
+    label: "AR2441: the return may take the child care credit, not being Filing Status 5 without being treated as unmarried (1 for yes)"
+    formula: "if(line.AR.baseStatus == 5 and line.F2441.6 > 0, if(line.US.careUnmarried == 0, 0, 1), 1)"
+    source: >-
+      [2441], p. 1: "You cannot claim a credit for child and dependent care expenses if you're filing status 5 (married
+      filing separately on different returns) unless you meet the requirements listed in the instructions under 'Married
+      Filing Separately on Different Returns.'"; [2441I], Married Filing Separately on Different Returns: "If you do not
+      meet all of the requirements to be treated as unmarried, you can not generally take the credit. However, you can
+      generally take the exclusion if you meet items 2 through 5." The requirements are the federal return's
+      (US.careUnmarried); [2441I], Who Can Take the Credit or Exclude, item 1, names head of household (SUG-11016 §10.1)
   AR.care6Regular:
     label: "AR2441, line 6 with the Regular Tax Table: the smallest of the expenses and each spouse's earned income less active-duty pay"
     formula: >-
-      if(line.AR.return == 0 or line.F2441.6 == 0, 0, round(max(0, min(line.F2441.6, line.F2441.4 - line.AR.ownActiveDuty,
-      line.F2441.5 - if(line.AR.joint == 1, spouse.line.AR.ownActiveDuty, line.AR.ownActiveDuty))), 0))
+      if(line.AR.return == 0 or line.F2441.6 == 0 or line.AR.careAllowed == 0, 0, round(max(0, min(line.F2441.6,
+      line.F2441.4 - line.AR.ownActiveDuty, line.F2441.5 - if(line.AR.joint == 1, spouse.line.AR.ownActiveDuty,
+      line.AR.ownActiveDuty))), 0))
     source: >-
       [2441], lines 3 to 6; [2441I]: each spouse's earned income starts from Form AR1000F line 8, without the active-duty
       pay Arkansas exempts on line 9
@@ -728,11 +745,11 @@ lines:
     formula: "round(round(line.AR.care6Regular * line.AR.careRate, 0) * param.arCareShare, 0)"
   AR.careLow:
     label: "Low Income Tax Table: the child care credit (line 35), active-duty pay staying in line 8"
-    formula: "if(line.AR.return == 0, 0, round(round(round(line.F2441.6, 0) * line.AR.careRate, 0) * param.arCareShare, 0))"
+    formula: "if(line.AR.return == 0 or line.AR.careAllowed == 0, 0, round(round(round(line.F2441.6, 0) * line.AR.careRate, 0) * param.arCareShare, 0))"
     source: "[2441], lines 3 to 10; [I], line 26: on a Low Income Tax Table active-duty pay stays in line 8, which AR2441's earned income starts from"
   AR2441.6:
     label: "AR2441, line 6: the smallest of the expenses and each spouse's earned income"
-    formula: "if(line.AR.return == 0, 0, if(line.AR.low == 1, round(line.F2441.6, 0), line.AR.care6Regular))"
+    formula: "if(line.AR.return == 0 or line.AR.careAllowed == 0, 0, if(line.AR.low == 1, round(line.F2441.6, 0), line.AR.care6Regular))"
     source: "[2441], lines 3 to 6: each spouse's earned income from Form AR1000F line 8, with active-duty pay on a Low Income Tax Table"
   AR2441.8:
     label: "AR2441, line 8: the decimal for federal AGI"

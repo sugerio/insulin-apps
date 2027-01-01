@@ -1,10 +1,10 @@
 // SCIM 2.0 provisioning (DESIGN.md §7): an owner's token, the discovery documents, Users with the filters and patch
-// shapes Okta and Entra send, verified domains only, the last owner kept, and the organization's role for the people
-// it adds, with no identity provider involved. All data is synthetic.
+// shapes Okta and Entra send, verified domains only, the last owner kept, and the people it adds always Viewers (SCIM
+// never sets or changes a role), with no identity provider involved. All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { PASSWORD, UUID_RE, startGateway } from './helpers/harness.mjs'
+import { PASSWORD, UUID_RE, fillMembers, startGateway } from './helpers/harness.mjs'
 import { hashPassword } from '../src/crypto.ts'
 import { joinOrgByScim } from '../src/db/sso.ts'
 import { fillEmailKeys } from '../src/db/users.ts'
@@ -179,7 +179,7 @@ test('review: a domain that loses its verification hides its people from SCIM, a
   await h.sql('UPDATE sso_domains SET verified_at = NULL WHERE org_id = ?1 AND domain = ?2', orgId, domain)
   const reactivate = await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
   assert.equal(reactivate.status, 404)
-  assert.equal(await joinOrgByScim(h.db, { orgId, userId: id, tokenHash: sha256(token), role: 'VIEWER', now: Date.now(), limit: 100 }), false, 'the join itself refuses an address outside a verified domain')
+  assert.equal(await joinOrgByScim(h.db, { orgId, userId: id, tokenHash: sha256(token), now: Date.now(), limit: 100 }), false, 'the join itself refuses an address outside a verified domain')
   assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, id))[0].n, 0)
   assert.equal((await scim(token, 'POST', '/Users', { schemas: [USER], userName: 'anna@bücher.test' })).status, 400, 'a domain in its Unicode form')
 })
@@ -215,8 +215,8 @@ for (const [run, domain, provider] of [
   ['its one identity provider turned off', 't24-provider-off.test', true],
   ['no identity provider at all', 't24-no-provider.test', false],
 ]) {
-  test(`T24: SCIM adds people with the organization's role, and confirms an unconfirmed account, with every provider off (${run})`, async () => {
-    const { owner, orgId, token } = await provisioned(domain)
+  test(`T24: SCIM adds people as Viewers whatever the old saved role, and confirms an unconfirmed account, with every provider off (${run})`, async () => {
+    const { orgId, token } = await provisioned(domain)
     if (provider) {
       // Turned off, as Disable leaves it: off, its version raised.
       await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
@@ -225,22 +225,22 @@ for (const [run, domain, provider] of [
       randomUUID(), orgId, domain, Date.now())
     }
     assert.equal(await count('SELECT COUNT(*) AS n FROM sso_connections WHERE org_id = ?1 AND enabled = 1', orgId), 0, 'every provider off')
-    // The organization's role for new members: Editor, not the default Viewer.
-    const saved = await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/settings`), { default_role: 'EDITOR' })
-    assert.equal(saved.status, 303, saved.text.slice(0, 300))
+    // The old role for new members, Editor, straight in the database as the previous release's settings page saved it.
+    // Nothing reads it now (DESIGN.md §7), so SCIM adds Viewers all the same; nothing writes it either (checked at the end).
+    await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
     assert.deepEqual(await h.sql('SELECT sso_default_role, sso_required FROM orgs WHERE id = ?1', orgId), [{ sso_default_role: 'EDITOR', sso_required: 0 }])
 
-    // A new person joins with it.
+    // A new person joins as a Viewer.
     const created = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `new.person@${domain}`, active: true })
     assert.equal(created.status, 201, created.text)
-    assert.equal(await roleIn(orgId, json(created).id), 'EDITOR')
+    assert.equal(await roleIn(orgId, json(created).id), 'VIEWER')
     // And so does someone provisioned inactive, when the identity provider activates them.
     const paused = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `paused.person@${domain}`, active: false })
     assert.equal(paused.status, 201, paused.text)
     assert.equal(await roleIn(orgId, json(paused).id), null)
     const activated = await scim(token, 'PATCH', `/Users/${json(paused).id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
     assert.equal(activated.status, 200, activated.text)
-    assert.equal(await roleIn(orgId, json(paused).id), 'EDITOR')
+    assert.equal(await roleIn(orgId, json(paused).id), 'VIEWER')
 
     // An existing account whose address was never confirmed: confirmed, as confirmByIdentityProvider does, and joined.
     const unconfirmed = await seededAccount(`unconfirmed@${domain}`, { confirmed: false })
@@ -253,7 +253,7 @@ for (const [run, domain, provider] of [
     assert.equal(after.credential_version, 8)
     assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', unconfirmed.sessionHash), 0, 'its session ended')
     assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1', unconfirmed.linkHash), 0, 'its link ended')
-    assert.equal(await roleIn(orgId, unconfirmed.id), 'EDITOR')
+    assert.equal(await roleIn(orgId, unconfirmed.id), 'VIEWER')
 
     // T11: a Unicode-form account at an internationalized domain the organization verified, reached by its punycode.
     const unicodeDomain = `bücher-${domain}`
@@ -262,7 +262,7 @@ for (const [run, domain, provider] of [
     const reached = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `ida@${domainKey(unicodeDomain)}`, active: true })
     assert.equal(reached.status, 201, reached.text)
     assert.equal(json(reached).id, unicode.id)
-    assert.equal(await roleIn(orgId, unicode.id), 'EDITOR')
+    assert.equal(await roleIn(orgId, unicode.id), 'VIEWER')
 
     // Beside it, an account already confirmed, seeded the same, joins as it is.
     const confirmed = await seededAccount(`confirmed@${domain}`, { confirmed: true })
@@ -273,7 +273,9 @@ for (const [run, domain, provider] of [
       [{ password_hash: confirmed.passwordHash, credential_version: 7, email_verified_at: confirmed.verifiedAt }])
     assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', confirmed.sessionHash), 1, 'its session stays')
     assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1', confirmed.linkHash), 1, 'its link stays')
-    assert.equal(await roleIn(orgId, confirmed.id), 'EDITOR')
+    assert.equal(await roleIn(orgId, confirmed.id), 'VIEWER')
+    assert.equal(await count("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND role <> 'VIEWER'", orgId), 1, 'nobody but the owner is anything but a Viewer')
+    assert.deepEqual(await h.sql('SELECT sso_default_role, sso_required FROM orgs WHERE id = ?1', orgId), [{ sso_default_role: 'EDITOR', sso_required: 0 }], 'the old role column is never written')
   })
 }
 
@@ -365,7 +367,7 @@ test('T3: a Unicode-form member (password sign-up and an invitation) is listed, 
 
   const on = await scim(token, 'PATCH', `/Users/${member.id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
   assert.equal(on.status, 200, on.text)
-  assert.equal(await roleIn(orgId, member.id), 'VIEWER', 'the organization\'s role for new members')
+  assert.equal(await roleIn(orgId, member.id), 'VIEWER', 'back as a Viewer, not the Editor they were: SCIM never restores or sets a role')
 
   assert.equal((await scim(token, 'DELETE', `/Users/${member.id}`)).status, 204)
   assert.equal((await scim(token, 'GET', `/Users/${member.id}`)).status, 404)
@@ -592,4 +594,149 @@ test('T30: a legacy unconfirmed member is found by its exact spelling, never sha
   assert.notEqual(found.Resources[0].id, outside)
   // The Unicode spelling reaches the confirmed account, which this organization can't see: nothing.
   assert.equal(json(await filter(token, 'ida@bücher-t30.test')).totalResults, 0)
+})
+
+// SUG-11879: SCIM adds people as Viewers, always (DESIGN.md §7). Nothing in a request is read as a role, nor is the
+// organization's old role for new members (orgs.sso_default_role), which stays in the table, set here straight in the
+// database where a test shows it decides nothing. An existing member keeps their role. Ida and her colleagues work at
+// Acme Robotics, whose verified domains are *-acme.test.
+
+const ENTERPRISE = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User'
+const LIMIT = 300
+const oldSavedRole = (orgId) => h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
+const activeOp = (value) => ({ schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value }] })
+
+test('S14: SCIM create, with active absent, adds a Viewer: the old saved role (Editor) and roles, role, title or an enterprise extension in the body decide nothing', async () => {
+  const domain = 's14-acme.test'
+  const { orgId, token } = await provisioned(domain)
+  await oldSavedRole(orgId)
+  assert.deepEqual(await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId), [{ sso_default_role: 'EDITOR' }], 'control: the old role is Editor')
+  const bodies = {
+    plain: {},
+    roles: { roles: [{ value: 'OWNER', primary: true }, { value: 'ADMIN' }, { value: 'EDITOR', type: 'work' }] },
+    role: { role: 'OWNER' },
+    title: { title: 'EDITOR' },
+    enterprise: { schemas: [USER, ENTERPRISE], [ENTERPRISE]: { employeeNumber: '7', organization: 'Acme Robotics', department: 'ADMIN', manager: { value: 'OWNER' } } },
+    everything: {
+      schemas: [USER, ENTERPRISE], roles: [{ value: 'ADMIN', primary: true }], role: 'EDITOR', title: 'Owner', userType: 'OWNER',
+      [ENTERPRISE]: { department: 'Owners', organization: 'Acme Robotics' },
+    },
+  }
+  for (const [kind, extra] of Object.entries(bodies)) {
+    const body = { schemas: [USER], userName: `ida.${kind}@${domain}`, name: { givenName: 'Ida', familyName: kind }, ...extra }
+    assert.equal('active' in body, false, `${kind}: active absent`)
+    const created = await scim(token, 'POST', '/Users', body)
+    assert.equal(created.status, 201, `${kind}: ${created.text}`)
+    assert.equal(json(created).active, true, kind)
+    assert.equal(await roleIn(orgId, json(created).id), 'VIEWER', kind)
+  }
+  assert.equal(await count("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND role = 'VIEWER'", orgId), Object.keys(bodies).length)
+  assert.equal(await count("SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND role <> 'VIEWER'", orgId), 1, 'only the owner is anything but a Viewer')
+  assert.deepEqual(await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId), [{ sso_default_role: 'EDITOR' }], 'nor is the old role written')
+})
+
+test('S15: SCIM create with active false links the person and adds nobody; PATCH active true, and a PUT without active after a deactivation, add a Viewer', async () => {
+  const domain = 's15-acme.test'
+  const { orgId, token } = await provisioned(domain)
+  await oldSavedRole(orgId)
+  const email = `ida@${domain}`
+  const created = await scim(token, 'POST', '/Users', { schemas: [USER], userName: email, name: { formatted: 'Ida Paused' }, active: false })
+  assert.equal(created.status, 201, created.text)
+  const { id } = json(created)
+  assert.equal(json(created).active, false)
+  assert.equal(await linked(orgId, id), 1, 'the link')
+  assert.equal(await membership(orgId, id), 0, 'no membership')
+  assert.equal(json(await scim(token, 'GET', `/Users/${id}`)).active, false, 'SCIM sees them, as inactive')
+
+  const on = await scim(token, 'PATCH', `/Users/${id}`, activeOp(true))
+  assert.equal(on.status, 200, on.text)
+  assert.equal(json(on).active, true)
+  assert.equal(await roleIn(orgId, id), 'VIEWER', 'PATCH active: true')
+
+  const off = await scim(token, 'PATCH', `/Users/${id}`, activeOp(false))
+  assert.equal(off.status, 200, off.text)
+  assert.equal(json(off).active, false)
+  assert.equal(await membership(orgId, id), 0, 'deactivated')
+  assert.equal(await linked(orgId, id), 1, 'still linked')
+  const put = await scim(token, 'PUT', `/Users/${id}`, { schemas: [USER], userName: email, name: { formatted: 'Ida Back' } })
+  assert.equal(put.status, 200, put.text)
+  assert.equal(json(put).active, true, 'a PUT without active means active')
+  assert.equal(json(put).displayName, 'Ida Back')
+  assert.equal(await roleIn(orgId, id), 'VIEWER', 'PUT without active')
+})
+
+test('S16: an existing Editor stays an Editor through PATCH active true, PUT and create (409 uniqueness); removed on People, active true adds them back as a Viewer', async () => {
+  const domain = 's16-acme.test'
+  const { owner, orgId, token } = await provisioned(domain)
+  const ida = await h.user({ email: `ida@${domain}`, name: 'Ida Editor' })
+  await h.join(owner, orgId, ida, 'EDITOR')
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR', 'control: an Editor')
+
+  const on = await scim(token, 'PATCH', `/Users/${ida.id}`, activeOp(true))
+  assert.equal(on.status, 200, on.text)
+  assert.equal(json(on).active, true)
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR', 'PATCH active: true')
+  assert.equal(await linked(orgId, ida.id), 1, 'the PATCH linked them')
+  const put = await scim(token, 'PUT', `/Users/${ida.id}`, { schemas: [USER], userName: ida.email, name: { formatted: 'Ida Editor' }, active: true })
+  assert.equal(put.status, 200, put.text)
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR', 'PUT')
+  const again = await scim(token, 'POST', '/Users', { schemas: [USER], userName: ida.email, roles: [{ value: 'VIEWER', primary: true }] })
+  assert.equal(again.status, 409, again.text)
+  assert.equal(json(again).scimType, 'uniqueness')
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR', 'create')
+
+  // Removed on People, by the owner's Remove: the SCIM link stays, so SCIM sees her as inactive. active: true adds her
+  // back as a Viewer: neither her old role nor the old saved role (Editor too, from here on) comes back.
+  await oldSavedRole(orgId)
+  const removed = await owner.client.post(h.url('apex', `/orgs/${orgId}/members/${ida.id}/remove`), {})
+  assert.equal(removed.status, 303, removed.text.slice(0, 300))
+  assert.equal(await membership(orgId, ida.id), 0, 'removed')
+  assert.equal(await linked(orgId, ida.id), 1, 'the link stays')
+  assert.equal(json(await scim(token, 'GET', `/Users/${ida.id}`)).active, false)
+  const back = await scim(token, 'PATCH', `/Users/${ida.id}`, activeOp(true))
+  assert.equal(back.status, 200, back.text)
+  assert.equal(json(back).active, true)
+  assert.equal(await roleIn(orgId, ida.id), 'VIEWER', 'back as a Viewer')
+})
+
+test('S17: at the member limit SCIM create answers 409 and adds nobody; an existing member\'s active true answers 200 and keeps their role', async () => {
+  const domain = 's17-acme.test'
+  const { owner, orgId, token } = await provisioned(domain)
+  const ida = await h.user({ email: `ida@${domain}`, name: 'Ida Editor' })
+  await h.join(owner, orgId, ida, 'EDITOR')
+  await fillMembers(h, orgId, LIMIT - 3)
+  const members = () => count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId)
+  assert.equal(await members(), LIMIT - 1)
+  // Control: the last seat, which SCIM takes, as a Viewer.
+  const last = await scim(token, 'POST', '/Users', { schemas: [USER], userName: `last@${domain}` })
+  assert.equal(last.status, 201, last.text)
+  assert.equal(await roleIn(orgId, json(last).id), 'VIEWER')
+  assert.equal(await members(), LIMIT)
+
+  // At the limit: 409, and nobody added, nor linked.
+  const lateEmail = `late@${domain}`
+  const late = await scim(token, 'POST', '/Users', { schemas: [USER], userName: lateEmail })
+  assert.equal(late.status, 409, late.text)
+  assert.match(json(late).detail, /limit of 300 members/)
+  assert.equal(await members(), LIMIT)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = ?1 AND u.email = ?2', orgId, lateEmail), 0, 'no membership')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users s JOIN users u ON u.id = s.user_id WHERE s.org_id = ?1 AND u.email = ?2', orgId, lateEmail), 0, 'no link')
+  assert.equal(json(await filter(token, lateEmail)).totalResults, 0, 'SCIM doesn\'t see them')
+
+  // An existing member at the limit: active true answers 200, and she stays an Editor.
+  const on = await scim(token, 'PATCH', `/Users/${ida.id}`, activeOp(true))
+  assert.equal(on.status, 200, on.text)
+  assert.equal(json(on).active, true)
+  const put = await scim(token, 'PUT', `/Users/${ida.id}`, { schemas: [USER], userName: ida.email, active: true })
+  assert.equal(put.status, 200, put.text)
+  assert.equal(json(put).active, true)
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR')
+  // The join statement itself, at the limit: true for the existing member, who keeps her role; false for a newcomer.
+  const join = (userId) => joinOrgByScim(h.db, { orgId, userId, tokenHash: sha256(token), now: Date.now(), limit: LIMIT })
+  assert.equal(await join(ida.id), true)
+  assert.equal(await roleIn(orgId, ida.id), 'EDITOR')
+  const [lateUser] = await h.sql('SELECT id FROM users WHERE email = ?1', lateEmail)
+  assert.ok(lateUser, 'the account work came before the refused join')
+  assert.equal(await join(lateUser.id), false)
+  assert.equal(await members(), LIMIT)
 })

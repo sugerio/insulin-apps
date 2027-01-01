@@ -2,8 +2,8 @@
 // to 0012 and used: each kind of organization the design's Q1 table names, with its one connection; pending sign-ins,
 // a SCIM token, a session and code steps waiting at that moment. What each connection becomes, what keeps working
 // through the upgrade, the previous release's statements on the new schema (its Worker runs them between the
-// migration and the new gateway's deploy), and the single sign-on code steps the migration bound, or couldn't. All
-// data is synthetic.
+// migration and the new gateway's deploy), the single sign-on code steps the migration bound, or couldn't, and code
+// steps answered across the release that stopped single sign-on adding people (S8). All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -51,6 +51,12 @@ const PEOPLE = {
   passwordWaiting: person('waiting.password@example.test', 'Pia Waiting', true),
   // Two-step sign-in on, for a code step the previous release starts in the deploy window.
   ssoInWindow: person('window.sso@upgrade-one.test', 'Wim Window', true),
+  // S8, two-step sign-in on: a code step the release before this one stored, answered by this one, for someone who
+  // isn't a member of the organization and for a member; and one this release stores, answered by the one before.
+  lastNonMember: person('last.nonmember@upgrade-one.test', 'Nora Last', true),
+  lastMember: person('last.member@upgrade-one.test', 'Max Last', true),
+  nextNonMember: person('next.nonmember@upgrade-one.test', 'Rhea Next', true),
+  nextMember: person('next.member@upgrade-one.test', 'Rolf Next', true),
   // People at the domains of the connections that stay off.
   atOff: person('person@upgrade-off.test', 'Ola Off'),
   atSaml: person('person@upgrade-saml-incomplete.test', 'Sam Incomplete'),
@@ -125,7 +131,10 @@ async function seed(db) {
     c.saml_certificates ?? null, c.oidc_issuer ?? null, c.oidc_client_id ?? null,
     c.sealedSecret ? await seal(key, 'oidc-client-secret', 'synthetic-client-secret') : null, c.org.owner.id, now - DAY)
   }
-  for (const [org, member] of [[ORGS.one, PEOPLE.ssoWaiting], [ORGS.one, PEOPLE.ssoWaitingLater], [ORGS.one, PEOPLE.ssoInWindow], [ORGS.two, PEOPLE.ssoUnbound]]) {
+  for (const [org, member] of [
+    [ORGS.one, PEOPLE.ssoWaiting], [ORGS.one, PEOPLE.ssoWaitingLater], [ORGS.one, PEOPLE.ssoInWindow], [ORGS.two, PEOPLE.ssoUnbound],
+    [ORGS.one, PEOPLE.lastMember], [ORGS.one, PEOPLE.nextMember],
+  ]) {
     await run("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', ?3, ?3)", org.id, member.id, now - DAY)
   }
   for (const p of Object.values(PENDING)) {
@@ -150,6 +159,13 @@ const count = async (query, ...params) => (await h.sql(query, ...params))[0].n
 const sessionCookies = (response) => response.cookies.filter((cookie) => cookie.startsWith('insulin_session='))
 const roleIn = async (orgId, userId) => (await h.sql('SELECT role FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, userId))[0]?.role ?? null
 const connection = async (id) => (await h.sql('SELECT * FROM sso_connections WHERE id = ?1', id))[0] ?? null
+
+/** An organization's app, asked with a session that has no active organization: refused as such, never reached. */
+async function assertNoOrganization(client) {
+  const app = await client.get(h.url('captable', '/api/echo'))
+  assert.equal(app.status, 403, app.text.slice(0, 300))
+  assert.deepEqual(JSON.parse(app.text), { error: 'no_organization' })
+}
 
 /** A browser holding a cookie the gateway set before the upgrade (flow, code step or session). */
 function browserWith(name, value) {
@@ -292,9 +308,11 @@ test('T26: a sign-in started before the upgrade completes afterwards through its
   const [user] = await h.sql('SELECT id, password_hash, email_verified_at FROM users WHERE email = ?1', email)
   assert.equal(user.password_hash, null)
   assert.ok(user.email_verified_at > 0)
-  assert.equal(await roleIn(ORGS.one.id, user.id), 'EDITOR', 'the role the connection gave, now the organization\'s')
-  const echo = JSON.parse((await client.get(h.url('captable', '/api/echo'))).text)
-  assert.equal(echo.headers['x-suger-organization-id'], ORGS.one.id)
+  // Single sign-on adds nobody now (DESIGN.md §7), whatever role the connection and the organization saved: a session
+  // with no active organization, which an organization's app answers as such.
+  assert.equal(await roleIn(ORGS.one.id, user.id), null, 'not added: the saved role (EDITOR) decides nothing')
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', user.id), [{ active_org_id: null }])
+  await assertNoOrganization(client)
   assert.equal(await count('SELECT COUNT(*) AS n FROM sso_requests WHERE id_hash = ?1', sha256(PENDING.one.requestId)), 0, 'used up')
 })
 
@@ -352,7 +370,9 @@ test('T26: a legacy connection that was off is tied and stays off, carries no re
   assert.equal(signedIn.status, 303, signedIn.text.slice(0, 300))
   assert.equal(sessionCookies(signedIn).length, 1)
   const [user] = await h.sql('SELECT id FROM users WHERE email = ?1', email)
-  assert.equal(await roleIn(ORGS.off.id, user.id), 'EDITOR')
+  // Single sign-on adds nobody (DESIGN.md §7): no membership, whatever role the organization saved (EDITOR).
+  assert.equal(await roleIn(ORGS.off.id, user.id), null)
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', user.id), [{ active_org_id: null }])
   // Requirement 4 stays off: "Require SSO" on a connection that was off carried nothing.
   assert.equal((await h.sql('SELECT sso_required FROM orgs WHERE id = ?1', ORGS.off.id))[0].sso_required, 0)
   assert.equal((await h.signIn(h.client(), { email: PEOPLE.atOff.email })).status, 303)
@@ -471,7 +491,9 @@ test('T27: a sign-in the previous release starts in the deploy window completes 
   const [user] = await h.sql('SELECT id, password_hash, email_verified_at FROM users WHERE email = ?1', email)
   assert.equal(user.password_hash, null)
   assert.ok(user.email_verified_at > 0)
-  assert.equal(await roleIn(ORGS.one.id, user.id), 'EDITOR')
+  // Single sign-on adds nobody (DESIGN.md §7): no membership, and a session with no active organization.
+  assert.equal(await roleIn(ORGS.one.id, user.id), null)
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', user.id), [{ active_org_id: null }])
 })
 
 test('T27: a sign-in the previous release starts in the deploy window completes through the new gateway: an unconfirmed account is confirmed', async () => {
@@ -495,8 +517,9 @@ test('T27: a sign-in the previous release starts in the deploy window completes 
   assert.equal(user.credential_version, 1)
   assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', sha256(session)), 0, 'the seeded session ended')
   assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1', sha256(link)), 0, 'and its link')
-  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', id), 1, 'the new session')
-  assert.equal(await roleIn(ORGS.one.id, id), 'EDITOR')
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', id), [{ active_org_id: null }], 'the new session, with no active organization')
+  // Single sign-on adds nobody (DESIGN.md §7).
+  assert.equal(await roleIn(ORGS.one.id, id), null)
 })
 
 test('T36: a single sign-on code step without a provider is refused, with a right code: one the migration couldn\'t bind, and one the previous release made in the deploy window', async () => {
@@ -524,4 +547,89 @@ test('T36: a single sign-on code step the migration bound completes through its 
   assert.equal(answered.status, 303, answered.text.slice(0, 300))
   assert.equal(sessionCookies(answered).length, 1)
   assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', PEOPLE.ssoWaitingLater.id), [{ active_org_id: ORGS.one.id }])
+})
+
+// S8: the release before this one, whose single sign-on still added the person to the organization first, so its
+// code step's challenge always carries the provider's organization and its session insert stores the organization it
+// is given. Its statements as src/db/mfa.ts and src/db/sessions.ts had them, with single sign-on's condition
+// (signInCondition: the provider's authority on the account's stored address). Either release may answer a code step
+// the other stored: in the deploy window, and after a rollback.
+const LAST_AUTHORITY = (at) => `email = ?${at} AND EXISTS (SELECT 1 FROM sso_connections pa_c
+      JOIN orgs pa_o ON pa_o.id = pa_c.org_id AND pa_o.status = 'active'
+      JOIN sso_domains pa_d ON pa_d.org_id = pa_c.org_id AND pa_d.domain = pa_c.domain AND pa_d.verified_at IS NOT NULL
+      WHERE pa_c.id = ?${at + 1} AND pa_c.version = ?${at + 2} AND pa_c.enabled = 1 AND pa_c.domain = ?${at + 3})`
+const LAST_RELEASE = {
+  insertChallenge: `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at, sso_connection_id,
+       sso_connection_version)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM users WHERE id = ?2 AND ${LAST_AUTHORITY(11)}`,
+  takeChallenge: 'DELETE FROM mfa_challenges WHERE id_hash = ?1',
+  insertSession: `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6 FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${LAST_AUTHORITY(7)}`,
+  findSession: `SELECT s.id_hash, s.user_id, s.active_org_id, s.credential_version, s.created_at, s.last_seen_at, s.expires_at,
+       u.email, u.name, u.email_verified_at, (u.password_hash IS NOT NULL) AS has_password,
+       m.role AS active_role, o.name AS active_org_name
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id AND u.credential_version = s.credential_version AND u.status = 'active'
+     LEFT JOIN orgs o ON o.id = s.active_org_id AND o.status = 'active'
+     LEFT JOIN memberships m ON m.org_id = o.id AND m.user_id = s.user_id
+     WHERE s.id_hash = ?1 AND s.expires_at > ?2`,
+}
+const lastRelease = (statement, ...params) => h.db.prepare(LAST_RELEASE[statement]).bind(...params)
+const ONE_DOMAIN = 'upgrade-one.test'
+
+test('S8: a code step the release before this one stored (the organization, for someone who isn\'t a member) completes with no active organization; a member\'s, in the organization', async () => {
+  const { version } = await connection(CONNECTIONS.one.id)
+  for (const [who, member] of [[PEOPLE.lastNonMember, false], [PEOPLE.lastMember, true]]) {
+    const why = member ? 'a member' : 'not a member'
+    assert.equal(await roleIn(ORGS.one.id, who.id), member ? 'VIEWER' : null, why)
+    // Its challenge, for the organization's tied provider, carrying the organization either way.
+    const cookie = token()
+    const now = Date.now()
+    const stored = await lastRelease('insertChallenge', sha256(cookie), who.id, 0, 'sso', HOME, ORGS.one.id, now, now + 10 * MINUTE,
+      CONNECTIONS.one.id, version, who.email, CONNECTIONS.one.id, version, ONE_DOMAIN).run()
+    assert.equal(stored.meta.changes, 1, why)
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM mfa_challenges WHERE id_hash = ?1', sha256(cookie)), [{ active_org_id: ORGS.one.id }], why)
+    // This release answers the code: the session's insert keeps the organization only for a member.
+    const client = browserWith('insulin_mfa', cookie)
+    const answered = await client.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
+    assert.equal(answered.status, 303, `${why}: ${answered.text.slice(0, 300)}`)
+    assert.equal(sessionCookies(answered).length, 1, why)
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', who.id), [{ active_org_id: member ? ORGS.one.id : null }], why)
+    if (member) {
+      const echo = JSON.parse((await client.get(h.url('captable', '/api/echo'))).text)
+      assert.equal(echo.headers['x-suger-organization-id'], ORGS.one.id, `${why}: signed in to its organization`)
+    } else {
+      await assertNoOrganization(client)
+    }
+    assert.equal(await roleIn(ORGS.one.id, who.id), member ? 'VIEWER' : null, `${why}: nobody added`)
+  }
+})
+
+test('S8: the release before this one answers a code step this one stored (none for someone who isn\'t a member, the organization for a member): its session insert and read give no active organization, or the member\'s', async () => {
+  for (const [who, member] of [[PEOPLE.nextNonMember, false], [PEOPLE.nextMember, true]]) {
+    const why = member ? 'a member' : 'not a member'
+    // This release's sign-in, up to the code step.
+    const client = h.client()
+    const request = requestIdFrom(await startSso(client, who.email, CONNECTIONS.one.id))
+    const signedIn = await answer(client, CONNECTIONS.one.id, request.id, who.email)
+    assert.equal(signedIn.status, 303, `${why}: ${signedIn.text.slice(0, 300)}`)
+    assert.equal(signedIn.location, h.url('apex', '/login/mfa'), why)
+    assert.equal(sessionCookies(signedIn).length, 0, why)
+    assert.equal(await roleIn(ORGS.one.id, who.id), member ? 'VIEWER' : null, `${why}: single sign-on added nobody`)
+    const [challenge] = await h.sql('SELECT id_hash, credential_version, active_org_id, sso_connection_id, sso_connection_version FROM mfa_challenges WHERE user_id = ?1', who.id)
+    assert.equal(challenge.active_org_id, member ? ORGS.one.id : null, `${why}: the challenge`)
+    assert.equal(challenge.sso_connection_id, CONNECTIONS.one.id, why)
+    // The release before answers the right code: it takes the challenge and inserts the session with its organization...
+    assert.equal((await lastRelease('takeChallenge', challenge.id_hash).run()).meta.changes, 1, why)
+    const idHash = sha256(token())
+    const now = Date.now()
+    const inserted = await lastRelease('insertSession', idHash, who.id, challenge.active_org_id, challenge.credential_version, now, now + DAY,
+      who.email, challenge.sso_connection_id, challenge.sso_connection_version, ONE_DOMAIN).run()
+    assert.equal(inserted.meta.changes, 1, `${why}: a session`)
+    // ...and reads it: no active organization for someone who isn't a member, the organization and role for a member.
+    const session = await lastRelease('findSession', idHash, Date.now()).first()
+    assert.deepEqual((({ active_org_id, active_role, active_org_name }) => ({ active_org_id, active_role, active_org_name }))(session),
+      member ? { active_org_id: ORGS.one.id, active_role: 'VIEWER', active_org_name: ORGS.one.name } : { active_org_id: null, active_role: null, active_org_name: null }, why)
+    assert.equal(await roleIn(ORGS.one.id, who.id), member ? 'VIEWER' : null, `${why}: still`)
+  }
 })

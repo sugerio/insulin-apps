@@ -23,12 +23,12 @@ const EARLIER = "Schedule B (Form 1116), Foreign Tax Carryover Reconciliation Sc
 const LOSS = "A statement of your foreign loss accounts, for Form 1116";
 const OURS = [PASSIVE, GENERAL, EARLIER, LOSS];
 
-/** What Finish and the worksheet name, of this change's forms, on this person's return, and the questions it asks. */
+/** What Finish and the worksheet name, of this change's forms, on this person's return, which Forms 1116 print, and the questions it asks. */
 function named(input: EngineInput, personId = "p1", year = rules) {
   const evaluation = new Evaluation(year, input);
   const joint = input.family.maritalStatus === "married" && evaluation.line(personId, "US.joint").value?.toString() === "1";
   const people = input.people.filter((each) => joint || each.id === personId);
-  const { worksheet } = printedReturn(year, evaluation, {
+  const { filled, worksheet } = printedReturn(year, evaluation, {
     year: { year: year.year, country: "us" },
     joint,
     personId,
@@ -44,6 +44,7 @@ function named(input: EngineInput, personId = "p1", year = rules) {
   return {
     finish: formsToAdd(year, evaluation, personId).filter((each) => OURS.includes(each.form)),
     worksheet: rows.filter((row) => OURS.includes(row.text)).map((row) => ({ form: row.text, why: row.notes?.[0] })),
+    printed: filled.map((each) => each.form.id).filter((id) => id === "F1116P" || id === "F1116G"),
     asked: evaluation.result().people.find((person) => person.personId === personId)!.questions,
   };
 }
@@ -134,10 +135,14 @@ describe("the statement of the foreign loss accounts", () => {
   it("is named for a general category loss, listing both accounts with their balances", () => {
     const loss = named(golden("ftc-attachments-feie-hoh-loss"));
     expect(loss.worksheet).toEqual(loss.finish);
+    expect(loss.printed).toEqual(["F1116P", "F1116G"]);
     const statement = why(loss, LOSS)!;
-    expect(statement).toMatch(/^because your Form 1116 for the general category has a loss on line 15/);
+    expect(statement).toMatch(/^because your general category income from Canada is a loss \(Form 1116, line 15\)/);
+    expect(statement).toContain("on a statement attached to Form 1116, every year it has one, even a year you claim no foreign tax credit");
     expect(statement).toContain("list each account with its balance at the end of 2026, which is what this return adds. Separate limitation loss account");
     expect(statement).toContain("reduced passive category income by $1,526.66 (line 16 of your passive category Form 1116). Balance at the end of 2026: $1,526.66");
+    expect(statement).not.toContain("no Form 1116 for the passive category");
+    expect(statement).not.toContain("no Form 1116 for the general category");
     expect(statement).toMatch(/Overall foreign loss account, general category: \$12,678\.37 of the general category's loss reduced your U\.S\. source taxable income\. Balance at the end of 2026: \$12,678\.37$/);
     expect(statement).not.toMatch(/[{}]/);
     // The overall foreign loss account grows only as far as there is U.S. income.
@@ -145,6 +150,42 @@ describe("the statement of the foreign loss accounts", () => {
     expect(forms(capped)).toEqual([PASSIVE, LOSS]);
     expect(why(capped, LOSS)).toContain("Balance at the end of 2026: $1,277.91");
     expect(why(capped, LOSS)).toMatch(/Overall foreign loss account, general category: \$3,198\.42 of the general category's loss reduced your U\.S\. source taxable income\. Balance at the end of 2026: \$3,198\.42$/);
+  });
+
+  // A category without Canadian tax gets no Form 1116 (forms.yaml F1116P, F1116G), so the statement points to no form that
+  // isn't filed and shows what that form would hold (tax check SUG-14599: Regulations section 1.905-2(a)(2)).
+  it("shows the passive category's income itself when it has no Canadian tax, as its Form 1116 isn't printed", () => {
+    const input = golden("ftc-attachments-feie-hoh-loss");
+    const noPassiveTax = { ...input, answers: { p1: { ...input.answers.p1!, canadianInvestmentTax: "0" } } };
+    const loss = named(noPassiveTax);
+    expect(forms(loss)).toEqual([LOSS]);
+    expect(loss.printed).toEqual(["F1116G"]);
+    expect(loss.worksheet).toEqual(loss.finish);
+    const statement = why(loss, LOSS)!;
+    expect(statement).not.toContain("passive category Form 1116");
+    expect(statement).toContain(
+      "the general category's loss reduced passive category income by $1,526.66. This return has no Form 1116 for the passive category, as it has no Canadian tax to credit, so show that income here, worked out as on that form: your interest and dividends from Canada on line 1a, $2,000.00, less their share of your deductions on line 6, $473.34, make line 15 $1,526.66, which the loss reduces by $1,526.66 (line 16) to $0.00 (line 17). Balance at the end of 2026: $1,526.66",
+    );
+    expect(statement).toContain("Overall foreign loss account, general category: $12,678.37");
+    expect(statement).not.toContain("This return has no Form 1116 for the general category");
+    expect(statement).not.toMatch(/[{}]/);
+  });
+
+  it("shows the general category's loss itself when its wages have no Canadian tax, as its Form 1116 isn't printed", () => {
+    const input = golden("ftc-attachments-feie-hoh-loss");
+    const noWageTax = { ...input, answers: { p1: { ...input.answers.p1!, canadianWagesTax: "0" } } };
+    const loss = named(noWageTax);
+    expect(forms(loss)).toEqual([PASSIVE, LOSS]);
+    expect(loss.printed).toEqual(["F1116P"]);
+    expect(why(loss, PASSIVE)).toContain("the rest, $300.00, is unused foreign tax");
+    expect(loss.worksheet).toEqual(loss.finish);
+    const statement = why(loss, LOSS)!;
+    expect(statement).toContain("reduced passive category income by $1,526.66 (line 16 of your passive category Form 1116). Balance at the end of 2026: $1,526.66");
+    expect(statement).not.toContain("no Form 1116 for the passive category");
+    expect(statement).toMatch(
+      /Balance at the end of 2026: \$12,678\.37\. This return has no Form 1116 for the general category, as it has no Canadian tax to credit, so also show its loss here, worked out as on that form: its income on line 1a, \$0\.00 \(the wages you didn't exclude on Form 2555\), less its share of your deductions on line 6, \$14,205\.03, makes line 15 -\$14,205\.03$/,
+    );
+    expect(statement).not.toMatch(/[{}]/);
   });
 
   it("lists a separate limitation loss account alone, single and joint, and isn't named without a loss", () => {

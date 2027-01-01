@@ -1864,28 +1864,44 @@ formsToAdd:
   F1116LOSS:
     form: A statement of your foreign loss accounts, for Form 1116
     why: >-
-      because your Form 1116 for the general category has a loss on line 15: its share of your deductions is more than
-      its income on line 1a, as when part of them is apportioned to wages you excluded on Form 2555, which aren't on
-      line 1a. The loss first reduces any passive category
-      income (line 16 of that Form 1116), which creates a separate limitation loss account, general to passive. Any loss
-      left reduces your U.S. income, as far as there is U.S. income, which creates an overall foreign loss account for
-      the general category. The IRS asks for the overall foreign loss account's balance, on a statement attached to Form
-      1116, every year it has one (Form 1116 instructions, line 16; Pub. 514); the instructions don't ask for the
-      separate limitation loss account, but it explains line 16 of your passive category Form 1116. Keep a copy: in a
-      later year with general category income, part of it may be treated as U.S. or passive income (Form 1116, line 16).
-      On a sheet with your name and identifying number, list each account with its balance at the end of {year}, which is
-      what this return adds
+      because your general category income from Canada is a loss (Form 1116, line 15): its share of your deductions is
+      more than its income on line 1a, as when part of them is apportioned to wages you excluded on Form 2555, which
+      aren't on line 1a. The loss first reduces any passive category income, which creates a separate limitation loss
+      account, general to passive. Any loss left reduces your U.S. income, as far as there is U.S. income, which creates
+      an overall foreign loss account for the general category. The IRS asks for the overall foreign loss account's
+      balance, on a statement attached to Form 1116, every year it has one, even a year you claim no foreign tax credit
+      (Form 1116 instructions, line 16; Pub. 514; Regulations section 1.904(f)-1(b)); the instructions don't ask for the
+      separate limitation loss account, but it shows how much of the loss reduced passive income instead of U.S. income.
+      Keep a copy: in a later year with general category income, part of it may be treated as U.S. or passive income
+      (Form 1116, line 16). On a sheet with your name and identifying number, list each account with its balance at the
+      end of {year}, which is what this return adds
     applies: "line.F1116G.sll + line.F1116G.ofl > 0"
+    # A category without Canadian tax gets no Form 1116 (F1116P, F1116G above), so the statement points to no form that
+    # isn't filed and shows the computation that form would hold (tax check SUG-14599; Regulations section 1.905-2(a)(2)).
+    # The conditions are those forms' applies: inside this entry line.US.form1116 is 1.
     more:
-      - when: "line.F1116G.sll > 0"
+      - when: "line.F1116G.sll > 0 and line.F1116P.9 > 0"
         text: >-
           Separate limitation loss account, general category with respect to passive category income: the general
           category's loss reduced passive category income by {line.F1116G.sll} (line 16 of your passive category Form
           1116). Balance at the end of {year}: {line.F1116G.sll}
+      - when: "line.F1116G.sll > 0 and line.F1116P.9 == 0"
+        text: >-
+          Separate limitation loss account, general category with respect to passive category income: the general
+          category's loss reduced passive category income by {line.F1116G.sll}. This return has no Form 1116 for the
+          passive category, as it has no Canadian tax to credit, so show that income here, worked out as on that form:
+          your interest and dividends from Canada on line 1a, {line.F1116P.1a}, less their share of your deductions on
+          line 6, {line.F1116P.6}, make line 15 {line.F1116P.7}, which the loss reduces by {line.F1116G.sll} (line 16)
+          to {line.F1116P.17} (line 17). Balance at the end of {year}: {line.F1116G.sll}
       - when: "line.F1116G.ofl > 0"
         text: >-
           Overall foreign loss account, general category: {line.F1116G.ofl} of the general category's loss reduced your
           U.S. source taxable income. Balance at the end of {year}: {line.F1116G.ofl}
+      - when: "line.F1116G.9 + line.F1116G.13 == 0"
+        text: >-
+          This return has no Form 1116 for the general category, as it has no Canadian tax to credit, so also show its
+          loss here, worked out as on that form: its income on line 1a, {line.F1116G.1a} (the wages you didn't exclude
+          on Form 2555), less its share of your deductions on line 6, {line.F1116G.6}, makes line 15 {line.F1116G.7}
   # The revocation of the foreign earned income exclusion (foreign-G12; i2555, "To revoke your choice, you must attach a
   # statement to your return for the first year you don't wish to claim the exclusion(s)"): each spouse's own choice.
   REVOKE2555:

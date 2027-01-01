@@ -456,7 +456,7 @@ describe("Hawaii's 2026 return (Form N-11)", () => {
   });
 
   it("refuses dependent care benefits with a full-time student spouse (R-HI11), where Hawaii didn't adopt the federal amounts", () => {
-    const input = golden("hi-care-student-spouse", { p1: { careBenefitsForfeited: "0" } });
+    const input = golden("hi-care-student-spouse", { p1: { careBenefitsForfeited: "0", careBenefitsOverPlan: false } });
     input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "2000" } } : slip));
     const reason =
       "Dependent care benefits with a spouse treated as earning income as a full-time student: Hawaii didn't adopt the federal amounts for that (Schedule X, Section B), which Taxi doesn't work out";

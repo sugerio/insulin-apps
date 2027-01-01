@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { AGENT_ACCESS_CASES, refusal } from './fixtures/agent-access.mjs'
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-insulin-app.mjs')
 const engineFixture = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'engine')
@@ -62,6 +63,19 @@ test("an app's settings items (section \"settings\") are checked as the deploy c
   assert.match(await check('diary', { insulin: { navigation: [item({ section: 'account' })] } }), /insulin\.navigation\[0\] must have section "settings" or none/)
   const fine = await check('diary', { insulin: { personal: true, navigation: [{ key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' }, ...five.slice(0, 4)] } })
   assert.doesNotMatch(fine, /insulin\./)
+})
+
+test("T-CFG-1: a personal app's insulin.agentAccess is checked as the deploy checks it, with the same reasons", async () => {
+  for (const { case: name, insulin, refused } of AGENT_ACCESS_CASES) {
+    const report = await check('diary', { insulin })
+    if (refused) assert.match(report, refusal('diary', refused), name)
+    else assert.doesNotMatch(report, /agentAccess|insulin\./, name)
+  }
+  // A personal app refused for something else is still personal as declared, so its agentAccess isn't refused too.
+  const permission = { key: 'diary.read', label: 'Read', role: 'VIEWER' }
+  const report = await check('diary', { insulin: { personal: true, agentAccess: true, permissions: [permission] } })
+  assert.match(report, /a personal app declares no insulin\.permissions/)
+  assert.doesNotMatch(report, /agentAccess/)
 })
 
 test("an app's scheduled path is checked as the deploy checks it, against its public paths", async () => {

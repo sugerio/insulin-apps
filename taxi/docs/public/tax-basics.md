@@ -738,6 +738,19 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), leave a conversion of an IRA
   to a Roth IRA out of the Roth modified AGI it quotes, or take a qualified rollover from a 529 plan apart from the other
   Roth contributions: the return says so.
+- **The saver's credit.** The retirement savings contributions credit (Form 8880, Schedule 3, line 4) is 50%, 20% or
+  10% of what a person put into a traditional or Roth IRA, their own ABLE account or a plan at work (401(k), 403(b),
+  governmental 457(b), SEP, SIMPLE, Roth deferrals, the Thrift Savings Plan), less the distributions received from the
+  two years before through the return's due date, and then up to $2,000 a person. None for 2026 over $40,250 of adjusted gross income
+  ($60,375 head of household, $80,500 filing jointly; for 2025 $39,500, $59,250 and $79,000), with any foreign earned
+  income excluded added back; none for someone under 18 at the end of the year, claimed as a dependent on another
+  return, or a full-time student in part of 5 calendar months. It is limited to the tax less the foreign tax, care and
+  education credits, and the child tax credit is limited after it, so part of that can become the additional child tax
+  credit. Filing jointly, each spouse's distributions reduce both columns, except those received in a year not filed
+  jointly. In Taxi, the IRA contributions come from Deductions and the plan deferrals from box 12 of the W-2 (codes D,
+  E, F, S, AA, BB and EE); only where the credit can apply, Credits asks about your own ABLE account, plan contributions
+  box 12 doesn't show (your own governmental 457(b) deferrals in code G, after-tax contributions) and the distributions,
+  and Personal info the student test. Finish names Form 8880 to fill in and attach; Taxi doesn't print it.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide

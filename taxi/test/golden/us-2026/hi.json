@@ -1226,6 +1226,7 @@
 "hiCreditsPresence":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1466,6 +1467,7 @@
 "hiCreditsPresence":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1979,6 +1981,7 @@
 "careNextYearPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "careBenefitsOverPlanOrInWages":false
 }
@@ -2226,6 +2229,7 @@
 "hiCreditsPresence":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -2238,7 +2242,8 @@
 "careDisabledMonths":"0",
 "hiCreditsPresence":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -2652,6 +2657,7 @@
 "hiChildSeat":true,
 "hasForeignIncomeOrFunds":false,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3061,6 +3067,7 @@
 "educationCredit":"aotc",
 "claimedAsDependent":true,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -3264,6 +3271,7 @@
 "educationCredit":"aotc",
 "claimedAsDependent":true,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -3465,6 +3473,7 @@
 "hasForeignIncomeOrFunds":false,
 "nomineeAmounts":false,
 "hiExemptBondInterest":"100",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3901,6 +3910,7 @@
 "hiCreditsPresence":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4125,6 +4135,7 @@
 "qualifyingChildOfOther":"no",
 "hiCreditsPresence":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4363,6 +4374,7 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4577,6 +4589,7 @@
 "hasForeignIncomeOrFunds":false,
 "nomineeAmounts":false,
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4772,7 +4785,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false,"nomineeAmounts":false,"hasForeignAssets8938Us":false}
+"differ":{
+"hasInterest":true,
+"hasForeignIncomeOrFunds":false,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -5221,6 +5240,7 @@
 "hiCreditsPresence":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -7468,6 +7488,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -7862,6 +7883,7 @@
 "hiOtherCredits":true,
 "hasForeignIncomeOrFunds":false,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -8296,6 +8318,7 @@
 "earlierMarriageInCommunityState":false,
 "hiPensionExcluded":"0",
 "hiPensionScheduleJ":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","hiReservePay","registeredPartnerInCommunityState"]
@@ -8310,7 +8333,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "hiPensionExcluded":"0",
-"hiPensionScheduleJ":false
+"hiPensionScheduleJ":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -8754,6 +8778,7 @@
 "nomineeAmounts":false,
 "hiRentPaid":"1001",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -8955,6 +8980,7 @@
 "nomineeAmounts":false,
 "hiRentPaid":"1001",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -9156,6 +9182,7 @@
 "nomineeAmounts":false,
 "hiRentPaid":"1000",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -9366,6 +9393,7 @@
 "hiPensionScheduleJ":false,
 "hiRentPaid":"18000",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","hiReservePay","registeredPartnerInCommunityState"]
@@ -9382,7 +9410,8 @@
 "hiPensionExcluded":"0",
 "hiPensionScheduleJ":false,
 "hiRentPaid":"0",
-"hiCreditsPresence":false
+"hiCreditsPresence":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -9608,6 +9637,7 @@
 "nomineeAmounts":false,
 "hiExemptBondInterest":"100",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -9838,6 +9868,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -10232,6 +10263,7 @@
 "hiSpouseAgi":"0",
 "hiRentPaid":"15600",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -10438,6 +10470,7 @@
 "hiSpouseFederalAgi":"30000",
 "hiSpouseAgi":"30000",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -10833,7 +10866,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"hasForeignIncomeOrFunds":false,"nomineeAmounts":false,"hasForeignAssets8938Us":false}
+"differ":{
+"hasInterest":true,
+"hasForeignIncomeOrFunds":false,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -12547,6 +12586,7 @@
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
 "hiCreditsPresence":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

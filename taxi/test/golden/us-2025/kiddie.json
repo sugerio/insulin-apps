@@ -48,7 +48,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"2002-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

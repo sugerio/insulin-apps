@@ -216,6 +216,7 @@
 "nomineeAmounts":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
@@ -385,12 +386,13 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","publicBenefitEligible"]
 },
 "p2":{
-"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -570,7 +572,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"priorDisallowedEic":false,"hasForeignAssets8938Us":false},
+"differ":{"priorDisallowedEic":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":["wantsPublicBenefit","publicBenefitEligible"]
 }
 },
@@ -1029,6 +1031,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -1171,6 +1174,7 @@
 "separateSpouseBoxes":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1255,6 +1259,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

@@ -305,7 +305,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Lark Fenn","role":"self","birthDate":"1992-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessCar":"4000","businessTips":"1000","hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"businessCar":"4000","businessTips":"1000","hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -448,7 +452,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Sol Pike","role":"self","birthDate":"1993-07-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessCar":"5000","businessTips":"1000","hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{"businessCar":"5000","businessTips":"1000","hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -524,6 +532,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -621,6 +630,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -825,6 +835,7 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
@@ -907,6 +918,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -1006,6 +1018,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -1105,6 +1118,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -1176,12 +1190,13 @@
 "businessCar":"13000",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["notaryFees"]
 },
 "p2":{
-"differ":{"hasWages":false,"businessCar":"8500","businessTips":"3000"},
+"differ":{"hasWages":false,"businessCar":"8500","businessTips":"3000","hasSaverContributions":false},
 "absent":["extensionPayment","inmateWages"]
 }
 },
@@ -1328,6 +1343,7 @@
 "businessCar":"2800",
 "businessTips":"1100",
 "qbiLossCarryforward":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1581,11 +1597,18 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"businessCar":"11000","businessTips":"2500","qbiLossCarryforward":false},
+"differ":{
+"hasWages":false,
+"businessCar":"11000",
+"businessTips":"2500",
+"qbiLossCarryforward":false,
+"hasSaverContributions":false
+},
 "absent":["extensionPayment","inmateWages"]
 }
 },
@@ -1721,6 +1744,7 @@
 "businessCar":"3000",
 "businessTips":"2900",
 "qbiLossCarryforward":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]

@@ -264,15 +264,24 @@ lines:
     source: "IT-511 (2025), p. 16, Line 7a: the dependents claimed on your federal return; filing separately, a dependent is claimed by one spouse only"
   GA500.7b:
     label: "Number of unborn dependents"
+    # A claimable filer's unborn dependent counts under the federal exception (incident SUG-9532, Taxi Lead's TQ1 on
+    # SUG-11293): line 7b lists no dependant, so it asks claimerRefundOnly itself, after gaUnbornDependents and only when
+    # that is above 0. A joint return where either spouse can be claimed has none, and isn't asked.
     formula: >-
-      if(line.US.claimsDependants == 0, 0,
-      if(line.GA.joint == 1 and person.role == "spouse", spouse.answer.gaUnbornDependents, answer.gaUnbornDependents))
+      if(line.US.claimable == 1 and line.US.joint == 1, 0,
+      if(if(line.GA.joint == 1 and person.role == "spouse", spouse.answer.gaUnbornDependents, answer.gaUnbornDependents) == 0, 0,
+      if(line.US.claimable == 0 or line.US.claimsDependants == 1 or answer.claimerRefundOnly,
+      if(line.GA.joint == 1 and person.role == "spouse", spouse.answer.gaUnbornDependents, answer.gaUnbornDependents), 0)))
     source: >-
       IT-511 (2026), p. 16, Line 7b: an unborn child with a detectable human heartbeat at the end of the year; O.C.G.A.
       48-7-26(a): "the term 'dependent' shall have the same meaning as in the Internal Revenue Code of 1986; provided,
       however, that any unborn child ... shall qualify as a dependent minor", and IRC 152(b)(1) gives someone who can be
       claimed as a dependent no dependents, as line 7a reads it; IT-511 (2026), p. 16: "Georgia follows the Federal rules
-      for qualified dependents" (Taxi Lead, tax check SUG-11078 Q5)
+      for qualified dependents" (Taxi Lead, tax check SUG-11078 Q5), so line 7b takes their exception too: you can claim
+      dependents if the person who could claim you is not required to file, and isn't filing or files only to claim a
+      refund of withheld income tax or estimated tax paid (Instructions for Form 1040 (2026), pp. 21-22, Step 2 Q4 and
+      Step 4 Q5; Pub. 501 (2025), p. 11, Dependent Taxpayer Test, Exception). Line 7b lists no dependant, so it asks
+      that itself (claimerRefundOnly) when gaUnbornDependents is above 0 (Taxi Lead, SUG-11293 TQ1)
   GA500.7c:
     label: "Total dependents"
     formula: "line.GA500.7a + line.GA500.7b"
@@ -436,7 +445,7 @@ lines:
     source: "O.C.G.A. 48-7-29.27(c)(1) and (2): a court order that awards this credit, or the custodial parent's written declaration that assigns it"
   GA.childCreditAssigned:
     label: A child's other parent assigned this return the qualifying child credit (IND-CR 215; 1 for yes)
-    formula: "if(line.US.claimsDependants == 1 and sum(dependants.GA.youngChildAssigned) > 0, 1, 0)"
+    formula: "if(line.US.claimsDependants == 1, if(sum(dependants.GA.youngChildAssigned) > 0, 1, 0), 0)"
   GACR.215:
     label: "IND-CR 215: qualifying child credit"
     formula: "if(line.US.claimsDependants == 1, param.gaChildCredit * sum(dependants.GA.youngChild), 0)"

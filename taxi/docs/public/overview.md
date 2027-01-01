@@ -711,13 +711,14 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   least 8 hours a day in it. Your share of the employment taxes on a care provider's wages counts. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
-  (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
-  grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
-  each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
-  benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion
-  and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't
-  prepare such a return and says so; nor one with box 10 over the law's limit.
+  (box 10 of the W-2) are excluded up to $5,000 for 2025 and $7,500 for 2026, and the rest is taxed as wages; so are
+  the benefits from the year before used in the grace period (Form 2441, line 13), asked once you paid for care, with
+  or without box 10. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's
+  exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more than the
+  plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so; nor one with
+  box 10 over the law's limit. With box 10 or benefits from the year before, Taxi asks on each person's card how much of
+  their care the account paid or reimbursed (offering the smaller of their care and the benefits when one person is in
+  care): it can't be more than their care, and Taxi warns you when the answers don't add up to the benefits.
   Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
@@ -725,8 +726,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then, unless the person who can
-  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly, 2024
-  benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly,
+  benefits from the year before used in the grace period with no box 10 on either W-2 and partly taxed aren't worked
+  out: Taxi says so.
   Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
   has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
   the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,

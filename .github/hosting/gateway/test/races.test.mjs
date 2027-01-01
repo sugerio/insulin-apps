@@ -5,19 +5,19 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { PASSWORD, SECRET_KEY, TOKENS, startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { PASSWORD, SECRET_KEY, TOKENS, fillMembers, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { makeIdentityProviderKey } from './helpers/saml-idp.mjs'
 import { hashPassword, seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { changePassword, findUserByAddress, insertUser, resetPassword, resolveAddress } from '../src/db/users.ts'
-import { enableMfa, setPendingSecret } from '../src/db/mfa.ts'
+import { enableMfa, insertChallenge, setPendingSecret } from '../src/db/mfa.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { changeRole, deleteOrg, removeMember, renameOrg } from '../src/db/orgs.ts'
 import { claimResend, findInvitation, insertInvitation, revokeInvitation } from '../src/db/invitations.ts'
 import {
   accountByScim, accountBySso, addProvider, deleteProvider, disableProvider, enableProvider, joinOrgByScim, linkScimUser, saveSsoSettings,
 } from '../src/db/sso.ts'
-import { setOrgStatus } from '../src/super/db.ts'
+import { setOrgStatus, setUserStatus } from '../src/super/db.ts'
 import { emailKey } from '../src/owner-domain.ts'
 
 let h
@@ -188,9 +188,11 @@ test('review 8: concurrent invitations cannot pass the 50-pending cap', async ()
 })
 
 // Identity providers on verified domains (DESIGN.md §7): the five-provider limit under concurrent Adds, the provider's
-// authority after a sign-in's pending request was consumed (during the OIDC token exchange and while the sso_linked
-// mail is sent), owners demoted mid-request, and a domain claim made again while its DNS lookup runs. Every identity
-// provider is a stub: SAML with a key made for this run, OIDC answered by the outbound hook.
+// authority after a sign-in's pending request was consumed (during the OIDC token exchange, while the sso_linked mail
+// is sent, and between the challenge and the code), the membership and the account changing at those moments (single
+// sign-on adds nobody, and opens the session in the organization only for a member), owners demoted mid-request, and a
+// domain claim made again while its DNS lookup runs. Every identity provider is a stub: SAML with a key made for this
+// run, OIDC answered by the outbound hook.
 const IDP_KEY = makeIdentityProviderKey('Race IdP')
 const SAML_ISSUER = 'https://idp.example.test/saml'
 const IDP_ORIGIN = 'https://idp.example.test'
@@ -309,12 +311,11 @@ async function seedPerson(domain, kind, { orgId = null } = {}) {
 }
 
 /**
- * An OIDC sign-in for `email` in a new browser through `org`'s provider: the list, the choice, then the callback. The
- * token endpoint answers a valid ID token only once `during()` has finished: a change made while the exchange runs,
- * after the pending sign-in was consumed and before the account work.
+ * An OIDC sign-in for `email` in a new browser (or `client`) through `org`'s provider: the list, the choice, then the
+ * callback. The token endpoint answers a valid ID token only once `during()` has finished: a change made while the
+ * exchange runs, after the pending sign-in was consumed and before the account work.
  */
-async function oidcSignIn(org, email, during = async () => {}) {
-  const client = h.client()
+async function oidcSignIn(org, email, during = async () => {}, client = h.client()) {
   const list = await client.post(h.url('apex', '/sso'), { email })
   assert.equal(list.status, 200, list.text.slice(0, 300))
   const page = await client.post(h.url('apex', '/sso/start'), { email, provider: org.provider })
@@ -420,20 +421,24 @@ test('T38: positive control: with nothing revoked during the token exchange, eac
     assert.equal(callback.status, 302, `${kind}: ${callback.text.slice(0, 200)}`)
     const [user] = await h.sql('SELECT id, password_hash, credential_version, email_verified_at, sso_linked_at FROM users WHERE email = ?1', person.email)
     assert.ok(user.email_verified_at > 0, kind)
-    assert.equal(await roleIn(org.orgId, user.id), 'VIEWER', kind)
+    // Single sign-on adds nobody (DESIGN.md §7): none of the four is a member, so nothing opens in the organization.
+    assert.equal(await roleIn(org.orgId, user.id), null, `${kind}: not added`)
     if (kind === 'mfa') {
-      // (d) The code step, recording the provider and its version; the code then starts the session.
+      // (d) The code step, recording the provider and its version, with no active organization; the code then starts
+      // the session, with none either.
       assert.equal(callback.location, h.url('apex', '/login/mfa'))
       assert.equal(sessionCookies(callback).length, 0)
-      assert.deepEqual(await h.sql('SELECT method, sso_connection_id, sso_connection_version FROM mfa_challenges WHERE user_id = ?1', user.id),
-        [{ method: 'sso', sso_connection_id: org.provider, sso_connection_version: 0 }])
+      assert.deepEqual(await h.sql('SELECT method, sso_connection_id, sso_connection_version, active_org_id FROM mfa_challenges WHERE user_id = ?1', user.id),
+        [{ method: 'sso', sso_connection_id: org.provider, sso_connection_version: 0, active_org_id: null }])
       const answered = await client.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
       assert.equal(answered.status, 303, answered.text.slice(0, 200))
       assert.equal(sessionCookies(answered).length, 1)
+      assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', user.id), [{ active_org_id: null }])
+      assert.equal(await roleIn(org.orgId, user.id), null, `${kind}: still not added`)
       continue
     }
     assert.equal(sessionCookies(callback).length, 1, kind)
-    assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', user.id), 1, `${kind}: signed in`)
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', user.id), [{ active_org_id: null }], `${kind}: signed in, with no active organization`)
     if (kind === 'new') {
       // (a) The account exists, confirmed, with no password.
       assert.equal(user.password_hash, null)
@@ -452,82 +457,492 @@ test('T38: positive control: with nothing revoked during the token exchange, eac
 })
 
 // T30's people: someone new to the organization (an account of their own, so that two-step sign-in can be on; T38
-// has the address with no account) and an existing member, each with and without two-step sign-in.
-const T30_CASES = ['off', 'off-on', 'suspended'].flatMap((key) => [false, true].flatMap((member) => [false, true].map((mfa) => ({
-  key, member, mfa, label: `${REVOCATIONS[key].label}, ${member ? 'an existing member' : 'a new person'}${mfa ? ' with two-step sign-in' : ''}`,
-}))))
-const t30Label = ({ key, member, mfa }, moment) => `t30-${moment}-${key}-${member ? 'member' : 'new'}${mfa ? '-mfa' : ''}`
+// has the address with no account) and an existing member (an Editor), each with and without two-step sign-in. S9
+// extends T30 to every way a provider loses its authority, and to a third moment: between the challenge and the code.
+const T30_PEOPLE = [false, true].flatMap((member) => [false, true].map((mfa) => ({
+  member, mfa, who: `${member ? 'an existing member' : 'a new person'}${mfa ? ' with two-step sign-in' : ''}`,
+})))
+const casesFor = (keys) => keys.flatMap((key) => T30_PEOPLE.map((person) => ({ key, ...person, label: `${REVOCATIONS[key].label}, ${person.who}` })))
+const T30_CASES = casesFor(['off', 'off-on', 'suspended'])
+// The three T30 leaves out, at T30's two moments.
+const S9_CASES = casesFor(['deleted', 'unverified', 'disabled'])
+const caseLabel = (prefix, { key = null, member, mfa }, moment) => `${prefix}-${moment}${key ? `-${key}` : ''}-${member ? 'member' : 'new'}${mfa ? '-mfa' : ''}`
+const seedFor = (org, { member, mfa }) => seedPerson(org.domain, mfa ? 'mfa' : 'confirmed', { orgId: member ? org.orgId : null })
 
-/** No session and no challenge; a membership from before the revocation stays, as made. */
-async function assertNoWayIn(org, person, callback, { member, newMemberRole }, why) {
-  assert.equal(sessionCookies(callback).length, 0, why)
+// The text of a sign-in refused because the account's credentials changed after it was read (src/sso/flow.ts, and
+// the code step's credentialsChangedPage).
+const CHANGED = /The sign-in details of this account changed while you were signing in/
+
+/**
+ * No session and no challenge. Single sign-on adds nobody (DESIGN.md §7): a new person is still not a member, and an
+ * existing member keeps their membership and their role.
+ */
+async function assertNoWayIn(org, person, answer, { member }, why) {
+  assert.equal(sessionCookies(answer).length, 0, why)
   assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', person.id), 0, `${why}: no session`)
   assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', person.id), 0, `${why}: no challenge`)
-  assert.equal(await roleIn(org.orgId, person.id), member ? 'EDITOR' : newMemberRole, `${why}: membership`)
+  assert.equal(await roleIn(org.orgId, person.id), member ? 'EDITOR' : null, `${why}: ${member ? 'still an Editor' : 'not added'}`)
 }
 
-test('T30: revoked while the OIDC token endpoint answers, after the consume: no session and no challenge, for a new person and an existing member, with and without two-step sign-in', async () => {
-  const owner = await h.user()
-  for (const c of T30_CASES) {
-    const org = await oidcOrg(owner, t30Label(c, 'token'))
-    const person = await seedPerson(org.domain, c.mfa ? 'mfa' : 'confirmed', { orgId: c.member ? org.orgId : null })
+/** Each case revoked while the OIDC token endpoint answers: after the consume, before the account work. */
+async function revokedAtToken(owner, prefix, cases) {
+  for (const c of cases) {
+    const org = await oidcOrg(owner, caseLabel(prefix, c, 'token'))
+    const person = await seedFor(org, c)
     const { callback } = await oidcSignIn(org, person.email, () => REVOCATIONS[c.key].revoke(org))
     assertRefused(callback, REVOCATIONS[c.key], c.label)
-    // Revoked before the join: the new person never joined.
-    await assertNoWayIn(org, person, callback, { member: c.member, newMemberRole: null }, c.label)
+    await assertNoWayIn(org, person, callback, c, c.label)
   }
-  // The control: unrevoked, an existing member signs in.
+}
+
+test('T30: revoked while the OIDC token endpoint answers, after the consume: no session and no challenge, for a new person and an existing member, with and without two-step sign-in; nobody added', async () => {
+  const owner = await h.user()
+  await revokedAtToken(owner, 't30', T30_CASES)
+  // The control: unrevoked, an existing member signs in, in the organization.
   const org = await oidcOrg(owner, 't30-token-control')
   const person = await seedPerson(org.domain, 'confirmed', { orgId: org.orgId })
   const { callback } = await oidcSignIn(org, person.email)
   assert.equal(callback.status, 302, callback.text.slice(0, 200))
   assert.equal(sessionCookies(callback).length, 1)
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ active_org_id: org.orgId }])
 })
 
 // The moment the sso_linked mail is sent, held with a trigger on the mail log, whose row the gateway writes as it
-// takes the mail's slot (src/mail/transport.ts sendMail): after the join and the link's record, before the session or
-// the challenge. In test mode the mail is captured in D1 rather than sent through the Email Service binding, so the
-// trigger stands where the mail stub would; each case's revocation is the SQL its action runs.
+// takes the mail's slot (src/mail/transport.ts sendMail): after the account work and the link's record, before the
+// session or the challenge. In test mode the mail is captured in D1 rather than sent through the Email Service binding,
+// so the trigger stands where the mail stub would; each case's revocation is the SQL its action runs.
 const AT_MAIL = {
   off: (org) => `UPDATE sso_connections SET enabled = 0, version = version + 1 WHERE id = '${org.provider}'`,
   'off-on': (org) => `UPDATE sso_connections SET version = version + 2 WHERE id = '${org.provider}'`,
+  deleted: (org) => `DELETE FROM sso_connections WHERE id = '${org.provider}'`,
+  // The domain's own trigger then deletes its providers, as whenever its verification is cleared.
+  unverified: (org) => `UPDATE sso_domains SET verified_at = NULL WHERE org_id = '${org.orgId}' AND domain = '${org.domain}'`,
   suspended: (org) => `UPDATE orgs SET status = 'suspended' WHERE id = '${org.orgId}'`,
+  disabled: (org) => `UPDATE orgs SET status = 'disabled' WHERE id = '${org.orgId}'`,
 }
 const AFTER_MAIL = {
   off: async (org) => assert.deepEqual(await h.sql('SELECT enabled, version FROM sso_connections WHERE id = ?1', org.provider), [{ enabled: 0, version: 1 }]),
   'off-on': async (org) => assert.deepEqual(await h.sql('SELECT enabled, version FROM sso_connections WHERE id = ?1', org.provider), [{ enabled: 1, version: 2 }]),
+  deleted: async (org) => {
+    assert.equal(await count('SELECT COUNT(*) AS n FROM sso_connections WHERE id = ?1', org.provider), 0)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM sso_retired_connections WHERE id = ?1', org.provider), 1, 'its id retired')
+  },
+  unverified: async (org) => {
+    assert.deepEqual(await h.sql('SELECT verified_at FROM sso_domains WHERE org_id = ?1 AND domain = ?2', org.orgId, org.domain), [{ verified_at: null }])
+    assert.equal(await count('SELECT COUNT(*) AS n FROM sso_connections WHERE id = ?1', org.provider), 0, 'its provider went with it')
+  },
   suspended: async (org) => assert.equal((await h.sql('SELECT status FROM orgs WHERE id = ?1', org.orgId))[0].status, 'suspended'),
+  disabled: async (org) => assert.equal((await h.sql('SELECT status FROM orgs WHERE id = ?1', org.orgId))[0].status, 'disabled'),
 }
 
-test('T30: revoked while the sso_linked mail is sent, after the join: no session and no challenge, for a new person and an existing member, with and without two-step sign-in; the membership the join made stays', async () => {
-  const owner = await h.user()
-  for (const c of T30_CASES) {
-    const org = await oidcOrg(owner, t30Label(c, 'mail'))
-    const person = await seedPerson(org.domain, c.mfa ? 'mfa' : 'confirmed', { orgId: c.member ? org.orgId : null })
-    await h.db.prepare(`CREATE TRIGGER t30_at_mail AFTER INSERT ON mail_log WHEN NEW.kind = 'sso_linked' BEGIN ${AT_MAIL[c.key](org)}; END`).run()
-    let callback
-    try {
-      ({ callback } = await oidcSignIn(org, person.email))
-    } finally {
-      await h.db.prepare('DROP TRIGGER IF EXISTS t30_at_mail').run()
-    }
-    // The moment came: the link was recorded and its mail sent, then the revocation.
-    assert.equal((await ssoMails(person.email)).length, 1, `${c.label}: the mail`)
-    assert.ok((await h.sql('SELECT sso_linked_at FROM users WHERE id = ?1', person.id))[0].sso_linked_at > 0, `${c.label}: the link, as made`)
+/** An OIDC sign-in for `email` with `sql` run as its sso_linked mail is sent (a trigger on the mail's log row). */
+async function signInAtMail(org, email, sql, client = h.client()) {
+  await h.db.prepare(`CREATE TRIGGER races_at_mail AFTER INSERT ON mail_log WHEN NEW.kind = 'sso_linked' BEGIN ${sql}; END`).run()
+  try {
+    return await oidcSignIn(org, email, undefined, client)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_at_mail').run()
+  }
+}
+
+/** The moment came: the link was recorded and its mail sent, before the change; both stay, as made. */
+async function assertLinked(person, why) {
+  assert.equal((await ssoMails(person.email)).length, 1, `${why}: the mail`)
+  assert.ok((await h.sql('SELECT sso_linked_at FROM users WHERE id = ?1', person.id))[0].sso_linked_at > 0, `${why}: the link, as made`)
+}
+
+/** Each case revoked as the sso_linked mail is sent. */
+async function revokedAtMail(owner, prefix, cases) {
+  for (const c of cases) {
+    const org = await oidcOrg(owner, caseLabel(prefix, c, 'mail'))
+    const person = await seedFor(org, c)
+    const { callback } = await signInAtMail(org, person.email, AT_MAIL[c.key](org))
+    await assertLinked(person, c.label)
     await AFTER_MAIL[c.key](org)
+    // The organization's standing was read before (completeSignIn) and isn't again: the insert's authority refuses.
     assert.equal(callback.status, 409, `${c.label}: ${callback.text.slice(0, 200)}`)
     assert.match(callback.text, TURNED_OFF, c.label)
-    // The join came before the revocation, so the new person's membership stays, with the organization's role.
-    await assertNoWayIn(org, person, callback, { member: c.member, newMemberRole: 'VIEWER' }, c.label)
+    await assertNoWayIn(org, person, callback, c, c.label)
   }
-  // The control: with nothing revoked at the mail, an existing member with two-step sign-in gets the code step.
+}
+
+test('T30: revoked while the sso_linked mail is sent, after the account work and the link: no session and no challenge, for a new person and an existing member, with and without two-step sign-in; nobody added', async () => {
+  const owner = await h.user()
+  await revokedAtMail(owner, 't30', T30_CASES)
+  // The control: with nothing revoked at the mail, an existing member with two-step sign-in gets the code step, its
+  // challenge in the organization.
   const org = await oidcOrg(owner, 't30-mail-control')
   const person = await seedPerson(org.domain, 'mfa', { orgId: org.orgId })
   const { callback } = await oidcSignIn(org, person.email)
   assert.equal(callback.status, 302, callback.text.slice(0, 200))
   assert.equal(callback.location, h.url('apex', '/login/mfa'))
   assert.equal((await ssoMails(person.email)).length, 1)
-  assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', person.id), 1)
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM mfa_challenges WHERE user_id = ?1', person.id), [{ active_org_id: org.orgId }])
+})
+
+test('S9: the provider deleted, its domain\'s verification cleared or its organization disabled while the OIDC token endpoint answers, after the consume: no session and no challenge, for a new person and an existing member, with and without two-step sign-in; nobody added', async () => {
+  await revokedAtToken(await h.user(), 's9', S9_CASES)
+})
+
+test('S9: the provider deleted, its domain\'s verification cleared or its organization disabled while the sso_linked mail is sent: no session and no challenge, for a new person and an existing member, with and without two-step sign-in; nobody added', async () => {
+  await revokedAtMail(await h.user(), 's9', S9_CASES)
+})
+
+/** An OIDC sign-in with two-step sign-in on, up to the code step: its challenge, through the provider, with `activeOrgId`. */
+async function signInToCode(org, person, activeOrgId, why) {
+  const { client, callback } = await oidcSignIn(org, person.email)
+  assert.equal(callback.status, 302, `${why}: ${callback.text.slice(0, 200)}`)
+  assert.equal(callback.location, h.url('apex', '/login/mfa'), why)
+  assert.deepEqual(await h.sql('SELECT active_org_id, sso_connection_id FROM mfa_challenges WHERE user_id = ?1', person.id),
+    [{ active_org_id: activeOrgId, sso_connection_id: org.provider }], `${why}: the challenge`)
+  return client
+}
+const answerCode = async (client) => client.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
+
+// S9's third moment: the code step waits, its challenge stored, and the revocation lands before the code. Turning the
+// provider off (and on), deleting it or clearing its domain's verification takes the code steps waiting on it with it,
+// so the code finds none (410); an organization suspended or disabled leaves them, and the session's insert refuses.
+const AT_CODE = { off: 410, 'off-on': 410, deleted: 410, unverified: 410, suspended: 409, disabled: 409 }
+
+for (const [key, revocation] of Object.entries(REVOCATIONS)) {
+  test(`S9: ${revocation.label} between the challenge and the code: no session, for a new person and an existing member; nobody added`, async () => {
+    const owner = await h.user()
+    for (const member of [false, true]) {
+      const why = `${revocation.label}, ${member ? 'an existing member' : 'a new person'}`
+      const org = await oidcOrg(owner, caseLabel('s9', { key, member, mfa: true }, 'code'))
+      const person = await seedPerson(org.domain, 'mfa', { orgId: member ? org.orgId : null })
+      const client = await signInToCode(org, person, member ? org.orgId : null, why)
+      await revocation.revoke(org)
+      const answered = await answerCode(client)
+      assert.equal(answered.status, AT_CODE[key], `${why}: ${answered.text.slice(0, 200)}`)
+      if (AT_CODE[key] === 409) assert.match(answered.text, TURNED_OFF, why)
+      await assertNoWayIn(org, person, answered, { member }, why)
+    }
+  })
+}
+
+test('S9: positive control: with nothing revoked between the challenge and the code, a new person gets a session with no active organization, and an existing member one in the organization', async () => {
+  const owner = await h.user()
+  for (const member of [false, true]) {
+    const why = member ? 'an existing member' : 'a new person'
+    const org = await oidcOrg(owner, caseLabel('s9-control', { member, mfa: true }, 'code'))
+    const person = await seedPerson(org.domain, 'mfa', { orgId: member ? org.orgId : null })
+    const answered = await answerCode(await signInToCode(org, person, member ? org.orgId : null, why))
+    assert.equal(answered.status, 303, `${why}: ${answered.text.slice(0, 200)}`)
+    assert.equal(sessionCookies(answered).length, 1, why)
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ active_org_id: member ? org.orgId : null }], why)
+    assert.equal(await roleIn(org.orgId, person.id), member ? 'EDITOR' : null, why)
+  }
+})
+
+test('S9: the credentials changed after the account was read, at the sso_linked mail or between the challenge and the code: no session; nobody added. A change before the account work is read with it and doesn\'t refuse', async () => {
+  const owner = await h.user()
+  const raise = (person) => `UPDATE users SET credential_version = credential_version + 1 WHERE id = '${person.id}'`
+  const version = async (person) => (await h.sql('SELECT credential_version FROM users WHERE id = ?1', person.id))[0].credential_version
+  // At the mail: after the account work and the link, before the session or the challenge.
+  for (const c of T30_PEOPLE) {
+    const why = `changed at the mail, ${c.who}`
+    const org = await oidcOrg(owner, caseLabel('s9-changed', c, 'mail'))
+    const person = await seedFor(org, c)
+    const { callback } = await signInAtMail(org, person.email, raise(person))
+    await assertLinked(person, why)
+    assert.equal(await version(person), 1, why)
+    assert.equal(callback.status, 409, `${why}: ${callback.text.slice(0, 200)}`)
+    assert.match(callback.text, CHANGED, why)
+    await assertNoWayIn(org, person, callback, c, why)
+  }
+  // Between the challenge and the code.
+  for (const member of [false, true]) {
+    const why = `changed before the code, ${member ? 'an existing member' : 'a new person'}`
+    const org = await oidcOrg(owner, caseLabel('s9-changed', { member, mfa: true }, 'code'))
+    const person = await seedPerson(org.domain, 'mfa', { orgId: member ? org.orgId : null })
+    const client = await signInToCode(org, person, member ? org.orgId : null, why)
+    await h.sql(raise(person))
+    const answered = await answerCode(client)
+    assert.equal(answered.status, 409, `${why}: ${answered.text.slice(0, 200)}`)
+    assert.match(answered.text, CHANGED, why)
+    await assertNoWayIn(org, person, answered, { member }, why)
+  }
+  // Before the account work (while the token endpoint answers): the account work reads the new version, and the
+  // sign-in goes on under it.
+  for (const c of T30_PEOPLE) {
+    const why = `changed before the account work, ${c.who}`
+    const org = await oidcOrg(owner, caseLabel('s9-changed', c, 'token'))
+    const person = await seedFor(org, c)
+    const { client, callback } = await oidcSignIn(org, person.email, () => h.sql(raise(person)))
+    assert.equal(callback.status, 302, `${why}: ${callback.text.slice(0, 200)}`)
+    const answered = c.mfa ? await answerCode(client) : callback
+    if (c.mfa) assert.equal(answered.status, 303, `${why}: ${answered.text.slice(0, 200)}`)
+    assert.equal(sessionCookies(answered).length, 1, why)
+    assert.deepEqual(await h.sql('SELECT credential_version, active_org_id FROM sessions WHERE user_id = ?1', person.id),
+      [{ credential_version: 1, active_org_id: c.member ? org.orgId : null }], why)
+    assert.equal(await roleIn(org.orgId, person.id), c.member ? 'EDITOR' : null, why)
+  }
+})
+
+test('S7: the membership removed between the challenge and the code: the session has no active organization; removed between the identity provider\'s answer and the challenge: the challenge stores none', async () => {
+  const owner = await h.user()
+  // Removed on People while the code step waits: the challenge carries the organization, the session doesn't.
+  {
+    const org = await oidcOrg(owner, 's7-code')
+    const person = await seedPerson(org.domain, 'mfa', { orgId: org.orgId })
+    const client = await signInToCode(org, person, org.orgId, 'removed before the code')
+    assert.equal(await removeMember(h.db, org.orgId, person.id, 'EDITOR', owner.id), true)
+    const answered = await answerCode(client)
+    assert.equal(answered.status, 303, answered.text.slice(0, 200))
+    assert.equal(sessionCookies(answered).length, 1)
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ active_org_id: null }], 'no active organization')
+    assert.equal(await roleIn(org.orgId, person.id), null, 'and not added back')
+  }
+  // Removed as the sso_linked mail is sent, after the identity provider's answer: the challenge stores none (and,
+  // without two-step sign-in, the session).
+  for (const mfa of [true, false]) {
+    const why = `removed at the mail${mfa ? ', with two-step sign-in' : ''}`
+    const org = await oidcOrg(owner, `s7-mail${mfa ? '-mfa' : ''}`)
+    const person = await seedPerson(org.domain, mfa ? 'mfa' : 'confirmed', { orgId: org.orgId })
+    const { client, callback } = await signInAtMail(org, person.email, `DELETE FROM memberships WHERE org_id = '${org.orgId}' AND user_id = '${person.id}'`)
+    assert.equal(callback.status, 302, `${why}: ${callback.text.slice(0, 200)}`)
+    await assertLinked(person, why)
+    assert.equal(await roleIn(org.orgId, person.id), null, `${why}: removed`)
+    if (mfa) {
+      assert.equal(callback.location, h.url('apex', '/login/mfa'), why)
+      assert.deepEqual(await h.sql('SELECT active_org_id FROM mfa_challenges WHERE user_id = ?1', person.id), [{ active_org_id: null }], `${why}: the challenge`)
+      const answered = await answerCode(client)
+      assert.equal(answered.status, 303, `${why}: ${answered.text.slice(0, 200)}`)
+    }
+    assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ active_org_id: null }], `${why}: the session`)
+  }
+  // The control: not removed, the challenge and then the session carry the organization.
+  const org = await oidcOrg(owner, 's7-control')
+  const person = await seedPerson(org.domain, 'mfa', { orgId: org.orgId })
+  const answered = await answerCode(await signInToCode(org, person, org.orgId, 'the control'))
+  assert.equal(answered.status, 303, answered.text.slice(0, 200))
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ active_org_id: org.orgId }])
+  assert.equal(await roleIn(org.orgId, person.id), 'EDITOR')
+})
+
+test('S12: a credential change, and a suspension, landing just before the challenge insert store no challenge', async () => {
+  const owner = await h.user()
+  // Through a sign-in, at the sso_linked mail, the last moment a change can be placed before the insert. The credential
+  // change: the sign-in goes on with the version the account work read, and the challenge's insert refuses it.
+  {
+    const org = await oidcOrg(owner, 's12-changed')
+    const person = await seedPerson(org.domain, 'mfa')
+    const { callback } = await signInAtMail(org, person.email, `UPDATE users SET credential_version = credential_version + 1 WHERE id = '${person.id}'`)
+    assert.equal(callback.status, 409, callback.text.slice(0, 200))
+    assert.match(callback.text, CHANGED)
+    await assertNoWayIn(org, person, callback, { member: false }, 'changed at the mail')
+  }
+  // The suspension: the sign-in reads the account once more just before (finishSignIn) and stops there.
+  {
+    const org = await oidcOrg(owner, 's12-suspended')
+    const person = await seedPerson(org.domain, 'mfa')
+    const { callback } = await signInAtMail(org, person.email, `UPDATE users SET status = 'suspended' WHERE id = '${person.id}'`)
+    assert.equal(callback.status, 403, callback.text.slice(0, 200))
+    assert.match(callback.text, /This account is suspended/)
+    await assertNoWayIn(org, person, callback, { member: false }, 'suspended at the mail')
+  }
+  // So the insert itself, after its account was read: a credential change or a suspension in between stores nothing.
+  const org = await oidcOrg(owner, 's12-insert')
+  const challengeFor = (person, label) => insertChallenge(h.db, {
+    idHash: sha256(`s12 ${label}`), userId: person.id, credentialVersion: 0, method: 'sso', next: h.url('apex', '/'), activeOrgId: null,
+    now: Date.now(), expiresAt: Date.now() + DAY, email: person.email, authority: { provider: org.provider, version: 0 },
+  })
+  const changed = await seedPerson(org.domain, 'mfa')
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', changed.id)
+  assert.equal(await challengeFor(changed, 'changed'), false, 'after a credential change')
+  const suspended = await seedPerson(org.domain, 'mfa')
+  assert.equal(await setUserStatus(h.db, { userId: suspended.id, status: 'suspended', reason: 'Synthetic check', operator: OPERATOR, label: suspended.email, now: Date.now() }), true)
+  assert.equal(await challengeFor(suspended, 'suspended'), false, 'after a suspension')
+  for (const person of [changed, suspended]) assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', person.id), 0)
+  // The control: neither, and the same insert stores it.
+  const control = await seedPerson(org.domain, 'mfa')
+  assert.equal(await challengeFor(control, 'control'), true, 'the control')
+  assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', control.id), 1)
+})
+
+// F1 (PR #290's review): a sign-in that grants nothing leaves the browser as it was, and `login` is logged once per
+// sign-in, only once its session exists. A sign-in's session used to delete the sessions the browser presented before
+// its own insert, which may refuse, and single sign-on logged `login` before its session or code step.
+
+/** A browser signed in as `person`: a session straight in the database, its cookie in the browser. */
+async function browserSignedIn(person) {
+  const client = h.client()
+  const token = randomToken()
+  const now = Date.now()
+  await h.sql('INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at) VALUES (?1, ?2, NULL, 0, ?3, ?3, ?4)',
+    sha256(token), person.id, now, now + DAY)
+  client.jar.store(new URL(h.url('apex')), [`insulin_session=${token}; Domain=${h.domain}; Path=/`])
+  return { client, hash: sha256(token) }
+}
+
+const sessionHashes = async (person) => (await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)).map((row) => row.id_hash)
+const signedIn = async (client) => (await client.get(h.url('apex', '/account'))).status === 200
+/** The hash of the session an answer's cookie carries. */
+const cookieHash = (answer) => {
+  const [cookie] = sessionCookies(answer)
+  assert.ok(cookie, 'a session cookie')
+  return sha256(/^insulin_session=([^;]*)/.exec(cookie)[1])
+}
+
+/** The `login` lines logged for `userId`. */
+const loginsOf = (userId) => h.logs.map((entry) => { try { return JSON.parse(entry.message) } catch { return null } })
+  .filter((line) => line?.event === 'login' && line.user === userId)
+
+/**
+ * Waits until every line logged before now has arrived: the gateway's lines come in order, and a password sign-in made
+ * now logs its own `login` after them. So a line missing afterwards was never logged.
+ */
+let marker
+async function settledLogs() {
+  marker ??= await h.user({ name: 'Mo Marker' })
+  const before = loginsOf(marker.id).length
+  const answer = await h.client().post(h.url('apex', '/login'), { email: marker.email, password: PASSWORD, 'cf-turnstile-response': TOKENS.login })
+  assert.equal(answer.status, 303, answer.text.slice(0, 200))
+  for (let attempt = 0; loginsOf(marker.id).length === before; attempt += 1) {
+    assert.ok(attempt < 200, 'the marker\'s login line arrives')
+    await new Promise((accept) => setTimeout(accept, 25))
+  }
+}
+
+/** A refused sign-in left the browser as it was: no session cookie, the session it had and no other, still signed in; no login logged. */
+async function assertBrowserKept(person, browser, answer, why) {
+  assert.equal(sessionCookies(answer).length, 0, `${why}: no session cookie`)
+  assert.deepEqual(await sessionHashes(person), [browser.hash], `${why}: the session it had, and no new one`)
+  assert.ok(await signedIn(browser.client), `${why}: still signed in with it`)
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [], `${why}: no login logged`)
+}
+
+/**
+ * An OIDC sign-in for `email` in `client` with `sql` run as the provider's last use is noted (db/sso.ts
+ * touchProviderUse, a trigger on its row): the last write before the session's insert, after the account work, the
+ * link and its mail.
+ */
+async function signInAtUse(org, email, sql, client) {
+  await h.db.prepare(`CREATE TRIGGER races_at_use AFTER UPDATE OF last_used_at ON sso_connections WHEN NEW.id = '${org.provider}' BEGIN ${sql}; END`).run()
+  try {
+    return await oidcSignIn(org, email, undefined, client)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_at_use').run()
+  }
+}
+
+test('F1: the provider\'s authority gone just before the session\'s insert: a 409, and the browser keeps the session it had, with no new session, cookie or login. The control: a single sign-on that succeeds replaces it and logs one login', async () => {
+  const owner = await h.user()
+  for (const key of ['off', 'suspended']) {
+    const why = `${REVOCATIONS[key].label} at the provider's last use`
+    const org = await oidcOrg(owner, `f1-use-${key}`)
+    const person = await seedPerson(org.domain, 'confirmed')
+    const browser = await browserSignedIn(person)
+    const { callback } = await signInAtUse(org, person.email, AT_MAIL[key](org), browser.client)
+    await AFTER_MAIL[key](org)
+    // The account work had the authority: the link and its mail were made, and the provider's use noted.
+    await assertLinked(person, why)
+    assert.ok((await h.sql('SELECT last_used_at FROM sso_connections WHERE id = ?1', org.provider))[0].last_used_at > 0, why)
+    assert.equal(callback.status, 409, `${why}: ${callback.text.slice(0, 200)}`)
+    assert.match(callback.text, TURNED_OFF, why)
+    await assertBrowserKept(person, browser, callback, why)
+  }
+  // The control: nothing revoked. A brand-new session replaces the one the browser had, and one login is logged.
+  const org = await oidcOrg(owner, 'f1-use-control')
+  const person = await seedPerson(org.domain, 'confirmed', { orgId: org.orgId })
+  const browser = await browserSignedIn(person)
+  const { callback } = await oidcSignIn(org, person.email, undefined, browser.client)
+  assert.equal(callback.status, 302, callback.text.slice(0, 200))
+  const hash = cookieHash(callback)
+  assert.notEqual(hash, browser.hash, 'a new session')
+  assert.deepEqual(await h.sql('SELECT id_hash, active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ id_hash: hash, active_org_id: org.orgId }],
+    'the old one gone, the new one in the organization')
+  assert.ok(await signedIn(browser.client))
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [{ event: 'login', user: person.id, method: 'sso', connection: org.provider }])
+})
+
+test('F1: the provider\'s authority gone before the account work: a 409, and the browser keeps the session it had, with no new session, cookie, link or login', async () => {
+  const owner = await h.user()
+  for (const key of ['off', 'deleted', 'unverified']) {
+    const why = `${REVOCATIONS[key].label} during the token exchange`
+    const org = await oidcOrg(owner, `f1-token-${key}`)
+    const person = await seedPerson(org.domain, 'confirmed')
+    const browser = await browserSignedIn(person)
+    const { callback } = await oidcSignIn(org, person.email, () => REVOCATIONS[key].revoke(org), browser.client)
+    assertRefused(callback, REVOCATIONS[key], why)
+    assert.equal((await h.sql('SELECT sso_linked_at FROM users WHERE id = ?1', person.id))[0].sso_linked_at, null, `${why}: no link`)
+    assert.equal((await ssoMails(person.email)).length, 0, `${why}: no mail`)
+    await assertBrowserKept(person, browser, callback, why)
+  }
+})
+
+test('F1: with two-step sign-in, single sign-on logs no login at the code step, and the code logs one as it replaces the browser\'s session; a code refused at the session\'s insert keeps the browser\'s session and logs none', async () => {
+  const owner = await h.user()
+  const org = await oidcOrg(owner, 'f1-mfa')
+  const person = await seedPerson(org.domain, 'mfa', { orgId: org.orgId })
+  const browser = await browserSignedIn(person)
+  const { callback } = await oidcSignIn(org, person.email, undefined, browser.client)
+  assert.equal(callback.status, 302, callback.text.slice(0, 200))
+  assert.equal(callback.location, h.url('apex', '/login/mfa'))
+  assert.equal(sessionCookies(callback).length, 0)
+  assert.deepEqual(await sessionHashes(person), [browser.hash], 'the code step keeps the browser\'s session')
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [], 'no login while the code step waits (or is abandoned)')
+  const answered = await answerCode(browser.client)
+  assert.equal(answered.status, 303, answered.text.slice(0, 200))
+  const hash = cookieHash(answered)
+  assert.notEqual(hash, browser.hash)
+  assert.deepEqual(await sessionHashes(person), [hash], 'replaced by the code step\'s session')
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [{ event: 'login', user: person.id, method: 'sso', mfa: true }], 'one login, the code step\'s')
+
+  // The organization suspended while the code step waits: the session's insert refuses the code.
+  const refusedOrg = await oidcOrg(owner, 'f1-mfa-refused')
+  const refused = await seedPerson(refusedOrg.domain, 'mfa', { orgId: refusedOrg.orgId })
+  const refusedBrowser = await browserSignedIn(refused)
+  const started = await oidcSignIn(refusedOrg, refused.email, undefined, refusedBrowser.client)
+  assert.equal(started.callback.location, h.url('apex', '/login/mfa'), started.callback.text.slice(0, 200))
+  await REVOCATIONS.suspended.revoke(refusedOrg)
+  const answer = await answerCode(refusedBrowser.client)
+  assert.equal(answer.status, 409, answer.text.slice(0, 200))
+  assert.match(answer.text, TURNED_OFF)
+  await assertBrowserKept(refused, refusedBrowser, answer, 'suspended before the code')
+})
+
+test('F1: every sign-in replaces the browser\'s session in the batch that inserts its own: a password sign-in replaces it; one refused at its insert keeps it; a delete that fails undoes the insert', async () => {
+  // The control: the browser's session (from the sign-up's confirmation) replaced by a brand-new one.
+  const person = await h.user()
+  const [presented] = await sessionHashes(person)
+  assert.ok(presented)
+  const password = (client) => client.post(h.url('apex', '/login'), { email: person.email, password: PASSWORD, 'cf-turnstile-response': TOKENS.login })
+  const rotated = await password(person.client)
+  assert.equal(rotated.status, 303, rotated.text.slice(0, 200))
+  const current = cookieHash(rotated)
+  assert.notEqual(current, presented)
+  assert.deepEqual(await sessionHashes(person), [current], 'the old one gone')
+
+  // The insert stores nothing, as its condition does when the credentials change, or password sign-in is turned off,
+  // just before it (a trigger here): the browser keeps its session.
+  await h.db.prepare(`CREATE TRIGGER races_no_session BEFORE INSERT ON sessions WHEN NEW.user_id = '${person.id}' BEGIN SELECT RAISE(IGNORE); END`).run()
+  try {
+    const refused = await password(person.client)
+    assert.equal(refused.status, 409, refused.text.slice(0, 200))
+    assert.equal(sessionCookies(refused).length, 0)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_no_session').run()
+  }
+  assert.deepEqual(await sessionHashes(person), [current], 'refused: the session it had, and no new one')
+  assert.ok(await signedIn(person.client))
+
+  // The delete of the browser's session fails: the batch is one transaction, so the new session goes with it.
+  await h.db.prepare(`CREATE TRIGGER races_keep_session BEFORE DELETE ON sessions WHEN OLD.id_hash = '${current}' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END`).run()
+  try {
+    const failed = await password(person.client)
+    assert.equal(failed.status, 500, failed.text.slice(0, 200))
+    assert.equal(sessionCookies(failed).length, 0)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_keep_session').run()
+  }
+  assert.deepEqual(await sessionHashes(person), [current], 'failed: the session it had, and no new one')
+  assert.ok(await signedIn(person.client))
 })
 
 test('T31: an owner who loses the role or is removed mid-request adds, turns off, turns on, deletes and saves nothing', async () => {
@@ -555,7 +970,7 @@ test('T31: an owner who loses the role or is removed mid-request adds, turns off
     disable: () => disableProvider(h.db, orgId, on, second.id, Date.now()),
     enable: () => enableProvider(h.db, orgId, off, second.id, Date.now()),
     delete: () => deleteProvider(h.db, orgId, on, second.id),
-    settings: () => saveSsoSettings(h.db, { orgId, role: 'EDITOR', required: false, actorId: second.id }),
+    settings: () => saveSsoSettings(h.db, { orgId, required: true, actorId: second.id }),
   }
   // And through the pages, the same requests.
   const post = (path, fields = {}) => second.client.post(h.url('apex', `/orgs/${orgId}/sso${path}`), fields)
@@ -564,7 +979,7 @@ test('T31: an owner who loses the role or is removed mid-request adds, turns off
     disable: () => post(`/providers/${on}/disable`),
     enable: () => post(`/providers/${off}/enable`),
     delete: () => post(`/providers/${on}/delete`),
-    settings: () => post('/settings', { default_role: 'EDITOR' }),
+    settings: () => post('/settings', { sso_required: 'on' }),
   }
   for (const [how, lower, refused] of [
     ['demoted', () => h.sql("UPDATE memberships SET role = 'ADMIN' WHERE org_id = ?1 AND user_id = ?2", orgId, second.id), [403, 409]],
@@ -584,8 +999,42 @@ test('T31: an owner who loses the role or is removed mid-request adds, turns off
   assert.equal(await disableProvider(h.db, orgId, on, owner.id, Date.now()), true, 'disable')
   assert.equal(await enableProvider(h.db, orgId, off, owner.id, Date.now()), true, 'enable')
   assert.equal(await deleteProvider(h.db, orgId, on, owner.id), true, 'delete')
-  assert.equal(await saveSsoSettings(h.db, { orgId, role: 'EDITOR', required: false, actorId: owner.id }), true, 'settings')
-  assert.deepEqual(await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId), [{ sso_default_role: 'EDITOR' }])
+  assert.equal(await saveSsoSettings(h.db, { orgId, required: true, actorId: owner.id }), true, 'settings')
+  // The setting turned on (an enabled provider, 'Off' now, on the verified domain); the old role for new members is
+  // neither read nor written, so it stays as it was (DESIGN.md §7).
+  assert.deepEqual(before.settings, [{ sso_required: 0, sso_default_role: 'VIEWER' }])
+  assert.deepEqual(await h.sql('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1', orgId), [{ sso_required: 1, sso_default_role: 'VIEWER' }])
+})
+
+test('T31: an owner who loses the role or is removed mid-request can\'t turn password and Google sign-in back on: turning the setting off is always allowed, but only to an owner', async () => {
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Demoted Off Org')
+  const second = await h.user()
+  await h.join(owner, orgId, second, 'OWNER')
+  const domain = 't31-demoted-off.test'
+  await verifyDomain(orgId, domain)
+  await insertProvider(orgId, domain, { name: 'On' })
+  await h.sql('UPDATE orgs SET sso_required = 1 WHERE id = ?1', orgId)
+  const required = async () => (await h.sql('SELECT sso_required FROM orgs WHERE id = ?1', orgId))[0].sso_required
+  // `second` read the page as an owner, with the setting on (its box enabled)...
+  const page = await second.client.get(h.url('apex', `/settings/sso?org=${orgId}`))
+  assert.equal(page.status, 200, page.text.slice(0, 300))
+  assert.match(page.text, /<input[^>]*name="sso_required"[^>]*checked/)
+  // ...then lost the role before saving it off: the statement and the page's post both change nothing.
+  for (const [how, lower, refused] of [
+    ['demoted', () => h.sql("UPDATE memberships SET role = 'ADMIN' WHERE org_id = ?1 AND user_id = ?2", orgId, second.id), [403]],
+    ['removed', () => h.sql('DELETE FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, second.id), [404]],
+  ]) {
+    await lower()
+    assert.equal(await saveSsoSettings(h.db, { orgId, required: false, actorId: second.id }), false, `${how}: the statement`)
+    const answer = await second.client.post(h.url('apex', `/orgs/${orgId}/sso/settings`), {})
+    assert.ok(refused.includes(answer.status), `${how}: answered ${answer.status}`)
+    if (how === 'demoted') assert.match(answer.text, NO_LONGER_ALLOWED, how)
+    assert.equal(await required(), 1, `${how}: still on`)
+  }
+  // An owner whose role is current turns it off with the same statement.
+  assert.equal(await saveSsoSettings(h.db, { orgId, required: false, actorId: owner.id }), true)
+  assert.equal(await required(), 0)
 })
 
 test('T33: a domain claim removed and claimed again while the DNS lookup runs isn\'t verified by the old claim\'s record', async () => {
@@ -646,15 +1095,18 @@ test('review N9: turning two-step sign-in on after another session replaced the 
 
 const punycodeOf = (domain) => emailKey(`x@${domain}`).slice(2)
 
-/** An organization that verified `domain` (punycode), with a SCIM token whose hash is returned. */
-async function scimFixture(domain) {
+/**
+ * An organization that verified `domain` (punycode), with a SCIM token whose hash is returned. With `token` (shaped
+ * like the gateway's, 43 base64url characters), that is the token, so SCIM's API takes it as a bearer.
+ */
+async function scimFixture(domain, { token = null } = {}) {
   const orgId = randomUUID()
   const now = Date.now()
-  const tokenHash = sha256(`scim token ${orgId}`)
+  const tokenHash = sha256(token ?? `scim token ${orgId}`)
   await h.sql("INSERT INTO orgs (id, name, created_at, updated_at) VALUES (?1, 'SCIM Race Org', ?2, ?2)", orgId, now)
   await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', now)
   await h.sql("INSERT INTO scim_tokens (id, org_id, name, token_hash, created_at) VALUES (?1, ?2, 'IdP', ?3, ?4)", randomUUID(), orgId, tokenHash, now)
-  return { orgId, tokenHash, domain }
+  return { orgId, tokenHash, domain, token }
 }
 
 const scimWork = (f, email, { id = randomUUID(), now = Date.now() } = {}) =>
@@ -688,7 +1140,7 @@ test('T12: a sign-up landing between SCIM\'s read and its batch: the same spelli
   const work = await scimWork(f, same)
   assert.deepEqual([work.created, work.confirmed, work.user?.id, work.authorized, work.ready], [false, true, signup.id, true, true])
   assert.deepEqual(await userRow(signup.id), { email: same, email_key: same, password_hash: null, confirmed: 1, credential_version: 1 }, 'its password is gone')
-  assert.equal(await joinOrgByScim(h.db, { orgId: f.orgId, userId: signup.id, tokenHash: f.tokenHash, role: 'VIEWER', now: Date.now(), limit: 100 }), true)
+  assert.equal(await joinOrgByScim(h.db, { orgId: f.orgId, userId: signup.id, tokenHash: f.tokenHash, now: Date.now(), limit: 100 }), true)
   assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', f.orgId, signup.id), 1)
   // Another spelling: the sign-up's account stays unconfirmed, with its password; SCIM makes its own.
   const other = 'other@bücher-r12.test'
@@ -770,7 +1222,7 @@ test('T13: SCIM\'s authority at each step: a token revoked, the organization sus
       }
       assert.equal(work.confirmed, true, label)
       if (step === 'join') await breakIt(f)
-      const joined = await joinOrgByScim(h.db, { orgId: f.orgId, userId: unconfirmed.id, tokenHash: f.tokenHash, role: 'VIEWER', now: Date.now(), limit: 100 })
+      const joined = await joinOrgByScim(h.db, { orgId: f.orgId, userId: unconfirmed.id, tokenHash: f.tokenHash, now: Date.now(), limit: 100 })
       const members = await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', f.orgId, unconfirmed.id)
       if (step === 'join' && !control) {
         assert.deepEqual([joined, members], [false, 0], label)
@@ -853,4 +1305,72 @@ test('T14: two sign-ups in two spellings make two unconfirmed accounts; their li
   // Used up (housekeeping then deletes used links): it can't be used again.
   assert.equal(await count('SELECT COUNT(*) AS n FROM email_tokens WHERE token_hash = ?1 AND used_at IS NULL', sha256(tokens[statuses.indexOf(409)])), 0, 'the refused link is used up')
   assert.equal((await clients[statuses.indexOf(409)].post(h.url('auth', '/verify-email'), { token: tokens[statuses.indexOf(409)] })).status, 400, 'and is no longer valid')
+})
+
+// S17: reactivations through SCIM's API, as an identity provider sends them: PATCH active: true for someone it
+// provisioned and then deactivated (linked to the organization's SCIM client, not a member). SCIM adds them as Viewers.
+const PATCH_OP = 'urn:ietf:params:scim:api:messages:2.0:PatchOp'
+const ACTIVATE = { op: 'replace', path: 'active', value: true }
+const scimPatch = (f, userId, operations) => h.client().request(h.url('apex', `/scim/v2/Users/${userId}`), {
+  method: 'PATCH', headers: { Authorization: `Bearer ${f.token}`, 'Content-Type': 'application/scim+json' },
+  body: JSON.stringify({ schemas: [PATCH_OP], Operations: operations }),
+})
+
+/** A confirmed account at the fixture's domain that SCIM provisioned and deactivated: linked, with no membership. */
+async function deactivatedByScim(f, local) {
+  const id = await confirmedRow(`${local}@${f.domain}`)
+  assert.equal(await linkScimUser(h.db, { orgId: f.orgId, userId: id, tokenHash: f.tokenHash, externalId: `ext-${local}`, now: Date.now() }), true)
+  return id
+}
+
+test('S17: two SCIM reactivations racing for the last seat: one joins, as a Viewer, and the other is refused', async () => {
+  const f = await scimFixture('s17-seats.test', { token: randomToken() })
+  // One seat left under the member limit (300, src/orgs/invitations.ts MEMBER_LIMIT).
+  await fillMembers(h, f.orgId, 299)
+  const people = [await deactivatedByScim(f, 'ida'), await deactivatedByScim(f, 'una')]
+  const answers = await Promise.all(people.map((id) => scimPatch(f, id, [ACTIVATE])))
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409], answers.map((answer) => answer.text).join('\n'))
+  const won = answers.findIndex((answer) => answer.status === 200)
+  assert.equal(JSON.parse(answers[won].text).active, true)
+  assert.match(answers[1 - won].text, /limit of 300 members/)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', f.orgId), 300, 'exactly the limit')
+  assert.deepEqual([await roleIn(f.orgId, people[won]), await roleIn(f.orgId, people[1 - won])], ['VIEWER', null])
+})
+
+test('S17: SCIM\'s authority between a reactivation\'s read and its join: the token revoked, or the domain\'s verification cleared, adds nobody', async () => {
+  // The moment: a PATCH that renames the person and reactivates them reads the person (findScimUser), renames them,
+  // then joins (src/sso/scim.ts apply). A trigger on the rename lands the change there.
+  const breakers = [
+    ['the token revoked', (f) => `DELETE FROM scim_tokens WHERE token_hash = '${f.tokenHash}'`,
+      async (f) => assert.equal(await count('SELECT COUNT(*) AS n FROM scim_tokens WHERE token_hash = ?1', f.tokenHash), 0)],
+    ['the domain\'s verification cleared', (f) => `UPDATE sso_domains SET verified_at = NULL WHERE org_id = '${f.orgId}'`,
+      async (f) => assert.deepEqual(await h.sql('SELECT verified_at FROM sso_domains WHERE org_id = ?1', f.orgId), [{ verified_at: null }])],
+    ['nothing (positive control)', null, null],
+  ]
+  let n = 0
+  for (const [why, breakIt, broken] of breakers) {
+    n += 1
+    const f = await scimFixture(`s17-authority-${n}.test`, { token: randomToken() })
+    const id = await deactivatedByScim(f, 'ida')
+    if (breakIt) await h.db.prepare(`CREATE TRIGGER s17_between AFTER UPDATE OF name ON users WHEN NEW.id = '${id}' BEGIN ${breakIt(f)}; END`).run()
+    let answer
+    try {
+      answer = await scimPatch(f, id, [{ op: 'replace', path: 'displayName', value: 'Ida Renamed' }, ACTIVATE])
+    } finally {
+      await h.db.prepare('DROP TRIGGER IF EXISTS s17_between').run()
+    }
+    // The rename came first, as made.
+    assert.equal((await h.sql('SELECT name FROM users WHERE id = ?1', id))[0].name, 'Ida Renamed', why)
+    if (!breakIt) {
+      assert.equal(answer.status, 200, `${why}: ${answer.text}`)
+      assert.equal(JSON.parse(answer.text).active, true, why)
+      assert.equal(await roleIn(f.orgId, id), 'VIEWER', why)
+      continue
+    }
+    await broken(f)
+    assert.equal(answer.status, 409, `${why}: ${answer.text}`)
+    assert.match(answer.text, /The person can't join/, why)
+    assert.equal(await roleIn(f.orgId, id), null, `${why}: nobody added`)
+    assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', f.orgId), 0, `${why}: nobody at all`)
+  }
 })

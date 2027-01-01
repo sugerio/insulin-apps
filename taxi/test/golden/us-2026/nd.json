@@ -2667,7 +2667,12 @@
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","priorDisallowedCtc":false,"careBenefitsOverPlan":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"priorDisallowedCtc":false,
+"careBenefitsOverPlanOrInWages":false
+},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
 },

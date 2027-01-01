@@ -14,6 +14,7 @@ export interface SessionRow {
   has_password: number
   /** Null when the session has no active organization or the user is no longer a member of it. */
   active_role: string | null
+  /** The active organization's name, only with the membership (active_role). */
   active_org_name: string | null
 }
 
@@ -21,7 +22,7 @@ export function findSession(db: D1Database, idHash: string, now: number): Promis
   return db.prepare(
     `SELECT s.id_hash, s.user_id, s.active_org_id, s.credential_version, s.created_at, s.last_seen_at, s.expires_at,
        u.email, u.name, u.email_verified_at, (u.password_hash IS NOT NULL) AS has_password,
-       m.role AS active_role, o.name AS active_org_name
+       m.role AS active_role, CASE WHEN m.role IS NULL THEN NULL ELSE o.name END AS active_org_name
      FROM sessions s
      JOIN users u ON u.id = s.user_id AND u.credential_version = s.credential_version AND u.status = 'active'
      LEFT JOIN orgs o ON o.id = s.active_org_id AND o.status = 'active'
@@ -61,7 +62,15 @@ export function signInCondition(check: SignInCheck, at: number): { sql: string; 
  * the account is active: a password reset, a suspension or a disabling (DESIGN.md §11.3) that lands between the check
  * and this insert means no session. A sign-in (`signIn`) also needs its condition to hold in the same statement, so a
  * provider turned off, or requirement 4 turned on, a moment before still grants nothing; the session re-issued after a
- * credential change isn't a sign-in and has none. False in that case. The sign-in counts as activity.
+ * credential change isn't a sign-in and has none. False in that case. The sign-in counts as activity. `activeOrgId`
+ * becomes the session's organization only if the person is a member of it now, checked in the same statement: single
+ * sign-on adds nobody (DESIGN.md §7), and someone removed meanwhile gets no active organization.
+ *
+ * `replaces` (the hashes of the sessions the browser presented) end in the same batch, and only if the new session was
+ * stored: a sign-in refused here leaves the browser's session as it was. D1 runs a batch as one transaction, so a
+ * delete that fails takes the new session with it, and the request fails with nothing changed. The answer is read
+ * back at the end of the batch (`idHash` is a fresh token's, so a row with it is this insert's), not from the
+ * insert's `changes`, which also counts rows a trigger writes.
  */
 export async function insertSession(db: D1Database, session: {
   idHash: string
@@ -71,18 +80,28 @@ export async function insertSession(db: D1Database, session: {
   now: number
   expiresAt: number
   signIn?: SignInCheck
+  replaces?: string[]
 }): Promise<boolean> {
   const condition = session.signIn ? signInCondition(session.signIn, 7) : { sql: '1', params: [] }
-  const [result] = await db.batch([
+  const replaces = session.replaces ?? []
+  const results = await db.batch([
     db.prepare(
       `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6 FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${condition.sql}`,
+       SELECT ?1, ?2, (SELECT m.org_id FROM memberships m WHERE m.org_id = ?3 AND m.user_id = ?2), ?4, ?5, ?5, ?6
+       FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${condition.sql}`,
     ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt, ...condition.params),
+    ...(replaces.length
+      ? [db.prepare(
+        `DELETE FROM sessions WHERE id_hash IN (${replaces.map((_, i) => `?${i + 2}`).join(', ')}) AND id_hash <> ?1
+           AND EXISTS (SELECT 1 FROM sessions WHERE id_hash = ?1)`,
+      ).bind(session.idHash, ...replaces)]
+      : []),
     db.prepare('UPDATE users SET last_active_at = ?2 WHERE id = ?1 AND EXISTS (SELECT 1 FROM sessions WHERE id_hash = ?3)')
       .bind(session.userId, session.now, session.idHash),
     activeOrgStamp(db, session.idHash, session.now),
+    db.prepare('SELECT 1 AS stored FROM sessions WHERE id_hash = ?1').bind(session.idHash),
   ])
-  return (result?.meta.changes ?? 0) > 0
+  return (results.at(-1)?.results.length ?? 0) > 0
 }
 
 /**

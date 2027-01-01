@@ -577,6 +577,13 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(missing(unanswered((input) => { input.slips = [{ id: "p1-int-1", person: "p1", type: "INT", issuer: "Big Bank", boxes: { "1": "1000" } }]; }))).not.toContain("claimerRefundOnly");
       expect(missing(unanswered((input) => { input.slips = lowerWages("mn-claimable-wfc-refund-only", "p1-w2-0", "37000"); }))).not.toContain("claimerRefundOnly");
       expect(missing(unanswered((input) => { input.slips = lowerWages("mn-claimable-wfc-refund-only", "p1-w2-0", "34000"); }))).toContain("claimerRefundOnly");
+      // Nor of someone married who doesn't file jointly, whom Schedule M1CWFC gives nothing without a qualifying child.
+      const separate = unanswered((input) => {
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        delete input.answers.p1!.qualifyingChildOfOther;
+      });
+      expect(missing(separate).filter((question) => ["qualifyingChildOfOther", "claimerRefundOnly"].includes(question))).toEqual([]);
+      expect(line(separate, "MN.cwfc")).toBe("0");
       // Nor, under 19 or at 65 or over, whether they are someone else's qualifying child, which the federal return doesn't
       // ask them either; at 21 it is asked first.
       for (const birthDate of ["2009-06-06", "1958-06-06"]) {
@@ -585,6 +592,30 @@ describe("Minnesota's 2026 Form M1", () => {
         expect(line(input, "MN.cwfc")).toBe("0");
       }
       expect(missing(unanswered((input) => { delete input.answers.p1!.qualifyingChildOfOther; }))).toEqual(["qualifyingChildOfOther"]);
+    });
+
+    it("works out the working family credit with no qualifying child as Schedule M1CWFC's lines 2 to 15 do, to ask only where it decides", () => {
+      // MN.cwfcNoChild repeats the schedule for MN.cwfc to read first: single and joint, past each phase-out, with AGI over
+      // earned income, it gives line 15 wherever the schedule is worked out with no child.
+      let compared = 0;
+      for (const name of ["mn-claimable-wfc-refund-only", "mn-joint-children-k12-529"]) {
+        for (const wages of ["0", "4000", "9690", "20000", "34000", "35800", "35920", "36500", "41000", "42100"]) {
+          for (const interest of ["0", "2500"]) {
+            const input = golden(name);
+            input.family.dependants = [];
+            for (const answers of Object.values(input.answers)) answers.canBeClaimed = false;
+            input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": slip.person === "p1" ? wages : "0", "16": slip.person === "p1" ? wages : "0" } } : slip)) as InputSlip[];
+            if (interest !== "0") {
+              input.answers.p1 = { ...input.answers.p1, hasInterest: true };
+              input.slips.push({ id: "p1-int-1", person: "p1", type: "INT", issuer: "Big Bank", boxes: { "1": interest } });
+            }
+            if (line(input, "MN.cwfc") !== "1") continue;
+            compared++;
+            expect(line(input, "MN.cwfcNoChild"), `${name} at ${wages} and ${interest}`).toBe(line(input, "MNCW.15"));
+          }
+        }
+      }
+      expect(compared).toBeGreaterThan(30);
     });
 
     it("gives a joint return where a spouse can be claimed no line 5 and no Schedule M1CWFC, and doesn't ask", () => {

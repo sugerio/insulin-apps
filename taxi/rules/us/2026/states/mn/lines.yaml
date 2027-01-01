@@ -1033,7 +1033,8 @@ lines:
     label: "Schedule M1REF, line 1: child and dependent care credit (Schedule M1CD)"
     formula: "line.MNCD.9"
 
-  # Schedule M1CWFC, child tax credit and working family credit (SUG-9743 §6.3).
+  # Schedule M1CWFC, child tax credit and working family credit (SUG-9743 §6.3). MN.cwfcNoChild repeats lines 2 to 15
+  # with no child, for MN.cwfc to read first: a change to them goes there too.
   MN.cwfcChildren:
     label: Qualifying children for Minnesota's child tax credit
     formula: "if(line.MN.return == 1, sum(dependants.DEP.mnQualifyingChild), 0)"

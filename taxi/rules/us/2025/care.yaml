@@ -402,14 +402,15 @@ lines:
   # for or renewed with Form W-7 counts only for a dependent the return lists, as the IRS issues one for this credit only
   # to them and enters it on the return; anyone else gets theirs through a return of their own (TINNONECARE says so).
   # DEP.hasTin names the answers that count; none doesn't. Asked after the tests above, of every qualifying person,
-  # dependent or not; whether they are a dependent only on a return that claims dependants, as a claimable filer's can't.
+  # dependent or not; whether they are a dependent only on a return that claims dependants (US.claimsDependants, read
+  # through an if so that none of the dependant's own tests is asked before claimerRefundOnly).
   DEP.careTin:
     each: dependant
     label: Has a number Form 2441 takes for a qualifying person (1 for yes)
     formula: >-
       if(line.DEP.hasTin == 0, 0, if(dependant.answer.hasSSN, 1,
       if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing",
-      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1, 1, 0), 1)))
+      if(return.line.US.claimsDependants == 1, if(line.DEP.dependent == 1, 1, 0), 0), 1)))
     source: >-
       IRC 21(e)(10): no credit for a qualifying individual unless their TIN is on the return; 2441 instructions, line 2,
       column (b), and Pub. 503, Taxpayer identification number: an SSN, an ITIN or an ATIN; Instructions for Form W-7

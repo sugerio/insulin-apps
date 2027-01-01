@@ -149,7 +149,7 @@ lines:
     each: dependant
     label: A child with a qualifying disability for Oregon's line 6d (1 for yes)
     formula: >-
-      if(return.line.OR.lowAgi == 1 and line.DEP.listed == 1 and line.DEP.qualifyingChild == 1 and dependant.age <= param.orDisabledChildAge,
+      if(return.line.OR.lowAgi == 1 and if(line.DEP.listed == 1, line.DEP.qualifyingChild == 1 and dependant.age <= param.orDisabledChildAge, false),
       if(dependant.answer.orDisabledChild, 1, 0), 0)
     source: >-
       ORS 316.099(1)(a): a qualifying child under IRC 152, 21 or younger, eligible for early intervention or special
@@ -615,7 +615,7 @@ lines:
   DEP.orKidsChild:
     each: dependant
     label: A child for the Oregon Kids Credit (1 for yes)
-    formula: "if(line.DEP.listed == 1 and dependant.age < param.orKidsAge and line.DEP.releasedToYou == 0, 1, 0)"
+    formula: "if(line.DEP.listed == 1, if(dependant.age < param.orKidsAge and line.DEP.releasedToYou == 0, 1, 0), 0)"
     source: "ORS 315.273(1); [I40] p. 20"
   ORKC.8a:
     label: "Oregon Kids Credit worksheet, line 8a: children"

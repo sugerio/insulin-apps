@@ -8,8 +8,10 @@ questions:
     ask: Someone can claim you as a dependent
     help: >-
       A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard
-      deduction may then be smaller (Form 1040, line 12a). Filing jointly, someone can claim you only if the two of you
-      file only to get back tax withheld or estimated tax paid, claiming no credit such as the earned income credit.
+      deduction may then be smaller (Form 1040, line 12a), and you can't claim dependents of your own unless the person
+      who can claim you needn't file and files no return, or one only to get back tax withheld or estimated tax paid:
+      Taxi asks when it matters. Filing jointly, someone can claim you only if the two of you file only to get back tax
+      withheld or estimated tax paid, claiming no credit such as the earned income credit or the child tax credit.
     default: false
   claimedAsDependent:
     type: boolean

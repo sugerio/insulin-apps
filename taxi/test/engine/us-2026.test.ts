@@ -2618,6 +2618,11 @@ describe("The Code's married amounts for a married head of household through a n
       // under IRC 63(c), which is 0 for a married individual who itemizes (63(c)(6)(A), SUG-13567).
       "lines MTWB.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
       "lines COSIT.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
+      // 2026 only (rules/us/2026/states/mo/): Missouri's line 14 takes Form MO-A, Part 2 when the federal return had to
+      // itemize (MO.mustItemize, incident SUG-13587). Living apart reaches it through the filing status and, as head of
+      // household, the federal standard deduction (US.noStandard), with nothing of its own through the spouse branch: with
+      // the spouse's return here, a head of household lived apart (US.considerUnmarried), so US.marriedNotJoint is US.separate.
+      "lines MO.mustItemize": "whether you get a standard deduction when your spouse itemizes on their own return",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2634,7 +2639,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "lines US.amtBandSeparateX", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "lines US.amtBandSeparateX", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8", "lines MO.mustItemize"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {

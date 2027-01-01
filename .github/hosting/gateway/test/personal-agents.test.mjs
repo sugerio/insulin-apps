@@ -543,6 +543,10 @@ test('T-MAIL-1: one e-mail per agent connected, none for a losing Allow; a cappe
   assert.equal(mail.subject, 'An AI agent can now use Journal as you')
   assert.match(mail.text, /Personal Agent \(the name the agent gave itself\) was connected to Journal as you on .+ UTC, with Viewer access/)
   assert.match(mail.text, /\/apps\/journal\/settings\/connect-ai/)
+  // No plain-text address runs into punctuation: a mail client that links it would take a comma in (a 404).
+  const addresses = mail.text.match(/https?:\/\/\S+/g) ?? []
+  assert.ok(addresses.includes(h.url('apex', '/apps/journal/settings/connect-ai')), mail.text)
+  for (const address of addresses) assert.doesNotMatch(address, /[,.;:!?)]$/, address)
   // The recipient's cap reached: the grant stands.
   for (let n = 0; n < 60; n += 1) await h.sql("INSERT INTO mail_log (recipient_hash, kind, org_id, created_at) VALUES (?1, 'verify_email', NULL, ?2)", sha256(person.email), Date.now())
   const capped = await consent(person)

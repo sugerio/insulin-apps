@@ -231,7 +231,8 @@ export function agentConnectedMail(connected: {
     text: textBody([
       `Hi ${name},`,
       `${clientName} (the name the agent gave itself) was connected to ${appTitle} as you on ${when}, with ${access} access. It can use ${appTitle} as you for 30 days, unless you disconnect it.`,
-      `If this wasn't you, disconnect it now at ${connectAiUrl}, then change your password: that disconnects every AI agent you connected.`,
+      `If this wasn't you, disconnect it now, then change your password: that disconnects every AI agent you connected.`,
+      `Open ${appTitle}'s Connect AI page: ${connectAiUrl}`,
     ]),
     html: htmlBody([
       html`Hi ${name},`,

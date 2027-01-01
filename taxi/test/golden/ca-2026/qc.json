@@ -79,6 +79,47 @@
 "qcForestProducer":false
 },
 "cases":{
+"qc-adapted-work-premium-turned-18-in-december":{
+"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on December 15, 2026, with $10,000 of employment income (a T4 and its RL-1 with no pensionable earnings, boxes 26 and G: no QPP before the month after the 18th birthday, EI at 1.30%, QPIP at 0.430%) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for all 12 months (qcHandicappedSupplement untilBirthday), so line 376 is $4,208 less 12 × $350.67, nil. Column 2 of Schedule P still applies: the adapted work premium tests the certified impairment (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c, which refers to the first paragraph of s. 752.0.14), not the prorated amount. Column 1 is 11.6% of $10,000 less $2,400, $881.60; column 2 is 13.6% of $10,000 less $1,200, $1,196.80; family income is under the caps, so there is no reduction, and line 456 is the greater. Quebec tax is nil (the basic amount's credit is more than the tax), so the refund is the premium. Taxi Tax Analyst's case A on SUG-14184. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Éloïse Bergeron","role":"self","birthDate":"2008-12-15","province":"QC"}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{"p1":{"differ":{"hasDisability":true,"qcGroupDrugPlan":true,"qcHandicappedSupplement":"untilBirthday"}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Boulangerie du Quartier",
+"boxes":{"14":"10000.00","18":"130.00","24":"10000.00","26":"0.00","55":"43.00","56":"10000.00"}
+},
+{
+"id":"s1-rl1",
+"person":"p1",
+"type":"RL1",
+"issuer":"Boulangerie du Quartier",
+"boxes":{"A":"10000.00","C":"130.00","G":"0.00","H":"43.00","I":"10000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"10000",
+"TP1.376":"0",
+"QCP.64":"10000",
+"QCP.72":"7600",
+"QCP.84":"881.6",
+"QCP.adapted":"1",
+"QCP.72_2":"8800",
+"QCP.76_2":"1196.8",
+"QCP.84_2":"1196.8",
+"QCP.87":"1196.8",
+"TP1.456":"1196.8",
+"TP1.478":"1196.8"
+}
+}
+},
 "qc-childcare-under-14":{
 "about":"A single parent in Quebec earning $70,000 (a T4 and its RL-1 at 2026's QPP, EI and QPIP rates) with two children, born 2020 and 2011, a group drug plan all year and $14,000 of daycare for the younger child (RL-24). From 2026 Quebec's childcare credit counts a child under 14 at some time in the year (Taxation Act s. 1029.8.67, as amended by S.Q. 2025, c. 27; 16 before): Schedule C's limit is $12,525 for the child born 2020 and nothing for the child born 2011 (it would have added $6,305), so the credit is 70% of $12,525. The federal child care deduction still counts children under 16 ($8,000 + $5,000). Both children get the children's activities credit. Synthetic data.",
 "input":{

@@ -614,12 +614,20 @@ lines:
     label: Work premium
     formula: "max(0, line.QCP.76 - line.QCP.83)"
     source: "Schedule P, line 84"
-  # Column 2, the adapted work premium: for someone (or their spouse) entitled to the amount for a severe and
-  # prolonged impairment (line 376). An allowance under the Social Solidarity or Basic Income Program isn't asked.
+  # Column 2, the adapted work premium: for someone (or their spouse) with the certified severe and prolonged impairment
+  # of line 376, even when line 376's amount is prorated to nil in the year of the 18th birthday. The age test stands in
+  # for the work premium's eligible-individual tests, which aren't asked yet (SUG-11606). An allowance under the Social
+  # Solidarity or Basic Income Program isn't asked.
   QCP.adapted:
     label: Column 2 (adapted work premium) applies (1 for yes)
-    formula: "if(line.TP1.376 > 0 or (line.QC.couple == 1 and spouse.line.TP1.376 > 0), 1, 0)"
-    source: "Schedule P, Part E: column 2 when you or your spouse were entitled to the amount on line 376"
+    formula: >-
+      if((answer.hasDisability and person.age >= 18)
+      or (line.QC.couple == 1 and spouse.answer.hasDisability and spouse.person.age >= 18), 1, 0)
+    source: >-
+      Taxation Act s. 1029.8.116.5.0.1, second paragraph, c: column 2 when you or your eligible spouse are a person to
+      whom subparagraphs a to d of the first paragraph of s. 752.0.14 apply (a certified severe and prolonged
+      impairment), even when line 376's amount is reduced or cancelled in the year you or your spouse turned 18
+      (Schedule P, Part E)
   QCP.72_2:
     label: Work income counted, adapted work premium
     formula: >-

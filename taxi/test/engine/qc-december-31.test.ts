@@ -267,6 +267,26 @@ describe("Quebec: the amount for a severe and prolonged impairment in the year o
       expect(evaluate(ontario).asked("p1")).not.toContain(SUPPLEMENT);
     });
 
+    it(`keeps Schedule P's adapted work premium when the proration leaves nothing on line 376, for you or your spouse (${year})`, () => {
+      // Column 2 tests the certified impairment, not line 376's amount (Taxation Act s. 1029.8.116.5.0.1, second paragraph,
+      // c; Taxi Tax Analyst, SUG-14184). Born on December 15: 12 months of the supplement.
+      const { value } = evaluate(inputOf("qc-adapted-work-premium-turned-18-in-december", year));
+      expect(value("p1", "TP1.376")).toBe(year === 2025 ? "0.04" : "0");
+      expect(value("p1", "QCP.adapted")).toBe("1");
+      expect(value("p1", "QCP.87")).toBe(value("p1", "QCP.84_2"));
+      if (year === 2026) expect(value("p1", "TP1.456")).toBe("1196.8");
+      // The spouse with the impairment turned 18 in December, and the one who works claims the premium.
+      const couple = inputOf("qc-couple-adapted-work-premium", year);
+      const before = evaluate(couple).value("p1", "QCP.84_2");
+      couple.people[1]!.birthDate = `${year - 18}-12-10`;
+      couple.answers.p2![SUPPLEMENT] = "untilBirthday";
+      const turned18 = evaluate(couple);
+      expect(turned18.value("p2", "TP1.376")).toBe(year === 2025 ? "0.04" : "0");
+      expect(turned18.value("p1", "QCP.adapted")).toBe("1");
+      expect(turned18.value("p1", "QCP.84_2")).toBe(before);
+      if (year === 2026) expect(turned18.value("p1", "TP1.456")).toBe("497.62");
+    });
+
     it(`refuses "some of those months": the months would be a number (${year})`, () => {
       const input = inputOf("qc-impairment-amount-turned-18", year);
       input.answers.p1![SUPPLEMENT] = "someMonths";

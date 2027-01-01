@@ -475,8 +475,14 @@
 "filingStatus":"separate"
 },
 "answers":{
-"p1":{"differ":{"priorDisallowedCtc":false,"priorYearCare":false},"absent":["separateSpouseBoxes"]},
-"p2":{"differ":{"priorDisallowedCtc":false},"absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]}
+"p1":{
+"differ":{"priorDisallowedCtc":false,"priorYearCare":false,"hasForeignAssets8938Us":false},
+"absent":["separateSpouseBoxes"]
+},
+"p2":{
+"differ":{"priorDisallowedCtc":false,"hasForeignAssets8938Us":false},
+"absent":["paidForCare","partnerNotMarried","separateSpouseBoxes"]
+}
 },
 "slips":[
 {

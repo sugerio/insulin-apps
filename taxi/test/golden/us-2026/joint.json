@@ -380,7 +380,8 @@
 "priorDisallowedCtc":false,
 "priorYearCare":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1002,7 +1003,8 @@
 "priorDisallowedCtc":false,
 "priorYearCare":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1697,7 +1699,8 @@
 "priorDisallowedCtc":false,
 "priorYearCare":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1773,7 +1776,8 @@
 "priorDisallowedCtc":false,
 "priorYearCare":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"registeredPartnerInCommunityState":false,"priorDisallowedCtc":false}}

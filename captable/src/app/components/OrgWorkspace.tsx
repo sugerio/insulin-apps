@@ -42,6 +42,8 @@ export interface Workspace {
   org: api.Org;
   /** Reads the company again (after a write to its profile or settings); the shown one stays until the new one arrives. */
   reloadOrg(): void;
+  /** The company is being read again: a dialog that starts from it waits for the answer. */
+  reloadingOrg: boolean;
   format: Formatter;
   isOwn(stakeholderId: string | null | undefined): boolean;
   href(path: string): string;
@@ -107,11 +109,12 @@ export function OrgWorkspace({ children }: { children?: ReactNode }) {
       writeRestriction,
       org,
       reloadOrg: orgResource.reload,
+      reloadingOrg: orgResource.loading,
       format: createFormatter(org.settings.display, org.timezone, today),
       isOwn: (stakeholderId) => stakeholderId !== null && stakeholderId !== undefined && own.has(stakeholderId),
       href: (path) => `/companies/${orgId}/${path.replace(/^\//, "")}`,
     };
-  }, [me, company, org, orgId, orgResource.reload]);
+  }, [me, company, org, orgId, orgResource.reload, orgResource.loading]);
   const display = useMemo<Display | null>(() => (value ? { format: value.format, today: value.today } : null), [value]);
   const publish = useContext(ShellWriteContext);
   const canWrite = value?.canWrite ?? false;

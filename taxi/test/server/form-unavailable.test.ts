@@ -195,7 +195,7 @@ describe("the worksheet of a return with a form left out", () => {
   it("says the form has changed since Taxi measured it, when it has", () => {
     const { va760, worksheet } = sheet("changed");
     expect(worksheet.sections[0]!.rows[0]!.notes).toEqual([
-      `The form on tax.virginia.gov has changed since Taxi measured it, so Taxi doesn't fill it in until it is updated for the new form. Print the form from ${va760.url} and copy its lines from "How each line is worked out", below.`,
+      `The form on tax.virginia.gov has changed since Taxi measured it, so Taxi doesn't fill it in until it is updated for the new form. You can print the form from ${va760.url}, but check each of its lines against its instructions before you copy an amount from "How each line is worked out", below: a line may have moved or changed.`,
     ]);
     expect(worksheet.intro[1]).toBe(
       `Not ready to file yet: ${va760.title} on tax.virginia.gov has changed since Taxi measured it, so it isn't printed: it is listed under "Forms not downloaded", below.`,

@@ -523,9 +523,11 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
       // A form Taxi lists that is out comes before the worksheet too, even when none of those it fills in is out.
       formNames
         ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.`
-        : lists.length > 0
-          ? "None of the forms Taxi fills in for this return is out yet."
-          : "None of this return's forms is out yet, so none comes before this worksheet.",
+        : input.unavailable.length > 0
+          ? "None of the forms Taxi fills in for this return comes before this worksheet."
+          : lists.length > 0
+            ? "None of the forms Taxi fills in for this return is out yet."
+            : "None of this return's forms is out yet, so none comes before this worksheet.",
       ...lists.map(({ agency, titles }) =>
         `Before this worksheet${formNames ? " too" : ""} is ${listOf(agency)} that are out, which Taxi doesn't fill in: ${titles}.`,
       ),
@@ -550,13 +552,13 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   }
   const notDownloaded: WorksheetRow[] = input.unavailable.map(({ form, why }) => {
     const { name, site } = publisherOf(form.url);
-    const copy = `print the form from ${form.url} and copy its lines from "How each line is worked out", below.`;
     return {
       text: `${name.replace(/^the /, "")}: ${form.title}`,
       notes: [
+        // A changed form's lines may have moved or changed meaning: the amounts below are for the version Taxi measured.
         why === "changed"
-          ? `The form on ${site} has changed since Taxi measured it, so Taxi doesn't fill it in until it is updated for the new form. ${capital(copy)}`
-          : `Taxi couldn't download it from ${site} when it printed this return, so it isn't printed here. Print your return again later to get it, or ${copy}`,
+          ? `The form on ${site} has changed since Taxi measured it, so Taxi doesn't fill it in until it is updated for the new form. You can print the form from ${form.url}, but check each of its lines against its instructions before you copy an amount from "How each line is worked out", below: a line may have moved or changed.`
+          : `Taxi couldn't download it from ${site} when it printed this return, so it isn't printed here. Print your return again later to get it, or print the form from ${form.url} and copy its lines from "How each line is worked out", below.`,
       ],
     };
   });

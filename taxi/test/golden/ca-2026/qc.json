@@ -210,7 +210,7 @@
 }
 },
 "qc-adapted-work-premium-turned-18-in-december":{
-"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on December 15, 2026, with $10,000 of employment income (a T4 and its RL-1 with no pensionable earnings, boxes 26 and G: no QPP before the month after the 18th birthday, EI at 1.30%, QPIP at 0.430%) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for all 12 months (qcHandicappedSupplement untilBirthday), so line 376 is $4,208 less 12 × $350.67, nil. Column 2 of Schedule P still applies: the adapted work premium tests the certified impairment (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c, which refers to the first paragraph of s. 752.0.14), not the prorated amount. Column 1 is 11.6% of $10,000 less $2,400, $881.60; column 2 is 13.6% of $10,000 less $1,200, $1,196.80; family income is under the caps, so there is no reduction, and line 87 is the greater. But the supplement is part of the Family Allowance, received for them for December, and they turned 18 on December 15, not before December 1: someone another person counts as their child that way isn't an eligible individual (Taxation Act 1029.8.116.1, paragraph a; TP-1 guide, line 456), so line 456 is 0 (qcCountedAsChild). Quebec tax is nil (the basic amount's credit is more than the tax), so there is no refund. Taxi Tax Analyst's case A on SUG-14184. Synthetic data.",
+"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on December 15, 2026, with $10,000 of employment income (a T4 and its RL-1 with no pensionable earnings, boxes 26 and G: no QPP before the month after the 18th birthday, EI at 1.30%, QPIP at 0.430%) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for all 12 months (qcHandicappedSupplement untilBirthday), so line 376 is $4,208 less 12 × $350.67, nil. Column 2 of Schedule P still applies: the adapted work premium tests the certified impairment (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c, which refers to the first paragraph of s. 752.0.14), not the prorated amount. Column 1 is 11.6% of $10,000 less $2,400, $881.60; column 2 is 13.6% of $10,000 less $1,200, $1,196.80; family income is under the caps, so there is no reduction, and line 87 is the greater. But the supplement is part of the Family Allowance, received for them for December, and they turned 18 on December 15, not before December 1: someone another person counts as their child that way isn't an eligible individual (Taxation Act 1029.8.116.1, paragraph a; TP-1 guide, line 456), so line 456 is 0 (qcCountedAsChildChoice, Yes). Quebec tax is nil (the basic amount's credit is more than the tax), so there is no refund. Taxi Tax Analyst's case A on SUG-14184. Synthetic data.",
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Éloïse Bergeron","role":"self","birthDate":"2008-12-15","province":"QC"}],
@@ -223,7 +223,7 @@
 "qcHandicappedSupplement":"untilBirthday",
 "qcWorkPremiumChild":false,
 "qcWorkPremiumStudent":"no",
-"qcCountedAsChild":true,
+"qcCountedAsChildChoice":"yes",
 "qcScheduleDLivedAlone":false
 }
 }
@@ -3172,7 +3172,7 @@
 "differ":{
 "qcWorkPremiumStudent":"parent",
 "qcWorkPremiumChild":true,
-"qcCountedAsChild":false,
+"qcCountedAsChildChoice":"no",
 "qcWorkPremiumStatus":"yes",
 "qcScheduleDLivedAlone":false
 }
@@ -3231,7 +3231,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"qcWorkPremiumStudent":"no","qcCountedAsChild":true,"qcWorkPremiumChild":false,"qcScheduleDLivedAlone":false}
+"differ":{
+"qcWorkPremiumStudent":"no",
+"qcCountedAsChildChoice":"yes",
+"qcWorkPremiumChild":false,
+"qcScheduleDLivedAlone":false
+}
 }
 },
 "slips":[

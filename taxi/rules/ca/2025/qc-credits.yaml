@@ -736,7 +736,8 @@ lines:
     source: "Schedule P, lines 85 and 87"
   # Who may claim the premium (Taxation Act 1029.8.116.1, eligible individual), read only by QCP.90 and only when the
   # premium is above 0, each question on its own branch: a full-time student (an RL-8 with an amount in box A is one,
-  # whatever the answer), someone under 18 without a spouse, and someone another person may count as their child.
+  # whatever the answer), someone under 18 without a spouse, and someone another person may count as their child (a
+  # choice with no default: only its No makes them eligible, and unanswered the line is missing; SUG-14394).
   QCP.student:
     label: A full-time student in the year (1 for yes)
     formula: 'if(sum(RL8.boxA) > 0 or answer.qcWorkPremiumStudent != "no", 1, 0)'
@@ -747,7 +748,7 @@ lines:
       if(person.age < 18 and line.HH.partner == 0 and not answer.qcMinorParentOrEmancipated, 0,
       if(line.QCP.student == 1 and answer.qcWorkPremiumStudent != "parent", 0,
       if(person.age < 18 or (person.age == 18 and person.birthMonth == 12) or line.QCP.student == 1,
-      if(answer.qcCountedAsChild, 0, 1), 1)))
+      if(answer.qcCountedAsChildChoice == "no", 1, 0), 1)))
     source: "Taxation Act 1029.8.116.1, eligible individual, at the end of December 31: 18 or over, a spouse, the mother or father of a child who lives with them, or an emancipated minor; not someone another person counts as their child (paragraphs a, b and d), nor a full-time student who isn't a parent living with a child (paragraph e). TP-1 guide, line 456, Basic requirements"
   # The status condition is read last, and only of the spouse who claims first: QCP.first chooses that spouse without
   # reading status, so asking it never depends on the other spouse's answer.

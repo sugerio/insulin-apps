@@ -1,6 +1,8 @@
 # New Jersey's NJ-1040NR, a return of its own in New Jersey's entry (state.yaml `returns`): for someone who lived all of
 # 2026 in another state and earned wages in New Jersey, and for a part-year resident's New Jersey wages of the months they
-# lived elsewhere (Figures SUG-13783 §1, §3, §6, §10 and §11; Build SUG-12316, B7 of SUG-12266's plan).
+# lived elsewhere (Figures SUG-13783 §1, §3, §6, §10 and §11; Build SUG-12316, B7 of SUG-12266's plan). The separate
+# NJ-1040NR of a nonresident couple's one New Jersey earner, and a part-year nonresident's deductions of the months they
+# lived elsewhere: Figures SUG-14469 (revision 2, with Taxi Lead's answers on its card f188adfc), Build SUG-14470.
 #
 # It taxes income from everywhere as if a resident (column A), then keeps the share of New Jersey sources (column B), the
 # income percentage to four decimals; a part-year nonresident's columns hold only the months they lived elsewhere, its
@@ -29,6 +31,30 @@ lines:
   NJNR.has:
     label: This person has New Jersey income as a nonresident, for an NJ-1040NR (1 for yes)
     formula: "if(line.NJNR.ownSourceWages > 0, 1, 0)"
+  # Spouses on a joint federal return who both lived all of the year in one state other than New Jersey, only one of them
+  # with New Jersey income: that spouse may file a separate NJ-1040NR, "as if a federal married, filing separate return
+  # had been filed", or the couple the joint one ([NRI-26] p.4). Only one earns New Jersey wages, and the other's W-2s
+  # have no New Jersey line (SUG-14469 §1.2). A spouse abroad, spouses in two states and a mover stay where they were
+  # (the shared refusals, or the part-year returns). The New Jersey earner chooses (njNrSpouseReturn); the other reads it.
+  NJ.nrSpousesApart:
+    label: Filing jointly, you both lived all of {year} in one state other than New Jersey, and only one of you had New Jersey income (1 for yes)
+    formula: >-
+      if(line.US.joint == 1 and family.partnerInYear, if(line.NJNR.has + spouse.line.NJNR.has == 1
+      and line.NJ.ownTouches + spouse.line.NJ.ownTouches == 1 and person.province == spouse.person.province
+      and person.province != "NJ" and person.province != "ABROAD" and answer.livedInStateAllYear
+      and spouse.answer.livedInStateAllYear, 1, 0), 0)
+    source: >-
+      [NRI-26] p.4, Lines 1-5, Married/Civil Union Couples: "If both you and your spouse were nonresidents for the entire
+      tax year, and only one of you had income from New Jersey sources, that spouse can file a separate New Jersey
+      return even if a joint federal return was filed"; SUG-14469 §1.2
+  NJ.nrSeparate:
+    label: The New Jersey earner of such a couple files the separate NJ-1040NR (1 for yes)
+    formula: >-
+      if(line.NJ.nrSpousesApart == 1, if(line.NJNR.has == 1, if(answer.njNrSpouseReturn == "separate", 1, 0),
+      if(spouse.answer.njNrSpouseReturn == "separate", 1, 0)), 0)
+    source: >-
+      [NRI-26] p.4: "The spouse with income from New Jersey sources calculates income and exemptions as if a federal
+      married, filing separate return had been filed. You have the option of filing a joint return"; SUG-14469 §1.3
   NJNR.files:
     label: An NJ-1040NR is filed with this one (1 for yes)
     formula: "if(line.NJNR.has == 1 or (line.NJ.joint == 1 and spouse.line.NJNR.has == 1), 1, 0)"
@@ -103,32 +129,43 @@ lines:
       if(line.NJNR.files == 1, if(if(line.NJ.partYear == 1, line.NJ.yearIncome, line.NJNR.29A) > line.NJ.threshold, 1, 0), 0)
     source: "[NRI-26] p.23, Line 29: Required to file a return; Part-Year Nonresidents: income for the entire year"
   # Lines 6 to 13 count the exemptions as the NJ-1040's lines 6 to 12 do; line 30 is their amount, prorated for a
-  # part-year nonresident by the months they lived elsewhere ([NRI-26] p.23, Line 30).
+  # part-year nonresident by the months they lived elsewhere ([NRI-26] p.23, Line 30). Lines 30 to 38 are completed at or
+  # under the filing threshold too, lines 39 and 40 being 0 then ([NRI-26] p.23, Line 29: "Enter zero on lines 39 and 40
+  # and complete the return"; Taxi Lead's answer Q5 on SUG-14469).
   NJNR.30:
     label: "Total exemption amount"
-    formula: "round(line.NJ1040.13 * line.NJNR.months / 12, 0) * line.NJNR.required"
-  # Medical expenses over 2% of line 29, column A, and the college deductions (line 29, column A, of $200,000 or less):
-  # a nonresident all year's, from the NJ-1040's questions. A part-year nonresident's of the months they lived
-  # elsewhere aren't asked, so none is taken (the entry's disclosures; Taxi Lead's answer on SUG-12316, card 077ec1ec,
-  # nrDeductions).
+    formula: "if(line.NJNR.files == 1, round(line.NJ1040.13 * line.NJNR.months / 12, 0), 0)"
+  # Medical expenses over 2% of line 29, column A: a nonresident all year's from the NJ-1040's question (the year's); a
+  # part-year nonresident's only those "incurred and paid while you were a nonresident", asked for this line, not
+  # prorated (SUG-14469 §4.1; Taxi Lead's answer Q2 there).
   NJNR.31:
     label: "Medical expenses (Worksheet F)"
     formula: >-
-      if(line.NJNR.required == 1 and line.NJ.partYear == 0, max(0, round(answer.njMedicalExpenses, 0) - round(line.NJNR.29A * param.njMedicalFloor, 0)), 0)
-    source: "[NRI-26] p.23, Line 31 and Worksheet F: over 2% of line 29, column A"
+      if(line.NJNR.files == 1, max(0, round(if(line.NJ.partYear == 1, answer.njNrMedicalExpenses, answer.njMedicalExpenses), 0)
+      - round(line.NJNR.29A * param.njMedicalFloor, 0)), 0)
+    source: >-
+      [NRI-26] p.23, Line 31 and Worksheet F: over 2% of line 29, column A; p.24, Part-Year Nonresidents: "Include only
+      those expenses you incurred and paid while you were a nonresident of New Jersey"
+  # The college deductions (lines 37a to 37c): the year's contributions and payments, each up to its limit, with gross
+  # income of $200,000 or less, line 29, column A, of a nonresident all year, the year's income of a part-year
+  # nonresident, whose deductions are prorated by the months they lived elsewhere. The NJ-1040's questions ask the year's
+  # amounts, so they serve both returns (SUG-14469 §4.2).
   NJNR.college:
-    label: The NJ-1040NR's college affordability deductions apply (a nonresident all year with line 29, column A, of $200,000 or less; 1 for yes)
-    formula: "if(line.NJNR.required == 1 and line.NJ.partYear == 0 and line.NJNR.29A <= param.njCollegeIncomeLimit, 1, 0)"
-    source: "[NRI-26] p.25, Lines 37a to 37c: \"If your gross income was $200,000 or less\""
+    label: The NJ-1040NR's college affordability deductions apply (gross income of $200,000 or less, a part-year nonresident's for the entire year; 1 for yes)
+    formula: "if(line.NJNR.files == 1 and if(line.NJ.partYear == 1, line.NJ.yearIncome, line.NJNR.29A) <= param.njCollegeIncomeLimit, 1, 0)"
+    source: >-
+      [NRI-26] p.25, Lines 37a to 37c: "If your gross income was $200,000 or less"; Part-Year Nonresidents: "You must use
+      your income for the entire year when determining your eligibility. Prorate your deduction based on the number of
+      months you were a nonresident of New Jersey"
   NJNR.37a:
     label: "NJBEST deduction"
-    formula: "if(line.NJNR.college == 1, min(round(answer.njBest, 0), param.njBestLimit), 0)"
+    formula: "if(line.NJNR.college == 1, round(min(round(answer.njBest, 0), param.njBestLimit) * line.NJNR.months / 12, 0), 0)"
   NJNR.37b:
     label: "NJCLASS deduction"
-    formula: "if(line.NJNR.college == 1, min(round(answer.njClass, 0), param.njClassLimit), 0)"
+    formula: "if(line.NJNR.college == 1, round(min(round(answer.njClass, 0), param.njClassLimit) * line.NJNR.months / 12, 0), 0)"
   NJNR.37c:
     label: "NJ higher education tuition deduction"
-    formula: "if(line.NJNR.college == 1, min(round(answer.njTuition, 0), param.njTuitionLimit), 0)"
+    formula: "if(line.NJNR.college == 1, round(min(round(answer.njTuition, 0), param.njTuitionLimit) * line.NJNR.months / 12, 0), 0)"
   NJNR.38:
     label: "Total exemptions and deductions"
     formula: "line.NJNR.30 + line.NJNR.31 + line.NJNR.37a + line.NJNR.37b + line.NJNR.37c"
@@ -191,20 +228,19 @@ lines:
   NJNR.partYearFiler:
     label: The NJ-1040NR is a part-year nonresident's (1 for yes)
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
-  # Spouses who were both nonresidents all year, only one of them with New Jersey income, may file that spouse's separate
-  # NJ-1040NR instead of the joint one ([NRI-26] p.4), which can cost less or more: Taxi prepares the joint one and says
-  # so on the worksheet (SUG-14408 M3; Taxi Lead's decision on SUG-14465). Only when the other spouse has income in
-  # column A: without it, the joint return's Table B and two exemptions never cost more.
-  NJNR.separateAllowed:
-    label: The joint NJ-1040NR of spouses who were both nonresidents all year, only one of them with New Jersey income (1 for yes)
-    formula: >-
-      if(line.NJNR.files == 1 and line.NJ.joint == 1 and person.role == "self" and person.province != "NJ" and spouse.person.province != "NJ"
-      and line.NJ.partYear == 0 and spouse.line.NJ.partYear == 0 and line.NJNR.has + spouse.line.NJNR.has == 1
-      and if(line.NJNR.has == 1, spouse.line.NJNR.own15A + spouse.line.NJNR.own16A + spouse.line.NJNR.own17A,
-      line.NJNR.own15A + line.NJNR.own16A + line.NJNR.own17A) > 0, 1, 0)
-    source: >-
-      [NRI-26] p.4: "If both you and your spouse were nonresidents for the entire tax year, and only one of you had income
-      from New Jersey sources, that spouse can file a separate New Jersey return even if a joint federal return was filed"
+  # The separate NJ-1040NR, for the worksheet's note on line 3 (the spouse's SSN or ITIN, by hand) and the copy of a Form
+  # W-7 (NJNRW7). It also reads the other spouse's wages for the year, which no line of the separate return needs but the
+  # joint one's column A does, so they are asked whichever the couple chooses (the form to add reads it, as result()
+  # asks what those read) and a what-if of the joint return has them (njNrJointSaves; Taxi Lead's answer Q4 on
+  # SUG-14469).
+  NJNR.separateFiler:
+    label: The separate NJ-1040NR of a nonresident couple's New Jersey earner, the other spouse filing none (1 for yes)
+    formula: "if(line.NJNR.files == 1 and line.NJ.nrSeparate == 1, if(spouse.line.NJ.ownYearWages >= 0, 1, 0), 0)"
+    source: "[NRI-26] p.5, line 3: \"If you are filing separately, enter your spouse's Social Security number\"; p.4, Social Security Number (ITIN, Form W-7)"
+  # Dependants the return claims, for R-SP4: on a joint federal return, the person preparing's return claims them all.
+  NJ.nrDependants:
+    label: Dependants this person's federal return claims, for the separate NJ-1040NR
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
   NJNR.refundOnly:
     label: The NJ-1040NR is filed at or under the filing threshold, for a refund (1 for yes)
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.required == 0 and line.NJNR.50 + line.NJNR.51 > 0, 1, 0)'
@@ -216,7 +252,7 @@ lines:
     formula: >-
       if(line.NJNR.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
       + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate
-      + line.NJSCOPE.nrPennsylvania, 0)
+      + line.NJSCOPE.nrPennsylvania + line.NJSCOPE.sp4 + line.NJSCOPE.sp5 + line.NJSCOPE.sp6 + line.NJSCOPE.sp7, 0)
   NJSCOPE.nr1:
     label: Telecommuting for a New Jersey employer outside New Jersey (the NJ-1040NR's question)
     formula: >-
@@ -272,6 +308,39 @@ lines:
       if(line.NJNR.files == 1 and line.NJ.apart == 1 and line.NJNR.37a + line.NJNR.37b + line.NJNR.37c > 0,
       unsupported("Filing apart from your spouse, your and your spouse's New Jersey college deductions (NJ-1040NR lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition, and Taxi doesn't add your spouse's to yours, so it doesn't prepare your NJ-1040NR with them"), 0)
     source: "[NRI-26] p.25, Lines 37a to 37c, Married, Filing Separately: \"the combined deduction amounts cannot exceed the amounts shown above\""
+  # What "as if a federal married, filing separate return had been filed" changes beyond the status, which Taxi's separate
+  # NJ-1040NR doesn't work out (SUG-14469 §1.4 and §8, R-SP4 to R-SP7): Taxi's limits, not the law's, so each says Taxi
+  # doesn't prepare it, and the joint NJ-1040NR needs none of them. On the earner's return, the one that files it.
+  NJSCOPE.sp4:
+    label: The separate NJ-1040NR of a nonresident couple who claim dependants
+    formula: >-
+      if(line.NJ.nrSeparate == 1 and line.NJNR.has == 1 and line.NJ.nrDependants + spouse.line.NJ.nrDependants > 0,
+      unsupported("Your separate NJ-1040NR takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants: their exemptions would go to whichever of you would claim them on separate federal returns, which your joint return doesn't say. The joint NJ-1040NR doesn't need this"), 0)
+    source: "[NRI-26] p.5, Lines 10 and 11: each child who qualifies as your dependent for federal tax purposes; IRC 152(c)(4); SUG-14469 §8, R-SP4"
+  # The option needs "only one of you had income from New Jersey sources": a business or a sale can have New Jersey
+  # sources ([NRI-26] p.11 line 18, p.12 line 19), pensions and IRA withdrawals never do (GIT-6 p.24).
+  NJSCOPE.sp5:
+    label: The separate NJ-1040NR of a nonresident couple whose other spouse has business income or sales
+    formula: >-
+      if(line.NJ.nrSeparate == 1 and line.NJNR.has == 1 and (spouse.answer.hasSelfEmployment or spouse.line.NJ.ownSales > 0 or sum(spouse.DIV.box2A) != 0),
+      unsupported("Your spouse has business income or sales of property, and a separate NJ-1040NR is allowed only when your spouse had no income from New Jersey sources: Taxi can't tell where that income came from, so it doesn't prepare the separate NJ-1040NR"), 0)
+    source: "[NRI-26] p.4; p.11, line 18, and p.12, line 19, column B; GIT-6 p.24; SUG-14469 §8, R-SP5"
+  # Both lived all year in one state (NJ.nrSpousesApart): a community property state's income is half each's.
+  NJSCOPE.sp6:
+    label: The separate NJ-1040NR of a nonresident couple in a community property state
+    formula: >-
+      if(line.NJ.nrSeparate == 1 and line.NJNR.has == 1 and line.US.cpState == 1,
+      unsupported("You and your spouse lived in a community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington or Wisconsin): on separate federal returns each of you would report half of your community income (IRS Publication 555). Your separate NJ-1040NR takes income as if you had filed separate federal returns, and Taxi doesn't divide community income, so it doesn't prepare it. The joint NJ-1040NR doesn't need this"), 0)
+    source: "IRS Publication 555 (Rev. December 2024), Introduction and Separate Return Preparation; SUG-14469 §8, R-SP6"
+  # Asked only with interest or dividends, the test first, so a separate return without any isn't asked it, and a what-if
+  # (whose unanswered question counts Yes) isn't refused for nothing (SUG-14469 §3 and Appendix A).
+  NJSCOPE.sp7:
+    label: The separate NJ-1040NR of a nonresident couple with interest or dividends from accounts they hold together
+    formula: >-
+      if(line.NJ.nrSeparate == 1 and line.NJNR.has == 1 and line.NJ.own16a + line.NJ.own17 + spouse.line.NJ.own16a + spouse.line.NJ.own17 > 0,
+      if(answer.njNrJointAccounts,
+      unsupported("Some of your or your spouse's interest or dividends are from accounts you hold together: on separate federal returns each of you reports your own share, as the law of your state sets it (IRS Publication 550). Your separate NJ-1040NR takes income as if you had filed separate federal returns, and Taxi doesn't divide that income, so it doesn't prepare it. The joint NJ-1040NR doesn't need this"), 0), 0)
+    source: "IRS Publication 550 (2025), p.5, Joint accounts; SUG-14469 §8, R-SP7 (Taxi Lead's answer Q3)"
   # The other retirement income exclusion (line 28b: Worksheet D, or E for a part-year nonresident) can apply at 62 or
   # older with wages and business income of $3,000 or less ([NRI-26] p.22; [I-26] p.21, Worksheet D, lines 4 to 8).
   NJSCOPE.nr6:
@@ -283,6 +352,53 @@ lines:
     source: "[NRI-26] p.22, Line 28b; [I-26] p.21, Worksheet D"
 
 questions:
+  # The couple's choice, in [NRI-26] p.4's words, asked of the New Jersey earner of spouses both nonresidents all year
+  # (NJ.nrSpousesApart), with no default: a blank waits (Taxi Lead, taxi-routine §4; SUG-14469 §2, card f188adfc Q1).
+  njNrSpouseReturn:
+    type: choice
+    module: about
+    ask: >-
+      You and your spouse both lived outside New Jersey all of {year}, and only one of you had income from New Jersey
+      sources. That spouse can file a separate NJ-1040NR, with income and exemptions calculated as if a federal married,
+      filing separate return had been filed, even though you filed a joint federal return. Or you can file a joint
+      NJ-1040NR, with your joint income reported in column A. Which New Jersey return do you file?
+    options: [separate, joint]
+    optionLabels:
+      separate: A separate NJ-1040NR for the spouse with New Jersey income, as if you had filed separate federal returns
+      joint: A joint NJ-1040NR, with both of your incomes from everywhere in column A
+    help: >-
+      The NJ-1040NR's instructions give you this choice (Filing Status). Filed separately, the NJ-1040NR has only the
+      income, exemptions, deductions and New Jersey tax withheld of the spouse with New Jersey income, at the rates and
+      $10,000 filing threshold of married/CU partner filing separate return. Filed jointly, it has both of your incomes in
+      column A, both of your exemptions, and the joint rates and $20,000 threshold, and New Jersey taxes the share of that
+      income from New Jersey sources. Either can cost less, and Taxi prepares the one you choose. If your spouse also had
+      income from New Jersey sources (for example New Jersey lottery winnings, rent from property in New Jersey, or a
+      business there), the separate return isn't allowed: choose the joint one. Once you answer, Taxi tells you if the
+      other one would cost you less, when it can work that out.
+  # R-SP7, asked only on the separate NJ-1040NR with interest or dividends (Taxi Lead, taxi-routine §4; SUG-14469 §7, card
+  # f188adfc Q3). A what-if of the separate return counts it Yes (refused) while it has no answer.
+  njNrJointAccounts:
+    type: boolean
+    module: income
+    ask: Some of the interest or dividends on your or your spouse's Forms 1099 are from accounts the two of you hold together
+    help: >-
+      A joint bank, brokerage or money market account. On separate returns each of you counts only your own share of that
+      income, as your state's law sets it, which Taxi doesn't work out: with a Yes, Taxi doesn't prepare the separate
+      NJ-1040NR. The joint NJ-1040NR doesn't need it.
+    whatIf: { counts: true, atBest: false }
+  # A part-year nonresident's medical expenses of the months they lived elsewhere (NJ-1040NR line 31, Worksheet F line 1),
+  # an amount for a line of the state's own form (Taxi Lead, under Chengjun Yuan's rule of 2026-12-28; SUG-14469 §4.1,
+  # card f188adfc Q2).
+  njNrMedicalExpenses:
+    type: money
+    module: deductions
+    default: 0
+    ask: Medical and dental expenses you incurred and paid while you lived outside New Jersey in {year} that weren't reimbursed (NJ-1040NR, line 31)
+    help: >-
+      As federal Schedule A counts them, for you, your spouse and your dependents; a child's health insurance only if the
+      child is your dependent. Only those of the months you lived outside New Jersey: the NJ-1040 takes the ones you paid
+      while you lived there. New Jersey deducts the part over 2% of the NJ-1040NR's column A income. On a joint return,
+      both of yours.
   # A part-year resident's New Jersey wages of the months they lived elsewhere (NJ-1040NR line 15, column B), an amount for
   # a line of the state's own form (Taxi Lead, under Chengjun Yuan's rule of 2026-12-28; card 077ec1ec), required.
   njNonresidentWages:
@@ -316,9 +432,20 @@ questions:
     module: credits
     default: 0
     ask: New Jersey estimated tax you paid for {year} as a nonresident, with an extension, or credited from your {lastYear} return
-    help: NJ-1040NR line 51. On a joint return, both of yours. A part-year resident's payments for the months they lived in New Jersey go on the NJ-1040's line 57.
+    help: >-
+      NJ-1040NR line 51. On a joint return, both of yours. Filing a separate NJ-1040NR, your own payments, and, if you
+      wish, all of those you and your spouse made jointly. A part-year resident's payments for the months they lived in
+      New Jersey go on the NJ-1040's line 57.
 
 formsToAdd:
+  # [NRI-26] p.4, Social Security Number: "If you (or your spouse) applied for but have not received an ITIN by the return
+  # due date, enclose a copy of your federal Form W-7"; p.5, line 3: the spouse's number on a separate return.
+  NJNRW7:
+    form: A copy of your spouse's Form W-7, with your NJ-1040NR, if it applies
+    why: >-
+      because your separate NJ-1040NR asks your spouse's social security number or ITIN on line 3. If your spouse applied
+      for an ITIN that hasn't come by the due date, enclose a copy of their Form W-7 instead
+    applies: "line.NJNR.separateFiler == 1"
   # [NRI-26] p.23, Line 29, Part-Year Nonresidents: at or under the threshold, for a refund, a copy of the federal return.
   NJNRFEDERAL:
     form: A copy of your federal return, with your NJ-1040NR
@@ -338,3 +465,64 @@ formsToAdd:
     form: Your check for the NJ-1040NR's balance due, payable to "State of New Jersey - TGI"
     why: because you owe New Jersey tax on the NJ-1040NR (line 63). Write your social security number on it, or pay online at nj.gov/taxation
     applies: 'line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.63 > 0'
+
+# The other choice of a nonresident couple's NJ-1040NR, when it would cost less (Taxi Lead's answer Q4 on SUG-14469, card
+# f188adfc; SUG-14469 §3): a what-if of the earner's answer, as the federal fileJointly and fileSeparately are of the
+# filing status. Only while the five amounts that mean "both of yours" on the joint return and "yours" on the separate one
+# are 0 on both spouses' records: a what-if that kept them would count them wrong. A joint what-if counts the other
+# spouse's njDisabled and njVeteran, never asked for the separate return, as No; a separate what-if counts
+# njNrJointAccounts, never asked for the joint one, as Yes (refused): where only the other answer would save, the hint
+# says so with no amount (questions' whatIf). Line 48's interest on underpayment isn't worked out on either return.
+hints:
+  njNrJointSaves:
+    kind: info
+    title: A joint NJ-1040NR would cost you less
+    text: >-
+      You chose the separate NJ-1040NR. Filed jointly, with both of your incomes in column A, both of your exemptions and
+      the joint rates, New Jersey would tax the two of you less, as worked out from what you entered. The NJ-1040NR
+      instructions allow either. To file jointly, change your answer to "Which New Jersey return do you file?"
+    when: >-
+      line.NJNR.has == 1 and line.NJ.nrSpousesApart == 1 and answer.njNrSpouseReturn == "separate"
+      and answer.njMedicalExpenses + answer.njBest + answer.njClass + answer.njTuition + answer.njNrEstimatedPayments
+      + spouse.answer.njMedicalExpenses + spouse.answer.njBest + spouse.answer.njClass + spouse.answer.njTuition
+      + spouse.answer.njNrEstimatedPayments == 0
+    change:
+      answer.njNrSpouseReturn: '"joint"'
+    onlyIfSaving: true
+    effectLabel: The joint NJ-1040NR saves
+    unanswered:
+      title: A joint NJ-1040NR may cost you less
+      text: >-
+        You chose the separate NJ-1040NR. Filed jointly, it may cost you less if your spouse is a veteran or totally and
+        permanently disabled: the joint NJ-1040NR takes both of your exemptions, with one for each veteran and each
+        disabled person on it. Until your spouse answers those questions for a joint return, Taxi doesn't count them, so
+        it doesn't say how much filing jointly would save. Taxi asks about them if you switch: to file jointly, change
+        your answer to "Which New Jersey return do you file?"
+      questions: [njDisabled, njVeteran]
+
+  njNrSeparateSaves:
+    kind: info
+    title: A separate NJ-1040NR would cost you less
+    text: >-
+      You chose the joint NJ-1040NR. Filed separately by the spouse with New Jersey income, with only that spouse's income
+      and exemptions and the rates for married/CU partner filing separate return, New Jersey would tax less, as worked out
+      from what you entered. The NJ-1040NR instructions allow either. To file separately, change your answer to "Which New
+      Jersey return do you file?"
+    when: >-
+      line.NJNR.has == 1 and line.NJ.nrSpousesApart == 1 and answer.njNrSpouseReturn == "joint"
+      and answer.njMedicalExpenses + answer.njBest + answer.njClass + answer.njTuition + answer.njNrEstimatedPayments
+      + spouse.answer.njMedicalExpenses + spouse.answer.njBest + spouse.answer.njClass + spouse.answer.njTuition
+      + spouse.answer.njNrEstimatedPayments == 0
+    change:
+      answer.njNrSpouseReturn: '"separate"'
+    onlyIfSaving: true
+    effectLabel: The separate NJ-1040NR saves
+    unanswered:
+      title: A separate NJ-1040NR may cost you less
+      text: >-
+        You chose the joint NJ-1040NR. Filed separately by the spouse with New Jersey income, it may cost you less if none
+        of your or your spouse's interest or dividends is from an account you hold together. Taxi doesn't prepare the
+        separate NJ-1040NR when some is, so until you answer that, it doesn't say how much filing separately would save.
+        Taxi asks about it if you switch: to file separately, change your answer to "Which New Jersey return do you
+        file?"
+      questions: [njNrJointAccounts]

@@ -33,17 +33,20 @@ lines:
     formula: "if(line.NJ.resides == 1 or (line.NJ.joint == 1 and spouse.line.NJ.resides == 1), 1, 0)"
   NJ.joint:
     label: The New Jersey return is a joint one (1 for yes)
-    formula: "if(line.NJ.spousesApart == 1, 0, line.US.joint)"
+    formula: "if(line.NJ.spousesApart == 1 or line.NJ.nrSeparate == 1, 0, line.US.joint)"
     source: >-
       [I-26] p.6, Lines 1-5, Filing Status: "If you are married and file a joint federal return, you must also file a
       joint New Jersey return. If you file separate federal returns, you must also file separate State returns", but for
       a resident whose spouse was a nonresident all year: Taxi prepares only the resident's separate NJ-1040 then, and
-      refuses the joint one (NJ.spousesApart, NJSCOPE.sp3: part-year.yaml)
+      refuses the joint one (NJ.spousesApart, NJSCOPE.sp3: part-year.yaml); and [NRI-26] p.4, Married/Civil Union
+      Couples: spouses who were both nonresidents all year, only one of them with New Jersey income, may file that
+      spouse's separate NJ-1040NR instead of the joint one (NJ.nrSeparate: nonresident.yaml)
   # Filing status 3 on the NJ-1040: married filing separately federally, or the separate NJ-1040 of a resident whose
-  # spouse was a nonresident all year, "as if a federal married, filing separate return had been filed" ([I-26] p.6).
+  # spouse was a nonresident all year, "as if a federal married, filing separate return had been filed" ([I-26] p.6); on
+  # the NJ-1040NR the same, and the separate NJ-1040NR of a nonresident couple's one New Jersey earner ([NRI-26] p.4).
   NJ.mfs:
     label: The NJ-1040's filing status is married/CU partner, filing separate return (1 for yes)
-    formula: "if(line.NJ.separateApart == 1, 1, line.US.separate)"
+    formula: "if(line.NJ.separateApart == 1 or line.NJ.nrSeparate == 1, 1, line.US.separate)"
   # Married and not filing a joint return: married filing separately, or a married head of household. A married head of
   # household files New Jersey's status 4 (head of household) with its rates, threshold and limits; the booklet's
   # "you and your spouse file separate returns" (the college deductions, lines 37a to 37c) may include one, so Taxi
@@ -62,8 +65,10 @@ lines:
       dependent on another person's return, do not include information for that spouse on schedule NJ-HCC"
   NJ.tableB:
     label: The NJ-1040's filing status is 2, 4 or 5 (joint, head of household, qualifying widow(er)), with Table B's rates and the $20,000 threshold (1 for yes)
-    formula: "if(line.NJ.separateApart == 1, 0, if(line.US.jointRates == 1 or line.US.hoh == 1, 1, 0))"
-    source: "[I-26] p.6, Lines 1-5: the federal filing status; p.63, Tax Rate Schedules, Tables A and B; p.3, the filing thresholds"
+    formula: "if(line.NJ.separateApart == 1 or line.NJ.nrSeparate == 1, 0, if(line.US.jointRates == 1 or line.US.hoh == 1, 1, 0))"
+    source: >-
+      [I-26] p.6, Lines 1-5: the federal filing status; p.63, Tax Rate Schedules, Tables A and B; p.3, the filing
+      thresholds; [NRI-26] p.2 and p.4: the separate NJ-1040NR is status 3, with Table A and the $10,000 threshold
   NJ.threshold:
     label: New Jersey's filing threshold for this return
     formula: "if(line.NJ.tableB == 1, param.njThresholdJoint, param.njThresholdSingle)"

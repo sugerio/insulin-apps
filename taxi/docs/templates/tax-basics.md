@@ -424,6 +424,16 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
   credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
   social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent,
+  unless the person who can claim you (each of them, if more than one can) needn't file a return and files none, or
+  files only to get back tax withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or
+  the credit for other dependents for them, head of household through a qualifying relative or a parent, and the credits
+  for child care and education that need a dependent, and, where your state follows the federal dependents, your state
+  return's exemptions and credits for dependents follow. Your standard deduction is still the one for someone who can be
+  claimed (line 12a stays checked). Filing
+  jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
+  file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
@@ -967,12 +977,21 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with {{list returnForm}} for their
-residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only {{list printed}} yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-{{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new in 2026 your return needs: Schedule 3-A when it
-claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with {{list printedDownload}}, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+residents, worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are
+out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959
+and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi
+prints {{list printed}}: when your return needs one that isn't out, **Finish** says the return isn't ready to file and
+names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of Taxation
+and Finance, the {{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new
+in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the
+refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's
+forms that are out, filled in, and the worksheet, with {{list printedDownload}}. Taxi adds each form once it is out; don't
+file before. On Form 1040's new
+question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an
+alien lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid
+for employment, and leaves both boxes for you to tick otherwise: **Finish** says which, as the answer is about the day
+you file. On Schedule 1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list
+each employer, or each business, on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.

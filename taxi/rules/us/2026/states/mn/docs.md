@@ -31,7 +31,8 @@ nonresidents), the credit for tax paid to another state or a Canadian province (
 additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property tax
 refund on Form M1PR, which Taxi doesn't prepare. It doesn't fill in the Minnesota Department of Revenue's forms, as the
 Department asks software for its individual income tax to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out,
-so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See
+so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those of the IRS's that
+aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 @@ how-it-works.printedDownload order=970
@@ -80,8 +81,9 @@ Minnesota
 
 @@ app.getting-started.listedSentences
 For 2026, it also prepares Minnesota's Form M1 for a full-year resident, with the schedules your return uses, but doesn't fill in
-the Minnesota Department of Revenue's forms. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out, so the download lists their entries, and
-Finish names the IRS's 2026 forms as not out yet.
+the Minnesota Department of Revenue's forms. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out, so the download lists their entries, after
+the IRS's 2026 forms the return uses; Finish names those of the IRS's that aren't out yet (Schedule A, Form 8995 and
+Schedule 3-A) when the return needs one.
 
 @@ app.us-tax-basics.summary
 Minnesota's Form M1 (2026)

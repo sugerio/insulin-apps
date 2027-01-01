@@ -1547,7 +1547,7 @@
 }
 },
 "ct-hoh-claimable-filer":{
-"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5",
+"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5. The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1582,7 +1582,8 @@
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3553,7 +3554,7 @@
 }
 },
 "ct-property-tax-credit-capped":{
-"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14)",
+"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14). The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3589,7 +3590,8 @@
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },

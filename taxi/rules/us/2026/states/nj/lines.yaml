@@ -65,7 +65,7 @@ lines:
     formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1 and line.NJ.depNumber == 0, 1, 0)"
   NJ.itinPending:
     label: A dependent left off lines 10 and 11 for an ITIN applied for with this return, for the worksheet's note (1 for yes)
-    formula: "if(line.NJ.files == 1 and line.US.claimsDependants == 1 and sum(dependants.NJ.depPending) > 0, 1, 0)"
+    formula: "if(line.NJ.files == 1 and if(line.US.claimsDependants == 1, sum(dependants.NJ.depPending) > 0, false), 1, 0)"
   NJ.depChild:
     each: dependant
     label: A qualified dependent child on line 10 (1 for yes)

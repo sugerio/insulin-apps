@@ -66,3 +66,76 @@ lines:
       Form 6251 (2026), line 3, "Other adjustments, including income-based related adjustments"; IRC 56(b)(1)(E): section
       68 doesn't apply in figuring alternative minimum taxable income, so its reduction of the itemized deductions
       (Itemized Deduction Worksheet, line 8; itemized.yaml) is taken off here
+
+  # Who Must File, item 4 (Instructions for Form 6251 (2026)): Form 6251 is attached when "the total of Form 6251, lines
+  # 2c through 3, is negative and line 7 would be greater than line 10 if you didn't take into account lines 2c through
+  # 3" (tax check SUG-13847, F1). Line 3 is negative from 2026 (F6251.3), so a return can reach it. Taxi's lines 2c
+  # through 3 are 2g and 3: without them, line 4 is lines 1b and 2a, and lines 5 to 7 are worked out again on it as Form
+  # 6251 works them out (F6251X), read only where line 7 isn't more than line 10 and lines 2c through 3 are negative
+  # (US.form6251). A separate return's line 4 over $640,200 takes the instructions' additional amount here, as line 4
+  # itself would; F6251.4 refuses that return when its own line 4 is over it.
+  F6251X.4:
+    label: Line 4 without lines 2c through 3
+    formula: >-
+      line.F6251.1b + line.F6251.2a
+      + if(line.US.separate == 1 and line.F6251.1b + line.F6251.2a > param.amtSeparateAddBack,
+      min(round((line.F6251.1b + line.F6251.2a - param.amtSeparateAddBack) * param.amtPhaseOutRate, 2), param.amtExemptionSeparate), 0)
+    source: >-
+      Instructions for Form 6251 (2026), Who Must File, item 4, and line 4: "If your filing status is married filing
+      separately and line 4 is more than $640,200, you must include an additional amount on line 4. If line 4 is $780,400
+      or more, include an additional $70,100. Otherwise, include 50% of the excess of the amount on line 4 over $640,200"
+  F6251X.6:
+    label: Line 6 without lines 2c through 3
+    formula: >-
+      max(0, line.F6251X.4 - max(0, if(line.US.jointRates == 1, param.amtExemptionJoint, if(line.US.separate == 1, param.amtExemptionSeparate, param.amtExemptionSingle))
+      - round(max(0, line.F6251X.4 - if(line.US.jointRates == 1, param.amtPhaseOutJoint, param.amtPhaseOutSingle)) * param.amtPhaseOutRate, 2)))
+    source: "Form 6251 (2026), lines 5 and 6, and the Exemption Worksheet, on line 4 without lines 2c through 3"
+  # The 26% band as US.amtBandSeparate reads it, on line 6 without lines 2c through 3.
+  US.amtBandSeparateX:
+    label: The 26% band of the AMT without lines 2c through 3 is a married individual's filing a separate return (1 for yes)
+    formula: "if(line.US.separate == 1, 1, if(line.F6251X.6 > 0 and line.F6251X.6 + line.US.excludedForeign > param.amtBracketSeparate, line.US.marriedNotJoint, 0))"
+    source: "IRC 55(b)(1)(C), as US.amtBandSeparate"
+  F6251X.39:
+    label: Tax at the AMT rates on line 6 without lines 2c through 3
+    formula: >-
+      round(if(line.F6251X.6 <= if(line.US.amtBandSeparateX == 1, param.amtBracketSeparate, param.amtBracket), line.F6251X.6 * param.amtLowRate,
+      line.F6251X.6 * param.amtHighRate - if(line.US.amtBandSeparateX == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "Form 6251 (2026), lines 7 and 39"
+  # Part III, lines 12 and 16 to 40, on line 6 without lines 2c through 3 (lines 13, 21 and the worksheet's are unchanged).
+  F6251X.18:
+    label: Tax at the AMT rates on line 17, without lines 2c through 3
+    formula: >-
+      round(if(line.F6251X.6 - min(line.F6251X.6, line.F6251.13) <= if(line.US.amtBandSeparateX == 1, param.amtBracketSeparate, param.amtBracket),
+      (line.F6251X.6 - min(line.F6251X.6, line.F6251.13)) * param.amtLowRate,
+      (line.F6251X.6 - min(line.F6251X.6, line.F6251.13)) * param.amtHighRate - if(line.US.amtBandSeparateX == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "Form 6251 (2026), lines 16 to 18"
+  F6251X.30:
+    label: Taxed at 15% in Part III, without lines 2c through 3
+    formula: "min(min(line.F6251X.6, line.F6251.13) - min(line.F6251.21, min(line.F6251X.6, line.F6251.13)), max(0, line.QDW.13 - (line.F6251.21 + line.QDW.5)))"
+    source: "Form 6251 (2026), lines 22 to 30"
+  F6251X.40:
+    label: Tentative tax with the capital gain rates, without lines 2c through 3
+    formula: >-
+      min(line.F6251X.18 + round(line.F6251X.30 * param.capitalGainRateMiddle, 2)
+      + round((min(line.F6251X.6, line.F6251.13) - (min(line.F6251.21, min(line.F6251X.6, line.F6251.13)) + line.F6251X.30)) * param.capitalGainRateTop, 2),
+      line.F6251X.39)
+    source: "Form 6251 (2026), lines 31 to 40"
+  AMTFEIWX.6:
+    label: Tentative tax with the foreign earned income exclusion, without lines 2c through 3
+    formula: >-
+      if(line.F6251X.6 <= 0, 0,
+      round(if(line.F6251X.6 + line.US.excludedForeign <= if(line.US.amtBandSeparateX == 1, param.amtBracketSeparate, param.amtBracket), (line.F6251X.6 + line.US.excludedForeign) * param.amtLowRate,
+      (line.F6251X.6 + line.US.excludedForeign) * param.amtHighRate - if(line.US.amtBandSeparateX == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+      - round(if(line.US.excludedForeign <= if(line.US.amtBandSeparateX == 1, param.amtBracketSeparate, param.amtBracket), line.US.excludedForeign * param.amtLowRate,
+      line.US.excludedForeign * param.amtHighRate - if(line.US.amtBandSeparateX == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2))
+    source: "Instructions for Form 6251 (2026), Foreign Earned Income Tax Worksheet—Line 7, on line 6 without lines 2c through 3"
+  F6251X.7:
+    label: Line 7 without lines 2c through 3
+    formula: "if(line.US.feie == 1, line.AMTFEIWX.6, if(line.QDW.applies == 1, line.F6251X.40, line.F6251X.39))"
+    source: "Form 6251 (2026), line 7, as F6251.7"
+  US.form6251:
+    label: Form 6251 is attached to the return (1 for yes)
+    formula: "if(line.F6251.7 > line.F6251.10 or (line.F6251.2g + line.F6251.3 < 0 and line.F6251X.7 > line.F6251.10), 1, 0)"
+    source: >-
+      Instructions for Form 6251 (2026), Who Must File: item 1, "Form 6251, line 7, is greater than line 10", and item 4
+      (F6251X); items 2 and 3 are credits Taxi doesn't claim (Forms 3800, 8834, 8911 and 8801)

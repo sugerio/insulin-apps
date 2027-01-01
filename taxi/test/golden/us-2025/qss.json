@@ -408,7 +408,7 @@
 }
 },
 "qss-claimable-widow":{
-"about":"Widowed at 22 (spouse died in 2024), a full-time student her parent can claim (she is her parent's qualifying child), pays over half the cost of the home where her son of 4 lived all year: a qualifying surviving spouse (exception c), the son not her dependent; Standard Deduction Worksheet for Dependents line 2 $20,450 under line 3; no earned income credit (Step 3, question 6)",
+"about":"Widowed at 22 (spouse died in 2024), a full-time student her parent can claim (she is her parent's qualifying child), pays over half the cost of the home where her son of 4 lived all year: a qualifying surviving spouse (exception c), the son not her dependent; Standard Deduction Worksheet for Dependents line 2 $20,450 under line 3; no earned income credit (Step 3, question 6). Her parent claims her, so files for more than getting tax back: she claims no one (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2025,
@@ -442,7 +442,8 @@
 "claimedAsDependent":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },

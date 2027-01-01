@@ -198,10 +198,10 @@ notes:
     applies: "line.US.joint == 1 and spouse.answer.hasTipsOrOvertime and spouse.answer.hasValidSSN and spouse.answer.qualifiedOvertime > spouse.line.US.boxOvertime"
   # 2025's, on the 2026 form's line 28, whose rows also ask, for each car, whether its original use started with you
   # and whether its final assembly was in the United States (Schedule 1-A (2026), line 28, (1) and (2)): the car's
-  # conditions asked on Deductions (carLoanQualifies) say Yes to both.
+  # conditions asked on Deductions (carLoanQualifies) say Yes to both, which the form has ticked (forms.yaml).
   CARLOANVIN:
     text: >-
       Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in
-      column (i), on the row with that car's interest, and check Yes under it for (1), its original use, and (2), its final
-      assembly in the United States. Taxi doesn't ask for the VIN
+      column (i), on the row with that car's interest, where Taxi ticked Yes for its original use and its final assembly
+      in the United States. Taxi doesn't ask for the VIN
     applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.30 > 0'

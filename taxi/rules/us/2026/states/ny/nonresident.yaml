@@ -77,6 +77,8 @@ questions:
   # IT-203-B's Schedule A (Figures §4 and §13): whether it applies to the job whose Form W-2 shows New York, and its day
   # counts (Chengjun Yuan's approval, SUG-12266 card f911a17a). One Schedule A a person: a Yes with more than one such
   # W-2 is refused (NYNRSCOPE.ownWages). The counts store only the numbers, kept out of logs and usage counts.
+  # The counts are drawn on the card only while Taxi works that Schedule A out (NYNR.ownScheduleADays), not beside a second
+  # such W-2 or for a joint IT-203's spouse, whose Schedule A is refused whatever its days.
   nyWorkedOutside:
     type: boolean
     module: income
@@ -91,6 +93,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Days you were employed at that job in {year} while you lived outside New York
     help: >-
@@ -100,6 +103,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Of those, Saturdays and Sundays you didn't work
     help: Form IT-203-B, line 1b. Count a Saturday or Sunday you worked as a workday instead.
@@ -107,6 +111,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Holidays you didn't work
     help: Form IT-203-B, line 1c.
@@ -114,6 +119,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Days of sick leave
     help: Form IT-203-B, line 1d.
@@ -121,6 +127,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Days of vacation
     help: Form IT-203-B, line 1e.
@@ -128,6 +135,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Other days you didn't work
     help: >-
@@ -137,6 +145,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Of the days you worked, the days you worked outside New York State
     help: >-
@@ -149,6 +158,7 @@ questions:
     type: count
     module: income
     parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
     max: 366
     ask: Of the days you worked outside New York State, the normal workdays you worked at home that are New York days
     help: >-
@@ -403,6 +413,10 @@ lines:
   NYNR.ownScheduleARefused:
     label: This person's Schedule A is one Taxi refuses whatever its days (1 for yes)
     formula: 'if(line.NYNR.ownScheduleA == 1 and (line.NYNR.ownW2s > 1 or (person.role == "spouse" and line.IT203.joint == 1)), 1, 0)'
+  # Whether Income draws the Schedule A's days (their askedWhen): where they are read, a Schedule A Taxi works out.
+  NYNR.ownScheduleADays:
+    label: This person's Form IT-203-B Schedule A is worked out from their days, so they are asked (1 for yes)
+    formula: "if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownScheduleARefused == 0, 1, 0)"
   # Form IT-203-B, Schedule A, for the one job of this person with workdays in and outside New York State (IT-203-B
   # (2026), lines 1a to 1p).
   IT203B.1a:

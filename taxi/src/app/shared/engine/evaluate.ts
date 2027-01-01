@@ -382,6 +382,12 @@ export class Evaluation {
         const reads: string[] = [];
         if (this.formula(when, person.id, reads, []).value === null) for (const key of reads) walk(key);
       }
+      // A nonresident's return of a state that prepares no part-year resident's return turns on where the person lived
+      // once they have its wages (stateKind): those questions stay asked once answered, so a move from New York that
+      // left out the IT-203 can be changed where no return of theirs asks them (a Floridian's).
+      for (const state of this.rules.states) {
+        if (state.kinds.includes("nonresident") && !state.kinds.includes("partYear")) walk(this.key(person.id, ["state", "kind"], state.code));
+      }
       // A form to add or a note changes the return too: the questions they read are asked, as a result line's are.
       for (const each of [...this.rules.formsToAdd, ...this.rules.notes]) {
         const reads: string[] = [];

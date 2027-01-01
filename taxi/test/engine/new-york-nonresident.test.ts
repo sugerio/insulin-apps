@@ -4,6 +4,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { formsNotOut, formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
+import { partApplies } from "../../src/app/shared/progress.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
@@ -58,6 +59,12 @@ const NONRESIDENT = [
   "nyDaysSick", "nyDaysVacation", "nyDaysOther", "nyDaysOutside", "nyDaysHome", "nyHomeOfficeEmployer", "nyOtherW2NyWork",
 ];
 const askedOf = (input: EngineInput, personId = "p1") => person(input, personId).questions.filter((id) => NONRESIDENT.includes(id)).sort();
+// The Schedule A days Income's card draws (ModuleStep's partApplies), each part's askedWhen line worked out on the saved answers.
+const SCHEDULE_A_DAYS = ["nyDaysTotal", "nyDaysWeekend", "nyDaysHolidays", "nyDaysSick", "nyDaysVacation", "nyDaysOther", "nyDaysOutside", "nyDaysHome"];
+const drawnOf = (input: EngineInput, personId = "p1") => {
+  const evaluation = new Evaluation(rules, input);
+  return SCHEDULE_A_DAYS.filter((id) => partApplies(rules, rules.questions.get(id)!, () => "", (each) => evaluation.line(personId, each).value?.toString() !== "0"));
+};
 
 // A New Jersey resident with $85,000 of New York wages (box 16 = box 1): line 45 1.0000.
 const njWages = golden("ny-nr-nj-wages");
@@ -117,8 +124,10 @@ describe("Form IT-203's New York wages (line 1)", () => {
     expect(refused(changed(scheduleA, { nyHomeOfficeEmployer: true }))).toContain("Your employer made your home office one of its own offices");
     const second = [...scheduleA.slips, w2("p1-w2-1", { "1": "20000", "2": "2000", "3": "20000", "4": "1240", "5": "20000", "6": "290", "15": "NY", "16": "20000", "17": "900" }, "Midtown Advisory LLC")];
     expect(refused(changed(scheduleA, {}, second))).toContain("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs");
-    // Refused whatever the days: they aren't asked then.
+    // Refused whatever the days: they aren't asked then, nor drawn on Income's card (the e2e test SUG-14642).
     expect(askedOf(changed(scheduleA, {}, second))).not.toContain("nyDaysTotal");
+    expect(drawnOf(changed(scheduleA, {}, second))).toEqual([]);
+    expect(drawnOf(scheduleA)).toEqual(SCHEDULE_A_DAYS);
     // Two New York jobs with every workday in New York: both W-2s' box 1.
     expect(line(changed(scheduleA, { nyWorkedOutside: false }, second), "IT203.1s")).toBe("130000");
   });
@@ -264,6 +273,17 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     const floridian = changed(scheduleA, { livedInStateAllYear: undefined });
     expect(line(floridian, "IT203.files")).toBeNull();
     expect(person(floridian).missing.map((each) => each.question)).toEqual(["livedInStateAllYear"]);
+    // Once answered, those questions stay asked, though the kind is none and no return of the Floridian's asks them, so
+    // a move from New York can be changed back on Personal info (the e2e test SUG-14642).
+    const fromNewYork = changed(scheduleA, { livedInStateAllYear: false, residence1State: "NY", residence2State: "FL", residence2From: "2026-06-15" });
+    expect(line(fromNewYork, "IT203.files")).toBe("0");
+    expect(person(fromNewYork).questions).toEqual(expect.arrayContaining(["livedInStateAllYear", "residence1State", "residence2State", "residence2From"]));
+    // As on a Floridian couple's joint return where the spouse without the New York W-2 moved from New York: theirs stay asked.
+    const floridians = golden("nj-nr-joint-one-earner");
+    const newYorkW2 = floridians.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip));
+    const spouseFromNewYork = changed(floridians, { livedInStateAllYear: false, residence1State: "NY", residence2State: "FL", residence2From: "2026-06-15" }, newYorkW2, "p2");
+    expect(line(spouseFromNewYork, "IT203.files")).toBe("0");
+    expect(person(spouseFromNewYork, "p2").questions).toEqual(expect.arrayContaining(["livedInStateAllYear", "residence1State", "residence2State", "residence2From"]));
     // New Jersey's credit for New York's tax waits on it too, asking neither of its entries meanwhile.
     const pair = golden("nj-coj-pair-ny-commuter");
     const waiting = changed(pair, { livedInStateAllYear: undefined });
@@ -407,8 +427,9 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
       {},
     );
     expect(refused(both)).toContain("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for your spouse's job");
-    // Refused whatever the days: the spouse isn't asked them.
+    // Refused whatever the days: the spouse isn't asked them, nor drawn them.
     expect(askedOf(changed(both, { nyDaysTotal: undefined, nyDaysOutside: undefined }, undefined, "p2"), "p2")).not.toContain("nyDaysTotal");
+    expect(drawnOf(changed(both, { nyDaysTotal: undefined, nyDaysOutside: undefined }, undefined, "p2"), "p2")).toEqual([]);
   });
 
   it("refuses a W-2 that names Yonkers, as Form IT-201 does, whatever the answer about work in Yonkers", () => {

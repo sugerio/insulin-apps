@@ -7,7 +7,7 @@ import {MIGRATIONS_DIR,splitSql} from './helpers/platform.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,readdir} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
@@ -82,5 +82,5 @@ test('Chrome: a signer types into a labelled Text field, beside two signatures o
   const printed=render.fields.find(f=>f.id==='printed')!,signature=render.fields.find(f=>f.id==='ana-sig')!;
   assert.deepEqual([printed.type,printed.value,printed.renderer.name],['Text','Alexandra Montgomery',TEXT_RENDERER]);
   assert.equal(signature.renderer.name,TYPED_SIGNATURE_FONT);assert.ok(signature.geometry.x+signature.geometry.width<=.23*600+1e-9,'recorded inside its box, clear of the signature beside it');
- }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(done=>proxy.close(()=>done()));await vite.close();await mf.dispose();}}
+ }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(done=>proxy.close(()=>done()));await vite.close();await mf.dispose();await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}}
 });

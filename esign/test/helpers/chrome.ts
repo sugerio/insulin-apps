@@ -54,6 +54,8 @@ type Run = {
   ended: Promise<void>;
   /** Resolves once its stderr has closed: Chrome and every process it started have ended. */
   closed: Promise<void>;
+  /** Set by a stop once Chrome has ended: how it was stopped. */
+  stopped?: string;
   /** Set by a stop: whether its stderr had closed in time. */
   drained?: boolean;
   /** The end of its stderr so far. */
@@ -76,22 +78,23 @@ function launch(executable: string, profile: string, proxyPort: number): Run {
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--proxy-server=http://127.0.0.1:${proxyPort}`,
     '--proxy-bypass-list=<-loopback>', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  // Read continuously, so Chrome never blocks on a full pipe; only the end is kept.
-  let tail = Buffer.alloc(0), cut = false;
-  child.stderr!.on('data', (chunk: Buffer) => {
-    tail = Buffer.concat([tail, chunk]);
-    if (tail.length > STDERR_BYTES) { tail = tail.subarray(tail.length - STDERR_BYTES); cut = true; }
-  });
   let done!: () => void;
+  let tail = Buffer.alloc(0), cut = false;
   const run: Run = {
     child, profile, startedAt: Date.now(),
     ended: new Promise<void>(resolve => { done = resolve; }),
-    closed: new Promise<void>(resolve => child.stderr!.once('close', () => resolve())),
+    // A start without file descriptors to spare (EMFILE, ENFILE) has no stderr.
+    closed: child.stderr ? new Promise<void>(resolve => child.stderr!.once('close', () => resolve())) : Promise.resolve(),
     stderr: () => (cut ? '…' : '') + tail.toString('utf8'),
   };
   child.once('exit', (code, signal) => { run.end ??= { code, signal }; done(); });
   // A start that fails has no pid and may never emit `exit`; a failed kill emits `error` too, and changes nothing.
   child.on('error', error => { if (child.pid === undefined) { run.end ??= { error }; done(); } });
+  // Read continuously, so Chrome never blocks on a full pipe; only the end is kept.
+  child.stderr?.on('data', (chunk: Buffer) => {
+    tail = Buffer.concat([tail, chunk]);
+    if (tail.length > STDERR_BYTES) { tail = tail.subarray(tail.length - STDERR_BYTES); cut = true; }
+  });
   return run;
 }
 
@@ -129,11 +132,11 @@ async function halt(run: Run, graceMs: number): Promise<string> {
  */
 async function dispose(run: Run, graceMs: number): Promise<string> {
   try {
-    const how = await halt(run, graceMs);
+    const how = run.stopped = await halt(run, graceMs);
     run.drained = await within(run.closed, CLOSE_MS);
     return how;
   } finally {
-    run.child.stderr!.destroy();
+    run.child.stderr?.destroy();
     // Chrome can still be writing its profile as it exits; retry removing it.
     if (run.end) await rm(run.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
@@ -154,7 +157,12 @@ async function attempt(run: Run, startupMs: number, graceMs: number, name: strin
   const took = Date.now() - run.startedAt, exited = Boolean(run.end);
   let how: string, problem = '';
   try { how = await dispose(run, graceMs); }
-  catch (error) { how = 'not stopped'; problem = `; ${(error as Error).message}`; }
+  catch (error) {
+    // Either Chrome outlived SIGKILL, or it ended and its profile couldn't be removed.
+    const message = (error as Error).message;
+    if (run.stopped === undefined) { how = 'not stopped'; problem = `; ${message}`; }
+    else { how = run.stopped; problem = `; its profile could not be removed: ${message}`; }
+  }
   const what = exited
     ? `${name} exited after ${seconds(took)} (${ending(run)})`
     : `${name} was not ready after ${seconds(took)} (${held(file)}), ${how} (${ending(run)})`;

@@ -4,6 +4,7 @@
 // stderr. Stopping sends SIGTERM, then SIGKILL, until the exit is seen, and removes the profile.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {chmod,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -26,7 +27,7 @@ const port=(value:string)=>`mkdir -p "$profile" && printf '${value}' > "$profile
 const READY=port('4242\\n/devtools/browser/synthetic');
 
 test('a Chrome that exits at once is started once more with a fresh profile, then fails naming its exit code and what it printed',{timeout:60000},async()=>{
- const f=await fake('echo "synthetic: no display for $(basename "$profile")" >&2\nexit 3');
+ const f=await fake('mkdir -p "$profile" && : > "$profile/Local State"\necho "synthetic: no display for $(basename "$profile")" >&2\nexit 3');
  try{
   // A deadline far away: an exit is seen at once, not when the deadline passes.
   const started=Date.now();
@@ -51,10 +52,15 @@ test('a Chrome killed by a signal is named by its signal, not taken as still run
 });
 
 test('a start whose processes outlive it by more than 2 s is reported so',{timeout:60000},async()=>{
- const f=await fake('(trap "" TERM; sleep 4) &\necho "synthetic: left a process behind" >&2\nexit 3');
+ // Each start leaves a process holding its stderr, and notes its pid in `helpers`.
+ const f=await fake('(trap "" TERM; exec sleep 4) &\necho $! >> "$(dirname "$profile")/helpers"\necho "synthetic: left a process behind" >&2\nexit 3');
  try{
   await assert.rejects(startChrome({...f.options,startupMs:20000}),/first start exited after \d+\.\d s \(exit code 3\), and a process it started still held its stderr 2\.0 s later; its stderr ended "synthetic: left a process behind\\n"/);
- }finally{await f.remove();}
+ }finally{
+  const helpers=join(f.dir,'helpers');
+  if(existsSync(helpers))for(const pid of (await readFile(helpers,'utf8')).trim().split('\n').map(Number))try{process.kill(pid,'SIGKILL');}catch{}
+  await f.remove();
+ }
 });
 
 test('a Chrome that cannot be started says so, twice',{timeout:60000},async()=>{
@@ -64,10 +70,26 @@ test('a Chrome that cannot be started says so, twice',{timeout:60000},async()=>{
  }finally{await f.remove();}
 });
 
+test('a Chrome that cannot be started for want of file descriptors fails the test with the reason, twice, not the whole run',{timeout:60000},async()=>{
+ const f=await fake('exit 0');
+ try{
+  // In a node of its own with few file descriptors, all taken before the start, so spawning fails with EMFILE.
+  const options=JSON.stringify({dir:f.dir,proxyPort:9,executable:f.options.executable,startupMs:1000,graceMs:500});
+  const program=`import {openSync,closeSync} from 'node:fs';import {startChrome} from ${JSON.stringify(new URL('./helpers/chrome.ts',import.meta.url).href)};
+const fds=[];try{for(;;)fds.push(openSync('/dev/null','r'));}catch{}
+const outcome=await startChrome({...${options},diagnostic:()=>{}}).then(()=>'started',(error)=>error.message);
+for(const fd of fds)closeSync(fd);console.log(JSON.stringify(outcome));`;
+  const {stdout}=await new Promise<{stdout:string}>((resolve,reject)=>execFile('/bin/sh',['-c','ulimit -n 64 && exec "$0" --input-type=module -e "$1"',process.execPath,program],{timeout:30000},(error,stdout,stderr)=>error?reject(new Error(`${error.message}\n${stderr}`)):resolve({stdout})));
+  const outcome=JSON.parse(stdout) as string;
+  assert.match(outcome,/first start exited after \d+\.\d s \(could not be started: spawn \S+ EMFILE\).*second start, with a fresh profile, exited after \d+\.\d s \(could not be started: spawn \S+ EMFILE\)/);
+ }finally{await f.remove();}
+});
+
 test('only the end of a long stderr is kept',{timeout:60000},async()=>{
- const f=await fake('i=0; while [ $i -lt 400 ]; do echo "synthetic noise $i, a line long enough to fill the buffer sooner" >&2; i=$((i+1)); done\necho "synthetic: the last line" >&2\nexit 1');
+ const f=await fake('i=0; while [ $i -lt 3000 ]; do echo "synthetic noise $i, a line long enough to fill the buffer sooner" >&2; i=$((i+1)); done\necho "synthetic: the last line" >&2\nexit 1');
  try{
   await assert.rejects(startChrome({...f.options,startupMs:20000}),(error:Error)=>{
+   assert.match(error.message,/first start exited after .*second start, with a fresh profile, exited after /);
    const tails=[...error.message.matchAll(/its stderr ended ("(?:[^"\\]|\\.)*")/g)].map(m=>JSON.parse(m[1]!) as string);
    assert.equal(tails.length,2);
    for(const tail of tails){assert.ok(tail.startsWith('…')&&tail.endsWith('synthetic: the last line\n'));assert.ok(tail.length<=4097,`kept ${tail.length}`);assert.ok(!tail.includes('synthetic noise 0,'));}
@@ -90,8 +112,33 @@ test('a Chrome that never writes its port, and ignores SIGTERM, is killed after 
  }finally{await f.remove();}
 });
 
+test('a DevToolsActivePort still partly written at the deadline is quoted in the failure',{timeout:60000},async()=>{
+ const f=await fake(`${port('4242')}\nexec sleep 30`);
+ try{
+  // A deadline the stand-in is sure to have written the file by, however busy the machine.
+  await assert.rejects(startChrome({...f.options,startupMs:3000}),/first start was not ready after \d+\.\d s \(DevToolsActivePort held "4242"\), ended by SIGTERM \(signal SIGTERM\).*second start, with a fresh profile, was not ready after \d+\.\d s \(DevToolsActivePort held "4242"\)/);
+ }finally{await f.remove();}
+});
+
+test('a profile that cannot be removed after Chrome was stopped is reported as that, not as a Chrome still running',{timeout:60000,skip:process.getuid?.()===0&&'root can remove any profile'},async()=>{
+ // A folder in the profile whose contents can't be removed: no write permission on it. A deadline it is sure to be made by.
+ const f=await fake('mkdir -p "$profile/locked/synthetic" && chmod 500 "$profile/locked"\nexec sleep 30');
+ try{
+  await assert.rejects(startChrome({...f.options,startupMs:3000}),(error:Error)=>{
+   assert.match(error.message,/first start was not ready after \d+\.\d s \(no DevToolsActivePort\), ended by SIGTERM \(signal SIGTERM\); its stderr was empty; its profile could not be removed: \S+/);
+   assert.match(error.message,/second start, with a fresh profile, was not ready after \d+\.\d s \(no DevToolsActivePort\), ended by SIGTERM \(signal SIGTERM\); its stderr was empty; its profile could not be removed: /);
+   assert.doesNotMatch(error.message,/not stopped/);
+   return true;
+  });
+  assert.equal((await f.starts()).length,2,'a stopped start is followed by one more');
+ }finally{
+  for(const profile of ['chrome','chrome-2'])if(existsSync(join(f.dir,profile,'locked')))await chmod(join(f.dir,profile,'locked'),0o700);
+  await f.remove();
+ }
+});
+
 test('a first start that is never ready is stopped, and a second that is passes, with a diagnostic line',{timeout:60000},async()=>{
- const f=await fake(`if [ ! -e "$(dirname "$profile")/first" ]; then : > "$(dirname "$profile")/first"; echo "synthetic: first start stuck" >&2; exec sleep 30; fi\n${READY}\nexec sleep 30`);
+ const f=await fake(`if [ ! -e "$(dirname "$profile")/first" ]; then : > "$(dirname "$profile")/first"; mkdir -p "$profile" && : > "$profile/Local State"; echo "synthetic: first start stuck" >&2; exec sleep 30; fi\n${READY}\nexec sleep 30`);
  let chrome:Chrome|undefined;
  try{
   chrome=await startChrome(f.options);

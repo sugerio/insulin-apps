@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,readdir} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
@@ -163,5 +163,5 @@ test('Chrome completes two typed positioned signatures using server previews',{s
   };
   for(const kind of ['occluded','replacement','wrong-page','extra-page'] as const){const damaged=await mutant(kind);await assert.rejects(()=>verifyPixels(damaged,['a','a2','a3','b']),kind==='extra-page'?/exactly two PDF pages/:/Visible signature mismatch/,`${kind} must fail the pixel oracle for the expected reason`);}
 
- }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(resolve=>proxy.close(()=>resolve()));await vite.close();await mf.dispose();}}
+ }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(resolve=>proxy.close(()=>resolve()));await vite.close();await mf.dispose();await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}}
 });

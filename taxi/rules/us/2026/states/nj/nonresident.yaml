@@ -191,6 +191,20 @@ lines:
   NJNR.partYearFiler:
     label: The NJ-1040NR is a part-year nonresident's (1 for yes)
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
+  # Spouses who were both nonresidents all year, only one of them with New Jersey income, may file that spouse's separate
+  # NJ-1040NR instead of the joint one ([NRI-26] p.4), which can cost less or more: Taxi prepares the joint one and says
+  # so on the worksheet (SUG-14408 M3; Taxi Lead's decision on SUG-14465). Only when the other spouse has income in
+  # column A: without it, the joint return's Table B and two exemptions never cost more.
+  NJNR.separateAllowed:
+    label: The joint NJ-1040NR of spouses who were both nonresidents all year, only one of them with New Jersey income (1 for yes)
+    formula: >-
+      if(line.NJNR.files == 1 and line.NJ.joint == 1 and person.role == "self" and person.province != "NJ" and spouse.person.province != "NJ"
+      and line.NJ.partYear == 0 and spouse.line.NJ.partYear == 0 and line.NJNR.has + spouse.line.NJNR.has == 1
+      and if(line.NJNR.has == 1, spouse.line.NJNR.own15A + spouse.line.NJNR.own16A + spouse.line.NJNR.own17A,
+      line.NJNR.own15A + line.NJNR.own16A + line.NJNR.own17A) > 0, 1, 0)
+    source: >-
+      [NRI-26] p.4: "If both you and your spouse were nonresidents for the entire tax year, and only one of you had income
+      from New Jersey sources, that spouse can file a separate New Jersey return even if a joint federal return was filed"
   NJNR.refundOnly:
     label: The NJ-1040NR is filed at or under the filing threshold, for a refund (1 for yes)
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.required == 0 and line.NJNR.50 + line.NJNR.51 > 0, 1, 0)'

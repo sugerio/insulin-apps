@@ -513,12 +513,12 @@ lines:
     label: The property tax credit, and the least saving for the deduction, for this return (a part-year resident's prorated)
     formula: "if(line.NJ.sameHome == 1, param.njPropertyTaxCreditSeparate, param.njPropertyTaxCredit) * line.NJ.months / 12"
     source: "[I-26] p.30 and p.41, Line 56: \"Compare the prorated amount to line 7\"; GIT-6 p.13: $37.50 for 9 months"
-  # Eligible when line 29 is over the filing threshold, or for someone 65 or older, blind or disabled ([I-26] p.25): a
-  # part-year resident's line 29 is the resident period's, read literally (SUG-13783 §2.3), besides the year's income the
-  # filing requirement reads. A full-year resident required to file has line 29 over it.
+  # Eligible when line 29 is over the filing threshold ([I-26] p.25): a part-year resident's line 29 is the resident
+  # period's, read literally (SUG-13783 §2.3), besides the year's income the filing requirement reads. At or under it,
+  # someone 65 or older, blind or disabled gets the credit only, never the deduction (NJ.propertyTaxCreditOnly; SUG-14462 T1).
   NJ.worksheetH:
     label: The return completes Worksheet H (1 for yes)
-    formula: "if(line.NJ.required == 1 and (line.NJ1040.29 > line.NJ.threshold or line.NJ1040.7 + line.NJ1040.8 > 0) and line.NJ1040.40a > 0, 1, 0)"
+    formula: "if(line.NJ.required == 1 and line.NJ1040.29 > line.NJ.threshold and line.NJ1040.40a > 0, 1, 0)"
   NJWSH.1:
     label: "Worksheet H, line 1: property taxes (line 40a)"
     formula: "if(line.NJ.worksheetH == 1, line.NJ1040.40a, 0)"
@@ -591,9 +591,13 @@ lines:
   NJ.propertyTaxCreditOnly:
     label: The $50 property tax credit of someone 65 or older, blind or disabled, at or under the filing threshold (1 for yes)
     # The exemptions first: under the threshold, line 40a (the rent or the property taxes, asked as figures) changes
-    # only the return of someone 65 or older, blind or disabled, so it isn't asked of anyone else.
-    formula: "if(line.NJ.required == 0 and line.NJ1040.7 + line.NJ1040.8 > 0 and line.NJ1040.40a > 0, 1, 0)"
-    source: "[I-26] p.25, Seniors or Blind/Disabled Persons Not Required to File Form NJ-1040"
+    # only the return of someone 65 or older, blind or disabled, so it isn't asked of anyone else. A part-year resident
+    # required to file by the year's income, whose line 29 (the resident period's) is at or under the threshold, gets it
+    # too: the paragraph's test is line 29 (SUG-14462 T1).
+    formula: "if((line.NJ.required == 0 or line.NJ1040.29 <= line.NJ.threshold) and line.NJ1040.7 + line.NJ1040.8 > 0 and line.NJ1040.40a > 0, 1, 0)"
+    source: >-
+      [I-26] p.25, Seniors or Blind/Disabled Persons Not Required to File Form NJ-1040: 65 or older, blind or disabled,
+      with line 29 at or under the threshold, "you qualify for a Property Tax Credit"
   NJ1040.56:
     label: "Property tax credit"
     formula: >-

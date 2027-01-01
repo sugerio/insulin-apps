@@ -204,6 +204,42 @@ describe("a nonresident's NJ-1040NR (nj-nr-florida-resident-nj-wages)", () => {
     expect(formsToAdd(rules, new Evaluation(rules, input), "p1").map((each) => each.form)).toContain("A copy of your federal return, with your NJ-1040NR");
   });
 
+  it("says on the worksheet of a joint one, both spouses nonresidents all year and one with New Jersey income, that the separate one is allowed", () => {
+    // [NRI-26] p.4 (SUG-14408 M3): the joint NJ-1040NR's $804 against the tax check's $350 on the earner's separate one.
+    const note = "let that spouse file a separate NJ-1040NR instead of this joint one";
+    expect(lines(golden("nj-nr-joint-one-earner"), ["NJNR.42", "NJNR.separateAllowed"])).toEqual(["804", "1"]);
+    expect(njNotes(golden("nj-nr-joint-one-earner"))).toContain(note);
+    // Both with New Jersey income, a nonresident alone, or a mover: no such note.
+    const both = changed("nj-nr-joint-one-earner", { add: [w2("p2-w2-nj", { "1": "10000", "3": "10000", "5": "10000", "15": "NJ", "16": "10000", "17": "200" }, "Trenton Example Labs", "p2")] });
+    expect(line(both, "NJNR.separateAllowed")).toBe("0");
+    expect(njNotes(both)).not.toContain(note);
+    expect(njNotes(golden("nj-nr-florida-resident-nj-wages"))).not.toContain(note);
+    expect(njNotes(golden("nj-py-nr-to-texas"))).not.toContain(note);
+    // A couple who both moved from New Jersey to Texas on May 1, one keeping New Jersey wages after the move: part-year
+    // residents, not nonresidents all year.
+    const movers = changed("nj-nr-joint-one-earner", {
+      people: { p1: { province: "TX" }, p2: { province: "TX" } },
+      answers: {
+        p1: { livedInStateAllYear: false, residence1State: "NJ", residence2State: "TX", residence2From: "2026-05-01", njResidentWages: "15000", njNonresidentWages: "10000", njResidentWithheld: "300" },
+        p2: { livedInStateAllYear: false, residence1State: "NJ", residence2State: "TX", residence2From: "2026-05-01", njResidentWages: "30000", njNonresidentWages: "0" },
+      },
+      slips: golden("nj-nr-joint-one-earner").slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "15": "TX" } } : slip)),
+    });
+    expect(lines(movers, ["NJ.partYear", "NJNR.files", "NJNR.separateAllowed"])).toEqual(["1", "1", "0"]);
+    expect(njNotes(movers)).not.toContain(note);
+    // The other spouse without income: the joint return, with Table B and both exemptions, is never the dearer.
+    const alone = changed("nj-nr-joint-one-earner", { answers: { p2: { hasWages: false } }, slips: golden("nj-nr-joint-one-earner").slips.filter((slip) => slip.person === "p1") });
+    expect(lines(alone, ["NJNR.29A", "NJNR.42", "NJNR.separateAllowed"])).toEqual(["25000", "333", "0"]);
+    expect(njNotes(alone)).not.toContain(note);
+    // The spouse the New Jersey earner and the person preparing without income: the same, read on the other spouse.
+    const spouseEarns = changed("nj-nr-joint-one-earner", {
+      answers: { p1: { hasWages: false }, p2: { njNrTelecommute: false, njDwelling: false, njNrEstimatedPayments: "0" } },
+      slips: golden("nj-nr-joint-one-earner").slips.filter((slip) => slip.person === "p1").map((slip) => ({ ...slip, id: "p2-w2-nj", person: "p2" })),
+    });
+    expect(lines(spouseEarns, ["NJNR.15B", "NJNR.separateAllowed"])).toEqual(["25000", "0"]);
+    expect(njNotes(spouseEarns)).not.toContain(note);
+  });
+
   it("is a nonresident's return only with New Jersey wages, and names the NJ-1040NR, never the NJ-1040, in its texts (#255's F3)", () => {
     const evaluation = new Evaluation(rules, golden("nj-nr-florida-resident-nj-wages"));
     expect(evaluation.stateReturns("p1")).toEqual([{ code: "NJ", kind: "nonresident" }]);
@@ -263,6 +299,24 @@ describe("Schedule NJ-COJ of a part-year resident", () => {
     // Not asked of a full-year resident (pair A) nor of a mover whose other state doesn't tax wages (Florida).
     expect(person(golden("nj-coj-pair-ny-commuter")).questions).not.toContain("njPyOtherStateWages");
     expect(person(golden("nj-py-from-florida-credits-agree")).questions).not.toContain("njPyOtherStateWages");
+  });
+
+  it("takes on line 1 at most the resident period's wages (line 15), though the other state's return taxed the year's", () => {
+    // Pair B's New York return, entered whole: all $100,000 of the year's wages and its $4,866 of tax on them. Only the
+    // $54,000 earned after the move are line 1's ([I-26] p.33), and box 9a the tax on them, $4,866 × 54,000 / 100,000 =
+    // $2,628 (p.34): the credit the golden case's prorated entries give. Capped only at line 29 ($54,300), line 3 would be
+    // 1.0000000 (SUG-14408 M2).
+    const whole = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "4866" } } });
+    expect(lines(whole, ["NJ1040.15", "NJCOJ.1", "NJCOJ.3", "NJCOJ.9a", "NJ1040.44"])).toEqual(["54000", "54000", "0.9944751", "2628", "1468"]);
+    expect(blockers(whole)).toEqual([]);
+  });
+
+  it("takes on box 9a only the tax on line 1's part of the income entered, when a cap lowers line 1", () => {
+    // $1,000 of tax on $100,000: $540 on line 1's $54,000, less than line 8's $1,468, so it is the credit (SUG-14462 T4).
+    const binds = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "1000" } } });
+    expect(lines(binds, ["NJCOJ.1", "NJCOJ.9a", "NJCOJ.8B", "NJ1040.44"])).toEqual(["54000", "540", "1468", "540"]);
+    // No cap lowers line 1: box 9a is the tax entered.
+    expect(lines(golden("nj-py-pair-from-ny"), ["NJCOJ.1", "NJCOJ.9a"])).toEqual(["54000", "2628"]);
   });
 });
 
@@ -427,8 +481,14 @@ describe("what a part-year resident and a nonresident are asked, and what each r
     for (const id of ["njMedicalExpenses", "njPropertyTax", "njRent", "njEstimatedPayments", "njCojIncome", "njCojTax"]) {
       expect(rules.questions.get(id)!.help, id).toMatch(/If you lived in New Jersey for only part of (\{year\}|2026)/);
     }
-    // Only when the NJ-1040NR is prepared, which asks for the rest: without it, no payment is left off both returns.
+    // Only when the NJ-1040NR is prepared, which asks for the rest: without it, no payment is left off both returns. A
+    // payment goes by the months whose tax it pays, not by when it was made ([I-26] p.42; GIT-6 p.16; SUG-14462 T2).
     expect(rules.questions.get("njEstimatedPayments")!.help).toContain("and Taxi also prepares your NJ-1040NR");
+    expect(rules.questions.get("njEstimatedPayments")!.help).toContain("only the payments for the months you lived in New Jersey (those made to meet the tax of those months), whenever you made them");
+    // Medical expenses incurred and paid while a resident ([I-26] p.23; T3); the property tax credit prorated by the months
+    // in a main home there, which Taxi leaves to the person ([I-26] p.41; SUG-14408 L4).
+    expect(rules.questions.get("njMedicalExpenses")!.help).toContain("only those you incurred and paid while you lived there");
+    expect(rules.questions.get("njHomeStatus")!.help).toContain("lower line 56 by hand in proportion to the months you had one, then work out line 66");
     // On a joint part-year NJ-1040, the spouse's wages count for Schedule NJ-COJ too.
     expect(rules.questions.get("njPyOtherStateWages")!.ask).toContain("or your spouse, on a joint return");
   });
@@ -456,16 +516,21 @@ describe("what a part-year resident and a nonresident are asked, and what each r
     );
   });
 
-  it("gives a part-year resident 65 or older the property tax deduction or credit though line 29 is at or under the threshold", () => {
+  it("gives a part-year resident 65 or older the property tax credit, never the deduction, though line 29 is at or under the threshold", () => {
     // Out of New Jersey on May 1 with $5,400 of New Jersey income (line 29) and $73,200 for the year: required, and 65 or
-    // older, so eligible ([I-26] p.25: line 29 over the threshold, or 65 or older, blind or disabled). $6,000 of rent is
-    // $1,080 (line 40a); the deduction saves $15 (1.4% of $4,725 less 1.4% of $3,625, rounded), under the credit of $50 × 4
-    // / 12 = $16.67, so line 56 takes the credit, $17.
+    // older with line 29 at or under the threshold, so the property tax credit only ([I-26] p.25): $50 × 4 / 12 = $16.67,
+    // $17 on line 56, with $6,000 of rent (line 40a $1,080).
     const senior = changed("nj-py-nr-to-texas", { people: { p1: { birthDate: "1958-03-03" } }, answers: { p1: { njResidentWages: "5000" } } });
-    expect(lines(senior, ["NJ1040.29", "NJ.required", "NJ1040.40a", "NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["5400", "1", "1080", "1", "0", "17"]);
+    expect(lines(senior, ["NJ1040.29", "NJ.required", "NJ1040.40a", "NJ.propertyTaxCreditOnly", "NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["5400", "1", "1080", "1", "0", "0", "17"]);
+    // With $12,000 of rent, Worksheet H's deduction would save $30, more than the credit: still the credit, and the tax on
+    // the whole $4,733 ($66), as golden nj-py-senior-credit-only holds (SUG-14462 T1).
+    const moreRent = changed("nj-py-nr-to-texas", { people: { p1: { birthDate: "1958-03-03" } }, answers: { p1: { njResidentWages: "5000", njRent: "12000" } } });
+    expect(lines(moreRent, ["NJ1040.40a", "NJ1040.41", "NJ1040.43", "NJ1040.56"])).toEqual(["2160", "0", "66", "17"]);
     // Under 65, neither.
     const younger = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "5000" } } });
-    expect(lines(younger, ["NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["0", "0", "0"]);
+    expect(lines(younger, ["NJ.propertyTaxCreditOnly", "NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["0", "0", "0", "0"]);
+    // Over the threshold, Worksheet H chooses, as for the golden case's mover (the deduction).
+    expect(lines(golden("nj-py-nr-to-texas"), ["NJ.propertyTaxCreditOnly", "NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["0", "1", "1080", "0"]);
   });
 
   it("names the part-year resident return of a state the person lived in, not its nonresident return or an agreement's refund", () => {

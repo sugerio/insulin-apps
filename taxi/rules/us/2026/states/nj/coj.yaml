@@ -59,8 +59,13 @@ lines:
       York, the New York State amount actually taxed (Form IT-203), never the federal column
   NJCOJ.1:
     label: "Schedule NJ-COJ, line 1: income properly taxed by both New Jersey and the other jurisdiction"
-    formula: "min(line.NJCOJ.taxedIncome, line.NJCOJ.2)"
-    source: "[COJ-26] line 1: \"The amount on line 1 cannot exceed the amount on line 2\"; [I-26] p.32"
+    # Taxi's Schedule NJ-COJ is for wages only (R-COJ3), so line 1 is also at most line 15, the wages New Jersey taxes: a
+    # part-year resident's are the resident period's, the only ones line 1 may hold (SUG-14408 M2).
+    formula: "min(line.NJCOJ.taxedIncome, line.NJ1040.15, line.NJCOJ.2)"
+    source: >-
+      [COJ-26] line 1: "The amount on line 1 cannot exceed the amount on line 2"; [I-26] p.32; [I-26] p.33, Part-Year
+      Residents: "Enter on line 1 only the income derived from the other jurisdiction during the period of time you were a
+      New Jersey resident"
   NJCOJ.2:
     label: "Schedule NJ-COJ, line 2: income subject to tax by New Jersey (NJ-1040, line 29)"
     formula: "if(line.NJCOJ.applies == 1, line.NJ1040.29, 0)"
@@ -102,8 +107,8 @@ lines:
   NJCOJ.8B:
     label: "Schedule NJ-COJ, line 8, column B: the allowable credit (line 7 times line 3)"
     formula: "round(line.NJCOJ.7B * line.NJCOJ.3, 0)"
-  NJCOJ.9a:
-    label: "Schedule NJ-COJ, box 9a: the income or wage tax paid to the other jurisdiction on line 1's income"
+  NJCOJ.taxedTax:
+    label: The other state's tax, from its return Taxi prepares or as entered for Schedule NJ-COJ's box 9a
     formula: >-
       if(line.NJCOJ.applies == 1, round(otherStateTax(if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15),
       creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), answer.njCojTax), 0), 0)
@@ -111,6 +116,16 @@ lines:
       [COJ-26] line 9; [I-26] p.34, box 9a: "the total tax liability to the other jurisdiction from the other
       jurisdiction's tax return", after all its credits and before its payments; GIT-3W p.7, Actual Tax Paid to the
       Other Jurisdiction
+  # When line 1 is less than the income the other state taxed (its caps at lines 15 and 2), box 9a is the tax on line 1's
+  # part of it, in the proportion of Decision 2 (SUG-14462 T4).
+  NJCOJ.9a:
+    label: "Schedule NJ-COJ, box 9a: the income or wage tax paid to the other jurisdiction on line 1's income"
+    formula: >-
+      if(line.NJCOJ.taxedTax > 0 and line.NJCOJ.taxedIncome > line.NJCOJ.1, round(line.NJCOJ.taxedTax * line.NJCOJ.1 / line.NJCOJ.taxedIncome, 0),
+      line.NJCOJ.taxedTax)
+    source: >-
+      [I-26] p.34, box 9a: "If you adjusted the income on line 1 of this schedule, enter only the tax paid on the adjusted
+      amount"; pp.32-33, the Division's example ($5,600 × 120,000 / 140,000 = $4,800)
   NJCOJ.9A:
     label: "Schedule NJ-COJ, line 9, column A: the credit allowed (the lesser of line 8 and box 9a)"
     formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, min(line.NJCOJ.8A, line.NJCOJ.9a), 0)"

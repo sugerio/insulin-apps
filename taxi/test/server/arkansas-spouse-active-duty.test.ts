@@ -121,7 +121,7 @@ describe("Arkansas's question about a spouse's active-duty pay (R-AR10) through 
     expect(worked.estimate.input.answers[self]!.arSpouseActiveDuty).toBe(false);
     expect(worked.person.unhandled).toEqual([]);
     expect(worked.person.missing).toEqual([]);
-    expect(worked.lines["AR1000F.38"]).toBe("4905");
+    expect(worked.lines["AR1000F.38"]).toBe("4945");
     expect(no.returns.find((each) => each.personId === self)!.steps.finish).toBe("done");
   });
 

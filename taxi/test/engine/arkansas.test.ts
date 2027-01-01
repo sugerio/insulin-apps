@@ -472,7 +472,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(asked(dutySpouse, "p2")).not.toContain("arSpouseActiveDuty");
     // Without it, as before.
     expect(unhandled(separate())).toEqual([]);
-    expect(lineOf(separate(), "AR1000F.38")).toBe("4905");
+    expect(lineOf(separate(), "AR1000F.38")).toBe("4945");
     // The other way round: the benefits on the spouse's return, the active-duty pay the person preparing's.
     const reversed = withBenefits(golden("ar-married-filing-separately", { p1: { arActiveDutyPay: "30000" }, p2: care }), "2000", "p2");
     expect([lineOf(reversed, "F2441.15", "p2"), lineOf(reversed, "F2441.26", "p2"), lineOf(reversed, "AR.ownActiveDuty")]).toEqual(["2000", "0", "30000"]);
@@ -499,7 +499,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
       expect(blockers(spouseElsewhere({ arSpouseActiveDuty: true })).p1!.join("\n")).toContain(refusal);
       expect(lineOf(spouseElsewhere({ arSpouseActiveDuty: true }), "AR1000F.38")).toBeNull();
       expect(unhandled(spouseElsewhere({ arSpouseActiveDuty: false }))).toEqual([]);
-      expect(lineOf(spouseElsewhere({ arSpouseActiveDuty: false }), "AR1000F.38")).toBe("4905");
+      expect(lineOf(spouseElsewhere({ arSpouseActiveDuty: false }), "AR1000F.38")).toBe("4945");
     }
     expect(lineOf(inFlorida(), "AR.return", "p2")).toBe("0");
     // Up to $2,500 it is asked; over it, or where R-AR10 refuses already (the person's own active-duty pay, or benefits

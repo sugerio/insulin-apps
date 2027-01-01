@@ -53,19 +53,21 @@ CREATE INDEX personal_grant_tokens_by_grant ON personal_grant_tokens (grant_id);
 CREATE INDEX personal_grant_tokens_by_expiry ON personal_grant_tokens (expires_at);
 
 -- Confirm it's you through Google or single sign-on, while the browser is at the provider and, with two-step sign-in
--- on, until the code: one per session, for the user and credential version that started it, single use.
+-- on, until the code: one per session, for the user and credential version that started it, single use. Single sign-on
+-- records its provider at the version the confirmation started under, which every step up to the code carries.
 CREATE TABLE session_confirmations (
   session_hash TEXT PRIMARY KEY REFERENCES sessions (id_hash) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   credential_version INTEGER NOT NULL,
   method TEXT NOT NULL CHECK (method IN ('google', 'sso')),
   connection_id TEXT REFERENCES sso_connections (id) ON DELETE CASCADE,
+  connection_version INTEGER,
   request_hash TEXT NOT NULL UNIQUE,
   return_to TEXT NOT NULL,
   factor_at INTEGER,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  CHECK ((method = 'sso') = (connection_id IS NOT NULL))
+  CHECK ((method = 'sso') = (connection_id IS NOT NULL) AND (method = 'sso') = (connection_version IS NOT NULL))
 ) STRICT;
 
 CREATE INDEX session_confirmations_by_expiry ON session_confirmations (expires_at);

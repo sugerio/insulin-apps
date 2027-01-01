@@ -26,6 +26,7 @@ import {
 } from './auth/accounts.ts'
 import { agentsView, disconnectAgent } from './auth/agents.ts'
 import { googleCallback, googleStart } from './auth/google.ts'
+import { confirmCode, confirmCodeForm, confirmGoogle, confirmPassword, confirmSso, confirmView } from './auth/confirm.ts'
 import { mfaForm, mfaVerify } from './auth/mfa.ts'
 import { cancelSetup, disable as disableMfa, enable as enableMfa, regenerateCodes, securityView, startSetup } from './auth/security.ts'
 import {
@@ -177,6 +178,12 @@ const APEX_ROUTES: Route[] = [
   route('POST', '/account/security/enable', enableMfa),
   route('POST', '/account/security/recovery-codes', regenerateCodes),
   route('POST', '/account/security/disable', disableMfa),
+  route('GET', '/account/confirm', confirmView),
+  route('POST', '/account/confirm', confirmPassword),
+  route('POST', '/account/confirm/google', confirmGoogle),
+  route('POST', '/account/confirm/sso', confirmSso),
+  route('GET', '/account/confirm/code', confirmCodeForm),
+  route('POST', '/account/confirm/code', confirmCode),
   route('GET', '/account/agents', agentsView),
   route('POST', `/account/agents/(${GRANT})/disconnect`, disconnectAgent),
   route('GET', '/oauth/authorize', authorize),

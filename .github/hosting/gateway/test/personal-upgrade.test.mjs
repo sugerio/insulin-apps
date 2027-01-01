@@ -308,10 +308,12 @@ test('T-MIG-4: the constraints refuse an ADMIN agent, an unknown token kind, and
   await assert.rejects(h.sql("INSERT INTO personal_grant_tokens (token_hash, grant_id, kind, created_at, expires_at) VALUES (?1, ?2, 'code', ?3, ?4)",
     hash(randomUUID()), grant, NOW, NOW + DAY), /CHECK constraint failed/)
   await h.sql('DELETE FROM session_confirmations WHERE session_hash = ?1', sessionHash)
-  const confirm = (method, connection) => h.sql(`INSERT INTO session_confirmations (session_hash, user_id, credential_version, method, connection_id, request_hash, return_to, created_at, expires_at)
-    VALUES (?1, ?2, 0, ?3, ?4, ?5, '/', ?6, ?7)`, sessionHash, pia, method, connection, hash(randomUUID()), NOW, NOW + DAY)
+  const confirm = (method, connection, version = connection ? 0 : null) => h.sql(`INSERT INTO session_confirmations (session_hash, user_id, credential_version, method, connection_id, connection_version, request_hash, return_to, created_at, expires_at)
+    VALUES (?1, ?2, 0, ?3, ?4, ?5, ?6, '/', ?7, ?8)`, sessionHash, pia, method, connection, version, hash(randomUUID()), NOW, NOW + DAY)
   await assert.rejects(confirm('sso', null), /CHECK constraint failed/)
+  await assert.rejects(confirm('sso', ids.connection, null), /CHECK constraint failed/, 'single sign-on records the provider\'s version')
   await assert.rejects(confirm('google', ids.connection), /CHECK constraint failed/)
+  await assert.rejects(confirm('google', null, 0), /CHECK constraint failed/)
   await assert.rejects(confirm('password', null), /CHECK constraint failed/)
   await assert.rejects(h.sql("INSERT INTO sso_requests (id_hash, connection_id, binding_hash, created_at, expires_at, purpose) VALUES (?1, ?2, 'b', ?3, ?4, 'login')",
     hash(randomUUID()), ids.connection, NOW, NOW + DAY), /CHECK constraint failed/)

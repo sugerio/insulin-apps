@@ -1374,3 +1374,47 @@ test('S17: SCIM\'s authority between a reactivation\'s read and its join: the to
     assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', f.orgId), 0, `${why}: nobody at all`)
   }
 })
+
+// Confirm it's you (DESIGN.md §5.1, SUG-11936): each completion is bound to its pending confirmation, in one batch.
+
+/** A confirmed person with a stale session and a pending Google confirmation for it, as the statements see them. */
+async function pendingConfirmation({ factor = false } = {}) {
+  const person = await h.user()
+  const [session] = await h.sql('SELECT id_hash, credential_version FROM sessions WHERE user_id = ?1', person.id)
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now() - 20 * 60 * 1000)
+  const requestHash = sha256(randomUUID())
+  const { startConfirmationStatement, findConfirmation } = await import('../src/db/sessions.ts')
+  await startConfirmationStatement(h.db, {
+    sessionHash: session.id_hash, userId: person.id, credentialVersion: session.credential_version, method: 'google', authority: null, requestHash,
+    returnTo: '/account', now: Date.now(), expiresAt: Date.now() + 10 * 60 * 1000,
+  }).run()
+  if (factor) await h.sql('UPDATE session_confirmations SET factor_at = ?2 WHERE request_hash = ?1', requestHash, Date.now())
+  return { person, session, requestHash, row: await findConfirmation(h.db, requestHash, Date.now()) }
+}
+
+test('T-CF-8: a credential change between the provider\'s step and the code: the code step changes nothing', async () => {
+  const { completeConfirmation } = await import('../src/db/sessions.ts')
+  const { person, session, row } = await pendingConfirmation({ factor: true })
+  // The code checked, then a password reset lands: the trigger ends the confirmation, and the session's version is old.
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', person.id)
+  const done = await completeConfirmation(h.db, { row, way: { method: 'google', email: person.email }, step: 'code', at: Date.now(), now: Date.now() })
+  assert.equal(done, false)
+  assert.ok((await h.sql('SELECT authenticated_at FROM sessions WHERE id_hash = ?1', session.id_hash))[0].authenticated_at < Date.now() - 10 * 60 * 1000)
+  // A confirmation whose first factor is older than ten minutes doesn't finish either.
+  const late = await pendingConfirmation({ factor: true })
+  await h.sql('UPDATE session_confirmations SET factor_at = ?2 WHERE request_hash = ?1', late.requestHash, Date.now() - 11 * 60 * 1000)
+  late.row.factor_at = Date.now() - 11 * 60 * 1000
+  assert.equal(await completeConfirmation(h.db, { row: late.row, way: { method: 'google', email: late.person.email }, step: 'code', at: Date.now(), now: Date.now() }), false)
+})
+
+test('T-CF-13: two completions of one confirmation at once, and its code step twice at once: exactly one succeeds', async () => {
+  const { completeConfirmation } = await import('../src/db/sessions.ts')
+  for (const step of ['provider', 'code']) {
+    const { person, session, requestHash, row } = await pendingConfirmation({ factor: step === 'code' })
+    const at = Date.now() - 1000
+    const results = await Promise.all([0, 1].map(() => completeConfirmation(h.db, { row, way: { method: 'google', email: person.email }, step, at, now: Date.now() })))
+    assert.deepEqual(results.sort(), [false, true], step)
+    assert.equal((await h.sql('SELECT authenticated_at FROM sessions WHERE id_hash = ?1', session.id_hash))[0].authenticated_at, at, step)
+    assert.equal((await h.sql('SELECT COUNT(*) AS n FROM session_confirmations WHERE request_hash = ?1', requestHash))[0].n, 0, `${step}: consumed`)
+  }
+})

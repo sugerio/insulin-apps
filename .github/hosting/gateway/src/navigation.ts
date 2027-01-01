@@ -103,9 +103,9 @@ export function navState(ctx: Context): NavState {
  * A `return` the toggle may come back to: a path on this host (starting with one `/`, no backslash or control
  * character), which resolves to this request's own origin. Absolute URLs, other hosts and anything odd give null.
  */
-export function navReturnPath(ctx: Context, value: string | null): string | null {
+export function navReturnPath(ctx: Context, value: string | null, maxLength = 2048): string | null {
   if (value === null) return '/'
-  if (!value.startsWith('/') || value.startsWith('//') || value.length > 2048 || /[\\\u0000-\u001f\u007f]/.test(value)) return null
+  if (!value.startsWith('/') || value.startsWith('//') || value.length > maxLength || /[\\\u0000-\u001f\u007f]/.test(value)) return null
   let url: URL
   try {
     url = new URL(value, ownOrigin(ctx))

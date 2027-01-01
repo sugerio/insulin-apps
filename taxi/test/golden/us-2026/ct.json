@@ -85,8 +85,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -3148,8 +3148,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]

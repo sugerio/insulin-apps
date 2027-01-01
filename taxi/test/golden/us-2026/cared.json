@@ -94,7 +94,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false,"careBenefitsOverPlan":false}}},
+"answers":{
+"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false,"careBenefitsOverPlanOrInWages":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

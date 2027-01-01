@@ -872,7 +872,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -882,7 +882,7 @@
 "careDisabledMonths":"0",
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }
@@ -964,7 +964,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1107,7 +1107,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 },
 "p2":{
@@ -1253,7 +1253,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","msUseTax"]
 }
@@ -3877,8 +3877,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]

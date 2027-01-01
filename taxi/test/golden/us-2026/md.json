@@ -4139,9 +4139,9 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
 "paidHalfOfParentHome":false,
-"mdChildDisability":false
+"mdChildDisability":false,
+"parentKind":"fatherMother"
 }
 }
 ]

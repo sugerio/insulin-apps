@@ -711,13 +711,14 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   least 8 hours a day in it. Your share of the employment taxes on a care provider's wages counts. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
-  (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
-  grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
-  each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
-  benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion
-  and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't
-  prepare such a return and says so; nor one with box 10 over the law's limit.
+  (box 10 of the W-2) are excluded up to $5,000 for 2025 and $7,500 for 2026, and the rest is taxed as wages; so are
+  the benefits from the year before used in the grace period (Form 2441, line 13), asked once you paid for care, with
+  or without box 10. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's
+  exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more than the
+  plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so; nor one with
+  box 10 over the law's limit. With box 10 or benefits from the year before, Taxi asks on each person's card how much of
+  their care the account paid or reimbursed (offering the smaller of their care and the benefits when one person is in
+  care): it can't be more than their care, and Taxi warns you when the answers don't add up to the benefits.
   Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
@@ -725,8 +726,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then, unless the person who can
-  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly, 2024
-  benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly,
+  benefits from the year before used in the grace period with no box 10 on either W-2 and partly taxed aren't worked
+  out: Taxi says so.
   Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
   has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
   the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
@@ -976,10 +978,11 @@ credit for child care, the credit for other dependents or, for 2025, the America
 Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
-A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
-is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
-wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
-never makes you head of household.
+A relative who is an aunt, uncle, in-law, cousin or other relative, a grandchild, niece, nephew or other descendant, or a
+parent, grandparent or stepparent, is asked how they are related where it decides: a cousin, a great-aunt or
+great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild who isn't your qualifying child, a
+step-grandparent or a foster parent is a dependent only after living with you all year, and never makes you head of
+household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -1023,6 +1026,18 @@ jointly, had neither a social security number nor an ITIN, and a dependant's edu
 who can be claimed as a dependent. None of these is allowed: such a return claimed too much. If you printed a 2025 US
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with a step-grandparent or a foster parent as a dependant.** Taxi used to count a
+step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to
+live with you: as your dependent after living with you less than all year, and as making you head of household, even
+after living with you all year; for the credit for child care, such a person who can't care for themselves counted
+without living with you all year too. A return where that made them your dependent or your qualifying person for the
+credit for child care, or made you head of household, claimed too much. If you printed a 2025 or 2026 US return before
+this changed with a parent, grandparent or stepparent as a dependant, answer the new question on their card where
+Personal info asks it (how they are related to you) and print it again: for a step-grandparent or a foster parent, the
+filing status, the credit for other dependents, the credit for child care and the refund or amount owed can change, and
+so can the state returns that count your federal dependents. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
@@ -1127,10 +1142,10 @@ the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can c
 California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new
 questions don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were
 alive (12 if your home was theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the
-months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who lived with you until
-they died makes you head of household only when their months say so. If you already mailed it and the amounts differ, a
-return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule
-X), which Taxi doesn't prepare.
+months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who didn't legally adopt
+you and lived with you until they died makes you head of household only when their months say so. If you already mailed
+it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
+California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
 1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had

@@ -103,7 +103,7 @@
 "earlierMarriageInCommunityState":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -225,7 +225,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["partnerNotMarried"]
 }
@@ -572,7 +572,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -666,7 +666,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },

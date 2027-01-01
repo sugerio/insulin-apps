@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
@@ -36,7 +36,6 @@ export interface SsoPageData extends OrgFrame {
   providers: (SsoConnectionRow & { details: ProviderDetails })[]
   /** Requirement 4: password and Google sign-in off for the domains it covers. */
   required: boolean
-  defaultRole: "EDITOR" | "VIEWER"
   /** Every owner's address is in a domain the setting covers (or would). */
   ownersCovered: boolean
   tokens: ScimTokenRow[]
@@ -159,10 +158,18 @@ function DomainsCard({ data }: { data: SsoPageData }) {
   )
 }
 
-function Checkbox({ id, name, label, hint, checked }: { id: string; name: string; label: string; hint: ReactNode; checked: boolean }) {
+function Checkbox({ id, name, label, hint, checked, disabled = false }: { id: string; name: string; label: string; hint: ReactNode; checked: boolean; disabled?: boolean }) {
   return (
     <div className="flex items-start gap-3">
-      <input id={id} type="checkbox" name={name} defaultChecked={checked} className="mt-0.5 size-4 shrink-0 accent-primary" aria-describedby={`${id}-hint`} />
+      <input
+        id={id}
+        type="checkbox"
+        name={name}
+        defaultChecked={checked}
+        disabled={disabled}
+        className="mt-0.5 size-4 shrink-0 accent-primary"
+        aria-describedby={`${id}-hint`}
+      />
       <label htmlFor={id} className="text-sm">
         <span className="font-medium">{label}</span>
         <span id={`${id}-hint`} className="block text-muted-foreground">
@@ -189,52 +196,51 @@ function coverage(data: SsoPageData): { covered: string[]; uncovered: string[] }
   return { covered: verified.filter(on), uncovered: verified.filter((domain) => !on(domain)) }
 }
 
-function SignInSettingsCard({ data }: { data: SsoPageData }) {
+/** The reason "Turn off password and Google sign-in" can't be turned on now, the server's rule: no provider on for a verified domain. */
+const SSO_REQUIRED_BLOCKED = "Turn on an identity provider for a verified domain first."
+
+/**
+ * "Turn off password and Google sign-in" (requirement 4): its own form below the identity providers, posting only this
+ * setting. While it is off and no provider is on for a verified domain, it can't be turned on (shown disabled, with the
+ * reason first in its hint); while it is on, it can always be turned off.
+ */
+function SsoRequiredForm({ data }: { data: SsoPageData }) {
   const { covered, uncovered } = coverage(data)
+  const blocked = !data.required && !covered.length
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Sign-in settings</h2>
-        </CardTitle>
-        <CardDescription>For everyone single sign-on and SCIM bring in, and for how people at your domains sign in.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form method="post" action={`/orgs/${data.orgId}/sso/settings`} className="flex flex-col gap-6">
-          <SelectField
-            label="Role for new members"
-            name="default_role"
-            choices={[{ value: "VIEWER", label: "Viewer" }, { value: "EDITOR", label: "Editor" }]}
-            selected={data.defaultRole}
-            hint="The role people get when single sign-on or SCIM adds them. Owners and admins change it later on the People page."
-          />
-          <Checkbox
-            id="sso-required"
-            name="sso_required"
-            label="Turn off password and Google sign-in"
-            checked={data.required}
-            hint={
-              <>
-                <span className="block [overflow-wrap:anywhere]">
-                  {covered.length ? `Covers ${covered.join(", ")}.` : "Covers no domain yet: turn on an identity provider first."}
-                  {uncovered.length ? ` Doesn't cover ${uncovered.join(", ")}: no identity provider is on there.` : ""}
-                </span>
-                <span className="block">
-                  People with these addresses can then sign in only through your identity providers. If an identity provider stops working,
-                  only someone already signed in can turn this off.
-                </span>
-                {data.ownersCovered ? (
-                  <span className="block font-medium text-foreground">Every owner&apos;s address is covered: keep a session open while you check that single sign-on works.</span>
-                ) : null}
-              </>
-            }
-          />
-          <div>
-            <Button type="submit">Save</Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <CardFooter className="flex-col items-stretch gap-4 border-t">
+      <h3 className="text-sm font-semibold">Turn off password and Google sign-in</h3>
+      <form method="post" action={`/orgs/${data.orgId}/sso/settings`} className="flex flex-col gap-4">
+        <Checkbox
+          id="sso-required"
+          name="sso_required"
+          label="Turn off password and Google sign-in"
+          checked={data.required}
+          disabled={blocked}
+          hint={
+            <>
+              {blocked ? <span className="block font-medium text-foreground">{SSO_REQUIRED_BLOCKED}</span> : null}
+              <span className="block [overflow-wrap:anywhere]">
+                {covered.length ? `Covers ${covered.join(", ")}.` : blocked ? "Covers no domain yet." : "Covers no domain now: no identity provider is on for a verified domain."}
+                {uncovered.length ? ` Doesn't cover ${uncovered.join(", ")}: no identity provider is on there.` : ""}
+              </span>
+              <span className="block">
+                People with these addresses can then sign in only through your identity providers. If an identity provider stops working,
+                only someone already signed in can turn this off.
+              </span>
+              {data.ownersCovered ? (
+                <span className="block font-medium text-foreground">Every owner&apos;s address is covered: keep a session open while you check that single sign-on works.</span>
+              ) : null}
+            </>
+          }
+        />
+        <div>
+          <Button type="submit" disabled={blocked}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </CardFooter>
   )
 }
 
@@ -386,6 +392,7 @@ function ProvidersCard({ data }: { data: SsoPageData }) {
           <p className="text-sm text-muted-foreground">No identity providers yet.</p>
         )}
       </CardContent>
+      <SsoRequiredForm data={data} />
     </Card>
   )
 }
@@ -398,8 +405,8 @@ function ScimCard({ data }: { data: SsoPageData }) {
           <h2>SCIM provisioning</h2>
         </CardTitle>
         <CardDescription>
-          Your identity provider can add people, with the role for new members above, and remove them, for addresses in your verified domains.
-          Roles stay managed on the People page.
+          Your identity provider can add people, as Viewers, and remove them, for addresses in your verified domains. It never sets a role:
+          owners and admins change roles on the People page.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -462,7 +469,6 @@ export function ssoSettingsPage(ctx: Context, session: Session, data: SsoPageDat
   return page(ctx, { title: `Single sign-on · ${data.orgName}`, shell: orgShell(ctx, session, shell, "sso") }, (
     <SettingsFrame ctx={ctx} data={data}>
       <DomainsCard data={data} />
-      <SignInSettingsCard data={data} />
       <ProvidersCard data={data} />
       <ScimCard data={data} />
     </SettingsFrame>

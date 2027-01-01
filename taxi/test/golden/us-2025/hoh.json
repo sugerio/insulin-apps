@@ -525,7 +525,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"ancestor"
 }
 }
 ]
@@ -853,7 +854,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -1404,7 +1406,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -1464,8 +1467,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -1524,8 +1527,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]

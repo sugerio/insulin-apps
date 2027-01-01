@@ -1731,7 +1731,7 @@
 "earlierMarriageInCommunityState":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1983,7 +1983,7 @@
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -8095,8 +8095,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":false
+"paidHalfOfParentHome":false,
+"parentKind":"fatherMother"
 }
 }
 ]

@@ -323,7 +323,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"applying"
+"dependantTin":"applying",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -393,7 +394,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"applying"
+"dependantTin":"applying",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -470,15 +472,7 @@
 ]
 },
 "answers":{
-"p1":{
-"differ":{
-"paidHalfOfHome":true,
-"w7Mailed":"postponed",
-"priorYearCare":false,
-"hasSaverContributions":false,
-"hasForeignAssets8938Us":false
-}
-}
+"p1":{"differ":{"paidHalfOfHome":true,"w7Mailed":"postponed","priorYearCare":false,"hasForeignAssets8938Us":false}}
 },
 "slips":[
 {
@@ -519,7 +513,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"late"
+"dependantTin":"late",
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -583,7 +578,8 @@
 "hasSSN":false,
 "relationship":"parent",
 "monthsWithYou":"12",
-"dependantTin":"renewing"
+"dependantTin":"renewing",
+"parentKind":"fatherMother"
 }
 }
 ]

@@ -13,7 +13,8 @@ import { housekeeping } from '../src/housekeeping.ts'
 import { changeRole, setAppAccess } from '../src/db/orgs.ts'
 import { pruneMemberEventsStatements } from '../src/db/members.ts'
 import { insertCustomRole, removeGrant, updateCustomRole, upsertGrant } from '../src/db/grants.ts'
-import { joinOrgByScim, joinOrgBySso, leaveBySso } from '../src/db/sso.ts'
+import { joinOrgByScim, leaveBySso } from '../src/db/sso.ts'
+import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signResponse } from './helpers/saml-idp.mjs'
 import { setOrgStatus, setUserStatus } from '../src/super/db.ts'
 import { memberEventFor } from '../src/members/events.ts'
 import { signMemberLookup, verifyMemberLookup } from '../src/members/lookup-token.ts'
@@ -748,7 +749,34 @@ test('DEL-05: deleting an organization tells each app that used it org_deleted, 
   assert.deepEqual(shape(await eventsSince(next, { org: soloOrg })), [{ type: 'org_deleted', org: soloOrg }])
 })
 
-test('events: SCIM provisioning and deprovisioning, a domain\'s removal, and single sign-on joining', async () => {
+const IDP_KEY = makeIdentityProviderKey('Acme Robotics IdP')
+const IDP_ORIGIN = 'https://idp.example.test'
+
+/** A SAML identity provider on `domain`, on, added as an owner does: the Add page for its id, then Add. */
+async function addSamlProvider(owner, orgId, domain) {
+  const page = await owner.client.get(h.url('apex', `/settings/sso/providers/new?org=${orgId}&protocol=saml`))
+  assert.equal(page.status, 200, page.text.slice(0, 300))
+  const id = /name="id" value="([0-9a-f-]{36})"/.exec(page.text)[1]
+  const added = await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/providers`), {
+    id, protocol: 'saml', name: 'Employees', domain, enabled: 'on', saml_entity_id: `${IDP_ORIGIN}/saml`, saml_sso_url: `${IDP_ORIGIN}/sso`,
+    saml_certificate: IDP_KEY.certificate,
+  })
+  assert.equal(added.status, 303, added.text.slice(0, 300))
+  return { id, acs: h.url('apex', `/sso/saml/${id}/acs`), entityId: h.url('apex', `/sso/saml/${id}`) }
+}
+
+/** A whole SAML sign-in for `email` in `client` (the /sso list, the provider chosen, the provider's signed answer). */
+async function samlSignIn(provider, email, client) {
+  const list = await client.post(h.url('apex', '/sso'), { email })
+  assert.equal(list.status, 200, list.text.slice(0, 300))
+  const page = await client.post(h.url('apex', '/sso/start'), { email, provider: provider.id })
+  assert.equal(page.status, 200, page.text.slice(0, 300))
+  const target = /<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(page.text)[1].replaceAll('&amp;', '&')
+  const xml = signResponse(samlResponse({ acs: provider.acs, entityId: provider.entityId, requestId: requestIdFrom(target).id, email, displayName: 'Ida Example' }), IDP_KEY)
+  return client.post(provider.acs, { SAMLResponse: encode(xml) }, { origin: IDP_ORIGIN })
+}
+
+test('S11: events: SCIM provisioning and deprovisioning, a domain\'s removal, SCIM\'s join as a Viewer, and a single sign-on sign-in, which adds nobody', async () => {
   const domain = 'members-scim.test'
   const { owner, orgId } = await team('SCIM Events Org')
   await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', Date.now())
@@ -767,26 +795,27 @@ test('events: SCIM provisioning and deprovisioning, a domain\'s removal, and sin
   assert.deepEqual(events.map((event) => [event.type, event.user]), [
     ['returned', first.id], ['returned', second.id], ['left', first.id], ['left', second.id],
   ])
-  // The statements SCIM and single sign-on use, directly.
+  // A real single sign-on sign-in by someone at a verified domain with a provider on, who isn't a member: signed in,
+  // not added (DESIGN.md §7), so no app hears of it.
+  const ssoDomain = 'members-sso-acme.test'
+  await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, ssoDomain, 'synthetic-token', Date.now())
+  const provider = await addSamlProvider(owner, orgId, ssoDomain)
+  const ida = await h.user({ name: 'Ida Example', email: `ida@${ssoDomain}` })
   const next = await cursor()
-  const sso = await person('Sso Joiner')
-  // Single sign-on joins under its provider's authority: a provider, on, on the joiner's verified domain.
-  await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, 'example.test', 'synthetic-token', Date.now())
-  const provider = randomUUID()
-  await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
-      saml_certificates, created_at, updated_at)
-    VALUES (?1, ?2, 'example.test', 'Employees', 'saml', 1, 0, 'VIEWER', 'https://idp.example.test/saml', 'https://idp.example.test/sso', json_array('synthetic'), ?3, ?3)`,
-  provider, orgId, Date.now())
-  assert.equal(await joinOrgBySso(h.db, {
-    orgId, userId: sso.id, email: sso.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
-  }), 'member')
-  const scimJoin = await person('Scim Joiner')
-  // SCIM joins under its token's authority, on the joiner's key's verified domain.
+  const browser = h.client()
+  const signedIn = await samlSignIn(provider, ida.email, browser)
+  assert.equal(signedIn.status, 303, signedIn.text.slice(0, 300))
+  assert.ok(signedIn.cookies.some((line) => line.startsWith('insulin_session=') && !/Max-Age=0/.test(line)), 'signed in')
+  assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, ida.id))[0].n, 0, 'not added')
+  assert.deepEqual(await h.sql('SELECT active_org_id FROM sessions WHERE user_id = ?1 AND active_org_id IS NOT NULL', ida.id), [], 'no session acts in it')
+  assert.deepEqual(await eventsSince(next, { org: orgId }), [], 'no returned event, nor any other')
+  // SCIM's join, the statement directly: under its token's authority, on the joiner's key's verified domain, and with no
+  // role to give, as a Viewer. The same person, who wasn't a member, so it is a return.
   await h.sql("INSERT INTO scim_tokens (id, org_id, name, token_hash, created_at) VALUES (?1, ?2, 'IdP', 'synthetic-scim-hash', ?3)", randomUUID(), orgId, Date.now())
-  assert.equal(await joinOrgByScim(h.db, { orgId, userId: scimJoin.id, tokenHash: 'synthetic-scim-hash', role: 'EDITOR', now: Date.now(), limit: 1000 }), true)
-  assert.equal(await leaveBySso(h.db, orgId, scimJoin.id), 'removed')
+  assert.equal(await joinOrgByScim(h.db, { orgId, userId: ida.id, tokenHash: 'synthetic-scim-hash', now: Date.now(), limit: 1000 }), true)
+  assert.equal(await leaveBySso(h.db, orgId, ida.id), 'removed')
   assert.deepEqual(shape(await eventsSince(next, { org: orgId })).map((event) => [event.type, event.user, event.orgRole]), [
-    ['returned', sso.id, 'VIEWER'], ['returned', scimJoin.id, 'EDITOR'], ['left', scimJoin.id, undefined],
+    ['returned', ida.id, 'VIEWER'], ['left', ida.id, undefined],
   ])
 })
 

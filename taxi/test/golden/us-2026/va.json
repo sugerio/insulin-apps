@@ -73,7 +73,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -2483,7 +2484,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -2601,7 +2603,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"claimedBy":"spouse"
+"claimedBy":"spouse",
+"parentKind":"fatherMother"
 },
 "claimedBy":"p2"
 }
@@ -2773,7 +2776,7 @@
 "priorYearCare":false,
 "careNextYearPaid":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["hasMarketplace"]
 }

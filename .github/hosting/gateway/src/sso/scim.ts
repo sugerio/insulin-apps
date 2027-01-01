@@ -1,15 +1,16 @@
 // SCIM 2.0 at /scim/v2 (RFC 7643, 7644; DESIGN.md §7): an organization's identity provider adds and removes its
 // people with a bearer token an owner created. Only addresses in the organization's verified domains, compared by the
-// key's domain (punycode), and an address in any spelling of its domain finds its account (DESIGN.md §5.1). Creating adds
-// the person with the organization's role for new members; deactivating or deleting removes them from the organization (never
-// its last owner). Their sessions stay: without the membership they can't act in this organization, and they may
-// belong to others. Roles stay managed on /settings/users.
+// key's domain (punycode), and an address in any spelling of its domain finds its account (DESIGN.md §5.1). Creating, or
+// `active: true` again, adds the person as Viewer; SCIM never sets or changes a role, and nothing in a request is read as
+// one. Deactivating or deleting removes them from the organization (never its last owner). Their sessions stay: without
+// the membership they can't act in this organization, and they may belong to others. Owners and admins manage roles on
+// /settings/users.
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { UUID_PATTERN, newId, sha256Hex } from '../crypto.ts'
 import {
   accountByScim, domainOf, findScimUser, isVerifiedDomain, joinOrgByScim, leaveBySso, linkScimUser,
-  listScimUsers, ssoOrgSettings, unlinkScimUser, useScimToken, type ScimUserRow,
+  listScimUsers, unlinkScimUser, useScimToken, type ScimUserRow,
 } from '../db/sso.ts'
 import { findUserByAddress, resolveAddress, setUserName } from '../db/users.ts'
 import { jsonHeaders } from '../http/headers.ts'
@@ -261,20 +262,15 @@ function bool(value: unknown): boolean | null {
   return null
 }
 
-/** The organization's role for new members, which single sign-on uses too; it depends on no identity provider. */
-async function defaultRole(ctx: Context, orgId: string): Promise<'EDITOR' | 'VIEWER'> {
-  return (await ssoOrgSettings(ctx.config.db, orgId))?.sso_default_role ?? 'VIEWER'
-}
-
 /**
- * Makes membership follow `active`: joins with the default role, or leaves (never the last owner). Joining re-checks,
- * in the same statement, SCIM's authority: the token still the organization's, the organization active and the
- * person's key in one of its verified domains now.
+ * Makes membership follow `active`: joins as Viewer (a member keeps their role), or leaves (never the last owner).
+ * Joining re-checks, in the same statement, SCIM's authority: the token still the organization's, the organization
+ * active and the person's key in one of its verified domains now.
  */
 async function setActive(ctx: Context, auth: Auth, userId: string, active: boolean): Promise<Response | null> {
   const db = ctx.config.db
   if (active) {
-    if (!(await joinOrgByScim(db, { orgId: auth.orgId, userId, tokenHash: auth.tokenHash, role: await defaultRole(ctx, auth.orgId), now: ctx.now, limit: MEMBER_LIMIT }))) {
+    if (!(await joinOrgByScim(db, { orgId: auth.orgId, userId, tokenHash: auth.tokenHash, now: ctx.now, limit: MEMBER_LIMIT }))) {
       return problem(409, `The person can't join: the organization has reached its limit of ${MEMBER_LIMIT} members, or their address is no longer in one of its verified domains.`)
     }
     return null

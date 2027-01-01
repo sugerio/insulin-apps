@@ -53,6 +53,8 @@ const ANSWERS = {
   foreignTrust: false,
   nomineeAmounts: false,
   hasForeignAccounts: false,
+  hasForeignAssets8938Us: false,
+  hasForeignAssets8938JointUs: false,
   paidForCare: false,
   digitalAssets: false,
   hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
@@ -833,9 +835,10 @@ describe("Washington's capital gains excise tax (2026)", () => {
   const notes = (name: string, personId = "p1") => {
     const golden = goldenCase(`us-2026/${name}`) as { input: EngineInput };
     const evaluation = new Evaluation(rules, golden.input);
-    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish"), notesOf(rules, evaluation, personId, "worksheet")];
+    const washington = (note: string) => note.includes("Washington");
+    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish").filter(washington), notesOf(rules, evaluation, personId, "worksheet").filter(washington)];
     expect(worksheet).toEqual(finish);
-    return finish.filter((note) => note.includes("Washington"));
+    return finish;
   };
   const directions =
     "File it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal return, and pay the tax by April 15, 2027, even if you get an extension to file. If you paid some of this tax ahead (from October 15, 2026), My DOR subtracts it when you file (Return totals). If you asked for an extension, file by the extended date, but the tax is still due by April 15, 2027. The tax is 7% of the first $1 million of your taxable Washington capital gains, and 9.9% of the part over $1 million. What to enter in My DOR follows, page by page, in its own words";

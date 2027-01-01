@@ -91,7 +91,8 @@
 "livedApartLastSixMonths":true,
 "brokerBasisCorrection":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -161,7 +162,16 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"livedApartLastSixMonths":false,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{
+"differ":{
+"livedApartLastSixMonths":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -211,7 +221,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"itemRealEstateTax":"0"},
+"differ":{"itemRealEstateTax":"0","hasForeignAssets8938Us":false},
 "absent":[
 "spouseItemizes",
 "partnerNotMarried",

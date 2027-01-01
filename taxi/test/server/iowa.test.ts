@@ -3,14 +3,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { goldenCase } from "../support/golden.ts";
 
-// Iowa's 2026 IA 1040 through the API (SUG-12280): golden cases entered as a person would, worked out as each case says,
-// and printed on the IA 1040's own six pages with Schedule 1 on page 5 (SUG-11015 §9.1: a minus sign, "00" in each
-// cents box, the county and school district numbers with their zeros); a refusal keeps the return from printing. The
-// PDF is a stand-in with IDR's page count, each page saying which it is: the official PDF is never committed.
+// Iowa's 2026 IA 1040 through the API (SUG-12280): golden cases entered as a person would, worked out as each case
+// says, and printed on the IA 1040's own six pages, after the IRS's 2026 forms the return uses, with Schedule 1 on
+// page 5 (SUG-11015 §9.1: a minus sign, "00" in each cents box, the county and school district numbers with their zeros); a
+// refusal keeps the return from printing. The PDF is a stand-in with IDR's page count, each page saying which it is:
+// the official PDF is never committed.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -34,6 +36,7 @@ const iowaForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: iowaForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -102,6 +105,14 @@ async function printed(personId: string): Promise<PageText[][]> {
 /** Each printed page's source page of the IA 1040 ("p1"), or "worksheet" for one of Taxi's own. */
 const sources = (pages: PageText[][]) => pages.map((texts) => texts.find((text) => text.text.startsWith("Source page"))?.text.replace("Source page ", "p") ?? "worksheet");
 
+/** The printed pages from the IA 1040's first: the IRS's 2026 forms the return uses print before it (SUG-8864). */
+const fromIowa = (pages: PageText[][]) => {
+  // Without its first page, slice(-1) would read the last page as the IA 1040's.
+  const first = sources(pages).indexOf("p1");
+  expect(first, "the IA 1040's first page is printed").toBeGreaterThanOrEqual(0);
+  return pages.slice(first);
+};
+
 /** The texts written on a page at about a baseline, left to right. */
 const onLine = (texts: PageText[], y: number) => texts.filter((text) => Math.abs(text.y - y) < 1.5).sort((a, b) => a.x - b.x).map((text) => text.text);
 
@@ -124,7 +135,7 @@ describe("a 2026 IA 1040 through the API", () => {
 
     const pages = await printed(ids.p1!);
     expect(sources(pages).filter((each) => each !== "worksheet")).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
-    const [page1, page2, page3, , page5] = pages;
+    const [page1, page2, page3, , page5] = fromIowa(pages);
     // Step 1: Story County (85), Ames (0225); Step 3: two personal credits and three dependants, with "00" in each
     // cents box.
     expect(page1!.map((text) => text.text)).toEqual(expect.arrayContaining(["Chris", "Patel", "Riya"]));
@@ -142,7 +153,7 @@ describe("a 2026 IA 1040 through the API", () => {
     expect(onLine(page5!, 284.7)).toEqual(["8,100", "00"]);
     expect(onLine(page5!, 86)).toEqual(["-8,100", "00"]);
     // The worksheet names no Iowa form as not out: the IA 1040 is printed before it.
-    const worksheet = pages.slice(6).map((page) => page.map((text) => text.text).join(" ")).join(" ");
+    const worksheet = fromIowa(pages).slice(6).map((page) => page.map((text) => text.text).join(" ")).join(" ");
     expect(worksheet).not.toContain("Iowa Department of Revenue: Form IA 1040");
     // Its Iowa lines (until the federal forms are out, it doesn't say how to file or where to mail: that is Finish's).
     expect(worksheet).toContain("Iowa: Iowa tax (Form IA 1040, line 5)");
@@ -156,7 +167,7 @@ describe("a 2026 IA 1040 through the API", () => {
     const lines = Object.fromEntries(estimate.result.people.find((each) => each.personId === ids.p1)!.lines.map((line) => [line.id, line.value]));
     // 8% of line 18's $2,254 is $180.32.
     expect([lines["IA1040.19"], lines["IA1040.22"]]).toEqual(["180", "2434"]);
-    const [page1, , page3] = await printed(ids.p1!);
+    const [page1, , page3] = fromIowa(await printed(ids.p1!));
     expect(page1!.filter((text) => /^\d$/.test(text.text) && text.y > 410 && text.y < 435).map((text) => text.text).join("")).toBe("832826");
     expect(onLine(page3!, 593.1)).toEqual(["180", "00"]);
   });
@@ -232,6 +243,7 @@ describe("a 2026 IA 1040 through the API", () => {
     server.close();
     // The stand-in, checked against the SHA-256 that pins IDR's own PDF.
     server = await startServer({ now: () => 1_798_761_600_000, forms: { ...iowaForms, checkHash: true } });
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(goldenOf("ia-joint-children"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

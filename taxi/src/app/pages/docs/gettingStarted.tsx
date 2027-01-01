@@ -91,7 +91,13 @@ export const gettingStarted: DocTopic = {
             Quebec's logging tax, or has an earlier year's Quebec logging tax still to deduct (the federal logging tax credit, British
             Columbia's logging tax credit on line 81 of Form BC428, and Quebec's deduction for logging tax on line 17 of Schedule E of the
             TP-1): Income asks it of a resident of British Columbia or Quebec whose return has self-employment or a sale of real estate, and
-            a yes isn't handled. For
+            a yes isn't handled. Capital cost allowance is worked out for one class; for a class 1 building, at 4% only. It doesn't yet handle a
+            building in a separate class you chose for it (Income Tax Regulations 1101(5b.1), with its extra 6% or 2%), a building for
+            manufacturing or processing bought or built in the year after November 3, 2025 (with its first-year deduction of up to 100%), or a
+            new purpose-built rental building you rent out (with its extra 6%): Income asks about each once class 1 is chosen (the last for
+            rental income only), and a yes isn't handled. Nor does it make the choice to put a building bought in the year in a separate class,
+            which can only be made on that year's return, even if you claim no capital cost allowance, or handle a new purpose-built rental
+            building whose rent is business income (Form T2125). For
             a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips. Taxi doesn't fill in Revenu Québec's forms: after the
             federal forms, the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to
             copy by hand onto Revenu Québec's own forms (printed from revenuquebec.ca), or you file the TP-1 with software Revenu Québec has
@@ -110,10 +116,13 @@ export const gettingStarted: DocTopic = {
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
-            TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            of the 2026 forms Taxi prints only {stateList("app.getting-started.printedForms")} yet: a 2026
-            return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with{" "}
-            {stateList("printedDownload")}, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            TP-1 and the provincial and territorial forms) aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's
+            Schedule A, Form 8995 and Schedule 3-A, and of the states' 2026 forms Taxi prints only{" "}
+            {stateList("app.getting-started.printedForms")} yet. A 2026 US return prints on the IRS's 2026 forms that are out (Form 1040 and the
+            schedules and forms it uses but those three), with {stateList("printedDownload")}: Finish names the others the return needs as not
+            out yet, and the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out with
+            its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are. Once Revenu
+            Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}
@@ -165,7 +174,10 @@ export const gettingStarted: DocTopic = {
               added isn't taken as 0: it stays unanswered, so when the return needs it, <b>Save and continue</b> saves the rest, stays on the
               step and goes to it, and Finish waits for it. Enter 0 if you have none, unless its help says otherwise: for the most capital
               cost allowance to claim, 0 claims the most allowed. An amount the return asks for as a figure is on its step, with nothing to
-              add, until you enter it, 0 included. Once self-employment is on the return,
+              add, until you enter it, 0 included. Class 1, a building, also asks whether the building is in a separate class you chose for it
+              and whether it is a building for manufacturing or processing bought or built in the year, and for a rental whether it is a new
+              purpose-built rental building: until you choose, the estimate takes No and the return isn't printed, and a yes isn't handled
+              yet. Once self-employment is on the return,
               Income also asks whether a business of yours had a place of business outside the province or territory where you lived at the end
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
               it answers no), and a yes isn't handled yet. For a resident of British Columbia or Quebec whose return has self-employment or a
@@ -181,9 +193,13 @@ export const gettingStarted: DocTopic = {
             </li>
             <li>
               <b>Deductions.</b> RRSP and FHSA contributions (RRSP receipts and your notice of assessment give a starting amount, up to
-              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: the
-              spouse with the lower income claims it, and the other a part when the lower-income spouse was a student, infirm, in prison
-              or living apart, Form T778 Part C) and moving expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
+              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: when you
+              lived together at some time in the year and again in the first 60 days of the next, the spouse with the lower income claims
+              it, and the other a part when the lower-income spouse was a student, infirm or in prison, Form T778 Part C;
+              otherwise each return enters and claims what that spouse paid. Child care shared with anyone else who lived with you isn't
+              worked out yet), the
+              northern residents deduction (for a couple both in the North, whether you lived in one home or in separate homes) and moving
+              expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
               For a Quebec resident, Deductions also asks about Quebec's measures for forest producers: an income averaging deduction
               still coming back, or one you could claim for the year, or a property tax refund for forest producers you are claiming.
               No answer is assumed, so the Quebec return isn't worked out until you answer (saving Deductions without adding it

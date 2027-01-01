@@ -72,7 +72,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","dcPropertyTaxCredit"]
 },
@@ -220,7 +221,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -312,7 +314,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -401,7 +412,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1961-06-06","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -484,7 +504,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -568,7 +597,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -652,7 +690,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -741,7 +788,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -832,7 +888,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorDisallowedEic":false}
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -920,7 +982,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true},
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"hasForeignAssets8938Us":false},
 "absent":["paidForCare","hasMarketplace","qualifyingChildOfOther"]
 }
 },
@@ -1008,7 +1070,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":false},
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasForeignAssets8938Us":false},
 "absent":["paidForCare","hasMarketplace","qualifyingChildOfOther"]
 }
 },
@@ -1102,7 +1164,8 @@
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -1221,7 +1284,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"dcFullYearCoverage":false,"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}
+"differ":{
+"dcFullYearCoverage":false,
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1318,7 +1387,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace","qualifyingChildOfOther"]
 }
@@ -1443,7 +1513,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1539,7 +1610,8 @@
 "dcExtensionPayment":"500",
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1628,7 +1700,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorDisallowedEic":false}
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1716,7 +1794,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorDisallowedEic":false}
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -1821,7 +1905,8 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"dcFranchiseReturn":true
+"dcFranchiseReturn":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -1939,7 +2024,8 @@
 "publicBenefitEligible":"yes",
 "careBenefitsCarriedOver":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2037,7 +2123,8 @@
 "dcUsObligationDividends":"200",
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2145,7 +2232,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -2274,7 +2362,8 @@
 "nomineeAmounts":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["dcPropertyTaxCredit"]
 }
@@ -2362,7 +2451,12 @@
 {"residentAllYear":true,"province":"DC","id":"p1","name":"Rafa Mendes","role":"self","birthDate":"1996-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"applying"},"absent":["qualifyingChildOfOther"]}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"tin":"applying","hasForeignAssets8938Us":false},
+"absent":["qualifyingChildOfOther"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2472,7 +2566,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "paidHalfOfHome":true,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2561,7 +2656,7 @@
 {"residentAllYear":true,"province":"DC","id":"p1","name":"Rafa Mendes","role":"self","birthDate":"1996-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin"}}},
+"answers":{"p1":{"differ":{"hasValidSSN":false,"tin":"itin","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2654,7 +2749,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"4000",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -2831,7 +2927,8 @@
 "publicBenefitEligibleJoint":"yes",
 "dcJointAccountIncome":"0",
 "dcKeepChildCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
@@ -2966,7 +3063,8 @@
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3142,7 +3240,8 @@
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther","dcPropertyTaxCredit"]
 },
@@ -3271,7 +3370,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -3414,7 +3514,8 @@
 "dcKeepChildCare":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
@@ -3541,7 +3642,8 @@
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3659,7 +3761,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"0",
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -3800,7 +3903,8 @@
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","dcPropertyTaxCredit"]
 },
@@ -3940,7 +4044,8 @@
 "careBenefitsCarriedOver":"0",
 "dcKeepChildCare":true,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4067,7 +4172,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4190,7 +4296,8 @@
 "publicBenefitEligible":"yes",
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
 }
@@ -4316,7 +4423,8 @@
 "publicBenefitEligible":"yes",
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
 }
@@ -4437,7 +4545,8 @@
 "publicBenefitEligible":"yes",
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
 }
@@ -4573,7 +4682,8 @@
 "careBenefitsCarriedOver":"0",
 "dcKeepChildCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4664,7 +4774,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"dcOtherAdditions":true,"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}
+"differ":{
+"dcOtherAdditions":true,
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -4756,7 +4872,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"dcOtherCredits":true,"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}
+"p1":{
+"differ":{
+"dcOtherCredits":true,
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -4850,7 +4974,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"dcOtherSubtractions":true,"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}
+"differ":{
+"dcOtherSubtractions":true,
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -4952,7 +5082,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5069,7 +5200,8 @@
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
 }
@@ -5170,7 +5302,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
@@ -5321,7 +5454,8 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"dcFranchiseReturn":false
+"dcFranchiseReturn":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -5403,7 +5537,10 @@
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"DC","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false},"absent":["qualifyingChildOfOther"]}
+"p1":{
+"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false},
+"absent":["qualifyingChildOfOther"]
+}
 },
 "slips":[
 {
@@ -5500,7 +5637,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["dcPropertyTaxCredit"]
 },
@@ -5513,7 +5651,8 @@
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
 "livedApartLastSixMonths":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5678,7 +5817,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5690,7 +5830,8 @@
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
 "livedApartLastSixMonths":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5855,7 +5996,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5867,7 +6009,8 @@
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
 "livedApartLastSixMonths":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -6055,7 +6198,8 @@
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6181,7 +6325,8 @@
 "separateSpouseBoxes":false,
 "legalSeparationApart":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6270,7 +6415,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"dcCollegeSavings":"4500","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"dcCollegeSavings":"4500","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6366,7 +6513,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6462,7 +6610,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "indirectRollover":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6558,7 +6707,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"},
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+},
 "absent":["dcPropertyTaxCredit"]
 }
 },
@@ -6645,7 +6799,16 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"DC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6731,7 +6894,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"},
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+},
 "absent":["dcPropertyTaxCredit"]
 }
 },
@@ -6820,7 +6988,12 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"nomineeAmounts":false,"wantsPublicBenefit":"yes","publicBenefitEligible":"yes"},
+"differ":{
+"nomineeAmounts":false,
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"hasForeignAssets8938Us":false
+},
 "absent":["dcPropertyTaxCredit"]
 }
 },
@@ -6916,7 +7089,15 @@
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1996-04-04","province":"DC","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasTipsOrOvertime":true,"qualifiedTips":"9000","qualifiedOvertime":"0","unreportedTips":"no"}}
+"p1":{
+"differ":{
+"hasTipsOrOvertime":true,
+"qualifiedTips":"9000",
+"qualifiedOvertime":"0",
+"unreportedTips":"no",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

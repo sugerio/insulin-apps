@@ -50,7 +50,7 @@
 {"id":"p1","name":"Casey Brooks","role":"self","birthDate":"1990-11-30","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

@@ -64,7 +64,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"7000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"ny529":"7000",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -114,7 +120,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"8000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"ny529":"8000",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -174,7 +186,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -185,7 +198,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -218,7 +232,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1990-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"ny529":"7000","nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"ny529":"7000","nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -283,7 +297,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -361,7 +376,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -449,7 +465,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -525,7 +542,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -633,7 +652,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -740,7 +761,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -825,7 +848,8 @@
 "nyTuitionPaid":false,
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -933,7 +957,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -1043,7 +1069,9 @@
 "nyTuitionPaid":false,
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -1135,7 +1163,8 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1256,12 +1285,20 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"careBenefitsOverPlan":false
+},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -1407,12 +1444,20 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"careBenefitsOverPlan":false
+},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -1510,7 +1555,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1569,7 +1615,12 @@
 "year":2025,
 "people":[{"id":"p1","name":"Kai Tran","role":"self","birthDate":"2006-01-20","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"nyLocality":"nyc"},"absent":["hasMarketplace","nycLivingQuarters"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"nyLocality":"nyc","hasForeignAssets8938Us":false},
+"absent":["hasMarketplace","nycLivingQuarters"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1702,7 +1753,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1784,7 +1836,8 @@
 "nyBusinessZone":"zone1",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages","nycLivingQuarters"]
 }
@@ -1891,7 +1944,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "nyGiftsTrustFund":"no",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2034,7 +2088,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2208,7 +2263,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2326,7 +2383,8 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
@@ -2467,7 +2525,8 @@
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2593,7 +2652,8 @@
 "qualifiedCharitableDistribution":false,
 "rothConversion":false,
 "nyPensionQualifying":"30000",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -2699,7 +2759,16 @@
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1994-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"ny529":"3000","nySalesTax":"45","nomineeAmounts":false,"nyTuitionPaid":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"ny529":"3000",
+"nySalesTax":"45",
+"nomineeAmounts":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -2814,7 +2883,8 @@
 "nyTuition":"2000",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2912,7 +2982,8 @@
 "iraBasis":false,
 "nyQualifyingAfter59":"6000",
 "rothConversion":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3007,7 +3078,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"nyLocality":"nyc",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -3154,7 +3231,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sol Pike","role":"self","birthDate":"1988-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3205,7 +3282,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Rae Lind","role":"self","birthDate":"1985-05-05","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3265,7 +3342,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "nyPensionQualifying":"40000",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["yonkersLivingQuarters"]
 }
@@ -3347,7 +3425,10 @@
 "people":[{"id":"p1","name":"Dee Walsh","role":"self","birthDate":"1985-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"nyLocality":"yonkers","nySalesTax":"20","nyTuitionPaid":false},"absent":["yonkersLivingQuarters"]}
+"p1":{
+"differ":{"nyLocality":"yonkers","nySalesTax":"20","nyTuitionPaid":false,"hasForeignAssets8938Us":false},
+"absent":["yonkersLivingQuarters"]
+}
 },
 "slips":[
 {

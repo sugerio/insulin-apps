@@ -64,10 +64,14 @@
 "carLoanInterest":"4000",
 "carLoanQualifies":"yes",
 "partnerNotMarried":false,
-"carLoanSecondCar":"no"
+"carLoanSecondCar":"no",
+"hasForeignAssets8938Us":false
 }
 },
-"p2":{"differ":{"hasTipsOrOvertime":false},"absent":["qualifiedTips","paidForCare","unreportedTips"]}
+"p2":{
+"differ":{"hasTipsOrOvertime":false,"hasForeignAssets8938Us":false},
+"absent":["qualifiedTips","paidForCare","unreportedTips"]
+}
 },
 "slips":[
 {
@@ -166,7 +170,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"qualifiedOvertime":"2500"},
+"differ":{"qualifiedOvertime":"2500","hasForeignAssets8938Us":false},
 "absent":["spouseItemizes","livedInCommunityState","spouseLivedInCommunityState","heldCommunityProperty"]
 }
 },

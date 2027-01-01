@@ -62,6 +62,30 @@ two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees
 all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
 territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
 
+Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income.
+Your spouse or common-law partner is one only if you lived together at some time in the year and again at some time in
+the first 60 days of the next (Income Tax Act 63(3)). If you didn't (apart all of the year, or all of the first 60 days
+of the next), each of you claims only what you paid while the child lived with you. Someone else who lived with you then
+can be a supporting person too: the child's other parent, a spouse or partner you had separated from (also one you lived
+with again), or someone who claims an amount for the child. A couple who lived apart at the end of the year, for 90 days
+or more because the relationship broke down, were separated on December 31, even if they got back together in the first
+60 days of the next. Ontario's CARE credit adds a supporting person's income only if they lived in Ontario on December
+31. Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until
+you answer, Taxi takes Yes, as an estimate; if your two returns answer differently, Taxi says so and doesn't print them
+until they agree. It also asks whether anyone else who lived with you then is a supporting person: child care shared
+with them isn't worked out yet, so Taxi says so and doesn't print the return. A spouse whose return isn't prepared here
+is taken as living in Ontario for the CARE credit, which can make it too low if they lived elsewhere on December 31.
+
+The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional
+amount for the days you kept and lived in a home there. Only one person in a home claims the additional amount, and only
+if no one else living there claims the basic amount, such as an adult child or a roommate. Spouses in separate homes,
+for work in two communities say, each claim for their own home, both amounts when no one else there claims the basic
+amount. When both your returns are prepared here and you both lived in the North, Deductions asks the one of you with
+the higher net income where the two of you lived. In one home on the same days, one of you claims both amounts for it,
+or each of you the basic amount when that gives you more (the 20% of net income limit), and only the basic amounts when
+someone else in the home claims it too. In separate homes, each return claims for its own home. Some days together and
+some apart, or one home on different days, isn't worked out yet: Taxi says so.
+
 Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
 a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
 day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
@@ -510,7 +534,15 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   someone else, and only the part legally owed and not refundable or reduced under a tax treaty. Everyone
   is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
   which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
-  3520). A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  3520). Everyone is also asked, with or without an account abroad, whether their foreign accounts and assets (an RRSP,
+  RRIF or TFSA included, and foreign shares, securities or an interest in a foreign entity held for investment outside an
+  account) were over Form 8938's threshold: living in the United States, more than $50,000 at the end of the year or $75,000 at any
+  time ($100,000 or $150,000 for a couple filing jointly, asked once about their total); living abroad with a tax home
+  there and its presence-abroad test met, $200,000 or $300,000 ($400,000 or $600,000 jointly, when either spouse meets
+  it). The lowest threshold is asked first, and a No needs nothing more; someone abroad on December 31 is then asked
+  the threshold for living abroad and, only between the two, on Personal info, whether they met the test: living abroad
+  all year isn't enough, as the tax home is the main place of work, so a job in the United States you commute to from
+  Canada puts it there. Over the threshold that applies, Form 8938 is named, to attach to the return. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
   on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
@@ -937,12 +969,21 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with {{list returnForm}} for their
-residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only {{list printed}} yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-{{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new in 2026 your return needs: Schedule 3-A when it
-claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with {{list printedDownload}}, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+residents, worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are
+out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959
+and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi
+prints {{list printed}}: when your return needs one that isn't out, **Finish** says the return isn't ready to file and
+names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of Taxation
+and Finance, the {{list notOutDepartmentOfRevenue}} Departments of Revenue, {{list notOutAgency}}), with the forms new
+in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the
+refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's
+forms that are out, filled in, and the worksheet, with {{list printedDownload}}. Taxi adds each form once it is out; don't
+file before. On Form 1040's new
+question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an
+alien lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid
+for employment, and leaves both boxes for you to tick otherwise: **Finish** says which, as the answer is about the day
+you file. On Schedule 1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list
+each employer, or each business, on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -998,7 +1039,9 @@ the US tax on them.
 
 Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar.
 Accounts outside the United States are reported on Schedule B, and when their total was over $10,000 at any time of the
-year, on FinCEN Form 114 (the FBAR), filed online apart from the return; larger foreign assets also need Form 8938.
+year, on FinCEN Form 114 (the FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's
+threshold also need Form 8938: more than $50,000 living in the United States, and more than $200,000 living abroad with
+a tax home there and its presence-abroad test met.
 Canadian mutual funds and ETFs are passive foreign investment companies for the United States (Form 8621 for each).
 
 In Taxi, start the year for both countries on Returns. On the US return, choose Outside the United States for the state:
@@ -1105,6 +1148,16 @@ Taxi used to ask someone in a state all year nothing about income from outside t
 from Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new
 question on Income and print it again: the income, the foreign tax credit and the refund or amount owed can change. A
 return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+Taxi used to ask about Form 8938 only of someone living outside the United States on December 31, and only whether
+their foreign accounts and assets were over its threshold for living abroad ($200,000 at the end of the year or $300,000
+at any time; $400,000 or $600,000 jointly). If you printed a US return before this changed, and lived in the United
+States, or abroad without meeting its presence-abroad test (with a job in the United States you commute to, or after a
+move abroad during the year, for example), with foreign accounts and assets over $50,000 at the end of the year or
+$75,000 at any time ($100,000 or $150,000 for a couple filing jointly), answer the new questions on Income (and, living
+abroad, on Personal info) and print it again: Finish names Form
+8938, to attach to the return, and no amount changes. A return already filed is corrected with
+Form 1040-X, with Form 8938 attached, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion
 

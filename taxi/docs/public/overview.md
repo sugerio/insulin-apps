@@ -64,10 +64,13 @@ every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec r
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
-aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
-2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
+3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
+2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
+8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return: Finish names the others the return needs as not out yet, and
+the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
+Finish names its forms as not out yet and the download is the worksheet alone until they are; once Revenu Québec's 2026
+forms are out, the download lists what to copy onto them by hand, as for 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
 deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
@@ -89,7 +92,11 @@ The returns cover:
 
 - Income: employment, pensions (OAS, CPP or QPP, workplace pensions, annuities, RRIFs and RRSP withdrawals), EI and
   parental benefits, investments, self-employment (including farming and fishing), rental income with capital cost
-  allowance, income earned abroad, support payments, scholarships and the sale of real estate.
+  allowance, income earned abroad, support payments, scholarships and the sale of real estate. Capital cost allowance
+  is worked out for one class, and a building (class 1) at 4% only: once class 1 is chosen, Income asks whether the
+  building is in a separate class you chose for it, whether it is a building for manufacturing or processing bought or
+  built in the year, and for a rental whether it is a new purpose-built rental building, and a yes is refused, saying
+  so (as general information: those buildings can get more than 4%).
 - Deductions: RRSP and FHSA contributions, pension income splitting, child care, moving and home-office expenses,
   support payments, carrying charges, disability supports and losses of other years.
 - Credits: tuition, donations, medical expenses, the disability and caregiver amounts, the home buyers' and home
@@ -263,7 +270,8 @@ nonresidents), the credit for tax paid to another state or a Canadian province (
 additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property tax
 refund on Form M1PR, which Taxi doesn't prepare. It doesn't fill in the Minnesota Department of Revenue's forms, as the
 Department asks software for its individual income tax to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out,
-so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See
+so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those of the IRS's that
+aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the
@@ -273,7 +281,8 @@ It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit f
 MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of
 Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them
 into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its
-2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
+2026 forms are out, so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those
+of the IRS's that aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Delaware's return (Form PIT-RES, with Schedule PIT-RSA when you itemize and Schedule PIT-RSS) for
@@ -396,7 +405,7 @@ federal adjusted gross income, takes off your social security, U.S. bond interes
 it subtracts its standard deduction ($3,605, $8,240 for a couple, $6,180 for a head of household), or your Kansas
 itemized deductions (allowed even if you don't itemize federally), and an exemption allowance of $9,160 ($18,320 for a
 couple) plus $2,320 for each dependant, each disabled veteran and each certificate of stillbirth, and taxes the rest at
-5.2% and 5.58%. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
+5.2% and 5.58%; someone Kansas doesn't require to file owes no Kansas tax, and Taxi prints line 8 as $0. Kansas's credit for child and dependent care (half the federal one) and its earned income tax credit
 (17% of the federal one) need social security numbers for you, your spouse and your dependants, yours had all year
 (filing jointly, one of you having had theirs all year is enough): where a credit can matter, Taxi asks whether yours was
 issued during the year or after it. Taxi prints the return on the Kansas Department of Revenue's own forms. It doesn't prepare a
@@ -629,7 +638,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt
   interest). Everyone is asked about financial accounts outside the United States, wherever they live: a Yes names
-  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file.
+  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file. Everyone is also asked whether their foreign
+  accounts and assets were over Form 8938's threshold (more than $50,000 living in the United States, $100,000 for a couple
+  filing jointly, asked once; more than $200,000 living abroad with a tax home there and its presence-abroad test met): a
+  Yes names Form 8938.
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
@@ -649,7 +661,7 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
-  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 (at the abroad thresholds only with a tax home abroad and Form 8938's presence-abroad test met, which is asked between the two thresholds) as forms to file, and
   state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
   on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
   who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
@@ -703,7 +715,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
   each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
   benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  up to the benefits. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion
+  and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't
+  prepare such a return and says so; nor one with box 10 over the law's limit.
+  Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is

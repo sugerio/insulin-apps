@@ -202,14 +202,21 @@ person without a SIN gets the same cover letter, proof of identity and pointer t
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
 
-Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only {{list how-it-works.printed}}:
+Not all of the IRS's and the states' 2026 forms are out yet either. The 2026 rules list the IRS's 2026 forms that were
+final on December 28, 2026 (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251,
+2555, 8863, 8889, 8959 and 8960, each measured on its own 2026 PDF), and {{list how-it-works.printed}}:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
-forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
-for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
-Department of Taxation and Finance's Form IT-201;
+forms not out yet by agency (the IRS's Schedule A and Form 8995, and Schedule 3-A, new for 2026, for the refundable
+credits; California's Franchise Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's
+Form IT-201;
 {{list how-it-works.notOut}}, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with {{list how-it-works.printedDownload serial}}. California's 2026 AGI
+A finished 2026 US return downloads the IRS's 2026 forms it uses, filled in, then {{list how-it-works.printedDownload serial}},
+and the worksheet; a form not out yet is named there until Taxi adds it. On Form 1040, Taxi ticks Yes to the new
+question about work authorization for each adult with a social security number valid for employment, and leaves both
+boxes blank otherwise; Finish says which, for the person to confirm or tick before signing. On Schedule 1-A, it writes
+the totals of the tips and overtime (lines 5, 7 and 17) and leaves the rows that list each employer or business to the
+person, as Finish and the worksheet say. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -264,7 +271,9 @@ left under Before you file, and the download is refused.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
-  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay. Form 8863 has
+  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay; for 2026, as the
+  Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when
+  lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them. Form 8863 has
   one page 2 for each student: Taxi fills it in for one student (you, else your spouse, else the first dependant), and
   the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
   point and the three after it are written in their own boxes.
@@ -383,7 +392,10 @@ document.
   31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
   December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
   such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
-  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
+  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1 building in a
+  separate class chosen for it (Income Tax Regulations 1101(5b.1), with an extra 6% or 2%), a building for
+  manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
+  100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
   the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
   or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
@@ -394,7 +406,10 @@ document.
 - A T5008 without its cost (box 20), which brokers often leave blank, can't be counted until the cost is typed in at
   Confirm.
 - Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
-  the months of CPP), and business, investment, mining and similar tax credits.
+  the months of CPP), business, investment, mining and similar tax credits, and the choice to put a building bought in
+  the year in a separate class (Income Tax Regulations 1101(5b.1)), which can only be made on that year's return, even
+  when no capital cost allowance is claimed, and a new purpose-built rental building whose rent is business income
+  (Form T2125).
 - When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
 - The 2025 and 2026 tax years, for Canada and the United States (the 2026 forms aren't in Taxi yet). A new year opens
   one country at a time (see "Tax years and their forms", above).

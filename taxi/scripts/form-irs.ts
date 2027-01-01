@@ -13,7 +13,10 @@ import type { Measured, Point, TextItem } from "./form-measure.ts";
 //
 // New York's Department of Taxation and Finance publishes fill-in PDFs mostly without tooltips: a field's name is then
 // its label ("Line33" on Form IT-201, "6 dollars15" on IT-215, "line 3 dollars27" on IT-272). readNyFields reads them,
-// and nyLineOf finds the line in the name.
+// and nyLineOf finds the line in the name. Some name every field by its zone ("Page 1 Zone 24") and label it with a
+// tooltip ("Box 1 Wages, tips, other compensation"), the same on each record of a table (2025's Forms IT-2 and
+// IT-1099-R as reissued in 2026): their places are found by the tooltip, the page and the record from the top
+// (IrsPlaceByLabel), and each amount at the cents the form prints after its box (`printedCents`).
 //
 // Virginia Tax's fill-in PDFs (Form 760, Schedule ADJ, Virginia Schedule A) are read as FTB's are, by their tooltips,
 // which start with the line ("1. Federal Adjusted Gross Income", "13 Total Deductions", "19a Your Virginia
@@ -88,12 +91,42 @@ export interface IrsPlace {
    * one, as a box with a line between dollars and cents is (the row isn't `plain`).
    */
   cents?: string;
+  /**
+   * An amount whose cents the form prints just after its box, "." and "00" or ".00", where the box may end anywhere a
+   * few points short of them (New York's 2025 IT-2 and IT-1099-R as reissued: 1 to 6 points): the row is where that
+   * point starts, on its baseline, so the dollars end just before it, as measureWiForm and measureCtForm place an
+   * amount at the ".00" printed. It needs the form's printed text.
+   */
+  printedCents?: true;
+  /**
+   * A text box of more than one line, its text written on the first: New York's IT-1099-R as reissued has one box for
+   * the payer's name and full address, where Taxi writes the name and leaves the lines below for the address, as the
+   * first issue's "Payer's Name & Addr-1" did. Its baseline is as far below the box's top as a box of 12 points puts it.
+   */
+  firstLine?: true;
+}
+
+/**
+ * A place whose field is found by its label, not its name, for a PDF whose names say nothing of what each field is
+ * (New York's 2025 IT-2 and IT-1099-R as reissued, "Page 1 Zone 24"): `label` is then the field's whole label, which
+ * `of` fields on the page have (one per record of a table), and the place is the `nth` of them from the top, from 1.
+ * Any other count is refused, so a record is never taken by the order the PDF lists its fields in.
+ */
+export interface IrsPlaceByLabel extends Omit<IrsPlace, "field"> {
+  page: number;
+  nth: number;
+  of: number;
 }
 
 /** The widest cents written, "00" in Helvetica at 9 points (forms-pdf.ts): a digit is 556/1000 em. */
 const CENTS_WIDTH = 2 * 0.556 * 9;
 /** forms-pdf.ts ends an amount's dollars this far left of its row's x, and starts its cents this far right of it. */
 const CENTS_GAP = 2.5;
+/** How far right of an amount's box its printed cents may start (`printedCents`), and how far left inside it: in points. */
+const PRINTED_CENTS_REACH = 8;
+const PRINTED_CENTS_INSIDE = 2;
+/** How far the printed cents' baseline may be from the box's: 1.3 points on New York's reissued 2025 IT-2. */
+const PRINTED_CENTS_BAND = 3;
 
 /** Each field of an IRS fill-in PDF, with its label from the form's XFA part. */
 export async function readIrsFields(bytes: Uint8Array): Promise<IrsField[]> {
@@ -397,11 +430,16 @@ export function lineOf(label: string): string | null {
 // its own 2.5), text starts 2 in, and both sit on a baseline at the middle of the box less half a 9-point capital.
 const BASELINE = (field: IrsField) => Math.round((field.y + (field.height - 6.5) / 2) * 10) / 10;
 const round = (value: number) => Math.round(value * 10) / 10;
+/** The baseline of a text on a box's first line (`firstLine`): as far below its top as BASELINE puts it in a box of 12. */
+const FIRST_LINE = (field: IrsField) => round(field.y + field.height - (12 + 6.5) / 2);
+/** The least height of a box with more than one line (`firstLine`): two lines of FIRST_LINE's 9.25 points. */
+const FIRST_LINE_BOX = 12 + 6.5;
 
 /**
  * An IRS form's layout: each amount row by its line number (`rows`, all `plain`: the IRS's boxes have no cents line,
  * but for a place whose cents have a box of their own, `cents`), and each named place (`places`) by its field. Two amount fields with the same line number are refused unless one is named; a named field whose label doesn't
- * hold the piece given is refused.
+ * hold the piece given is refused. A place found by its label (IrsPlaceByLabel) is the field that label, page and
+ * record find.
  *
  * Only an unnamed text field set to the right is an amount row. The other unnamed text fields (a comb, a description)
  * are left out, but a later page's amount must not take the line number one of them has on an earlier page: FTB 3506's
@@ -415,7 +453,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
  */
 export function measureIrsForm(
   fields: IrsField[],
-  places: Record<string, IrsPlace> = {},
+  given: Record<string, IrsPlace | IrsPlaceByLabel> = {},
   options: {
     lineOf?: (label: string) => string | null;
     pagePrefix?: boolean;
@@ -434,6 +472,7 @@ export function measureIrsForm(
   const fail = (message: string): never => {
     throw new Error(message);
   };
+  const places = placedByName(fields, given);
   const named = new Set<string>();
   const counts = new Set<string>();
   // The rows written as dollars and cents in boxes of their own (`cents`).
@@ -446,6 +485,29 @@ export function measureIrsForm(
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
     if (!field.label.toLowerCase().includes(place.label.toLowerCase())) fail(`${key}: ${place.field} is "${field.label}", not "${place.label}"`);
+    if (place.firstLine && (field.kind !== "text" || field.comb || field.right || place.count || place.amount || place.cells || place.comb || place.text || place.digits || place.printed !== undefined || place.cents !== undefined || place.printedCents)) {
+      fail(`${key}: firstLine is for a text box alone, not an amount, a tick box or a comb`);
+    }
+    if (place.firstLine && field.height < FIRST_LINE_BOX) fail(`${key}: firstLine is for a box of more than one line, at least ${FIRST_LINE_BOX} points tall: ${place.field} is ${round(field.height)}`);
+    if (place.printedCents) {
+      if (field.kind !== "text" || field.comb || place.count || place.amount || place.cells || place.comb || place.text || place.digits || place.printed !== undefined || place.cents !== undefined) {
+        fail(`${key}: printedCents is for an amount's text box alone, not a tick box or a comb, nor with count, amount, cells, comb, text, digits, printed or cents`);
+      }
+      if (!options.printed) fail(`${key}: ${place.field}'s cents are printed after it, but the form isn't read for its text`);
+      const printed = options.printed!;
+      const end = field.x + field.width;
+      const baseline = BASELINE(field);
+      // ".00", or "." with "00" just after it on its line (a "." alone is a decimal's point), starting just after the box.
+      const isCents = (item: TextItem) =>
+        item.text === ".00" || (item.text === "." && printed.some((next) => next.page === item.page && next.text === "00" && Math.abs(next.y - item.y) < 1 && next.x > item.x && next.x - item.x < 6));
+      const found = printed.filter(
+        (item) => item.page === field.page && Math.abs(item.y - baseline) <= PRINTED_CENTS_BAND && item.x >= end - PRINTED_CENTS_INSIDE && item.x <= end + PRINTED_CENTS_REACH && isCents(item),
+      );
+      if (found.length !== 1) fail(`${key}: the form prints ${found.length} cents (".00", or "." and "00") just after ${place.field}, on its row: it must print one`);
+      named.add(place.field);
+      rows[key] = [field.page, round(found[0]!.x), round(found[0]!.y)];
+      continue;
+    }
     // A row with no field of its own, on its printed line code's baseline at the field's column; the field keeps its row.
     if (place.printed !== undefined) {
       if (!options.printed) fail(`${key}: ${place.field} names a printed line code, but the form isn't read for its text`);
@@ -514,7 +576,7 @@ export function measureIrsForm(
       rows[key] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
       if (place.count) counts.add(key);
     } else {
-      text[key] = [field.page, round(field.x + 2), BASELINE(field), round(field.width - 4)];
+      text[key] = [field.page, round(field.x + 2), place.firstLine ? FIRST_LINE(field) : BASELINE(field), round(field.width - 4)];
     }
   }
   const numbered = new Map<string, IrsField[]>();
@@ -599,6 +661,23 @@ export function measureIrsForm(
     ...(Object.keys(digitCells).length > 0 ? { digitCells: sorted(digitCells) } : {}),
     ...(Object.keys(ticks).length > 0 ? { ticks: sorted(ticks) } : {}),
   };
+}
+
+/** Each place found by its label (IrsPlaceByLabel) as a place of the field it finds, by that field's name. */
+function placedByName(fields: IrsField[], places: Record<string, IrsPlace | IrsPlaceByLabel>): Record<string, IrsPlace> {
+  return Object.fromEntries(
+    Object.entries(places).map(([key, place]) => {
+      if ("field" in place) {
+        if ("page" in place || "nth" in place || "of" in place) throw new Error(`${key}: name a place by its field, or by its label, page and record, not both`);
+        return [key, place];
+      }
+      const { page, nth, of, ...rest } = place;
+      const found = fields.filter((field) => field.page === page && field.label === place.label).sort((a, b) => b.y + b.height - (a.y + a.height) || a.x - b.x);
+      if (found.length !== of) throw new Error(`${key}: page ${page} has ${found.length} field${found.length === 1 ? "" : "s"} labelled "${place.label}", not ${of}`);
+      if (!Number.isInteger(nth) || nth < 1 || nth > of) throw new Error(`${key}: nth is 1 to ${of}, not ${nth}`);
+      return [key, { ...rest, field: found[nth - 1]!.name }];
+    }),
+  );
 }
 
 /** How far a box's text may be from a printed text's baseline, in points: the NJ-1040 prints its commas 1.6 to 2.6 below its boxes. */

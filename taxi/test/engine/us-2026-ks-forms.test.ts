@@ -51,11 +51,11 @@ describe("Kansas's 2026 forms", () => {
     expect(minus("KSSCHA")).toEqual({});
   });
 
-  it("are no longer named on Finish as not out, while the IRS's 2026 forms still are", () => {
+  it("are no longer named on Finish as not out, nor is the IRS's 2026 Form 1040, which prints too", () => {
     for (const file of ["ks-single.json", "ks-joint-children.json"]) {
       const notOut = formsNotOut(rules, new Evaluation(rules, caseInput(file)), "p1");
       expect(notOut.map((each) => each.agency), file).not.toContain("Kansas Department of Revenue");
-      expect(notOut.find((each) => each.agency === "IRS")?.forms, file).toContain("Form 1040, U.S. Individual Income Tax Return");
+      expect(notOut.find((each) => each.agency === "IRS")?.forms ?? [], file).not.toContain("Form 1040, U.S. Individual Income Tax Return");
     }
   });
 });

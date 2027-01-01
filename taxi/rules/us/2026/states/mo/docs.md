@@ -27,7 +27,8 @@ It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit f
 MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of
 Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them
 into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its
-2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
+2026 forms are out, so the download lists their entries, after the IRS's 2026 forms the return uses; Finish names those
+of the IRS's that aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return needs one. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 @@ how-it-works.printedDownload order=980
@@ -80,8 +81,9 @@ combined return it divides your income between you and taxes each share on its o
 part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
 or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
 Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail
-those forms, not Taxi's list. Its 2026 forms are out, so the download lists their entries, and Finish names the IRS's 2026
-forms as not out yet.
+those forms, not Taxi's list. Its 2026 forms are out, so the download lists their entries, after the IRS's 2026 forms the
+return uses; Finish names those of the IRS's that aren't out yet (Schedule A, Form 8995 and Schedule 3-A) when the return
+needs one.
 
 @@ app.us-tax-basics.summary
 Missouri's Form MO-1040 (2026)

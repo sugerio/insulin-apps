@@ -82,7 +82,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "usHomeHalfYear":false,
-"hasForeignAssets8938":false,
 "claimForeignExclusion":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
@@ -99,7 +98,8 @@
 "livedApartLastSixMonths":false,
 "exclusionEarlierYear":false,
 "spouseItemizes":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -152,7 +152,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":true,"qualifyingChildOfOther":"taxpayer","priorYearCare":false}
+"differ":{
+"canBeClaimed":true,
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -209,7 +215,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -287,7 +293,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -358,7 +364,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -417,7 +424,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -499,7 +506,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -577,7 +585,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"wantsPublicBenefit":"yes","publicBenefitEligible":"yes","priorYearCare":false,"priorDisallowedCtc":false}
+"differ":{
+"wantsPublicBenefit":"yes",
+"publicBenefitEligible":"yes",
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[

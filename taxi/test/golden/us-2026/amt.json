@@ -81,7 +81,8 @@
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -164,7 +165,8 @@
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -212,6 +214,86 @@
 }
 }
 },
+"amt-item4-dividends-itemized-limit":{
+"about":"Single, Florida, $460,000 of wages and $600,000 of qualified dividends, itemizing $12,000 of real estate tax (Schedule A line 5e capped at $10,000), $20,000 of mortgage interest and $30,000 of cash gifts: the 37% bracket's limit takes $2,953.80 (5.4% of $54,700), Form 6251 line 3 -2,953.80. Line 7 (224,531.69) isn't more than line 10 (224,795.77), so Who Must File item 1 doesn't apply, but without lines 2c through 3 line 4 is 1,018,253.80 and line 7 225,358.75 (line 18 112,221.06, 31 20,586.93, 34 92,550.76), more than line 10: item 4 of the Instructions for Form 6251 (2026) asks Form 6251 attached. Tax check SUG-13847",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Avery Quill","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":false,
+"hasItemized":true,
+"itemMedical":"0",
+"itemStateTax":"0",
+"itemRealEstateTax":"12000",
+"itemPersonalPropertyTax":"0",
+"itemMortgageOther":"0",
+"itemCashGifts":"30000",
+"itemNoncashGifts":"0",
+"mortgageQualifies":"yes",
+"cashGiftsNot12f":"no",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
+}
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Example Holdings",
+"boxes":{"1":"460000","2":"138000","4":"11439","5":"460000","6":"9010"}
+},
+{"id":"p1-m1098-0","person":"p1","type":"F1098","issuer":"Home Lender","boxes":{"1":"20000","2":"700000"}},
+{"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Index Fund","boxes":{"1A":"600000","1B":"600000"}}
+]
+},
+"expected":{
+"p1":{
+"F1040.1a":"460000",
+"F1040.3a":"600000",
+"F1040.3b":"600000",
+"F1040.11a":"1060000",
+"SA.5e":"10000",
+"SA.15":"24700",
+"ITEMW.1":"54700",
+"ITEMW.8":"2953.8",
+"F1040.12e":"51746.2",
+"F1040.15":"1008253.8",
+"F1040.16":"224795.77",
+"F6251.1b":"1008253.8",
+"F6251.2a":"10000",
+"F6251.3":"-2953.8",
+"F6251.4":"1015300",
+"F6251.5":"0",
+"F6251.6":"1015300",
+"F6251.17":"415300",
+"F6251.18":"111394",
+"F6251.31":"20586.93",
+"F6251.34":"92550.76",
+"F6251.39":"279394",
+"F6251.40":"224531.69",
+"F6251.7":"224531.69",
+"F6251.10":"224795.77",
+"F6251.11":"0",
+"F6251X.4":"1018253.8",
+"F6251X.6":"1018253.8",
+"F6251X.18":"112221.06",
+"F6251X.39":"280221.06",
+"F6251X.40":"225358.75",
+"F6251X.7":"225358.75",
+"US.form6251":"1",
+"F1040.17":"0"
+}
+}
+},
 "amt-phase-out-50-percent":{
 "about":"Single, $400,000 of wages and $150,000 of private activity bond interest: AMTI of $550,000, the exemption cut by 50% of the excess over $500,000 to $65,100",
 "input":{
@@ -219,7 +301,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasDividends":false}}},
+"answers":{"p1":{"differ":{"hasDividends":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -275,7 +357,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Max Byrd","role":"self","birthDate":"1969-12-12","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

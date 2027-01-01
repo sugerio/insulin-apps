@@ -60,7 +60,7 @@
 {"id":"p1","name":"Lane Whitcombe","role":"self","birthDate":"1962-01-01","province":"MA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"maRentPaid":"14000"}}},
+"answers":{"p1":{"differ":{"maRentPaid":"14000","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -154,7 +154,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -251,7 +252,8 @@
 "maEstimatedPayments":"4000",
 "maExemptDividends":"0",
 "maHome":"neither",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -377,7 +379,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -497,7 +500,8 @@
 "maCbMoved":false,
 "maCbOtherIncome":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -633,7 +637,8 @@
 "nomineeAmounts":false,
 "qbiLossCarryforward":false,
 "reitShortHeld":false,
-"maExemptInterest":"360"
+"maExemptInterest":"360",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -753,7 +758,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -865,7 +871,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "cashGiftsNot12f":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1010,7 +1017,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1121,7 +1129,8 @@
 "coveredByPlan":true,
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1234,7 +1243,8 @@
 "earlierMarriageInCommunityState":false,
 "cashGiftsNot12f":"no",
 "maHouseholdGoods":"400",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1421,7 +1431,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1570,7 +1581,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1771,7 +1783,8 @@
 "nomineeAmounts":false,
 "maExemptInterest":"2000",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1959,7 +1972,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2067,7 +2081,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2173,7 +2188,8 @@
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"1000",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2345,7 +2361,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2466,7 +2483,8 @@
 "livedApartLastSixMonths":false,
 "livedApartAllYear":false,
 "maHouseholdGoods":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -2485,7 +2503,8 @@
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":false,
 "livedApartAllYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -2701,7 +2720,8 @@
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2841,7 +2861,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2960,7 +2982,8 @@
 "spouseDiedIn2023Or2024":true,
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3078,7 +3101,8 @@
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3192,7 +3216,8 @@
 "maWaterSewer":"1000",
 "maCbComplex":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3369,7 +3394,8 @@
 "maWaterSewer":"0",
 "maCbComplex":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3535,7 +3561,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -3644,7 +3671,8 @@
 "maCbComplex":false,
 "maCbMoved":false,
 "maCbOtherIncome":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3721,7 +3749,8 @@
 "maWaterSewer":"1000",
 "maCbComplex":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3836,7 +3865,8 @@
 "maCbComplex":false,
 "maCbMoved":false,
 "maCbOtherIncome":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3959,7 +3989,8 @@
 "maHome":"rent",
 "maRentSubsidy":false,
 "maCbMoved":true,
-"maCbOtherIncome":"1200"
+"maCbOtherIncome":"1200",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4121,7 +4152,8 @@
 "maHome":"rent",
 "maRentSubsidy":false,
 "maCbMoved":false,
-"maCbOtherIncome":"0"
+"maCbOtherIncome":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4233,7 +4265,8 @@
 "maHome":"rent",
 "maRentSubsidy":false,
 "maCbMoved":false,
-"maCbOtherIncome":"1200"
+"maCbOtherIncome":"1200",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4396,7 +4429,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4410,7 +4444,8 @@
 "maBankInterest":"0",
 "livedApartLastSixMonths":false,
 "livedApartAllYear":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4597,7 +4632,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4607,7 +4643,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4786,7 +4823,8 @@
 "maShortLossCarryover":"3000",
 "maLongLossCarryover":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4846,7 +4884,8 @@
 "maShortLossCarryover":"500",
 "maLongLossCarryover":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4976,7 +5015,8 @@
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5140,7 +5180,8 @@
 "maCommuterCosts":"1200",
 "maUseTax":"31",
 "maBankInterest":"120",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5249,7 +5290,8 @@
 "ma529":"1500",
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5374,7 +5416,7 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"hasForeignAssets8938JointUs":false},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -5508,7 +5550,8 @@
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5550,7 +5593,8 @@
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"0",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5684,7 +5728,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5694,7 +5739,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartLastSixMonths":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5863,7 +5909,8 @@
 "maUseTax":"31",
 "maBankInterest":"120",
 "nomineeAmounts":false,
-"maExemptInterest":"2000"
+"maExemptInterest":"2000",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5979,7 +6026,8 @@
 "maUseTax":"31",
 "maBankInterest":"120",
 "nomineeAmounts":false,
-"maExemptInterest":"3000"
+"maExemptInterest":"3000",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6091,7 +6139,8 @@
 "maRentPaid":"15600",
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6197,7 +6246,17 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"maCoverage":"partYear","maBankInterest":"120","nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"maCoverage":"partYear",
+"maBankInterest":"120",
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6293,7 +6352,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MA","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"maBankInterest":"120","nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"maBankInterest":"120","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

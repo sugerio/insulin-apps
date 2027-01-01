@@ -74,7 +74,8 @@
 "mdStatePickup":"2400",
 "mdCollegeSavings":"2500",
 "mdTeacherSupplies":"250",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -235,7 +236,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -395,7 +397,8 @@
 "mdCounty":"14",
 "mdCapitalGainExcluded":true,
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -475,7 +478,8 @@
 "hasBrokerSales":true,
 "mdCounty":"05",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -643,7 +647,8 @@
 "hasBrokerSales":true,
 "mdCounty":"14",
 "brokerBasisCorrection":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -839,7 +844,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1012,7 +1018,8 @@
 "hasStudentLoan":true,
 "mdCounty":"11",
 "claimedAsDependent":false,
-"studentLoanInterest":"600"
+"studentLoanInterest":"600",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1165,7 +1172,8 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1317,7 +1325,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rafa Quint","role":"self","birthDate":"1986-02-02","province":"MD","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"mdCounty":"17","tin":"itin","qualifyingChildOfOther":"no"}}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"mdCounty":"17","tin":"itin","qualifyingChildOfOther":"no","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1457,7 +1469,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1611,7 +1624,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1960-11-11","province":"MD","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"12"}}},
+"answers":{"p1":{"differ":{"mdCounty":"12","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1759,7 +1772,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1960-11-11","province":"MD","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"12"}}},
+"answers":{"p1":{"differ":{"mdCounty":"12","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1909,7 +1922,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"mdCounty":"10","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"mdCounty":"10","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2060,7 +2073,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"11","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"mdCounty":"11","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2210,7 +2223,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"11","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"mdCounty":"11","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2360,7 +2373,7 @@
 {"id":"p1","name":"Jordan Blake","role":"self","birthDate":"1979-07-07","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"mdCounty":"02","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"mdCounty":"02","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2559,7 +2572,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2735,7 +2749,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "mdJointDifferentArea":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2968,7 +2983,8 @@
 "earlierMarriageInCommunityState":false,
 "mdJointDifferentArea":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3153,7 +3169,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "mdJointDifferentArea":true,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3249,7 +3266,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"itemizeTogether":"deductsMore"
+"itemizeTogether":"deductsMore",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3261,7 +3279,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
-"itemizeTogether":"deductsMore"
+"itemizeTogether":"deductsMore",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3581,7 +3600,8 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3724,7 +3744,8 @@
 "mdCounty":"03",
 "mdMilitaryRetirement":"30000",
 "nomineeAmounts":false,
-"indirectRollover":false
+"indirectRollover":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3885,7 +3906,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"mdOtherAdditions":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"mdOtherAdditions":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3947,7 +3970,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"mdOtherCredits":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"mdOtherCredits":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4009,7 +4034,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"mdOtherSubtractions":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"mdOtherSubtractions":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4091,7 +4118,17 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"mdCounty":"23","paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{
+"differ":{
+"mdCounty":"23",
+"paidHalfOfHome":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4257,7 +4294,8 @@
 "iraBasis":false,
 "qualifiedCharitableDistribution":false,
 "rothConversion":false,
-"mdPensionPlan":"all"
+"mdPensionPlan":"all",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -4418,7 +4456,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1956-07-07","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"24","nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"mdCounty":"24","nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4575,7 +4613,8 @@
 "mdCounty":"03",
 "mdPublicSafetyRetirement":"30000",
 "nomineeAmounts":false,
-"indirectRollover":false
+"indirectRollover":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4756,7 +4795,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -4956,7 +4996,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -5108,7 +5149,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1960-11-11","province":"MD","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mdCounty":"22"}}},
+"answers":{"p1":{"differ":{"mdCounty":"22","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5296,7 +5337,8 @@
 "itemizeTogether":"deductsMore",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -5306,7 +5348,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"itemizeTogether":"deductsMore"
+"itemizeTogether":"deductsMore",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -5597,7 +5640,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5748,7 +5791,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

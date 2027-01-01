@@ -98,7 +98,8 @@
 "nomineeAmounts":false,
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -171,7 +172,8 @@
 "nyPropertyTaxCredits":"0",
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -228,7 +230,8 @@
 "publicBenefitEligible":"yes",
 "nomineeAmounts":false,
 "nyTuitionPaid":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -284,7 +287,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -351,7 +355,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -370,7 +375,8 @@
 "heldCommunityProperty":false,
 "brokerBasisCorrection":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -457,7 +463,8 @@
 "nycLivingQuarters":true,
 "nycDays":"200",
 "nycAbode":true,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -524,7 +531,8 @@
 "earlyException":false,
 "nycLivingQuarters":true,
 "nycDays":"183",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -588,7 +596,8 @@
 "nycLivingQuarters":true,
 "nycDays":"200",
 "nycAbode":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -681,7 +690,8 @@
 "nycAbode":true,
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

@@ -288,10 +288,10 @@ describe("the in-app Docs", () => {
     expect(years.replace(/\s+/g, " ")).toContain(
       `For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with ${docsList("returnForm")} for their residents, worked out with the 2026 rules`,
     );
-    expect(years.replace(/\s+/g, " ")).toContain(`nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only ${docsList("app.getting-started.printedForms")} yet`);
     expect(years.replace(/\s+/g, " ")).toContain(
-      `a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with ${docsList("printedDownload")}, until they are`,
+      `nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule 3-A, and of the states' 2026 forms Taxi prints only ${docsList("app.getting-started.printedForms")} yet. A 2026 US return prints on the IRS's 2026 forms that are out (Form 1040 and the schedules and forms it uses but those three), with ${docsList("printedDownload")}: Finish names the others the return needs as not out yet`,
     );
+    expect(years.replace(/\s+/g, " ")).toMatch(/A 2026 Canadian return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
@@ -305,10 +305,13 @@ describe("the in-app Docs", () => {
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
     expect(text.replace(/\s+/g, " ")).toContain(`Returns offers 2026 for the United States: the federal return, with ${docsList("returnForm")} for their residents, worked out with the 2026 rules and these changes`);
-    expect(text.replace(/\s+/g, " ")).toContain(`Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints only ${docsList("printed")} yet`);
     expect(text.replace(/\s+/g, " ")).toContain(
-      `Finish says the return isn't ready to file and names each form that isn't out by agency (the IRS, ${docsList("app.us-tax-basics.notOutAgencies", "run")} the ${docsList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). The download is the worksheet alone, with ${docsList("printedDownload")}, until they are`,
+      `Taxi prints a 2026 return on the IRS's 2026 forms that are out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959 and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi prints ${docsList("printed")}: when your return needs one that isn't out`,
     );
+    expect(text.replace(/\s+/g, " ")).toContain(
+      `Finish says the return isn't ready to file and names each form that isn't out by agency (the IRS, ${docsList("app.us-tax-basics.notOutAgencies", "run")} the ${docsList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's forms that are out, filled in, and the worksheet, with ${docsList("printedDownload")}. Taxi adds each form once it is out`,
+    );
+    expect(text.replace(/\s+/g, " ")).toMatch(/Taxi ticks Yes for each of you who has a social security number valid for employment, and leaves both boxes for you to tick otherwise/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -469,6 +472,13 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/New York's Department of Taxation and Finance's Form IT-201; Ohio's Form IT 1040/);
   });
 
+  it("say in the public docs when a 2026 US return prints Form 6251: as the IRS asks, item 4 of Who Must File included", () => {
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain(
+      "Form 6251 prints when there is an AMT to pay; for 2026, as the Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them.",
+    );
+  });
+
   it("say that Taxi prints Virginia's own 2026 forms as Virginia asks, and what is left to write by hand, in the app and in the public docs (SUG-10759)", async () => {
     const said = [
       /Taxi prints Virginia's own 2026 forms, Form 760, and Schedule ADJ and Virginia Schedule A when your return has them, as Virginia asks: in whole dollars, each amount one digit to a box with no comma, a negative amount with its LOSS box filled rather than a sign, ovals filled, and the first four letters of your last name \(and your spouse's, filing jointly\) in capitals beside the Social Security number/,
@@ -490,7 +500,7 @@ describe("the in-app Docs", () => {
     // The API's docs and catalog say what the download of a Virginia, New Jersey, Arizona, Iowa or Nebraska return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Indiana's for an Indiana return, Iowa's for an Iowa return, Nebraska's for a Nebraska return and Oklahoma's for an Oklahoma return, as Taxi prints on no other 2026 form yet/);
+    expect(api).toMatch(/a 2026 Canadian return is the worksheet alone, and a 2026 US return holds the IRS's 2026 forms that are out \(all but Schedule A, Form 8995 and Schedule 3-A\), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Indiana's for an Indiana return, Iowa's for an Iowa return, Nebraska's for a Nebraska return and Oklahoma's for an Oklahoma return, as Taxi prints on no other 2026 form yet/);
     for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/with 503 when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov or oklahoma\.gov doesn't answer or its form changed/);
     expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov or oklahoma\.gov doesn't answer/);
     expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140, for a resident of Kansas Form K-40, for a resident of Wisconsin Form 1, for a resident of Indiana Form IT-40 \(from 2026\), for a resident of Iowa Form IA 1040 \(from 2026\), for a resident of Nebraska Form 1040N \(from 2026\) and for a resident of Oklahoma Form 511 \(from 2026\), with their schedules/);
@@ -869,6 +879,16 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
+  it("say that Credits asks whether part of box 10 is over the plan's exclusion and already in box 1, and that Taxi doesn't prepare that return, in the app and in the public docs (SUG-13371)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    for (const said of [text, overview]) {
+      expect(said).toMatch(/Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so/);
+    }
+  });
+
   it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
@@ -907,6 +927,28 @@ describe("the in-app Docs", () => {
       expect(docs).toMatch(
         /self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so/,
       );
+    }
+  });
+
+  it("say who is asked about Form 8938 by its thresholds, and what a US return printed before that should do, in the app and in the public docs (SUG-11456)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      // Someone abroad between the thresholds is asked the test, after a move or not: a U.S. place of work makes a U.S. tax
+      // home (tax check SUG-13755, M1).
+      expect(docs).toMatch(
+        /only between the two, on Personal info, whether they met the test: living abroad all year isn't enough, as the tax home is the main place of work, so a job in the United States you commute to from Canada puts it there/,
+      );
+      expect(docs).not.toMatch(/someone abroad all year meets it/);
+      expect(docs).toMatch(/more than \$50,000 living in the United States, and more than \$200,000 living abroad with a tax home there and its presence-abroad test met/);
+      expect(docs).toMatch(/Taxi used to ask about Form 8938 only of someone living outside the United States on December 31/);
+      // The deciding question of someone abroad, the presence-abroad test, is on Personal info.
+      expect(docs).toMatch(/answer the new questions on Income \(and, living abroad, on Personal info\) and print it again: Finish names Form 8938, to attach to the return, and no amount changes\. A return already filed is corrected with Form 1040-X, with Form 8938 attached, which Taxi doesn't prepare\./);
+      // Shares, securities and interests outside an account count only when held for investment (Instructions for Form 8938, Other Specified Foreign Financial Assets).
+      expect(docs).toMatch(/foreign shares, securities or (an interest|interests) in a foreign entity held for investment outside an account/);
+      expect(docs).not.toMatch(/foreign entity held outside an account/);
     }
   });
 

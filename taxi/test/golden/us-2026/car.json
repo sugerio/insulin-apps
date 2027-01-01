@@ -49,7 +49,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Sky Moon","role":"self","birthDate":"1991-10-10","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"carLoanSecondCar":"yes"}}},
+"answers":{"p1":{"differ":{"carLoanSecondCar":"yes","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -76,7 +76,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Sky Moon","role":"self","birthDate":"1991-10-10","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"carLoanInterest":"12000"}}},
+"answers":{"p1":{"differ":{"carLoanInterest":"12000","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

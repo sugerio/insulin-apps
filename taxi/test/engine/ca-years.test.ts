@@ -27,6 +27,24 @@ function reasons(formula: Formula): string[] {
   }
 }
 
+/**
+ * Dates in law that a text writes out on purpose, by where it is: each is the same whatever the return's year, so it
+ * isn't a year of the return to write as {year} or {lastYear}. Each must still be in its text.
+ */
+const DATES_IN_LAW: Record<string, string[]> = {
+  // An eligible manufacturing building is acquired after November 3, 2025 (Income Tax Regulations 1104(2)), and one
+  // being built on November 4, 2025 counts its earlier cost (1102(25.1)): Bill C-31, S.C. 2026, c. 33, ss. 116 and 117.
+  "questions.businessBuildingSeparateClass": ["November 3, 2025"],
+  "questions.rentalBuildingSeparateClass": ["November 3, 2025"],
+  "questions.businessManufacturingBuilding": ["November 3, 2025", "November 4, 2025"],
+  "questions.rentalManufacturingBuilding": ["November 3, 2025", "November 4, 2025"],
+  // A new purpose-built residential rental's construction began after April 15, 2024 (1104(2)): Bill C-15, S.C. 2026,
+  // c. 3, s. 106(1).
+  "questions.rentalPurposeBuilt": ["April 15, 2024"],
+};
+/** A text without the dates in law it writes out on purpose. */
+const withoutDates = ([where, text]: [string, string]) => (DATES_IN_LAW[where] ?? []).reduce((rest, date) => rest.replaceAll(date, ""), text);
+
 /** Every text a person reads in a loaded rule set, by where it is, with its years written in. */
 function personTexts(rules: RuleSet): [string, string][] {
   const each = (where: string, values: (string | undefined)[]) =>
@@ -85,11 +103,13 @@ describe("the year in the Canadian rule texts", () => {
 
   it("leaves no 2025 or 2024 written in a text of the 2026 rules: 2025 there is last year, {lastYear}", () => {
     // Read a century on, every year a text writes as {year}, {nextYear} or {lastYear} moves with it: a text that still
-    // names 2025 or 2024 has it written in. No such text is left on purpose.
+    // names 2025 or 2024 has it written in. None is left on purpose but a date in law, the same in every year
+    // (DATES_IN_LAW).
     const later = loadRuleSet({ ...compiledRulesFor("ca", 2026)!, year: 2126 });
-    expect(personTexts(later).filter(([, text]) => /\b202[45]\b/.test(text))).toEqual([]);
+    expect(personTexts(later).filter((each) => /\b202[45]\b/.test(withoutDates(each)))).toEqual([]);
+    for (const [where, dates] of Object.entries(DATES_IN_LAW)) for (const date of dates) expect(at(later, where), where).toContain(date);
     // In 2026 itself, 2024 is never right, and a text that reads 2025 says last year.
-    expect(personTexts(rules2026).filter(([, text]) => /\b2024\b/.test(text))).toEqual([]);
+    expect(personTexts(rules2026).filter((each) => /\b2024\b/.test(withoutDates(each)))).toEqual([]);
     expect(personTexts(rules2026).some(([, text]) => /\b2025\b/.test(text))).toBe(true);
   });
 

@@ -271,6 +271,11 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
       expect(allocated.ask, item).toContain(item);
     }
     expect(refused(changed(njWages, { nyAllocatedIncome: true }))).toContain("a covenant not to compete");
+    // Commissions split by business volume, in the instructions' words (Taxi Lead's approval, SUG-12313 card f69472cd).
+    expect(allocated.help).toContain("by the volume of business you transacted in New York State over your total volume of business");
+    // The spouse's refusal on a joint IT-203 names the same items: the Connecticut spouse's W-2 made to show New York.
+    const spouseNy = changed(joint, { nyWorkedOutside: false, nyAllocatedIncome: true, nyOtherW2NyWork: undefined }, joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)), "p2");
+    expect(refused(spouseNy)).toContain("Your spouse's income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York");
     // Asked only of someone with wages on a W-2 that shows New York: not of the Connecticut spouse without one.
     expect(askedOf(joint, "p2")).not.toContain("nyAllocatedIncome");
   });
@@ -285,6 +290,29 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     const partly = changed(scheduleA, { hasTipsOrOvertime: true, qualifiedTips: "9000", qualifiedOvertime: "0", unreportedTips: "no" }, scheduleA.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "7": "9000", "12TP": "9000" } } : slip)));
     expect(tips.slips[0]!.boxes["12TP"]).toBe("9000");
     expect(refused(partly)).toContain("New York's subtraction for qualified tips, with wages only partly for work done in New York State");
+  });
+
+  it("refuses 414(h) retirement contributions with wages allocated on Schedule A, and adds them in full with every workday in New York", () => {
+    // Taxi Lead's answer (SUG-14401, the tax check SUG-14410 F4): IT-203-I (2026) line 21 says both columns take the
+    // 414(h) contributions, while Step 4 and Tax Law 631(a)(2) take a modification into the New York State amount column
+    // only to the extent it relates to New York sources. With the wages allocated by workdays the two differ, and Taxi
+    // takes neither position. The Floridian's job, 0.8712 of its days in New York, with $1,500 of 414(h) contributions.
+    const message = "414(h) retirement contributions, with your wages allocated by workdays on Form IT-203-B's Schedule A: Taxi can't yet say how much of them goes in the New York State amount column of Form IT-203, line 21";
+    const partly = changed(scheduleA, { nyPublicRetirement: "1500" });
+    expect(refused(partly)).toContain(message);
+    expect(blockers(partly).join(" ")).toContain(message);
+    // Every workday outside New York (line 1n 0): line 1 has nothing in the New York State amount column, and the full
+    // $1,500 there alone would make the return required, with tax on it.
+    const outside = changed(scheduleA, { nyPublicRetirement: "1500", nyDaysOutside: "233", nyDaysHome: "0", nyHomeOfficeEmployer: undefined });
+    expect(lines(outside, ["IT203B.1n", "IT203.1s"])).toEqual(["0", "0"]);
+    expect(refused(outside)).toContain(message);
+    // Every workday in New York (no Schedule A): the contributions relate to New York wages alone, and both columns take
+    // them in full (line 21): $85,000 + $1,500 = $86,500 in each, line 45 1.0000.
+    const inNewYork = changed(njWages, { nyPublicRetirement: "1500" });
+    expect(refused(inNewYork)).not.toContain("414(h)");
+    expect(lines(inNewYork, ["IT203.31", "IT203.31s", "IT203.45"])).toEqual(["86500", "86500", "1"]);
+    // Without 414(h) contributions, the Schedule A return stands.
+    expect(refused(changed(scheduleA, { nyPublicRetirement: "0" }))).not.toContain("414(h)");
   });
 
   it("refuses a spouse's Schedule A on a joint IT-203: Taxi prints the person preparing's", () => {

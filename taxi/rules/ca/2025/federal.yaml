@@ -783,7 +783,7 @@ lines:
       if(family.maritalStatus == "widowed"
       and ((person.province == "NL" and line.NL.lateSpousePossible == 1) or (person.province == "NS" and line.NS.lateSpousePossible == 1)
       or (person.province == "NB" and line.NB.lateSpousePossible == 1)),
-      if(answer.maritalStatusChangedFrom, if(answer.lateSpouseCohabiting, 1, 0), 0), 0)
+      if(answer.maritalStatusChangedFrom, if(answer.lateSpouseCohabiting == "yes", 1, 0), 0), 0)
     source: "NL428 lines 88 to 104, NS428 lines 65 to 84 and NB428 lines 70 to 86: a cohabiting spouse or common-law partner who died in {year} is your qualified relation, with their net income for the year"
 
   # Step 2 – Total income

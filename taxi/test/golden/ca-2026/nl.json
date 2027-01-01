@@ -718,7 +718,7 @@
 "pensionSplitLateSpouse":false,
 "maritalStatusChangedFrom":true,
 "formerSpouseIncome":"30000",
-"lateSpouseCohabiting":true
+"lateSpouseCohabiting":"yes"
 }
 }
 },

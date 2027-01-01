@@ -179,11 +179,17 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
           expect(unanswered.missing).toContain(GATE);
           expect(unanswered.status(reduction)).toBe("missing");
 
+          // After a Yes, living together is waited for: unanswered is never taken as No, which gives the single reduction.
+          const waiting = evaluate(withChanges(inputOf(CASES[province], year), without(...NEW), answering({ [GATE]: true })));
+          expect(waiting.missing).toContain(COHABITING);
+          for (const question of [IN_NOVA_SCOTIA, INCOME]) expect(waiting.asked).not.toContain(question);
+          expect(waiting.status(reduction)).toBe("missing");
+
           const gateNo = evaluate(withChanges(inputOf(CASES[province], year), without(...NEW), answering({ [GATE]: false })));
           for (const question of [COHABITING, IN_NOVA_SCOTIA, INCOME]) expect(gateNo.asked).not.toContain(question);
           expect(gateNo.status(reduction)).toBe("complete");
 
-          const apart = evaluate(withChanges(inputOf(CASES[province], year), without(...NEW), answering({ [GATE]: true, [COHABITING]: false })));
+          const apart = evaluate(withChanges(inputOf(CASES[province], year), without(...NEW), answering({ [GATE]: true, [COHABITING]: "no" })));
           for (const question of [IN_NOVA_SCOTIA, INCOME]) expect(apart.asked).not.toContain(question);
           // No: the single reduction, on the survivor's income alone.
           expect(apart.value(income)).toBe(apart.value("T1.23600"));
@@ -212,7 +218,7 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
         for (const province of ["NL", "NB"] as const) {
           expect(evaluate(inputOf(CASES[province], year)).asked).not.toContain(IN_NOVA_SCOTIA);
         }
-        const notResident = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(INCOME), answering({ [IN_NOVA_SCOTIA]: false })));
+        const notResident = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(INCOME), answering({ [IN_NOVA_SCOTIA]: "no" })));
         expect(notResident.asked).toContain(COHABITING);
         expect(notResident.asked).not.toContain(INCOME);
         // lateSpouseCohabiting keeps its answer: the late spouse still counts, but not for Nova Scotia's reduction.
@@ -243,7 +249,7 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
             expect(counted.row(form, spouse), province).not.toBeNull();
             expect(counted.row(form, spouse), province).not.toBe("0");
             expect(counted.row(form, dependant) ?? "0", province).toBe("0");
-            const apart = evaluate(withChanges(inputOf(name, year), interestOnly("18000"), withChild, answering({ [COHABITING]: false })));
+            const apart = evaluate(withChanges(inputOf(name, year), interestOnly("18000"), withChild, answering({ [COHABITING]: "no" })));
             expect(Number(apart.value(LINES[province].reduction)), province).toBeGreaterThan(0);
             expect(apart.row(form, spouse) ?? "0", province).toBe("0");
             expect(apart.row(form, dependant), province).not.toBeNull();

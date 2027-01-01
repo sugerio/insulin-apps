@@ -733,8 +733,8 @@
 "pensionSplitLateSpouse":false,
 "maritalStatusChangedFrom":true,
 "formerSpouseIncome":"20000",
-"lateSpouseCohabiting":true,
-"lateSpouseInNovaScotia":true
+"lateSpouseCohabiting":"yes",
+"lateSpouseInNovaScotia":"yes"
 }
 }
 },
@@ -773,8 +773,8 @@
 "pensionSplitLateSpouse":false,
 "maritalStatusChangedFrom":true,
 "formerSpouseIncome":"1000",
-"lateSpouseCohabiting":true,
-"lateSpouseInNovaScotia":true,
+"lateSpouseCohabiting":"yes",
+"lateSpouseInNovaScotia":"yes",
 "eligibleDependantInYear":true,
 "dependantNetIncome":"0"
 }

@@ -312,7 +312,7 @@ lines:
     source: "NS428 lines 70 to 84 with a qualified relation: lines 71 and 72, line 75 for every child born in {year-18} or later, and your net income alone on line 70"
   NS.lateSpouse:
     label: Your spouse or partner who died in {year} counts for your Nova Scotia low-income tax reduction (1 for yes)
-    formula: "if(line.HH.lateSpouse == 1, if(answer.lateSpouseInNovaScotia, 1, 0), 0)"
+    formula: "if(line.HH.lateSpouse == 1, if(answer.lateSpouseInNovaScotia == \"yes\", 1, 0), 0)"
     source: "NS ITA 35(1)(d): a cohabiting spouse or common-law partner who died in {year} and was resident in Nova Scotia on the day they died"
   NS428.70:
     label: Adjusted family income

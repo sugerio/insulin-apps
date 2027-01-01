@@ -66,7 +66,7 @@ async function seed(server: TestServer, options: Seed) {
   taxYear = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: taxYear.revision, personId: kid.id, answers: options.dependant.answers });
   for (let round = 0; round < 6; round += 1) {
     const { result } = await call<Estimate>("GET", `/api/years/${KEY}/estimate`);
-    const left = (items: { question: string }[]) => items.filter((each) => !options.unanswered.includes(each.question) && !each.question.startsWith("slips."));
+    const left = <T extends { question: string }>(items: T[]) => items.filter((each) => !options.unanswered.includes(each.question) && !each.question.startsWith("slips."));
     const person = result.people[0]!;
     const yours = Object.fromEntries([...left(person.estimates).map((each) => [each.question, each.assumed]), ...left(person.missing).map((each) => [each.question, false])]);
     const theirs = Object.fromEntries(left(result.dependants[0]?.missing ?? []).map((each) => [each.question, each.question === "grossIncome" ? "0" : false]));

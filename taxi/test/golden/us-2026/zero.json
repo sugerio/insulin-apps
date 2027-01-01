@@ -61,7 +61,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ivo Lund","role":"self","birthDate":"1988-07-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Credit Union","boxes":{"1":"3000"}}]
 },
 "expected":{

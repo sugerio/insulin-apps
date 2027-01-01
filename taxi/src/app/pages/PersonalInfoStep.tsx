@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { YearPeople } from "../components/YearPeople.tsx";
+import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select.tsx";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group.tsx";
@@ -336,7 +337,11 @@ function YearFacts({
   const storedChoice = (id: string, personId = owner.id) => (typeof givenOf(personId)[id] === "boolean" ? (givenOf(personId)[id] as boolean) : null);
   const choiceOf = (id: string, personId = owner.id) => valueOf<boolean | null>(keyOf(personId, `answers.${id}`), storedChoice(id, personId));
   const answerOf = (question: (typeof about)[number], personId = owner.id) =>
-    question.type === "boolean" ? choiceOf(question.id, personId) : question.type === "choice" ? amountOf(question.id, personId) || null : cleanAmount(amountOf(question.id, personId));
+    question.type === "boolean"
+      ? choiceOf(question.id, personId)
+      : question.type === "choice" || question.type === "date"
+        ? amountOf(question.id, personId) || null
+        : cleanAmount(amountOf(question.id, personId));
   /** The questions shown about a dependant: whose return claims them when the couple files separately, then the rules'. */
   const questionsOfDependant = (dependantId: string) => [
     ...(choosesClaimer && claimedByQuestion ? [claimedByQuestion] : []),
@@ -395,6 +400,20 @@ function YearFacts({
   const { issueFor, unshown, inBanner } = fieldIssues(error, (path) => fields.has(path), requests.edited);
   const field = (question: (typeof about)[number], personId = owner.id) => {
     const key = keyOf(personId, `answers.${question.id}`);
+    if (question.type === "date") {
+      return (
+        <DateField
+          key={key}
+          label={question.ask}
+          help={question.help}
+          year={year.year}
+          value={amountOf(question.id, personId)}
+          disabled={locked}
+          issue={issueFor(key)}
+          onChange={(value) => type(key, storedAmount(question.id, personId), value)}
+        />
+      );
+    }
     if (question.type === "choice") {
       return (
         <ChoiceField
@@ -918,6 +937,45 @@ function ChoiceField({
           </NativeSelectOption>
         ))}
       </NativeSelect>
+      {issue ? <p className="text-xs text-destructive">{issue}</p> : null}
+    </div>
+  );
+}
+
+/** A day of the year (a move's, where someone lived): the browser's date picker, kept as YYYY-MM-DD; empty until one is given. */
+function DateField({
+  label,
+  help,
+  year,
+  value,
+  onChange,
+  disabled,
+  issue,
+}: {
+  label: string;
+  help?: string;
+  year: number;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  issue?: string;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {help ? <p className="text-xs text-muted-foreground">{help}</p> : null}
+      <Input
+        id={id}
+        type="date"
+        className="w-48"
+        min={`${year}-01-01`}
+        max={`${year}-12-31`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        aria-invalid={issue ? true : undefined}
+      />
       {issue ? <p className="text-xs text-destructive">{issue}</p> : null}
     </div>
   );

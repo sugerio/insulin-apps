@@ -96,9 +96,11 @@ describe("a number issued, or applied for, after the due date", () => {
   it("refuses New York's care credit for a qualifying person whose number was issued late, as it may be an ATIN, in 2025 and 2026", () => {
     // `late` is a social security number, an ITIN or an ATIN, and Form IT-216 doesn't name the ATIN, which Taxi refuses
     // (DEP.nyCareAtin): an ATIN issued late passed as a number New York takes. ny-care-child-atin's household, Ivo's
-    // number changed; 2025's lines taken a year back, as in care-numbers.test.ts.
+    // number changed; 2025's lines taken a year back, as in care-numbers.test.ts. The Empire State child credit asks
+    // which number it is (nyLateTin, SUG-9189), and the care credit doesn't yet read it (a follow-up, Taxi Lead's card
+    // 5f9ba6ef on SUG-9189): the refusal stands, and its words stay true, once it's answered.
     const LATE =
-      "A qualifying person for the care credit has a number issued after the return's due date, and Taxi doesn't ask whether it is an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then";
+      "A qualifying person for the care credit has a number issued after the return's due date. New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the adoption taxpayer identification number (ATIN), and this app doesn't yet prepare New York's credit for a number issued after the due date";
     const ny2026 = (dependantTin: string) => withDependant(golden("us-2026/ny-care-child-atin"), { hasSSN: false, dependantTin });
     const ny2025 = (dependantTin: string) => {
       const input = structuredClone(goldenInput("us-2026/ny-care-child-atin"));
@@ -122,6 +124,13 @@ describe("a number issued, or applied for, after the due date", () => {
       expect(line(ny("itin"), "IT216.14"), year).not.toBeNull();
       expect(line(ny("late"), "IT216.14"), year).toBeNull();
       expect(unhandled(ny("late")), year).toEqual([LATE]);
+      expect(asked(ny("late")).dependant, year).toContain("nyLateTin");
+      for (const nyLateTin of ["ssn", "itin", "atin"]) {
+        const answered = withDependant(ny("late"), { nyLateTin, nyCitizenOrNational: true });
+        // The child credit reads the answer (IT-213 line 3 counts Ivo but for an ATIN); the care credit doesn't yet.
+        expect(line(answered, "IT213.3"), `${year} ${nyLateTin}`).toBe(nyLateTin === "atin" ? "0" : "1");
+        expect(unhandled(answered), `${year} ${nyLateTin}`).toEqual([LATE]);
+      }
       expect(pending(withApplying(ny("itin"))), year).toHaveLength(1);
       expect(unhandled(withApplying(ny("late"))), year).toEqual([LATE]);
       expect(pending(withApplying(ny("late"))), year).toEqual([]);

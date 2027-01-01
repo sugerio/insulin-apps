@@ -54,7 +54,10 @@ describe("the 2025 care credit with a dependent care account (SUG-8394)", () => 
     claimable.family.dependants[0]!.answers!.careAccountPaid = "1000";
     expect(asked(claimable)).toEqual([true, false]);
     // Unanswered, it is missing (it has no usual answer): the return waits for it.
-    const unanswered = new Evaluation(rules, without(golden("ny-hoh-care-account-paid"), "d1", "careAccountPaid")).result();
+    // The child is a U.S. citizen, as the Empire State child credit asks of a child with an SSN (SUG-9189).
+    const paid = golden("ny-hoh-care-account-paid");
+    paid.family.dependants[0]!.answers!.nyCitizenOrNational = true;
+    const unanswered = new Evaluation(rules, without(paid, "d1", "careAccountPaid")).result();
     expect(unanswered.dependants[0]!.missing.map((each) => each.question)).toEqual(["careAccountPaid"]);
     expect(unanswered.people[0]!.lines.find((line) => line.id === "F1040.24")!.status).toBe("missing");
   });

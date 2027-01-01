@@ -54,7 +54,8 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false,"priorDisallowedEic":false},"absent":["medicaidWaiverPayments","inmateWages"]}
@@ -117,7 +118,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -215,7 +217,8 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"absent":["paidForCare"]}
@@ -338,7 +341,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"priorDisallowedCtc":false},"absent":["paidForCare"]}
@@ -412,7 +416,8 @@
 "extensionPayment":"0",
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasInterest":true,"nomineeAmounts":false},"absent":["paidForCare"]}
@@ -486,7 +491,8 @@
 "extensionPayment":"0",
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasWages":false},"absent":["medicaidWaiverPayments","inmateWages"]}
@@ -534,7 +540,8 @@
 "extensionPayment":"0",
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -604,7 +611,8 @@
 "extensionPayment":"0",
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasValidSSN":false,"hasWages":false,"tin":"itin"},"absent":["medicaidWaiverPayments","inmateWages"]}
@@ -700,7 +708,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"priorDisallowedCtc":false},"absent":["paidForCare"]}

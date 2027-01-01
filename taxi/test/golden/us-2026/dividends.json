@@ -48,7 +48,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Theo Marsh","role":"self","birthDate":"1988-02-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -82,7 +82,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Hal Rich","role":"self","birthDate":"1961-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasWages":false},"absent":["medicaidWaiverPayments","inmateWages"]}},
+"answers":{
+"p1":{"differ":{"hasWages":false,"hasForeignAssets8938Us":false},"absent":["medicaidWaiverPayments","inmateWages"]}
+},
 "slips":[
 {"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Index Fund","boxes":{"4":"5000","1A":"100000","1B":"100000"}}
 ]
@@ -136,7 +138,7 @@
 {"id":"p1","name":"Dana Pruitt","role":"self","birthDate":"1990-06-15","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -179,7 +181,7 @@
 {"id":"p1","name":"Dana Pruitt","role":"self","birthDate":"1990-06-15","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nomineeAmounts":true}}},
+"answers":{"p1":{"differ":{"nomineeAmounts":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -205,7 +207,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Lee Okafor","role":"self","birthDate":"1990-06-15","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nondividendOverBasis":true}}},
+"answers":{"p1":{"differ":{"nondividendOverBasis":true,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -231,7 +233,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Cole","role":"self","birthDate":"1981-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"reitShortHeld":false}}},
+"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"reitShortHeld":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

@@ -56,7 +56,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ari Lane","role":"self","birthDate":"1979-04-12","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caJointCustody":false,"caPriorYearAmt":false}}},
+"answers":{"p1":{"differ":{"caJointCustody":false,"caPriorYearAmt":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -99,7 +99,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ari Lane","role":"self","birthDate":"1979-04-12","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caJointCustody":false,"caPriorYearAmt":false}}},
+"answers":{"p1":{"differ":{"caJointCustody":false,"caPriorYearAmt":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -133,7 +133,8 @@
 "caBondInterest":"2000",
 "nomineeAmounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -184,7 +185,8 @@
 "mortgageOverValue":"no",
 "caJointCustody":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -284,7 +286,8 @@
 "caUsObligations":false,
 "caJointCustody":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -400,7 +403,8 @@
 "caHomeownerExemption":false,
 "caUsObligations":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -510,6 +514,7 @@
 "caCareInCalifornia":true,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
+"hasForeignAssets8938JointUs":false,
 "careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -644,6 +649,7 @@
 "caCareInCalifornia":true,
 "caPriorYearAmt":false,
 "priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
 "careBenefitsOverPlan":false
 }
 }
@@ -779,7 +785,8 @@
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
 "caCareInCalifornia":true,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -864,7 +871,8 @@
 "careBenefitsCarriedOver":"0",
 "caPriorYearAmt":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -948,7 +956,8 @@
 "paidHalfOfHome":true,
 "caCareInCalifornia":true,
 "careBenefitsCarriedOver":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1032,7 +1041,8 @@
 "paidHalfOfHome":true,
 "caCareInCalifornia":true,
 "careBenefitsCarriedOver":"0",
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1117,7 +1127,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1222,7 +1233,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1355,7 +1367,8 @@
 "caCareInCalifornia":true,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1498,7 +1511,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1605,7 +1619,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1673,7 +1688,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"caPriorYearAmt":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1721,7 +1744,8 @@
 "caPriorYearAmt":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1764,7 +1788,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1805,7 +1831,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"caPriorYearAmt":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1846,7 +1880,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1878,7 +1914,8 @@
 "caPriorYearAmt":false,
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"caEarnedNotOverHalfSupport":true
+"caEarnedNotOverHalfSupport":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -1973,7 +2010,8 @@
 "iraBasis":false,
 "earlyException":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2098,7 +2136,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2171,7 +2210,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2244,7 +2284,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2318,7 +2359,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "caIrsDisallowedEic":false,
-"w7Mailed":"onTime"
+"w7Mailed":"onTime",
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2391,7 +2433,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2465,7 +2508,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2511,7 +2555,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"fosterYouth":false,"qualifyingChildOfOther":"no","claimerRefundOnly":false},
+"differ":{
+"canBeClaimed":true,
+"fosterYouth":false,
+"qualifyingChildOfOther":"no",
+"claimerRefundOnly":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["caOnlyItemized"]
 }
 },
@@ -2560,7 +2610,8 @@
 "claimerRefundOnly":true,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2631,7 +2682,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -2674,7 +2726,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"qualifyingChildOfOther":"no","fosterYouth":false,"tin":"itin","caIrsDisallowedEic":false},
+"differ":{
+"hasValidSSN":false,
+"qualifyingChildOfOther":"no",
+"fosterYouth":false,
+"tin":"itin",
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["caOnlyItemized"]
 }
 },
@@ -2713,7 +2772,12 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rowan Vale","role":"self","birthDate":"1996-05-05","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"fosterYouth":false,"tin":"applying"},"absent":["caOnlyItemized"]}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"fosterYouth":false,"tin":"applying","hasForeignAssets8938Us":false},
+"absent":["caOnlyItemized"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2748,7 +2812,12 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rowan Vale","role":"self","birthDate":"1996-05-05","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasValidSSN":false,"fosterYouth":false,"tin":"none"},"absent":["caOnlyItemized"]}},
+"answers":{
+"p1":{
+"differ":{"hasValidSSN":false,"fosterYouth":false,"tin":"none","hasForeignAssets8938Us":false},
+"absent":["caOnlyItemized"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2785,7 +2854,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"qualifyingChildOfOther":"no","fosterYouth":false,"tin":"ssn","caIrsDisallowedEic":false},
+"differ":{
+"hasValidSSN":false,
+"qualifyingChildOfOther":"no",
+"fosterYouth":false,
+"tin":"ssn",
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["caOnlyItemized"]
 }
 },
@@ -2834,7 +2910,8 @@
 "fosterYouth":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["caOnlyItemized"]
 },
@@ -2923,7 +3000,8 @@
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["caOnlyItemized"]
 },
@@ -3012,7 +3090,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"fosterYouth":false,"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"priorYearCare":false},
+"differ":{
+"fosterYouth":false,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"priorYearCare":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["caOnlyItemized"]
 },
 "p2":{
@@ -3077,7 +3161,8 @@
 "fosterYouth":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["caOnlyItemized"]
 },
@@ -3142,7 +3227,8 @@
 "caHomeownerExemption":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3271,7 +3357,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "priorYearCare":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3348,7 +3435,8 @@
 "fullTimeStudentSelf":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3424,7 +3512,8 @@
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["caOnlyItemized"]
 },
@@ -3513,7 +3602,8 @@
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3557,7 +3647,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"fosterYouth":false,"qualifyingChildOfOther":"taxpayer","parentAlive":true,"caEarnedNotOverHalfSupport":false},
+"differ":{
+"fosterYouth":false,
+"qualifyingChildOfOther":"taxpayer",
+"parentAlive":true,
+"caEarnedNotOverHalfSupport":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["caOnlyItemized"]
 }
 },
@@ -3605,7 +3701,8 @@
 "qualifyingChildOfOther":"refundOnly",
 "parentAlive":true,
 "caEarnedNotOverHalfSupport":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3680,7 +3777,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3743,7 +3841,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"fosterYouth":false,"paidHalfOfHome":false,"parentAlive":true,"priorYearCare":false},
+"differ":{
+"fosterYouth":false,
+"paidHalfOfHome":false,
+"parentAlive":true,
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["caOnlyItemized"]
 }
 },
@@ -3814,7 +3918,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3887,7 +3992,8 @@
 "fullTimeStudentSelf":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -3965,7 +4071,8 @@
 "fullTimeStudentSelf":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["caOnlyItemized"]
 }
@@ -4013,7 +4120,8 @@
 "caBondInterest":"1400",
 "nomineeAmounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4067,7 +4175,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"2000",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4128,7 +4237,8 @@
 "fosterYouth":true,
 "parentAlive":true,
 "fullTimeStudentSelf":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4220,7 +4330,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4317,7 +4428,8 @@
 "fosterYouth":true,
 "parentAlive":true,
 "caEarnedNotOverHalfSupport":true,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4416,7 +4528,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4490,7 +4603,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4564,7 +4678,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4638,7 +4753,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4712,7 +4828,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4786,7 +4903,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4860,7 +4978,8 @@
 "fosterYouth":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4972,7 +5091,8 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":true,
 "priorDisallowedCtc":false,
-"priorDisallowedEicNow":"none"
+"priorDisallowedEicNow":"none",
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -5112,7 +5232,8 @@
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5278,7 +5399,8 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":true
+"caIrsDisallowedEic":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -5381,7 +5503,8 @@
 "caEarnedNotOverHalfSupport":false,
 "nomineeAmounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5422,7 +5545,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caUsObligations":false,
-"parentAlive":true
+"parentAlive":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5506,7 +5630,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["caOnlyItemized"]
 },
@@ -5569,7 +5694,12 @@
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["caOnlyItemized"]
 },
 "p2":{
@@ -5639,7 +5769,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5756,7 +5887,8 @@
 "paidHalfOfHome":true,
 "caCareInCalifornia":true,
 "careBenefitsCarriedOver":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5909,7 +6041,8 @@
 "careBenefitsForfeited":"0",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6037,7 +6170,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "caPriorYearAmt":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6123,7 +6257,8 @@
 "hsaEarnings":"0",
 "caHsaMedicalCounts":true,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","caPaidRent"]
 }
@@ -6197,7 +6332,8 @@
 "caHsaMedicalCounts":true,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["paidForCare","registeredPartnerInCommunityState"]
 },
@@ -6301,7 +6437,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","caPaidRent"]
 }
@@ -6369,7 +6506,8 @@
 "hsaEarnings":"0",
 "caHsaMedicalCounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","caPaidRent"]
 }
@@ -6423,7 +6561,8 @@
 "hsaArcherMsa":"no",
 "hsaEarnings":"0",
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","caPaidRent"]
 }
@@ -6485,7 +6624,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","caPaidRent"]
 }
@@ -6545,7 +6685,8 @@
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6634,7 +6775,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ida Moss","role":"self","birthDate":"1980-11-11","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caWageDifferences":true,"caJointCustody":false,"caPriorYearAmt":false}}},
+"answers":{
+"p1":{"differ":{"caWageDifferences":true,"caJointCustody":false,"caPriorYearAmt":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6713,7 +6856,8 @@
 "fosterYouth":false,
 "parentAlive":true,
 "fullTimeStudentSelf":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6792,7 +6936,8 @@
 "earlyException":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6898,7 +7043,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"3000",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6972,7 +7118,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7099,7 +7246,8 @@
 "nomineeAmounts":false,
 "caPriorYearAmt":false,
 "caUsObligations":false,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7220,7 +7368,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -7346,7 +7495,8 @@
 "earlyException":false,
 "caJointCustody":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7470,7 +7620,8 @@
 "earlierMarriageInCommunityState":false,
 "earlyException":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -7603,7 +7754,8 @@
 "indirectRollover":false,
 "earlyException":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7713,7 +7865,8 @@
 "indirectRollover":false,
 "earlyException":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7834,7 +7987,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -7894,7 +8048,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Iris Bell","role":"self","birthDate":"1992-09-09","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caMovingOrAlimony":true,"caJointCustody":false,"caPriorYearAmt":false}}},
+"answers":{
+"p1":{"differ":{"caMovingOrAlimony":true,"caJointCustody":false,"caPriorYearAmt":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7986,7 +8142,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","caOnlyItemized"]
 }
@@ -8075,7 +8232,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Nell Park","role":"self","birthDate":"1988-06-06","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caOnlyItemized":true,"caJointCustody":false,"caPriorYearAmt":false}}},
+"answers":{
+"p1":{"differ":{"caOnlyItemized":true,"caJointCustody":false,"caPriorYearAmt":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -8146,7 +8305,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Lou Banner","role":"self","birthDate":"1975-10-10","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"caPriorYearAmt":true,"caJointCustody":false}}},
+"answers":{"p1":{"differ":{"caPriorYearAmt":true,"caJointCustody":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -8219,7 +8378,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasPension":true,"indirectRollover":false,"earlyException":false},
+"differ":{
+"hasWages":false,
+"hasPension":true,
+"indirectRollover":false,
+"earlyException":false,
+"hasForeignAssets8938Us":false
+},
 "absent":[
 "medicaidWaiverPayments",
 "inmateWages",
@@ -8318,7 +8483,8 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":false,
 "livedApartAllYear":true,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -8375,7 +8541,8 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
 "livedApartAllYear":true,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -8430,7 +8597,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -8487,7 +8655,8 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":false,
 "livedApartAllYear":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -8550,7 +8719,8 @@
 "caSpouseHomeownerExemption":true,
 "livedApartAllYear":true,
 "separateSpouseBoxes":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8594,7 +8764,8 @@
 "caSpouseHomeownerExemption":true,
 "livedApartAllYear":false,
 "separateSpouseBoxes":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8638,7 +8809,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"caUsObligations":false
+"caUsObligations":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -8797,7 +8969,8 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"caIrsDisallowedEic":false
+"caIrsDisallowedEic":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -8895,7 +9068,8 @@
 "nomineeAmounts":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"caUsObligations":false
+"caUsObligations":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8975,7 +9149,8 @@
 "nomineeAmounts":false,
 "caUsObligations":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -9071,7 +9246,8 @@
 "caBondInterest":"2000",
 "nomineeAmounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -9113,7 +9289,8 @@
 "caBondInterest":"3000",
 "nomineeAmounts":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -9184,7 +9361,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"caPriorYearAmt":false,"priorYearCare":false,"priorDisallowedCtc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"caPriorYearAmt":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -9212,7 +9397,8 @@
 "nomineeAmounts":false,
 "caUsObligations":true,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

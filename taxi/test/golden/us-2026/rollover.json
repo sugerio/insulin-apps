@@ -69,7 +69,8 @@
 "nyPensionQualifying":"4000",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -151,7 +152,8 @@
 "nyPensionQualifying":"8000",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -215,7 +217,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -262,7 +264,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasIraDistribution":true,"hasPension":false}}},
+"answers":{"p1":{"differ":{"hasIraDistribution":true,"hasPension":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -325,7 +327,8 @@
 "nyGovernmentRothRollover":"0",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -389,7 +392,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -441,7 +444,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -488,7 +491,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -552,7 +555,8 @@
 "nyGovernmentRothRollover":"0",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -608,7 +612,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -661,7 +665,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Glen Park","role":"self","birthDate":"1986-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

@@ -527,7 +527,7 @@ lines:
     source: "[I] p. 8, line 13: line 11 times line 12, at most $5,000, or $10,000 married filing combined"
 
   # Line 14: the federal standard deduction, or Missouri's itemized deductions (Form MO-A, Part 2) when the federal return
-  # itemizes and they are more; a married person filing separately whose federal return itemizes must itemize.
+  # itemizes and they are more; a federal return that was required to itemize must itemize (MO.mustItemize).
   MO.itemizes:
     label: The federal return itemizes, so Form MO-A, Part 2 is worked out (1 for yes)
     formula: "if(line.MO.return == 1 and line.US.itemizes == 1, 1, 0)"
@@ -625,21 +625,41 @@ lines:
   MO1040.14:
     label: Standard deduction or itemized deductions
     formula: >-
-      if(line.MO.return == 0, 0, if(line.MO.itemizes == 1, if(line.US.separate == 1, line.MOA2.12,
+      if(line.MO.return == 0, 0, if(line.MO.itemizes == 1, if(line.MO.mustItemize == 1, line.MOA2.12,
       max(line.MOA2.12, round(line.US.standard, 0))), round(line.F1040.12e, 0)))
     source: >-
       [I] p. 8, line 14: the federal standard deduction (Form 1040 line 12e; RSMo 143.131), or Form MO-A Part 2 when the
       federal return itemizes, "whichever results in a higher deduction. If you were required to itemize on your federal
-      return, you must itemize"
-  # A return with no federal standard deduction (US.noStandard: a spouse who itemizes, SUG-10891) was required to itemize,
-  # and so files Part 2 even when it comes to $0.
+      return, you must itemize" (MO.mustItemize), and p. 16; [4711] pp. 10-11: "whichever is to their advantage"; RSMo
+      143.131.1, 143.141 and 143.091, and IRC 63(c)(6)(A); Chengjun Yuan's reading B on incident SUG-13587
+  # Required to itemize on the federal return ([I] p. 8, line 14), so line 14 takes Part 2 whatever the standard deduction,
+  # even when Part 2 comes to $0: a return with no federal standard deduction (US.noStandard: a spouse not prepared here
+  # who itemizes, SUG-10891), or a married filer not filing jointly whose spouse's return, prepared here, itemizes (IRC
+  # 63(c)(6)(A)). Chengjun Yuan's reading B on incident SUG-13587, DOR's instructions and Form 4711: a married filer not
+  # filing jointly who itemizes while the spouse doesn't wasn't required to, and takes the larger of Part 2 and the filing
+  # status's standard deduction; so does a head of household unmarried under IRC 7703(b), who "shall not be considered as
+  # married" and so isn't a spouse for RSMo 143.131.1 (143.091 gives Missouri's terms their federal meaning). A spouse who
+  # elects Missouri's itemized deductions itemizes federally (143.141), so the federal answer covers 143.131.1's election.
+  # The spouse's branch is keyed on marriage (US.marriedNotJoint), not on the filing status, so a married head of
+  # household through a nonresident-alien spouse would read it too with the spouse prepared here (SUG-13544); today such a
+  # filer files separately (US.considerUnmarried, foreign.yaml). The statute's literal reading was weighed and not
+  # followed: 143.131.2's "allowable federal standard deduction" is $0 under IRC 63(c)(6)(A) when either spouse itemizes,
+  # which would give Part 2 to every married filer not filing jointly who itemizes.
+  MO.mustItemize:
+    label: The federal return was required to itemize, as the spouse itemizes on their own (1 for yes)
+    formula: "if(line.US.noStandard == 1, 1, if(family.partnerInYear, if(line.US.marriedNotJoint == 1, spouse.line.US.itemizes, 0), 0))"
+    source: >-
+      [I] p. 8, line 14: "If you were required to itemize on your federal return, you must itemize", and p. 16; [4711] pp.
+      10-11; RSMo 143.131.1, 143.141 and 143.091; IRC 63(c)(6)(A): the standard deduction is zero for "a married individual
+      filing a separate return where either spouse itemizes deductions"; Chengjun Yuan's reading B on incident SUG-13587
   MO.itemizedTaken:
     label: Line 14 takes Missouri's itemized deductions, so Form MO-A, Part 2 is filed (1 for yes)
     formula: >-
-      if(line.MO.itemizes == 1 and (line.US.separate == 1 or line.US.noStandard == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
+      if(line.MO.itemizes == 1 and (line.MO.mustItemize == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
     source: >-
       [I] p. 8, line 14, and p. 16: Part 2 is the itemized deduction line 14 takes when it is the higher one; "If you were
-      required to itemize on your federal return, you must itemize"
+      required to itemize on your federal return, you must itemize" (MO.mustItemize); [4711] pp. 10-11; RSMo 143.131.1,
+      143.141 and 143.091, and IRC 63(c)(6)(A); Chengjun Yuan's reading B on incident SUG-13587
   MO1040.15:
     label: Head of household or qualifying widow(er) exemption
     formula: "if(line.MO.return == 1 and (line.US.hoh == 1 or line.US.qss == 1) and line.MO.claimable == 0, param.moHohExemption, 0)"

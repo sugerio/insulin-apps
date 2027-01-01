@@ -72,7 +72,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -155,7 +155,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -248,7 +248,8 @@
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -339,7 +340,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -422,7 +423,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

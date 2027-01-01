@@ -67,7 +67,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -168,7 +169,8 @@
 "indirectRollover":false,
 "caBondInterest":"500",
 "registeredPartnerInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -271,7 +273,8 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -323,7 +326,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -359,7 +363,7 @@
 }
 },
 "ca-claimable-disabled-child":{
-"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
+"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked). The parent files for more than getting tax back, so the filer claims no dependent either (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -405,7 +409,9 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }
@@ -456,7 +462,8 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -517,7 +524,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -611,7 +619,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "earlyException":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -711,7 +720,8 @@
 "qualifyingChildOfOther":"no",
 "registeredPartnerInCommunityState":false,
 "parentAlive":true,
-"caEarnedNotOverHalfSupport":false
+"caEarnedNotOverHalfSupport":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -750,7 +760,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"2008-01-02","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"parentAlive":true}}},
+"answers":{
+"p1":{"differ":{"registeredPartnerInCommunityState":false,"parentAlive":true,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -793,7 +805,8 @@
 "fosterYouth":true,
 "registeredPartnerInCommunityState":false,
 "parentAlive":true,
-"fullTimeStudentSelf":false
+"fullTimeStudentSelf":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -881,7 +894,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":true},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -933,7 +953,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":true},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -985,7 +1012,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":true},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -1037,7 +1071,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":true},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -1094,7 +1135,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1153,7 +1195,8 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1207,7 +1250,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":false},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -1259,7 +1309,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"fosterYouth":false,"partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"fosterYouth":false,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{"fosterYouth":true},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
@@ -1320,7 +1377,8 @@
 "itemNoncashGifts":"0",
 "registeredPartnerInCommunityState":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1440,7 +1498,8 @@
 "caCareInCalifornia":true,
 "registeredPartnerInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1574,7 +1633,8 @@
 "caCareInCalifornia":true,
 "registeredPartnerInCommunityState":false,
 "carePlanLimitLower":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1632,7 +1692,8 @@
 "hsaEarnings":"85",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1718,7 +1779,8 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1852,7 +1914,8 @@
 "caHomeownerExemption":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1969,7 +2032,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -2120,7 +2184,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2205,7 +2270,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"1961-01-01","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2249,7 +2314,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Robin Vale","role":"self","birthDate":"1961-01-02","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -2316,7 +2381,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -2336,7 +2402,8 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2404,7 +2471,8 @@
 "nomineeAmounts":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -2423,7 +2491,8 @@
 "caItemizeTogether":"standard",
 "nomineeAmounts":false,
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2477,7 +2546,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -2496,7 +2566,8 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2573,7 +2644,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
@@ -2592,7 +2664,8 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2657,7 +2730,8 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2703,7 +2777,8 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2737,7 +2812,8 @@
 "caPaidRent":true,
 "registeredPartnerInCommunityState":false,
 "caHomeownerExemption":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

@@ -12,22 +12,27 @@ import { goldenCase } from "../support/golden.ts";
 // Virginia's return, which can make its amounts too high, and none of its filing steps; once every form is out, it says
 // both, as before, its filing steps ending with the caution (SUG-10757). Nor does Finish say the caution on a 2026
 // Virginia, Ohio or Pennsylvania return while a form of the return isn't out (test/support/state-caution.ts). Virginia's
-// 2026 forms are out and printed (SUG-10759), so a Virginia return waits only for the IRS's. The United States' 2026 is
-// opened for this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 stands in for the
-// IRS's 2026 forms beside Virginia's own.
+// 2026 forms are out and printed (SUG-10759), and so are the IRS's 2026 forms such a return uses (SUG-8864): so that a
+// Virginia return has a form not out yet, the IRS's 2026 Form 1040 is named as not out here, as it was before it was
+// out, unless `formsOut.all`. The United States' 2026 is opened for this test only.
 
 const formsOut = vi.hoisted(() => ({ all: false }));
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const openYears = (country: "ca" | "us") => [...new Set([...actual.openYears(country), ...(country === "us" ? [2026] : [])])].sort();
-  const f1040 = actual.rulesFor("us", 2025)!.forms.get("F1040")!;
-  const allOut = { ...actual.rulesFor("us", 2026)!, formsNotOut: [], forms: new Map([["F1040", f1040], ...actual.rulesFor("us", 2026)!.forms]) };
+  const rules = actual.rulesFor("us", 2026)!;
+  const f1040 = rules.forms.get("F1040")!;
+  const irsNotOut = {
+    ...rules,
+    forms: new Map([...rules.forms].filter(([id]) => id !== "F1040")),
+    formsNotOut: [{ id: "F1040", title: f1040.title, site: "www.irs.gov", applies: f1040.applies, appliesText: f1040.appliesText }, ...rules.formsNotOut],
+  };
   return {
     ...actual,
     openYears,
     isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year),
-    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 && formsOut.all ? allOut : actual.rulesFor(country, year)),
+    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 && !formsOut.all ? irsNotOut : actual.rulesFor(country, year)),
   };
 });
 
@@ -45,7 +50,7 @@ const DISCLOSURES =
 
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
-  ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false },
+  ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false },
   ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
   ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
@@ -81,7 +86,7 @@ describe("Finish for a 2026 Virginia return", () => {
   it("says what Taxi leaves out of Virginia's return while a form isn't out, and none of its filing steps", async () => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
-    // The IRS's forms aren't out; Virginia's are, and are printed.
+    // The IRS's Form 1040 isn't out here; Virginia's forms are, and are printed.
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
     expect(within(notOut).getByText(/^IRS:/).textContent).toContain("Form 1040");
     expect(within(notOut).queryByText(/^Virginia Department of Taxation:/)).toBeNull();

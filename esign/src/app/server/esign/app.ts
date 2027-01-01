@@ -60,8 +60,11 @@ export type Bindings = Omit<EnvironmentEnv, 'TEST_MAIL'> & SealEnv & MailEnv & M
   SIGNING_PAGE_ORIGINS?: string;
   /** The app's own origin, which signed-copy links point to (the router sets it per request). */
   APP_ORIGIN?: string;
-  /** Tests only: a shorter scheduled-send budget and member status wait (sendScheduled); never set by the router. */
-  SCHEDULED_TIMING?: { budgetMs: number; statusTimeoutMs: number };
+  /**
+   * Tests only: the scheduled sends' timing (sendScheduled): their budget, the member status wait, and a clock to count
+   * the budget on instead of Date.now; never set by the router.
+   */
+  SCHEDULED_TIMING?: { budgetMs: number; statusTimeoutMs: number; now?: () => number };
 };
 export type Env = { Bindings: Bindings; Variables: { tenantId: string; caller: Caller } };
 
@@ -685,12 +688,15 @@ async function scheduleSend(context: import('hono').Context<Env>, body: Record<s
  */
 async function sendScheduled(env: Bindings, tenantId: string | null): Promise<{ scheduledSent: number; scheduledFailed: number }> {
   const budget = env.SCHEDULED_TIMING?.budgetMs ?? SCHEDULED_BUDGET_MS;
+  // The clock the run's budget is counted on (a test's may be virtual). The lease and the due times stay on the wall
+  // clock, compared with times stored across runs, and so does a question's wait (organizationNow).
+  const clock = env.SCHEDULED_TIMING?.now ?? (() => Date.now());
   const rotating = tenantId === null;
   // One organization's due work (process-due) takes no turn in the round, and needs no lease.
   const lease = rotating ? crypto.randomUUID() : null;
   if (lease && !(await takeLease(env.DB, lease, Date.now(), Date.now() + budget + LEASE_MARGIN_MS))) return { scheduledSent: 0, scheduledFailed: 0 };
   try {
-    return await sendScheduledInTurn(env, tenantId, Date.now() + budget, lease);
+    return await sendScheduledInTurn(env, tenantId, clock() + budget, clock, lease);
   } finally {
     if (lease) await releaseLease(env.DB, lease);
   }
@@ -698,7 +704,7 @@ async function sendScheduled(env: Bindings, tenantId: string | null): Promise<{ 
 
 type DueDraft = { row: { id: string; tenant_id: string; draft_json: string }; request: Record<string, unknown>; schedule: Schedule; at: number };
 
-async function sendScheduledInTurn(env: Bindings, tenantId: string | null, until: number, lease: string | null): Promise<{ scheduledSent: number; scheduledFailed: number }> {
+async function sendScheduledInTurn(env: Bindings, tenantId: string | null, until: number, clock: () => number, lease: string | null): Promise<{ scheduledSent: number; scheduledFailed: number }> {
   let sent = 0, failed = 0;
   const wait = env.SCHEDULED_TIMING?.statusTimeoutMs ?? STATUS_TIMEOUT_MS;
   const asking = memberStatusConfigured(env);
@@ -709,7 +715,7 @@ async function sendScheduledInTurn(env: Bindings, tenantId: string | null, until
   // What the organizations served their first turn this run have left, in turn.
   const served: DueDraft[][] = [];
   // Whether the run may take another draft: places left and budget left, or none sent yet.
-  const room = () => sent + failed < SCHEDULED_PER_RUN && (sent + failed === 0 || Date.now() <= until);
+  const room = () => sent + failed < SCHEDULED_PER_RUN && (sent + failed === 0 || clock() <= until);
   const send = async ({ row, request, schedule, at }: DueDraft) => {
     const caller = scheduledCaller(schedule.by, row.tenant_id, asking ? answers.get(row.tenant_id) ?? null : undefined);
     if (caller === 'unavailable' || caller === 'unconfirmed') return;
@@ -730,7 +736,7 @@ async function sendScheduledInTurn(env: Bindings, tenantId: string | null, until
 
   // First turns, wave by wave.
   let stopped = false;
-  while (room() && (asked.length === 0 || until - Date.now() >= wait)) {
+  while (room() && (asked.length === 0 || until - clock() >= wait)) {
     const organizations = await dueOrganizations(env.DB, Date.now(), tenantId, cursor, asked);
     if (!organizations.length) break;
     asked.push(...organizations);

@@ -7,6 +7,9 @@ import { APP_ROOT, RULES_ROOT, compileNamed } from "../../scripts/rules-source.t
 /** The test states of test/fixtures/state-machinery/, by their own codes: Zephyr, Yarrow and Wren. */
 export type TestState = "ZZ" | "YY" | "WW";
 
+/** Each test state's name, as the residence questions' choice of a state says it. */
+const NAMES: Record<TestState, string> = { ZZ: "Zephyr", YY: "Yarrow", WW: "Wren" };
+
 /** What other-states.yaml says of each test state by its own code: each taxes the wages a nonresident earns there. */
 const OTHER_STATES: Record<TestState, string> = {
   ZZ: '  ZZ: { wages: taxed, source: "Synthetic: a test fixture" }\n',
@@ -20,10 +23,13 @@ const OTHER_STATES: Record<TestState, string> = {
  * state's (`code`), so Personal info's picker lists it. Wisconsin has an agreement with it there. By its own code, Yarrow
  * (YY) and Wren (WW) are beside it: Yarrow the test state that prepares a nonresident's return too, as a return of its own
  * in its entry, with an agreement that leaves an Illinois resident's wages to Illinois; Wren a resident's return that
- * takes another state's wages, so its resident's Yarrow return prints beside it.
+ * takes another state's wages, so its resident's Yarrow return prints beside it. Each is a state a person may say they
+ * lived in during the year (state-returns.yaml's residence questions); with `partYear`, Yarrow prepares a part-year
+ * resident's return too (SUG-12314).
  */
-export function zephyrRules(code = "ZZ"): RuleSet {
-  return testStateRules(code === "ZZ" ? { ZZ: "ZZ", YY: "YY", WW: "WW" } : { ZZ: code });
+export function zephyrRules(code = "ZZ", { partYear = false }: { partYear?: boolean } = {}): RuleSet {
+  const yarrow = (state: TestState, text: string) => (partYear && state === "YY" ? text.replace("kinds: [resident, nonresident]", "kinds: [resident, partYear, nonresident]") : text);
+  return testStateRules(code === "ZZ" ? { ZZ: "ZZ", YY: "YY", WW: "WW" } : { ZZ: code }, yarrow);
 }
 
 /**
@@ -52,9 +58,11 @@ export function testStateRules(
       for (const file of readdirSync(folder)) writeFileSync(join(folder, file), edit(state, readFileSync(join(folder, file), "utf8")).replaceAll(state, code));
     }
     if (own.length > 0) {
-      for (const file of ["2025/slips.yaml", "2025/investments.yaml", "2025/self-employment.yaml", "2025/retirement.yaml", "2026/slips.yaml"]) {
+      // The residence questions (2026/state-returns.yaml) offer them too, by name.
+      for (const file of ["2025/slips.yaml", "2025/investments.yaml", "2025/self-employment.yaml", "2025/retirement.yaml", "2026/slips.yaml", "2026/state-returns.yaml"]) {
         const path = join(root, "us", file);
-        writeFileSync(path, readFileSync(path, "utf8").replaceAll("WV, WI, WY]", `WV, WI, WY, ${own.join(", ")}]`));
+        const names = own.map((state) => `${state}: ${NAMES[state]}`).join(", ");
+        writeFileSync(path, readFileSync(path, "utf8").replaceAll("WV, WI, WY]", `WV, WI, WY, ${own.join(", ")}]`).replace("WY: Wyoming}", `WY: Wyoming, ${names}}`));
       }
     }
     const otherStates = join(root, "us/2025/other-states.yaml");

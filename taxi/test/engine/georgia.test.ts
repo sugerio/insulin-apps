@@ -148,8 +148,8 @@ describe("Georgia's 2026 Form 500", () => {
     // line 1e), and a $20,000 IRA distribution; she is 50 with $60,000 of wages.
     const input = changed("ga-retirees-joint", {
       answers: {
-        p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0" },
-        p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0" },
+        p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
+        p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
       },
       slips: [
         { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },
@@ -235,12 +235,20 @@ describe("Georgia's 2026 Form 500", () => {
     });
   });
 
-  it("gives no unborn dependent's exemption to someone another taxpayer can claim, and doesn't ask", () => {
-    const input = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1" } } });
-    const evaluation = new Evaluation(rules, input);
-    expect([evaluation.line("p1", "GA500.7b").value?.toString(), evaluation.line("p1", "GA500.14").value?.toString()]).toEqual(["0", "0"]);
-    expect(unhandled(input)).toEqual([]);
-    expect(georgiaQuestions(input)).not.toContain("gaUnbornDependents");
+  it("gives no unborn dependent's exemption to someone another taxpayer can claim, unless the person who can claim them files only for a refund", () => {
+    // Line 7b takes the federal exception itself (incident SUG-9532, SUG-11293 §1.1): it lists no dependant, so it asks
+    // gaUnbornDependents first and claimerRefundOnly only when that is above 0.
+    const input = (claimerRefundOnly?: boolean) =>
+      changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1", ...(claimerRefundOnly === undefined ? {} : { claimerRefundOnly }) } } });
+    const lines = (each: EngineInput) => ["GA500.7b", "GA500.14"].map((id) => new Evaluation(rules, each).line("p1", id).value?.toString());
+    expect(georgiaQuestions(input())).toContain("gaUnbornDependents");
+    expect(new Evaluation(rules, input()).result().people[0]!.missing.map((item) => item.question)).toContain("claimerRefundOnly");
+    expect(lines(input(false))).toEqual(["0", "0"]);
+    expect(lines(input(true))).toEqual(["1", "5000"]);
+    expect(unhandled(input(false))).toEqual([]);
+    // With no unborn child, the person who can claim them isn't asked about.
+    const none = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "0" } } });
+    expect(new Evaluation(rules, none).result().people[0]!.questions).not.toContain("claimerRefundOnly");
   });
 
   it("tells the person preparing a joint return where to write each spouse's disability", () => {
@@ -338,8 +346,8 @@ describe("Georgia's 2026 Form 500", () => {
           // He is 63 with an IRA distribution and $2,000 in his W-2's box 10, she is 50 with $1,000 in hers: $3,000 taxable.
           const input = changed("ga-retirees-joint", {
             answers: {
-              p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0" },
-              p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0" },
+              p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
+              p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
             },
             slips: [
               { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },
@@ -649,8 +657,9 @@ describe("Georgia's 2026 Form 500", () => {
       florida.people[1]!.province = "FL";
       expect(unhandled(florida, "p1")).not.toContain(message);
       expect(georgiaQuestions(florida, "p2")).not.toContain("gaUnbornDependents");
-      // A spouse someone can claim has no dependents, so their line 7b is 0 whatever they entered: claimed once.
-      const claimable = changed("ga-married-filing-separately", { answers: { p1: { gaUnbornDependents: "1" }, p2: { gaUnbornDependents: "1", canBeClaimed: true } } });
+      // A spouse someone can claim (whose claimer files for more than a refund) has no dependents, so their line 7b is 0
+      // whatever they entered: claimed once.
+      const claimable = changed("ga-married-filing-separately", { answers: { p1: { gaUnbornDependents: "1" }, p2: { gaUnbornDependents: "1", canBeClaimed: true, claimerRefundOnly: false } } });
       const evaluation = new Evaluation(rules, claimable);
       expect([evaluation.line("p1", "GA500.7b").value?.toString(), evaluation.line("p2", "GA500.7b").value?.toString()]).toEqual(["1", "0"]);
       expect(unhandled(claimable, "p1")).not.toContain(message);

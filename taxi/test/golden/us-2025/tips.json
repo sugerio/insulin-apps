@@ -53,7 +53,14 @@
 ],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
-"p1":{"differ":{"qualifiedTips":"28000","partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"qualifiedTips":"28000",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{
 "differ":{
 "hasCarLoan":true,
@@ -128,7 +135,9 @@
 "year":2025,
 "people":[{"id":"p1","name":"Rio Cruz","role":"self","birthDate":"1995-04-04","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasSaverContributions":false}}},
+"answers":{
+"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -187,7 +196,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasValidSSN":false,"registeredPartnerInCommunityState":false,"tin":"itin","hasSaverContributions":false}
+"differ":{
+"hasValidSSN":false,
+"registeredPartnerInCommunityState":false,
+"tin":"itin",
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[

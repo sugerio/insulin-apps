@@ -101,7 +101,9 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "earlierMarriageInCommunityState":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -221,7 +223,9 @@
 "careNextYearPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 },
 "absent":["partnerNotMarried"]
 }
@@ -337,7 +341,8 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "earlierMarriageInCommunityState":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -458,7 +463,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "usHomeHalfYear":false,
-"hasForeignAssets8938":false,
 "claimForeignExclusion":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
@@ -475,7 +479,8 @@
 "livedApartLastSixMonths":true,
 "exclusionEarlierYear":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -546,7 +551,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "usHomeHalfYear":false,
-"hasForeignAssets8938":false,
 "claimForeignExclusion":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
@@ -566,7 +570,9 @@
 "careSpouseStudentOrDisabled":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -658,7 +664,9 @@
 "legalSeparationApart":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -745,7 +753,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "usHomeHalfYear":false,
-"hasForeignAssets8938":false,
 "claimForeignExclusion":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
@@ -763,7 +770,8 @@
 "exclusionEarlierYear":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -828,7 +836,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["partnerNotMarried"]
 }
@@ -918,7 +927,7 @@
 }
 ]
 },
-"answers":{"p1":{"absent":["partnerNotMarried"]}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false},"absent":["partnerNotMarried"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1019,7 +1028,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -1028,7 +1038,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","householdEmployer","priorYearCare","careBenefitsCarriedOver","partnerNotMarried"]
 }
@@ -1171,7 +1182,8 @@
 "earlierMarriageInCommunityState":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },

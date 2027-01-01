@@ -213,3 +213,17 @@ export function references(formula: Formula): Extract<Formula, { kind: "ref" }>[
       return [];
   }
 }
+
+/** The names of the functions a formula calls, in the order written. */
+export function functionsCalled(formula: Formula): string[] {
+  switch (formula.kind) {
+    case "call":
+      return [formula.name, ...formula.args.flatMap(functionsCalled)];
+    case "unary":
+      return functionsCalled(formula.operand);
+    case "binary":
+      return [...functionsCalled(formula.left), ...functionsCalled(formula.right)];
+    default:
+      return [];
+  }
+}

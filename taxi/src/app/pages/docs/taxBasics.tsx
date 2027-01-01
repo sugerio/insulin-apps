@@ -111,6 +111,36 @@ export const taxBasics: DocTopic = {
             most the limit for each child: Taxi checks only the total for all of them.
           </p>
           <p>
+            Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income. Your spouse or
+            common-law partner is one only if you lived together at some time in the year and again at some time in the first 60 days of the next
+            (Income Tax Act 63(3)). If you didn't (apart all of the year, or all of the first 60 days of the next), each of you claims only what you
+            paid while the child lived with you. Someone else who lived with you then can be a supporting person too: the child's other parent, a
+            spouse or partner you had separated from (also one you lived with again), or someone who claims an amount for the child. A couple who
+            lived apart at the end of the year, for 90 days or more because the relationship broke down, were separated on December 31, even if they
+            got back together in the first 60 days of the next. Ontario's CARE credit adds a supporting person's income only if they lived in
+            Ontario on December 31.
+          </p>
+          <InApp>
+            Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until you answer, the app
+            takes Yes, as an estimate; if your two returns answer differently, the app says so and doesn't print them until they agree. It also asks
+            whether anyone else who lived with you then is a supporting person: child care shared with them isn't worked out yet, so the app says so
+            and doesn't print the return. A spouse whose return isn't prepared here is taken as living in Ontario for the CARE credit, which can
+            make it too low if they lived elsewhere on December 31.
+          </InApp>
+          <p>
+            The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional amount for the
+            days you kept and lived in a home there. Only one person in a home claims the additional amount, and only if no one else living there
+            claims the basic amount, such as an adult child or a roommate. Spouses in separate homes, for work in two communities say, each
+            claim for their own home, both amounts when no one else there claims the basic amount.
+          </p>
+          <InApp>
+            When both your returns are prepared here and you both lived in the North, Deductions asks the one of you with the higher net income
+            where the two of you lived. In one home on the same days, one of you claims both amounts for it, or each of you the basic amount when
+            that gives you more (the 20% of net income limit), and only the basic amounts when someone else in the home claims it too. In separate
+            homes, each return claims for its own home. Some days together and some apart, or one home on different days, isn't worked out yet:
+            the app says so.
+          </InApp>
+          <p>
             Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In a year you
             weren't married or common-law partners all year, the most is that half times the months you were, even for a day, over 12: married on
             July 11, 6 months. Both of you must be residents of Canada on December 31.
@@ -219,6 +249,40 @@ export const taxBasics: DocTopic = {
               Not worked out yet, and the return says so and stops: line 30500 for a child whoever claims it is required to pay support for (the
               exceptions of the Income Tax Act's subsections 118(5) and (5.1)).
             </p>
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "infirm-relative",
+      title: "An adult relative with an impairment, and Manitoba's family tax benefit",
+      body: (
+        <>
+          <p>
+            The Canada caregiver amount for other infirm dependants (line 30450 of the return) is for a parent, grandparent, adult child or
+            grandchild, brother, sister, aunt, uncle, niece or nephew of you or your spouse or partner, 18 or older, who depends on you because of
+            an impairment. A relative other than a child or grandchild must have been resident in Canada at some time in the year. Each province
+            and territory has its own amount for them.
+          </p>
+          <p>
+            In Manitoba, that amount is the amount for infirm dependants (line 58200 of Form MB428): $8,720 less the dependant's net income, up to
+            $3,605 for 2026. Manitoba's family tax benefit (line 8 of Schedule MB428-A, $2,752) and its personal tax credit (line 15 of Form
+            MB479, $62) count only a dependant for whom an amount is claimed on line 58200 of a Form MB428, by you or your spouse or partner: none
+            once the dependant's net income reaches $8,720. A spouse or partner who lived in another province or territory on December 31 files
+            no Form MB428, so neither their infirm dependant nor the dependants whose disability amount they claim (line 7 of Schedule MB428-A,
+            line 14 of Form MB479) are counted there. When you both lived in Manitoba, each of you claims your own $2,065 (line 1 of Schedule
+            MB428-A), and the spouse or partner with the higher net income claims the dependants' amounts on lines 7 to 9; otherwise the one who
+            lived in Manitoba claims those. A dependant who turned 18 in the year is counted either on line 8, as the relative with an impairment,
+            or on line 9 as a child ($2,752 either way; on Form MB479, line 15, $62, or line 16, $26), never both.
+          </p>
+          <InApp>
+            Credits asks each of you whether an adult relative with an impairment depends on you. If your spouse or partner also supports them,
+            only one of you names them: the app doesn't split the claim between you. For a Manitoba return that claims line 58200, Personal info
+            then asks about each dependant who turned 18 in the year and is counted on line 9 (not the one claimed as an eligible dependant on line
+            58160), once for both of you, on the return of the person preparing: whether they are the relative named on Credits, by one of you
+            who lived in Manitoba on December 31, for whom an amount above $0 is claimed on line 58200. A yes takes them off line 9 and line 16; a
+            relative whose line 58200 is $0 isn't that relative, and stays on line 9 as a child. It has no usual answer: the Manitoba return
+            isn't worked out until it is answered.
           </InApp>
         </>
       ),

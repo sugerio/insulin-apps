@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { PDFArray, PDFDocument, PDFName, type PDFPage } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -113,7 +114,7 @@ describe("a United States year", () => {
 
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/answers", {
-        body: { revision: year.revision, personId: alex.id, answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" } },
+        body: { revision: year.revision, personId: alex.id, answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" } },
       }),
     );
     const answered = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
@@ -154,7 +155,7 @@ describe("printing a US return", () => {
     return pages;
   }
   const W2 = (personId: string, issuer: string, wages: string) => ({ personId, type: "W2", issuer, boxes: { 1: wages, 2: "3500", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } });
-  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
+  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
   /**
    * A finished US year: Alex alone, or Alex and Sam filing jointly; each with a W-2 and every answer given. Alex's name,
@@ -225,8 +226,9 @@ describe("printing a US return", () => {
       const own = index ? (spouse.answers ?? {}) : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
-    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031).
-    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false } : {};
+    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031), and
+    // whether a child with an SSN is a U.S. citizen or national, for the Empire State child credit (SUG-9189).
+    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false, nyCitizenOrNational: true } : {};
     for (const kid of kids) {
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...kid.answers } } }));
     }
@@ -533,6 +535,7 @@ describe("printing a US return", () => {
             hasCanadianPension: false,
             hasForeignAccounts: true,
             hasForeignAssets8938: false,
+            hasForeignAssets8938Us: false,
             claimForeignExclusion: false,
           },
         },
@@ -559,7 +562,7 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("interest on tax owed still runs from April 15, 2026. Working in the United States, the return is due April 15, 2026.");
     expect(worksheet).toContain("someone living in a foreign country");
     expect(worksheet).toContain("FinCEN Form 114");
-    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");
+    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, in foreign currency: column p on the 2025 form, q on the 2026 form)");
     // Form 1116's statements (SUG-8971, foreign-G4), named once.
     expect(worksheet.split("A statement of the deductions on Form 1116, lines 3a and 3b").length - 1).toBe(1);
     expect(worksheet.split("A statement of how the Canadian amounts on Form 1116 were converted into US dollars").length - 1).toBe(1);
@@ -734,6 +737,80 @@ describe("printing a US return", () => {
     const worksheet = pages.slice(start + it2.pages).flat().map((item) => item.text).join(" ");
     expect(worksheet).toContain("Another Form IT-2 for your other forms");
     expect(worksheet).toMatch(/Form IT-2 has room for 2: fill in another copy, the same way, for W-2 from (Acme Tools|Globex|Initrode), in whole dollars \(the form prints the cents\): leave out cents under 50, and round 50 cents or more up to the next dollar/);
+  });
+
+  // New York replaced its 2025 Form IT-2 in 2026 (incident SUG-13400). The copy kept in form_files is the one first
+  // downloaded, under the old SHA-256: the next print downloads the form again, refuses it while it isn't the layout's,
+  // and keeps it in that copy's place once it is. A blank stand-in, pinned as the layout's for this test, plays the new
+  // file; no network.
+  it("replaces a copy of Form IT-2 kept under the old SHA-256 with the form as reissued, and refuses a file that isn't the layout's", async () => {
+    const it2 = rules.forms.get("IT2")!;
+    const OLD = "45f6a7b5e67511c3a72c8c3416edd752f37574222240b2830abe59d02bf03901";
+    const blank = async (pages: number) => {
+      const pdf = await PDFDocument.create();
+      for (let page = 0; page < pages; page += 1) pdf.addPage([612, 792]);
+      return pdf.save();
+    };
+    const old = await blank(1);
+    const reissued = await blank(it2.pages);
+    const fetched: string[] = [];
+    let serving = old;
+    const start = async () => {
+      server.close();
+      server = await startServer({
+        now: () => 1_767_225_600_000,
+        forms: {
+          checkHash: true,
+          async fetch(url) {
+            fetched.push(url);
+            if (url !== it2.url) throw new Error(`${url} was asked for`);
+            return serving;
+          },
+        },
+      });
+      // Form 1040 and Form IT-201 kept as measured, Form IT-2 as first downloaded.
+      for (const id of ["F1040", "IT201"]) {
+        const form = rules.forms.get(id)!;
+        await server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, ?, ?, 1)").bind(form.url, form.sha256, await blank(form.pages)).run();
+      }
+      await server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, ?, ?, 1)").bind(it2.url, OLD, old).run();
+      return (await finished(false, "NY")).alex;
+    };
+    const kept = async () => (await server.db.prepare("SELECT sha256, bytes, fetched_at FROM form_files WHERE url = ?").bind(it2.url).first<{ sha256: string; bytes: ArrayBuffer; fetched_at: number }>())!;
+
+    // The layout's SHA-256 is the reissued form's: the old file, served again, is refused, and its copy stays as it was.
+    expect(it2.sha256).not.toBe(OLD);
+    let alex = await start();
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2025/returns/${alex.id}/forms`), 503);
+    expect(refused.error).toEqual({
+      code: "unavailable",
+      message: "The New York State Department of Taxation and Finance has changed Form IT-2, Summary of W-2 Statements on tax.ny.gov since this app measured it, so it isn't filled in. The app needs an update for the new form.",
+    });
+    expect(fetched).toEqual([it2.url]);
+    expect(await kept()).toMatchObject({ sha256: OLD, fetched_at: 1 });
+
+    // The reissued form, as the layout pins it: downloaded once, printed, and kept in the old copy's place.
+    const pinned = it2.sha256;
+    try {
+      it2.sha256 = createHash("sha256").update(reissued).digest("hex");
+      serving = reissued;
+      fetched.length = 0;
+      alex = await start();
+      const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+      expect(response.status, await response.clone().text()).toBe(200);
+      expect(fetched).toEqual([it2.url]);
+      const copy = await kept();
+      expect([copy.sha256, copy.fetched_at]).toEqual([it2.sha256, 1_767_225_600_000]);
+      expect(new Uint8Array(copy.bytes)).toEqual(reissued);
+      const rows = await server.db.prepare("SELECT COUNT(*) AS count FROM form_files WHERE url = ?").bind(it2.url).first<{ count: number }>();
+      expect(rows!.count).toBe(1);
+      // The next print uses the copy kept, downloading nothing.
+      fetched.length = 0;
+      expect((await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`)).status).toBe(200);
+      expect(fetched).toEqual([]);
+    } finally {
+      it2.sha256 = pinned;
+    }
   });
 
   // Every qualifying person on Form IT-216's line 3 and Form 2441's line 2, in the forms' orders (SUG-8395): six children
@@ -1024,7 +1101,7 @@ describe("printing a US return", () => {
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
     );
     const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, exclusionEarlierYear: false };
-    const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
+    const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, claimForeignExclusion: false };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
     const response = await server.call("GET", `/api/years/2025/returns/${jordan.id}/forms`);
@@ -1339,7 +1416,7 @@ describe("a joint return", () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "separate", [{ personId: alex.id }, { personId: sam.id }]));
     const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
-    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
     for (const [personId, wages, medical] of [[alex.id, "100000", "0"], [sam.id, "60000", "40000"]] as const) {
       current = await json<TaxYear>(
         server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
@@ -1363,7 +1440,7 @@ describe("a joint return", () => {
   it("shares the family HSA limit between spouses, half each or as they agree, and doesn't take an answer to California's itemizing choice", async () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "joint", [{ personId: alex.id }, { personId: sam.id }]));
-    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
     for (const [personId, wages, coverage, contributions] of [[alex.id, "90000", "family", "5000"], [sam.id, "60000", "self", "2000"]] as const) {
       current = await json<TaxYear>(
         server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
@@ -1395,7 +1472,7 @@ describe("a joint return", () => {
   it("takes HSA eligibility in no month of 2025: that spouse's payroll money is an excess, and the other keeps the whole limit", async () => {
     const { alex, sam, year } = await couple();
     let current = await json<TaxYear>(personal(year.revision, "separate", [{ personId: alex.id }, { personId: sam.id }]));
-    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
+    const done = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
     // Alex: family coverage and $5,000 of his own, over half the family limit. Sam: only her payroll's $500 (box 12 of her
     // W-2, code W).
     for (const [personId, wages, box12W] of [[alex.id, "90000", null], [sam.id, "60000", "500"]] as const) {
@@ -1445,7 +1522,7 @@ describe("a joint return", () => {
     current = await w2(sam.id, "Initech", "50000", "4200");
     const answers = (personId: string) =>
       server.call("PUT", "/api/years/2025/answers", {
-        body: { revision: current.revision, personId, answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" } },
+        body: { revision: current.revision, personId, answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" } },
       });
     current = await json<TaxYear>(answers(alex.id));
     // Sam's answers are still missing: the joint return isn't done, but Alex's own income step is.
@@ -1513,7 +1590,7 @@ describe("dependants on a US return", () => {
       }),
       201,
     );
-    current = await json<TaxYear>(save(current.revision, alex.id, { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false, priorYearCare: false, priorDisallowedCtc: false }));
+    current = await json<TaxYear>(save(current.revision, alex.id, { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false, priorYearCare: false, priorDisallowedCtc: false }));
     // The child's questions are still to answer: Personal info isn't done.
     expect(current.returns[0]!.steps.personal).toBe("todo");
     current = await json<TaxYear>(save(current.revision, ava.id, childAnswers));
@@ -1548,7 +1625,7 @@ describe("the earned income credit", () => {
       }),
       201,
     );
-    const answers = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
+    const answers = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers } }));
     let estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     // The credit needs a valid SSN: asked before the credit is worked out.
@@ -1640,7 +1717,7 @@ describe("hints on a US year", () => {
       adults: [alex, sam].map((each) => ({ personId: each.id, province: "FL", residentAllYear: true })),
     });
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/personal-info", { body: facts("separate") }));
-    const none = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", spouseItemizes: false };
+    const none = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", spouseItemizes: false };
     for (const [person, wages, withheld] of [[alex, "140000", "24000"], [sam, "20000", "1500"]] as const) {
       year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: year.revision, personId: person.id, type: "W2", issuer: "Acme", boxes: { 1: wages, 2: withheld } } }), 201);
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: person.id, answers: none } }));

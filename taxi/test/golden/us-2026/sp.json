@@ -96,7 +96,8 @@
 "notaryFees":false,
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["inmateWages","caJointCustody","caPriorYearAmt","nomineeAmounts"]
 },
@@ -230,7 +231,8 @@
 "caCareInCalifornia":true,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"careOwnBusinessBenefits":false
+"careOwnBusinessBenefits":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nomineeAmounts"]
 }
@@ -321,7 +323,8 @@
 "notaryFees":false,
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages","caPriorYearAmt","nomineeAmounts"]
 }
@@ -395,7 +398,8 @@
 "notaryFees":false,
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages","nomineeAmounts"]
 }
@@ -474,7 +478,8 @@
 "notaryFees":false,
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["inmateWages","caJointCustody","nomineeAmounts"]
 },
@@ -568,7 +573,8 @@
 "qbiLossCarryforward":false,
 "caUsObligations":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -649,7 +655,8 @@
 "qbiLossCarryforward":false,
 "caUsObligations":false,
 "itemizedNotTaken":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -699,7 +706,15 @@
 "people":[{"id":"p1","name":"Ari Moss","role":"self","birthDate":"2009-03-10","province":"CA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"caBondInterest":"0","parentAlive":true,"fullTimeStudentSelf":false,"caEarnedNotOverHalfSupport":false}}
+"p1":{
+"differ":{
+"caBondInterest":"0",
+"parentAlive":true,
+"fullTimeStudentSelf":false,
+"caEarnedNotOverHalfSupport":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -755,7 +770,8 @@
 "caBondInterest":"0",
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
-"parentAlive":true
+"parentAlive":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -811,7 +827,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -867,7 +884,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -923,7 +941,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -979,7 +998,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1068,7 +1088,8 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
-"caCareInCalifornia":true
+"caCareInCalifornia":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1144,7 +1165,8 @@
 "caBondInterest":"0",
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
-"parentAlive":false
+"parentAlive":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1202,7 +1224,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

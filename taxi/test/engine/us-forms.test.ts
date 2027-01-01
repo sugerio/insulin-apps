@@ -806,6 +806,7 @@ describe("2025 US forms", () => {
         answers: { ...ava.answers, careExpenses: paid, careAccountPaid: accountPaid },
       }));
       input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
+      input.answers.p1 = { ...input.answers.p1, careBenefitsOverPlan: false };
       return input;
     };
     // Two children under 4 at $2,500.50, $1,000 of each paid by the account, $2,000 of benefits excluded: column C is
@@ -865,7 +866,7 @@ describe("2025 US forms", () => {
     expect(["IT216.3a", "IT216.23"].map((id) => unpaid.line("p1", id).value?.toString())).toEqual(["0", "0"]);
     // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
     // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
-    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true, claimerRefundOnly: false });
     // Not a child whose parents live apart, whose custodial parent counts them even if they can be claimed (IRC 21(e)(5)).
     claimable.family.dependants![0]!.answers = { ...claimable.family.dependants![0]!.answers, careSpecialRule: "no" };
     claimable.family.dependants!.push({

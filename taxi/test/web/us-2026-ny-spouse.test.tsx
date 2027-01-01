@@ -67,7 +67,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: interest > 0, hasOtherIncome: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false },
     ...{ registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifiedOpportunityFund: false, hasOtherSales: false },
-    ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, hasForeignAccounts: false, foreignTrust: false, hasOtherInterest: false },
+    ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, foreignTrust: false, hasOtherInterest: false },
     ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nySalesTax: "0", nyTuitionPaid: false },
     ...(single ? {} : { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, partnerNotMarried: false }),
     ...(separate && !spouseInYear ? { spouseItemizes: false, separateSpouseBoxes: false, spouseNyFederalAgi: "0", spouseNyDependents: "0" } : {}),

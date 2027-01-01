@@ -110,6 +110,8 @@ function newYorker(options: {
       releasedToOther: false,
       // No New York tuition for them, asked when their federal education amount is 0 (SUG-12031).
       nyStudentTuitionPaid: false,
+      // A U.S. citizen, for the Empire State child credit (Form IT-213), which asks it of a child with an SSN (SUG-9189).
+      nyCitizenOrNational: true,
       ...each.answers,
     },
   });
@@ -647,7 +649,7 @@ describe("the 2025 New York return", () => {
     // Figures, SUG-8992 §3.4 and O9: married to a nonresident alien who lives with them, head of household through their
     // child of 5, with care expenses, box 10 benefits or a carryover. Living apart (21(e)(4)) keeps the New York credit.
     const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
-    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0", legalSeparationApart: false };
+    const CARE = { householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "0", legalSeparationApart: false, careBenefitsOverPlan: false };
     const marriedHoh = (options: { answers?: Record<string, string | boolean>; expenses?: string; box10?: string; apart?: boolean; wages?: string }) => {
       const input = newYorker({
         wages: options.wages ?? "40000",

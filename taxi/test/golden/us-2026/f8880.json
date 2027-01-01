@@ -75,7 +75,8 @@
 "saverOtherContributions":"0",
 "canadianWagesWorkInUs":"no",
 "livedInUsPartYear":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasForeignIncomeOrFunds","livedAbroadPartYear","medicaidWaiverPayments","inmateWages"]
 }
@@ -121,7 +122,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cam Ellis","role":"self","birthDate":"2009-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasRothContribution":true,"rothContribution":"1000"}}},
+"answers":{"p1":{"differ":{"hasRothContribution":true,"rothContribution":"1000","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -171,7 +172,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cam Ellis","role":"self","birthDate":"2009-01-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasRothContribution":true,"rothContribution":"1000"}}},
+"answers":{"p1":{"differ":{"hasRothContribution":true,"rothContribution":"1000","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -209,7 +210,15 @@
 "people":[{"id":"p1","name":"Rui Moss","role":"self","birthDate":"2005-05-05","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"canBeClaimed":true,"hasRothContribution":true,"claimedAsDependent":true,"rothContribution":"1000"}}
+"p1":{
+"differ":{
+"canBeClaimed":true,
+"hasRothContribution":true,
+"claimedAsDependent":true,
+"rothContribution":"1000",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -247,7 +256,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Dana Ruiz","role":"self","birthDate":"2003-03-03","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"fullTimeStudentSelf":true,"hasRothContribution":true,"rothContribution":"1000"}}},
+"answers":{
+"p1":{
+"differ":{
+"fullTimeStudentSelf":true,
+"hasRothContribution":true,
+"rothContribution":"1000",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -316,7 +334,8 @@
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
 "priorDisallowedCtc":false,
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -388,7 +407,8 @@
 "hasRothContribution":true,
 "iraContribution":"4600",
 "coveredByPlan":false,
-"rothContribution":"4000"
+"rothContribution":"4000",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -519,7 +539,8 @@
 "iraContribution":"2000",
 "coveredByPlan":false,
 "ableContribution":"300",
-"saverOtherContributions":"0"
+"saverOtherContributions":"0",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -574,7 +595,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasIraContribution":true,"hasValidSSN":false,"iraContribution":"1000","coveredByPlan":false,"tin":"itin"}
+"differ":{
+"hasIraContribution":true,
+"hasValidSSN":false,
+"iraContribution":"1000",
+"coveredByPlan":false,
+"tin":"itin",
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -671,7 +699,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -757,7 +786,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "rothContribution":"2000",
-"saverDistributionsNotJoint":"0"
+"saverDistributionsNotJoint":"0",
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -836,7 +866,8 @@
 "iraContribution":"1000",
 "coveredByPlan":false,
 "educationExpenses":"1990",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -892,7 +923,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Vera Lund","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSaverContributions":true,"ableContribution":"0","saverOtherContributions":"500"}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSaverContributions":true,
+"ableContribution":"0",
+"saverOtherContributions":"500",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -942,7 +982,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Vera Lund","role":"self","birthDate":"1990-09-09","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSaverContributions":true,"ableContribution":"0","saverOtherContributions":"500"}}},
+"answers":{
+"p1":{
+"differ":{
+"hasSaverContributions":true,
+"ableContribution":"0",
+"saverOtherContributions":"500",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -995,7 +1044,8 @@
 "iraContribution":"2000",
 "coveredByPlan":false,
 "educationExpenses":"2000",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"hasForeignAssets8938Us":false
 }
 }
 },

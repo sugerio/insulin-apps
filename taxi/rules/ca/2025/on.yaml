@@ -628,15 +628,18 @@ lines:
     source: "ON479 line 21: line 19 plus line 20 (the co-operative education credit, for employers, isn't handled). Goes on line 47900 of the return"
 
   # Schedule ON479-A – the childcare access and relief from expenses (CARE) tax credit, on the child care deduction.
-  # A spouse on December 31 is the supporting person; an eligible child is one the child care deduction is for.
+  # The supporting person is the spouse or partner who is one for the child care deduction (CC.supporting, ITA 63(3)) and
+  # was resident in Ontario on December 31 (Taxation Act, 2007, 103.0.2(1); SUG-11566). A spouse whose return isn't
+  # prepared here is taken as resident in Ontario, as spouseNetIncome's help says. An eligible child is one the child
+  # care deduction is for.
   ON479A.4:
     label: Your adjusted income
     formula: "max(0, line.T1.23400 + line.T1.21400)"
     source: "ON479-A lines 1 to 4: net income before it is floored at zero (line 23400 less 23500), plus lines 21400 and 23500"
   ON479A.supporting:
     label: Your spouse's or partner's adjusted income
-    formula: "if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.ON479A.4, answer.spouseNetIncome), 0)"
-    source: "ON479-A line 4, column 2: from their return, or your answer for their net income"
+    formula: 'if(line.CC.supporting == 1, if(family.partnerInYear, if(spouse.person.province == "ON", spouse.line.ON479A.4, 0), answer.spouseNetIncome), 0)'
+    source: "ON479-A line 4, column 2: from their return, or your answer for their net income, when they are a supporting person of the child resident in Ontario on December 31 (Taxation Act, 2007, 103.0.2(1))"
   ON479A.5:
     label: Family adjusted income
     formula: "line.ON479A.4 + line.ON479A.supporting"

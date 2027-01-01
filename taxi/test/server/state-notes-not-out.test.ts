@@ -6,6 +6,7 @@ import type { Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import { goldenCase } from "../support/golden.ts";
@@ -15,22 +16,27 @@ import { goldenCase } from "../support/golden.ts";
 // (its toDo or where to mail it). Once every form is out, the worksheet is as before: the notes follow the toDo, then
 // where to mail it, which ends with the caution (SUG-10757). Nor does the worksheet say the caution on a 2026 Virginia,
 // Ohio or Pennsylvania return while the state's forms aren't out (test/support/state-caution.ts). Virginia's 2026 forms
-// are out and printed (SUG-10759), so a Virginia return waits only for the IRS's. The United States' 2026 is opened for
-// this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 stands in for the IRS's 2026
-// forms beside Virginia's own (their pages print blank).
+// are out and printed (SUG-10759), and so are the IRS's 2026 forms such a return uses (SUG-8864): so that a Virginia
+// return has a form not out yet, the IRS's 2026 Form 1040 is named as not out here, as it was before it was out, unless
+// `formsOut.all`. The United States' 2026 is opened for this test only; the forms' pages print blank.
 
 const formsOut = vi.hoisted(() => ({ all: false }));
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
-  const f1040 = actual.rulesFor("us", 2025)!.forms.get("F1040")!;
-  const allOut = { ...actual.rulesFor("us", 2026)!, formsNotOut: [], forms: new Map([["F1040", f1040], ...actual.rulesFor("us", 2026)!.forms]) };
+  const rules = actual.rulesFor("us", 2026)!;
+  const f1040 = rules.forms.get("F1040")!;
+  const irsNotOut = {
+    ...rules,
+    forms: new Map([...rules.forms].filter(([id]) => id !== "F1040")),
+    formsNotOut: [{ id: "F1040", title: f1040.title, site: "www.irs.gov", applies: f1040.applies, appliesText: f1040.appliesText }, ...rules.formsNotOut],
+  };
   return {
     ...actual,
     openYears,
     isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year),
-    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 && formsOut.all ? allOut : actual.rulesFor(country, year)),
+    rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 && !formsOut.all ? irsNotOut : actual.rulesFor(country, year)),
   };
 });
 
@@ -47,7 +53,7 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-/** Blank pages for each form listed: Virginia's, and the stand-in Form 1040 once every form is out. */
+/** Blank pages for each form listed: Virginia's, and the IRS's once every form is out. */
 const standIn: FormSource = {
   checkHash: false,
   async fetch(url) {
@@ -61,7 +67,7 @@ const standIn: FormSource = {
 
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },
-  ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false },
+  ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false },
   ...{ died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
   ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false },
   ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
@@ -109,6 +115,7 @@ const jointNotes = virginia.notes.filter((note) => note.line !== "VA.itin").map(
 describe("a 2026 Virginia return's worksheet", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+    await keepIrsForms2026(server.db);
   });
 
   it("holds Virginia's notes under its name while a form isn't out, and none of its filing steps", async () => {
@@ -116,7 +123,7 @@ describe("a 2026 Virginia return's worksheet", () => {
     const chris = await finishedInVirginia();
     const { text, items } = await worksheet(chris.id);
     expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
-    // The IRS's forms aren't out; Virginia's are, and are printed.
+    // The IRS's Form 1040 isn't out here; Virginia's forms are, and are printed.
     expect(text).toContain("IRS: Form 1040, U.S. Individual Income Tax Return");
     expect(text).not.toContain("Virginia Department of Taxation: Form 760");
     expect(items).toContain("Notes on the Virginia return");
@@ -166,6 +173,7 @@ async function finishedGolden(name: string): Promise<Person> {
 describe("a 2026 Virginia, Ohio, Pennsylvania or Georgia return's worksheet while its forms aren't out", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+    await keepIrsForms2026(server.db);
   });
 
   // Ohio's, Pennsylvania's and Georgia's are a single resident's golden case.

@@ -51,7 +51,7 @@
 {"id":"p1","name":"Kai Lombardi","role":"self","birthDate":"1984-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

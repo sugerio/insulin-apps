@@ -65,7 +65,7 @@
 {"id":"p1","name":"Jordan Vale","role":"self","birthDate":"1980-03-15","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasWages":false},"absent":["inmateWages"]}},
+"answers":{"p1":{"differ":{"hasWages":false,"hasForeignAssets8938Us":false},"absent":["inmateWages"]}},
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Harbor Studio","boxes":{"1A":"8000"}}]
 },
 "expected":{
@@ -95,7 +95,12 @@
 {"id":"p1","name":"Jordan Vale","role":"self","birthDate":"1980-03-15","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasWages":false,"hasDividends":true,"nomineeAmounts":false},"absent":["inmateWages"]}},
+"answers":{
+"p1":{
+"differ":{"hasWages":false,"hasDividends":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false},
+"absent":["inmateWages"]
+}
+},
 "slips":[
 {"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Harbor Studio","boxes":{"1A":"8000"}},
 {"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Example Index Fund","boxes":{"1A":"70000","1B":"70000"}}
@@ -137,7 +142,8 @@
 "hasDividends":true,
 "paidHalfOfHome":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -234,7 +240,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -281,7 +288,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false}}},
+"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -341,7 +348,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false}}},
+"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

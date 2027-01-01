@@ -30,7 +30,7 @@ const ANSWERS = {
   ...{ hasSocialSecurity: false, hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, hasOtherIncome: false },
   ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, hasOtherInterest: false },
   ...{ foreignTrust: false, nomineeAmounts: false, hasForeignAccounts: false, paidForCare: false, digitalAssets: false, hasValidSSN: true, livedAbroadPartYear: false },
-  ...{ hasForeignIncomeOrFunds: false, died: "no", livedInStateAllYear: true, hasMarketplace: false, registeredPartnerInCommunityState: false },
+  ...{ hasForeignIncomeOrFunds: false, hasForeignAssets8938Us: false, died: "no", livedInStateAllYear: true, hasMarketplace: false, registeredPartnerInCommunityState: false },
 };
 
 /** Sam Okafor, single in Wren (Wyoming's code) on December 31, with $40,000 of Wren wages and $20,000 of Yarrow (Idaho's). */

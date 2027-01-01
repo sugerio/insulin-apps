@@ -1,9 +1,9 @@
 // Enterprise SSO and SCIM (DESIGN.md §7): verified domains, the identity providers on them, pending sign-ins, SCIM
 // tokens and the people SCIM provisioned. An owner's changes re-check the OWNER role in their own statement; every
 // statement on the way from an identity provider's answer to a session carries the provider's authority.
-import { domainOf } from '../owner-domain.ts'
+import { domainOf, emailKey } from '../owner-domain.ts'
 import { owner } from './grants.ts'
-import type { UserRow } from './users.ts'
+import { keyGuards, type UserRow } from './users.ts'
 
 export interface SsoDomainRow {
   org_id: string
@@ -75,6 +75,23 @@ export const PROVIDER_LIMIT = 5
 export { domainOf }
 
 /**
+ * The domain of account `u`'s key (SQL), which SCIM compares with its verified domains: punycode for a key, which every
+ * row has once the fill has run (db/users.ts fillEmailKeys); until then the stored address's, as before.
+ */
+const KEY_DOMAIN = `substr(COALESCE(u.email_key, u.email), instr(COALESCE(u.email_key, u.email), '@') + 1)`
+
+/**
+ * SCIM's authority (SQL): token hash `token` still belongs to organization `org`, the organization is active, and domain
+ * `domain` is verified by it now. Every SCIM statement that grants something carries it, so a token revoked, an
+ * organization suspended or a domain removed during a request grants nothing from then on.
+ */
+function scimAuthority(org: string, token: string, domain: string): string {
+  return `EXISTS (SELECT 1 FROM scim_tokens sa_t JOIN orgs sa_o ON sa_o.id = sa_t.org_id AND sa_o.status = 'active'
+    JOIN sso_domains sa_d ON sa_d.org_id = sa_t.org_id AND sa_d.domain = ${domain} AND sa_d.verified_at IS NOT NULL
+    WHERE sa_t.token_hash = ${token} AND sa_t.org_id = ${org})`
+}
+
+/**
  * PROVIDER_AUTHORITY, with its parameters numbered from `at`: the provider is on and hasn't been turned off since the
  * sign-in started (the same version), its organization is active, and the domain of `email` (the address the
  * statement acts on) is the provider's domain, verified by that organization now. The domain is domainOf(email), never
@@ -141,9 +158,9 @@ export async function markDomainVerified(db: D1Database, verify: { orgId: string
   return result.meta.changes > 0
 }
 
-/** SCIM-provisioned people of organization ?1 whose address is in domain ?2 (SQL, for the statements below). */
+/** SCIM-provisioned people of organization ?1 whose address's key is in domain ?2 (SQL, for the statements below). */
 const PROVISIONED_IN_DOMAIN = `SELECT s.user_id FROM scim_users s JOIN users u ON u.id = s.user_id
-  WHERE s.org_id = ?1 AND substr(u.email, instr(u.email, '@') + 1) = ?2`
+  WHERE s.org_id = ?1 AND ${KEY_DOMAIN} = ?2`
 
 /** Domain ?2 of organization ?1 has no identity provider (SQL): only then can it be removed. */
 const NO_PROVIDERS = 'NOT EXISTS (SELECT 1 FROM sso_connections c WHERE c.org_id = ?1 AND c.domain = ?2)'
@@ -402,37 +419,91 @@ export async function useScimToken(db: D1Database, tokenHash: string, now: numbe
   return row?.org_id ?? null
 }
 
+/** What the account work of single sign-on or SCIM did (accountBySso, accountByScim). */
+export interface AccountWork {
+  /**
+   * The account the address reaches afterwards (DESIGN.md §5.1): the confirmed account with that spelling, else the one
+   * confirmed account holding its key; null when there is none (the authority failed, the key waits for the fill, or
+   * two confirmed accounts hold it).
+   */
+  user: UserRow | null
+  created: boolean
+  confirmed: boolean
+  /** Confirmed accounts holding the address's key: two or more are a pair, which nothing chooses between. */
+  holders: number
+  /** Every row with the address's local part has its key (keyGuards' READY). */
+  ready: boolean
+  /** The authority held when the batch ran. */
+  authorized: boolean
+}
+
 /**
- * The account work after single sign-on came through, for the address the identity provider vouched for, as one batch
- * under the provider's authority (each statement carries it, so all of it happens or none): a new address gets an
- * account, confirmed now and without a password; an account whose address was never confirmed is confirmed, and,
- * since someone else may have chosen its password, its sessions and e-mail links end, its password goes and its
- * version rises. An account already confirmed isn't changed. Returns the account as it is afterwards: none, or one
- * still unconfirmed, means the authority failed.
+ * The account work for an address an identity provider (`authority`, SQL) vouched for, as one batch with no read
+ * before its writes; `params` puts the address at ?1, the new account's id at ?2, its name at ?3, now at ?4, the
+ * authority's own three parameters at ?5 to ?7 and the key's guards at ?8 to ?10 (keyGuards). Each write carries the authority, READY
+ * and FREE (keyGuards): a new address gets an account in the asserted spelling, confirmed now and without a password,
+ * when no row has that spelling; the asserted spelling's unconfirmed account is confirmed, and, since someone else may
+ * have chosen its password, its sessions and e-mail links end first, its password goes and its version rises. An
+ * account in another spelling is never confirmed: an unconfirmed one owns only its own spelling. Then the target, in
+ * resolveAddress's order.
  */
-export async function accountBySso(db: D1Database, work: { provider: string; version: number; email: string; name: string; id: string; now: number }): Promise<{ user: UserRow | null; created: boolean; confirmed: boolean }> {
-  const authority = { provider: work.provider, version: work.version }
+async function accountWork(db: D1Database, authority: string, params: unknown[]): Promise<AccountWork> {
+  const ready = 'NOT EXISTS (SELECT 1 FROM users kr WHERE kr.email_key IS NULL AND kr.email >= ?9 AND kr.email < ?10)'
+  const free = 'NOT EXISTS (SELECT 1 FROM users kf WHERE kf.email_key = ?8 AND kf.email_verified_at IS NOT NULL)'
+  const guard = `${authority} AND ${ready} AND ${free}`
   const unconfirmed = 'SELECT id FROM users WHERE email = ?1 AND email_verified_at IS NULL'
-  const guard = providerAuthority(authority, work.email, 2)
-  const [created, , , confirmed, current] = await db.batch([
+  const [created, , , confirmed, current, state] = await db.batch([
     db.prepare(
-      `INSERT INTO users (id, email, name, password_hash, email_verified_at, google_sub, created_at, updated_at)
-       SELECT ?5, ?1, ?6, NULL, ?7, NULL, ?7, ?7 WHERE ${guard.sql}
+      `INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, google_sub, created_at, updated_at)
+       SELECT ?2, ?1, ?8, ?3, NULL, ?4, NULL, ?4, ?4 WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM users x WHERE x.email = ?1)
        ON CONFLICT DO NOTHING`,
-    ).bind(work.email, ...guard.params, work.id, work.name, work.now),
-    db.prepare(`DELETE FROM sessions WHERE user_id = (${unconfirmed}) AND ${guard.sql}`).bind(work.email, ...guard.params),
-    db.prepare(`DELETE FROM email_tokens WHERE user_id = (${unconfirmed}) AND ${guard.sql}`).bind(work.email, ...guard.params),
+    ).bind(...params),
+    db.prepare(`DELETE FROM sessions WHERE user_id = (${unconfirmed}) AND ${guard}`).bind(...params),
+    db.prepare(`DELETE FROM email_tokens WHERE user_id = (${unconfirmed}) AND ${guard}`).bind(...params),
     db.prepare(
-      `UPDATE users SET password_hash = NULL, credential_version = credential_version + 1, email_verified_at = ?5, updated_at = ?5
-       WHERE email = ?1 AND email_verified_at IS NULL AND ${guard.sql}`,
-    ).bind(work.email, ...guard.params, work.now),
-    db.prepare('SELECT * FROM users WHERE email = ?1').bind(work.email),
+      `UPDATE users SET password_hash = NULL, credential_version = credential_version + 1, email_verified_at = ?4, updated_at = ?4
+       WHERE email = ?1 AND email_verified_at IS NULL AND ${guard}`,
+    ).bind(...params),
+    db.prepare(
+      `SELECT * FROM users WHERE id = COALESCE(
+         (SELECT id FROM users WHERE email = ?1 AND email_verified_at IS NOT NULL),
+         (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(id) END FROM users WHERE email_key = ?8 AND email_verified_at IS NOT NULL AND ${ready}))`,
+    ).bind(...params),
+    db.prepare(
+      `SELECT (SELECT COUNT(*) FROM users WHERE email_key = ?8 AND email_verified_at IS NOT NULL) AS holders,
+         (${ready}) AS ready, (${authority}) AS authorized`,
+    ).bind(...params),
   ])
+  const row = state?.results[0] as { holders?: number; ready?: number; authorized?: number } | undefined
   return {
     user: (current?.results[0] as UserRow | undefined) ?? null,
     created: (created?.meta.changes ?? 0) > 0,
     confirmed: (confirmed?.meta.changes ?? 0) > 0,
+    holders: row?.holders ?? 0,
+    ready: Boolean(row?.ready),
+    authorized: Boolean(row?.authorized),
   }
+}
+
+/**
+ * The account work after single sign-on came through, for the address the identity provider vouched for, under the
+ * provider's authority (accountWork). An account already confirmed isn't changed. As before, the target may be an
+ * existing account when the authority failed: the join, the challenge and the session carry it, and refuse.
+ */
+export function accountBySso(db: D1Database, work: { provider: string; version: number; email: string; name: string; id: string; now: number }): Promise<AccountWork> {
+  const guard = providerAuthority({ provider: work.provider, version: work.version }, work.email, 5)
+  return accountWork(db, guard.sql, [work.email, work.id, work.name, work.now, ...guard.params, ...keyGuards(work.email, 8).params])
+}
+
+/**
+ * SCIM's account work for an address its client sent (written with an ASCII domain), under SCIM's authority on the
+ * key's domain (accountWork): token `tokenHash` still the organization's, the organization active, the domain
+ * verified by it now.
+ */
+export function accountByScim(db: D1Database, work: { orgId: string; tokenHash: string; email: string; name: string; id: string; now: number }): Promise<AccountWork> {
+  const key = emailKey(work.email)
+  return accountWork(db, scimAuthority('?5', '?6', '?7'),
+    [work.email, work.id, work.name, work.now, work.orgId, work.tokenHash, key.slice(key.lastIndexOf('@') + 1), ...keyGuards(work.email, 8).params])
 }
 
 /**
@@ -467,21 +538,21 @@ export async function joinOrgBySso(db: D1Database, join: { orgId: string; userId
 }
 
 /**
- * Adds a SCIM-provisioned member with `role`, in one statement that also requires their address to be in one of the
- * organization's verified domains now and the organization to have room; an existing member keeps their role. True
- * when they are a member afterwards.
+ * Adds a SCIM-provisioned member with `role`, in one statement that also requires SCIM's authority on their key's
+ * domain (the token still the organization's, the organization active, the domain verified by it now) and the
+ * organization to have room; an existing member keeps their role. True when they are a member afterwards and the
+ * authority still holds.
  */
-export async function joinOrgByScim(db: D1Database, orgId: string, userId: string, role: 'EDITOR' | 'VIEWER', now: number, limit: number): Promise<boolean> {
+export async function joinOrgByScim(db: D1Database, join: { orgId: string; userId: string; tokenHash: string; role: 'EDITOR' | 'VIEWER'; now: number; limit: number }): Promise<boolean> {
+  const authorized = (token: string) => `EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND ${scimAuthority('?1', token, KEY_DOMAIN)})`
   const [, member] = await db.batch([
     db.prepare(
       `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at)
-       SELECT ?1, ?2, ?3, ?4, ?4 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?5
-         AND EXISTS (SELECT 1 FROM orgs o WHERE o.id = ?1 AND o.status = 'active')
-         AND EXISTS (SELECT 1 FROM users u JOIN sso_domains d ON d.org_id = ?1 AND d.verified_at IS NOT NULL
-           AND d.domain = substr(u.email, instr(u.email, '@') + 1) WHERE u.id = ?2)
+       SELECT ?1, ?2, ?3, ?4, ?4 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?5 AND ${authorized('?6')}
        ON CONFLICT DO NOTHING`,
-    ).bind(orgId, userId, role, now, limit),
-    db.prepare('SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2').bind(orgId, userId),
+    ).bind(join.orgId, join.userId, join.role, join.now, join.limit, join.tokenHash),
+    db.prepare(`SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2 AND ${authorized('?3')}`)
+      .bind(join.orgId, join.userId, join.tokenHash),
   ])
   return (member?.results.length ?? 0) > 0
 }
@@ -524,24 +595,15 @@ export async function leaveBySso(db: D1Database, orgId: string, userId: string):
   return still ? 'last_owner' : 'not_member'
 }
 
-/**
- * An account whose address an identity provider vouched for: confirmed now. If it wasn't confirmed, someone else may
- * have chosen its password, so the password goes and every session and link ends (as with Google sign-in).
- */
-export async function confirmByIdentityProvider(db: D1Database, userId: string, now: number): Promise<void> {
-  await db.batch([
-    db.prepare('DELETE FROM sessions WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND email_verified_at IS NULL)').bind(userId),
-    db.prepare('DELETE FROM email_tokens WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND email_verified_at IS NULL)').bind(userId),
-    db.prepare(
-      `UPDATE users SET password_hash = NULL, credential_version = credential_version + 1, email_verified_at = ?2, updated_at = ?2
-       WHERE id = ?1 AND email_verified_at IS NULL`,
-    ).bind(userId, now),
-  ])
-}
-
 export interface ScimUserRow {
   id: string
   email: string
+  email_key: string | null
+  /**
+   * 1 when the account is the only confirmed account holding its key and every row with its local part has a key: SCIM
+   * then shows the key as its userName (scim.ts).
+   */
+  sole: number
   name: string
   created_at: number
   updated_at: number
@@ -549,12 +611,19 @@ export interface ScimUserRow {
   external_id: string | null
 }
 
-/** People in one of organization ?1's verified domains now (SQL): the only ones its SCIM client may see or touch. */
-const IN_VERIFIED_DOMAIN = `substr(u.email, instr(u.email, '@') + 1) IN (SELECT d.domain FROM sso_domains d WHERE d.org_id = ?1 AND d.verified_at IS NOT NULL)`
+/** People whose key is in one of organization ?1's verified domains now (SQL): the only ones its SCIM client may see or touch. */
+const IN_VERIFIED_DOMAIN = `${KEY_DOMAIN} IN (SELECT d.domain FROM sso_domains d WHERE d.org_id = ?1 AND d.verified_at IS NOT NULL)`
+
+/** A SCIM user's columns (SQL, over `u`, `m` and `s`), with `sole` (ScimUserRow). */
+const SCIM_COLUMNS = `u.id, u.email, u.email_key, u.name, u.created_at, u.updated_at, (m.user_id IS NOT NULL) AS member, s.external_id,
+  (u.email_key IS NOT NULL AND u.email_verified_at IS NOT NULL
+    AND (SELECT COUNT(*) FROM users sh WHERE sh.email_key = u.email_key AND sh.email_verified_at IS NOT NULL) = 1
+    AND NOT EXISTS (SELECT 1 FROM users sr WHERE sr.email_key IS NULL
+      AND sr.email >= substr(u.email, 1, instr(u.email, '@')) AND sr.email < substr(u.email, 1, instr(u.email, '@') - 1) || 'A')) AS sole`
 
 /**
- * The people a SCIM client sees: those it provisioned or linked, and members, whose address is in one of the
- * organization's verified domains now. `email` narrows to one address.
+ * The people a SCIM client sees: those it provisioned or linked, and members, whose key is in one of the
+ * organization's verified domains now. `email` narrows to one stored address, exactly.
  */
 export async function listScimUsers(db: D1Database, orgId: string, options: { email?: string | null; offset: number; count: number }): Promise<{ total: number; users: ScimUserRow[] }> {
   const where = `(s.user_id IS NOT NULL OR m.user_id IS NOT NULL) AND ${IN_VERIFIED_DOMAIN}
@@ -563,28 +632,39 @@ export async function listScimUsers(db: D1Database, orgId: string, options: { em
     LEFT JOIN scim_users s ON s.org_id = ?1 AND s.user_id = u.id`
   const [counted, listed] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS total ${from} WHERE ${where}`).bind(orgId, options.email ?? null),
-    db.prepare(
-      `SELECT u.id, u.email, u.name, u.created_at, u.updated_at, (m.user_id IS NOT NULL) AS member, s.external_id
-       ${from} WHERE ${where} ORDER BY u.created_at, u.id LIMIT ?3 OFFSET ?4`,
-    ).bind(orgId, options.email ?? null, options.count, options.offset),
+    db.prepare(`SELECT ${SCIM_COLUMNS} ${from} WHERE ${where} ORDER BY u.created_at, u.id LIMIT ?3 OFFSET ?4`)
+      .bind(orgId, options.email ?? null, options.count, options.offset),
   ])
   return { total: (counted?.results[0] as { total: number } | undefined)?.total ?? 0, users: (listed?.results ?? []) as ScimUserRow[] }
 }
 
 export async function findScimUser(db: D1Database, orgId: string, userId: string): Promise<ScimUserRow | null> {
   return db.prepare(
-    `SELECT u.id, u.email, u.name, u.created_at, u.updated_at, (m.user_id IS NOT NULL) AS member, s.external_id
+    `SELECT ${SCIM_COLUMNS}
      FROM users u LEFT JOIN memberships m ON m.org_id = ?1 AND m.user_id = u.id
      LEFT JOIN scim_users s ON s.org_id = ?1 AND s.user_id = u.id
      WHERE u.id = ?2 AND (s.user_id IS NOT NULL OR m.user_id IS NOT NULL) AND ${IN_VERIFIED_DOMAIN}`,
   ).bind(orgId, userId).first<ScimUserRow>()
 }
 
-export async function linkScimUser(db: D1Database, orgId: string, userId: string, externalId: string | null, now: number): Promise<void> {
-  await db.prepare(
-    `INSERT INTO scim_users (org_id, user_id, external_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)
-     ON CONFLICT (org_id, user_id) DO UPDATE SET external_id = COALESCE(excluded.external_id, scim_users.external_id), updated_at = excluded.updated_at`,
-  ).bind(orgId, userId, externalId, now).run()
+/**
+ * Links a person to the organization's SCIM client, under SCIM's authority on their key's domain. True only when this
+ * call created the link; an existing link keeps it, taking `externalId` when one is given.
+ */
+export async function linkScimUser(db: D1Database, link: { orgId: string; userId: string; tokenHash: string; externalId: string | null; now: number }): Promise<boolean> {
+  const authorized = `EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND ${scimAuthority('?1', '?5', KEY_DOMAIN)})`
+  const [created] = await db.batch([
+    db.prepare(
+      `INSERT INTO scim_users (org_id, user_id, external_id, created_at, updated_at)
+       SELECT ?1, ?2, ?3, ?4, ?4 WHERE ${authorized}
+       ON CONFLICT DO NOTHING`,
+    ).bind(link.orgId, link.userId, link.externalId, link.now, link.tokenHash),
+    db.prepare(
+      `UPDATE scim_users SET external_id = COALESCE(?3, external_id), updated_at = ?4
+       WHERE org_id = ?1 AND user_id = ?2 AND ${authorized}`,
+    ).bind(link.orgId, link.userId, link.externalId, link.now, link.tokenHash),
+  ])
+  return (created?.meta.changes ?? 0) > 0
 }
 
 export async function unlinkScimUser(db: D1Database, orgId: string, userId: string): Promise<void> {

@@ -107,7 +107,8 @@
 "foreignIncomeBeyond1099":false,
 "nomineeAmounts":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -211,7 +212,8 @@
 "brokerBasisCorrection":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -399,7 +401,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -527,7 +530,8 @@
 "canBeClaimed":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -636,7 +640,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Cole Ward","role":"self","birthDate":"1986-08-08","province":"CT","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasIraDistribution":true,"indirectRollover":false,"iraBasis":false,"earlyException":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasIraDistribution":true,
+"indirectRollover":false,
+"iraBasis":false,
+"earlyException":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -771,7 +785,8 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -888,7 +903,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1037,7 +1053,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -1045,7 +1062,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -1290,7 +1308,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1422,7 +1441,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -1529,7 +1549,7 @@
 }
 },
 "ct-hoh-claimable-filer":{
-"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5",
+"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5. The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1563,7 +1583,9 @@
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -1683,7 +1705,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1818,7 +1841,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1951,7 +1975,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2107,7 +2132,8 @@
 "tin":"itin",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2240,7 +2266,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2443,7 +2470,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2575,7 +2603,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -2585,7 +2614,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -2798,7 +2828,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2908,7 +2939,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3032,7 +3064,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3136,7 +3169,8 @@
 "brokerBasisCorrection":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3210,7 +3244,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"ctOtherCredits":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"ctOtherCredits":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3306,7 +3348,8 @@
 "ctPropertyTaxAuto2":"200",
 "indirectRollover":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3442,7 +3485,8 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3526,7 +3570,7 @@
 }
 },
 "ct-property-tax-credit-capped":{
-"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14)",
+"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14). The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3561,7 +3605,9 @@
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3691,7 +3737,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3819,7 +3866,8 @@
 "coOverpaymentApplied":"0",
 "couldFileJointlyYearOfDeath":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -3938,7 +3986,8 @@
 "paidHalfOfHome":true,
 "couldFileJointlyYearOfDeath":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4055,7 +4104,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4167,7 +4217,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4284,7 +4335,8 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -4433,7 +4485,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4540,7 +4593,8 @@
 "isBlind":true,
 "ctExemptInterest":"100",
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4651,7 +4705,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"CT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4766,7 +4822,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4878,7 +4935,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4986,7 +5044,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5106,7 +5165,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "brokerBasisCorrection":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5230,7 +5290,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5358,7 +5419,8 @@
 "ctUseTax775":"93",
 "ctUseTax299":"299",
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

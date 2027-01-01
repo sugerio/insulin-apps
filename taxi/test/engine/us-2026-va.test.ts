@@ -893,7 +893,7 @@ describe("Virginia's 2026 return", () => {
       const input = caseInput(file);
       for (const id of ["claimedAsDependent", "vaSpouseClaims", "vaSpouseFamily", "vaSpouseCredit", "vaDependantClaims"]) delete input.answers.p1![id];
       setUp?.(input);
-      Object.assign(input.answers.p1!, { canBeClaimed: true, ...answers });
+      Object.assign(input.answers.p1!, { canBeClaimed: true, claimerRefundOnly: false, ...answers });
       return input;
     };
     // Filing separately, the spouse not in this year (va-eic-separate-spouse-claims-age, a federal earned income credit
@@ -977,7 +977,7 @@ describe("Virginia's 2026 return", () => {
         });
       }
       Object.assign(input.answers.p2!, { spouseItemizes: false, legalSeparationApart: false, vaDependantClaims: false });
-      Object.assign(input.answers.p1!, ines);
+      Object.assign(input.answers.p1!, { claimerRefundOnly: false }, ines);
       setWages(input, 5000);
       setWages(input, 25000, "p2");
       return input;
@@ -1006,7 +1006,7 @@ describe("Virginia's 2026 return", () => {
       answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, childMarried: false, releasedToOther: false },
     });
     Object.assign(hoh.answers.p2!, {
-      canBeClaimed: true, isBlind: true, livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes",
+      canBeClaimed: true, claimerRefundOnly: false, isBlind: true, livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes",
       publicBenefitEligible: "yes", paidForCare: false,
     });
     Object.assign(hoh.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false });
@@ -1055,7 +1055,7 @@ describe("Virginia's 2026 return", () => {
       }];
       Object.assign(input.answers.p1!, {
         livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes",
-        paidForCare: false, paidForEducation: false, vaDependantClaims: false,
+        paidForCare: false, paidForEducation: false, vaDependantClaims: false, claimerRefundOnly: false,
       });
       return input;
     };

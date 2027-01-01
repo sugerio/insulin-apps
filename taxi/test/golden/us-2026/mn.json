@@ -128,7 +128,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -209,7 +210,8 @@
 "nomineeAmounts":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -401,7 +403,8 @@
 "hasDividends":true,
 "foreignIncomeBeyond1099":false,
 "nomineeAmounts":false,
-"mnPrivateBondsMinnesota":true
+"mnPrivateBondsMinnesota":true,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -577,7 +580,8 @@
 "brokerBasisCorrection":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -796,7 +800,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1017,7 +1022,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1224,7 +1230,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1459,7 +1466,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1689,7 +1697,8 @@
 "careBenefitsCarriedOver":"0",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1944,7 +1953,8 @@
 "careBenefitsCarriedOver":"0",
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2181,7 +2191,8 @@
 "paidForEducation":true,
 "educationExpenses":"2000",
 "educationCredit":"aotc",
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -2348,7 +2359,8 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2515,7 +2527,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -2742,7 +2755,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2957,7 +2971,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3191,7 +3206,8 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3399,7 +3415,8 @@
 "tin":"itin",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3642,7 +3659,8 @@
 "earlierMarriageInCommunityState":false,
 "mn529Credit":true,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -3860,7 +3878,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nomineeAmounts":false},
+"differ":{
+"hasInterest":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -4136,7 +4160,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4351,7 +4376,12 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"isBlind":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false},
+"differ":{
+"isBlind":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -4572,7 +4602,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -4814,7 +4845,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4824,7 +4856,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "mnCrpRent",
@@ -5141,7 +5174,8 @@
 "mnCrpRent":"9600",
 "hasInterest":true,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5322,7 +5356,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Lake","role":"self","birthDate":"1971-08-20","province":"MN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mnMilitaryRetirement":"30000","hasPension":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{"differ":{"mnMilitaryRetirement":"30000","hasPension":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5520,7 +5556,8 @@
 "mortgageInsurancePrepaid":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5732,7 +5769,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -5921,7 +5959,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"mnOtherAdditions":true,"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"mnOtherAdditions":true,
+"hasInterest":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -5992,7 +6038,8 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6140,7 +6187,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"mnPastMilitary":true,"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"mnPastMilitary":true,
+"hasInterest":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -6311,7 +6366,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Lake","role":"self","birthDate":"1964-03-10","province":"MN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mnQualifiedPublicPension":"40000","hasPension":true,"nomineeAmounts":false}}},
+"answers":{
+"p1":{
+"differ":{"mnQualifiedPublicPension":"40000","hasPension":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6511,7 +6570,8 @@
 "mnRentSpecial":true,
 "hasInterest":true,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -6575,7 +6635,16 @@
 "people":[{"id":"p1","name":"Robin Lake","role":"self","birthDate":"1958-06-15","province":"MN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"mnCrpRent":"9000","hasWages":false,"hasPension":true,"hasSocialSecurity":true,"nomineeAmounts":false}}
+"p1":{
+"differ":{
+"mnCrpRent":"9000",
+"hasWages":false,
+"hasPension":true,
+"hasSocialSecurity":true,
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -6769,7 +6838,8 @@
 "hasSocialSecurity":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -6987,7 +7057,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"MN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasSaverContributions":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7155,7 +7235,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"mnCrpRent":"12000","hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"mnCrpRent":"12000",
+"hasInterest":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -7335,7 +7423,15 @@
 "people":[{"id":"p1","name":"Iris Vale","role":"self","birthDate":"1960-05-05","province":"MN","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasSocialSecurity":true,"hasIraContribution":true,"iraContribution":"8600","coveredByPlan":true}}
+"p1":{
+"differ":{
+"hasSocialSecurity":true,
+"hasIraContribution":true,
+"iraContribution":"8600",
+"coveredByPlan":true,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -7506,7 +7602,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "iraContribution":"8600",
-"coveredByPlan":true
+"coveredByPlan":true,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -7694,7 +7791,7 @@
 {"id":"p1","name":"Jordan Blake","role":"self","birthDate":"1979-07-07","province":"MN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -7863,7 +7960,8 @@
 "mnStudentLoanOriginal":"30000",
 "mnStudentLoanInterest":"2200",
 "hasStudentLoan":true,
-"studentLoanInterest":"600"
+"studentLoanInterest":"600",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8047,7 +8145,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -8219,7 +8317,7 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MN","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false}}},
+"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -8396,7 +8494,8 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -8596,7 +8695,8 @@
 "nomineeAmounts":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }

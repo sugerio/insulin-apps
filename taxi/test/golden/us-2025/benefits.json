@@ -58,7 +58,8 @@
 "livedApartAllYear":false,
 "paidForCare":false,
 "partnerNotMarried":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -68,7 +69,8 @@
 "hasSocialSecurity":false,
 "medicaidWaiverPayments":false,
 "inmateWages":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

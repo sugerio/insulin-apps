@@ -13,6 +13,7 @@ import { apiRequest } from "../api/request.ts";
 import { WriteButton } from "./Actions.tsx";
 import { InlineError } from "./Feedback.tsx";
 import { useWorkspace } from "./OrgWorkspace.tsx";
+import { ScrollList } from "./ScrollList.tsx";
 import { UploadDocumentDialog, type LinkIntent } from "./flows/DocumentDialogs.tsx";
 
 // Documents linked to a record and the Attachments card of detail pages. Downloads go through the
@@ -213,41 +214,41 @@ export function LinkedDocuments({ targetType, targetId, showVisibility = false, 
  * The right column's Attachments card: file cards from the record's own document references, and Upload. Upload is a
  * write: it is hidden from read-only admins and on an admin's own holdings (OwnRecordScope), and left out entirely
  * where nothing may be attached (migrated history: `upload={false}`). It stores the file and links it to the record.
+ * With `scroll`, a long list scrolls by itself, and Upload stays in view below it.
  */
-export function Attachments({ documents, upload = true, link, onUploaded }: { documents: readonly api.DocumentRef[]; upload?: boolean; link?: LinkIntent; onUploaded?: () => void }) {
+export function Attachments({ documents, upload = true, scroll = false, link, onUploaded }: { documents: readonly api.DocumentRef[]; upload?: boolean; scroll?: boolean; link?: LinkIntent; onUploaded?: () => void }) {
   const { href } = useWorkspace();
   const canDownload = useCanDownload();
   const { download, error, busy } = useDownload();
   const [open, setOpen] = useState(false);
+  const cards = (
+    <div className="flex flex-col gap-2">
+      {documents.map((document) => (
+        <div className="flex flex-col gap-1 rounded-lg border px-3.5 py-3 text-sm" data-slot="attachment" key={document.id}>
+          <div className="flex items-start gap-2 font-medium" data-slot="attachment-name">
+            <FileIcon className="mt-0.5 size-4 flex-none text-muted-foreground" />
+            {canDownload ? (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto min-w-0 shrink p-0 text-left whitespace-normal wrap-anywhere"
+                disabled={busy === document.id}
+                onClick={() => void download(document.id, document.filename)}
+              >
+                {document.filename}
+              </Button>
+            ) : <span className="wrap-anywhere">{document.filename}</span>}
+          </div>
+          <div className="text-xs text-muted-foreground" data-slot="attachment-meta">
+            {documentKindLabel(document.kind)} · <Link className="underline-offset-4 hover:underline" to={href(`documents/${document.id}`)}>Details<span className="sr-only"> of {document.filename}</span></Link>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
   return (
     <>
-      {documents.length ? (
-        <div className="flex flex-col gap-2">
-          {documents.map((document) => (
-            <div className="flex flex-col gap-1 rounded-lg border px-3.5 py-3 text-sm" data-slot="attachment" key={document.id}>
-              <div className="flex items-start gap-2 font-medium" data-slot="attachment-name">
-                <FileIcon className="mt-0.5 size-4 flex-none text-muted-foreground" />
-                {canDownload ? (
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 text-left whitespace-normal wrap-anywhere"
-                    disabled={busy === document.id}
-                    onClick={() => void download(document.id, document.filename)}
-                  >
-                    {document.filename}
-                  </Button>
-                ) : <span className="wrap-anywhere">{document.filename}</span>}
-              </div>
-              <div className="text-xs text-muted-foreground" data-slot="attachment-meta">
-                {documentKindLabel(document.kind)} · <Link className="underline-offset-4 hover:underline" to={href(`documents/${document.id}`)}>Details<span className="sr-only"> of {document.filename}</span></Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">No attachments.</p>
-      )}
+      {documents.length === 0 ? <p className="text-xs text-muted-foreground">No attachments.</p> : scroll ? <ScrollList label="All attachments">{cards}</ScrollList> : cards}
       <DownloadError error={error} />
       {upload && link ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">

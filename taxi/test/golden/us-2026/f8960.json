@@ -59,7 +59,7 @@
 {"id":"p1","name":"Wren Halloway","role":"self","birthDate":"1975-05-05","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasItemized":false},"absent":["itemizedNotTaken"]}},
+"answers":{"p1":{"differ":{"hasItemized":false,"hasForeignAssets8938Us":false},"absent":["itemizedNotTaken"]}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -121,7 +121,8 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -188,7 +189,16 @@
 {"id":"p1","name":"Wren Halloway","role":"self","birthDate":"1975-05-05","province":"OH","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemRealEstateTax":"15000","mortgageSharedBorrower":"no","mortgageOverValue":"no"}}},
+"answers":{
+"p1":{
+"differ":{
+"itemRealEstateTax":"15000",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -247,7 +257,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -314,7 +325,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -372,7 +384,8 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "yonkersLivingQuarters":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -442,7 +455,12 @@
 {"id":"p1","name":"Wren Halloway","role":"self","birthDate":"1975-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":false,"hasItemized":false},"absent":["nomineeAmounts","itemizedNotTaken"]}},
+"answers":{
+"p1":{
+"differ":{"hasInterest":false,"hasItemized":false,"hasForeignAssets8938Us":false},
+"absent":["nomineeAmounts","itemizedNotTaken"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

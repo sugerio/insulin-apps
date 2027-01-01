@@ -74,7 +74,8 @@
 "canadianQualifiedDividends":"4000",
 "canadianInvestmentTax":"600",
 "w2WagesWorkInCanada":"0",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -149,7 +150,8 @@
 "scOtherStateInterest":"150",
 "qbiLossCarryforward":false,
 "nomineeAmounts":false,
-"reitShortHeld":false
+"reitShortHeld":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -281,7 +283,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"scWagesFromSpouse":"0"
+"scWagesFromSpouse":"0",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -456,7 +459,9 @@
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -577,7 +582,12 @@
 {"id":"p1","name":"Rowan Ellery","role":"self","birthDate":"2005-05-05","province":"SC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":true},"absent":["paidForCare","hasMarketplace"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":true,"hasForeignAssets8938Us":false},
+"absent":["paidForCare","hasMarketplace"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -663,7 +673,12 @@
 {"id":"p1","name":"Rowan Ellery","role":"self","birthDate":"2005-05-05","province":"SC","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"claimedAsDependent":false},"absent":["paidForCare","hasMarketplace"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasForeignAssets8938Us":false},
+"absent":["paidForCare","hasMarketplace"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -765,7 +780,8 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -855,7 +871,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -962,7 +979,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"SC","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifyingChildOfOther":"no","priorDisallowedEic":false,"hasSaverContributions":false}}},
+"answers":{
+"p1":{
+"differ":{
+"qualifyingChildOfOther":"no",
+"priorDisallowedEic":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1071,7 +1097,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1211,7 +1238,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1351,7 +1379,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "scWagesFromSpouse":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1536,7 +1565,8 @@
 "earlierMarriageInCommunityState":false,
 "scWagesFromSpouse":"0",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1700,7 +1730,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1832,7 +1863,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "scWagesFromSpouse":"0",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1949,7 +1981,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2087,7 +2120,9 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -2241,7 +2276,9 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -2345,7 +2382,12 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"scWagesFromSpouse":"0"},
+"differ":{
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"scWagesFromSpouse":"0",
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -2489,7 +2531,8 @@
 "indirectRollover":false,
 "scMilitaryRetirement":"36000",
 "scRetirementOther":false,
-"missedRmd":false
+"missedRmd":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -2611,7 +2654,8 @@
 "scUseTax":"35",
 "scOtherSubtractions":true,
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2737,7 +2781,8 @@
 "scWagesFromSpouse":"0",
 "scMilitaryRetirement":"0",
 "scRetirementOther":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2898,7 +2943,8 @@
 "scWagesFromSpouse":"0",
 "scMilitaryRetirement":"0",
 "scRetirementOther":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -3048,7 +3094,7 @@
 "year":2026,
 "people":[{"residentAllYear":true,"province":"SC","id":"p1","name":"Noel Park","role":"self","birthDate":"1962-01-02"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"sc529":"1000","hasSaverContributions":false}}},
+"answers":{"p1":{"differ":{"sc529":"1000","hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3151,7 +3197,7 @@
 {"residentAllYear":true,"province":"SC","id":"p1","name":"Jordan Reyes","role":"self","birthDate":"1990-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3254,7 +3300,7 @@
 {"residentAllYear":true,"province":"SC","id":"p1","name":"Jordan Reyes","role":"self","birthDate":"1990-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3377,7 +3423,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -3493,7 +3540,8 @@
 "isBlind":true,
 "scOtherStateInterest":"200",
 "nomineeAmounts":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3611,7 +3659,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3623,7 +3672,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3854,7 +3904,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3862,7 +3913,8 @@
 "spouseItemizes":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4094,7 +4146,8 @@
 "legalSeparationApart":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -4187,7 +4240,8 @@
 "partnerNotMarried":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -4197,7 +4251,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -4344,7 +4399,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"sc529":"2500","scUseTax":"35","nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"sc529":"2500",
+"scUseTax":"35",
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -4449,7 +4513,7 @@
 {"residentAllYear":true,"province":"SC","id":"p1","name":"Jordan Reyes","role":"self","birthDate":"1990-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4552,7 +4616,7 @@
 {"residentAllYear":true,"province":"SC","id":"p1","name":"Jordan Reyes","role":"self","birthDate":"1990-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -4655,7 +4719,7 @@
 {"residentAllYear":true,"province":"SC","id":"p1","name":"Jordan Reyes","role":"self","birthDate":"1990-03-03"}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

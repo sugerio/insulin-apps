@@ -79,7 +79,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -145,7 +146,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

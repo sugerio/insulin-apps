@@ -107,12 +107,14 @@
 "otherDependantIncome":"0",
 "northernDays":"365",
 "maritalChangeInYear":false,
-"childTuitionStudentResided":"yes"
+"childTuitionStudentResided":"yes",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 },
 "p2":{
-"differ":{"hasDisability":true,"northernDays":"200","maritalChangeInYear":false},
+"differ":{"hasDisability":true,"northernDays":"365","maritalChangeInYear":false,"northernHome":"alone"},
 "absent":["hasPensionIncome","hasEiBenefits"]
 }
 },
@@ -273,7 +275,7 @@
 "CPP.enhancedDeduction":"45",
 "CPP.employedPaid":"267.75",
 "CPP.covered":"4500",
-"NRD.days":"200",
+"NRD.days":"365",
 "NRD.shared":"1",
 "NRD.basic":"1591",
 "NRD.oneClaims":"1",
@@ -331,6 +333,65 @@
 }
 }
 },
+"nt-couple-northern-adult-child":{
+"about":"Ash and Bay, Yellowknife, both returns prepared, lived all 2026 in one home with their adult child Cam, who claims the basic residency amount for the same days. No one in the home may claim the additional residency amount (ITA 110.7(1)(b)(ii)(B); T2222, \"Claim per household\"). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Ash Kakfwi","role":"self","birthDate":"1975-01-20","province":"NT"},
+{"id":"p2","name":"Bay Kakfwi","role":"spouse","birthDate":"1977-11-11","province":"NT"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{"differ":{"maritalChangeInYear":false,"northernDays":"365","northernHome":"shared","northernSpouseHome":"same"}},
+"p2":{"differ":{"maritalChangeInYear":false,"northernDays":"365","northernHome":"shared","northernSpouseHome":"same"}}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Great Slave Mining",
+"boxes":{"14":"68000.00","16":"3837.75","18":"1108.40","22":"10000.00","24":"68000.00","26":"68000.00"}
+},
+{
+"id":"s2",
+"person":"p2",
+"type":"T4",
+"issuer":"Yellowknife Co-op",
+"boxes":{"14":"30000.00","16":"1576.75","18":"489.00","22":"3000.00","24":"30000.00","26":"30000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"67355",
+"T2222.1":"4015",
+"T2222.2":"0",
+"T1.25500":"4015",
+"T1.26000":"63340",
+"T1.40400":"9180.71",
+"T1.33800":"3115.58",
+"T1.42000":"6065.13",
+"NT428.8":"4016.16",
+"NT428.47":"1327.45",
+"NT428.59":"2688.71"
+},
+"p2":{
+"T1.23600":"29735",
+"T2222.1":"4015",
+"T2222.2":"0",
+"T1.25500":"4015",
+"T1.26000":"25720",
+"T1.40400":"3600.8",
+"T1.33800":"2765.53",
+"T1.42000":"835.27",
+"NT428.8":"1517.48",
+"NT428.47":"1179.93",
+"NT428.59":"337.55"
+}
+}
+},
 "nt-senior-couple":{
 "about":"A low-income senior couple in the Northwest Territories, both returns prepared: Quinn's unused age amount moves to Morgan through NT(S2), and Morgan claims the cost of living supplement for both on NT479. Both lived there all year; the 20% of net income limit makes each spouse claim the basic residency amount. Synthetic data.",
 "input":{
@@ -348,10 +409,12 @@
 "hasPensionIncome":true,
 "hasOasPension":true,
 "hasCppBenefits":true,
-"northernDays":"365"
+"northernDays":"365",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 }
 },
-"p2":{"differ":{"hasOasPension":true,"northernDays":"365"}}
+"p2":{"differ":{"hasOasPension":true,"northernDays":"365","northernHome":"alone"}}
 },
 "slips":[
 {"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800","22":"0"}},
@@ -1044,6 +1107,46 @@
 "T1.48400":"6777.95"
 },
 "p2":{"S11.23":"2000","S11.24":"2000","NTS11.5":"5200","NTS11.12":"0","NTS11.19":"5000","NTS11.20":"5000"}
+}
+},
+"nt-widowed-in-year-child-58160-as-line-30400":{
+"about":"Sasha, in the Northwest Territories, was married to Ren, who died in March 2026. Before Ren's death Sasha supported Ren, who had $3,000 of net income for 2026; after it, Sasha raised Noor (13, no income) alone in Sasha's own home. Line 30400 is $16,452 (ITA 118(1)(b)(i)(A); Schedule 5, line 30400), and the Northwest Territories follow it: line 58160 is $18,198 and line 58120 $0. The CRA's page for 2025 (5012-PC, line 58160) gives line 58160 \"if the rules are met for claiming the amount on line 30400 of your return\", and so does the French text of the Income Tax Act (Northwest Territories) 2.15(1), \"qui ne demande pas de déduction ... en raison de l'article 2.14\". Its English text, \"not entitled to claim a deduction for the taxation year under section 2.14\", read alone, would give line 58120 $15,198 and line 58160 $0, $177.00 more territorial tax. Taxi follows the CRA's page (SUG-13535). Once Ren's income is asked for line 30300 (SUG-11589), line 30300 would be $13,452, still less than line 30400. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Sasha Beaulieu","role":"self","birthDate":"1986-10-03","province":"NT"}],
+"family":{"maritalStatus":"widowed","dependants":[{"id":"d1","name":"Noor Beaulieu","birthDate":"2013-11-20"}]},
+"answers":{
+"p1":{
+"differ":{
+"hasNorthernResidence":false,
+"dependantNetIncome":"0",
+"eligibleDependantInYear":true,
+"pensionSplitLateSpouse":false
+}
+}
+},
+"slips":[{"id":"s1","person":"p1","type":"T5","issuer":"Great Slave Savings","boxes":{"13":"85000.00"}}]
+},
+"expected":{
+"p1":{
+"T1.23600":"85000",
+"T1.30000":"16452",
+"T1.30300":"0",
+"T1.30400":"16452",
+"T1.30425":"0",
+"T1.T84":"32904",
+"T1.35000":"4606.56",
+"T1.40400":"13621.01",
+"T1.42000":"9014.45",
+"NT428.8":"5878.92",
+"NT428.9":"18198",
+"NT428.13":"0",
+"NT428.16":"18198",
+"NT428.45":"36396",
+"NT428.47":"2147.36",
+"NT428.66":"3731.56",
+"T1.42800":"3731.56"
+}
 }
 }
 }

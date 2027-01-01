@@ -94,7 +94,8 @@
 "paidHalfOfHome":true,
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
-"priorYearCare":false
+"priorYearCare":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -162,7 +163,8 @@
 "mortgageInsurancePrepaid":"no",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -251,7 +253,8 @@
 "mortgageInsurancePrepaid":"no",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -298,7 +301,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"mortgageInsurancePrepaid":"no"}}},
+"answers":{"p1":{"differ":{"mortgageInsurancePrepaid":"no","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -357,7 +360,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemCashGifts":"2000","mortgageOverValue":"yes","cashGiftsNot12f":"no"}}},
+"answers":{
+"p1":{"differ":{"itemCashGifts":"2000","mortgageOverValue":"yes","cashGiftsNot12f":"no","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -383,7 +388,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"itemCashGifts":"2000","mortgageSharedBorrower":"yes","cashGiftsNot12f":"no"}}},
+"answers":{
+"p1":{
+"differ":{"itemCashGifts":"2000","mortgageSharedBorrower":"yes","cashGiftsNot12f":"no","hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

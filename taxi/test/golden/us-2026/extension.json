@@ -46,7 +46,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"extensionPayment":"2000","registeredPartnerInCommunityState":false}}},
+"answers":{
+"p1":{"differ":{"extensionPayment":"2000","registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -122,7 +124,8 @@
 "hasStudentLoan":true,
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"absent":["extensionPayment","hasMarketplace"]}
@@ -198,7 +201,14 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"registeredPartnerInCommunityState":false,"paidHalfOfHome":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

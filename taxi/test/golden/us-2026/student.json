@@ -53,7 +53,8 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "claimedAsDependent":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -108,7 +109,8 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "claimedAsDependent":true,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -161,7 +163,14 @@
 ],
 "family":{"maritalStatus":"married","filingStatus":"joint","dependants":[]},
 "answers":{
-"p1":{"differ":{"studentLoanInterest":"0","partnerNotMarried":false,"earlierMarriageInCommunityState":false}},
+"p1":{
+"differ":{
+"studentLoanInterest":"0",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
+}
+},
 "p2":{"differ":{"hasStudentLoan":false},"absent":["extensionPayment","hasMarketplace","studentLoanInterest"]}
 },
 "slips":[
@@ -234,7 +243,8 @@
 "studentLoanInterest":"0",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -282,7 +292,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Noel Grant","role":"self","birthDate":"1995-12-12","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false}}},
+"answers":{"p1":{"differ":{"registeredPartnerInCommunityState":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

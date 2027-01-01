@@ -50,7 +50,9 @@
 {"id":"p1","name":"Desmond Achterberg","role":"self","birthDate":"1986-12-01","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"medicaidWaiverPayments":false,"hasSaverContributions":false}}},
+"answers":{
+"p1":{"differ":{"medicaidWaiverPayments":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -88,7 +90,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false},
+"differ":{
+"hasWages":false,
+"hasInterest":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["inmateWages"]
 }
 },
@@ -118,7 +126,7 @@
 {"id":"p1","name":"Marisol Quintero","role":"self","birthDate":"1979-02-11","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

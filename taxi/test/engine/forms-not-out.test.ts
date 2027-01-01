@@ -276,8 +276,9 @@ describe("2026's forms new in the year", () => {
   const SCHEDULE_3A = "Schedule 3-A (Form 1040), Federal Public Benefit";
   const IT225 = "Form IT-225, New York State Modifications";
   const NEW_YORK = "New York State Department of Taxation and Finance";
-  /** The forms not out yet a return names, by agency. */
-  const named = (on: RuleSet, input: EngineInput) => Object.fromEntries(formsNotOut(on, new Evaluation(on, input), "p1").map(({ agency, forms }) => [agency, forms]));
+  /** The forms not out yet a return names, by agency (none for an agency whose forms it needs are all out). */
+  const named = (on: RuleSet, input: EngineInput): Record<string, string[]> =>
+    new Proxy(Object.fromEntries(formsNotOut(on, new Evaluation(on, input), "p1").map(({ agency, forms }) => [agency, forms])), { get: (target, key: string) => target[key] ?? [] });
   /** The forms the person's PDF prints. */
   const printedForms = (input: EngineInput) => {
     const evaluation = new Evaluation(rules, input);
@@ -396,5 +397,6 @@ describe("2026's forms new in the year", () => {
     // Before, it is named once; Form IT-225 is printed by New York's folder, with its layout, and named no more.
     expect(rules.formsNotOut.filter((each) => each.id === "S3A" || each.id === "IT225").map((each) => each.title)).toEqual([SCHEDULE_3A]);
     expect(rules.forms.get("IT225")?.url).toBe("https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf");
-  });
+    // It compiles the year's whole chain, the IRS's 2026 forms and layout included: it can take more than the 5 s default.
+  }, 30_000);
 });

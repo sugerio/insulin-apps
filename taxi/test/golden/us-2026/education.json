@@ -50,7 +50,16 @@
 {"id":"p1","name":"Dana Brooks","role":"self","birthDate":"1990-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"educationExpenses":"3800","educationCredit":"aotc","priorDisallowedAotc":false}}},
+"answers":{
+"p1":{
+"differ":{
+"educationExpenses":"3800",
+"educationCredit":"aotc",
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -138,7 +147,15 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"priorDisallowedAotc":false}}
+"p1":{
+"differ":{
+"paidHalfOfHome":true,
+"priorYearCare":false,
+"priorDisallowedCtc":false,
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -212,7 +229,8 @@
 "educationCredit":"aotc",
 "fullTimeStudent":true,
 "tin":"itin",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -308,7 +326,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -388,7 +407,8 @@
 "qualifiedOvertime":"3000",
 "unreportedTips":"no",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -467,7 +487,8 @@
 "spouseNonresidentAlien":true,
 "educationCredit":"llc",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -522,7 +543,8 @@
 "tin":"itin",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -603,7 +625,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorDisallowedAotc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -739,7 +762,8 @@
 "earlierMarriageInCommunityState":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -839,7 +863,8 @@
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"late",
 "priorDisallowedAotc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -936,7 +961,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "priorDisallowedAotc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","educationExpenses"]
 },
@@ -1025,7 +1051,7 @@
 {"id":"p1","name":"Dana Brooks","role":"self","birthDate":"1990-05-05","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"educationExpenses":"9000","educationCredit":"llc"}}},
+"answers":{"p1":{"differ":{"educationExpenses":"9000","educationCredit":"llc","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1125,7 +1151,8 @@
 "careBenefitsCarriedOver":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1230,7 +1257,9 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false}}},
+"answers":{
+"p1":{"differ":{"paidHalfOfHome":true,"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1297,7 +1326,8 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "earnedUnderHalfSupport":true,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

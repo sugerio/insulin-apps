@@ -53,7 +53,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Lee Marsh","role":"self","birthDate":"1961-01-01","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"separate"},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

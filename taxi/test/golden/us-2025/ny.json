@@ -64,7 +64,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"7000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"ny529":"7000",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -114,7 +120,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"ny529":"8000","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"ny529":"8000",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -174,7 +186,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -185,7 +198,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -218,7 +232,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1990-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"ny529":"7000","nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"ny529":"7000","nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -242,7 +256,7 @@
 }
 },
 "ny-claimable-child-not-disabled":{
-"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked) The child's grandparent (the filer's parent) paid over half of the child's support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply: careSpecialRule is no.",
+"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked) The child's grandparent (the filer's parent) paid over half of the child's support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply: careSpecialRule is no. For the same reason the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -267,7 +281,8 @@
 "cantCareForSelf":false,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -283,7 +298,9 @@
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }
@@ -301,7 +318,7 @@
 "expected":{"p1":{"F2441.2":"0","F2441.3":"0","F2441.11":"0","S3.2":"0","IT216.3a":"0","IT216.14":"0","IT201.64":"0"}}
 },
 "ny-claimable-disabled-child":{
-"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 who can't care for themselves with $4,000 of care and a child of 6 who can with $2,000: only the child of 10 is a qualifying person (2441 instructions, Qualifying Person 3c), federal credit 226 (the tax), New York credit 1,089. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked) The children's grandparent (the filer's parent) paid over half of each child's support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply to either: careSpecialRule is no.",
+"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 who can't care for themselves with $4,000 of care and a child of 6 who can with $2,000: only the child of 10 is a qualifying person (2441 instructions, Qualifying Person 3c), federal credit 226 (the tax), New York credit 1,089. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked) The children's grandparent (the filer's parent) paid over half of each child's support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply to either: careSpecialRule is no. For the same reason the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -326,7 +343,8 @@
 "cantCareForSelf":true,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 },
 {
@@ -344,7 +362,8 @@
 "cantCareForSelf":false,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -359,7 +378,9 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }
@@ -429,7 +450,8 @@
 "careExpenses":"4000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -446,7 +468,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -504,7 +527,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -522,7 +546,9 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -593,7 +619,8 @@
 "careAccountPaid":"1000.25",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -611,7 +638,8 @@
 "careAccountPaid":"999.75",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -629,7 +657,9 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -699,7 +729,8 @@
 "careAccountPaid":"0",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -717,7 +748,8 @@
 "careAccountPaid":"500",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -735,7 +767,9 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -801,7 +835,8 @@
 "careAccountPaid":"1500",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -820,7 +855,8 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -891,7 +927,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -909,7 +946,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -927,7 +965,9 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -999,7 +1039,8 @@
 "careAccountPaid":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1017,7 +1058,8 @@
 "careAccountPaid":"1000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1036,7 +1078,9 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -1098,7 +1142,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1113,7 +1158,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1126,7 +1172,8 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1227,7 +1274,8 @@
 "careAccountPaid":"5000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1247,7 +1295,9 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1257,7 +1307,8 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"careBenefitsOverPlan":false
 },
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
@@ -1346,7 +1397,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1364,7 +1416,8 @@
 "careAccountPaid":"4000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -1382,7 +1435,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1401,12 +1455,20 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"careBenefitsOverPlan":false
+},
 "absent":["extensionPayment","paidForCare","hasMarketplace","registeredPartnerInCommunityState"]
 }
 },
@@ -1464,7 +1526,7 @@
 }
 },
 "ny-nyc-claimable-disabled-child-under-4":{
-"about":"New York City, 21, single and claimed by a parent, $20,000 of wages, a child of 2 who can't care for themselves with $3,000 of care: a qualifying person (Qualifying Person 3c) under 4, federal credit 428 (the tax), New York State credit 1,056, New York City credit 792. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
+"about":"New York City, 21, single and claimed by a parent, $20,000 of wages, a child of 2 who can't care for themselves with $3,000 of care: a qualifying person (Qualifying Person 3c) under 4, federal credit 428 (the tax), New York State credit 1,056, New York City credit 792. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked). For the same reason the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -1487,7 +1549,8 @@
 "cantCareForSelf":true,
 "releasedToOther":false,
 "childMarried":false,
-"careSpecialRule":"no"
+"careSpecialRule":"no",
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1503,7 +1566,9 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":false,
-"qualifyingChildOfOther":"taxpayer"
+"qualifyingChildOfOther":"taxpayer",
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1562,7 +1627,12 @@
 "year":2025,
 "people":[{"id":"p1","name":"Kai Tran","role":"self","birthDate":"2006-01-20","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"canBeClaimed":true,"nyLocality":"nyc"},"absent":["hasMarketplace","nycLivingQuarters"]}},
+"answers":{
+"p1":{
+"differ":{"canBeClaimed":true,"nyLocality":"nyc","hasForeignAssets8938Us":false},
+"absent":["hasMarketplace","nycLivingQuarters"]
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1676,7 +1746,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -1694,7 +1765,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -1776,7 +1848,8 @@
 "nyBusinessZone":"zone1",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages","nycLivingQuarters"]
 }
@@ -1883,7 +1956,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "nyGiftsTrustFund":"no",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2008,7 +2082,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2025,7 +2100,8 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2160,7 +2236,8 @@
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -2178,7 +2255,8 @@
 "careAccountPaid":"0",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ]
@@ -2197,7 +2275,9 @@
 "qualifyingChildOfOther":"no",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 },
 "absent":["nycLivingQuarters"]
 }
@@ -2283,7 +2363,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 },
 {
@@ -2298,7 +2379,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "releasedToOther":false,
-"nyStudentTuitionPaid":false
+"nyStudentTuitionPaid":false,
+"nyCitizenOrNational":true
 }
 }
 ],
@@ -2314,7 +2396,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
@@ -2461,7 +2544,8 @@
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2587,7 +2671,8 @@
 "qualifiedCharitableDistribution":false,
 "rothConversion":false,
 "nyPensionQualifying":"30000",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
 },
@@ -2693,7 +2778,16 @@
 "people":[{"id":"p1","name":"Ana Bell","role":"self","birthDate":"1994-03-03","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"ny529":"3000","nySalesTax":"45","nomineeAmounts":false,"nyTuitionPaid":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"ny529":"3000",
+"nySalesTax":"45",
+"nomineeAmounts":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -2808,7 +2902,8 @@
 "nyTuition":"2000",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"priorDisallowedAotc":false
+"priorDisallowedAotc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2906,7 +3001,8 @@
 "iraBasis":false,
 "nyQualifyingAfter59":"6000",
 "rothConversion":false,
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3001,7 +3097,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"nyLocality":"nyc","partnerNotMarried":false,"earlierMarriageInCommunityState":false,"nyTuitionPaid":false},
+"differ":{
+"nyLocality":"nyc",
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"nyTuitionPaid":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["nycLivingQuarters","registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -3148,7 +3250,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Sol Pike","role":"self","birthDate":"1988-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3199,7 +3301,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Rae Lind","role":"self","birthDate":"1985-05-05","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"nyTuitionPaid":false}}},
+"answers":{"p1":{"differ":{"nyTuitionPaid":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3259,7 +3361,8 @@
 "iraBasis":false,
 "rothConversion":false,
 "nyPensionQualifying":"40000",
-"nyTuitionPaid":false
+"nyTuitionPaid":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["yonkersLivingQuarters"]
 }
@@ -3341,7 +3444,10 @@
 "people":[{"id":"p1","name":"Dee Walsh","role":"self","birthDate":"1985-08-08","province":"NY","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"nyLocality":"yonkers","nySalesTax":"20","nyTuitionPaid":false},"absent":["yonkersLivingQuarters"]}
+"p1":{
+"differ":{"nyLocality":"yonkers","nySalesTax":"20","nyTuitionPaid":false,"hasForeignAssets8938Us":false},
+"absent":["yonkersLivingQuarters"]
+}
 },
 "slips":[
 {

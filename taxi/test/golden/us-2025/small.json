@@ -63,7 +63,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Tom Park","role":"self","birthDate":"1996-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasSaverContributions":false}}},
+"answers":{"p1":{"differ":{"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

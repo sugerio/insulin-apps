@@ -104,7 +104,6 @@
 "hasOtherForeignIncome":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasForeignAssets8938":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
 "canadianWages":"0",
@@ -118,7 +117,8 @@
 "w2WagesWorkInCanada":"90000",
 "exclusionEarlierYear":false,
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -185,7 +185,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"qualifiedTips":"5000","businessCar":"15300","businessTips":"4000","qbiLossCarryforward":false}}
+"p1":{
+"differ":{
+"qualifiedTips":"5000",
+"businessCar":"15300",
+"businessTips":"4000",
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -243,7 +251,9 @@
 {"id":"p1","name":"Noor Calloway","role":"self","birthDate":"1985-09-09","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifiedTips":"5000","businessCar":"15300","businessTips":"4000"}}},
+"answers":{
+"p1":{"differ":{"qualifiedTips":"5000","businessCar":"15300","businessTips":"4000","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -295,7 +305,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Lark Fenn","role":"self","birthDate":"1992-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessCar":"4000","businessTips":"1000","hasSaverContributions":false}}},
+"answers":{
+"p1":{
+"differ":{"businessCar":"4000","businessTips":"1000","hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -337,7 +351,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Ash Corran","role":"self","birthDate":"1980-08-08","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qualifiedTips":"20000","businessCar":"15000","businessTips":"8000"}}},
+"answers":{
+"p1":{"differ":{"qualifiedTips":"20000","businessCar":"15000","businessTips":"8000","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -387,7 +403,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Tavi Brook","role":"self","birthDate":"1990-02-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessCar":"13000","businessTips":"3000"}}},
+"answers":{"p1":{"differ":{"businessCar":"13000","businessTips":"3000","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -436,7 +452,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Sol Pike","role":"self","birthDate":"1993-07-07","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessCar":"5000","businessTips":"1000","hasSaverContributions":false}}},
+"answers":{
+"p1":{
+"differ":{"businessCar":"5000","businessTips":"1000","hasSaverContributions":false,"hasForeignAssets8938Us":false}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -512,7 +532,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -609,7 +630,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -707,7 +729,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -812,7 +835,8 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -894,7 +918,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -993,7 +1018,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -1092,7 +1118,8 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":[
 "businessIncome",
@@ -1163,7 +1190,8 @@
 "businessCar":"13000",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["notaryFees"]
 },
@@ -1219,7 +1247,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasTipsOrOvertime":false,"hasWages":false,"businessOtherExpenses":"500","businessCar":"0"},
+"differ":{
+"hasTipsOrOvertime":false,
+"hasWages":false,
+"businessOtherExpenses":"500",
+"businessCar":"0",
+"hasForeignAssets8938Us":false
+},
 "absent":["inmateWages","qualifiedTips","qualifiedOvertime","unreportedTips"]
 }
 },
@@ -1253,7 +1287,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasTipsOrOvertime":false,"hasSelfEmployment":false},
+"differ":{"hasTipsOrOvertime":false,"hasSelfEmployment":false,"hasForeignAssets8938Us":false},
 "absent":[
 "businessIncome",
 "businessExtras",
@@ -1309,7 +1343,8 @@
 "businessCar":"2800",
 "businessTips":"1100",
 "qbiLossCarryforward":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1368,7 +1403,8 @@
 "businessUtilities":"600",
 "businessCar":"16000",
 "businessTips":"1500",
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1428,7 +1464,15 @@
 "people":[{"id":"p1","name":"Omar Reyes","role":"self","birthDate":"1987-06-20","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"businessIncome":"5000","businessUtilities":"600","businessCar":"16000","businessTips":"2400"}}
+"p1":{
+"differ":{
+"businessIncome":"5000",
+"businessUtilities":"600",
+"businessCar":"16000",
+"businessTips":"2400",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1485,7 +1529,8 @@
 "businessCar":"0",
 "businessTips":"1500",
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1552,7 +1597,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
@@ -1616,7 +1662,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Bea Lund","role":"self","birthDate":"1990-09-12","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessSupplies":"3200","businessCar":"6000","businessTips":"1000"}}},
+"answers":{
+"p1":{"differ":{"businessSupplies":"3200","businessCar":"6000","businessTips":"1000","hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -1639,7 +1687,15 @@
 "people":[{"id":"p1","name":"Omar Reyes","role":"self","birthDate":"1987-06-20","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"businessIncome":"5000","businessUtilities":"600","businessCar":"16000","businessTips":"2401"}}
+"p1":{
+"differ":{
+"businessIncome":"5000",
+"businessUtilities":"600",
+"businessCar":"16000",
+"businessTips":"2401",
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -1688,7 +1744,8 @@
 "businessCar":"3000",
 "businessTips":"2900",
 "qbiLossCarryforward":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -1748,7 +1805,8 @@
 "businessRent":"4800",
 "businessSupplies":"2000",
 "businessCar":"7000",
-"businessTips":"4000"
+"businessTips":"4000",
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -1781,7 +1839,8 @@
 "businessUtilities":"600",
 "businessCar":"16000",
 "businessTips":"2400",
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1841,7 +1900,8 @@
 "qualifiedTips":"18000",
 "businessCar":"1200",
 "businessTips":"7000",
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1910,7 +1970,15 @@
 "people":[{"id":"p1","name":"Juno Marsh","role":"self","birthDate":"1988-03-03","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"qualifiedTips":"4000","businessCar":"8000","businessTips":"2500","qbiLossCarryforward":false}}
+"p1":{
+"differ":{
+"qualifiedTips":"4000",
+"businessCar":"8000",
+"businessTips":"2500",
+"qbiLossCarryforward":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

@@ -53,7 +53,8 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938JointUs":false
 }
 },
 "p2":{"differ":{"hasPension":false,"iraBasis":false,"rothConversion":false,"hasSaverContributions":false}}

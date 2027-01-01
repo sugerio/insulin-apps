@@ -75,7 +75,8 @@
 "canadianInvestmentTax":"0",
 "canadianWagesWorkInUs":"no",
 "livedInCommunityState":false,
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -126,7 +127,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -139,7 +141,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartAllYear":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -333,7 +336,8 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -486,7 +490,8 @@
 "careBenefitsCarriedOver":"0",
 "publicBenefitEligible":"yes",
 "paSeparateRequired":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -643,7 +648,8 @@
 "paSpOther":"0",
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -768,7 +774,8 @@
 "paSpInsurance":"0",
 "paSpGifts":"0",
 "paSpEducation":"0",
-"paSpOther":"0"
+"paSpOther":"0",
+"hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
 }
@@ -869,7 +876,8 @@
 "hasDividends":true,
 "paEstimatedPayments":"3000",
 "paExemptDividends":"2500",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 }
@@ -1013,7 +1021,8 @@
 "paSpEducation":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1170,7 +1179,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1302,7 +1312,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1405,7 +1416,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1540,7 +1552,8 @@
 "paSpEducation":"0",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1701,7 +1714,8 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1796,7 +1810,8 @@
 "coveredByPlan":true,
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -1897,7 +1912,13 @@
 "family":{"maritalStatus":"married","dependants":[],"filingStatus":"joint"},
 "answers":{
 "p1":{
-"differ":{"isBlind":true,"partnerNotMarried":false,"earlierMarriageInCommunityState":false,"paSeparateRequired":false},
+"differ":{
+"isBlind":true,
+"partnerNotMarried":false,
+"earlierMarriageInCommunityState":false,
+"paSeparateRequired":false,
+"hasForeignAssets8938JointUs":false
+},
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
@@ -2021,7 +2042,8 @@
 "paSeparateRequired":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2146,7 +2168,8 @@
 "paExtensionPayment":"100",
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"paSeparateRequired":false
+"paSeparateRequired":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2283,7 +2306,8 @@
 "earlierMarriageInCommunityState":false,
 "paSeparateRequired":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2438,7 +2462,8 @@
 "earlierMarriageInCommunityState":false,
 "paSeparateRequired":false,
 "paExemptDividends":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2594,7 +2619,8 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2733,7 +2759,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -2838,7 +2865,8 @@
 "paSpGifts":"0",
 "paSpEducation":"0",
 "paSpOther":"0",
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
 },
@@ -2981,7 +3009,8 @@
 "businessUtilities":"600",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
 }
@@ -3088,7 +3117,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"livedApartAllYear":false
+"livedApartAllYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3100,7 +3130,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartAllYear":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3268,7 +3299,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"250",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3371,7 +3403,16 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"pa529":"2000","paUseTax":"23","nomineeAmounts":false,"hasSaverContributions":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"pa529":"2000",
+"paUseTax":"23",
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3454,7 +3495,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Noel Grant","role":"self","birthDate":"1995-12-12","province":"PA","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasStudentLoan":true,"studentLoanInterest":"600"}}},
+"answers":{"p1":{"differ":{"hasStudentLoan":true,"studentLoanInterest":"600","hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -3549,7 +3590,8 @@
 "nomineeAmounts":false,
 "paExemptInterestPa":"500",
 "paExemptInterestTerritories":"1500",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3611,7 +3653,8 @@
 "nomineeAmounts":false,
 "paExemptInterestPa":"2000",
 "paExemptInterestTerritories":"1500",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3669,7 +3712,8 @@
 "nomineeAmounts":false,
 "paExemptInterestPa":"0",
 "paExemptInterestTerritories":"3000",
-"priorDisallowedEic":false
+"priorDisallowedEic":false,
+"hasForeignAssets8938Us":false
 }
 }
 },
@@ -3736,7 +3780,8 @@
 "livedApartAllYear":false,
 "nomineeAmounts":false,
 "paExemptInterestPa":"0",
-"paExemptInterestTerritories":"3000"
+"paExemptInterestTerritories":"3000",
+"hasForeignAssets8938Us":false
 }
 },
 "p2":{
@@ -3749,7 +3794,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedApartAllYear":false,
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
 }
@@ -3813,7 +3859,8 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
-"hasSaverContributions":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
 }
 }
 },

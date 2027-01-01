@@ -1226,7 +1226,7 @@ export const usTaxBasics: DocTopic = {
             {stateList("canadaWages")} add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs,
             which your T4 slips may go with, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add
             the wages to Form IT-2. {stateList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use,{" "}
-            {stateList("canadaCreditProvince")} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and{" "}
+            {stateList("canadaCreditProvince")} a province's tax on wages (Michigan, Minnesota and New York only what the federal credit doesn't use), and{" "}
             {stateList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.
           </InApp>
           <InApp>

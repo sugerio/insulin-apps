@@ -1,0 +1,77 @@
+# What Taxi's 2026 MI-1040 refuses (SUG-9734 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Michigan's own, R-MI1 to R-MI5, with an answer for Schedule 1 line 1 that is more than it can be. Each says which form
+# or credit Taxi doesn't work out, and stops the printing: the MI-1040's tax (line 17) adds them. Each question is per
+# person; on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (Michigan's fixture,
+# test/support/states/mi.ts, alwaysZero).
+lines:
+  MISCOPE.return:
+    label: Situations Taxi's Michigan return doesn't handle
+    formula: >-
+      if(line.MI.return == 1, line.ST.scope + line.MISCOPE.retirement + line.MISCOPE.additions + line.MISCOPE.subtractions
+      + line.MISCOPE.credits + line.MISCOPE.bondInterest + line.MISCOPE.canadaTax, 0)
+  MISCOPE.retirement:
+    label: Retirement benefits Michigan treats apart from its general limit (R-MI1)
+    formula: >-
+      if(answer.miRetirementOther,
+      unsupported("Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; or a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan), retirement or pension benefits from a spouse who died before {year} (Form 4884, Part 2 and line 8, column B), and a surviving spouse's deductions by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0)
+      + if(line.MI.joint == 1, if(spouse.answer.miRetirementOther,
+      unsupported("Your spouse's retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; or a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan), their retirement or pension benefits from a spouse who died before {year} (Form 4884, Part 2 and line 8, column B), or their deductions as a surviving spouse by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0), 0)
+    source: >-
+      MCL 206.30(9)(c), (d), (f), (10)(e), (11); [BOOK] pp. 16 to 25; [SCH1] line 28, boxes C, D, G and H, and line 32's box
+      for an unremarried surviving spouse; [4884] Part 2, lines 7a to 7c ("If you are receiving retirement/pension benefits
+      from a deceased spouse, or are otherwise claiming…"), and line 8, column B
+  MISCOPE.additions:
+    label: Other Michigan additions (Schedule 1, lines 3 to 9), and the gains and losses Forms MI-1040D and MI-4797 adjust (R-MI2)
+    formula: >-
+      if(answer.miOtherAdditions,
+      unsupported("Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 (from selling U.S. government obligations, or real or tangible property located outside Michigan, or a Section 271 adjustment), aren't worked out by Taxi"), 0)
+      + if(line.MI.joint == 1, if(spouse.answer.miOtherAdditions,
+      unsupported("Your spouse's other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 (from selling U.S. government obligations, or real or tangible property located outside Michigan, or a Section 271 adjustment), aren't worked out by Taxi"), 0), 0)
+    source: >-
+      [SCH1] lines 3 to 9 and 15; [BOOK] pp. 13 and 14; MCL 206.30(1)(c), (d), (k), (u), (y), (dd), (ff), (gg), (hh); MI-1040D
+      (Rev. 04-26), "When to File" and lines 12 and 13 (a gain's federal column to Schedule 1 line 15, a loss's "to Schedule 1,
+      line 5, as a positive amount"): Taxi keeps the federal gain or loss of a sale Michigan adjusts, so a Yes refuses it
+  MISCOPE.subtractions:
+    label: Other Michigan subtractions (Schedule 1) (R-MI3)
+    formula: >-
+      if(answer.miOtherSubtractions,
+      unsupported("Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi"), 0)
+      + if(line.MI.joint == 1, if(spouse.answer.miOtherSubtractions,
+      unsupported("Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi"), 0), 0)
+    source: "[SCH1] lines 11, 16, 18, 19 and 21 to 27; [BOOK] pp. 14 to 16 (line 11: \"Investment companies that invest in U.S. obligations are permitted to pass the tax-free exemption to their shareholders\", which Taxi doesn't work out); the 2025 Schedule 1 instructions, line 13 (line 16 from 2026): \"Net business income earned in other states\", apportioned on Form MI-1040H"
+  MISCOPE.credits:
+    label: Michigan credits Taxi doesn't work out (R-MI4)
+    formula: >-
+      if(answer.miOtherCredits,
+      unsupported("Michigan's historic preservation credit, the credit for organ donation expenses, the credit for paid organ donation leave given to an employee, and the credit for tax paid by a flow-through entity aren't worked out by Taxi"), 0)
+      + if(line.MI.joint == 1, if(spouse.answer.miOtherCredits,
+      unsupported("Your spouse's Michigan historic preservation credit, credit for organ donation expenses, credit for paid organ donation leave given to an employee, or credit for tax paid by a flow-through entity isn't worked out by Taxi"), 0), 0)
+    source: "[MI1040] lines 19a to 21b, 29 and 30; MCL 206.279"
+  # Schedule 1 line 1's answer is a part of the person's own tax-exempt interest, so it can't be more than it (SUG-9734
+  # §8, revision 24): read only where the person has such interest, so it is asked only there.
+  MISCOPE.bondInterest:
+    label: An answer for the tax-exempt interest Michigan doesn't tax that is more than the person's tax-exempt interest
+    formula: >-
+      if(line.MI.files == 1 and line.US.ownExemptInterest > 0 and answer.miMichiganBondInterest > line.US.ownExemptInterest,
+      unsupported("Your answer for the tax-exempt interest Michigan doesn't tax is more than your tax-exempt interest (box 8 of your Forms 1099-INT and box 12 of your Forms 1099-DIV): check it on Income"), 0)
+      + if(line.MI.joint == 1 and spouse.line.US.ownExemptInterest > 0 and spouse.answer.miMichiganBondInterest > spouse.line.US.ownExemptInterest,
+      unsupported("Your spouse's answer for the tax-exempt interest Michigan doesn't tax is more than their tax-exempt interest (box 8 of their Forms 1099-INT and box 12 of their Forms 1099-DIV): check it on Income"), 0)
+    source: "[SCH1] line 1"
+  # A Canadian province taxes someone in the United States all year only on wages for work done in it: Canada's tax on
+  # their Canadian interest and dividends is its own non-resident tax (T4058). Someone outside the United States for
+  # part of the year may have been resident in Canada, where a province taxes everything (SUG-9734 §8, R-MI5, revision
+  # 25). A Canadian employer's wages are in federal AGI, so Michigan needs no ST.scopeCanadianWages.
+  MISCOPE.canadaTax:
+    label: A Canadian province's tax that the federal foreign tax credit may leave unused (R-MI5)
+    # Only with Canadian tax on the return (US.form1116): without it, no Form 1116 line is read.
+    formula: >-
+      if(line.US.form1116 == 0, 0,
+      if((line.US.generalTax > 0 and (line.F1116G.14 - line.F1116G.24 > 0 or line.F1116.32 - line.F1116.35 > 0))
+      or (line.US.livedAbroad + if(line.US.joint == 1, spouse.line.US.livedAbroad, 0) > 0
+      and line.US.generalTax + line.US.passiveTax - line.F1116.35 > 0),
+      unsupported("Canada's tax entered under Income from Canada isn't all used by the federal foreign tax credit, and part of it may be a Canadian province's: Michigan may credit the provincial tax left (Form 777, MI-1040 line 18), which Taxi doesn't work out"), 0))
+    source: >-
+      MCL 206.255(1): a credit for a Canadian province's income tax, "only that portion of the provincial tax not claimed
+      as a credit for federal income tax purposes. It is presumed that the Canadian federal income tax is claimed first";
+      CRA, T4058 (Rev. 25), Method 1 and "Calculating your taxes payable"; [BOOK] pp. 10 and 11, line 18 (Form 777)

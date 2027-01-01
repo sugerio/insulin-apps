@@ -481,12 +481,12 @@ describe("Illinois's 2026 IL-1040", () => {
     });
 
     it("a spouse living in another state, once, in the shared words", () => {
-      // Michigan, whose return Taxi doesn't prepare (Indiana's and Kentucky's it does, and that spouse's return would
-      // then be refused in their words).
+      // Maine, whose return Taxi doesn't prepare (Indiana's, Kentucky's and, since SUG-9750, Michigan's it does, and that
+      // spouse's return would then be refused in their words).
       for (const away of [1, 0]) {
-        const michigan = golden("il-joint-itemized");
-        michigan.people[away]!.province = "MI";
-        expect(unhandled(michigan), `p${away + 1} in Michigan`).toEqual([
+        const maine = golden("il-joint-itemized");
+        maine.people[away]!.province = "ME";
+        expect(unhandled(maine), `p${away + 1} in Maine`).toEqual([
           "One of you lived in another state on December 31: with a joint federal return, your Illinois return is then Form IL-1040 with Schedule NR, or a return apart from your spouse's, which Taxi doesn't prepare",
         ]);
       }

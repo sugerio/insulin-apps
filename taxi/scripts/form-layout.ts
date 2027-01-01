@@ -6,6 +6,7 @@ import { Document, parse, visit } from "yaml";
 import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, readOkFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace, type IrsPlaceByLabel } from "./form-irs.ts";
 import { measureCtForm, measureForm, measureRqForm, measureWiForm, type CtPlace, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
+import { decryptPdf } from "../src/app/server/lib/pdf-decrypt.ts";
 
 // npm run form-layout -- <country>/<year> <FORM>=<print PDF> <FORM>-fr=<French print PDF> ...
 //
@@ -27,9 +28,10 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // numbers and cents it prints (measureWiForm). A Kansas form (ksrevenue.gov) is placed from its fields' names, which
 // start with their line (ksLineOf), as its tooltips don't always say the field's own line. An Indiana form (its url on
 // forms.in.gov) is placed from its fields' names, as New York's ("Line 7"), and a Nebraska form (revenue.nebraska.gov)
-// from its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf). A Connecticut form
-// (portal.ct.gov) has no fields and no cents lines: its lines are placed by their printed numbers and cents, its boxes
-// by their labels (measureCtForm, CT_PLACES).
+// from its fields' names, each its line, as an Arizona form is (readAzFields, azLineOf); a Michigan form
+// (www.michigan.gov) too, each name its line's own words or "Line <n>" (miLineOf), once its encryption is taken off. A
+// Connecticut form (portal.ct.gov) has no fields and no cents lines: its lines are placed by their printed numbers and
+// cents, its boxes by their labels (measureCtForm, CT_PLACES).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -1643,6 +1645,51 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     spouseLastName: { field: "Last Name_2", label: "Last Name_2" },
     amount: { field: "Amount Remitted", label: "Amount Remitted", amount: true },
   },
+  // Michigan's forms (www.michigan.gov): Treasury names each amount field by its line (miLineOf), so their rows are found
+  // by name. Named here: the names (the spouse's on a joint return), Form MI-1040's filing status (line 7), residency
+  // (8a), line 9's counts beside their amounts and 9e's box, and line 43's digital asset box; Schedule W's line 4 (its
+  // field named "Subtotal Tax Withheld") and Table 1's seven rows (employer, wages and Michigan tax withheld; the EINs,
+  // filer-or-spouse boxes and column E stay for the person). The SSNs, the address, the school district code, lines 5
+  // and 6, Schedule 1's line 28, Form 4884's lines 4 to 8 and direct deposit stay for the person.
+  MI1040: {
+    firstName: byName("1. Filer's First Name"),
+    lastName: byName("1. Filer's Last Name"),
+    spouseFirstName: byName("1. Spouse's First Name"),
+    spouseLastName: byName("1. Spouse's Last Name"),
+    separateSpouseName: byName("7c. Married filing separately spouse name"),
+    single: byName("7a. Single filing status"),
+    joint: byName("7b. Married filing jointly filing status"),
+    separate: byName("7c. Married filing separately filing status"),
+    resident: byName("8a. Residency Status- Resident"),
+    "9aNumber": byName("9a. Number of examptions", { count: true }),
+    "9bNumber": byName("9b. Number of individuals who qualify for a special exemption", { count: true }),
+    "9cNumber": byName("9c. Number of qualified disabled veterans", { count: true }),
+    "9dNumber": byName("9d. Number of Certificates of stillbirths from MDHHS", { count: true }),
+    "9eClaimed": byName("9e. Check if claimed as dependent"),
+    digitalAssets: byName("43. Check box if you and or spouse, if filing jointly, engaged in any listed digital asset activities"),
+  },
+  MIS1: {
+    firstName: byName("Filer's First Name#1"),
+    lastName: byName("Filer's Last Name#1"),
+    firstName2: byName("Filer's First Name#2"),
+    lastName2: byName("Filer's Last Name#2"),
+  },
+  MISW: {
+    firstName: byName("Filers name"),
+    lastName: byName("Filers last name"),
+    spouseFirstName: byName("Sp name"),
+    spouseLastName: byName("Sp last name"),
+    "4": byName("Subtotal Tax Withheld"),
+    ...columns("employer", "C Employers Name", [1, 2, 3, 4, 5, 6, 7].map((row) => `C Employers Name ${row}`)),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((row) => [`wages@${row}`, byName(`D Wages ${row}`)])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((row) => [`withheld@${row}`, byName(`F Tax Withheld ${row}`)])),
+  },
+  MI4884: {
+    firstName: byName("Filer's First name"),
+    lastName: byName("Filer's Last Name"),
+    spouseFirstName: byName("Spouse's First Name"),
+    spouseLastName: byName("Spouse's Last Name"),
+  },
   // Oklahoma's Form 511 (oklahoma.gov): its amount rows by their fields' names (okLineOf), its schedules' as A1 … G4.
   // The names, the filing status, page 1's exemptions (numbers) and 65-or-older boxes, the dependents and "If more than
   // four dependents … place an 'X' here", line 11's number of exemptions, line 19's box for no use tax (its field named
@@ -2019,6 +2066,29 @@ async function measureWisconsin(form: string, bytes: Uint8Array, items: TextItem
 }
 
 /**
+ * The line a Michigan field's name starts with: Form MI-1040's and Form 4884's "10. Adjusted Gross Income …" and "9a. …"
+ * (their names are the line's own words), and Schedule 1's "Line 14a". Schedule 1's tooltips give other lines (its "Line
+ * 19" says "Line 23"), so the names are the key (SUG-9734 §13). Form 4884's line 8 cells ("8F. … _Row 1") and Schedule 1's
+ * line 28 boxes ("Line 28A") aren't lines; nor is a field beside a line that isn't its amount (a count, a name), which
+ * IRS_PLACES names or measureIrsForm leaves out as not set to the right.
+ */
+function miLineOf(label: string): string | null {
+  const schedule = /^Line (\d{1,2}[ab]?)$/.exec(label.trim());
+  if (schedule) return schedule[1]!;
+  return /^(\d{1,2}[a-f]?)\. /.exec(label)?.[1] ?? null;
+}
+
+/**
+ * A Michigan Department of Treasury form (www.michigan.gov), by its fields' names, each its line (miLineOf). Treasury's
+ * PDFs are encrypted with an empty password, which pdf-lib can't read: they are decrypted first, as the server does
+ * before it fills them (server/lib/pdf-decrypt.ts).
+ */
+async function measureMichigan(form: string, bytes: Uint8Array, asked: { sizes: boolean; amountCombs: boolean; digitRows?: TextItem[] }): Promise<Measured> {
+  const fields = await readAzFields(await decryptPdf(new Uint8Array(bytes)));
+  return measureIrsForm(fields, irsPlacesOf(form), { lineOf: miLineOf, exempt: IRS_EXEMPT[form], ...asked });
+}
+
+/**
  * A Nebraska Department of Revenue form (revenue.nebraska.gov): by its fields' names, each its line, as an Arizona form is
  * read (readAzFields, azLineOf), each box the right way up (Schedule I's line 22 is drawn from its top, as some New York
  * boxes are). Form 2441N prints the decimal point of lines 8 and 9 inside their boxes: each line's whole part is placed
@@ -2129,6 +2199,8 @@ for (const spec of specs) {
                 ? await measureWisconsin(form, bytes, items, asked)
                 : publishedOn(form, "revenue.nebraska.gov")
                   ? await measureNebraska(form, bytes, items, asked)
+                : publishedOn(form, "michigan.gov")
+                  ? await measureMichigan(form, bytes, asked)
                 : publishedOn(form, "forms.in.gov")
                   ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
                   : publishedOn(form, "revenue.state.mn.us")

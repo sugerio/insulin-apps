@@ -60,6 +60,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("revenue.iowa.gov")) return { name: "the Iowa Department of Revenue", site: "revenue.iowa.gov" };
   if (host === "revenue.nebraska.gov" || host.endsWith(".revenue.nebraska.gov")) return { name: "the Nebraska Department of Revenue", site: "revenue.nebraska.gov" };
   if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
+  if (host === "michigan.gov" || host.endsWith(".michigan.gov")) return { name: "the Michigan Department of Treasury", site: "michigan.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -68,12 +69,17 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 // none of its own. canada.ca also drops a bot's User-Agent that has no contact URL (measured 2026-11-23: "Mozilla/5.0
 // (compatible; Insulin Apps Taxi)" and "Taxi/1.0" are dropped, the same with "+https://…" added are answered), so keep
 // the URL. ftb.ca.gov is the other way round: it refuses (403) a User-Agent with "https://" in it, and answers the same
-// one naming the site without its scheme (measured 2026-11-24), so it gets that. tax.ny.gov answers the usual one
-// (measured 2026-11-24), and oklahoma.gov too (measured 2026-12-29).
+// one naming the site without its scheme (measured 2026-11-24), so it gets that, and michigan.gov the same (Treasury's
+// server refused the usual one with 403 "Access Denied" and answered the other, measured 2026-12-28 by SUG-9734 and
+// 2026-12-31 by SUG-9750). tax.ny.gov answers the usual one (measured 2026-11-24), and oklahoma.gov too (measured
+// 2026-12-29).
 const USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +https://taxi.insulinapps.com)";
 const FTB_USER_AGENT = "Mozilla/5.0 (compatible; InsulinAppsTaxi/1.0; +taxi.insulinapps.com)";
 /** The User-Agent a publisher's site answers. */
-export const userAgentFor = (url: string) => (new URL(url).hostname.endsWith("ftb.ca.gov") ? FTB_USER_AGENT : USER_AGENT);
+export const userAgentFor = (url: string) => {
+  const host = new URL(url).hostname;
+  return host.endsWith("ftb.ca.gov") || host === "michigan.gov" || host.endsWith(".michigan.gov") ? FTB_USER_AGENT : USER_AGENT;
+};
 // One form's download, its body included. The sites answer in a second or two; a first print downloads its few forms
 // one after another, and the whole print has to answer well within the 100 seconds Cloudflare waits for a response.
 const DOWNLOAD_TIMEOUT_MS = 15_000;

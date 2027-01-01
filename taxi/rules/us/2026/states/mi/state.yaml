@@ -1,0 +1,170 @@
+# Michigan's 2026 full-year resident return, Form MI-1040 with Schedule 1, Schedule W and Form 4884 (Figures: Michigan
+# 2026 resident return (MI-1040), SUG-9734, revision 32; Build SUG-9750). Michigan starts from federal adjusted gross
+# income and taxes it at a flat 4.25% after its additions, subtractions and exemption allowance; it has no standard or
+# itemized deduction but the Michigan standard deduction of people 67 and older (Tier 2 and Tier 3), and subtracts
+# retirement benefits (Form 4884), fully phased in for {year}. Its 2026 forms are out and Taxi prints them (forms.yaml);
+# the 2026 instruction book isn't, and the PR merges only after a tax check compares it with the book (Chengjun Yuan,
+# card e924f1fc on SUG-9734; SUG-13934). The city income taxes (Detroit, Flint and 22 others) are named, not prepared.
+#
+# The shape Illinois's set (the same "from federal AGI" pattern): state.yaml (this entry), params.yaml, lines.yaml (the
+# return, from the exemptions to the balance), questions.yaml, scope.yaml (what it refuses) and forms.yaml with its
+# layout. No file is shared with another state; the year's note on the credit claims is in rules/us/2026/michigan.yaml,
+# as a state's folder holds no notes of the year.
+#
+# The short names in a source are these documents (read 2026-12-25 to 2026-12-31 by SUG-9734; [TY] is
+# https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/):
+#   [MI1040] 2026 Form MI-1040 (Rev. 10-26), [TY]TY2026/MI-1040.pdf
+#   [SCH1] 2026 Schedule 1 (Form 3423, Rev. 07-26), [TY]TY2026/Schedule-1.pdf
+#   [SCHW] 2026 Schedule W (Rev. 09-26), [TY]TY2026/Schedule-W.pdf
+#   [4884] 2026 Form 4884 (Rev. 05-26), [TY]TY2026/4884.pdf
+#   [BOOK] the 2025 MI-1040 Individual Income Tax Instruction Book, [TY]TY2025/MI-1040-Book.pdf, pages as printed (the
+#     2026 book isn't out: SUG-13934 checks these against it)
+#   Form 446 (Rev. 02-26), 2026 Michigan Income Tax Withholding Guide,
+#     https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf
+#   RAB 2026-14, Treatment of Federal Deductions for Qualified Overtime Compensation and Qualified Tips,
+#     https://www.michigan.gov/taxes/rep-legal/rab/2026-revenue-administrative-bulletins/revenue-administrative-bulletin-2026-14
+#   Letter Ruling 2025-1, https://www.michigan.gov/treasury/reference/letter/2025-letter-rulings/2025-1
+#   MCL: the Income Tax Act of 1967, https://www.legislature.mi.gov/Laws/MCL?objectName=MCL-206-30 and its siblings
+states:
+  MI:
+    name: Michigan
+    files: MI.files
+    form: Form MI-1040
+    partYearForm: Form MI-1040 with Schedule NR
+    credit: MI-1040, line 18
+    agency: Michigan Department of Treasury
+    site: www.michigan.gov
+    joint: MI.joint
+    # No `required`: Treasury asks every federal filer to file the MI-1040 ([BOOK] p. 3), and its shared message would
+    # say Michigan doesn't ask for it. The worksheet's note (MI.mayNotFile) says where Michigan's law may not require it.
+    # Federal AGI, the subtractions, the exemptions, taxable income, the tax, total tax, the property tax and earned
+    # income credits, total payments and the balance, on the return of a Michigan resident (the person preparing's on a
+    # joint return).
+    result: [MI1040.10, MI1040.13, MI1040.15, MI1040.16, MI1040.17, MI1040.25, MI1040.26, MI1040.28b, MI1040.34, MI1040.42, MI1040.39]
+    resultWhen:
+      MI1040.10: &miReturn "line.MI.return == 1"
+      MI1040.13: *miReturn
+      MI1040.15: *miReturn
+      MI1040.16: *miReturn
+      MI1040.17: *miReturn
+      MI1040.25: *miReturn
+      MI1040.26: *miReturn
+      MI1040.28b: *miReturn
+      MI1040.34: *miReturn
+      MI1040.42: *miReturn
+      MI1040.39: *miReturn
+    balance: { refund: MI1040.42, owing: MI1040.39 }
+    outcome: MI.net
+    worksheet: [MI1040.13, MI1040.15, MI1040.16, MI1040.17, MI1040.25, MI1040.26, MI1040.28b, MI1040.34]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203, for Michigan by Taxi Lead on SUG-10737 (SUG-9734 §9.1): Treasury reviews and approves
+    # substitute and computer-prepared forms (RAB 1994-2, Policy ET-03066), and asks software that makes
+    # computer-generated forms to support e-file for the Michigan forms it includes (Form 3015, §2.6); no published rule
+    # says whether Treasury's own MI-1040, filled in by software, is one. Taxi writes to Treasury and doesn't wait for its
+    # answer (Chengjun Yuan, card a7f8c294).
+    finish: >-
+      After them comes Michigan's Form MI-1040 with Schedule 1, Schedule W and Form 4884 when you have them: sign it
+      and mail it to the Michigan Department of Treasury apart from the federal return (the worksheet gives the
+      address), or file it free online with Michigan Treasury eServices, or use e-file software. The Michigan Department
+      of Treasury hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
+      approval.
+    # What the person writes by hand ([BOOK] pp. 5 and 10; SUG-9734 §9): Taxi stores no SSN, address, school district
+    # code, bank account or employer identification number. Schedule W's Table 2 and Form 4884's line 8 list each form
+    # in a row of its own, which Taxi leaves to the person with the forms in hand (SUG-9734 §13).
+    toDo:
+      alone: >-
+        Michigan: Form MI-1040 and its schedules come after the federal forms, filled in the same way, every page. Still
+        to do by hand, in black or blue ink and capital letters: your Social Security number (or ITIN) and, filing
+        separately, your spouse's on line 3, your address, your school district code on line 4 (the district where you
+        lived on December 31, {year}, from the list in the MI-1040 book), an X on lines 5 and 6 if they apply to you
+        (the State Campaign Fund; farmers, fishermen and seafarers), your bank details for a direct deposit if you want
+        one, and where the forms are in your return: on Schedule 1, line 28, your year of birth and your age on December
+        31, {year} (columns A and B); on Schedule W, each employer's identification number, an X for whose form it is
+        and the qualified tips or overtime of box 12, codes TP and TT (Table 1, columns A, B and E), and a row for each
+        Form 1099 with Michigan tax withheld or military retirement (Table 2); on Form 4884, your year of birth (line 4)
+        and, on line 8, a row for each retirement benefit it counts (whether it is public or private, its payer's FEIN
+        and name, its code, and the part of its taxable amount Michigan counts (for code G, your answer)); then sign
+        Form MI-1040. Behind the Michigan forms, put a copy of each federal schedule Michigan asks for that your federal
+        return has (the MI-1040 book's Table 3: of the forms Taxi prints, Schedules 1, 2, 3, A, C and D and Form 2555),
+        your Schedule B if your interest and dividends are over $5,000, and a copy of your federal or Michigan extension
+        if you have one. Don't send Forms W-2 or 1099.
+      joint: >-
+        Michigan: Form MI-1040 and its schedules come after the federal forms, filled in the same way, every page.
+        Still to do by hand, in black or blue ink and capital letters: your Social Security numbers (or ITINs), your
+        address, your school district code on line 4 (the district where you lived on December 31, {year}, from the
+        list in the MI-1040 book), an X on lines 5 and 6 if they apply to you (the State Campaign Fund; farmers,
+        fishermen and seafarers), your bank details for a direct deposit if you want one, and where the forms are in
+        your return: on Schedule 1, line 28, your years of birth and your ages on December 31, {year} (columns A and B,
+        and E and F); on Schedule W, each employer's identification number, an X for whose form it is and the qualified
+        tips or overtime of box 12, codes TP and TT (Table 1, columns A, B and E), and a row for each Form 1099 with
+        Michigan tax withheld or military retirement (Table 2); on Form 4884, your years of birth (lines 4 and 5) and, on
+        line 8, a row for each retirement benefit it counts (whether it is public or private, its payer's FEIN and
+        name, its code, and the part of its taxable amount Michigan counts (for code G, your answer)); then sign Form
+        MI-1040 (both of you).
+        Behind the Michigan forms, put a copy of each federal schedule Michigan asks for that your federal return has
+        (the MI-1040 book's Table 3: of the forms Taxi prints, Schedules 1, 2, 3, A, C and D and Form 2555), your
+        Schedule B if your interest and dividends are over $5,000, and a copy of your federal or Michigan extension if
+        you have one. Don't send Forms W-2 or 1099.
+    # SUG-9734 §1: Treasury asks every federal filer to file, and MCL 206.315(1)'s test is AGI over the exemptions.
+    notes:
+      - line: MI.mayNotFile
+        text: >-
+          Your AGI isn't more than your Michigan exemption allowance and you have no Michigan tax, so Michigan's law may
+          not require this return. File it anyway to get back Michigan tax withheld, the Michigan earned income tax credit
+          or a property tax credit entered on line 26. Treasury also asks everyone who files a federal return to file a
+          Michigan one, to avoid letters from Treasury.
+    # [MI1040] pp. 1 and 3 and [BOOK] pp. 4 to 6: the addresses, the due date, the check and the extension.
+    mail: >-
+      Mail Form MI-1040 to the Michigan Department of Treasury, separately from the federal return: if you owe tax, to
+      Michigan Department of Treasury, Lansing, MI 48929, with a check payable to "State of Michigan" with the last four
+      digits of your Social Security number and "{year} income tax" on its front, not stapled to the return (or pay
+      online at www.michigan.gov/iit and still mail the return there); otherwise, for a refund, a credit or nothing due,
+      to Michigan Department of Treasury, Lansing, MI 48956. Michigan's return is due April 15, {nextYear}. Or file it
+      free online with Michigan Treasury eServices or other e-file software (www.michigan.gov/taxes/iit/file-your-income-taxes).
+      The Michigan Department of Treasury hasn't confirmed whether a return printed this way (its own forms, filled in
+      by Taxi) needs its approval.
+# What goes with the MI-1040 that Taxi doesn't prepare (SUG-9734 §7.3, §9 and §11.2): each city's income tax return,
+# named from the yes/no answers, the person's own property tax credit claim when line 26 has its credit, and a copy of
+# each certificate of stillbirth. Each applies only on the return that holds the MI-1040; the questions sit inside an
+# if(), so they are asked only once the person is known to file it.
+formsToAdd:
+  # Detroit's income tax, administered by Treasury ([BOOK] p. 5: folded and loose in the MI-1040's envelope).
+  MIDETROIT:
+    form: A City of Detroit income tax return for {year}
+    why: >-
+      because you or your spouse lived or worked in Detroit in {year}: Detroit taxes its residents' income, and the income
+      nonresidents earn there. File it by April 15, {nextYear} if your income is more than your exemption allowance, or to
+      get back Detroit tax withheld. The Michigan Department of Treasury administers it, and you can send it in the same
+      envelope as your MI-1040, folded and loose. Taxi doesn't prepare it: see www.michigan.gov/citytax
+    applies: "if(line.MI.return == 1, answer.miCityDetroit, false)"
+  # Flint's, filed with Treasury from tax year 2026 (Treasury, Individual Income Tax Key Changes).
+  MIFLINT:
+    form: A City of Flint income tax return for {year}
+    why: >-
+      because you or your spouse lived or worked in Flint in {year}. From {year}, Flint's income tax return is filed with
+      the Michigan Department of Treasury, by April 15, {nextYear}. Taxi doesn't prepare it: see www.michigan.gov/citytax
+    applies: "if(line.MI.return == 1, answer.miCityFlint, false)"
+  # The 22 cities that administer their own (Treasury, Which cities impose an income tax?).
+  MICITYTAX:
+    form: A city income tax return for {year}, filed with the city
+    why: >-
+      because you or your spouse lived or worked in a Michigan city with an income tax of its own in {year}: Albion,
+      Battle Creek, Benton Harbor, Big Rapids, East Lansing, Grand Rapids, Grayling, Hamtramck, Highland Park, Hudson,
+      Ionia, Jackson, Lansing, Lapeer, Muskegon, Muskegon Heights, Pontiac, Port Huron, Portland, Saginaw, Springfield
+      and Walker each tax their residents' income and the income nonresidents earn there, with their own return and due
+      date. Check with that city whether you must file. Taxi doesn't prepare city returns
+    applies: "if(line.MI.return == 1, answer.miCityOther, false)"
+  # [MI1040] line 26: "Include MI-1040CR or MI-1040CR-2" (Taxi Lead, card f68b3336).
+  MIPROPERTYTAXCLAIM:
+    form: Your own Form MI-1040CR or MI-1040CR-2, with your MI-1040
+    why: >-
+      because line 26 has the {line.MI1040.26} credit you entered from it. Taxi doesn't prepare the claim: mail it with
+      your MI-1040, and don't also file it by itself
+    applies: "line.MI.return == 1 and line.MI1040.26 > 0"
+  # [BOOK] p. 10, line 9d: "include a copy of the certificate with the MI-1040".
+  MISTILLBIRTH:
+    form: >-
+      A copy of each Certificate of Stillbirth the Michigan Department of Health and Human Services issued you (or, filing
+      jointly, your spouse) for {year}, with your MI-1040
+    why: because line 9d claims an exemption for each
+    applies: "line.MI.return == 1 and line.MI1040.9d > 0"

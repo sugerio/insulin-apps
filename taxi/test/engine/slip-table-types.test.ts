@@ -151,6 +151,16 @@ describe("a table of slips of several types, each with its own boxes", () => {
     expect(() => compile({ ...TABLE, fields: { ...TABLE.fields, taxX: { box: "16", types: ["X"], place: "tax" } } })).toThrow(/The table takes no slips of type X/);
     expect(() => compile({ ...TABLE, which: [{ box: "15", is: ["GA"], types: ["W", "X"] }, TABLE.which[1]] })).toThrow(/The table takes no slips of type X/);
     expect(() => compile({ ...TABLE, fields: { ...TABLE.fields, incomeD: { box: ["1A", "2"], types: ["D"], place: "income" } } })).toThrow(/D has no box 2/);
+    // Boxes measured one by one are listed left to right, and hold whole dollars.
+    const reversed = { ...LAYOUT, digitCells: { ...LAYOUT.digitCells, "income@1": [1, 580, [400, 380, 360]] } };
+    const yearWith = (layout: object) => {
+      const files = year(TABLE);
+      (files[0]!.files[1]!.data as { formLayout: object }).formLayout = { F1: layout };
+      return files;
+    };
+    expect(() => compileRules(yearWith(reversed), () => "test")).toThrow("Row income@1's cells aren't listed from left to right (form-layout.yaml)");
+    const cents = { ...LAYOUT, digitCells: { ...LAYOUT.digitCells, "income@1": [1, 580, [300, 314.5], [330, 344.5]] } };
+    expect(() => compileRules(yearWith(cents), () => "test")).toThrow(/income@1 has boxes measured one by one: a slip's amount goes in them in whole dollars/);
     // A condition without its types is checked against every type, as before: box 14 of W holds no code.
     expect(() => compile({ ...TABLE, which: [{ box: "15", is: ["GA"], types: ["W", "R"] }, { box: "14", is: ["GA"] }] })).toThrow(/Box 14 of W doesn't hold a code/);
   });

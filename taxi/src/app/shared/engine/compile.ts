@@ -1348,6 +1348,7 @@ function placeSlips(
       const cellsAt = layout.digitCells?.[key];
       if (cellsAt) {
         if (cellsAt[3] || !wholeDollars) fail(`${key} has boxes measured one by one: a slip's amount goes in them in whole dollars, on a form in whole dollars (wholeDollars) with no boxes for cents`);
+        if (cellsAt[2].some((centre, index) => index > 0 && centre <= cellsAt[2][index - 1]!)) fail(`Row ${key}'s cells aren't listed from left to right (form-layout.yaml)`);
         fields.push({ key, column, kind: "amount", page: cellsAt[0], x: cellsAt[2][0]!, y: cellsAt[1], ...source, ...condition, ...types, digitCells: { dollars: cellsAt[2] } });
         continue;
       }

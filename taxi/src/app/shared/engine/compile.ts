@@ -258,6 +258,13 @@ const sourceForm = z.strictObject({
    */
   dates: z.literal("MM-DD-YYYY").optional(),
   /**
+   * What a print does when the form's PDF can't be had (its download refused or failed, or its publisher changed it
+   * since it was measured): without it, the whole print fails (503); `listed`, the rest of the return prints, and the
+   * worksheet names the form as not downloaded, with its address (server/lib/forms.ts returnPdf). Georgia's booklet
+   * pages: dor.georgia.gov refuses some downloads (SUG-12348).
+   */
+  unavailable: z.literal("listed").optional(),
+  /**
    * The pages of the form's PDF Taxi prints, when not every one (Arizona's Form 140: "pages 1 and 2", then "page 3 and
    * 4 (if completed)" and "pages 5 and/or 6 (if completed)"), by the PDF's own page numbers: `never`, the pages it never
    * prints, and `ifCompleted`, the pages it prints only when it places something on them, in groups that print
@@ -1024,6 +1031,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     // Its amounts are unsigned, a negative one marked beside its line: a sign would be a second mark.
     if (form.sign !== undefined && form.negative === "marked") fail(`The form writes its amounts unsigned (negative: marked), so it sets no sign for them (sign: ${form.sign})`);
   }
+  if (form.unavailable && form.byHand) fail("A form Taxi lists is never downloaded: it has no unavailable");
   if (form.printPages) {
     if (form.french) fail("A form with a French version prints every page: it has no printPages");
     if (form.byHand) fail("A form copied by hand is never printed: it has no printPages");
@@ -1044,6 +1052,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     ...(form.sign ? { sign: form.sign } : {}),
     ...(form.separators === undefined ? {} : { separators: form.separators }),
     ...(form.dates ? { dates: form.dates } : {}),
+    ...(form.unavailable ? { unavailable: form.unavailable } : {}),
     ...(form.byHand === undefined
       ? {}
       : {

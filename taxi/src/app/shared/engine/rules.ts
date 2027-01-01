@@ -639,6 +639,11 @@ export interface FormSpec extends FormVersion {
    */
   dates?: "MM-DD-YYYY";
   /**
+   * When its PDF can't be had (compile.ts sourceForm), `listed`: the return prints without it, and the worksheet names it
+   * as not downloaded (server/lib/forms.ts returnPdf). Without it, the print fails.
+   */
+  unavailable?: "listed";
+  /**
    * The pages of its PDF that don't always print, by the PDF's own numbers (compile.ts sourceForm): those it never
    * prints, and those it prints only when Taxi places something on one of a group's pages (forms.ts printedPages).
    */
@@ -1329,6 +1334,7 @@ export const compiledRulesSchema = z.strictObject({
       sign: z.enum(["brackets", "minus"]).optional(),
       separators: z.boolean().optional(),
       dates: z.literal("MM-DD-YYYY").optional(),
+      unavailable: z.literal("listed").optional(),
       /** The pages it never prints, and those it prints only when completed, in groups that print together. */
       printPages: z.strictObject({ never: z.array(z.number().int().min(1)), ifCompleted: z.array(z.array(z.number().int().min(1)).min(1)) }).optional(),
       byHand: z
@@ -1771,6 +1777,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           ...(form.sign ? { sign: form.sign } : {}),
           ...(form.separators === undefined ? {} : { separators: form.separators }),
           ...(form.dates ? { dates: form.dates } : {}),
+          ...(form.unavailable ? { unavailable: form.unavailable } : {}),
           ...(form.printPages ? { printPages: form.printPages } : {}),
           ...(form.byHand === undefined
             ? {}

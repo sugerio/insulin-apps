@@ -26,8 +26,11 @@ import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspa
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
 // never filled in the wrong places. A PDF larger than a D1 row holds (Georgia's 2026 booklet, whose pages Taxi prints
 // Form 500 and its schedules on, is 72 pages and over 7 MB) is kept with only the pages its forms may print, the others
-// blank, so each page keeps its number (formToKeep). A year prints only on its own forms (compile.ts): while some of a
-// later year's forms aren't out, its return prints the forms that are, and a worksheet that names the others first.
+// blank, so each page keeps its number (formToKeep). A form whose PDF can't be had stops the print, but for one marked
+// `unavailable: listed` (those booklet pages: dor.georgia.gov refuses some downloads), which is left out and named on
+// the worksheet, so the rest of the return still prints (returnPdf). A year prints only on its own forms (compile.ts):
+// while some of a later year's forms aren't out, its return prints the forms that are, and a worksheet that names the
+// others first.
 
 type Db = D1Database;
 
@@ -52,7 +55,7 @@ export const KEEP_LIMIT = 1_900_000;
  * Department of Revenue on azdor.gov, the Kansas Department of Revenue on ksrevenue.gov, the Wisconsin Department of
  * Revenue on revenue.wi.gov, the Indiana Department of Revenue on forms.in.gov, the Iowa Department of Revenue on
  * revenue.iowa.gov, the Nebraska Department of Revenue on revenue.nebraska.gov, the Oklahoma Tax Commission on
- * oklahoma.gov.
+ * oklahoma.gov, the Georgia Department of Revenue on dor.georgia.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -69,9 +72,23 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("revenue.iowa.gov")) return { name: "the Iowa Department of Revenue", site: "revenue.iowa.gov" };
   if (host === "revenue.nebraska.gov" || host.endsWith(".revenue.nebraska.gov")) return { name: "the Nebraska Department of Revenue", site: "revenue.nebraska.gov" };
   if (host === "oklahoma.gov" || host.endsWith(".oklahoma.gov")) return { name: "the Oklahoma Tax Commission", site: "oklahoma.gov" };
+  if (host === "dor.georgia.gov") return { name: "the Georgia Department of Revenue", site: "dor.georgia.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * A form's PDF that can't be had, answered 503: its download refused or failed (`download`), or its publisher changed it
+ * since its layout was measured (`changed`). A form marked `unavailable: listed` is left out instead (returnPdf).
+ */
+export class FormUnavailable extends ApiError {
+  constructor(
+    readonly why: "download" | "changed",
+    message: string,
+  ) {
+    super("unavailable", message);
+  }
+}
 
 // canada.ca never answers a request without a User-Agent and revenuquebec.ca refuses it (403); a Worker's fetch sends
 // none of its own. canada.ca also drops a bot's User-Agent that has no contact URL (measured 2026-11-23: "Mozilla/5.0
@@ -98,10 +115,10 @@ export function officialForms(send: typeof fetch = fetch, timeoutMs = DOWNLOAD_T
         const response = await send(url, { headers: { Accept: "application/pdf", "User-Agent": userAgentFor(url) }, signal });
         const type = response.headers.get("Content-Type") ?? "";
         if (!response.ok || !type.startsWith("application/pdf")) {
-          throw new ApiError("unavailable", `${capital(name)}'s form couldn't be downloaded from ${site} (HTTP ${response.status}). Try again later.`);
+          throw new FormUnavailable("download", `${capital(name)}'s form couldn't be downloaded from ${site} (HTTP ${response.status}). Try again later.`);
         }
         const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.byteLength > MAX_FORM_BYTES) throw new ApiError("unavailable", `${capital(name)}'s form from ${site} is larger than expected.`);
+        if (bytes.byteLength > MAX_FORM_BYTES) throw new FormUnavailable("download", `${capital(name)}'s form from ${site} is larger than expected.`);
         return bytes;
       };
       try {
@@ -112,9 +129,9 @@ export function officialForms(send: typeof fetch = fetch, timeoutMs = DOWNLOAD_T
         });
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        if (signal.aborted) throw new ApiError("unavailable", `${capital(name)}'s form couldn't be downloaded: ${site} didn't answer in time. Try again later.`);
+        if (signal.aborted) throw new FormUnavailable("download", `${capital(name)}'s form couldn't be downloaded: ${site} didn't answer in time. Try again later.`);
         logError("form_download_failed", error, { site });
-        throw new ApiError("unavailable", `${capital(name)}'s form couldn't be downloaded: ${site} couldn't be reached. Try again later.`);
+        throw new FormUnavailable("download", `${capital(name)}'s form couldn't be downloaded: ${site} couldn't be reached. Try again later.`);
       }
     },
   };
@@ -192,18 +209,45 @@ export async function printReturn(
   return { bytes: new Uint8Array(bytes), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
+/** A form left out of a printed return, as its PDF couldn't be had (FormUnavailable), and why. */
+export interface Unavailable {
+  form: FormSpec;
+  why: FormUnavailable["why"];
+}
+
 /**
  * A printed return's PDF: the forms Taxi draws on, each loaded by `template`; then each listed agency's list of what goes
  * on its forms, which are set aside before any form is loaded, as they are listed, never drawn on; then the worksheet.
+ * A form marked `unavailable: listed` whose PDF can't be had (Georgia's booklet pages) is left out, logged, and named on
+ * the worksheet, and the rest of the return prints; any other form's stops the print (503).
  */
 export async function returnPdf(
-  printed: { filled: FilledForm[]; worksheet: (tooLong: TooLong[]) => Worksheet },
+  printed: { filled: FilledForm[]; worksheet: (tooLong: TooLong[], unavailable: Unavailable[]) => Worksheet },
   template: (form: FormSpec) => Promise<Uint8Array>,
   about: { name: string; year: number; language: FormLanguage },
 ): Promise<Uint8Array> {
   const forms = [];
-  for (const each of printed.filled) if (!each.form.byHand && !isRevenuQuebec(each.form)) forms.push({ filled: each, template: await template(each.form) });
-  return buildReturnPdf(forms, printed.worksheet, byHandSheets(byHandList(printed.filled), about));
+  const unavailable: Unavailable[] = [];
+  // A PDF that couldn't be had for one form isn't asked for again for the next form printed on it (Georgia's four).
+  const failed = new Map<string, FormUnavailable["why"]>();
+  for (const each of printed.filled) {
+    if (each.form.byHand || isRevenuQuebec(each.form)) continue;
+    const listed = each.form.unavailable === "listed";
+    const before = listed ? failed.get(each.form.url) : undefined;
+    if (before) {
+      unavailable.push({ form: each.form, why: before });
+      continue;
+    }
+    try {
+      forms.push({ filled: each, template: await template(each.form) });
+    } catch (error) {
+      if (!listed || !(error instanceof FormUnavailable)) throw error;
+      logError("form_not_downloaded", error, { site: publisherOf(each.form.url).site, form: each.form.id, why: error.why });
+      failed.set(each.form.url, error.why);
+      unavailable.push({ form: each.form, why: error.why });
+    }
+  }
+  return buildReturnPdf(forms, (tooLong) => printed.worksheet(tooLong, unavailable), byHandSheets(byHandList(printed.filled), about));
 }
 
 /** What a return prints besides the year's evaluation: whose it is, and what the worksheet lists of the year as stored. */
@@ -231,7 +275,11 @@ export interface PrintInput {
  * return of a couple reads. What a form can't take as its settings ask (fillForms: a negative amount on a line with no
  * box to mark it, an amount its comb has no room for) is refused with a conflict that says so.
  */
-export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: PrintInput): { filled: FilledForm[]; worksheet: (tooLong: TooLong[]) => Worksheet } {
+export function printedReturn(
+  rules: RuleSet,
+  evaluation: Evaluation,
+  input: PrintInput,
+): { filled: FilledForm[]; worksheet: (tooLong: TooLong[], unavailable?: Unavailable[]) => Worksheet } {
   const { personId } = input;
   const read = evaluation.reading();
   const filled = read.during(() => {
@@ -243,7 +291,7 @@ export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: Pri
       throw error;
     }
   });
-  const worksheet = (tooLong: TooLong[]) =>
+  const worksheet = (tooLong: TooLong[], unavailable: Unavailable[] = []) =>
     read.during(() =>
       worksheetOf(rules, evaluation, {
         year: input.year,
@@ -254,7 +302,9 @@ export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: Pri
         people: input.people,
         read,
         hints: input.hints,
-        forms: filled.flatMap((each) => (each.form.byHand ? [] : [each.form])),
+        // A form left out, its PDF not had, isn't before the worksheet: it is named as not downloaded.
+        forms: filled.flatMap((each) => (each.form.byHand || unavailable.some((left) => left.form.id === each.form.id) ? [] : [each.form])),
+        unavailable,
         listed: filled.flatMap((each) => (each.form.byHand ? [each.form] : [])),
         notOut: formsNotOut(rules, evaluation, personId),
         left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, people: each.left }] : [])),
@@ -310,8 +360,8 @@ async function formTemplate(db: Db, form: FormSpec, source: FormSource, now: num
   const sha256 = await sha256Of(bytes);
   if (source.checkHash && sha256 !== form.sha256) {
     const { name, site } = publisherOf(form.url);
-    throw new ApiError(
-      "unavailable",
+    throw new FormUnavailable(
+      "changed",
       `${capital(name)} has changed ${form.title} on ${site} since this app measured it, so it isn't filled in. The app needs an update for the new form.`,
     );
   }
@@ -352,6 +402,8 @@ interface WorksheetInput {
   listed: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
   notOut: { agency: string; forms: string[] }[];
+  /** The forms left out as their PDF couldn't be had (returnPdf): they aren't printed either. */
+  unavailable: Unavailable[];
   /** The dependants a form's table had no room for, by form, with what its statement gives for each. */
   left: { form: FormSpec; people: LeftOut[] }[];
   /** A table of slips with no room for some (Form IT-2 has two W-2 records): they go on another copy of the form. */
@@ -482,6 +534,32 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
         : `Don't file until every form is out: Taxi adds each one once its agency puts out its ${input.year.year} version, and this worksheet shows every amount until then.`,
     ].join(" "));
   }
+  // A form left out, its PDF not had (returnPdf): said after the paragraph naming the forms before the worksheet, and
+  // named first, as a form not out yet is, with where to print it from and how to fill it in meanwhile.
+  if (input.unavailable.length > 0) {
+    const sites = [...new Set(input.unavailable.map(({ form }) => publisherOf(form.url).site))].join(" and ");
+    const titles = input.unavailable.map(({ form }) => form.title).join("; ");
+    const one = input.unavailable.length === 1;
+    intro.splice(
+      1,
+      0,
+      input.unavailable.every(({ why }) => why === "changed")
+        ? `Not ready to file yet: ${titles} on ${sites} ${one ? "has" : "have"} changed since Taxi measured ${one ? "it" : "them"}, so ${one ? "it isn't" : "they aren't"} printed: ${one ? "it is" : "they are"} listed under "Forms not downloaded", below.`
+        : `Not ready to file yet: Taxi couldn't download ${titles} from ${sites}, so ${one ? "it isn't" : "they aren't"} printed: ${one ? "it is" : "they are"} listed under "Forms not downloaded", below.`,
+    );
+  }
+  const notDownloaded: WorksheetRow[] = input.unavailable.map(({ form, why }) => {
+    const { name, site } = publisherOf(form.url);
+    const copy = `print the form from ${form.url} and copy its lines from "How each line is worked out", below.`;
+    return {
+      text: `${name.replace(/^the /, "")}: ${form.title}`,
+      notes: [
+        why === "changed"
+          ? `The form on ${site} has changed since Taxi measured it, so Taxi doesn't fill it in until it is updated for the new form. ${capital(copy)}`
+          : `Taxi couldn't download it from ${site} when it printed this return, so it isn't printed here. Print your return again later to get it, or ${copy}`,
+      ],
+    };
+  });
   const notOut: WorksheetRow[] = input.notOut.flatMap(({ agency, forms }) => forms.map((form) => ({ text: `${agency}: ${form}` })));
   const slips: WorksheetRow[] = input.slips.map((slip) => {
     const type = rules.slips.get(slip.type);
@@ -524,6 +602,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
     title: `${input.name}: ${input.year.year} ${COUNTRY_ADJECTIVES[input.year.country]} return worksheet`,
     intro,
     sections: [
+      ...(notDownloaded.length > 0 ? [{ heading: "Forms not downloaded", rows: notDownloaded }] : []),
       ...(notOut.length > 0 ? [{ heading: "Forms not out yet", rows: notOut }] : []),
       { heading: "Result", rows: result },
       ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),

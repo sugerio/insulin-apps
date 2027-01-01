@@ -128,6 +128,12 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   form asks for included; the layout's page numbers stay the PDF's, and the pages print in its order. The compiler
   refuses a page the PDF doesn't have or named twice, anything placed on a page never printed, and a form left with no
   page that always prints. Wisconsin's Form 1 sets none: "Be sure to file all five pages of Form 1".
+- `unavailable: listed` (SUG-12348): when the form's PDF can't be had, its download refused or failed (dor.georgia.gov
+  refuses some), or its publisher changed it since its layout was measured, the rest of the return still prints, and
+  the worksheet names the form first, under "Forms not downloaded", with its address and how to fill it in meanwhile;
+  the failure is logged (`form_not_downloaded`), and the PDF isn't asked for again for another form printed on it in
+  the same print. Without it, any form that can't be had stops the print (503). A listed form, never downloaded, has
+  none.
 
 Every return's PDF asks to be printed at actual size, whatever its forms (SUG-10763's G-1): its viewer preference
 `PrintScaling` is `None`, as Minnesota requires and North Carolina and Wisconsin ask.

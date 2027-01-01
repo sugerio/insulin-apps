@@ -2,7 +2,7 @@ import { filingDeadline, formatDate } from "./dates.ts";
 import type { Dec } from "./engine/decimal.ts";
 import { moneyText, type Evaluation, type PersonResult } from "./engine/evaluate.ts";
 import type { Formula } from "./engine/formula.ts";
-import { documentName, type RuleSet, type StateReturn } from "./engine/rules.ts";
+import { RESIDENCE, documentName, type RuleSet, type StateReturn } from "./engine/rules.ts";
 import { OUTSIDE_US, US_STATE_NAMES, isIssueOf, type Country, type Issue, type UsState } from "./people.ts";
 import { leftInModule } from "./progress.ts";
 import type { Slip } from "./returns.ts";
@@ -251,8 +251,9 @@ export function stateJoint(state: StateReturn, joint: boolean, line: (id: string
  * SUG-4226 §5.1), for each state once: nothing when that state doesn't tax wages; a note when it is DC, or has an
  * agreement with the person's state, naming the form that gets its tax withheld back when there is some; nothing when
  * the return has that state's nonresident return, which Taxi prepares (elsewhereReturns), and Finish and the worksheet list as a
- * return of its own; otherwise its nonresident return, named as a form the return may need, with what the person's own
- * state's return does about it.
+ * return of its own; its part-year resident return when the person lived in that state for part of the year (RESIDENCE),
+ * as they were its resident then; otherwise its nonresident return, named as a form the return may need, with what the
+ * person's own state's return does about it.
  * On a joint return, the spouse's W-2s too, each with the spouse's own state. `replaced` are the people whose "no
  * state income tax return" or "federal return only" line that names its nonresident return takes the place of.
  */
@@ -271,6 +272,18 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
     const words = own
       ? { w2: "a W-2", may: "you may need", file: "you file", that: "you", qualify: "you qualify", employer: "your employer", give: "you give it", your: "Your", on: "" }
       : { w2: "a W-2 of your spouse's", may: "your spouse may need", file: "your spouse files", that: "your spouse", qualify: "they qualify", employer: "their employer", give: "they give it", your: "Your spouse's", on: "Your spouse's W-2: " };
+    // The other states the person lived in for part of the year, once they said they didn't live all of it in their state on
+    // December 31: they were a resident of each for a time, which neither its nonresident return nor an agreement covers.
+    const answers = evaluation.input.answers[who] ?? {};
+    const livedIn = new Set<string>();
+    if (answers[RESIDENCE.allYear] === false) {
+      for (const period of RESIDENCE.periods) {
+        const code = answers[period.state];
+        // The periods end with the state on December 31 (ST.residence): a later one kept from an earlier answer isn't one.
+        if (typeof code !== "string" || code === resident) break;
+        livedIn.add(code);
+      }
+    }
     const w2s = evaluation.input.slips.filter((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] !== undefined && slip.boxes["15"] !== resident);
     // A state whose return this return has for a state none of its adults lived in (a nonresident's, elsewhereReturns: on
     // a joint return, the spouse's too) is listed as one, with its own form, balance and mailing: nothing here says they
@@ -280,6 +293,23 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
       const state = rules.otherStates.get(code);
       if (!state || state.wages === "none" || elsewhere.has(code)) continue;
       const S = nameOf(code);
+      if (livedIn.has(code)) {
+        // The return of the state on December 31 takes only what was received after the move, with its credit for the
+        // other state's tax on wages of those months where it works one out (`credits: wages`, New Jersey's Schedule NJ-COJ).
+        const crediting = rules.states.find((each) => each.code === resident && each.credits === "wages");
+        found.toAdd.push({
+          form: `${S}'s part-year resident return${own ? "" : ", for your spouse"}`,
+          why: [
+            `because ${words.that} lived in ${S} for part of ${rules.year}, and ${S} taxes what ${words.that} received while living there, and may tax wages earned there after the move. Taxi doesn't prepare it`,
+            // A state with no income tax on December 31 has no return to say it of.
+            ...(home !== undefined && home.wages !== "none"
+              ? [`${words.your} ${R} return takes only what ${words.that} received while ${words.that === "you" ? "you" : "they"} lived in ${R}${crediting === undefined ? "" : `, with its credit for ${S} tax on wages of those months${crediting.credit === undefined ? "" : ` on ${crediting.credit}`} if one applies`}`]
+              : []),
+          ].join(". "),
+        });
+        if (!found.replaced.includes(who)) found.replaced.push(who);
+        continue;
+      }
       const withheld = w2s.filter((slip) => slip.boxes["15"] === code).some((slip) => Number(slip.boxes["17"] ?? "0") > 0);
       if (state.wages === "dc") {
         found.notes.push(

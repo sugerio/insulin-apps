@@ -327,7 +327,7 @@ describe("Maryland's 2026 return (Form 502)", () => {
     // income gets no two-income subtraction from them.
     const careAnswers = { careDisabledMonths: "0", careStudentMonths: "0", careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" };
     const oneIncome = golden("md-joint-two-children-and-a-teen", {
-      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, ...careAnswers },
+      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, careBenefitsOverPlanOrInWages: false, ...careAnswers },
       p2: { paidForCare: false, ...careAnswers },
     });
     oneIncome.slips = oneIncome.slips.filter((slip) => !(slip.type === "W2" && slip.person === "p2")).map((slip) => (slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "10": "7000" } } : slip));
@@ -337,7 +337,7 @@ describe("Maryland's 2026 return (Form 502)", () => {
     // The couple's amounts are the person preparing's: with $800 of wages the spouse's portion is $800 less half of line
     // 9, and the spouse isn't asked the care questions the joint federal return asks only of the person preparing.
     const twoIncomes = golden("md-joint-two-children-and-a-teen", {
-      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, ...careAnswers },
+      p1: { paidForCare: true, spouseNeedsCare: false, householdEmployer: false, priorYearCare: false, careBenefitsOverPlanOrInWages: false, ...careAnswers },
       p2: { careDisabledMonths: "0", careStudentMonths: "0" },
     });
     twoIncomes.slips = twoIncomes.slips.map((slip) =>

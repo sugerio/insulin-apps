@@ -845,6 +845,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1019,6 +1020,7 @@
 "mdCounty":"11",
 "claimedAsDependent":false,
 "studentLoanInterest":"600",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2573,6 +2575,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3601,6 +3604,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3907,7 +3911,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"mdOtherAdditions":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"mdOtherAdditions":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3971,7 +3983,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"mdOtherCredits":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"mdOtherCredits":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -4035,7 +4055,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"mdOtherSubtractions":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"mdOtherSubtractions":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -4111,9 +4139,9 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
 "paidHalfOfParentHome":false,
-"mdChildDisability":false
+"mdChildDisability":false,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -4295,6 +4323,7 @@
 "qualifiedCharitableDistribution":false,
 "rothConversion":false,
 "mdPensionPlan":"all",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -5338,6 +5367,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -5640,7 +5670,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5791,7 +5823,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"MD","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

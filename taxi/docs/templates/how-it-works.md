@@ -202,14 +202,21 @@ person without a SIN gets the same cover letter, proof of identity and pointer t
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
 
-Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only {{list how-it-works.printed}}:
+Not all of the IRS's and the states' 2026 forms are out yet either. The 2026 rules list the IRS's 2026 forms that were
+final on December 28, 2026 (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251,
+2555, 8863, 8889, 8959 and 8960, each measured on its own 2026 PDF), and {{list how-it-works.printed}}:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
-forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
-for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
-Department of Taxation and Finance's Form IT-201;
+forms not out yet by agency (the IRS's Schedule A and Form 8995, and Schedule 3-A, new for 2026, for the refundable
+credits; California's Franchise Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's
+Form IT-201;
 {{list how-it-works.notOut}}, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with {{list how-it-works.printedDownload serial}}. California's 2026 AGI
+A finished 2026 US return downloads the IRS's 2026 forms it uses, filled in, then {{list how-it-works.printedDownload serial}},
+and the worksheet; a form not out yet is named there until Taxi adds it. On Form 1040, Taxi ticks Yes to the new
+question about work authorization for each adult with a social security number valid for employment, and leaves both
+boxes blank otherwise; Finish says which, for the person to confirm or tick before signing. On Schedule 1-A, it writes
+the totals of the tips and overtime (lines 5, 7 and 17) and leaves the rows that list each employer or business to the
+person, as Finish and the worksheet say. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -264,7 +271,9 @@ left under Before you file, and the download is refused.
 - A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
   IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
   2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
-  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay. Form 8863 has
+  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay; for 2026, as the
+  Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when
+  lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them. Form 8863 has
   one page 2 for each student: Taxi fills it in for one student (you, else your spouse, else the first dependant), and
   the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
   point and the three after it are written in their own boxes.
@@ -365,8 +374,8 @@ document.
     T2121, T776, T777, T778, T1-M, T1032, T2091(IND), T2204, T2209, T2036 and T2222;
   - the Form 428 of each province and territory, with its S2 and S11 schedules and its Form 479 credits;
   - for a resident of Quebec, Revenu Québec's TP-1 with Schedules B, C, F, G, J, K, L, P, Q, R, T and U, from the RL
-    slips, and Schedule D (the solidarity tax credit) named to fill in yourself. Taxi doesn't fill in Revenu Québec's
-    forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
+    slips, and Schedule D (the solidarity tax credit) named to fill in yourself, with the box to tick on its line 12.
+    Taxi doesn't fill in Revenu Québec's forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
     (box 14) than the RL-1s (box A, less the health plan benefit in box J), Income asks for the benefits on the T4s
     that Quebec doesn't tax, such as a monthly public transit pass the employer provided for getting to work. Enter
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
@@ -388,7 +397,10 @@ document.
   manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
   100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
-  the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
+  the TP-1 the year of a move to or from Canada, the year a spouse or common-law partner died while you were living
+  together (Personal info asks someone widowed on December 31), the amount for a severe and prolonged impairment in the
+  year you turned 18 when the supplement for handicapped children was paid for only some of the months until your
+  birthday, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
   or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
   which issues no RL-8), scholarships, RDSP income and other income on a T4A, RRSP amounts other than withdrawals and
   annuity payments (such as a refund of excess contributions), taxable FHSA withdrawals, workers' compensation, the

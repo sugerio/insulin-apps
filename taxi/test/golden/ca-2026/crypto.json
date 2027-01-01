@@ -113,7 +113,8 @@
 "qcLivedAlone":true,
 "qcGroupDrugPlan":true,
 "childProvincialTuitionTransfer":"0",
-"cryptoHeld":false
+"cryptoHeld":false,
+"qcScheduleDLivedAlone":true
 }
 }
 },

@@ -176,7 +176,8 @@ describe("the six sectors question through the API, on a 2026 Quebec return", ()
     server = await startServer({ forms: noForms });
     const { person, key, revision } = await rosalie();
     const yes = await save(key, revision, person.id, { [QUESTION]: "yes" });
-    const off = await save(key, yes.revision, person.id, { hasSelfEmployment: false });
+    // Without the business, the work premium is reached: no designated child, not a student (SUG-11606).
+    const off = await save(key, yes.revision, person.id, { hasSelfEmployment: false, qcWorkPremiumChild: false, qcWorkPremiumStudent: "no" });
     const estimate = await estimateOf(key);
     const own = estimate.result.people[0]!;
     expect(own.questions).not.toContain(QUESTION);

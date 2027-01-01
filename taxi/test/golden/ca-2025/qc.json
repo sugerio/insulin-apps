@@ -87,9 +87,20 @@
 {"id":"p1","name":"Julien Bouchard","role":"self","birthDate":"1988-11-30","province":"QC"},
 {"id":"p2","name":"Camille Bouchard","role":"spouse","birthDate":"1990-04-08","province":"QC"}
 ],
-"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Émile Bouchard","birthDate":"2019-03-15"}]},
+"family":{
+"maritalStatus":"married",
+"dependants":[{"id":"d1","name":"Émile Bouchard","birthDate":"2019-03-15","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
-"p1":{"differ":{"maritalChangeInYear":false}},
+"p1":{
+"differ":{
+"maritalChangeInYear":false,
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
 "p2":{
 "differ":{
 "hasSelfEmployment":true,
@@ -100,7 +111,11 @@
 "selfEmploymentExpenses":"3500",
 "childCareExpenses":"3000",
 "loggingTax":false,
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no",
+"qcWorkPremiumStudent":"no",
+"qcScheduleDLivedAlone":false
 }
 }
 },
@@ -466,7 +481,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Antoine Roy","role":"self","birthDate":"1985-06-25","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"qcScheduleDLivedAlone":false}}},
 "slips":[
 {
 "id":"s1",
@@ -663,7 +678,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Mireille Tremblay","role":"self","birthDate":"1991-05-14","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"donations":"300"}}},
+"answers":{"p1":{"differ":{"donations":"300","qcScheduleDLivedAlone":false}}},
 "slips":[
 {
 "id":"s1",
@@ -869,7 +884,8 @@
 "selfEmploymentKind":"professional",
 "selfEmploymentGross":"131000",
 "selfEmploymentExpenses":"26000",
-"loggingTax":false
+"loggingTax":false,
+"qcScheduleDLivedAlone":false
 }
 }
 },
@@ -1029,7 +1045,12 @@
 "hasRentedHome":true,
 "childCareExpenses":"4000",
 "dependantNetIncome":"0",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no",
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
 }
 }
 },

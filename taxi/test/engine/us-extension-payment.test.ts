@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
@@ -125,10 +126,23 @@ describe("the amount paid with an extension request (Schedule 3, line 10)", () =
     }
   });
 
-  it("names Schedule 3 among the 2026 forms not out yet when line 10 is its only payment", () => {
+  it("prints the 2026 Schedule 3 when line 10 is its only payment, with lines 10 and 15, and Form 1040 line 31 (SUG-8864)", () => {
     const paid = golden("extension-payment-single");
+    const printed = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules2026, input);
+      return fillForms(rules2026, evaluation, "p1", personalFacts(evaluation.input, "p1"));
+    };
+    const amounts = (input: EngineInput, id: string) =>
+      Object.fromEntries((printed(input).find((each) => each.form.id === id)?.amounts ?? []).map((each) => [each.key, each.value.toString()]));
+    const schedule3 = amounts(paid, "S3");
+    expect(schedule3).toEqual({ "10": line(paid, "S3.10"), "15": line(paid, "S3.15") });
+    expect(Number(schedule3["10"])).toBeGreaterThan(0);
+    expect(amounts(paid, "F1040")["31"]).toBe(line(paid, "S3.15"));
+    // The IRS's 2026 Schedule 3 is out, so it is never named as not out; without the payment it isn't printed at all.
     const named = (input: EngineInput) => formsNotOut(rules2026, new Evaluation(rules2026, input), "p1").flatMap((each) => each.forms);
-    expect(named(paid).some((form) => form.startsWith("Schedule 3 (Form 1040)"))).toBe(true);
-    expect(named(withAnswers(paid, { extensionPayment: "0" })).some((form) => form.startsWith("Schedule 3 (Form 1040)"))).toBe(false);
+    expect(named(paid).some((form) => form.startsWith("Schedule 3 (Form 1040)"))).toBe(false);
+    const none = withAnswers(paid, { extensionPayment: "0" });
+    expect(printed(none).map((each) => each.form.id)).not.toContain("S3");
+    expect(named(none).some((form) => form.startsWith("Schedule 3 (Form 1040)"))).toBe(false);
   });
 });

@@ -44,7 +44,7 @@ const NO = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false, hasRothContribution: false,
+  hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false,
   hasItemized: false,
   hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   estimatedPayments: "0", extensionPayment: "0",
@@ -257,7 +257,7 @@ describe("the 2025 California return", () => {
   // a baby of 1 and $5,000 of California wages, gets the EITC Table's row 4,951-5,000 for one child and the Young Child
   // Tax Credit, $1,438 + $1,189 = $2,627, where Taxi gave none. 2026's golden cases hold the rest.
   it("gives a parent whom someone can claim the California EITC and the Young Child Tax Credit", () => {
-    const parent = californian({ wages: "5000", children: 1, childBirthDate: "2024-06-06", answers: { canBeClaimed: true } });
+    const parent = californian({ wages: "5000", children: 1, childBirthDate: "2024-06-06", answers: { canBeClaimed: true, claimerRefundOnly: false } });
     expect(lines(parent, ["US.claimable", "F3514.20", "F3514.28", "F540.115"])).toEqual(["1", "1438", "1189", "2627"]);
   });
 

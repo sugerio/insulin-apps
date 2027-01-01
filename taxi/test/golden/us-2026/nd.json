@@ -1181,6 +1181,7 @@
 "tin":"itin",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1566,6 +1567,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2667,7 +2669,12 @@
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","priorDisallowedCtc":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"priorDisallowedCtc":false,
+"careBenefitsOverPlanOrInWages":false
+},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
 },
@@ -4815,6 +4822,7 @@
 "ndOtherAdjustments":true,
 "nomineeAmounts":false,
 "ndUsFundDividends":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4930,6 +4938,7 @@
 "ndOtherCredits":true,
 "nomineeAmounts":false,
 "ndUsFundDividends":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5255,8 +5264,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":false
+"paidHalfOfParentHome":false,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -5830,6 +5839,7 @@
 "earlierMarriageInCommunityState":false,
 "ndMilitaryRetirement":"0",
 "ndPeaceOfficerRetirement":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages","ndMilitaryPay"]
@@ -5841,7 +5851,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -5962,7 +5973,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Pat Moreno","role":"self","birthDate":"1956-01-20","province":"ND","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -6070,6 +6091,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "separateSpouseBoxes":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -7146,7 +7168,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"ndUsFundDividends":"0","hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"nomineeAmounts":false,
+"ndUsFundDividends":"0",
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -7414,6 +7444,7 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

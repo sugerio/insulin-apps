@@ -160,7 +160,7 @@ describe("the 2025 education credits' numbers", () => {
     const mother = structuredClone(input);
     mother.answers.p1 = { ...mother.answers.p1, tin: "itin" };
     mother.family.dependants[0]!.answers = {
-      relationship: "parent", fatherOrMother: true, paidHalfOfParentHome: true, monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true,
+      relationship: "parent", parentKind: "fatherMother", paidHalfOfParentHome: true, monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true,
       supportedByYou: true, grossIncome: "0", hasSSN: false, dependantTin: "applying", studentExpenses: "3000", studentCredit: "llc",
       paidOwnSupport: false, filedJointReturn: false, releasedToOther: false,
     };

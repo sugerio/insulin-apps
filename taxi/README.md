@@ -20,9 +20,10 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 ## What it does today
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
-  forms aren't out yet, nor are all of the IRS's and the states', and of the 2026 forms Taxi prints only some states'
+  forms aren't out yet, nor are all of the IRS's and the states'. Of the 2026 forms Taxi prints the IRS's that are out
+  (Form 1040 and the schedules and forms it uses; Schedule A, Form 8995 and Schedule 3-A aren't) and only some states'
   yet (the Docs name them): a 2026 return is worked out with the 2026 rules, Finish names the forms that aren't out, and
-  it downloads the worksheet alone, with those states' forms for their returns, until they are. California's 2026 AGI
+  it downloads the forms that are out with the worksheet (a Canadian return, the worksheet alone) until they are. California's 2026 AGI
   limitation amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a

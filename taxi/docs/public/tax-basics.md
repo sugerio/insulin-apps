@@ -62,6 +62,30 @@ two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees
 all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
 territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
 
+Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income.
+Your spouse or common-law partner is one only if you lived together at some time in the year and again at some time in
+the first 60 days of the next (Income Tax Act 63(3)). If you didn't (apart all of the year, or all of the first 60 days
+of the next), each of you claims only what you paid while the child lived with you. Someone else who lived with you then
+can be a supporting person too: the child's other parent, a spouse or partner you had separated from (also one you lived
+with again), or someone who claims an amount for the child. A couple who lived apart at the end of the year, for 90 days
+or more because the relationship broke down, were separated on December 31, even if they got back together in the first
+60 days of the next. Ontario's CARE credit adds a supporting person's income only if they lived in Ontario on December
+31. Deductions asks each return that enters child care whether you and your spouse or partner lived together then. Until
+you answer, Taxi takes Yes, as an estimate; if your two returns answer differently, Taxi says so and doesn't print them
+until they agree. It also asks whether anyone else who lived with you then is a supporting person: child care shared
+with them isn't worked out yet, so Taxi says so and doesn't print the return. A spouse whose return isn't prepared here
+is taken as living in Ontario for the CARE credit, which can make it too low if they lived elsewhere on December 31.
+
+The northern residents deduction (Form T2222) has a basic amount for each day you lived in the North and an additional
+amount for the days you kept and lived in a home there. Only one person in a home claims the additional amount, and only
+if no one else living there claims the basic amount, such as an adult child or a roommate. Spouses in separate homes,
+for work in two communities say, each claim for their own home, both amounts when no one else there claims the basic
+amount. When both your returns are prepared here and you both lived in the North, Deductions asks the one of you with
+the higher net income where the two of you lived. In one home on the same days, one of you claims both amounts for it,
+or each of you the basic amount when that gives you more (the 20% of net income limit), and only the basic amounts when
+someone else in the home claims it too. In separate homes, each return claims for its own home. Some days together and
+some apart, or one home on different days, isn't worked out yet: Taxi says so.
+
 Splitting pension income (Form T1032) moves up to half of one spouse's eligible pension income to the other's return. In
 a year you weren't married or common-law partners all year, the most is that half times the months you were, even for a
 day, over 12: married on July 11, 6 months. Both of you must be residents of Canada on December 31. Once a split is
@@ -187,7 +211,123 @@ answered.
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
-year. Quebec residents also file a separate Quebec return.
+year. Quebec residents also file a separate Quebec return. Revenu Québec works out the solidarity tax credit only for
+someone who files Schedule D with the TP-1 and meets its conditions, among them that on December 31 you or your spouse
+was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary
+resident permit who had been living in Canada for the last 18 months.
+
+## Quebec: a spouse who died, dependent children, the impairment amount and living alone
+
+A few of Quebec's rules look past December 31:
+
+- **A spouse who died in the year.** If your spouse or common-law partner died in the year while you were living
+  together, and you had no new spouse on December 31, Revenu Québec counts them as your spouse on December 31 (TP-1
+  guide, line 12): your family income includes their income for the year, and their age amount, retirement income
+  amount and unused credits can count on your return. Living together includes living apart for a reason other than a
+  breakdown of your relationship (such as illness or work), or because of a breakdown for less than 90 days.
+- **Dependent children for the drug insurance premium (Schedule K).** A child counts if you or your spouse received the
+  Family Allowance from Retraite Québec for them for December (for a child born or adopted in December, for January of
+  the next year), and so does a child 18 or older who transfers an amount to you or your spouse as a student (line
+  367). A child who moved in with you during December, whose December allowance went to their other parent, doesn't
+  count; one who turned 18 in December counts if the December allowance was received for them.
+- **The amount for a severe and prolonged impairment (line 376) in the year you turn 18.** It is reduced for each month
+  someone received the supplement for handicapped children for you, which is paid until the month you turn 18.
+- **Living alone all year.** Schedule B's amount for a person living alone (line 20) is for someone who lived all year in
+  a home they kept, alone or only with people under 18 or their children, grandchildren or great-grandchildren 18 or
+  older who were full-time students with an RL-8. It has no spouse condition: spouses who lived apart all year for a
+  reason other than a breakdown of their relationship, such as care in a CHSLD, may each have it, and a couple enters the
+  same amount on both Schedules B (TP-1 guide, line 361). Schedule D's line 12, for the solidarity tax credit, asks
+  something else: whether you lived alone in a dwelling throughout the year, where you count as alone only if everyone
+  you lived with was under 18. A parent living with a child of 20 who studies full time may have line 20, but answers No
+  on line 12.
+
+In Taxi, Personal info asks a resident of Quebec who was widowed on December 31 (a common-law partner who died counts)
+whether their spouse or partner died in the year while they were living together. Taxi doesn't prepare that TP-1 yet:
+Finish says so, and the federal return is still worked out. Where the drug insurance premium is worked out (not for
+someone covered by a group plan all year), each dependant's card asks whether they are a dependent child for it, once
+for both of you; list a child 18 or older who transfers an amount to you as a dependant. Credits asks a resident of
+Quebec with the disability tax credit who turned 18 in the year whether the supplement was paid for them: every month
+until the birthday, and Taxi counts January to the month of the birthday (for a birthday on the 1st of a month, Revenu
+Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
+yet. None of these has a usual
+answer: the TP-1 isn't worked out until each is answered. Credits asks everyone on a Quebec return whether they lived
+alone all year (Schedule B), a person with a spouse too, and, on each Quebec return, Schedule D's own question for line
+12, word for word: Finish then says which box to tick there. Until you answer it, Taxi assumes No; the TP-1's amounts
+don't depend on it. Line 20 is the couple's, on the return of the person preparing, when both Quebec returns are prepared
+here. A spouse who lived outside Quebec adds nothing to it, nor does one whose return isn't prepared here: if they lived
+alone all year too, prepare their return here as well.
+
+## Quebec: the work premium and the senior assistance credit
+
+Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium
+(Schedule P's column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an
+eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31
+you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
+minor, and none of these may apply to you:
+
+- **A full-time student.** You were one for the year if you began a term in the year and completed it, in full-time
+  attendance, in vocational training at the secondary level or in post-secondary studies (at least 9 hours a week of
+  courses or work; 20 hours of instruction a month with a major functional deficiency). One such term is enough,
+  whatever the months you worked. An RL-8 with an amount in box A shows it. A full-time student who was the mother or
+  father of a child living with them on December 31 still qualifies.
+- **Someone counts you as their child.** For the year, someone received the Family Allowance from Retraite Québec for
+  you (unless you turned 18 before December 1), claimed the amount of Schedule A, line 21 for you, received an amount
+  you transferred as a student on your Schedule S, or designated you as their dependent child on Schedule P, line 50.
+- **The status condition.** On December 31 you weren't a Canadian citizen, an Indian registered under the Indian Act, a
+  permanent resident, or a person on whom Canada conferred refugee protection. A work or study permit, or a refugee
+  protection claim not yet decided, isn't one of these.
+
+The premium is higher with a designated dependent child (Schedule P, line 50), your child or your spouse's who is one
+of these: a child for whom you or your spouse received the Family Allowance for December; one under 18 at the end of
+the year who ordinarily lived with you, doesn't live with a child of their own and isn't an emancipated minor (in shared
+custody, only if you or your spouse had them at least 40% of the time in December); a full-time student under 18 at the
+end of the year for whom the amount of Schedule A, line 21 is claimed (or could be, but for their income); or a
+full-time student 18 or older with an RL-8 showing an amount in box A. Not a child who was confined to a prison or a
+similar institution at the end of the year, for more than 183 days in it. A child listed in your year who lived with
+their other parent at the end of it may not be one. You write the child's name on line 50 and their SIN on line 51
+yourself, and a child you designate can't claim the work premium.
+
+A couple gets one premium, worked out on both spouses' work income, even when only one of them qualifies. Schedule P
+lets a couple split it; Taxi doesn't, and gives it to the spouse who qualifies or, when both do, to the one with the
+higher work income (with equal work income, the person preparing).
+
+For the work premium, a spouse counts only if they were **resident in Quebec** at the end of December 31 (TP-1 guide,
+line 456, "Spouse on December 31"; Taxation Act, s. 1029.8.116.1): resident for income tax purposes, where their home
+and ties were, not only where they were that day. With a spouse who lived outside Quebec, such as in Ontario for work,
+Schedule P is worked out as for someone without a spouse (its section 2), on your own work income and your own net
+income, and that spouse's impairment doesn't open the adapted work premium. Nor does a spouse count who was confined to
+a prison or a similar institution at the end of the year, for more than 183 days in it.
+
+The senior assistance tax credit (line 463) has a status condition of its own, one for the household: on December 31
+you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the
+holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
+Taxation Act, s. 1029.8.61.103).
+
+In Taxi, Credits asks each question only where it changes the credit. Whether you have a dependent child to designate,
+where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the return of the
+person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor without a spouse
+is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone who turned 18 in
+December, or a student parent. The status conditions are asked as Yes, No or Not sure, because they are needed to know
+if you qualify for the credit, and only where Taxi would otherwise give it: the work premium's of the spouse who claims
+it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
+that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
+conditions. Taxi keeps only the answer, with that year's return, never which status, and doesn't list it on the
+worksheet. For the work premium, a spouse whose return isn't prepared here is never asked the status condition: if they
+qualify, they may claim it on their own return. Where your spouse's return isn't prepared here and a work premium could
+be payable, Personal info asks whether they were resident in Quebec on December 31. If they were, and your family income
+is under the most at which a couple can get the work premium (column 1), Credits asks whether they had work income (if
+you are entitled to the amount for a severe and prolonged impairment yourself, only while your own work income is under
+the most the adapted work premium counts for a couple) and, if not, whether they were entitled to that amount (line
+376), for the adapted work premium, where that could change it: not when you have it yourself, nor when your own work
+income is too low for an adapted work premium. A Yes to either leaves line 456 not worked out: it would need their
+return, so prepare it here too. Otherwise, the premium is worked out on your work income alone. Over that most, the
+adapted work premium (column 2), whose most is higher, is worked out without their work income or impairment, so it
+may be lower than Revenu Québec's: prepare their return here too. Each answer is a yes or a no, kept with that year's
+return; the impairment one is health information. The senior credit's condition is met if you or your spouse meets it, so that spouse
+can count there. Taxi has no question for your own or your spouse's prison condition of line 456 (a designated child's is in that
+question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the like,
+or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is
+answered.
 
 ## Nunavut's supplement for single parents
 
@@ -264,7 +404,9 @@ they split pension income with the final return of their spouse or partner who d
 Quebec, transferred retirement income (Schedule Q): the split goes on both returns, so Taxi doesn't prepare the
 survivor's return either. A survivor who married again, or became a common-law partner, in the year of the death isn't
 asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
-made one.
+made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner died in the year while
+they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
+(see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
 
 ## Crypto-assets
 
@@ -356,12 +498,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   end of the year, or under 24 and a full-time student, and younger than you or, filing jointly, your spouse; or any age
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). "Related" means the relatives the IRS lists as not having to live with you: your child,
-  stepchild or foster child and their descendants, a brother or sister (half or step included), a parent, grandparent or
-  other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your father or mother,
-  and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or great-uncle,
-  an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a stepbrother
-  or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as
-  your qualifying relative never makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
+  stepchild or foster child and their descendants, a brother or sister (half or step included), your father or mother, a
+  grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of your brother
+  or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+  spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's
+  husband or wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a
+  step-grandparent (a parent of your stepparent, or a stepparent of your parent) or a foster parent is your qualifying
+  relative only if they lived with you all year as a member of your household, and as your qualifying relative never
+  makes you head of household. Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
   to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
   totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
@@ -369,9 +513,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   let one of you who paid over 10% claim them. Head of household needs, besides being unmarried, either a qualifying
   person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
   (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
-  year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
-  half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay
-  for a parent count toward their support, not toward the cost of their home.
+  year: they don't have to live with you. A grandparent or stepparent who didn't legally adopt you qualifies you only
+  by living with you more than half the year, or, if they died during it, more than half of the part of it they were
+  alive. Medical bills you pay for a parent count toward their support, not toward the cost of their home.
   When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the
   child lived with more nights (the custodial parent) can release the claim to the other parent, on Form 8332 or, for a
   decree or agreement that took effect after 1984 and before 2009, in its pages. When the parents together paid over half
@@ -400,6 +544,16 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
   credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
   social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent,
+  unless the person who can claim you (each of them, if more than one can) needn't file a return and files none, or
+  files only to get back tax withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or
+  the credit for other dependents for them, head of household through a qualifying relative or a parent, and the credits
+  for child care and education that need a dependent, and, where your state follows the federal dependents, your state
+  return's exemptions and credits for dependents follow. Your standard deduction is still the one for someone who can be
+  claimed (line 12a stays checked). Filing
+  jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
+  file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too; in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
@@ -614,6 +768,19 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), leave a conversion of an IRA
   to a Roth IRA out of the Roth modified AGI it quotes, or take a qualified rollover from a 529 plan apart from the other
   Roth contributions: the return says so.
+- **The saver's credit.** The retirement savings contributions credit (Form 8880, Schedule 3, line 4) is 50%, 20% or
+  10% of what a person put into a traditional or Roth IRA, their own ABLE account or a plan at work (401(k), 403(b),
+  governmental 457(b), SEP, SIMPLE, Roth deferrals, the Thrift Savings Plan), less the distributions received from the
+  two years before through the return's due date, and then up to $2,000 a person. None for 2026 over $40,250 of adjusted gross income
+  ($60,375 head of household, $80,500 filing jointly; for 2025 $39,500, $59,250 and $79,000), with any foreign earned
+  income excluded added back; none for someone under 18 at the end of the year, claimed as a dependent on another
+  return, or a full-time student in part of 5 calendar months. It is limited to the tax less the foreign tax, care and
+  education credits, and the child tax credit is limited after it, so part of that can become the additional child tax
+  credit. Filing jointly, each spouse's distributions reduce both columns, except those received in a year not filed
+  jointly. In Taxi, the IRA contributions come from Deductions and the plan deferrals from box 12 of the W-2 (codes D,
+  E, F, S, AA, BB and EE); only where the credit can apply, Credits asks about your own ABLE account, plan contributions
+  box 12 doesn't show (your own governmental 457(b) deferrals in code G, after-tax contributions) and the distributions,
+  and Personal info the student test. Finish names Form 8880 to fill in and attach; Taxi doesn't print it.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
@@ -861,9 +1028,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
-  Credit, printed on the Division of Taxation's own forms. It doesn't prepare part-year or nonresident returns, the
-  credit for tax paid to another state (such as New York), the shared responsibility payment for months without health
-  coverage, or New Jersey's rarer deductions and credits, and says so. Two returns wait for New Jersey to say how it
+  Credit, printed on the Division of Taxation's own forms. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
+  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
+  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
+  part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+  elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
+  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+  months without health coverage, or New Jersey's rarer deductions and credits. It says so. Two returns wait for New Jersey to say how it
   treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
   the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing
   apart from their spouse that New Jersey's instructions leave open: one whose federal earned income credit comes from a
@@ -998,7 +1170,11 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   Delaware's, and says so. Where it can't divide an amount of your federal return between you, or, rarely, where capital
   losses meet an account you hold jointly, it prepares the joint return without comparing, or doesn't prepare the Delaware
   return yet; and it doesn't work out a combined separate
-  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A 2026 law asks 3
+  return that itemizes. Spouses filing separately both itemize or both take the standard deduction. A separate return
+  claims your spouse's $110 personal credit too only when your spouse isn't in Taxi and you answer that they had no gross
+  income, aren't filing a federal return and nobody can claim them as a dependent: Taxi follows the IRS's instructions,
+  which count a spouse's exemption on a separate return only when the spouse files no return, a condition Delaware's
+  statute doesn't name. Taxi counts a spouse whose return it prepares too as filing that return. A 2026 law asks 3
   years of Delaware domicile for the pension exclusion at 60 or older: Taxi asks it of someone 60 or older with a pension
   or other income the exclusion counts at that age (interest, dividends, capital gains or IRA distributions), and doesn't
   prepare the Delaware return yet when they haven't lived in Delaware that long, until the Division says how it counts the
@@ -1700,7 +1876,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   (Form AR1000NR), the credit for tax paid to another state, military retirement, other Arkansas income (Form AR-OI), the
   adjustments of AR1000ADJ besides those above, a traditional IRA deduction reduced on Arkansas's own chart, separate returns
   where a spouse itemizes, dependent care benefits Arkansas may tax in part (over its $5,000 limit, $2,500 on some separate
-  returns, with active-duty pay on the Regular Tax Table, or when part of them is taxable on your federal return), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
+  returns, with your active-duty pay on the Regular Tax Table or, on some separate returns, your spouse's, or when part of them is taxable on your federal return), a rollover or conversion to a Roth account, the early childhood or business credits, lump-sum
   averaging, or Arkansas's Individual Consumer Use Tax Report (Form CU-1); and it leaves a refund
   applied to next year's estimated tax, the check-off contributions and the penalty for underestimating your tax (Form AR2210)
   to you. Taxi doesn't fill in the Department's forms, as its rules have it approve forms produced by tax software. Until the
@@ -1881,12 +2057,21 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Oklahoma's Form 511, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Delaware's Form PIT-RES, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, the District of Columbia's Form D-40, Montana's Form 2, Nebraska's Form 1040N, Oregon's Form OR-40, Rhode Island's Form RI-1040, Hawaii's Form N-11, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, New Mexico's Form PIT-1, West Virginia's Form IT-140, Indiana's Form IT-40, Utah's Form TC-40, Alabama's Form 40, Connecticut's Form CT-1040, Iowa's Form IA 1040, Mississippi's Form 80-105, North Dakota's Form ND-1, Maryland's Form 502, Vermont's Form IN-111, Arkansas's Form AR1000F and Michigan's Form MI-1040 for their
-residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's, Nebraska's and Michigan's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner, the Comptroller of Maryland, the Vermont Department of Taxes and the Arkansas Department of Finance and Administration), with the forms new in 2026 your return needs: Schedule 3-A when it
-claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return, Nebraska's Form 1040N for a Nebraska return and Michigan's forms for a Michigan return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+residents, worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are
+out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959
+and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi
+prints Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's, Nebraska's and Michigan's: when your return needs one that isn't out, **Finish** says the return isn't ready to file and
+names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of Taxation
+and Finance, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina, Montana, Oregon, Kentucky, Alabama and Mississippi Departments of Revenue, the Ohio Department of Taxation, the Delaware Division of Revenue, the District of Columbia's Office of Tax and Revenue, the Rhode Island Division of Taxation, the Hawaii Department of Taxation, the New Mexico Taxation and Revenue Department, the West Virginia Tax Division, the Utah State Tax Commission, the North Dakota Office of State Tax Commissioner, the Comptroller of Maryland, the Vermont Department of Taxes and the Arkansas Department of Finance and Administration), with the forms new
+in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the
+refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's
+forms that are out, filled in, and the worksheet, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return, Nebraska's Form 1040N for a Nebraska return and Michigan's forms for a Michigan return. Taxi adds each form once it is out; don't
+file before. On Form 1040's new
+question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an
+alien lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid
+for employment, and leaves both boxes for you to tick otherwise: **Finish** says which, as the answer is about the day
+you file. On Schedule 1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list
+each employer, or each business, on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.

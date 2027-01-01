@@ -394,6 +394,14 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
   state-changing requests and every five minutes. Until every address with the same local part has its key, a write
   that would create or confirm an account answers "Try again in a minute" (SCIM: 503 with `Retry-After`), and a
   lookup counts only the exact spelling.
+- **A sign-in's session.** Every way in ends in a brand-new session, never one the browser presented. The sessions the
+  browser presented end in the batch that stores the new one, and only once it is stored, so a sign-in refused at the
+  last moment (its identity provider turned off, a credential change, password sign-in turned off) leaves the browser
+  signed in as it was. Single sign-on logs `login` once its session exists (with two-step sign-in, at the code step).
+  Password and Google sign-in log `login` when the password or the Google identity checks out, before the session is
+  stored, so a sign-in refused at the last moment still logs one, and with two-step sign-in the code step logs a
+  second. A confirmation or reset link's sign-in logs `login` only with two-step sign-in, at the code step, once its
+  session exists.
 
 ### 5.2 MCP clients (Claude, Codex, Gemini, opencode, …)
 
@@ -563,8 +571,8 @@ organization's owners and admins, and the integrations page links there.
 
 ## 7. Enterprise SSO and SCIM
 
-An organization's owners set this up under `insulinapps.com/settings/sso`: its domains, its sign-in settings, its
-identity providers and SCIM. Every write there re-checks, in its own statement, that the actor is an owner of the
+An organization's owners set this up under `insulinapps.com/settings/sso`: its domains, its identity providers (with
+**Turn off password and Google sign-in**) and SCIM. Every write there re-checks, in its own statement, that the actor is an owner of the
 organization and that the organization is active.
 
 - **Domains.** An owner claims an e-mail domain and proves it with a DNS TXT record (`_insulin-apps.<domain>`, value
@@ -580,9 +588,10 @@ organization and that the organization is active.
   never edited: a change (a certificate, a secret, an issuer, a URL, the name) is a new provider, added beside the old
   one, which is deleted once the new one has signed someone in (the list shows when each was last used). An owner can
   also **Disable** and **Enable** one. Each has a name (1 to 60 characters, unique on its domain regardless of case),
-  shown on the SSO sign-in page to anyone who types an address at its domain. The role for people single sign-on or
-  SCIM adds (Editor or Viewer) is the organization's (`orgs.sso_default_role`, on **Sign-in settings**), not a
-  provider's.
+  shown on the SSO sign-in page to anyone who types an address at its domain. No role for new members is set anywhere:
+  single sign-on adds nobody to the organization, and SCIM adds people as Viewer (below). `orgs.sso_default_role`,
+  which held one, is no longer read or written; it stays for the previous release, and `sso_connections.default_role`
+  is written `VIEWER`.
   - Adding: the Add page (`/settings/sso/providers/new`) makes the provider's id first, so it can show what the
     identity provider needs (the entity ID, ACS URL and metadata, or the redirect URI, all of which carry the id)
     before it asks for the identity provider's own details. One insert stores the provider, complete, only
@@ -617,18 +626,25 @@ organization and that the organization is active.
   pending sign-in only while the provider is still on at that version, its organization active and its domain
   verified by that organization. After it, the provider's authority (those conditions, and the address the statement
   acts on in the provider's domain) is part of every statement that grants something: the account work (a new
-  account, or the confirmation of an unconfirmed one, in one batch), a new member's join, the record of an existing
-  account's first single sign-on, the provider's last use, the code step's challenge and the session. So a provider
-  turned off, deleted, whose domain is no longer verified or whose organization is suspended meanwhile grants nothing
-  more (what it granted before stays), and the person starts again. An unknown address gets an account (confirmed, no
-  password); someone who isn't a member joins with the organization's role, and the organization becomes the active
-  one. An existing account with its own password or Google link is told by e-mail the first time it signs in this
-  way. Domains are compared in punycode, the form `domainOf` writes. The asserted address reaches its account as §5.1
+  account, or the confirmation of an unconfirmed one, in one batch), the record of an existing account's first single
+  sign-on, the provider's last use, the code step's challenge and the session. So a provider turned off, deleted, whose
+  domain is no longer verified or whose organization is suspended meanwhile grants nothing more (what it granted before
+  stays), and the person starts again; a browser already signed in stays signed in as it was (§5.1). An unknown
+  address gets an account (confirmed, no password). Single sign-on signs people in; it adds nobody to the
+  organization. Only SCIM or an invitation on People adds a member, so someone removed on People stays out, and someone invited signs in with single sign-on, then accepts the invitation, joining
+  with its role (someone already a member, added by SCIM meanwhile, keeps theirs). A member gets the organization as
+  their active one. Anyone else's session has no active organization (another organization they are a member of may be
+  chosen, as for any session). Everyone goes on to the page they came from, or else to their home page, which lists
+  their memberships and their own invitations and says no more about the organization than this sign-in does. The
+  membership is checked in the statement that inserts the session (and the code step's challenge), so someone removed
+  meanwhile gets no active organization. An existing account with its own password or Google link is told by e-mail the
+  first time it signs in this way, member or not. Domains are compared in punycode, the form `domainOf` writes. The asserted address reaches its account as §5.1
   says (another spelling of an existing confirmed account signs in to that account, under its stored address; a pair
   without the exact spelling is refused with its own message); the account work stays one batch with no read before
   its writes.
 - **Password and Google sign-in off.** The organization's setting `orgs.sso_required` (**Turn off password and Google
-  sign-in**, on **Sign-in settings**) replaced the connection's "require SSO". While it is on, it covers every
+  sign-in**, a form of its own in the **Identity providers** card, which posts only this setting) replaced the
+  connection's "require SSO". While it is on, it covers every
   address, member or not, in each of the organization's verified domains that has an enabled identity provider; a
   member at another domain keeps password and Google, since no provider of the organization can sign them in. For
   those addresses, password sign-in, sign-up, password resets, confirmation links and Google are refused before any
@@ -636,8 +652,10 @@ organization and that the organization is active.
   address, so a Google account matched by its subject can't get around it; the sign-in's challenge and session inserts
   carry the same condition, so turning it on a moment before grants nothing. (The session re-issued after a credential
   change isn't a sign-in and isn't checked.) It can be turned on only while the organization has an enabled provider
-  on a verified domain; a domain whose last enabled provider is disabled or deleted is no longer covered, so password
-  and Google work there again; and turning it on ends no session, AI-agent grant or API client, so the owner who turns
+  on a verified domain: until then the box is shown disabled, saying why, and a post that tries anyway changes nothing
+  (409). While it is on, the box stays enabled, so it can always be turned off. A `default_role` sent by an older
+  page is ignored. A domain whose last enabled provider is disabled or deleted is no longer covered, so password and
+  Google work there again; and turning it on ends no session, AI-agent grant or API client, so the owner who turns
   it on can turn it off if the identity provider fails. The form lists the domains it will cover and warns that only
   someone already signed in can turn it off: an organization whose owners are all covered and signed out stays locked
   out while its identity provider fails. It still holds while the organization is suspended (§11.3).
@@ -655,13 +673,15 @@ organization and that the organization is active.
   the key with no read before its writes: a new account, or the confirmation of the same spelling's unconfirmed
   account (its password, sessions and links go), or the address's existing confirmed account; it answers 201 only when
   it created the person's SCIM link.
-  Creating adds the person with the organization's role for new members; `active: false` or delete removes them from
-  the organization (never its last owner), which also ends their AI agents' grants there; their sessions stay, since
+  Creating adds the person as Viewer, unless `active` is false, which adds nobody; `active: true` again (a `PATCH`, or
+  a `PUT`, whose `active` defaults to true) adds someone who isn't a member as Viewer, also someone removed on People,
+  while a member keeps their role. SCIM never sets or changes a role: nothing in a request is read as one.
+  `active: false` or delete removes them from the organization (never its last owner), which also ends their AI agents' grants there; their sessions stay, since
   they may belong to other organizations, but they can no longer act in this one. SCIM belongs to the organization,
   not to an identity provider, so it works while every provider is off. `scim_users` remembers whom the identity
   provider provisioned (with its external id), so a deactivated person stays visible to it. Removing a domain removes
-  the non-owner members SCIM provisioned on it, and their SCIM links, in the same batch. Roles stay managed on
-  `/settings/users`. SCIM calls are rate limited per token.
+  the non-owner members SCIM provisioned on it, and their SCIM links, in the same batch. Owners and admins manage roles
+  on `/settings/users`. SCIM calls are rate limited per token.
 
 ## 8. What apps can use beyond D1
 
@@ -1024,8 +1044,8 @@ on three endpoints, which, with the limits of §8.8, are the **app endpoints**:
 
   `returned` and `role_changed` carry `permissions` too for an app with a catalog, as `x-suger-app-permissions` does.
   A change of an API client's role, and a suspension or reinstatement, send none. Triggers of migration `0012` write
-  each event in the same transaction as the change it records, however it is made (a page, an invitation, single
-  sign-on, SCIM, a domain's removal, an account's deletion, the console), stored once for every app or for one, and
+  each event in the same transaction as the change it records, however it is made (a page, an invitation, SCIM, a
+  domain's removal, an account's deletion, the console), stored once for every app or for one, and
   the gateway puts it in each app's terms when it is read: a move between an organization role and specific apps that
   keeps this app is one `role_changed`, not a departure and a return.
 

@@ -195,7 +195,7 @@
 "year":2025,
 "people":[{"id":"p1","name":"Camille Roy","role":"self","birthDate":"1991-03-14","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"donations":"300","qcGroupDrugPlan":true}}},
+"answers":{"p1":{"differ":{"donations":"300","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":true}}},
 "slips":[
 {
 "id":"s1",
@@ -379,7 +379,10 @@
 "input":{
 "year":2025,
 "people":[{"id":"p1","name":"Sophie Tremblay","role":"self","birthDate":"1994-08-08","province":"QC"}],
-"family":{"maritalStatus":"single","dependants":[{"id":"d1","name":"Félix Tremblay","birthDate":"2021-03-03"}]},
+"family":{
+"maritalStatus":"single",
+"dependants":[{"id":"d1","name":"Félix Tremblay","birthDate":"2021-03-03","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
 "p1":{
 "differ":{
@@ -387,7 +390,12 @@
 "hasChildCare":true,
 "childCareExpenses":"4000",
 "dependantNetIncome":"0",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no",
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":true
 }
 }
 },

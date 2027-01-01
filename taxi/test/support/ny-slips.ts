@@ -31,7 +31,7 @@ const ANSWERS = {
   partnerNotMarried: false,
   earlierMarriageInCommunityState: false,
   hasHsa: false,
-  hasIraContribution: false, hasRothContribution: false,
+  hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false,
   hasItemized: false,
   hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   canBeClaimed: false,

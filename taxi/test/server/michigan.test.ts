@@ -7,6 +7,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -158,6 +159,8 @@ describe("a 2026 Michigan MI-1040 through the API", () => {
         },
       },
     });
+    // The IRS's 2026 forms, which print first, are kept (keepIrsForms2026, SUG-8864): only Treasury's are downloaded.
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(read("mi-single-wages"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

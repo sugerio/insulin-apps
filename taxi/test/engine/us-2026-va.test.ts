@@ -11,7 +11,13 @@ import { goldenInput } from "../support/golden.ts";
 // these cases are those, or SUG-4230's federal cases moved to Virginia, changed only as each test says (Figures §8).
 
 const rules = rulesFor("us", 2026)!;
-const caseInput = (file: string): EngineInput => goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
+// The saver's credit's question (SUG-8956) is answered No for every adult unless a test says otherwise: these tests
+// change a case's wages or people, which can bring the credit's limits within reach.
+const caseInput = (file: string): EngineInput => {
+  const input = goldenInput(`us-2026/${file.replace(/\.json$/, "")}`);
+  for (const person of input.people) input.answers[person.id] = { hasSaverContributions: false, ...input.answers[person.id] };
+  return input;
+};
 
 /** A federal case moved to Virginia, with the Virginia answers every return there carries. */
 function movedToVirginia(file: string, answers: Record<string, string | boolean> = {}): EngineInput {
@@ -887,7 +893,7 @@ describe("Virginia's 2026 return", () => {
       const input = caseInput(file);
       for (const id of ["claimedAsDependent", "vaSpouseClaims", "vaSpouseFamily", "vaSpouseCredit", "vaDependantClaims"]) delete input.answers.p1![id];
       setUp?.(input);
-      Object.assign(input.answers.p1!, { canBeClaimed: true, ...answers });
+      Object.assign(input.answers.p1!, { canBeClaimed: true, claimerRefundOnly: false, ...answers });
       return input;
     };
     // Filing separately, the spouse not in this year (va-eic-separate-spouse-claims-age, a federal earned income credit
@@ -971,7 +977,7 @@ describe("Virginia's 2026 return", () => {
         });
       }
       Object.assign(input.answers.p2!, { spouseItemizes: false, legalSeparationApart: false, vaDependantClaims: false });
-      Object.assign(input.answers.p1!, ines);
+      Object.assign(input.answers.p1!, { claimerRefundOnly: false }, ines);
       setWages(input, 5000);
       setWages(input, 25000, "p2");
       return input;
@@ -1000,7 +1006,7 @@ describe("Virginia's 2026 return", () => {
       answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, childMarried: false, releasedToOther: false },
     });
     Object.assign(hoh.answers.p2!, {
-      canBeClaimed: true, isBlind: true, livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes",
+      canBeClaimed: true, claimerRefundOnly: false, isBlind: true, livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes",
       publicBenefitEligible: "yes", paidForCare: false,
     });
     Object.assign(hoh.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false });
@@ -1049,7 +1055,7 @@ describe("Virginia's 2026 return", () => {
       }];
       Object.assign(input.answers.p1!, {
         livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes",
-        paidForCare: false, paidForEducation: false, vaDependantClaims: false,
+        paidForCare: false, paidForEducation: false, vaDependantClaims: false, claimerRefundOnly: false,
       });
       return input;
     };

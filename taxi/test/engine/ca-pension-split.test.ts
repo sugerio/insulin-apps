@@ -124,7 +124,10 @@ describe("pension income splitting: who is asked", () => {
   it("refuses a split with a late spouse's final return in Quebec, naming Schedule Q, and works out neither return", () => {
     const inQuebec = (split: boolean) => (input: EngineInput) => {
       input.people[0]!.province = "QC";
-      Object.assign(input.answers.p1!, { qcForestProducer: false, cryptoHeld: false, pensionSplitLateSpouse: split });
+      // Living apart from the late spouse because of a breakdown when they died (qcSpouseDiedInYear No, SUG-11578), so the
+      // TP-1 counts no spouse, and only the split refuses it.
+      // At 72 with no spouse, the senior assistance credit asks its status condition (SUG-11606).
+      Object.assign(input.answers.p1!, { qcForestProducer: false, cryptoHeld: false, pensionSplitLateSpouse: split, qcSpouseDiedInYear: false, qcSeniorAssistanceStatus: "yes" });
       input.slips.push({ id: "s2", person: "p1", type: "RL2", issuer: "Lakeside Municipal Pension Plan", boxes: { A: "45000", J: "6000" } });
     };
     const quebec = evaluate(widowed, inQuebec(true));

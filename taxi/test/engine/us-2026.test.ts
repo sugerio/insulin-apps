@@ -7,7 +7,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
-import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
+import { formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
@@ -42,7 +42,7 @@ function reasons(formula: Formula): string[] {
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -301,6 +301,7 @@ describe("what the 2026 US return says it doesn't handle", () => {
         careBenefitsCarriedOver: "0",
         careBenefitsForfeited: "0",
         careSpouseEarned,
+        careBenefitsOverPlanOrInWages: false,
       };
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, releasedToOther: false, careExpenses: "5000", careAccountPaid: "5000", cantCareForSelf: false };
       const evaluation = new Evaluation(rules, input);
@@ -832,6 +833,258 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     const off = a1({ hasTipsOrOvertime: false });
     expect([value(off, "US.boxBusinessTips"), value(off, "S1A.5"), value(off, "S1A.13"), value(off, "F8995.2")]).toEqual(["3000", "0", "0", "1858.7"]);
     expect(off.result().people[0]!.unhandled).toEqual([]);
+  });
+});
+
+describe("Form 2441, lines 12 and 21: dependent care benefits over the plan's exclusion, or in box 1 (incident SUG-13333, SUG-13371; tax check SUG-13826 F1, SUG-14027)", () => {
+  const OVER =
+    "Some or all of your dependent care benefits in box 10 are over your plan's exclusion or already in your wages in box 1: Form 2441 then leaves them out of line 12, or enters no more than your plan's maximum on line 21, which this app doesn't work out yet";
+  const SPOUSE_OVER =
+    "Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion or already in their wages in box 1: Form 2441 then leaves them out of line 12, or enters no more than their plan's maximum on line 21, which this app doesn't work out yet";
+  const ASK =
+    "Some or all of the dependent care benefits in box 10 of your 2026 W-2s are over what your employer's plan lets you exclude, or your employer included some or all of them in your wages in box 1";
+
+  /**
+   * The tax check's probe (SUG-13226): head of household, one child, box 1 $5,500, which holds $1,000 of care an employer
+   * provided over its plan's $5,000, box 10 $6,000 and care of $6,000, all paid by the account.
+   */
+  function probe(answers: Record<string, string | boolean>): EngineInput {
+    const input = golden("us-2026", "care-benefits-taxable").input;
+    input.slips = [{ id: "w", person: "p1", type: "W2", issuer: "Globex", boxes: { 1: "5500", 2: "0", 3: "5500", 4: "341", 5: "5500", 6: "79.75", 10: "6000" } }];
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, careExpenses: "6000", careAccountPaid: "6000" };
+    // The case answers No; the tests give their own answer, or none.
+    const { careBenefitsOverPlanOrInWages: _, ...given } = input.answers.p1!;
+    input.answers.p1 = { ...given, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", wantsPublicBenefit: "no", ...answers };
+    return input;
+  }
+  const lines = (input: EngineInput, ...ids: string[]) => {
+    const evaluation = new Evaluation(rules, input);
+    return ids.map((id) => evaluation.line("p1", id).value?.toString() ?? null);
+  };
+
+  it("asks the person with box 10, with no usual answer, so the return waits for it", () => {
+    const result = new Evaluation(rules, probe({})).result().people[0]!;
+    expect(result.questions).toContain("careBenefitsOverPlanOrInWages");
+    expect(result.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlanOrInWages"]);
+    expect(result.lines.find((line) => line.id === "F1040.24")?.status).toBe("missing");
+    const question = rules.questions.get("careBenefitsOverPlanOrInWages")!;
+    expect(question.module).toBe("credits");
+    expect(question.default).toBeUndefined();
+    expect(question.ask).toBe(ASK);
+    // The help quotes each year's limits: 2026's, and 2025's from the same question.
+    expect(question.help).toContain("lower than the law's limit of $7,500 ($3,750 if married filing separately, unless you're treated as unmarried for it).");
+    expect(rules2025.questions.get("careBenefitsOverPlanOrInWages")!.help).toContain("lower than the law's limit of $5,000 ($2,500 if married filing separately, unless you're treated as unmarried for it).");
+    for (const point of [
+      "on-site day care, can be worth more than the plan's maximum, and all of a highly paid employee's benefits can become taxable when the plan fails the tests for highly paid employees.",
+      "the plan's documents",
+      "that employer's own plan",
+      "Form 2441, line 12 leaves out what is already in box 1, and line 21 takes no more than the plan's maximum.",
+    ]) {
+      expect(question.help).toContain(point);
+    }
+  });
+
+  it("refuses a Yes, naming line 12 and box 1, instead of taking box 10 whole", () => {
+    const evaluation = new Evaluation(rules, probe({ careBenefitsOverPlanOrInWages: true }));
+    const result = evaluation.result().people[0]!;
+    expect(result.unhandled).toEqual([OVER]);
+    expect(result.missing).toEqual([]);
+    expect(evaluation.line("p1", "F2441.12").value).toBeNull();
+    expect(result.lines.find((line) => line.id === "F1040.24")?.value).toBeNull();
+    // Today's amounts would tax $500 of box 1 again on line 1e and raise the EIC and the ACTC (SUG-13226): none is given.
+    expect(lines(probe({ careBenefitsOverPlanOrInWages: true }), "F1040.1e", "F1040.27a", "F1040.28")).toEqual([null, null, null]);
+  });
+
+  it("keeps line 12 at box 10 on a No: box 10 is within the plan", () => {
+    const input = probe({ careBenefitsOverPlanOrInWages: false });
+    const result = new Evaluation(rules, input).result().people[0]!;
+    expect(result.missing).toEqual([]);
+    expect(result.unhandled).toEqual([]);
+    expect(lines(input, "F2441.12", "F2441.25", "F2441.26", "F1040.1e", "F1040.27a", "F1040.28")).toEqual(["6000", "5500", "500", "500", "2049", "525"]);
+  });
+
+  it("asks each spouse filing jointly only for their own W-2s, and refuses the spouse's Yes in words about the spouse", () => {
+    const joint = (answers: Record<string, string | boolean>) => {
+      const input = golden("us-2026", "care-benefits-and-credit").input;
+      // Box 10 is on the spouse's W-2 only, and the person preparing has no answer.
+      input.slips = input.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: slip.person === "p2" ? "5000" : "0" } }));
+      const { careBenefitsOverPlanOrInWages: _, ...own } = input.answers.p1!;
+      input.answers.p1 = own;
+      input.answers.p2 = { ...input.answers.p2, ...answers };
+      return input;
+    };
+    const asked = new Evaluation(rules, joint({})).result();
+    expect(asked.people[0]!.questions).not.toContain("careBenefitsOverPlanOrInWages");
+    expect(asked.people[1]!.questions).toContain("careBenefitsOverPlanOrInWages");
+    expect(asked.people[1]!.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlanOrInWages"]);
+    // A Yes: the joint return, the person preparing's, says why it is refused, about the spouse.
+    const refused = new Evaluation(rules, joint({ careBenefitsOverPlanOrInWages: true })).result();
+    expect(refused.people[0]!.unhandled).toEqual([SPOUSE_OVER]);
+    expect(refused.people[1]!.unhandled).toEqual([]);
+    expect(refused.people[0]!.lines.find((line) => line.id === "F1040.24")?.value).toBeNull();
+    // A No: line 12 is the spouse's box 10, as before.
+    const no = new Evaluation(rules, joint({ careBenefitsOverPlanOrInWages: false }));
+    expect(no.result().people.flatMap((person) => [...person.missing, ...person.unhandled])).toEqual([]);
+    expect(no.line("p1", "F2441.12").value?.toString()).toBe("5000");
+    // Their own Yes too, when the person preparing has box 10 as well, each in their own words.
+    const both = joint({ careBenefitsOverPlanOrInWages: true });
+    both.slips = both.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "2500" } }));
+    both.answers.p1 = { ...both.answers.p1, careBenefitsOverPlanOrInWages: true };
+    expect(new Evaluation(rules, both).result().people[0]!.unhandled).toEqual([OVER, SPOUSE_OVER]);
+  });
+
+  it("takes both spouses' box 10 together on a joint return where each has it and each answers No (PR #281's review, F4)", () => {
+    const input = golden("us-2026", "care-benefits-and-credit").input;
+    input.slips = input.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: slip.person === "p2" ? "3000" : "2000" } }));
+    input.answers.p1 = { ...input.answers.p1, careBenefitsOverPlanOrInWages: false };
+    input.answers.p2 = { ...input.answers.p2, careBenefitsOverPlanOrInWages: false };
+    const evaluation = new Evaluation(rules, input);
+    const result = evaluation.result();
+    expect(result.people.map((person) => person.questions.includes("careBenefitsOverPlanOrInWages"))).toEqual([true, true]);
+    expect(result.people.flatMap((person) => [...person.missing, ...person.unhandled])).toEqual([]);
+    expect([evaluation.line("p1", "US.careBox10").value?.toString(), evaluation.line("p1", "F2441.12").value?.toString()]).toEqual(["5000", "5000"]);
+    // Each spouse's own part is theirs.
+    expect([evaluation.line("p1", "US.ownCareBenefits").value?.toString(), evaluation.line("p2", "US.ownCareBenefits").value?.toString()]).toEqual(["2000", "3000"]);
+  });
+
+  it("asks Part III's questions, on Personal info too, before the answer: they read box 10, which is line 12 on every return that isn't refused", () => {
+    const result = new Evaluation(rules, probe({})).result();
+    expect(result.people[0]!.questions).toEqual(expect.arrayContaining(["paidForCare", "careBenefitsCarriedOver", "careBenefitsOverPlanOrInWages"]));
+    expect(result.dependants[0]!.questions).toContain("careAccountPaid");
+    // And Personal info offers its starting amount, the smaller of the care and the benefits, as with a No.
+    const offered = (answers: Record<string, string | boolean>) => {
+      const input = probe(answers);
+      return new Evaluation(rules, input).line(input.family.dependants[0]!.id, "DEP.careAccountSuggest").value?.toString() ?? null;
+    };
+    expect([offered({}), offered({ careBenefitsOverPlanOrInWages: false })]).toEqual(["6000", "6000"]);
+    // No dependant: whether you paid for care is still asked with box 10, as before.
+    const alone = new Evaluation(rules, oneW2({ wages: "40000", box10: "3000" })).result().people[0]!;
+    expect(alone.questions).toEqual(expect.arrayContaining(["paidForCare", "careBenefitsOverPlanOrInWages"]));
+  });
+
+  it("asks each spouse filing separately about their own W-2s, and refuses only the return whose answer is Yes", () => {
+    const separate = (p1: boolean, p2: boolean) => {
+      const input = oneW2({ wages: "40000", separate: true, box10: "2000" });
+      input.people.push({ id: "p2", name: "Sam", role: "spouse", birthDate: "1992-06-06", province: "FL", residentAllYear: true });
+      input.answers.p1 = { ...input.answers.p1, careBenefitsOverPlanOrInWages: p1, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" };
+      input.answers.p2 = { ...NO, spouseItemizes: false, paidForCare: false, qualifyingChildOfOther: "no", careBenefitsOverPlanOrInWages: p2, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" };
+      input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "30000", 2: "0", 5: "30000", 6: "435", 10: "1500" } });
+      return new Evaluation(rules, input);
+    };
+    const asked = separate(false, false).result();
+    expect(asked.people.map((person) => person.questions.includes("careBenefitsOverPlanOrInWages"))).toEqual([true, true]);
+    expect([separate(false, false).line("p1", "F2441.12").value?.toString(), separate(false, false).line("p2", "F2441.12").value?.toString()]).toEqual(["2000", "1500"]);
+    const theirs = separate(false, true);
+    expect(theirs.result().people.map((person) => person.unhandled)).toEqual([[], [OVER]]);
+    expect(theirs.line("p1", "F2441.12").value?.toString()).toBe("2000");
+    expect(theirs.line("p2", "F2441.12").value).toBeNull();
+  });
+
+  it("doesn't ask a spouse filing jointly whose box 10 is over the law's limit, which stays refused on their side, nor anyone before the filing status is known", () => {
+    const joint = golden("us-2026", "care-benefits-and-credit").input;
+    joint.slips = joint.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: slip.person === "p2" ? "7500.01" : "1000" } }));
+    const over = new Evaluation(rules, joint).result();
+    expect(over.people[1]!.questions).not.toContain("careBenefitsOverPlanOrInWages");
+    expect(over.people[0]!.unhandled).toEqual([]);
+    expect(over.people[1]!.unhandled).toEqual(["Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"]);
+    // The person preparing, within the limit, is still asked.
+    expect(over.people[0]!.questions).toContain("careBenefitsOverPlanOrInWages");
+    // Married with no filing status yet: no one is asked until it is chosen.
+    const unknown = golden("us-2026", "care-benefits-and-credit").input;
+    unknown.slips = unknown.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "1000" } }));
+    const { filingStatus: _, ...family } = unknown.family;
+    unknown.family = family;
+    for (const person of ["p1", "p2"] as const) delete unknown.answers[person]!.careBenefitsOverPlanOrInWages;
+    expect(new Evaluation(rules, unknown).result().people.map((person) => person.questions.includes("careBenefitsOverPlanOrInWages"))).toEqual([false, false]);
+  });
+
+  it("lists a spouse's unanswered question under their name on the joint return's Finish, and their refusal once", () => {
+    const joint = (answer?: boolean) => {
+      const input = golden("us-2026", "care-benefits-and-credit").input;
+      input.slips = input.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: slip.person === "p2" ? "5000" : "0" } }));
+      const { careBenefitsOverPlanOrInWages: _, ...own } = input.answers.p1!;
+      const { careBenefitsOverPlanOrInWages: __, ...theirs } = input.answers.p2!;
+      input.answers.p1 = own;
+      input.answers.p2 = answer === undefined ? theirs : { ...theirs, careBenefitsOverPlanOrInWages: answer };
+      const [alex, sam] = new Evaluation(rules, input).result().people;
+      const year = { rules, issues: [], answers: input.answers as Record<string, Record<string, string | boolean>>, slips: [] };
+      return printBlockers(year, alex!, { name: "Eli", result: sam!, joint: true })
+        .map((blocker) => blocker.text)
+        .filter((text) => text.includes("box 10"));
+    };
+    expect(joint()).toEqual([`Eli: needed: ${ASK}.`]);
+    expect(joint(true)).toEqual([SPOUSE_OVER]);
+  });
+
+  /**
+   * The tax check's probe (a) (SUG-13826, F1): head of household, one child, box 1 $50,000, box 10 $6,000 from a plan
+   * whose maximum is $5,000, and $6,000 of care, all paid by the account. The employer left the $1,000 over the plan out
+   * of box 1, against the W-2 instructions, so none of box 10 is in box 1 and line 12 keeps it all, while line 21 is the
+   * plan's $5,000, not the law's $7,500. The honest answer is Yes, and it is refused.
+   */
+  function probeA(answers: Record<string, string | boolean>): EngineInput {
+    const input = probe(answers);
+    input.slips = [{ id: "w", person: "p1", type: "W2", issuer: "Globex", boxes: { 1: "50000", 2: "4000", 3: "50000", 4: "3100", 5: "50000", 6: "725", 10: "6000" } }];
+    return input;
+  }
+
+  it("refuses a Yes for box 10 over the plan's maximum that the employer left out of box 1 (probe (a): tax too low on a No)", () => {
+    const evaluation = new Evaluation(rules, probeA({ careBenefitsOverPlanOrInWages: true }));
+    const result = evaluation.result().people[0]!;
+    expect(result.unhandled).toEqual([OVER]);
+    expect(result.missing).toEqual([]);
+    expect(evaluation.line("p1", "F2441.12").value).toBeNull();
+    // A No stays as on main: line 12 is box 10 and line 21 the law's limit, so none of the $6,000 is taxed. Right would be
+    // lines 21 and 25 at $5,000 and $1,000 taxed on line 26 (i2441 (2026), line 21; Pub. 503 (2026)), which the Yes refuses.
+    const no = probeA({ careBenefitsOverPlanOrInWages: false });
+    expect(new Evaluation(rules, no).result().people[0]!.unhandled).toEqual([]);
+    expect(lines(no, "F2441.12", "F2441.21", "F2441.25", "F2441.26", "F1040.1e")).toEqual(["6000", "7500", "6000", "0", "0"]);
+    // Line 25 isn't more than line 12, so carePlanLimitLower isn't reached: only this question asks it.
+    expect(new Evaluation(rules, no).result().people[0]!.questions).not.toContain("carePlanLimitLower");
+  });
+
+  it("refuses a Yes for box 10 the employer put in box 1 for another reason, within the plan (probe (b): tax too high on a No)", () => {
+    // $2,500 of the $5,000 in box 10 is in box 1 too: an employer that believes the employee can exclude only the
+    // separate-return half (Pub. 15-B (2026), p. 10). Line 12 leaves it out; on a No, line 26 taxes it again.
+    const input = probe({ careBenefitsOverPlanOrInWages: true });
+    input.slips = [{ id: "w", person: "p1", type: "W2", issuer: "Globex", boxes: { 1: "42500", 2: "3500", 3: "42500", 4: "2635", 5: "42500", 6: "616.25", 10: "5000" } }];
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, careExpenses: "5000", careAccountPaid: "5000" };
+    expect(new Evaluation(rules, input).result().people[0]!.unhandled).toEqual([OVER]);
+  });
+
+  it("asks the reworded question of a year saved with the old answer, whatever it was, and reads the old one nowhere (SUG-14027, decision 2)", () => {
+    expect(rules.questions.get("careBenefitsOverPlanOrInWages")!.replaces).toEqual(["careBenefitsOverPlan"]);
+    expect(rules2025.questions.get("careBenefitsOverPlanOrInWages")!.replaces).toEqual(["careBenefitsOverPlan"]);
+    for (const old of [false, true]) {
+      const result = new Evaluation(rules, probeA({ careBenefitsOverPlan: old })).result().people[0]!;
+      expect(result.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlanOrInWages"]);
+      expect(result.questions).not.toContain("careBenefitsOverPlan");
+      // Not refused as an answer the year doesn't use: it stays a question of the year, read by nothing.
+      expect(result.unhandled).toEqual([]);
+      expect(result.lines.find((line) => line.id === "F1040.24")?.status).toBe("missing");
+    }
+    // The spouse's too, on a joint return.
+    const joint = golden("us-2026", "care-benefits-and-credit").input;
+    joint.slips = joint.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "2000" } }));
+    for (const person of ["p1", "p2"] as const) {
+      const { careBenefitsOverPlanOrInWages: _, ...rest } = joint.answers[person]!;
+      joint.answers[person] = { ...rest, careBenefitsOverPlan: false };
+    }
+    const both = new Evaluation(rules, joint).result();
+    expect(both.people.map((person) => person.missing.map((item) => item.question))).toEqual([["careBenefitsOverPlanOrInWages"], ["careBenefitsOverPlanOrInWages"]]);
+  });
+
+  it("asks no one without box 10, as with a grace-period carryover only, or with box 10 over the law's limit, which stays refused", () => {
+    const carryover = new Evaluation(rules, golden("us-2026", "ny-hoh-carryover-no-box10").input).result().people[0]!;
+    expect(carryover.questions).toContain("careBenefitsCarriedOver");
+    expect(carryover.questions).not.toContain("careBenefitsOverPlanOrInWages");
+    const over = new Evaluation(rules, probe({})).result().people[0]!;
+    expect(over.questions).toContain("careBenefitsOverPlanOrInWages");
+    const law = probe({});
+    law.slips = law.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 10: "7500.01" } }));
+    const refused = new Evaluation(rules, law).result().people[0]!;
+    expect(refused.questions).not.toContain("careBenefitsOverPlanOrInWages");
+    expect(refused.unhandled).toEqual(["Dependent care benefits over $7,500 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"]);
   });
 });
 
@@ -1601,7 +1854,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     const saved = answering(oneW2({ wages: "50000" }), "p1", { hasRothContribution: undefined });
     expect(person(saved).missing.map((each) => each.question)).toEqual(["hasRothContribution"]);
     expect([value(saved, "F1040.24"), value(saved, "F1040.34")]).toEqual([null, null]);
-    const answered = answering(saved, "p1", { hasRothContribution: false });
+    const answered = answering(saved, "p1", { hasRothContribution: false, hasSaverContributions: false });
     expect(person(answered).missing).toEqual([]);
     expect(person(answered).questions).toContain("hasRothContribution");
     expect(person(answered).questions).not.toContain("rothContribution");
@@ -1632,7 +1885,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     expect(person(separate).unhandled).toEqual([PHASE_OUT("your", "$20,000.00", "$0.00")]);
     expect(person(answering(separate, "p1", { livedApartAllYear: true })).unhandled).toEqual([]);
     // No Roth contribution, nothing refused, whatever the income.
-    expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false })).unhandled).toEqual([]);
+    expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false, hasSaverContributions: false })).unhandled).toEqual([]);
   });
 
   it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
@@ -1672,7 +1925,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     // Alex earns $60,000 and puts $7,500 into a traditional IRA; Sam earns nothing: Sam's spousal limit is $7,500
     // ($60,000 less Alex's $7,500, up to the dollar limit), so $8,000 of Roth is $500 over.
     const joint = answering(oneW2({ wages: "60000", joint: true }), "p1", { hasIraContribution: true, iraContribution: "7500", coveredByPlan: false });
-    const input = roth(answering(joint, "p2", { coveredByPlan: false }), "p2", "8000");
+    const input = roth(answering(joint, "p2", { coveredByPlan: false, hasSaverContributions: false }), "p2", "8000");
     expect([value(input, "US.ownIraLimit", "p2"), value(input, "US.ownRothExcess", "p2"), value(input, "S1.20")]).toEqual(["7500", "500", "7500"]);
     expect(person(input).unhandled).toEqual([
       "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
@@ -2346,6 +2599,9 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.mortgageDebtSeparate": "mortgage debt",
       "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
+      // 2026 only (rules/us/2026/amt.yaml): the same band, on Form 6251 line 6 without lines 2c through 3, for Who Must File
+      // item 4 (tax check SUG-13847, F1).
+      "lines US.amtBandSeparateX": "the AMT's 26% band",
       "lines MN.k12Credit": "Minnesota Form M1",
       "lines MNSCOPE.marriedHoh": "Minnesota Form M1",
       // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
@@ -2362,6 +2618,11 @@ describe("The Code's married amounts for a married head of household through a n
       // under IRC 63(c), which is 0 for a married individual who itemizes (63(c)(6)(A), SUG-13567).
       "lines MTWB.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
       "lines COSIT.8": "can also lower how much of the state income tax you itemize is added back on a Montana or Colorado return",
+      // 2026 only (rules/us/2026/states/mo/): Missouri's line 14 takes Form MO-A, Part 2 when the federal return had to
+      // itemize (MO.mustItemize, incident SUG-13587). Living apart reaches it through the filing status and, as head of
+      // household, the federal standard deduction (US.noStandard), with nothing of its own through the spouse branch: with
+      // the spouse's return here, a head of household lived apart (US.considerUnmarried), so US.marriedNotJoint is US.separate.
+      "lines MO.mustItemize": "whether you get a standard deduction when your spouse itemizes on their own return",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2378,7 +2639,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    const only2026 = ["lines US.mortgageInsuranceLeft", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8"];
+    const only2026 = ["lines US.mortgageInsuranceLeft", "lines US.amtBandSeparateX", "notes OVERTIMECAP", "lines MN.k12Credit", "lines MNSCOPE.marriedHoh", "lines KSR.unbound", "lines KSR.stake", "lines KSR.spouseSsn", "lines AL.saltCap", "lines MTWB.8", "lines COSIT.8", "lines MO.mustItemize"];
     expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => !only2026.includes(key)).sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {

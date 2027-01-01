@@ -93,6 +93,7 @@ Run from `taxi/` unless noted.
 | `docs/templates/`, `docs/fragments.md`, `rules/us/<year>/states/<code>/docs.md` | The public pages that speak of the states, with a `{{…}}` where each slot's states go (`scripts/docs-source.ts`); each state's Docs text, by slot (`src/app/shared/docs/state-docs.ts`); Washington's, which has no rules folder |
 | `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them (`test/support/stored-files.ts`; never the compiled rule sets, which are in `node_modules`), stay within 38 MiB and 2,900 files, under Taxi's allowance of 40 MiB and 3,000 files (`insulin.storage` in `package.json`, the owner's decision of 2026-12-30). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
+| `test/support/irs-2026.ts` | The IRS's 2026 forms as blank pages, as many as each layout's (the official PDFs are never committed): every 2026 US return prints Form 1040, so a test server that prints one first keeps them in its `form_files` with `keepIrsForms2026(db)`, as the server keeps a form it downloaded (`renderApp` does) |
 | `test/support/states/`, `test/support/state-fixtures.ts` | Each US state's test fixture, `<code>.ts`, which the shared tests build their lists of the states from ("A US state's rules") |
 
 ## A US state's rules
@@ -107,7 +108,9 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`) and of
   what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), the hooks its
   lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
-  for this return), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
+  for this return), the credit for tax paid to another state its own lines work out (`credits: wages`: New Jersey's
+  Schedule NJ-COJ) and the hook another state's credit reads its tax by (`creditTax`, `creditIncome`, read with
+  `otherStateTax`: SUG-12312, `rules/README.md`), and the kinds of its return Taxi prepares (`kinds`: `resident`, `partYear`, `nonresident`;
   `resident` alone when it names none, and the compiler refuses any other), which only its own build adds to. Its
   filing can hold more than one return (`returns`: New Jersey's NJ-1040NR beside its NJ-1040), each with a name its
   balance has and its own form, result lines, balance, outcome line and mailing (rules.ts StateReturn.title): Finish,

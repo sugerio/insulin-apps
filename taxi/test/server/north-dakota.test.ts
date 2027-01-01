@@ -4,17 +4,19 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
-// North Dakota's 2026 Form ND-1 through the API (SUG-12326), the United States' 2026 being open: a couple filing jointly
-// with three children, from the golden case nd-marriage-penalty-credit, is worked out as the case says, with its marriage
-// penalty credit, and its PDF is the worksheet alone, naming Form ND-1 as not out yet by the North Dakota Office of State
-// Tax Commissioner, with the provisional Tax Table's note; a refusal keeps it from printing.
+// North Dakota's 2026 Form ND-1 through the API (SUG-12326), the United States' 2026 being open: a couple filing
+// jointly with three children, from the golden case nd-marriage-penalty-credit, is worked out as the case says, with
+// its marriage penalty credit, and its PDF is the IRS's 2026 forms it uses and the worksheet, naming Form ND-1 as not
+// out yet by the North Dakota Office of State Tax Commissioner, with the provisional Tax Table's note; a refusal keeps
+// it from printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and North Dakota's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -24,6 +26,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -99,8 +102,9 @@ describe("a 2026 Form ND-1 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("ND1"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Form ND-1 by its agency, sums it up, and says the Tax Table is provisional.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); North Dakota's aren't: the worksheet names
+    // Form ND-1 by its agency, sums it up, and says the Tax Table is provisional.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.");
     expect(text).toContain("North Dakota Office of State Tax Commissioner: Form ND-1, Individual Income Tax Return");
     expect(text).toContain("North Dakota: Marriage penalty credit (Form ND-1, line 22)");
     expect(text).toContain("hasn't published its 2026 Tax Table yet, so this figure is Taxi's estimate from the published rates");

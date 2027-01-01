@@ -165,6 +165,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // A child whose number was issued after the return's due date (dependantTin late, SUG-9810), asked which for that credit
     // (SUG-9189): non-zero in us-2026's ny-escc-late-*.json. A sibling a filer someone can claim leaves out of that credit,
     // weighed for the claimant note: non-zero in us-2026's ny-escc-claimable-sibling.json.
+    // The saver's credit, Form 8880 to Schedule 3 line 4 (SUG-8956, incident SUG-8947 F3): non-zero in us-2026's
+    // f8880-*.json (Figures SUG-9425); 2025's printed row of Schedule 3 line 4 is checked a year back in us-forms.test.ts.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -242,6 +244,25 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.esccLateAsk",
       "DEP.esccClaimableLeft",
       "NYS.esccClaimableLeft",
+      "US.ownAbleContribution",
+      "US.ownSaverOther",
+      "US.ownSaverDeferrals",
+      "US.ownSaverStudent",
+      "US.saverClaims",
+      "US.ownSaverDistributions",
+      "US.ownSaverNotJoint",
+      "F8880.2",
+      "F8880.4",
+      "F8880.10",
+      "F8880.11",
+      "F8880.12",
+      "US.spouseSaver1",
+      "US.spouseSaver2",
+      "US.spouseSaver3",
+      "US.spouseSaver4",
+      "US.spouseSaver5",
+      "US.spouseSaver6",
+      "S3.4",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
@@ -274,6 +295,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // mb-couple-infirm-child-turned-18-named-for-58200.json.
       "MBD.named",
       "MBX.named",
+      // Quebec's work premium, a full-time student (SUG-11606): ca-2026's qc-work-premium-full-time-student.json,
+      // qc-work-premium-student-parent.json, qc-adapted-work-premium-full-time-student.json and
+      // qc-work-premium-couple-student-spouse.json; 2025's cases carry the new answers.
+      "QCP.student",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

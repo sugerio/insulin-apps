@@ -189,6 +189,7 @@
 "earlyException":false,
 "nyPensionQualifying":"10000",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -797,6 +798,7 @@
 "careBenefitsCarriedOver":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -877,6 +879,7 @@
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -950,6 +953,7 @@
 "careBenefitsCarriedOver":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasRothContribution","qualifiedOpportunityFund","hasOtherSales","medicaidWaiverPayments"]
@@ -1124,7 +1128,8 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1319,7 +1324,8 @@
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1433,7 +1439,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1695,6 +1702,7 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments"]
@@ -1784,6 +1792,7 @@
 "publicBenefitEligible":"yes",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments"]
@@ -1935,6 +1944,7 @@
 "nySpouseTuition":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments"]
@@ -2100,12 +2110,19 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"careStudentMonths":"0","careDisabledMonths":"0","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
 },
@@ -2266,6 +2283,7 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments"]
@@ -2349,6 +2367,7 @@
 "careBenefitsCarriedOver":"0",
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasRothContribution","qualifiedOpportunityFund","hasOtherSales","medicaidWaiverPayments"]
@@ -2430,6 +2449,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -2441,7 +2461,8 @@
 "careDisabledMonths":"0",
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -2541,6 +2562,7 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2786,7 +2808,8 @@
 "priorYearCare":false,
 "w7Mailed":"onTime",
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -3121,6 +3144,7 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasRothContribution","qualifiedOpportunityFund","hasOtherSales","medicaidWaiverPayments"]
@@ -3191,11 +3215,18 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"tin":"renewing","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"hasWages":false,
+"tin":"renewing",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -3248,7 +3279,7 @@
 }
 },
 "ny-escc-claimable-mother":{
-"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 (a U.S. citizen): the Empire State child credit of $1,000 (nothing bars a filer who can be claimed, and the parent comes first; Tax Law 606(c-1)(1-a)(F)(i)), the $3,100 standard deduction, no household credit, refund 1,000 - 231 = 769 (audit SUG-8890, escc-eic-claimable-mother; Figures SUG-11288)",
+"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 (a U.S. citizen): the Empire State child credit of $1,000 (nothing bars a filer who can be claimed, and the parent comes first; Tax Law 606(c-1)(1-a)(F)(i)), the $3,100 standard deduction, no household credit, refund 1,000 - 231 = 769 (audit SUG-8890, escc-eic-claimable-mother; Figures SUG-11288). Her parents must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3280,7 +3311,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3326,7 +3358,7 @@
 }
 },
 "ny-escc-claimable-own-child-and-sibling":{
-"about":"New York, single, 20, her mother can claim her, $12,000 of wages, her son of 4 and her sister of 2, U.S. citizens with SSNs: the Empire State child credit of $500 for her son only (line 3), not $1,000 for her sister (line 1), who isn't asked the citizen-or-national question; IT-213 Part 2 lists her son only (Figures SUG-11288)",
+"about":"New York, single, 20, her mother can claim her, $12,000 of wages, her son of 4 and her sister of 2, U.S. citizens with SSNs: the Empire State child credit of $500 for her son only (line 3), not $1,000 for her sister (line 1), who isn't asked the citizen-or-national question; IT-213 Part 2 lists her son only (Figures SUG-11288). Her mother must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3374,7 +3406,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3420,7 +3453,7 @@
 }
 },
 "ny-escc-claimable-sibling":{
-"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 and her brother of 8, U.S. citizens with SSNs: the Empire State child credit of $1,000 for her daughter only (a filer who can be claimed counts only her own or foster child: the brother's parents come first), and the citizen-or-national question isn't asked for the brother (Figures SUG-11288)",
+"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 and her brother of 8, U.S. citizens with SSNs: the Empire State child credit of $1,000 for her daughter only (a filer who can be claimed counts only her own or foster child: the brother's parents come first), and the citizen-or-national question isn't asked for the brother (Figures SUG-11288). Her parents must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3466,7 +3499,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3760,11 +3794,18 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"tin":"renewing","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"hasWages":false,
+"tin":"renewing",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4070,11 +4111,12 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"nyTuitionPaid":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4165,11 +4207,19 @@
 "priorYearCare":false,
 "w7Mailed":"onTime",
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"hasWages":false,
+"hasValidSSN":false,
+"tin":"applying",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4259,11 +4309,12 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorYearCare":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"tin":"late","nyTuitionPaid":false},
+"differ":{"hasWages":false,"hasValidSSN":false,"tin":"late","nyTuitionPaid":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4354,11 +4405,19 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"tin":"renewing","nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{
+"hasWages":false,
+"hasValidSSN":false,
+"tin":"renewing",
+"nyTuitionPaid":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4466,11 +4525,12 @@
 "nyTuitionPaid":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"nyTuitionPaid":false,"priorDisallowedCtc":false},
+"differ":{"hasWages":false,"nyTuitionPaid":false,"priorDisallowedCtc":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4832,11 +4892,12 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorYearCare":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hasSaverContributions":false
 }
 },
 "p2":{
-"differ":{"hasWages":false,"tin":"renewing","nyTuitionPaid":false},
+"differ":{"hasWages":false,"tin":"renewing","nyTuitionPaid":false,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -4960,7 +5021,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5351,7 +5413,8 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"hasSaverContributions":false
 }
 }
 },
@@ -5556,6 +5619,7 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5688,7 +5752,9 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -5814,7 +5880,9 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -6124,6 +6192,7 @@
 "nyBuildAmericaBondInterest":"1000",
 "nomineeAmounts":false,
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6303,6 +6372,7 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]
@@ -6554,6 +6624,7 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -7579,6 +7650,7 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -7671,6 +7743,7 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -7885,6 +7958,7 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[
@@ -10087,12 +10161,19 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","nycLivingQuarters"]
 },
 "p2":{
-"differ":{"nyLocality":"nyc","nyTuitionPaid":false,"priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{
+"nyLocality":"nyc",
+"nyTuitionPaid":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","nycLivingQuarters"]
 }
 },
@@ -10749,6 +10830,7 @@
 "heldCommunityProperty":false,
 "nySpouseTuition":"0",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -11208,6 +11290,7 @@
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -12242,6 +12325,7 @@
 "nySpouseTuition":"3000",
 "spouseNyFederalAgi":"0",
 "nyTuitionPaid":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","nyGovernmentPension","nyRealPropertyCredit"]

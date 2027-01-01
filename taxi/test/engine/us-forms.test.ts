@@ -806,6 +806,7 @@ describe("2025 US forms", () => {
         answers: { ...ava.answers, careExpenses: paid, careAccountPaid: accountPaid },
       }));
       input.slips.find((slip) => slip.type === "W2")!.boxes["10"] = benefits;
+      input.answers.p1 = { ...input.answers.p1, careBenefitsOverPlanOrInWages: false };
       return input;
     };
     // Two children under 4 at $2,500.50, $1,000 of each paid by the account, $2,000 of benefits excluded: column C is
@@ -865,7 +866,7 @@ describe("2025 US forms", () => {
     expect(["IT216.3a", "IT216.23"].map((id) => unpaid.line("p1", id).value?.toString())).toEqual(["0", "0"]);
     // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
     // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
-    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true, claimerRefundOnly: false });
     // Not a child whose parents live apart, whose custodial parent counts them even if they can be claimed (IRC 21(e)(5)).
     claimable.family.dependants![0]!.answers = { ...claimable.family.dependants![0]!.answers, careSpecialRule: "no" };
     claimable.family.dependants!.push({
@@ -1106,6 +1107,23 @@ describe("2025 US forms", () => {
     input.slips.push({ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Former Employer", boxes: { 1: "6000", 3: "2000", 5: "2000", 11: "4000", 15: "CA", 16: "6000", NQ: "4000" } });
     const f3514 = formOf(print(input), "F3514");
     expect(["13", "14", "15", "16", "17", "18", "19"].map((key) => at(f3514, key))).toEqual(["6000", undefined, "4000", "2000", undefined, "20446", "22446"]);
+  });
+
+  it("prints the saver's credit on Schedule 3 line 4, in line 8, and names Form 8880 to attach (SUG-8956)", () => {
+    // us-2026's f8880-ira-single a year back (Taxi Lead on SUG-8956: 2025's printed row and form to add, no 2025 golden
+    // case): $2,000 to a traditional IRA and $300 to an ABLE account, AGI $24,250, which 2025's table rates 20% (over
+    // $23,750, not over $25,500): line 7's $2,000 gives $400, under the tax.
+    const input = { ...(goldenCase("us-2026/f8880-ira-single") as Golden).input, year: 2025 };
+    const s3 = formOf(print(input), "S3");
+    expect(["1", "2", "3", "4", "8"].map((key) => at(s3, key))).toEqual([undefined, undefined, undefined, "400", "400"]);
+    const toAdd = formsToAdd(rules, new Evaluation(rules, input), "p1").filter(({ form }) => form.startsWith("Form 8880"));
+    expect(toAdd.map(({ form }) => form)).toEqual(["Form 8880, Credit for Qualified Retirement Savings Contributions"]);
+    expect(toAdd[0]!.why).toContain("on Schedule 3, line 4");
+    // Without the contributions there is no credit: the row is blank and no Form 8880 is named.
+    const none = structuredClone(input);
+    none.answers.p1 = { ...none.answers.p1, hasIraContribution: false, hasSaverContributions: false };
+    expect(at(formOf(print(none), "F1040"), "20")).toBeUndefined();
+    expect(formsToAdd(rules, new Evaluation(rules, none), "p1").filter(({ form }) => form.startsWith("Form 8880"))).toEqual([]);
   });
 
   it("prints Schedule CA (540) rows 8tA and 9aA for such a pension, so column A's line 10 adds up (SUG-9912 M3)", () => {

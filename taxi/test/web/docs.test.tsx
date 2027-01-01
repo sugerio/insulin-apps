@@ -288,10 +288,10 @@ describe("the in-app Docs", () => {
     expect(years.replace(/\s+/g, " ")).toContain(
       `For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with ${docsList("returnForm")} for their residents, worked out with the 2026 rules`,
     );
-    expect(years.replace(/\s+/g, " ")).toContain(`nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only ${docsList("app.getting-started.printedForms")} yet`);
     expect(years.replace(/\s+/g, " ")).toContain(
-      `a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with ${docsList("printedDownload")}, until they are`,
+      `nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule 3-A, and of the states' 2026 forms Taxi prints only ${docsList("app.getting-started.printedForms")} yet. A 2026 US return prints on the IRS's 2026 forms that are out (Form 1040 and the schedules and forms it uses but those three), with ${docsList("printedDownload")}: Finish names the others the return needs as not out yet`,
     );
+    expect(years.replace(/\s+/g, " ")).toMatch(/A 2026 Canadian return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
@@ -305,10 +305,13 @@ describe("the in-app Docs", () => {
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
     expect(text.replace(/\s+/g, " ")).toContain(`Returns offers 2026 for the United States: the federal return, with ${docsList("returnForm")} for their residents, worked out with the 2026 rules and these changes`);
-    expect(text.replace(/\s+/g, " ")).toContain(`Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints only ${docsList("printed")} yet`);
     expect(text.replace(/\s+/g, " ")).toContain(
-      `Finish says the return isn't ready to file and names each form that isn't out by agency (the IRS, ${docsList("app.us-tax-basics.notOutAgencies", "run")} the ${docsList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). The download is the worksheet alone, with ${docsList("printedDownload")}, until they are`,
+      `Taxi prints a 2026 return on the IRS's 2026 forms that are out: Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959 and 8960. Schedule A, Form 8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi prints ${docsList("printed")}: when your return needs one that isn't out`,
     );
+    expect(text.replace(/\s+/g, " ")).toContain(
+      `Finish says the return isn't ready to file and names each form that isn't out by agency (the IRS, ${docsList("app.us-tax-basics.notOutAgencies", "run")} the ${docsList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download holds the IRS's forms that are out, filled in, and the worksheet, with ${docsList("printedDownload")}. Taxi adds each form once it is out`,
+    );
+    expect(text.replace(/\s+/g, " ")).toMatch(/Taxi ticks Yes for each of you who has a social security number valid for employment, and leaves both boxes for you to tick otherwise/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -339,18 +342,40 @@ describe("the in-app Docs", () => {
     // A descendant of a brother or sister can be a qualifying child (IRC 152(c)(2)(B)): only as a qualifying relative must
     // they live with you all year (us-2026/hoh-sibling-grandchild), so neither page says such a return claimed too much.
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
-    expect(overview).toContain("an aunt's or uncle's husband or wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year");
+    expect(overview).toContain("an aunt's or uncle's husband or wife, a sibling's grandchild who isn't your qualifying child, a step-grandparent or a foster parent is a dependent only after living with you all year");
     expect(overview).not.toMatch(/or a sibling's grandchild is a dependent only after living with you all year/);
     // Head of household was given through such a relative who lived with you 7 months or more, all year included.
     const earlier = /it counted a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild, a stepsibling's child or grandchild, or another such relative who didn't live with you all year and wasn't your qualifying child as your dependent, and made you head of household through any of them who wasn't your qualifying child, even one who lived with you all year\./;
     expect(overview).toMatch(earlier);
-    const relative = /a grandchild of your brother or sister, or a child or grandchild of a stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
+    const relative = /a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a step-grandparent \(a parent of your stepparent, or a stepparent of your parent\) or a foster parent is your qualifying relative only if they lived with you all year as a member of your household, and as your qualifying relative never makes you head of household/;
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toMatch(relative);
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1 });
     const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     expect(page).toMatch(earlier);
     expect(page).toMatch(relative);
+  });
+
+  it("say a step-grandparent or a foster parent isn't a relative who doesn't have to live with you, and what to do with a return printed before, in the app and in the public docs (SUG-13926)", async () => {
+    // 26 USC §152(d)(2)(C), (D); Pub. 501, p. 19, "but not foster parent" (figures SUG-13924 §1).
+    const flat = (text: string) => text.replace(/\s+/g, " ").replace(/\*\*/g, "");
+    const listed = "your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother,";
+    const earlier = /Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to live with you: .*answer the new question on their card where Personal info asks it \(how they are related to you\) and print it again/;
+    // Reg. §1.2-2(b)(4): a grandparent or stepparent who legally adopted you is your father or mother for Test 1.
+    const adopted = "A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year";
+    const publicPage = (name: string) => flat(readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8"));
+    expect(publicPage("tax-basics")).toContain(listed);
+    expect(publicPage("tax-basics")).toContain(adopted);
+    expect(publicPage("overview")).toMatch(earlier);
+    expect(publicPage("profile")).toContain("for a parent, grandparent or stepparent, another relative or a descendant, how they are related, where it decides");
+    expect(publicPage("profile")).not.toContain("whether they are your father or mother");
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    const page = flat(screen.getByRole("article").textContent ?? "");
+    expect(page).toContain(listed);
+    expect(page).toContain(adopted);
+    expect(page).toMatch(earlier);
+    expect(page).toContain("Personal info asks how a parent, grandparent or stepparent is related to you, where it decides");
   });
 
   it("say a number issued after the due date loses those credits only when it wasn't an ITIN or ATIN applied for by then, in the app and in the public docs (SUG-9810)", async () => {
@@ -451,6 +476,13 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/New York's Department of Taxation and Finance's Form IT-201; Ohio's Form IT 1040/);
   });
 
+  it("say in the public docs when a 2026 US return prints Form 6251: as the IRS asks, item 4 of Who Must File included", () => {
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain(
+      "Form 6251 prints when there is an AMT to pay; for 2026, as the Instructions for Form 6251 ask (Who Must File), when its line 7 is more than line 10, even with no AMT to pay, or when lines 2c through 3 add up to less than zero and line 7 would be more than line 10 without them.",
+    );
+  });
+
   it("say that Taxi prints Virginia's own 2026 forms as Virginia asks, and what is left to write by hand, in the app and in the public docs (SUG-10759)", async () => {
     const said = [
       /Taxi prints Virginia's own 2026 forms, Form 760, and Schedule ADJ and Virginia Schedule A when your return has them, as Virginia asks: in whole dollars, each amount one digit to a box with no comma, a negative amount with its LOSS box filled rather than a sign, ovals filled, and the first four letters of your last name \(and your spouse's, filing jointly\) in capitals beside the Social Security number/,
@@ -472,7 +504,7 @@ describe("the in-app Docs", () => {
     // The API's docs and catalog say what the download of a Virginia, New Jersey, Arizona, Iowa or Nebraska return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Indiana's for an Indiana return, Iowa's for an Iowa return, Nebraska's for a Nebraska return, Oklahoma's for an Oklahoma return and Michigan's for a Michigan return, as Taxi prints on no other 2026 form yet/);
+    expect(api).toMatch(/a 2026 Canadian return is the worksheet alone, and a 2026 US return holds the IRS's 2026 forms that are out \(all but Schedule A, Form 8995 and Schedule 3-A\), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Kansas's for a Kansas return, Wisconsin's for a Wisconsin return, Indiana's for an Indiana return, Iowa's for an Iowa return, Nebraska's for a Nebraska return, Oklahoma's for an Oklahoma return and Michigan's for a Michigan return, as Taxi prints on no other 2026 form yet/);
     for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/with 503 when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov, oklahoma\.gov or michigan\.gov doesn't answer or its form changed/);
     expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, ksrevenue\.gov, revenue\.wi\.gov, forms\.in\.gov, revenue\.iowa\.gov, revenue\.nebraska\.gov, oklahoma\.gov or michigan\.gov doesn't answer/);
     expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140, for a resident of Kansas Form K-40, for a resident of Wisconsin Form 1, for a resident of Indiana Form IT-40 \(from 2026\), for a resident of Iowa Form IA 1040 \(from 2026\), for a resident of Nebraska Form 1040N \(from 2026\), for a resident of Oklahoma Form 511 \(from 2026\) and for a resident of Michigan Form MI-1040 \(from 2026\), with their schedules/);
@@ -779,8 +811,9 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
     expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
-    expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
-    expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
+    // Reg. §1.2-2(c)(2): one who legally adopted you passes Test 1 whatever their months (tax check SUG-14251 T3).
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you and lived with you until they died makes you head of household only when their months say so/);
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
   });
 
@@ -849,6 +882,26 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/a qualified charitable distribution from an IRA \(asked of someone 70½ or older with a taxed IRA distribution\)/);
     expect(publicDocs).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income/);
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
+  });
+
+  it("say that Credits asks whether some or all of box 10 is over the plan's exclusion or already in box 1, and that Taxi doesn't prepare that return, in the app and in the public docs (SUG-13371, SUG-14027)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    for (const said of [text, overview]) {
+      expect(said).toContain(
+        "Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more than the plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so",
+      );
+      expect(said).not.toContain("and so already in their wages in box 1");
+      // Each year's limit, and the benefits from the year before, not only 2025's (P.L. 119-21 sec. 70404; Form 2441, line 13).
+      expect(said).toMatch(/excluded up to \$5,000 for 2025 and \$7,500 for 2026/);
+      expect(said).toContain("the benefits from the year before");
+      expect(said).not.toMatch(/2024 benefits (your plan let you use in 2025's grace period|used in the grace period with no box 10)/);
+    }
+    expect(text).toContain("and $2,500 for 2025 ($3,750 for 2026)");
+    // In the overview, the question is said next to the benefits it asks about (PR #281's review, F3), before the card's question.
+    expect(overview).toMatch(/with or without box 10\. Credits asks each person whose W-2s have box 10 .* over the law's limit\. With box 10 or benefits from the year before, Taxi asks on each person's card/);
   });
 
   it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {

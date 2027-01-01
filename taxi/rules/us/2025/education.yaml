@@ -161,10 +161,17 @@ questions:
       (Form 8863, line 7). On a California return, it also decides whether the alternative minimum tax exemption of
       someone under 24 is limited (Schedule P (540), line 22, certain children under 24), and whether unearned income
       may be taxed at a parent's rate (form FTB 3800).
+  # Also Form 8880's student test (saver.yaml, US.ownSaverStudent), the same definition (IRC 152(f)(2)): the help gives its
+  # instructions' words (Figures SUG-8950 §C.2).
   fullTimeStudentSelf:
     type: boolean
     module: about
     ask: You were a full-time student in at least 5 months of {year}
+    help: >-
+      Enrolled for the number of hours or courses your school considers full time during some part of each of 5 calendar
+      months of {year} (not necessarily in a row), or taking a full-time, on-farm training course given by a school or a
+      state, county or local government agency. A school includes technical, trade and mechanical schools. It doesn't
+      include on-the-job training courses, correspondence schools, or schools offering courses only through the Internet.
   # Form 8863 line 7's support test, in its instructions' words ("less than one-half"), on the federal earned income:
   # only US.aotcNoRefund reads it. Schedule P line 22 and form FTB 3800 ask their own, "not more than half", on
   # California's earned income (caEarnedNotOverHalfSupport, california.yaml; Taxi Lead's decision on SUG-12341).
@@ -347,8 +354,9 @@ lines:
       8863 instructions, Who Can Claim an Education Credit: expenses for a dependent you claim, paid by you or by the
       dependent; if a student isn't claimed as a dependent on another person's return, only the student can claim the
       credit. Someone who can be claimed as a dependent claims no one (Publication 501, Dependent Taxpayer Test), so
-      their return counts no dependant's expenses. They aren't asked for a child under 14 at the end of {year}: Taxi's
-      own shortcut, not a test of the credits, as a child that young isn't likely to be in college
+      their return counts no dependant's expenses, unless the person who can claim them needn't file and files none, or
+      one only to get back tax withheld or estimated tax paid (its Exception). They aren't asked for a child under 14 at
+      the end of {year}: Taxi's own shortcut, not a test of the credits, as a child that young isn't likely to be in college
   DEP.aotcStudent:
     each: dependant
     label: This dependant takes the American opportunity credit (1 for yes)

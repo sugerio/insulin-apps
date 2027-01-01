@@ -157,6 +157,10 @@ export class Evaluation {
   readonly input: EngineInput;
   private readonly nodes = new Map<string, Node>();
   private readonly inProgress = new Set<string>();
+  /** The other states' tax lines a credit is reading (otherState), innermost last. */
+  private readonly hooks: string[] = [];
+  /** The tax lines of returns whose credits read each other's tax (otherState): those returns are refused. */
+  private readonly crossCredits = new Set<string>();
   /** The keys asked for while a reading is under way (`reading().during`), one set for each, innermost last. */
   private readonly recorders: Set<string>[] = [];
 
@@ -335,13 +339,12 @@ export class Evaluation {
   /** Why a name (as a formula writes it, from this person's side; a shared state line's for one state, `line.ST.x@NJ`) has its value. */
   explain(personId: string, ref: string): Explanation {
     const [name, state] = atState(ref);
-    return this.explainKey(this.key(personId, name.split("."), state), ref, personId);
+    return this.explainKey(this.key(personId, name.split("."), state), ref, personId, new Map());
   }
 
   /**
    * A name's value as its explanation gives it, without explaining it. An explanation writes out everything the value
-   * read, again each time it is read: for line 6 of a 2026 US return's Schedule 3-A, hundreds of thousands of entries, or
-   * millions (test/golden/us-2026).
+   * read, each value once (explainKey); this reads the value alone.
    */
   value(personId: string, ref: string): string | null {
     const [name, state] = atState(ref);
@@ -720,6 +723,10 @@ export class Evaluation {
         // The state of the return a line is worked out for, and the person's kind of return there. Without a state, the
         // person's state on December 31 isn't given yet: no state of theirs is known, and they file none Taxi prepares.
         if (state === undefined && rest[0] === "code") return { ...MISSING, label: "The state of the return", reads: [`${personId}:person.province`] };
+        if (rest[0] === "credits") {
+          const credits = this.rules.states.find((each) => each.code === state)?.credits ?? "none";
+          return { value: credits, status: "complete", label: "The credit for tax another state charged that the state's own return works out", reads: [] };
+        }
         if (state === undefined && rest[0] !== "kind") return { ...MISSING, label: "The days this person lived in the state of the return", reads: [`${personId}:person.province`] };
         if (state === undefined) return { value: "none", status: "complete", label: "The kind of return this person files in the state that Taxi prepares", reads: [] };
         if (rest[0] === "code") return { value: state, status: "complete", label: "The state of the return", reads: [] };
@@ -1001,6 +1008,90 @@ export class Evaluation {
           const amounts = kept.map((item) => (formula.name === "sumRoundedWhere" ? item.value.roundTo(0, "HALF_UP") : item.value));
           return { value: Dec.sum(amounts), status };
         }
+        if (formula.name === "otherStateTax" || formula.name === "otherStateIncome") return this.otherState(formula, personId, reads, notes, state);
+        if (formula.name === "creditState" || formula.name === "creditStates") {
+          // The states other than the return's that the slips name with an amount in either box (wages or tax withheld),
+          // of those taxing its residents there.
+          const amountKeys = formula.args.slice(0, 2).map((arg) => this.key(personId, (arg as Extract<Formula, { kind: "ref" }>).path));
+          const codePath = (formula.args[2] as Extract<Formula, { kind: "ref" }>).path;
+          const codeBox = codePath[codePath.length - 1]!.slice("box".length);
+          reads.push(...amountKeys);
+          const nodes = amountKeys.map((key) => this.node(key));
+          if (nodes.some((node) => node.value === null) || state === undefined) return MISSING;
+          const home = state.code;
+          const taxing = (code: string) => {
+            const work = this.rules.otherStates.get(code);
+            return code !== home && work?.wages === "taxed" && !work.reciprocity.includes(home);
+          };
+          const named = nodes.flatMap((node) => (node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.boxes?.[codeBox] ?? ""));
+          const codes = [...new Set(named.filter(taxing))].sort();
+          return { value: formula.name === "creditStates" ? Dec.of(codes.length) : (codes[0] ?? ""), status: worst(...nodes.map((node) => node.status)) };
+        }
+        if (formula.name === "countFormsWithout") {
+          // Each form once: a slip with a box numbered below the code box, with the slips of the same issuer holding none (a
+          // W-2's second state line, read as a W-2 of boxes 15 to 20). Their order doesn't tell which form such a slip is
+          // of (the slips read from one file are stored in no order: SUG-14150 F5), so it is of the issuer's one form, or
+          // of its one form whose own line shows wages (the extra W-2 for more than four box 12 codes shows none), and
+          // otherwise of any of its forms. The forms whose amount may not be known, whichever of them such a slip is of: a
+          // line of it holding one of the codes has no amount box, or it holds none of the codes and shows wages (an
+          // amount other than 0 in the amount box or a wages box of a line). A slip of an issuer with no form is one.
+          const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
+          const wagesPaths = formula.args.slice(1, 4).map((arg) => (arg as Extract<Formula, { kind: "ref" }>).path);
+          const codePath = (formula.args[4] as Extract<Formula, { kind: "ref" }>).path;
+          const codeBox = codePath[codePath.length - 1]!.slice("box".length);
+          const named = formula.args.slice(5).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
+          const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
+          const wagesKeys = wagesPaths.map((path) => this.key(personId, path));
+          reads.push(amountKey, ...wagesKeys, ...this.askedCode(personId, codePath));
+          const node = this.node(amountKey);
+          const wagesNodes = wagesKeys.map((key) => this.node(key));
+          if (node.value === null || wagesNodes.some((each) => each.value === null)) return MISSING;
+          const slipType = this.rules.slips.get(codePath[codePath.length - 2]!)!;
+          const before = Object.keys(slipType.boxes).filter((box) => Number.parseInt(box, 10) < Number.parseInt(codeBox, 10));
+          const issuer = (name: string) => name.trim().toLowerCase();
+          const amountBox = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.at(-1)!.slice("box".length);
+          const wagesBoxes = wagesPaths.map((path) => path.at(-1)!.slice("box".length));
+          const slips = this.input.slips.filter((each) => each.person === this.ownerOf(amountKey) && each.type === slipType.id);
+          const first = (slip: (typeof slips)[number]) => before.some((box) => box in slip.boxes);
+          type Line = { code: string; known: boolean; amount: Dec; wages: boolean };
+          const boxOf = (slip: (typeof slips)[number], box: string) => (box in slip.boxes ? Dec.from(slip.boxes[box]!) : Dec.ZERO);
+          const lineOf = (slip: (typeof slips)[number]): Line => ({
+            code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: wagesBoxes.some((box) => !boxOf(slip, box).isZero()),
+          });
+          const held = (line: Line) => codes.includes(line.code);
+          const shows = (line: Line) => !line.amount.isZero() || line.wages;
+          const issuers = new Map<string, { forms: (typeof slips)[number][]; rest: Line[] }>();
+          for (const slip of slips) {
+            const group = issuers.get(issuer(slip.issuer)) ?? { forms: [], rest: [] };
+            if (first(slip)) group.forms.push(slip);
+            else group.rest.push(lineOf(slip));
+            issuers.set(issuer(slip.issuer), group);
+          }
+          const status = worst(node.status, ...wagesNodes.map((each) => each.status), ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          let unknown = 0;
+          for (const { forms, rest } of issuers.values()) {
+            if (forms.length === 0) {
+              unknown += rest.filter((line) => (held(line) ? !line.known : shows(line))).length;
+              continue;
+            }
+            const earning = forms.filter((slip) => shows(lineOf(slip)));
+            const owners = forms.length === 1 ? forms : earning.length === 1 ? earning : forms;
+            for (const slip of forms) {
+              const own = lineOf(slip);
+              // The issuer's other slips it may hold, and whether it surely holds them (their one form).
+              const may = owners.includes(slip) ? rest : [];
+              const sure = owners.length === 1;
+              // Every line holding one of the codes needs its amount box, the first or another (a W-2 with two New
+              // Jersey lines); one of none of them and no wages (such as the extra W-2 for more than four box 12 codes)
+              // adds nothing. A form holding none of the codes of its own may be left without one where it doesn't
+              // surely hold the issuer's other slips.
+              const coded = held(own) || (sure && may.some(held));
+              if ([own, ...may].some((line) => held(line) && !line.known) || (!coded && [own, ...may.filter((line) => !held(line))].some(shows))) unknown++;
+            }
+          }
+          return { value: Dec.of(unknown), status };
+        }
         if (formula.name === "sumMinWhere") {
           // Each slip kept by its code gives the smaller of its two amount boxes; a slip without a box has 0 there.
           const [amountKey, capKey] = formula.args.slice(0, 2).map((arg) => this.key(personId, (arg as Extract<Formula, { kind: "ref" }>).path)) as [string, string];
@@ -1033,14 +1124,91 @@ export class Evaluation {
     }
   }
 
+  /** The person a node key is of: `p2:W2.box16` is p2's. */
+  private ownerOf(key: string): string {
+    return key.slice(0, key.indexOf(":"));
+  }
+
+  /**
+   * The hook through which a state's credit for tax paid to another state reads that state's tax (otherStateTax) or the
+   * income it taxed (otherStateIncome; rules.ts StateReturn.creditHook): the line the other state's entry names, worked
+   * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none") and doesn't
+   * refuse it; otherwise the entry the credit's form asks for it, read only then, so it is asked only where it counts,
+   * and missing until it is answered (never a 0 assumed). Whether Taxi refuses that return is read once, from its tax
+   * line (which reads its refusals: rules.ts checkRuleSet), for the tax and the income alike, so a refused return gives
+   * neither. Two returns whose credits read each other's tax wait on each other: that is refused on both, with the states
+   * named, as no order of the states is assumed.
+   */
+  private otherState(formula: Extract<Formula, { kind: "call" }>, personId: string, reads: string[], notes: string[], state: ForState | undefined): Computed {
+    const code = this.formula(formula.args[0]!, personId, reads, notes, state);
+    if (code.value === null) return MISSING;
+    const other = this.rules.states.find((each) => each.code === code.value && each.creditHook !== undefined);
+    if (other !== undefined) {
+      const kindKey = this.key(personId, ["state", "kind"], other.code);
+      const taxKey = this.key(personId, ["line", ...splitLine(other.creditHook!.tax)]);
+      const lineKey = formula.name === "otherStateTax" ? taxKey : this.key(personId, ["line", ...splitLine(other.creditHook!.income)]);
+      reads.push(kindKey);
+      this.hooks.push(taxKey);
+      try {
+        const kind = this.node(kindKey).value;
+        if (kind !== null && kind !== "none") {
+          const tax = this.node(taxKey);
+          // The tax line decides which is read, the line or the entry: it is read either way.
+          reads.push(taxKey);
+          // A return of the other state that Taxi refuses (a reason on the way to its tax line) is one it doesn't prepare:
+          // both entries are asked, as for any other state's. But not where the two returns' credits read each other's
+          // tax: that refusal stands on both.
+          if (tax.value !== null || !this.refusedOn(taxKey) || this.crossCredits.has(taxKey)) {
+            const node = lineKey === taxKey ? tax : this.node(lineKey);
+            reads.push(lineKey);
+            return { value: node.value, status: node.status };
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof EngineError) || error.code !== "ENGINE_CYCLE") throw error;
+        // Every credit on the way round reads a tax that waits on itself: each of those returns is refused.
+        for (const each of this.hooks) this.crossCredits.add(each);
+        const mine = this.rules.states.find((each) => each.code === (state === undefined ? undefined : this.wordsOf(personId, state)));
+        notes.push(`Your ${mine?.name ?? "state"} return and your ${other.name} return each credit the tax of the other, so each waits on the other: Taxi doesn't work out which comes first, and doesn't prepare them`);
+        return MISSING;
+      } finally {
+        this.hooks.pop();
+      }
+    }
+    return this.formula(formula.args[1]!, personId, reads, notes, state);
+  }
+
+  /** Whether a value, or one it read, says why it isn't worked out (an unsupported() reason). */
+  private refusedOn(key: string): boolean {
+    const seen = new Set<string>();
+    const next = [key];
+    while (next.length > 0) {
+      const each = next.pop()!;
+      if (seen.has(each)) continue;
+      seen.add(each);
+      const node = this.node(each);
+      if ((node.notes?.length ?? 0) > 0) return true;
+      next.push(...node.reads);
+    }
+    return false;
+  }
+
   /** A code box's key, when it is a box the person picks (SlipType.asked, a 1099-R's CA5B): read, so the return names it. */
   private askedCode(personId: string, codePath: string[]): string[] {
     const slip = this.rules.slips.get(codePath[codePath.length - 2]!);
     return slip?.asked[codePath[codePath.length - 1]!.slice("box".length)] === undefined ? [] : [this.key(personId, codePath)];
   }
 
-  /** `viewer` is the person whose return is explained: the other person's values are named `spouse.`. */
-  private explainKey(key: string, ref: string, viewer: string): Explanation {
+  /**
+   * `viewer` is the person whose return is explained: the other person's values are named `spouse.`. A value read again
+   * under another line of the same explanation shares the explanation written the first time (`explained`), so an
+   * explanation is as big as the values it reads, not the paths to them: without it, a 2026 US return's Total payments
+   * wrote out the tax on line 18 again under every line of Form 8880 that reads the tax left, up to hundreds of millions
+   * of entries.
+   */
+  private explainKey(key: string, ref: string, viewer: string, explained: Map<string, Explanation>): Explanation {
+    const known = explained.get(`${key} ${ref}`);
+    if (known) return known;
     const node = this.node(key);
     const nameOf = (read: string) => {
       const colon = read.indexOf(":");
@@ -1053,8 +1221,8 @@ export class Evaluation {
     };
     const inputs = node.items
       ? node.items.map((item) => ({ ref, label: item.label, value: item.value.toString(), status: "complete" as const, inputs: [] }))
-      : node.reads.map((read) => this.explainKey(read, nameOf(read), viewer));
-    return {
+      : node.reads.map((read) => this.explainKey(read, nameOf(read), viewer, explained));
+    const explanation: Explanation = {
       ref,
       label: node.label,
       value: display(node.value),
@@ -1064,6 +1232,8 @@ export class Evaluation {
       ...(node.notes === undefined ? {} : { notes: node.notes }),
       inputs,
     };
+    explained.set(`${key} ${ref}`, explanation);
+    return explanation;
   }
 }
 

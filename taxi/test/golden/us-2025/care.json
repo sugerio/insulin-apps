@@ -102,7 +102,8 @@
 "careDisabledMonths":"0",
 "earlierMarriageInCommunityState":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -222,7 +223,9 @@
 "careNextYearPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["partnerNotMarried"]
 }
@@ -476,6 +479,7 @@
 "livedApartLastSixMonths":true,
 "exclusionEarlierYear":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
@@ -566,7 +570,9 @@
 "careSpouseStudentOrDisabled":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -658,7 +664,9 @@
 "legalSeparationApart":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },
@@ -762,6 +770,7 @@
 "exclusionEarlierYear":false,
 "spouseItemizes":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
@@ -827,6 +836,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["partnerNotMarried"]
@@ -1018,6 +1028,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -1027,6 +1038,7 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare","householdEmployer","priorYearCare","careBenefitsCarriedOver","partnerNotMarried"]
@@ -1170,6 +1182,7 @@
 "earlierMarriageInCommunityState":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -1180,7 +1193,8 @@
 "careStudentMonths":"9",
 "careDisabledMonths":"0",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",

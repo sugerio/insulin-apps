@@ -85,8 +85,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -1053,6 +1053,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -1307,6 +1308,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1547,7 +1549,7 @@
 }
 },
 "ct-hoh-claimable-filer":{
-"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5",
+"about":"Connecticut, head of household whom another taxpayer can claim, $20,000 of wages: Connecticut reads only the filing status, head of household (exemption $19,000, personal tax credit 75%): tax $5. The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1582,7 +1584,8 @@
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -1702,6 +1705,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1837,6 +1841,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2127,6 +2132,7 @@
 "tin":"itin",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3058,6 +3064,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3141,8 +3148,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -3162,6 +3169,7 @@
 "brokerBasisCorrection":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3236,7 +3244,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"ctOtherCredits":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"ctOtherCredits":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -3469,6 +3485,7 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3553,7 +3570,7 @@
 }
 },
 "ct-property-tax-credit-capped":{
-"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14)",
+"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14). The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3589,7 +3606,8 @@
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3719,6 +3737,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4316,6 +4335,7 @@
 "indirectRollover":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -4327,7 +4347,8 @@
 "hasWages":false,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -4572,6 +4593,7 @@
 "isBlind":true,
 "ctExemptInterest":"100",
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4683,7 +4705,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"CT","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -5395,6 +5419,7 @@
 "ctUseTax775":"93",
 "ctUseTax299":"299",
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

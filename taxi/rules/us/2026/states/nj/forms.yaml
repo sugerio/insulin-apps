@@ -73,6 +73,7 @@ forms:
       "41": line.NJ1040.41
       "42": line.NJ1040.42
       "43": line.NJ1040.43
+      "44": line.NJ1040.44
       "45": line.NJ1040.45
       "50": line.NJ1040.50
       "54": line.NJ1040.54
@@ -150,6 +151,36 @@ forms:
       names: { text: returnNames }
       "2": line.NJDOP.2
       "4": { value: line.NJDOP.4, zero: true }
+  # Schedule NJ-COJ (schedulenjcoj.pdf; SUG-13783 §4, §8), with the NJ-1040 that claims its credit on line 44: line 3 as
+  # the percentage the form prints ("%" after the box, seven decimals of the ratio), column A only with the property tax
+  # benefit, and line 10's No (a Yes is refused, NJSCOPE.coj1). The jurisdiction's name and code (line 1) stay for the
+  # person, as Finish's note says; line 10's office and days aren't asked.
+  NJCOJ:
+    title: Schedule NJ-COJ, Credit for Income or Wage Taxes Paid to Other Jurisdiction
+    url: https://www.nj.gov/treasury/taxation/pdf/current/schedulenjcoj.pdf
+    # Its boxes have no cents: its amounts in whole dollars (each rounded to the dollar, as [I-26] p.4 allows), and
+    # line 3 the percentage with all five of its decimals (the ratio's seven), 100.00000 for a ratio of 1.
+    wholeDollars: true
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJCOJ.applies == 1'
+    fields:
+      names: { text: returnNames }
+      "1": line.NJCOJ.1
+      "2": line.NJCOJ.2
+      "3": { value: line.NJCOJ.3 * 100, decimals: 5, fixed: true }
+      4A: { value: line.NJCOJ.4, when: "line.NJ.worksheetH == 1" }
+      4B: line.NJCOJ.4
+      5a: { value: line.NJCOJ.5a, when: "line.NJ.worksheetH == 1" }
+      5A: { value: line.NJCOJ.5A, when: "line.NJ.worksheetH == 1" }
+      6A: { value: line.NJCOJ.6A, when: "line.NJ.worksheetH == 1" }
+      6B: line.NJCOJ.6B
+      7A: { value: line.NJCOJ.7A, when: "line.NJ.worksheetH == 1" }
+      7B: line.NJCOJ.7B
+      8A: { value: line.NJCOJ.8A, when: "line.NJ.worksheetH == 1" }
+      8B: line.NJCOJ.8B
+      9a: line.NJCOJ.9a
+      9A: { value: line.NJCOJ.9A, when: "line.NJ.worksheetH == 1" }
+      9B: line.NJCOJ.9B
+      telecommuteNo: { tick: "not answer.njTelecommuteNJ" }
   # Schedule NJ-HCC (schedule-njhcc.pdf), required over the filing threshold: Part I's Yes, as everyone in the tax
   # household was covered (a No is refused, NJSCOPE.hcc), or the filer can be claimed as a dependent ([I-26] p.38).
   NJHCC:

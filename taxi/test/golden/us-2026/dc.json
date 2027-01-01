@@ -222,6 +222,7 @@
 "priorYearCare":false,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -320,6 +321,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -418,6 +420,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -510,6 +513,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -603,6 +607,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -696,6 +701,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -794,6 +800,7 @@
 "nomineeAmounts":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1514,6 +1521,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2025,6 +2033,7 @@
 "careBenefitsCarriedOver":"0",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3515,12 +3524,18 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","qualifyingChildOfOther"]
 },
 "p2":{
-"differ":{"dcJointAccountIncome":"0","priorDisallowedEic":false,"priorDisallowedCtc":false},
+"differ":{
+"dcJointAccountIncome":"0",
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
+},
 "absent":[
 "paidForCare",
 "hasMarketplace",
@@ -3643,12 +3658,13 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
 "p2":{
-"differ":{"hasWages":false,"dcJointAccountIncome":"0"},
+"differ":{"hasWages":false,"dcJointAccountIncome":"0","hasSaverContributions":false},
 "absent":[
 "hasMarketplace",
 "extensionPayment",
@@ -4045,6 +4061,7 @@
 "dcKeepChildCare":true,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4173,6 +4190,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4402,7 +4420,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"hasSSN":true
+"hasSSN":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -4545,6 +4564,7 @@
 "legalSeparationApart":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["qualifyingChildOfOther"]
@@ -5302,6 +5322,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "dcJointAccountIncome":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState","qualifyingChildOfOther"]
@@ -5314,7 +5335,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"dcJointAccountIncome":"0"
+"dcJointAccountIncome":"0",
+"hasSaverContributions":false
 },
 "absent":[
 "paidForCare",
@@ -5537,7 +5559,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"isBlind":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false},
+"differ":{
+"hasInterest":true,
+"isBlind":true,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+},
 "absent":["qualifyingChildOfOther"]
 }
 },
@@ -6198,6 +6226,7 @@
 "legalSeparationApart":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6325,6 +6354,7 @@
 "legalSeparationApart":false,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6415,7 +6445,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"dcCollegeSavings":"4500","nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"dcCollegeSavings":"4500",
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

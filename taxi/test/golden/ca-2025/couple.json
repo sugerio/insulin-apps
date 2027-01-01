@@ -92,13 +92,13 @@
 "family":{
 "maritalStatus":"married",
 "dependants":[
-{"id":"d1","name":"Noah Gagnon","birthDate":"2016-05-10"},
-{"id":"d2","name":"Léa Gagnon","birthDate":"2020-09-01"},
-{"id":"d3","name":"Jade Gagnon","birthDate":"2024-11-14"}
+{"id":"d1","name":"Noah Gagnon","birthDate":"2016-05-10","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Léa Gagnon","birthDate":"2020-09-01","answers":{"qcDrugDependentChild":true}},
+{"id":"d3","name":"Jade Gagnon","birthDate":"2024-11-14","answers":{"qcDrugDependentChild":true}}
 ]
 },
 "answers":{
-"p1":{"differ":{"homeOfficeExpenses":"4000","homeOfficeShare":"15"}},
+"p1":{"differ":{"homeOfficeExpenses":"4000","homeOfficeShare":"15","qcScheduleDLivedAlone":false}},
 "p2":{
 "differ":{
 "rrspDeduction":"0",
@@ -110,7 +110,10 @@
 "studentLoanInterest":"300",
 "medicalExpenses":"3200",
 "childActivityFees":"400",
-"childCareExpenses":"10500"
+"childCareExpenses":"10500",
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no",
+"qcScheduleDLivedAlone":false
 }
 }
 },
@@ -316,7 +319,7 @@
 "QCP.49":"41000",
 "QCP.64":"129000",
 "QCP.72":"15934",
-"QCP.76":"3983.5",
+"QCP.76":"1848.34",
 "QCP.83":"11048.7",
 "QCR.14":"88000",
 "QCR.20":"10000",

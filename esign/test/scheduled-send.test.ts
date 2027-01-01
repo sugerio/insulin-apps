@@ -561,6 +561,14 @@ test('two runs at once never send a draft twice', async () => {
 });
 
 const leaseRow = (h: Awaited<ReturnType<typeof setup>>) => h.db.prepare("SELECT value FROM app_settings WHERE name = 'scheduled_lease'").first<{ value: string }>();
+/**
+ * Waits until a run is held at its question (`held`, which `hold` resolves) while `runs` go on: if they end first, the
+ * test fails with `never`, naming the question never reached, and if one of them fails, with its error, rather than
+ * waiting on `held` until the job's timeout.
+ */
+async function heldAt(held: Promise<void>, runs: Promise<unknown>, never: string) {
+  assert.ok(await Promise.race([held.then(() => true), runs.then(() => false)]), never);
+}
 
 test('two runs at once: one takes the run lease and does the work, the other returns without asking or sending', async () => {
   // The budget on a virtual clock, so that the three sends fit on any machine; the lease, on the wall clock, is read
@@ -573,11 +581,15 @@ test('two runs at once: one takes the run lease and does the work, the other ret
     reached();
     return released;
   });
+  // The ticks started, which finish before Miniflare is disposed, whatever failed.
+  const running: ReturnType<typeof h.tick>[] = [];
   try {
     const ids = [await draft('org-a', 'a'), await draft('org-b', 'b'), await draft('org-c', 'c')];
     const started = Date.now();
-    const ticks = Promise.all([h.tick(), h.tick()]);
-    await atQuestion;
+    running.push(h.tick(), h.tick());
+    const ticks = Promise.all(running);
+    // Until both end: the run that stands aside may return before org-a is asked.
+    await heldAt(atQuestion, ticks, 'neither run reached the question about org-a: both returned first');
     const held = await leaseRow(h);
     release();
     const runs = await ticks;
@@ -588,7 +600,7 @@ test('two runs at once: one takes the run lease and does the work, the other ret
     const lease = JSON.parse(held!.value) as { id: string; until: number };
     assert.ok(lease.until > started + REAL.budgetMs && lease.until <= Date.now() + REAL.budgetMs + 20_000, `a little longer than the budget: ${lease.until - started} ms`);
     assert.equal(await leaseRow(h), null, 'released at the end');
-  } finally { await h.mf.dispose(); }
+  } finally { release(); await Promise.allSettled(running); await h.mf.dispose(); }
 });
 
 test("a crashed run's lease holds the next run off until it lapses; then the next run takes it over and sends", async () => {
@@ -642,23 +654,36 @@ test('100 organizations with three drafts each, sends fitting the budget: every 
   } finally { await h.mf.dispose(); }
 });
 
-test('a run that outlives its lease leaves the cursor to the run that took it over: org-c is served within the 3 runs that keep their lease', async () => {
+test('a run that outlives its lease leaves the cursor to the run that took it over: org-c is served within the 3 runs that keep their lease', async (t) => {
   let reached!: () => void, release!: () => void, held = false;
   const atQuestion = new Promise<void>((resolve) => { reached = resolve; });
   const released = new Promise<void>((resolve) => { release = resolve; });
   // Run 1's question about org-c waits until released, as a database answer delayed past its lease would; later
-  // questions are answered at once. One send a run.
-  const { h, draft, statuses } = await slowPlatform({}, { budgetMs: 1, statusTimeoutMs: 10_000 }, (org) => {
+  // questions are answered at once. One send a run, and the longest wait organizationNow gives a question (it caps any
+  // longer one at STATUS_TIMEOUT_MS).
+  const { h, draft, statuses } = await slowPlatform({}, { budgetMs: 1, statusTimeoutMs: STATUS_TIMEOUT_MS }, (org) => {
     if (org !== 'org-c' || held) return undefined;
     held = true;
     reached();
     return released;
   });
   const cursor = async () => (await h.db.prepare("SELECT json_extract(value, '$') AS org FROM app_settings WHERE name = 'scheduled_cursor'").first<{ org: string }>())?.org;
+  const running: ReturnType<typeof h.tick>[] = [];
   try {
     const a1 = await draft('org-a', 'a-1'), b1 = await draft('org-b', 'b-1'), b2 = await draft('org-b', 'b-2'), c = await draft('org-c', 'c');
+    // Run 1's questions are asked with signals that never abort (organizationNow's AbortSignal.timeout), so org-c's
+    // stays unanswered until released: a real one would abandon it after 5 s, and runs 2 and 3 can take longer than
+    // that on a slow machine, letting run 1 go on early. Released late, its answer may still be dropped as late, which
+    // changes nothing: run 1's one send is org-a's. Only run 1's: the runs after it have the real waits.
+    const waits = t.mock.method(AbortSignal, 'timeout', () => new AbortController().signal);
     const run1 = h.tick();
-    await atQuestion;
+    running.push(run1);
+    let pending = true;
+    run1.then(() => { pending = false; }, () => { pending = false; });
+    // Only until it is held: run 1 stays pending through runs 2 and 3.
+    await heldAt(atQuestion, run1, 'run 1 never reached its question about org-c: it returned first');
+    waits.mock.restore();
+    assert.equal(waits.mock.callCount(), 3, "run 1's three questions, org-c's among them, asked with the signals that never abort");
     // Run 1's lease lapses (as 30 seconds on), and a draft of org-a due before a-1 comes in.
     await h.db.prepare("UPDATE app_settings SET value = json_set(value, '$.until', ?1) WHERE name = 'scheduled_lease'").bind(Date.now() - 1).run();
     const a0 = await draft('org-a', 'a-0');
@@ -669,13 +694,14 @@ test('a run that outlives its lease leaves the cursor to the run that took it ov
     assert.deepEqual(await statuses([a0, a1, b1, b2, c]), ['IN_PROGRESS', 'DRAFT', 'IN_PROGRESS', 'DRAFT', 'DRAFT']);
     assert.equal(await cursor(), 'org-b');
     // Run 1 goes on: it sends a-1, as it read it, and leaves the cursor where run 3 left it.
+    assert.ok(pending, 'run 1 still held at its question about org-c');
     release();
     assert.equal((await run1).scheduledSent, 1, 'run 1, past its lease');
     assert.deepEqual(await statuses([a1]), ['IN_PROGRESS']);
     assert.equal(await cursor(), 'org-b', 'not moved back to org-a');
     assert.equal((await h.tick()).scheduledSent, 1, 'run 4');
     assert.deepEqual(await statuses([b2, c]), ['DRAFT', 'IN_PROGRESS'], "org-c's turn, at the third run that kept its lease");
-  } finally { await h.mf.dispose(); }
+  } finally { release(); await Promise.allSettled(running); await h.mf.dispose(); }
 });
 
 test("each wave of questions and first sends within the budget less a question's wait, two waves not: 20 organizations a run, so 25 are first served within ceil(25 / 20) ticks", async () => {

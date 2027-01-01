@@ -5,7 +5,7 @@ import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/s
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
-import { goldenInput } from "../support/golden.ts";
+import { goldenInput, goldenNames } from "../support/golden.ts";
 import { listedOf } from "../support/state-list.ts";
 
 // Delaware's 2026 resident return (rules/us/2026/states/de/, SUG-12300, from SUG-11026's figures): what its golden cases
@@ -447,7 +447,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
   it("gives Filing Status 4's earned income tax credit to one column only, the one with the greater line 33, and files the balance it was compared on", () => {
     // $20,000 and $15,000 of wages with three children: a federal earned income credit, and Filing Status 4 compared.
     const input = withWages("de-joint-children", { p1: "20000", p2: "15000" });
-    const benefit = { publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes", wantsPublicBenefit: "yes", priorDisallowedEic: false };
+    const benefit = { publicBenefitEligible: "yes", publicBenefitEligibleJoint: "yes", wantsPublicBenefit: "yes", priorDisallowedEic: false, hasSaverContributions: false };
     input.answers = { ...input.answers, p1: { ...input.answers.p1, ...benefit }, p2: { ...input.answers.p2, ...benefit } };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.result().people.flatMap((person) => person.missing.map((each) => each.question))).toEqual([]);
@@ -526,7 +526,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("de-single"));
     expect(single).toEqual(expect.arrayContaining(["de529", "deAble", "deEstimatedPayments", "deExtensionPayment", "deOtherAdditions", "deOtherSubtractions", "deOtherCredits"]));
-    for (const id of ["deMilitaryPension", "deJointAccount", "deJointAccountIncome", "deSpouseItemizes", "deSpouseNoIncome", "deLocalIncomeTax", "deUnionDues"]) {
+    for (const id of ["deMilitaryPension", "deJointAccount", "deJointAccountIncome", "deSpouseItemizes", "deSpouseNoIncomeNoReturn", "deLocalIncomeTax", "deUnionDues"]) {
       expect(single, id).not.toContain(id);
     }
     expect(asked(golden("de-pension-under-60"))).toContain("deMilitaryPension");
@@ -544,7 +544,7 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(asked(treasury)).not.toContain("deJointAccount");
     expect(asked(golden("de-joint-account"))).toEqual(expect.arrayContaining(["deJointAccount", "deJointAccountIncome"]));
     expect(asked(golden("de-joint-children"))).not.toContain("deJointAccount");
-    expect(asked(golden("de-separate-spouse-not-in-taxi"))).toEqual(expect.arrayContaining(["deSpouseItemizes", "deSpouseNoIncome"]));
+    expect(asked(golden("de-separate-spouse-not-in-taxi"))).toEqual(expect.arrayContaining(["deSpouseItemizes", "deSpouseNoIncomeNoReturn"]));
     expect(asked(golden("de-itemized-not-federal"))).toEqual(expect.arrayContaining(["deLocalIncomeTax", "deUnionDues"]));
     expect(single).toContain("deVolunteerFirefighter");
     for (const id of ["deDomicile3Years", "deDisabled"]) expect(single, id).not.toContain(id);
@@ -562,17 +562,82 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(help).not.toContain("From an account you hold jointly with your spouse, enter your half");
   });
 
-  it("says what a separate return claims for a spouse with no income who isn't in Taxi, and that it leaves out their 65 or over and blind boxes", () => {
-    expect(rules.questions.get("deSpouseNoIncome")!.help).not.toMatch(/65 or over|blind/);
+  it("says what a separate return claims for a spouse with no income who isn't in Taxi, that Taxi follows the IRS's instructions, and that it leaves out their 65 or over and blind boxes", () => {
+    const question = rules.questions.get("deSpouseNoIncomeNoReturn")!;
+    expect(question.ask).toBe("Your spouse had no gross income in 2026, isn't filing a 2026 federal return, and nobody can claim them as a dependent");
+    expect(question.help).toContain("With a Yes, your separate Delaware return claims your spouse's $110 personal credit too (Form PIT-RES, line 27a).");
+    expect(question.help).toContain(
+      "Taxi follows the IRS's instructions, which count a spouse's exemption on a separate return only when the spouse files no return; Delaware's statute (30 Del. C. 1110(b)(1), with IRC 151(b)) doesn't name that condition.",
+    );
+    // A No may be the spouse's income: the help never says what a No means.
+    expect(question.help).not.toMatch(/65 or over|blind|\bNo\b/);
     expect(delaware.disclosures).toContain(
       "the 65 or over and blind boxes of a spouse with no gross income whom nobody can claim, on a separate return (line 21),",
     );
   });
 
-  // SUG-13084 L2: with both spouses in Taxi, a separate return counts no personal credit for a spouse with no gross
-  // income (DEJ.exemptions counts one only with DER.spouseOutside); until SUG-13097 computes it, Finish names it.
-  it("names line 27a's personal credit of a spouse in Taxi with no gross income among what a separate return leaves out", () => {
-    expect(delaware.disclosures).toContain("and that spouse's personal credit when Taxi prepares their return too (line 27a),");
+  // Card 82de0c8c (SUG-13092): a spouse whose return Taxi prepares files one, so the IRS's test gives the filer no $110
+  // for them, and Finish no longer invites the person to add it (PR #241's interim clause, SUG-13084 L2).
+  it("doesn't name line 27a's personal credit of a spouse in Taxi among what a separate return leaves out", () => {
+    expect(delaware.disclosures).not.toContain("line 27a");
+    expect(delaware.disclosures).not.toContain("personal credit");
+  });
+
+  // Card 82de0c8c (SUG-13092, SUG-14064): a separate return's spouse who isn't in Taxi gives the filer their $110 (line
+  // 27a) only with no gross income, no federal return of their own and nobody who can claim them (the IRS's test). The
+  // question asked before without the filing condition (deSpouseNoIncome) stays a question of the year, so an answer
+  // saved under it isn't refused as unused, but nothing reads it.
+  it("asks whether a separate return's spouse not in Taxi files a federal return, and reads no answer saved before without that condition", () => {
+    const yes = golden("de-separate-spouse-no-income");
+    expect(asked(yes)).toContain("deSpouseNoIncomeNoReturn");
+    expect(lineOf(yes, "PITRES.27a")).toBe("220");
+    expect(lineOf(golden("de-separate-spouse-no-income", { p1: { deSpouseNoIncomeNoReturn: false } }), "PITRES.27a")).toBe("110");
+    // Only on a separate return whose spouse isn't in Taxi: not both spouses' separate returns, a joint one or a head of
+    // household's, nor a single person's.
+    const people = (name: string) => goldenInput(`us-2026/${name}`).people.map((each) => each.id);
+    // A Yes stored there (saved while the person's return was one that asks it) changes nothing.
+    for (const name of ["de-separate", "de-single", "de-joint-children", "de-married-hoh"]) {
+      for (const person of people(name)) {
+        const stale = golden(name, Object.fromEntries(people(name).map((each) => [each, { deSpouseNoIncomeNoReturn: true }])));
+        expect(asked(golden(name), person), `${name} ${person}`).not.toContain("deSpouseNoIncomeNoReturn");
+        expect(asked(stale, person), `${name} ${person}`).not.toContain("deSpouseNoIncomeNoReturn");
+        expect(lineOf(stale, "DE.exemptions", person), `${name} ${person}`).toBe(lineOf(golden(name), "DE.exemptions", person));
+        expect(unhandled(stale, person), `${name} ${person}`).toEqual(unhandled(golden(name), person));
+      }
+    }
+    // The old question is never asked, in any of Delaware's cases.
+    for (const name of goldenNames("us-2026").filter((each) => each.startsWith("de-"))) {
+      for (const person of people(name)) expect(asked(golden(name), person), `${name} ${person}`).not.toContain("deSpouseNoIncome");
+    }
+    // A return saved with only the old question's Yes: the filer's own $110, nothing unhandled, and the new question not
+    // answered yet.
+    const before = golden("de-separate-spouse-no-income");
+    delete before.answers.p1!.deSpouseNoIncomeNoReturn;
+    before.answers.p1 = { ...before.answers.p1, deSpouseNoIncome: true };
+    expect(lineOf(before, "DE.exemptions")).toBe("1");
+    expect(lineOf(before, "PITRES.27a")).toBe("110");
+    expect(unhandled(before)).toEqual([]);
+    const result = new Evaluation(rules, before).result().people.find((each) => each.personId === "p1")!;
+    expect(result.estimates.map((each) => each.question)).toEqual(["deSpouseNoIncomeNoReturn"]);
+    expect(blockers(before).p1).toEqual([
+      "Not answered yet: Your spouse had no gross income in 2026, isn't filing a 2026 federal return, and nobody can claim them as a dependent.",
+    ]);
+    // Answered now, beside the old Yes: two $110s with a Yes, one with a No.
+    const answered = (given: boolean): EngineInput => ({ ...before, answers: { p1: { ...before.answers.p1, deSpouseNoIncomeNoReturn: given } } });
+    expect(lineOf(answered(true), "PITRES.27a")).toBe("220");
+    expect(lineOf(answered(false), "PITRES.27a")).toBe("110");
+    expect(unhandled(answered(false))).toEqual([]);
+  });
+
+  // A spouse who itemizes on their own U.S. return files one (as the federal SCOPE.separateSpouse reads spouseItemizes), so
+  // the IRS's test gives the filer no $110 for them: the question isn't asked, and a Yes stored before counts nothing.
+  it("doesn't ask about a spouse who itemizes on their own U.S. return, and counts no $110 for them", () => {
+    const itemizes = golden("de-separate-spouse-no-income", { p1: { spouseItemizes: true } });
+    expect(asked(itemizes)).toContain("spouseItemizes");
+    expect(asked(itemizes)).not.toContain("deSpouseNoIncomeNoReturn");
+    expect(lineOf(itemizes, "DE.exemptions")).toBe("1");
+    expect(lineOf(itemizes, "PITRES.27a")).toBe("110");
+    expect(unhandled(itemizes)).toEqual([]);
   });
 
   it("says the list's sentence with the Division's own fill-in forms, last in Finish and once on the worksheet", () => {

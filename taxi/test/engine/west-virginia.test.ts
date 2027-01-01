@@ -232,7 +232,7 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     const plan = golden("wv-joint-seniors", { p2: { hasWages: true } });
     plan.slips = [...plan.slips, { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Old Co", boxes: { "1": "4000", "11": "4000", NQ: "4000", "15": "WV", "16": "4000" } }];
     expect([lineOf(plan, "S1.8t"), ...shares(plan)]).toEqual(["4000", "49000", "42000", "7000", "8000", "6000"]);
-    const months = { careStudentMonths: "0", careDisabledMonths: "0" };
+    const months = { careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlanOrInWages: false };
     const care = golden("wv-joint-seniors", { p1: months, p2: months });
     care.slips = care.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "2000" } } : slip));
     expect([lineOf(care, "F1040.1e"), ...shares(care)]).toEqual(["2000", "47000", "44000", "3000", "8000", "2000"]);

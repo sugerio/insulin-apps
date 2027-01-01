@@ -1,0 +1,285 @@
+# Schedule NJ-COJ, New Jersey's credit for income taxes paid to other jurisdictions, for a full-year resident whose wages
+# another state taxed, with Worksheet I; and the New Jersey–Pennsylvania agreement (Figures SUG-13783 §4 to §6 and §11,
+# which replace SUG-12307's; Build SUG-12312, B3 of SUG-12266's plan). Taxi Lead's decisions on SUG-12307 (card
+# a99d94d3, 2026-12-30) are the figures' "Decisions".
+#
+# The short names in a source are these documents ([CUR] is https://www.nj.gov/treasury/taxation/pdf/current/):
+#   [COJ-26]: 2026 Schedule NJ-COJ, [CUR]schedulenjcoj.pdf (SHA-256 8f57b4ff…3c8c)
+#   [GIT-3W]: GIT-3W, Credit for Income Taxes Paid to Other Jurisdictions (Wage Income), January 2026,
+#     https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git3w.pdf
+#   [RECIP]: PA/NJ Reciprocal Income Tax Agreement, https://www.nj.gov/treasury/taxation/njit25.shtml
+#   [I-26]: the 2026 NJ-1040 instructions, as in state.yaml
+#
+# Which states: one Schedule NJ-COJ for the one other state the Forms W-2 report wages or tax to (box 15, with box 16 or 17)
+# of those that tax a New Jersey resident's wages there (creditState: other-states.yaml `wages: taxed`, and no agreement
+# leaving them to New Jersey). Pennsylvania's agreement leaves a New Jersey resident's compensation to New Jersey, which
+# taxes it on line 15 with no credit ([RECIP]; GIT-3W p.10), and Finish names Pennsylvania's refund of what it withheld
+# (shared/print.ts otherStateWages); a state with no tax on wages gives none. A second such state, a local tax Taxi can't
+# place, a W-2 that names no state, and income other than wages taxed by the other state (by the amounts, or as the
+# person answers) are refused (NJSCOPE.coj*).
+#
+# The other state's tax and the income it taxed come through the hook (otherStateTax, otherStateIncome; rules.ts
+# StateReturn.creditHook): the lines that state's entry names, on the person's return there, when Taxi prepares it, and
+# otherwise the two amounts Schedule NJ-COJ asks (njCojIncome for line 1, njCojTax for box 9a), required answers. No state
+# names its lines yet (New York's IT-203 build, SUG-12313, does), so today they are asked of everyone with an NJ-COJ.
+# A joint NJ-1040's schedule is on the person preparing's return, with both spouses' W-2s.
+lines:
+  NJCOJ.states:
+    label: The other states whose taxed wages this NJ-1040's Forms W-2 show (Schedule NJ-COJ's jurisdictions)
+    formula: >-
+      if(line.NJ.joint == 1, if(creditStates(W2.box16, W2.box17, W2.box15) == 1 and creditStates(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15) == 1
+      and creditState(W2.box16, W2.box17, W2.box15) == creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15), 1,
+      creditStates(W2.box16, W2.box17, W2.box15) + creditStates(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), creditStates(W2.box16, W2.box17, W2.box15))
+    source: >-
+      [I-26] pp.31-33, Line 44: a credit for income or wage tax paid to another state on income New Jersey also taxes,
+      one Schedule NJ-COJ per jurisdiction; [RECIP] and GIT-3W p.10: none for Pennsylvania compensation
+  # Asked only where the credit can change the tax: a return New Jersey taxes (line 29 over the threshold), with taxable
+  # income before the property tax deduction (line 39).
+  NJCOJ.applies:
+    label: The NJ-1040 has a Schedule NJ-COJ, for one other state's tax on wages (1 for yes)
+    formula: "if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states == 1, 1, 0)"
+  NJCOJ.wages:
+    label: Wages the Forms W-2 report to the other state of Schedule NJ-COJ (box 16)
+    formula: >-
+      if(line.NJCOJ.applies == 1,
+      sumWhere(W2.box16, W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)))
+      + if(line.NJ.joint == 1, sumWhere(spouse.W2.box16, spouse.W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15))), 0), 0)
+  NJCOJ.taxedIncome:
+    label: The income the other state taxed, from its return Taxi prepares or as entered for Schedule NJ-COJ's line 1
+    formula: >-
+      if(line.NJCOJ.applies == 1, round(otherStateIncome(if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15),
+      creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), answer.njCojIncome), 0), 0)
+    source: >-
+      [I-26] p.32, Line 1: each item of income properly taxed by the other jurisdiction, after its adjustments; for New
+      York, the New York State amount actually taxed (Form IT-203), never the federal column
+  NJCOJ.1:
+    label: "Schedule NJ-COJ, line 1: income properly taxed by both New Jersey and the other jurisdiction"
+    formula: "min(line.NJCOJ.taxedIncome, line.NJCOJ.2)"
+    source: "[COJ-26] line 1: \"The amount on line 1 cannot exceed the amount on line 2\"; [I-26] p.32"
+  NJCOJ.2:
+    label: "Schedule NJ-COJ, line 2: income subject to tax by New Jersey (NJ-1040, line 29)"
+    formula: "if(line.NJCOJ.applies == 1, line.NJ1040.29, 0)"
+  NJCOJ.3:
+    label: "Schedule NJ-COJ, line 3: the maximum allowable credit percentage (line 1 divided by line 2), to seven decimals"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJCOJ.2 > 0, round(line.NJCOJ.1 / line.NJCOJ.2, 7), 0)"
+    source: "[I-26] p.33, Line 3: \"Carry your results to seven decimal places, rounding up if the seventh place is 5 or more\""
+  NJCOJ.4:
+    label: "Schedule NJ-COJ, line 4: taxable income (NJ-1040, line 39)"
+    formula: "if(line.NJCOJ.applies == 1, line.NJ1040.39, 0)"
+  # Column A, with the property tax deduction, only for someone eligible for the property tax benefit (Worksheet H);
+  # column B, without it, always ([COJ-26]: "If you are not eligible, only complete column B").
+  NJCOJ.5a:
+    label: "Schedule NJ-COJ, box 5a: Worksheet H, line 1"
+    formula: "if(line.NJCOJ.applies == 1, line.NJWSH.1, 0)"
+  NJCOJ.5A:
+    label: "Schedule NJ-COJ, line 5, column A: the property tax deduction (Worksheet H, line 2)"
+    formula: "if(line.NJCOJ.applies == 1, line.NJWSH.2, 0)"
+  NJCOJ.6A:
+    label: "Schedule NJ-COJ, line 6, column A: line 4 less line 5"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, max(0, line.NJCOJ.4 - line.NJCOJ.5A), 0)"
+  NJCOJ.7A:
+    label: "Schedule NJ-COJ, line 7, column A: the tax on line 6 (Worksheet H, line 6, column A)"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, line.NJWSH.6A, 0)"
+    source: "[COJ-26] line 7: from the Tax Table or Tax Rate Schedules, as NJ-1040 line 43"
+  NJCOJ.8A:
+    label: "Schedule NJ-COJ, line 8, column A: the allowable credit (line 7 times line 3)"
+    formula: "round(line.NJCOJ.7A * line.NJCOJ.3, 0)"
+  NJCOJ.6B:
+    label: "Schedule NJ-COJ, line 6, column B: line 4"
+    formula: "line.NJCOJ.4"
+  NJCOJ.7B:
+    label: "Schedule NJ-COJ, line 7, column B: the tax on line 6"
+    formula: >-
+      if(line.NJCOJ.6B <= 0, 0, round(if(line.NJ.tableB == 1,
+      bracket(param.njRatesB, if(line.NJCOJ.6B < param.njTaxTableLimit, floor(line.NJCOJ.6B, 50) + 25, line.NJCOJ.6B)),
+      bracket(param.njRatesA, if(line.NJCOJ.6B < param.njTaxTableLimit, floor(line.NJCOJ.6B, 50) + 25, line.NJCOJ.6B))), 0))
+    source: "[COJ-26] line 7: from the Tax Table or Tax Rate Schedules ([I-26] pp.54-63), as NJ-1040 line 43"
+  NJCOJ.8B:
+    label: "Schedule NJ-COJ, line 8, column B: the allowable credit (line 7 times line 3)"
+    formula: "round(line.NJCOJ.7B * line.NJCOJ.3, 0)"
+  NJCOJ.9a:
+    label: "Schedule NJ-COJ, box 9a: the income or wage tax paid to the other jurisdiction on line 1's income"
+    formula: >-
+      if(line.NJCOJ.applies == 1, round(otherStateTax(if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15),
+      creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), answer.njCojTax), 0), 0)
+    source: >-
+      [COJ-26] line 9; [I-26] p.34, box 9a: "the total tax liability to the other jurisdiction from the other
+      jurisdiction's tax return", after all its credits and before its payments; GIT-3W p.7, Actual Tax Paid to the
+      Other Jurisdiction
+  NJCOJ.9A:
+    label: "Schedule NJ-COJ, line 9, column A: the credit allowed (the lesser of line 8 and box 9a)"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, min(line.NJCOJ.8A, line.NJCOJ.9a), 0)"
+  NJCOJ.9B:
+    label: "Schedule NJ-COJ, line 9, column B: the credit allowed (the lesser of line 8 and box 9a)"
+    formula: "if(line.NJCOJ.applies == 1, min(line.NJCOJ.8B, line.NJCOJ.9a), 0)"
+  # Worksheet I ([I-26] pp.34-35), kept with the records: with a Schedule NJ-COJ, it chooses the property tax deduction
+  # or the credit (NJ.propertyTaxDeduction) in place of Worksheet H's line 7.
+  NJWSI.3A:
+    label: "Worksheet I, line 3, column A: Schedule NJ-COJ's line 7 less line 9"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, line.NJCOJ.7A - line.NJCOJ.9A, 0)"
+  NJWSI.3B:
+    label: "Worksheet I, line 3, column B: Schedule NJ-COJ's line 7 less line 9"
+    formula: "if(line.NJCOJ.applies == 1 and line.NJ.worksheetH == 1, line.NJCOJ.7B - line.NJCOJ.9B, 0)"
+  NJWSI.4:
+    label: "Worksheet I, line 4: the tax saved by the deduction (column B less column A)"
+    formula: "line.NJWSI.3B - line.NJWSI.3A"
+    source: "[I-26] p.35, Worksheet I, line 4: $50 or more, the property tax deduction (lines 41 to 44 from column A); otherwise the credit"
+  NJ1040.44:
+    label: "Credit for income taxes paid to other jurisdictions (Schedule NJ-COJ)"
+    formula: >-
+      if(line.NJCOJ.applies == 1, min(if(line.NJ.propertyTaxDeduction == 1, line.NJCOJ.9A, line.NJCOJ.9B), line.NJ1040.43), 0)
+    source: "[I-26] p.31, Line 44, and p.34: line 9 of the column Worksheet I chooses (column B without the property tax benefit), at most line 43"
+
+  # What Schedule NJ-COJ's first build doesn't take (SUG-13783 §11): each stops the printing, in the return's words.
+  NJSCOPE.coj1:
+    label: Worked in New Jersey for an employer outside it (Schedule NJ-COJ, line 10)
+    formula: >-
+      if(line.NJCOJ.applies == 1, if(answer.njTelecommuteNJ,
+      unsupported("You worked from New Jersey for an employer outside New Jersey (Schedule NJ-COJ, line 10): the other state may tax those days under its convenience of the employer rule, and Taxi doesn't work out Schedule NJ-COJ then"), 0), 0)
+    source: "[COJ-26] line 10; [I-26] p.35"
+  NJSCOPE.coj2:
+    label: Wages taxed by two or more other states
+    formula: >-
+      if(line.NJ.files == 1 and line.NJ.required == 1 and line.NJ1040.39 > 0 and line.NJCOJ.states > 1,
+      unsupported("Your forms show wages for more than one other state: New Jersey's credit then takes a Schedule NJ-COJ for each (with the Multiple Jurisdictions code on the NJ-1040, line 44), which Taxi doesn't prepare"), 0)
+    source: "[I-26] pp.31-33: one Schedule NJ-COJ for each jurisdiction, line 44 their total"
+  NJSCOPE.coj3:
+    label: Income other than wages taxed by the other state
+    formula: >-
+      if(line.NJCOJ.applies == 1 and line.NJCOJ.taxedIncome > line.NJCOJ.wages,
+      unsupported("Another state taxed more of your income than your wages there: Taxi works out Schedule NJ-COJ only for wages another state taxed"), 0)
+    source: "[I-26] p.32, Line 1: each item of income taxed by both; GIT-3B covers income other than wages"
+  # R-COJ3's own question (njCojOtherIncome): other income the other state taxed can be offset there by an exclusion,
+  # so line 1's entry need not pass the wages, and coj3's amounts miss it. Asked only with a Schedule NJ-COJ, of either
+  # spouse's income on a joint NJ-1040; a blank waits (no default), and a Yes refuses.
+  NJSCOPE.cojOtherIncome:
+    label: Income other than wages taxed by the other state, as answered
+    formula: >-
+      if(line.NJCOJ.applies == 1, if(answer.njCojOtherIncome == "yes",
+      unsupported("You answered that the other state taxed income other than wages: Taxi works out Schedule NJ-COJ only for wages another state taxed, so it doesn't prepare your New Jersey return"), 0), 0)
+    source: "[I-26] p.32, Line 1: each item of income taxed by both; GIT-3B covers income other than wages; SUG-13783 §11, R-COJ3"
+  # Decision 4 (card a99d94d3): Taxi reads W-2 box 20 only for New York City and Yonkers (slips.yaml; any other place's
+  # name is kept as printed, or the box left blank), so a local tax in box 19 for another place (Philadelphia's wage tax,
+  # which the agreement doesn't cover: [I-26] p.31) can't be placed. The NJ-1040 printed these returns without the credit
+  # before.
+  NJSCOPE.coj4:
+    label: A local income tax on a W-2 for a place other than New York City or Yonkers
+    formula: >-
+      if(line.NJ.files == 1 and sum(W2.box19) - sumWhere(W2.box19, W2.box20, "NYC", "YONKERS")
+      + if(line.NJ.joint == 1, sum(spouse.W2.box19) - sumWhere(spouse.W2.box19, spouse.W2.box20, "NYC", "YONKERS"), 0) > 0,
+      unsupported("A W-2 shows local income tax (box 19) without naming New York City or Yonkers as the place (box 20): Taxi can't tell which locality the tax belongs to, or what credit Schedule NJ-COJ allows for it, so it doesn't prepare your New Jersey return"), 0)
+    source: "[I-26] pp.31, 33 (a political subdivision's income or wage tax; Philadelphia's wage tax isn't covered by the agreement); GIT-3W pp.10-12"
+  # Yonkers's tax on the same wages as New York State's shares their schedule (box 9a's entry adds them: GIT-3W p.7);
+  # on different wages each takes one, which Taxi doesn't prepare. Each W-2 line counts once (a W-2 read as two slips):
+  # Yonkers tax (box 19) whose wages (box 18) aren't the New York wages (box 16) is refused, box 18 left blank included.
+  NJSCOPE.coj7:
+    label: Yonkers tax on wages other than the New York wages
+    formula: >-
+      if(line.NJ.files == 1 and sumWhere(W2.box19, W2.box20, "YONKERS") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box19, spouse.W2.box20, "YONKERS"), 0) > 0
+      and sumWhere(W2.box18, W2.box20, "YONKERS") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box18, spouse.W2.box20, "YONKERS"), 0)
+      != sumWhere(W2.box16, W2.box15, "NY") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box16, spouse.W2.box15, "NY"), 0),
+      unsupported("Taxi can't establish that New York and Yonkers taxed the same wages, so it can't tell whether their taxes share one Schedule NJ-COJ or take one each, and it doesn't prepare your New Jersey return"), 0)
+    source: "[I-26] pp.31-33; GIT-3W p.7: the same income taxed by a state and a jurisdiction within it is one schedule"
+  # The other state's tax withheld with no wages reported to it (box 16 blank or 0): line 1's wages can't be known.
+  NJSCOPE.cojWages:
+    label: Tax withheld for the other state of Schedule NJ-COJ with no wages reported to it
+    formula: >-
+      if(line.NJCOJ.applies == 1 and line.NJCOJ.wages == 0,
+      unsupported("A W-2 shows another state's income tax withheld (box 17) with no wages for that state (box 16): Taxi can't tell which of your wages that state taxed, so it doesn't work out Schedule NJ-COJ"), 0)
+    source: "[I-26] p.32, Line 1: the income properly taxed by the other jurisdiction"
+  # R-NR3 (SUG-13783 §11; the tax check SUG-13872 F1): only a W-2's New Jersey line shows the State wages New Jersey
+  # taxes. A W-2 with no New Jersey line doesn't: one with no state line (box 15 blank: wages in box 1 only), or only
+  # another state's, whose box 16 measures that state's wages (New York's leaves out the 403(b), 457 and cafeteria plan
+  # amounts New Jersey taxes; Pennsylvania's includes the 401(k) deferrals it doesn't). Nor does a W-2 with a New Jersey
+  # line that has no box 16, its first or another (line 15 would take none of that line's wages; SUG-14069 F4). A W-2
+  # with no New Jersey line and no wages (boxes 1, 3 and 5 and each box 16 blank or 0, such as the extra W-2 an employer
+  # gives for more than four box 12 codes) adds nothing, and isn't refused. One whose pay all went to a 403(b) (box 1 0,
+  # box 3 or 5 not) shows wages New Jersey taxes, and is refused (the tax check SUG-14231 L6); so is one whose pay all
+  # went to a 401(k), which New Jersey doesn't tax, as Taxi doesn't read box 12 for it (a safe refusal).
+  # A box 15 left blank with an amount in box 16 or 17 is refused by the shared line (state-returns.yaml
+  # ST.ownUnnamedState). A W-2's federal boxes come with its first state line (year.yaml's reading notes), so a slip
+  # with box 1 and no box 15 is a W-2 with no state line. A second state line is of its employer's one W-2, or of its one
+  # W-2 that shows wages; with two that do, Taxi can't tell which (the slips read from one file are stored in no order),
+  # and one with no New Jersey line of its own is refused (SUG-14150 F5), the refusal saying so (SUG-14231 O5).
+  NJSCOPE.w2Lines:
+    label: A W-2 that doesn't show the State wages New Jersey taxes (no New Jersey line, or a New Jersey line without box 16), or one employer's W-2s where Taxi can't tell which W-2 a second state line is on
+    formula: >-
+      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box1, W2.box3, W2.box5, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box1, spouse.W2.box3, spouse.W2.box5, spouse.W2.box15, "NJ"), 0) > 0,
+      unsupported("A W-2 doesn't show New Jersey's state wages (box 16), or Taxi can't tell which of one employer's W-2s a second state line is on: New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
+    source: >-
+      [I-26] p.9, line 15: take the amount from box 16 of your W-2, adjusted "to reflect New Jersey tax law" for wages
+      earned outside New Jersey; p.8: 403(b), 457 and SEP contributions are New Jersey income, 401(k) contributions aren't;
+      TB-39(R); SUG-13783 §3.1 and R-NR3, as SUG-13872 F1 and SUG-14069 F4 correct them
+
+  # State tax withheld (box 17) for a state other than New Jersey, the state of Schedule NJ-COJ, Pennsylvania (the
+  # agreement: Finish names its PA-40 refund) and DC (which taxes no nonresident's wages: Finish names Form D-40B), such as
+  # Texas, which has no income tax: no credit counts it, and Taxi can't tell what it is. Two other states are refused by
+  # NJSCOPE.coj2 instead. A box 15 left blank is ST.ownUnnamedState's.
+  NJSCOPE.cojOtherTax:
+    label: State income tax withheld on a W-2 for a state whose tax no credit of the NJ-1040 counts
+    formula: >-
+      if(line.NJ.files == 1 and line.NJCOJ.states <= 1
+      and sum(W2.box17) - sumWhere(W2.box17, W2.box15, "NJ", "PA", "DC", "", creditState(W2.box16, W2.box17, W2.box15))
+      + if(line.NJ.joint == 1, sum(spouse.W2.box17) - sumWhere(spouse.W2.box17, spouse.W2.box15, "NJ", "PA", "DC", "", creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)), 0) > 0,
+      unsupported("A W-2 shows state income tax withheld (box 17) for a state that doesn't tax your wages there, such as one with no income tax: check boxes 15 to 17 of each W-2 at Confirm. No credit on your New Jersey return counts that tax, and Taxi can't tell what it is, so it doesn't prepare your New Jersey return"), 0)
+    source: >-
+      [I-26] p.31, Line 44: the credit is for income or wage tax another jurisdiction imposed on income New Jersey also
+      taxes; [RECIP]; other-states.yaml (wages: none, wages: dc)
+
+questions:
+  # The two amounts Schedule NJ-COJ asks when Taxi doesn't prepare the other state's return (Taxi Lead, under Chengjun
+  # Yuan's rule of 2026-12-28 for a state form's amounts; SUG-13783 §10). Required: a blank one is never taken as 0.
+  njCojIncome:
+    type: money
+    module: credits
+    required: true
+    ask: Income both New Jersey and the other state taxed (Schedule NJ-COJ, line 1)
+    help: >-
+      The wages the other state taxed you on that New Jersey taxes too, from that state's nonresident return: for New
+      York, the New York State amount of your wages on Form IT-203, not the federal amount column. Leave out what the
+      other state didn't tax (amounts it excluded or deducted). Taxi works out Schedule NJ-COJ only for wages: if the
+      other state also taxed other income of yours (a business, a sale or rent there), answer Yes where Taxi asks
+      whether it taxed income other than wages.
+  njCojTax:
+    type: money
+    module: credits
+    required: true
+    ask: Income tax the other state charged on that income, after its credits (Schedule NJ-COJ, box 9a)
+    help: >-
+      The total tax on the other state's nonresident return, after all of that state's credits and before its payments:
+      not the tax withheld (box 17 of the W-2), any estimated payment, the refund or the balance due. If the other state
+      taxed more than this income, enter only the tax on this income. For Yonkers and New York State on the same wages,
+      add the two taxes. If that state doesn't require you to file a return, enter the tax withheld for it instead.
+  # R-COJ3 (SUG-13783 §11): Taxi Lead's approval under taxi-routine §4 (card ff5778f2 on SUG-12312), a yes/no that gates
+  # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. A choice, with no default: on the step while the return
+  # asks it, and a blank waits, never taken as No (a yes/no of a step is a card to add, which saving the step leaves No).
+  njCojOtherIncome:
+    type: choice
+    module: credits
+    ask: Did the other state tax income of yours (or your spouse's, on a joint return) other than wages in {year}?
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      Yes if the other state's nonresident return taxed anything besides wages from a W-2: a business, a rental or a
+      partnership there, a sale of property there, or gambling winnings there, say, even if that state then excluded or
+      deducted part of it. Taxi works out Schedule NJ-COJ only for wages another state taxed, so with a Yes it doesn't
+      prepare your New Jersey return.
+  # The schedule's own question (line 10; Taxi Lead, taxi-routine §4): a Yes is refused (NJSCOPE.coj1).
+  njTelecommuteNJ:
+    type: boolean
+    module: credits
+    ask: You (or your spouse, on a joint return) telecommuted in New Jersey for an employer outside New Jersey in {year}
+    help: >-
+      Schedule NJ-COJ's line 10: you worked from home or another place in New Jersey for an employer whose office is in
+      another state. The other state may still tax those days, under its convenience of the employer rule.
+
+# What goes with the NJ-1040 when it has a Schedule NJ-COJ ([I-26] pp.31-32; GIT-3W p.13).
+formsToAdd:
+  NJCOJKEEP:
+    form: A copy of the other state's return Schedule NJ-COJ credits, kept with your records
+    why: >-
+      because the Division of Taxation may ask for it to check your credit for taxes paid to other jurisdictions
+      (NJ-1040, line 44). Don't enclose it with the NJ-1040: enclose Schedule NJ-COJ only
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ1040.44 > 0'

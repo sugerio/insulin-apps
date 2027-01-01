@@ -215,8 +215,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":true
+"paidHalfOfParentHome":true,
+"parentKind":"fatherMother"
 }
 }
 ]
@@ -240,6 +240,7 @@
 "priorYearCare":false,
 "careOwnBusinessBenefits":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["inmateWages"]
@@ -287,7 +288,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasForeignAssets8938Us":false}}},
+"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -347,7 +348,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasForeignAssets8938Us":false}}},
+"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

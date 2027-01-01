@@ -128,6 +128,7 @@
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"postponed",
 "tin":"late",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":[
@@ -141,7 +142,7 @@
 ]
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying"},
+"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying","hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidHalfOfHome",
@@ -223,6 +224,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"onTime",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":[
@@ -235,7 +237,13 @@
 ]
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"priorDisallowedCtc":false,"tin":"applying"},
+"differ":{
+"hasWages":false,
+"hasValidSSN":false,
+"priorDisallowedCtc":false,
+"tin":"applying",
+"hasSaverContributions":false
+},
 "absent":[
 "extensionPayment",
 "paidHalfOfHome",
@@ -314,6 +322,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "w7Mailed":"late",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":[
@@ -327,7 +336,7 @@
 ]
 },
 "p2":{
-"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying"},
+"differ":{"hasWages":false,"hasValidSSN":false,"tin":"applying","hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidHalfOfHome",

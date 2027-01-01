@@ -273,6 +273,7 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -325,6 +326,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -361,7 +363,7 @@
 }
 },
 "ca-claimable-disabled-child":{
-"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
+"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked). The parent files for more than getting tax back, so the filer claims no dependent either (Instructions for Form 1040, Dependents; incident SUG-9532).",
 "input":{
 "country":"us",
 "year":2025,
@@ -407,7 +409,9 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
-"hasForeignAssets8938Us":false
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }
@@ -458,6 +462,7 @@
 "canBeClaimed":true,
 "registeredPartnerInCommunityState":false,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -519,6 +524,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -1129,11 +1135,12 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
-"differ":{"fosterYouth":true},
+"differ":{"fosterYouth":true,"hasSaverContributions":false},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
 }
 },
@@ -1188,11 +1195,12 @@
 "fosterYouth":true,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 }
 },
 "p2":{
-"differ":{"fosterYouth":true},
+"differ":{"fosterYouth":true,"hasSaverContributions":false},
 "absent":["extensionPayment","paidForCare","caFullYearCoverage","caUseTax","hasMarketplace"]
 }
 },
@@ -2024,12 +2032,13 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
 },
 "p2":{
-"differ":{"hasWages":false,"hasSocialSecurity":true},
+"differ":{"hasWages":false,"hasSocialSecurity":true,"hasSaverContributions":false},
 "absent":[
 "extensionPayment",
 "paidForCare",
@@ -2393,6 +2402,7 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -2481,6 +2491,7 @@
 "caItemizeTogether":"standard",
 "nomineeAmounts":false,
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -2555,6 +2566,7 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -2652,6 +2664,7 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -2717,6 +2730,7 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]
@@ -2763,6 +2777,7 @@
 "nomineeAmounts":false,
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages"]

@@ -59,8 +59,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {
@@ -183,15 +183,51 @@ describe("the 2025 US rules", () => {
     });
 
     it("tax the dependent care benefits that care expenses don't use, as wages on line 1e", () => {
-      const input = withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+      const input = withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careBenefitsOverPlanOrInWages: false } });
       expect(line(input, "F1040.1e")).toBe("2000");
       expect(line(input, "F1040.1z")).toBe("42000");
       expect(line(input, "S3.2")).toBe("0");
     });
 
+    it("ask the person with box 10 whether some or all of it is over the plan's exclusion or in box 1, refuse a Yes, and ask again after an old answer (2025's own line 12; SUG-13371, SUG-14027)", () => {
+      const benefits = (answer?: boolean) =>
+        withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", ...(answer === undefined ? {} : { careBenefitsOverPlanOrInWages: answer }) } });
+      const unanswered = new Evaluation(rules, benefits()).result().people[0]!;
+      expect(unanswered.missing.map((item) => item.question)).toEqual(["careBenefitsOverPlanOrInWages"]);
+      const refused = new Evaluation(rules, benefits(true));
+      expect(refused.result().people[0]!.unhandled).toEqual([
+        "Some or all of your dependent care benefits in box 10 are over your plan's exclusion or already in your wages in box 1: Form 2441 then leaves them out of line 12, or enters no more than your plan's maximum on line 21, which this app doesn't work out yet",
+      ]);
+      expect(refused.line("p1", "F2441.12").value).toBeNull();
+      expect(line(benefits(false), "F2441.12")).toBe("5000");
+      // The ask and help, 2025's figures.
+      const question = rules.questions.get("careBenefitsOverPlanOrInWages")!;
+      expect(question.ask).toBe(
+        "Some or all of the dependent care benefits in box 10 of your 2025 W-2s are over what your employer's plan lets you exclude, or your employer included some or all of them in your wages in box 1",
+      );
+      expect(question.help).toContain("lower than the law's limit of $5,000 ($2,500 if married filing separately, unless you're treated as unmarried for it).");
+      // An answer saved to the question before it was reworded (careBenefitsOverPlan) is read by nothing: it is asked again.
+      const old = withCare({ wages: "40000", box10: "5000", expenses: "3000", answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careBenefitsOverPlan: false } });
+      const again = new Evaluation(rules, old).result().people[0]!;
+      expect([again.missing.map((item) => item.question), again.unhandled]).toEqual([["careBenefitsOverPlanOrInWages"], []]);
+      // Without box 10 it isn't asked.
+      expect(new Evaluation(rules, withCare({ wages: "40000" })).result().people[0]!.questions).not.toContain("careBenefitsOverPlanOrInWages");
+      // Filing jointly with box 10 on the spouse's W-2 only: the spouse is asked, and their Yes is refused on the joint
+      // return in words about them.
+      const joint = withCare({ wages: "50000", joint: true, dependants: 1, answers: { careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+      joint.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290", 10: "3000" } });
+      joint.answers.p2 = { ...joint.answers.p2, careBenefitsOverPlanOrInWages: true };
+      const spouse = new Evaluation(rules, joint).result();
+      expect(spouse.people[0]!.questions).not.toContain("careBenefitsOverPlanOrInWages");
+      expect(spouse.people[1]!.questions).toContain("careBenefitsOverPlanOrInWages");
+      expect(spouse.people[0]!.unhandled).toEqual([
+        "Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion or already in their wages in box 1: Form 2441 then leaves them out of line 12, or enters no more than their plan's maximum on line 21, which this app doesn't work out yet",
+      ]);
+    });
+
     it("give the credit filing separately only to someone treated as unmarried, and exclude $2,500 of benefits", () => {
       const separate = (livedApart: boolean) => {
-        const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
+        const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careBenefitsOverPlanOrInWages: false } });
         input.people.push({ id: "p2", name: "Sam", role: "spouse", birthDate: "1991-06-06", province: "FL", residentAllYear: true });
         input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
         input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290" } });
@@ -208,7 +244,7 @@ describe("the 2025 US rules", () => {
 
     it("ask for the spouse's earned income filing separately when the spouse's return isn't prepared here", () => {
       // Line 19 is the spouse's earned income: without their return in the year, it is asked.
-      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500" } });
+      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500", careBenefitsOverPlanOrInWages: false } });
       expect([line(input, "F2441.19"), line(input, "F2441.25"), line(input, "F1040.1e")]).toEqual(["1500", "1500", "3500"]);
     });
 
@@ -361,7 +397,7 @@ describe("the 2025 US rules", () => {
     expect(help).not.toMatch(/enter 12 if your home was theirs for more than half/);
     // Every other help that states how long someone lived with you applies the same rule.
     for (const [id, words] of [
-      ["fatherOrMother", "For someone who died in 2025, these halves are of the part of 2025 they were alive"],
+      ["parentKind", "For someone who died in 2025, these halves are of the part of 2025 they were alive"],
       ["livedWithOther", "someone born or who died in 2025 did if that person's home was theirs more than half of the time they were alive"],
       ["paidHalfOfHome", "through someone who lived with you more than half the year, or more than half of the part of it they were alive"],
       ["spouseDiedIn2023Or2024", "A child born or who died in 2025 lived with you all year if your home was theirs all of the time they were alive."],
@@ -428,7 +464,7 @@ describe("the 2025 US rules", () => {
       id: "d0",
       name: "Pat",
       birthDate: "1950-05-05",
-      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, fatherOrMother: true, paidHalfOfParentHome: true, hasSSN: true },
+      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, parentKind: "fatherMother", paidHalfOfParentHome: true, hasSSN: true },
     };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
@@ -1371,15 +1407,18 @@ describe("head of household through a parent elsewhere, and a child of parents w
       return { result: evaluation.result(), hoh: evaluation.line("p1", "US.hoh").value?.toString() };
     };
     const missingOf = ({ result }: ReturnType<typeof parent>) => [...result.people[0]!.missing, ...result.dependants[0]!.missing].map((item) => item.question);
-    expect(missingOf(parent({ monthsWithYou: "0" }))).toEqual(["fatherOrMother"]);
-    expect(missingOf(parent({ monthsWithYou: "0", fatherOrMother: true }))).toEqual(["paidHalfOfParentHome"]);
-    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: true }).hoh).toBe("1");
-    expect(parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).hoh).toBe("0");
+    expect(missingOf(parent({ monthsWithYou: "0" }))).toEqual(["parentKind"]);
+    expect(missingOf(parent({ monthsWithYou: "0", parentKind: "fatherMother" }))).toEqual(["paidHalfOfParentHome"]);
+    expect(parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: true }).hoh).toBe("1");
+    expect(parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: false }).hoh).toBe("0");
     // A grandparent or stepparent elsewhere: the cost of their home isn't asked, and they don't make you head of household.
-    const grandparent = parent({ monthsWithYou: "0", fatherOrMother: false });
-    expect([missingOf(grandparent), grandparent.hoh]).toEqual([[], "0"]);
-    // A parent with you more than half the year goes through your own home (Test 2): neither question is asked.
-    expect(missingOf(parent({ monthsWithYou: "8" }))).toEqual(["paidHalfOfHome"]);
+    for (const parentKind of ["ancestor", "stepparent"]) {
+      const grandparent = parent({ monthsWithYou: "0", parentKind });
+      expect([missingOf(grandparent), grandparent.hoh], parentKind).toEqual([[], "0"]);
+    }
+    // A parent with you more than half the year goes through your own home (Test 2): the cost of theirs isn't asked.
+    expect(missingOf(parent({ monthsWithYou: "8" }))).toEqual(["parentKind"]);
+    expect(missingOf(parent({ monthsWithYou: "8", parentKind: "fatherMother" }))).toEqual(["paidHalfOfHome"]);
     // Until they are known to be your qualifying relative, neither your home nor theirs is asked about.
     const noIncome = oneW2({ taxable: "40000", hoh: true });
     delete noIncome.answers.p1!.paidHalfOfHome;
@@ -1392,7 +1431,7 @@ describe("head of household through a parent elsewhere, and a child of parents w
     const income = evaluate(noIncome).result();
     expect([...income.people[0]!.missing, ...income.dependants[0]!.missing].map((item) => item.question)).toEqual(["grossIncome"]);
     // A parent is never asked about disability or someone else's qualifying child.
-    const questions = parent({ monthsWithYou: "0", fatherOrMother: true, paidHalfOfParentHome: false }).result.dependants[0]!.questions;
+    const questions = parent({ monthsWithYou: "0", parentKind: "fatherMother", paidHalfOfParentHome: false }).result.dependants[0]!.questions;
     expect(questions).not.toContain("disabled");
     expect(questions).not.toContain("livedWithOther");
   });
@@ -1440,7 +1479,6 @@ describe("head of household through a parent elsewhere, and a child of parents w
     grandparent.monthsWithYou = "7";
     expect([line(input, "US.hoh"), line(input, "DEP.withYouAllYear", "d1")]).toEqual(["1", "0"]);
     grandparent.monthsWithYou = "3";
-    grandparent.fatherOrMother = false;
     expect(line(input, "US.hoh")).toBe("0");
   });
 
@@ -1502,7 +1540,7 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
     // parent ("but for section 152(e)") doesn't change: no married persons who live apart, so no head of household.
     const input = goldenInput("hoh-married-lived-apart-released");
     expect(lines(input, ["US.livingApart", "US.hoh", "US.separate"])).toEqual({ "US.livingApart": "1", "US.hoh": "1", "US.separate": "0" });
-    input.answers.p1!.canBeClaimed = true;
+    input.answers.p1!.canBeClaimed = true; input.answers.p1!.claimerRefundOnly = false;
     expect(lines(input, ["US.livingApart", "US.considerUnmarried", "US.hoh", "US.separate"])).toEqual({
       "US.livingApart": "0",
       "US.considerUnmarried": "0",
@@ -1707,10 +1745,12 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
   });
 
   it("bars someone who can be claimed only without a qualifying child, unless the person who can claim them files only for a refund", () => {
-    // A claimable filer with a qualifying child isn't asked about the person who can claim them.
-    const parent = oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true } });
-    expect(evaluate(parent).result().people[0]!.questions).not.toContain("claimerRefundOnly");
-    expect(line(parent, "F1040.27a", "p1")).toBe("1709");
+    // A claimable filer with a qualifying child is asked about the person who can claim them for the dependants only
+    // (incident SUG-9532): the credit is the same either way.
+    const parent = (claimerRefundOnly?: boolean) =>
+      oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true, ...(claimerRefundOnly === undefined ? {} : { claimerRefundOnly }) } });
+    expect(evaluate(parent()).result().people[0]!.missing.map((item) => item.question)).toContain("claimerRefundOnly");
+    expect([line(parent(false), "F1040.27a", "p1"), line(parent(true), "F1040.27a", "p1")]).toEqual(["1709", "1709"]);
     // Without one, at 30: asked, and it decides.
     const alone = oneW2({ wages: "4000", answers: { canBeClaimed: true } });
     expect(evaluate(alone).result().people[0]!.missing.map((item) => item.question)).toEqual(["claimerRefundOnly"]);

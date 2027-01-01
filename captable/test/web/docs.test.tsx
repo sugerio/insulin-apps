@@ -348,6 +348,20 @@ describe("the standalone docs", () => {
 });
 
 describe("the content", () => {
+  it("keeps the space between a sentence and the bold words or link after it", () => {
+    // JSX drops a line break before a tag, which glues "where" to the next line's <b>.
+    for (const topic of DOC_TOPICS) {
+      const { container, unmount } = render(<MemoryRouter><Docs base="/docs" topic={topic} /></MemoryRouter>);
+      const glued = [...container.querySelectorAll("p b, p a, li b, li a")].flatMap((element) => {
+        const before = element.previousSibling;
+        return before?.nodeType === Node.TEXT_NODE && /[\p{L}\d.,;:)]$/u.test(before.textContent!) && /^[\p{L}\d]/u.test(element.textContent!)
+          ? [`${before.textContent!.slice(-20)}|${element.textContent}`] : [];
+      });
+      expect(glued, topic.slug).toEqual([]);
+      unmount();
+    }
+  });
+
   it("links only within the docs, to topics and sections that exist, and opens nothing outside the app", () => {
     const ids = new Map<string, Set<string>>();
     const links: [from: string, href: string][] = [];

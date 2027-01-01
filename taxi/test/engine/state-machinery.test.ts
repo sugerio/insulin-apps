@@ -41,7 +41,7 @@ const ANSWERS = {
   hasSocialSecurity: false,
   hasLossCarryover: false,
   hasHsa: false,
-  hasIraContribution: false, hasRothContribution: false,
+  hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false,
   hasItemized: false,
   hasOtherIncome: false,
   medicaidWaiverPayments: false,
@@ -835,9 +835,10 @@ describe("Washington's capital gains excise tax (2026)", () => {
   const notes = (name: string, personId = "p1") => {
     const golden = goldenCase(`us-2026/${name}`) as { input: EngineInput };
     const evaluation = new Evaluation(rules, golden.input);
-    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish"), notesOf(rules, evaluation, personId, "worksheet")];
+    const washington = (note: string) => note.includes("Washington");
+    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish").filter(washington), notesOf(rules, evaluation, personId, "worksheet").filter(washington)];
     expect(worksheet).toEqual(finish);
-    return finish.filter((note) => note.includes("Washington"));
+    return finish;
   };
   const directions =
     "File it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal return, and pay the tax by April 15, 2027, even if you get an extension to file. If you paid some of this tax ahead (from October 15, 2026), My DOR subtracts it when you file (Return totals). If you asked for an extension, file by the extended date, but the tax is still due by April 15, 2027. The tax is 7% of the first $1 million of your taxable Washington capital gains, and 9.9% of the part over $1 million. What to enter in My DOR follows, page by page, in its own words";
@@ -1118,7 +1119,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     const nj = compiled.states!.NJ!;
     const second = (fields: Record<string, unknown>) =>
       load((rules) => {
-        const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, returns: _returns, ...own } = nj;
+        const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, credits: _credits, returns: _returns, ...own } = nj;
         const lines = { result: ["NJ1040.16b", "NJ1040.20b"], resultWhen: undefined, balance: { refund: "NJ1040.16b", owing: "NJ1040.20b" } };
         return { ...rules, states: { ...rules.states, NJ: { ...nj, returns: [{ ...own, name: "New Jersey nonresident", ...lines, ...fields }] } } };
       });
@@ -1134,7 +1135,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
       const chain = readChain("us-2026");
       const file = chain.at(-1)!.files.find((each) => (each.data as { states?: Record<string, unknown> }).states?.NJ !== undefined)!;
       const states = (file.data as { states: Record<string, Record<string, unknown>> }).states;
-      const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, ...own } = states.NJ!;
+      const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, credits: _credits, ...own } = states.NJ!;
       states.NJ = { ...states.NJ, returns: [{ ...own, name: "New Jersey nonresident", result: ["NJ.net"], resultWhen: undefined, balance: { refund: "NJ.net", owing: "NJ.net" }, ...fields }] };
       compileRules(chain, () => "test");
     };
@@ -1167,7 +1168,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
       })),
     ).toThrow(`formsToAdd.${year.id}: Where a person lived in the year needs an adult's question residence3From, a date`);
     expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
-    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind and days");
+    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind, credits and days");
     expect(withLine("NJ.scope", { state: "ZZ" })).toThrow("lines.NJ.scope: Worked out for states.ZZ, which the year doesn't have");
     expect(withLine("ST.scope", { state: "NJ" })).toThrow("lines.ST.scope: A shared state line (ST.*) is the year's");
     // The wages that find a nonresident's return read no kind of return.
@@ -1183,7 +1184,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(nonresident('if(1 == 1, 0, unsupported("Withheld for your spouse: {spouse.line.ST.ownWithheld}"))')).toThrow("no spouse's shared line: ST.ownWages does");
     // A state's folder reads the shared state lines and defines none; a line of its that reads them is its state's.
     expect(rulesFor("us", 2026)!.lines.get("NJ.scope")!.state).toBe("NJ");
-    expect(rulesFor("us", 2026)!.lines.get("NJ1040.15")!.state).toBe("NJ");
+    expect(rulesFor("us", 2026)!.lines.get("NJ1040.55")!.state).toBe("NJ");
     expect(rulesFor("us", 2026)!.lines.get("ST.scope")!.state).toBeUndefined();
     const chain = readChain("us-2026");
     const file = chain.at(-1)!.files.find((each) => each.path.endsWith("states/nj/lines.yaml"))!;
@@ -1219,7 +1220,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(formula('sumWhere(W2.box16, W2.box15, person.province, "PA")')).not.toThrow();
     expect(formula('sumWhere(W2.box16, W2.box15, person.province, "ZZ")')).toThrow("sumWhere: W2 box 15 holds AL, AK");
     expect(formula("sumWhere(W2.box16, W2.box15, line.F1040.11a)")).toThrow(
-      "sumWhere takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)",
+      "sumWhere takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as texts (person.province, creditState(…))",
     );
   });
 });

@@ -349,6 +349,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -525,6 +526,7 @@
 "nomineeAmounts":false,
 "careStudentMonths":"0",
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -537,7 +539,8 @@
 "qualifyingChildOfOther":"no",
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
@@ -909,6 +912,7 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1030,6 +1034,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1182,6 +1187,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -1193,7 +1199,8 @@
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
@@ -1316,6 +1323,7 @@
 "brokerBasisCorrection":false,
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1633,7 +1641,7 @@
 }
 },
 "ky-hoh-claimable-filer":{
-"about":"Kentucky, head of household whom another taxpayer can claim, one child, $20,000 of wages: Filing Status 1; the family size tax credit (family size 2, the 100% row) takes the whole $582 tax",
+"about":"Kentucky, head of household whom another taxpayer can claim, one child, $20,000 of wages: Filing Status 1; the family size tax credit (family size 2, the 100% row) takes the whole $582 tax. The person who claims the filer files for more than getting tax back, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1668,7 +1676,8 @@
 "paidHalfOfHome":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -1779,6 +1788,7 @@
 "livedApartAllYear":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1901,6 +1911,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2707,6 +2718,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -2719,7 +2731,8 @@
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"hasSaverContributions":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
@@ -2815,6 +2828,7 @@
 "qualifiedCharitableDistribution":false,
 "qualifyingChildOfOther":"no",
 "livedApartAllYear":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState"]
@@ -2826,7 +2840,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "qualifiedCharitableDistribution":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasSaverContributions":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace"]
 }
@@ -3387,6 +3402,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "livedApartAllYear":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -3398,7 +3414,8 @@
 "hasSocialSecurity":true,
 "indirectRollover":false,
 "iraBasis":false,
-"rothConversion":false
+"rothConversion":false,
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3523,6 +3540,7 @@
 "isBlind":true,
 "kyExemptInterest":"100",
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3648,6 +3666,7 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -3659,6 +3678,7 @@
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
 "livedApartAllYear":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
@@ -4183,6 +4203,7 @@
 "livedApartAllYear":false,
 "separateSpouseBoxes":false,
 "kyChildNotOnReturn":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4268,7 +4289,9 @@
 {"id":"p1","name":"Alex Rivera","role":"self","birthDate":"1992-03-03","province":"KY","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{"differ":{"hasInterest":true,"nomineeAmounts":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {
 "id":"p1-w2-0",

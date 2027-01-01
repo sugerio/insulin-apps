@@ -72,6 +72,17 @@ questions:
       Married and filing separately, if one of you itemizes on an Arkansas return the other must itemize too, and Arkansas
       divides the itemized deductions by both your incomes (Form AR3, lines 31 to 35), which Taxi can't do without your
       spouse's return: answer Yes and it says so.
+  # R-AR10, filing separately (Filing Status 5) and not treated as unmarried, with dependent care benefits, and the
+  # spouse's Arkansas return not here: a yes/no that gates a refusal, approved by Taxi Lead on SUG-14095 (SUG-4212, SUG-9138).
+  arSpouseActiveDuty:
+    type: boolean
+    module: about
+    ask: Did your spouse have active-duty military pay in {year}?
+    help: >-
+      Pay for active duty as a member of the U.S. Armed Forces, their reserves or the National Guard. Filing separately,
+      unless you and your spouse lived apart for the last 6 months of {year} and you paid more than half the cost of
+      keeping up your home, Arkansas excludes your dependent care benefits only up to your spouse's earned income, which
+      it counts without active-duty pay (Form AR2441, line 18). Taxi doesn't work that out: answer Yes and it says so.
   arEstimatedPayments:
     type: money
     module: credits

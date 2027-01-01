@@ -88,10 +88,13 @@
 {"id":"p1","name":"Antoine Pelletier","role":"self","birthDate":"1978-10-03","province":"QC"},
 {"id":"p2","name":"Isabelle Pelletier","role":"spouse","birthDate":"1980-05-27","province":"QC"}
 ],
-"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Émile Pelletier","birthDate":"2017-08-19"}]},
+"family":{
+"maritalStatus":"married",
+"dependants":[{"id":"d1","name":"Émile Pelletier","birthDate":"2017-08-19","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
-"p1":{"differ":{"hasSupportPaid":true,"supportPaid":"6000","childSupportPaid":"0"}},
-"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500"}}
+"p1":{"differ":{"hasSupportPaid":true,"supportPaid":"6000","childSupportPaid":"0","qcScheduleDLivedAlone":false}},
+"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -293,7 +296,7 @@
 "QCP.49":"45000",
 "QCP.64":"195000",
 "QCP.72":"16228",
-"QCP.76":"4057",
+"QCP.76":"1882.45",
 "QCP.83":"16903",
 "QCR.14":"150000",
 "QCU.11":"711",

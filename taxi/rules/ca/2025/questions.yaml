@@ -593,7 +593,11 @@ questions:
     type: boolean
     module: deductions
     ask: Child care expenses
-    help: Daycare, before- and after-school programs or day camps, so you or your spouse could work (Form T778). Enter them on one return of a couple; the app has the right spouse claim them.
+    help: >-
+      Daycare, before- and after-school programs or day camps, so you or your spouse could work (Form T778). A couple
+      can enter them on one return; the app has the right spouse claim them. If you and your spouse or partner didn't
+      live together at some time in {year} and again in the first 60 days of {nextYear}, enter on each return only what
+      that one of you paid.
     default: false
   childCareExpenses:
     type: money
@@ -630,18 +634,62 @@ questions:
     ask: Children born in {year-17} or earlier with an infirmity, without the disability tax credit
     help: An infirm child who depends on you.
     default: "0"
+  # The supporting person of the child (ITA 63(3); Form T778, page 1; SUG-11566, approved by Taxi Lead): a spouse or
+  # partner on December 31 is one only if you lived together at some time in the year and at some time in the 60 days
+  # after it. Asked on each return that entered child care, of a couple (CC.supporting reads both). A No/Yes choice, as
+  # the compiler refuses a yes/no part, and so that saving the card unanswered keeps its default, Yes, as an estimate.
+  childCareLivedTogether:
+    type: choice
+    module: deductions
+    parent: hasChildCare
+    askedWhen: { line: HH.partner }
+    ask: You and your spouse or partner lived together at some time in {year} and again at some time in the first 60 days of {nextYear}
+    help: >-
+      Form T778, page 1: your spouse or partner is a supporting person of the child only then, and the one of you with
+      the lower net income claims the child care. If not, for example you separated in {year} and didn't live together
+      again in the first 60 days of {nextYear}, each of you claims only what you paid while the child lived with you.
+    options: [yes, no]
+    optionLabels:
+      yes: Yes
+      no: No
+    default: "yes"
+  # Another supporting person of the child (ITA 63(3); Form T778, page 1): asked on every return with child care over $0,
+  # with or without a spouse on December 31, whom CC.supporting covers. Sharing the claim with them needs their net
+  # income, an amount this app doesn't ask, so Yes refuses it (CC.ownExpenses; SUG-11566, approved by Taxi Lead).
+  childCareOtherSupporter:
+    type: choice
+    module: deductions
+    parent: hasChildCare
+    askedWhen: { line: CC.paid }
+    ask: >-
+      At some time in {year} and again in the first 60 days of {nextYear}, someone other than your spouse or partner on
+      December 31 lived with you who is the child's other parent, a spouse or partner you had separated from, or someone
+      who claims an amount for the child on line 30400, 30425, 30450 or 30500
+    help: >-
+      Form T778, page 1: they are also a supporting person of the child, and the one of you with the lower net income
+      claims the child care. This includes a spouse or partner you had separated from and lived with again. Sharing the
+      child care with them isn't worked out by this app yet.
+    options: [no, yes]
+    optionLabels:
+      no: No
+      yes: Yes
+    default: "no"
   childCareSpouseUnable:
     type: boolean
     module: deductions
     ask: Your spouse or partner couldn't care for the children for part of {year}
-    help: "They went to school, were confined for 2 weeks or more by an infirmity, or in prison, or you lived apart 90 days or more and reconciled (Form T778, Part C). Then you, with the higher net income, can claim part of the child care."
+    help: >-
+      They went to school, were confined for 2 weeks or more by an infirmity, or in prison (Form T778, Part C). Then you,
+      with the higher net income, can claim part of the child care. If you lived apart at the end of {year}, for 90 days
+      or more because your relationship broke down, you were separated on December 31, even if you got back together
+      in {nextYear}: that child care isn't worked out by this app yet.
     default: false
   childCareSpouseWeeks:
     type: count
     module: deductions
     parent: childCareSpouseUnable
-    ask: Weeks they were a full-time student, infirm, in prison, or you lived apart
-    help: Form T778, Part C, situations b) to f).
+    ask: Weeks they were a full-time student, infirm or in prison
+    help: Form T778, Part C, situations b) to e).
     default: "0"
   childCareSpouseMonths:
     type: count
@@ -729,16 +777,42 @@ questions:
     module: deductions
     parent: hasNorthernResidence
     ask: Days you lived there in {year}
+  # Read for a couple too (SUG-11566; figures, SUG-11526 section G): someone else in their one home who claims the basic
+  # amount, such as an adult child, takes the additional amount from both (NRD.additional).
   northernHome:
     type: choice
     module: deductions
     parent: hasNorthernResidence
     ask: Others in your home claiming it
-    help: The additional residency amount is only for the one person in a home who claims the basic residency amount.
+    help: >-
+      The additional residency amount is only for the one person in a home who claims the basic residency amount: if
+      more than one person claims the basic amount for the same days and home, no one there can claim the additional
+      amount (Form T2222, Step 2, "Claim per household"). If your spouse's or partner's return is prepared here too,
+      don't count them: count anyone else, such as an adult child, a relative or a roommate.
     options: [alone, shared]
     optionLabels:
       alone: No one else in my home claims the northern residents deduction
       shared: Someone else in my home claims it too
+  # Asked of a couple whose returns are both prepared here and who both lived in the North, on the return that would
+  # claim both amounts for the home (NRD.spouseHomeAsked, NRD.first), and read by both (NRD.shared; SUG-11566, approved
+  # by Taxi Lead). No default: unanswered, the deduction isn't worked out. "same" is the same days, not as many.
+  northernSpouseHome:
+    type: choice
+    module: deductions
+    parent: hasNorthernResidence
+    askedWhen: { line: NRD.spouseHomeAsked }
+    ask: Where you and your spouse or partner lived in the North
+    help: >-
+      Asked on one of your returns, for both of you (Form T2222, Step 2): only one person in a home claims the
+      additional residency amount for a day. In separate homes, such as for work in two communities, each of you claims
+      for your own home, both amounts when no one else there claims the basic amount. Some days together and some
+      apart, or one home on different days, isn't worked out by this app yet. Then check "Others in your home claiming
+      it" on both of your returns: count anyone else, not each other.
+    options: [same, separate, some]
+    optionLabels:
+      same: We lived together, in one home, on every day either of us counts
+      separate: We lived in separate homes on all of those days
+      some: Some days together, some apart
 
   # Quebec's measures for forest producers (Taxi Tax Analyst's figures for SUG-8352, sections 2 to 4, and SUG-8384,
   # section 2e): income averaging (Taxation Act ss. 726.42 to 726.43.2, form TP-726.30-V: the deduction on TP-1 line 297,
@@ -787,6 +861,26 @@ questions:
     ask: Disability tax credit
     help: The CRA approved your Form T2201, Disability Tax Credit Certificate.
     default: false
+  # Quebec's amount for a severe and prolonged impairment (TP-1 line 376) in the year of the 18th birthday: it is
+  # prorated for the months someone received the supplement for handicapped children for the person (Taxation Act s.
+  # 752.0.14, second paragraph; guide, line 376, and its work chart). Asked only of a resident of Quebec with the
+  # disability tax credit who turned 18 in the year (qc.yaml TP1.376). "Some months" is refused: the months would then
+  # be a number. No default: unanswered, the TP-1 isn't worked out. A choice only, on the return of the person asked,
+  # kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527 §P).
+  qcHandicappedSupplement:
+    type: choice
+    module: credits
+    ask: The supplement for handicapped children was paid for you in {year} (Quebec)
+    help: >-
+      Part of the Family Allowance from Retraite Québec, paid to a parent until the month you turned 18. It lowers the
+      amount for a severe and prolonged impairment on your Quebec return for each month it was paid (TP-1 guide, line
+      376). Taxi counts the months from January to the month of your birthday. If you turned 18 on the 1st of a month,
+      Revenu Québec may leave that month out, which gives a higher amount.
+    options: [no, untilBirthday, someMonths]
+    optionLabels:
+      no: "No"
+      untilBirthday: Yes, every month until I turned 18
+      someMonths: Yes, but only for some of those months
   spouseInfirm:
     type: boolean
     module: credits
@@ -1257,11 +1351,31 @@ questions:
     default: 0
 
   # Quebec: what the Quebec return (TP-1) needs besides the federal answers. Only a Quebec return reads them.
+  # Schedule B line 20 (qc-credits.yaml QCB.20), asked of everyone on a Quebec return, a person with a spouse too: spouses
+  # who lived apart all year for a reason other than a breakdown may each have it (guide, line 361; figures, SUG-11527 §K).
   qcLivedAlone:
     type: boolean
     module: credits
     ask: Lived alone all year (Quebec)
-    help: All of {year} in a home you kept, alone or only with people under 18 or your children who were full-time students. It gives the amount for a person living alone (Schedule B) and counts for the solidarity tax credit (Schedule D).
+    help: >-
+      All of {year} in a home you kept, alone or only with people under 18 or your children, grandchildren or
+      great-grandchildren 18 or older who were full-time students with an RL-8. With a spouse, only if you lived apart all
+      year for a reason other than a breakdown of your relationship (such as care in a CHSLD). It gives the amount for a
+      person living alone (Schedule B, line 20).
+    default: false
+  # Schedule D line 12's own question, word for word (qc-credits.yaml QCD.12): its test isn't Schedule B's (everyone you
+  # lived with under 18, in any dwelling). Asked on each Quebec return, which completes Schedule D (forms.yaml QCD), and
+  # read only there. Its default is No, as qcLivedAlone's and Schedule D's other questions: an estimate until answered,
+  # which never claims the single-person part. A yes or a no only, on the return of the person asked, kept with the
+  # year, never in logs or usage counts (Taxi Lead's decision on SUG-11579; figures, SUG-11527 §K).
+  qcScheduleDLivedAlone:
+    type: boolean
+    module: credits
+    ask: You lived alone in a dwelling throughout {year} (you are considered to have lived alone if everyone you lived with was under 18)
+    help: >-
+      Line 12 of Schedule D, for the solidarity tax credit, which Revenu Québec works out: tick Yes or No there as you
+      answer here. A child or grandchild 18 or older who lived with you, even a student, means No here, though Schedule B
+      may still count you as living alone.
     default: false
   hasRl31:
     type: boolean
@@ -1304,6 +1418,24 @@ questions:
     ask: Months from July to December it covered you
     help: 6 for all of them.
     default: "6"
+  # Schedule K's dependent children (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; guide, line
+  # 447): a child for whom you or your spouse received the Family Allowance for December (January for a child born or
+  # adopted in December), and one 18 or older who transfers an amount as a student (line 367). Asked of each listed
+  # dependant, once for the couple on the person preparing's Personal info, only where the premium is worked out (no box
+  # 449 code, TP1.447): qc-credits.yaml QCK.children. It is asked with the dependant's other questions, on their card,
+  # as Personal info is where a dependant is asked anything. No default: unanswered, the TP-1 isn't worked out. A yes or
+  # a no only, kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527
+  # §L).
+  qcDrugDependentChild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: A dependent child for the drug insurance premium (Schedule K)
+    help: >-
+      For your Quebec return: Yes if you or your spouse received the Family Allowance from Retraite Québec for them for
+      December {year} (for a child born or adopted in December, for January {nextYear}; for a child who died in {year},
+      if it would have been paid). A child 18 or older who transfers an amount to you or your spouse as a student (line
+      367) counts too: list them as a dependant.
   hasRl24:
     type: boolean
     module: credits
@@ -1344,7 +1476,10 @@ questions:
     type: money
     module: credits
     ask: Amount transferred to you by a child who is a student (Quebec)
-    help: What your child, 18 or older and a full-time student with an RL-8, transfers to you on their Schedule S (lines 20.1 and 20.2).
+    help: >-
+      What your child, 18 or older and a full-time student with an RL-8, transfers to you on their Schedule S (lines 20.1
+      and 20.2). They count as a dependent child for the drug insurance premium (Schedule K): list them as a dependant on
+      Personal info.
     default: 0
   qcChildTuitionTransfer:
     type: money
@@ -1352,6 +1487,125 @@ questions:
     ask: Tuition credit transferred to you by a child (Quebec)
     help: The amount on line 68 of your child's Schedule T.
     default: 0
+  # Quebec's work premium (Schedule P, TP-1 line 456): the designated dependent child of line 50 and the tests of an
+  # eligible individual (Taxation Act 1029.8.116.1), each asked only where the premium changes (qc-credits.yaml QCP.child,
+  # QCP.student and QCP.eligible; figures, SUG-11580). Each stores a yes, a no or, for a student, no, yes or parent, on the
+  # return of the person asked (qcWorkPremiumChild on the return of the person preparing, in a couple prepared together).
+  # Taxi Lead approved them (SUG-11606).
+  qcWorkPremiumChild:
+    type: boolean
+    module: credits
+    ask: A dependent child to designate for the work premium (Quebec, Schedule P)
+    help: >-
+      Your child, or your spouse's, who for {year} is one of these: a child for whom you or your spouse received the Family
+      Allowance from Retraite Québec for December {year}; a child under 18 at the end of {year} who ordinarily lived with you,
+      doesn't live with a child of their own and isn't an emancipated minor (in shared custody, only if you or your spouse
+      had custody at least 40% of the time in December); a child born after December 31, {year-18}, a full-time student in
+      vocational training at the secondary level or in post-secondary studies, for whom you or your spouse claims (or could
+      claim, but for their income) the amount of Schedule A, line 21; or a child born before January 1, {year-17}, a
+      full-time student who received an RL-8 with an amount in box A. A child includes your spouse's child, and a person
+      wholly dependent on you of whom you have (or had before they turned 19) custody and control. Not a child who, at the
+      end of December 31, {year} (or just before their death in {year}), was confined to a prison or a similar institution
+      and had been for periods totalling more than 183 days in {year}. Write the child's name on line 50 of Schedule P
+      yourself. A child you designate can't claim the work premium (TP-1 guide, line 456).
+  qcWorkPremiumStudent:
+    type: choice
+    module: credits
+    ask: A full-time student in {year} (Quebec work premium)
+    help: >-
+      In vocational training at the secondary level or in post-secondary studies: a term you began in {year} and completed,
+      in a program of at least 9 hours a week of courses or work (20 hours of instruction a month with a major functional
+      deficiency). An RL-8 with an amount in box A means Yes. A full-time student gets no work premium unless, on December 31,
+      they were the mother or father of a child who lived with them (TP-1 guide, line 456).
+    options: [no, yes, parent]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+      parent: Yes, and on December 31 I was the mother or father of a child who lived with me
+  qcMinorParentOrEmancipated:
+    type: boolean
+    module: credits
+    ask: On December 31, {year}, the mother or father of a child who lived with you, or an emancipated minor (Quebec work premium)
+    help: >-
+      Born after December 31, {year-18} and without a spouse, you can get Quebec's work premium only then: an emancipated
+      minor is one a court or another competent authority recognized as such (TP-1 guide, line 456).
+  qcCountedAsChild:
+    type: boolean
+    module: credits
+    ask: Someone counted you as their child for {year} (Quebec work premium)
+    help: >-
+      Yes if, for {year}, someone received the Family Allowance from Retraite Québec for you (unless you turned 18 before
+      December 1), claimed the amount of Schedule A, line 21 for you, received an amount you transferred as a student on
+      your Schedule S, or designated you as their dependent child on Schedule P, line 50. Then you can't claim the work
+      premium (TP-1 guide, line 456).
+  # The status conditions of the work premium (Taxation Act 1029.8.116.2) and the senior assistance credit
+  # (1029.8.61.103, paragraph b), asked as a Yes / No / Not sure attestation only where the credit would otherwise be
+  # paid (Chengjun Yuan, card 11d388f9 on SUG-11582). Only the answer is kept: never on the worksheet, in a log, a usage
+  # count or AI reading (identifier), and a what-if counts an unanswered one as No, so no saving rests on it.
+  qcWorkPremiumStatus:
+    type: choice
+    module: credits
+    identifier: true
+    whatIf: { counts: no, atBest: yes }
+    ask: On December 31, {year}, you were a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person on whom Canada conferred refugee protection (Quebec work premium)
+    help: >-
+      Needed to know if you qualify for Quebec's work premium (TP-1 line 456): Revenu Québec gives it only to someone who
+      was one of these on December 31, {year} (TP-1 guide, line 456; Taxation Act, s. 1029.8.116.2). Holding a work or
+      study permit doesn't by itself meet this condition, and making a refugee protection claim doesn't by itself mean
+      Canada has conferred refugee protection. Answer No and your return is prepared without the work premium. Taxi keeps
+      only this answer, with this year's return.
+    options: [yes, no, unsure]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+      unsure: Not sure
+  qcSeniorAssistanceStatus:
+    type: choice
+    module: credits
+    identifier: true
+    whatIf: { counts: no, atBest: yes }
+    ask: On December 31, {year}, you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary resident permit who had been living in Canada for the previous 18 months (Quebec senior assistance tax credit)
+    help: >-
+      Needed to know if you qualify for Quebec's senior assistance tax credit (TP-1 line 463): Revenu Québec gives it only
+      where, on December 31, {year}, you or your spouse was one of these, within the meaning of the Immigration and Refugee
+      Protection Act (TP-1 guide, line 463; Taxation Act, s. 1029.8.61.103). A temporary resident or the holder of a
+      temporary resident permit counts only if resident in Canada throughout the 18 months before then, from July 1,
+      {lastYear}: holding a permit doesn't by itself meet this condition, and living in Canada can include a temporary
+      absence. Making a refugee protection claim doesn't by itself make someone a protected person. Your spouse is the
+      person married to you, in a civil union with you or your de facto spouse (as the guide's line 12 defines them) at the
+      end of December 31, {year}, unless you had been living apart for 90 days or more because your relationship broke
+      down; if you had no spouse then, it is your spouse who died in {year}, if you weren't living apart in that way, and
+      for them all of this is on the date of their death. Your spouse counts even if their return isn't prepared here.
+      Answer No and your return is prepared without this credit. Taxi keeps only this answer, with this year's return.
+    options: [yes, no, unsure]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+      unsure: Not sure
+  # A spouse resident in Quebec whose return isn't prepared here, under the most family income a couple gets the work
+  # premium at (qc-credits.yaml QCP.49): whether they had work income (with your own impairment, only while your work
+  # income is under column 2's couple cap), and only after a No whether they were entitled to line 376, the adapted work
+  # premium's test, where that could change the premium (not with your own impairment, nor where column 2 could give none
+  # on your own work income). A Yes to either refuses the line, as the premium would need their return.
+  # Each stores a yes or a no on the return of the person asked, kept with the year, never in logs or usage counts;
+  # qcSpouseImpairment is health information (Taxi Lead's decision on SUG-11579, from SUG-11581's figures, Also found 1).
+  qcSpouseWorkIncome:
+    type: boolean
+    module: credits
+    ask: "Your spouse or partner had work income in {year}: employment income or business income (Schedule P, line 49)"
+    help: >-
+      For Quebec's work premium (TP-1 line 456), which a couple gets on both spouses' work income. Work income is
+      employment income (less any amount in box 211 of the RL-1) and net business income, as Work Chart 201 counts it;
+      pensions, benefits, investment income and support payments aren't work income. Answer Yes and your work premium
+      can't be worked out without their return: prepare it here too.
+  qcSpouseImpairment:
+    type: boolean
+    module: credits
+    ask: Your spouse or partner was entitled to the amount for a severe and prolonged impairment in mental or physical functions on their Quebec return (TP-1 line 376)
+    help: >-
+      For Quebec's adapted work premium (Schedule P, column 2), which applies when you or your spouse has that
+      impairment, certified as for the disability tax credit. Answer Yes and this app can't work out your work premium
+      without their return yet: prepare it here too.
   qcInstalmentsPaid:
     type: money
     module: credits
@@ -1364,7 +1618,24 @@ questions:
     type: money
     module: about
     ask: Your spouse's or partner's {year} net income
-    help: Their net world income for all of {year}, whether or not they lived in Canada all year (line 23600 of their return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but some of your credits depend on it.
+    help: >-
+      Their net world income for all of {year}, whether or not they lived in Canada all year (line 23600 of their
+      return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but
+      some of your credits depend on it. For Ontario's childcare access and relief from expenses (CARE) credit, they are
+      taken as resident in Ontario: if they lived elsewhere on December 31, {year}, your CARE credit may be too low.
+  # The work premium's spouse is resident in Quebec at the end of December 31 (Taxation Act 1029.8.116.1; guide, line
+  # 456): asked only on a Quebec return whose spouse's return isn't prepared here, and only where a work premium could be
+  # payable (qc-credits.yaml QCP.couple, QCP.possible). No default. A yes or a no only, on the return of the person asked,
+  # kept with the year, never in logs or usage counts (Taxi Lead's decision on SUG-11579; figures, SUG-11527 §+).
+  qcSpouseInQuebec:
+    type: boolean
+    module: about
+    ask: Your spouse or partner was resident in Quebec on December 31, {year}
+    help: >-
+      For Quebec's work premium (TP-1 line 456), which counts a spouse only if they were resident in Quebec at the end of
+      December 31, {year}. Resident means for income tax purposes: where their home and their ties were, such as their
+      dwelling, their belongings and their family, not only where they were that day. If they weren't, your work premium
+      is worked out as for someone without a spouse, on your own income (TP-1 guide, line 456).
   # When you moved to or from Canada in 2025: asked if both spouses moved and both returns are prepared here.
   spouseSameDays:
     type: boolean
@@ -1678,6 +1949,20 @@ questions:
       whichever of you received the pension. In Quebec, answer Yes too for a transfer of retirement income on Revenu
       Québec's Schedule Q alone.
     default: false
+  # Quebec's spouse on December 31 includes one who died in the year while you were living together, if you had no new
+  # spouse on December 31 (Taxation Act s. 776.41.1(a)(ii) and 776.41.2; guide, line 12). A yes is refused (qc.yaml
+  # QC.scope): the TP-1 would need the late spouse's income and amounts for the year. Asked only on a Quebec return whose
+  # status on December 31 is widowed (a new spouse makes it married or common-law, and that spouse is the one counted).
+  # No default: unanswered, the TP-1 isn't worked out. A yes or a no only, on the return of the person asked, kept with
+  # the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527 §J). Quebec's own: a
+  # federal question on a death in the year may reuse it only if it keeps "while you were living together".
+  qcSpouseDiedInYear:
+    type: boolean
+    module: about
+    ask: Your spouse or partner died in {year}, while you were living together (Quebec)
+    help: >-
+      For your Quebec return (TP-1 guide, line 12). Living together includes living apart for a reason other than a
+      breakdown of your relationship (such as illness or work), or because of a breakdown for less than 90 days.
 
   # Decisions between spouses: which return claims what either spouse may claim. Changed by accepting a hint
   # (hints.yaml); each spouse claims their own until then.

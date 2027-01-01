@@ -218,12 +218,12 @@ describe("a number issued, or applied for, after the due date", () => {
     expect(["MN.dqcChildren", "MNCW.8"].map((id) => line(mn, id))).toEqual(["2", "1800"]);
     // Nor for Form W-7's sentence on the credit for other dependents, where the dependant applying is a parent abroad
     // whom that credit never counts (head of household through her), and another parent keeps the credit.
-    const abroad = withDependant(golden("us-2026/odc-parent-applying-late"), { monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true, fatherOrMother: true, paidHalfOfParentHome: true });
+    const abroad = withDependant(golden("us-2026/odc-parent-applying-late"), { monthsWithYou: "0", citizenOrResident: false, residentCanadaMexico: true, paidHalfOfParentHome: true });
     abroad.family.dependants.push({
       id: "d2",
       name: "Luis Moreno",
       birthDate: "1955-02-02",
-      answers: { grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: true, relationship: "parent", monthsWithYou: "12", fatherOrMother: true },
+      answers: { grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: true, relationship: "parent", monthsWithYou: "12", parentKind: "fatherMother" },
     });
     delete abroad.answers.p1!.w7Mailed;
     expect(asked(abroad).person).not.toContain("w7Mailed");

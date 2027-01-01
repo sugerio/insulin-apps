@@ -65,7 +65,7 @@ lines:
     formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1 and line.NJ.depNumber == 0, 1, 0)"
   NJ.itinPending:
     label: A dependent left off lines 10 and 11 for an ITIN applied for with this return, for the worksheet's note (1 for yes)
-    formula: "if(line.NJ.files == 1 and line.US.claimsDependants == 1 and sum(dependants.NJ.depPending) > 0, 1, 0)"
+    formula: "if(line.NJ.files == 1 and if(line.US.claimsDependants == 1, sum(dependants.NJ.depPending) > 0, false), 1, 0)"
   NJ.depChild:
     each: dependant
     label: A qualified dependent child on line 10 (1 for yes)
@@ -230,6 +230,11 @@ lines:
     formula: "line.NJWSC.8 + line.NJ.ownPlanExcludable"
 
   # The NJ-1040's income (lines 15 to 27).
+  # The total of State wages on the W-2s' New Jersey lines (SUG-13783 §3.1, §6, as SUG-13872 F1 and SUG-14069 F4 correct
+  # them): every New Jersey line's box 16, so a W-2 with two New Jersey lines counts both, and the same wages on a New York
+  # line and a New Jersey line count once. Wages on a W-2 line that names no state are refused (ST.scopeOtherState), and so
+  # is a W-2 with no New Jersey line that shows wages (another state's box 16 measures that state's wages) or with a New
+  # Jersey line without box 16 (NJSCOPE.w2Lines, coj.yaml).
   NJ1040.15:
     label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16, where box 15 is NJ, and a Canadian employer's wages)"
     formula: >-
@@ -237,7 +242,8 @@ lines:
     source: >-
       [I-26] p.9, line 15: "Take the amount from box 16 of your W-2"; p.4: State wages from box 16, not federal wages (box
       1); NJ-1040 instructions (2026), line 15: State wages "from all employment both inside and outside New Jersey", a
-      Canadian employer's with no W-2 too (SUG-11455; SUG-11454 §4)
+      Canadian employer's with no W-2 too (SUG-11455; SUG-11454 §4); p.31, Compensation From Pennsylvania: taxed by New
+      Jersey (SUG-13783 §6)
   NJ1040.16a:
     label: "Taxable interest income"
     formula: "round(line.NJ.own16a + if(line.NJ.joint == 1, spouse.line.NJ.own16a, 0), 0)"
@@ -488,9 +494,12 @@ lines:
     label: "Worksheet H, line 7: the tax saved by the deduction (column B less column A)"
     formula: "line.NJWSH.6B - line.NJWSH.6A"
     source: "[I-26] p.30, Worksheet H, line 7: $50 or more ($25 for spouses filing separately with the same main home), the deduction; otherwise the credit"
+  # With a Schedule NJ-COJ, Worksheet I chooses, from the tax after the credit in each column (coj.yaml).
   NJ.propertyTaxDeduction:
     label: The property tax deduction is the better one (1 for yes)
-    formula: "if(line.NJ.worksheetH == 1 and line.NJWSH.7 >= line.NJ.propertyTaxCredit, 1, 0)"
+    formula: >-
+      if(line.NJ.worksheetH == 1 and if(line.NJCOJ.applies == 1, line.NJWSI.4, line.NJWSH.7) >= line.NJ.propertyTaxCredit, 1, 0)
+    source: "[I-26] p.30, Worksheet H, line 7; p.35, Worksheet I, line 4, with a Schedule NJ-COJ"
   NJ1040.41:
     label: "Property tax deduction"
     formula: "if(line.NJ.propertyTaxDeduction == 1, line.NJWSH.2, 0)"
@@ -509,8 +518,8 @@ lines:
       bracket(param.njRatesA, if(line.NJ1040.42 < param.njTaxTableLimit, floor(line.NJ1040.42, 50) + 25, line.NJ1040.42))), 0))
     source: "[I-26] p.31, Line 43; pp.54-62, the Tax Table; p.63, the Tax Rate Schedules"
   NJ1040.45:
-    label: "Balance of tax (no credit for taxes paid to other jurisdictions, line 44)"
-    formula: "line.NJ1040.43"
+    label: "Balance of tax (line 43 less line 44)"
+    formula: "line.NJ1040.43 - line.NJ1040.44"
   NJ1040.50:
     label: "Balance of tax after credits (lines 46 to 49 are 0)"
     formula: "line.NJ1040.45"

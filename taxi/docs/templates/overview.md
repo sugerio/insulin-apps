@@ -64,10 +64,13 @@ every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec r
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
-aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only {{list overview.printed}} yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with {{list printedDownload}}, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
-2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
+3-A, and of the states' 2026 forms Taxi prints only {{list overview.printed}} yet. A 2026 US return prints on the IRS's
+2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
+8863, 8889, 8959 and 8960), with {{list printedDownload}}: Finish names the others the return needs as not out yet, and
+the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
+Finish names its forms as not out yet and the download is the worksheet alone until they are; once Revenu Québec's 2026
+forms are out, the download lists what to copy onto them by hand, as for 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
 deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
@@ -323,18 +326,24 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   least 8 hours a day in it. Your share of the employment taxes on a care provider's wages counts. The credit is 35% to
   20% of up to $3,000 of care ($6,000 for two or more people), limited by the earned income of each spouse. It is
   taken before the child tax credit, so more of that one can be refunded. Dependent care benefits from an employer
-  (box 10 of the W-2) are excluded up to $5,000, and the rest is taxed as wages; so are 2024 benefits used in 2025's
-  grace period (Form 2441, line 13), asked once you paid for care, with or without box 10. With either, Taxi asks on
-  each person's card how much of their care the account paid or reimbursed (offering the smaller of their care and the
-  benefits when one person is in care): it can't be more than their care, and Taxi warns you when the answers don't add
-  up to the benefits. Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
+  (box 10 of the W-2) are excluded up to $5,000 for 2025 and $7,500 for 2026, and the rest is taxed as wages; so are
+  the benefits from the year before used in the grace period (Form 2441, line 13), asked once you paid for care, with
+  or without box 10. Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's
+  exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more than the
+  plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so; nor one with
+  box 10 over the law's limit. With box 10 or benefits from the year before, Taxi asks on each person's card how much of
+  their care the account paid or reimbursed (offering the smaller of their care and the benefits when one person is in
+  care): it can't be more than their care, and Taxi warns you when the answers don't add up to the benefits.
+  Line 2 of Form 2441 shows each person's care less their share of the excluded benefits (line 28),
   so the column adds up to line 30; when the answers add up to less than line 28, Taxi shares it by each person's care.
   Line 2 lists every qualifying person the credit counts, and no one else, with 0.00 for one with no care paid (as the
   instructions' "-0-"); with more than three, the form takes the three with the highest care in column (d), its box is
   checked, and the worksheet gives the others' name, column (c) and amount for the statement to attach, with your name
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
-  as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
-  benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  as someone else's dependent; a child under 13 who can care for themselves isn't one then, unless the person who can
+  claim you needn't file and files none, or one only to get back tax withheld or estimated tax paid. Filing jointly,
+  benefits from the year before used in the grace period with no box 10 on either W-2 and partly taxed aren't worked
+  out: Taxi says so.
   Care given the year before and paid for in the year (line 9b) is asked whenever the return has a dependant or a W-2
   has box 10, with no care of the year paid too. With benefits, Credits asks whether some of the year's care is paid for
   the next year (it counts against the benefits on line 16, not for the year's credit) where that could exclude more,
@@ -384,7 +393,8 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   their spouse was a nonresident alien at any time in the year, living apart or not (the instructions for Form 8863,
   unless they chose to treat the spouse as a resident on a joint return). If someone claims you as a dependent on their
   return, you can't take them either. If someone
-  can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
+  can claim you, you claim no one (unless the person who can claim you needn't file and files none, or one only to get
+  back tax withheld or estimated tax paid), so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
   ATIN); the lifetime learning credit needs only the student's. Each must be issued by the return's due date, with
@@ -583,10 +593,11 @@ credit for child care, the credit for other dependents or, for 2025, the America
 Finish says why, and a dependant applying for an ITIN isn't listed on Form 1040 (one renewing keeps the ITIN already issued). A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
-A relative who is an aunt, uncle, in-law, cousin or other relative, or a grandchild, niece, nephew or other descendant,
-is asked how they are related where it decides: a cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
-wife, or a sibling's grandchild who isn't your qualifying child is a dependent only after living with you all year, and
-never makes you head of household.
+A relative who is an aunt, uncle, in-law, cousin or other relative, a grandchild, niece, nephew or other descendant, or a
+parent, grandparent or stepparent, is asked how they are related where it decides: a cousin, a great-aunt or
+great-uncle, an aunt's or uncle's husband or wife, a sibling's grandchild who isn't your qualifying child, a
+step-grandparent or a foster parent is a dependent only after living with you all year, and never makes you head of
+household.
 Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
 those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
 doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
@@ -617,12 +628,31 @@ withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
 
+**A 2025 US return printed earlier with IRA or workplace retirement savings.** Taxi used to leave out the saver's
+credit (Form 8880, Schedule 3 line 4): a return with traditional or Roth IRA contributions, an ABLE account or a
+401(k), 403(b) or similar plan at work, and adjusted gross income of $39,500 or less ($59,250 head of household,
+$79,000 filing jointly), could show more tax than it should. Print it again: Schedule 3 lines 4 and 8 and Form 1040
+lines 20 to 24 can change, the child tax credit can move to the additional child tax credit, and Finish names Form 8880
+to attach. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
 **A 2025 US return with an education credit printed earlier.** Taxi used to give the education credits (Form 8863) for
 a student with no social security number, ITIN or ATIN, the American opportunity credit when you, or your spouse filing
 jointly, had neither a social security number nor an ITIN, and a dependant's education credit on the return of someone
 who can be claimed as a dependent. None of these is allowed: such a return claimed too much. If you printed a 2025 US
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
+corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A US return printed earlier with a step-grandparent or a foster parent as a dependant.** Taxi used to count a
+step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to
+live with you: as your dependent after living with you less than all year, and as making you head of household, even
+after living with you all year; for the credit for child care, such a person who can't care for themselves counted
+without living with you all year too. A return where that made them your dependent or your qualifying person for the
+credit for child care, or made you head of household, claimed too much. If you printed a 2025 or 2026 US return before
+this changed with a parent, grandparent or stepparent as a dependant, answer the new question on their card where
+Personal info asks it (how they are related to you) and print it again: for a step-grandparent or a foster parent, the
+filing status, the credit for other dependents, the credit for child care and the refund or amount owed can change, and
+so can the state returns that count your federal dependents. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A US return printed earlier with an ITIN applied for, a number issued late, or a relative who didn't live with you all
@@ -636,6 +666,14 @@ with you all year. Such a return claimed too much. If you printed a 2025 or 2026
 other dependents, the child tax credit, the education credits and the filing status can change, and Form W-7 for a
 dependant can be gone. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
 doesn't prepare.
+
+**A US return printed earlier by someone who can be claimed as a dependent, with a dependant.** Taxi used to let no one
+who can be claimed as a dependent claim a dependant, even when the person who can claim them needn't file and files no
+return, or one only to get back tax withheld or estimated tax paid. Such a return claimed too little: the child tax
+credit, the credit for other dependents, head of household, the care and education credits for a dependant, and, where
+the state follows the federal dependents, the state return's exemptions and credits for dependents. If you printed a 2025 or 2026 US return before this changed and
+someone can claim you, answer the new question on Personal info and print it again. If you already mailed it, a return
+already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
 child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security
@@ -719,10 +757,10 @@ the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can c
 California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new
 questions don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were
 alive (12 if your home was theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the
-months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who lived with you until
-they died makes you head of household only when their months say so. If you already mailed it and the amounts differ, a
-return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule
-X), which Taxi doesn't prepare.
+months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who didn't legally adopt
+you and lived with you until they died makes you head of household only when their months say so. If you already mailed
+it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
+California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
 1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had

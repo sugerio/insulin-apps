@@ -7,7 +7,8 @@
 # - medical expenses (Schedule B, Part C): the spouse with the higher work income, who can also get the refundable
 #   medical credit (Part D);
 # - child care (Schedule C, line 96): the spouse who paid more of it;
-# - the work premium (Schedule P, line 86): the spouse with the higher work income;
+# - the work premium (Schedule P, line 86): the eligible spouse, or, both eligible, the one with the higher work income
+#   (QCP.first), who is asked its status condition first (QCP.status);
 # - home-support services for seniors (Schedule J): the spouse who enters them (only one may).
 
 params:
@@ -323,10 +324,20 @@ lines:
     label: Family income over the threshold
     formula: "max(0, line.QC.family - param.qcAgeIncomeThreshold)"
     source: "Schedule B, lines 14 to 18"
+  # Line 20 has no spouse condition: spouses who lived apart all year for a reason other than a breakdown of their
+  # relationship (such as care in a CHSLD) may each have it, and a couple enters the same amount on both Schedules B
+  # (guide, line 361). So it is the couple's, on the return of the person preparing, as TP1.361 claims Schedule B there.
+  # A spouse whose return isn't prepared here, or who lived outside Quebec, adds nothing: their part needs their own
+  # facts (figures, SUG-11527 §K).
   QCB.20:
     label: Amount for a person living alone
-    formula: "if(line.HH.partner == 0, if(answer.qcLivedAlone, param.qcLivingAloneAmount, 0), 0)"
-    source: "Schedule B, line 20: living all year in a dwelling alone, or only with people under 18 or student children"
+    formula: >-
+      if(answer.qcLivedAlone, param.qcLivingAloneAmount, 0)
+      + if(line.QC.couple == 1, if(spouse.answer.qcLivedAlone, param.qcLivingAloneAmount, 0), 0)
+    source: >-
+      Schedule B, line 20: for you, and for your spouse when both Quebec returns are prepared here, living all year in a
+      self-contained dwelling you kept, alone or only with people under 18 or your children, grandchildren or
+      great-grandchildren who are eligible students (Taxation Act s. 752.0.7.4; guide, line 361)
   QCB.22:
     label: Age amount
     formula: "if(person.age >= 65, param.qcAgeAmount, 0)"
@@ -421,10 +432,12 @@ lines:
   # Schedule D – the solidarity tax credit. It has no amounts: Revenu Québec works out the credit. These lines hold
   # what is printed on it; the dwelling number (RL-31 box A) and the roll number are copied onto the paper form and
   # never stored, like an address.
+  # Line 12 asks its own question: its test is not Schedule B line 20's (everyone you lived with under 18, with no
+  # dwelling you kept), and has no spouse condition (figures, SUG-11527 §K; Taxi Lead's decision on SUG-11579).
   QCD.12:
     label: Lived alone in a dwelling throughout {year} (1 for yes)
-    formula: "if(line.HH.partner == 0 and answer.qcLivedAlone, 1, 0)"
-    source: "Schedule D, line 12"
+    formula: "if(answer.qcScheduleDLivedAlone, 1, 0)"
+    source: "Schedule D, line 12: you lived alone in a dwelling throughout the year, everyone you lived with under 18 counting as alone (Taxation Act s. 1029.8.116.16, A(iii))"
   QCD.33:
     label: Tenants who signed the lease (RL-31 box B)
     formula: "sum(RL31.boxB)"
@@ -508,13 +521,39 @@ lines:
     label: Family income for the drug premium
     formula: "line.QC.family"
     source: "Schedule K, line 40"
+  # The dependent children of Schedule K (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; guide,
+  # line 447): not the dependants under 18 on December 31, but each child for whom you or your spouse on December 31
+  # received the Family Allowance for December (for January of the next year, for a child born or adopted in December;
+  # for a child who died in the year, had it been paid), and each child 18 or older who transfers an amount to you or
+  # your spouse as a student (line 367). A child who moved in during December, whose allowance went to their other
+  # parent, isn't one; one who turned 18 in December, still under 18 on December 1, is. The answer about each listed
+  # dependant says which (questions.yaml qcDrugDependentChild), once for the couple: the dependants are on the person
+  # preparing's return, so a spouse's return reads the count from there, and a couple's two Schedules K count the same
+  # children. Read only where the premium is worked out (TP1.447), so a household covered by a group plan all year, or
+  # without a listed dependant, is never asked (figures, SUG-11527 §L).
+  QCKD.child:
+    label: A dependent child for the drug insurance premium (1 for yes)
+    each: dependant
+    formula: "if(dependant.answer.qcDrugDependentChild, 1, 0)"
+    source: "Schedule K, lines 42 and 44, and guide, line 447: a dependent child for whom you or your spouse received the Family Allowance for December, or who transfers an amount to you or your spouse as a student (line 367)"
+  QCKX.children:
+    label: Dependent children for the drug insurance premium, as the person preparing's return counts them
+    formula: "sum(dependants.QCKD.child)"
+  QCK.children:
+    label: Dependent children for the drug insurance premium
+    formula: 'if(person.role == "self", line.QCKX.children, spouse.line.QCKX.children)'
+    source: "Schedule K, lines 42 and 44: the dependent children of you or your spouse on December 31"
   QCK.46:
     label: Income not subject to the premium
     formula: >-
-      if(line.HH.partner == 1, param.drugIncomeCouple + if(family.childrenUnder18 >= 2, param.drugChildrenCouple,
-      if(family.childrenUnder18 == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(family.childrenUnder18 >= 2,
-      param.drugChildrenSingle, if(family.childrenUnder18 == 1, param.drugChildSingle, 0)))
-    source: "Schedule K, lines 41 to 46 (a dependent child: under 18 at the end of the year)"
+      if(line.HH.partner == 1, param.drugIncomeCouple + if(line.QCK.children >= 2, param.drugChildrenCouple,
+      if(line.QCK.children == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(line.QCK.children >= 2,
+      param.drugChildrenSingle, if(line.QCK.children == 1, param.drugChildSingle, 0)))
+    source: >-
+      Schedule K, lines 41 to 46. A dependent child: one for whom you or your spouse on December 31 received the Family
+      Allowance for December (for a child born or adopted in December, for January of the next year), or who transfers an
+      amount to you or your spouse as a student 18 or older (line 367) (Act respecting the Régie de l'assurance maladie du
+      Québec, s. 37.1; guide, line 447)
   QCK.48:
     label: Income used to calculate the premium
     formula: "max(0, line.QCK.40 - line.QCK.46)"
@@ -556,14 +595,69 @@ lines:
     formula: "max(0, min(line.QCK.86, line.QCK.89))"
     source: "Schedule K, line 90: line 86 or line 89, whichever is less"
 
-  # Schedule P – work premium (column 1; the adapted work premium and Part D aren't handled)
+  # Schedule P – work premium (column 1, and column 2, the adapted work premium; the supplement, Part D, isn't handled)
+  #
+  # The work premium's spouse is an eligible spouse who, at the end of December 31, was resident in Quebec (Taxation Act
+  # 1029.8.116.1; guide, line 456, "Spouse on December 31"): Schedule P's section 1 (with a spouse), its line 49 and its
+  # family income (Part C) take only that spouse (QCP.couple). A spouse outside Quebec leaves Schedule P a person's without
+  # a spouse, on their own income. A spouse whose return is prepared here is known by their province; one whose return
+  # isn't is asked about (qcSpouseInQuebec), only where a premium could be payable either way (QCP.possible). Who may
+  # claim (QCP.eligible) still counts any spouse: the Act's "a spouse" there isn't the eligible spouse (figures,
+  # SUG-11527 §+; Taxi Lead's decisions on SUG-11579). The prison condition of 1029.8.116.1(b) isn't asked.
+  QCP.couple:
+    label: A spouse for the work premium, resident in Quebec on December 31 (1 for yes)
+    formula: >-
+      if(line.HH.partner == 1, if(family.partnerInYear, if(spouse.person.province == "QC", 1, 0),
+      if(line.QCP.possible == 1, if(answer.qcSpouseInQuebec, 1, 0), 0)), 0)
+    source: "Taxation Act 1029.8.116.1, eligible spouse: not one who, at the end of December 31, wasn't resident in Quebec (TP-1 guide, line 456, Spouse on December 31)"
+  # Whether a work premium could be payable on this return, with a spouse resident in Quebec or without one, at the best
+  # rate (a designated child's): with the spouse, a family income under the most a couple gets it at (their work income
+  # is then asked, QCP.49); without, this return's own work income, in column 1 or, with the impairment of line 376,
+  # column 2; or column 2 with the spouse on this return's work income alone (QCP.49 is 0 over that most). Read only
+  # for a spouse whose return isn't prepared here.
+  QCP.possible:
+    label: A work premium could be payable, with a spouse in Quebec or without (1 for yes)
+    formula: >-
+      if(line.QC.family < param.workPremiumMaxFamilyCouple, 1,
+      if(round(max(0, min(line.QC.work, param.workPremiumCapSingle) - param.workPremiumExclusionSingle) * param.workPremiumRateChildSingle, 2)
+      > round(max(0, line.TP1.275 - param.workPremiumCapSingle) * param.workPremiumReductionRate, 2), 1,
+      if(answer.hasDisability,
+      if(round(max(0, min(line.QC.work, param.adaptedWorkPremiumCapSingle) - param.adaptedWorkPremiumExclusion) * param.adaptedWorkPremiumRateChildSingle, 2)
+      > round(max(0, line.TP1.275 - param.adaptedWorkPremiumCapSingle) * param.workPremiumReductionRate, 2)
+      or round(max(0, min(line.QC.work, param.adaptedWorkPremiumCapCouple) - param.adaptedWorkPremiumExclusion) * param.adaptedWorkPremiumRateChildCouple, 2)
+      > round(max(0, line.QC.family - param.adaptedWorkPremiumCapCouple) * param.workPremiumReductionRate, 2), 1, 0), 0)))
+    source: "Schedule P, Part E, sections 1 and 2: the premium at a designated child's rate, less the reduction, in either section"
+  QCP.family:
+    label: Family income, for the work premium
+    formula: "line.TP1.275 + if(line.QCP.couple == 1, line.QC.spouseNet, 0)"
+    source: "Schedule P, line 54: line 275 of your return, plus your spouse's net income if you had a spouse resident in Quebec on December 31"
+  # A spouse resident in Quebec whose return isn't prepared here: under the most family income, their work income is
+  # needed only when they had some (qcSpouseWorkIncome), and their impairment only for column 2, which this app works
+  # out with such a spouse only when they had none (qcSpouseImpairment, asked only after a No). Neither is asked where
+  # it can't change the premium: the work income with your own impairment once your work income reaches column 2's
+  # couple cap, as both columns then count the cap whatever the spouse earned; the impairment with your own, which opens
+  # column 2 at the couple's rates already, or where column 2, at a designated child's rate on this return's work income,
+  # is no more than its reduction (Taxi Lead's decision on SUG-11579, from SUG-11581's figures, Also found 1). Over that
+  # most, a couple gets no premium in column 1, so neither is needed; column 2's most is higher (2026: $79,710 with a
+  # designated child, $27,370 + 20% of $26,170 ÷ 10%), and there a spouse's work income or impairment is left out,
+  # which can only give less.
   QCP.49:
     label: Your spouse's work income
     formula: >-
-      if(line.HH.partner == 1, if(family.partnerInYear, if(spouse.person.province == "QC", spouse.line.QC.work, spouse.line.CWB.working),
-      if(line.QC.family < param.workPremiumMaxFamilyCouple,
-      unsupported("The work premium for a couple needs your spouse's work income: prepare their return here too"), 0)), 0)
-    source: "Schedule P, line 49; a couple whose family income is over the most can't get the premium, so the spouse's income isn't needed"
+      if(line.QCP.couple == 1, if(family.partnerInYear, spouse.line.QC.work,
+      if(line.QCP.family < param.workPremiumMaxFamilyCouple,
+      if((not answer.hasDisability or line.QC.work < param.adaptedWorkPremiumCapCouple) and answer.qcSpouseWorkIncome,
+      unsupported("The work premium for a couple needs your spouse's work income: prepare their return here too"),
+      if(not answer.hasDisability
+      and round(max(0, min(line.QC.work, param.adaptedWorkPremiumCapCouple) - param.adaptedWorkPremiumExclusion) * param.adaptedWorkPremiumRateChildCouple, 2)
+      > round(max(0, line.QCP.family - param.adaptedWorkPremiumCapCouple) * param.workPremiumReductionRate, 2),
+      if(answer.qcSpouseImpairment,
+      unsupported("The adapted work premium with a spouse whose return isn't prepared here isn't handled by this app yet: prepare their return here too"),
+      0), 0)), 0)), 0)
+    source: >-
+      Schedule P, line 49: the work income of your spouse resident in Quebec on December 31. Over the most family income a
+      couple gets the work premium (column 1) at, it isn't asked; column 2's most is higher, and there this app leaves out
+      the work income and the impairment of a spouse whose return isn't prepared here, which can only give less
   QCP.64:
     label: Work income
     formula: "line.QC.work + line.QCP.49"
@@ -571,45 +665,65 @@ lines:
   QCP.72:
     label: Work income counted
     formula: >-
-      max(0, min(line.QCP.64, if(line.HH.partner == 1, param.workPremiumCapCouple, param.workPremiumCapSingle))
-      - if(line.HH.partner == 1, param.workPremiumExclusionCouple, param.workPremiumExclusionSingle))
-    source: "Schedule P, Part E, lines 66 to 72"
+      max(0, min(line.QCP.64, if(line.QCP.couple == 1, param.workPremiumCapCouple, param.workPremiumCapSingle))
+      - if(line.QCP.couple == 1, param.workPremiumExclusionCouple, param.workPremiumExclusionSingle))
+    source: "Schedule P, Part E, lines 66 to 72: section 1 with a spouse resident in Quebec on December 31, section 2 without"
+  # A designated dependent child (Schedule P, line 50): asked only where a child's rate, in column 1 or in column 2 when it
+  # applies, would give a premium, before any of the eligible-individual tests below, so a filer whose premium is 0 even
+  # at a child's rate is asked nothing. A couple whose returns are both prepared here answers once, on the return of the
+  # person preparing (spouse.line.QCP.child would be a cycle). The person writes the child's name on line 50 and their
+  # SIN on line 51 themselves.
+  QCP.child:
+    label: A designated dependent child (1 for yes)
+    formula: >-
+      if(round(line.QCP.72 * if(line.QCP.couple == 1, param.workPremiumRateChildCouple, param.workPremiumRateChildSingle), 2) > line.QCP.83
+      or (line.QCP.adapted == 1 and round(line.QCP.72_2 * if(line.QCP.couple == 1, param.adaptedWorkPremiumRateChildCouple,
+      param.adaptedWorkPremiumRateChildSingle), 2) > line.QCP.83_2),
+      if(if(line.QC.couple == 1 and person.role == "spouse", spouse.answer.qcWorkPremiumChild, answer.qcWorkPremiumChild), 1, 0), 0)
+    source: "Schedule P, line 50 and lines 74 and 75: a designated dependent child (TP-1 guide, line 456; Taxation Act 1029.8.116.8 and 1029.8.116.8.1). Asked only where a child's rate would give a premium; a couple whose returns are both prepared here answers once, on the return of the person preparing"
   QCP.76:
     label: Work premium before reduction
     formula: >-
-      round(line.QCP.72 * if(family.childrenUnder18 > 0, if(line.HH.partner == 1, param.workPremiumRateChildCouple,
+      round(line.QCP.72 * if(line.QCP.child == 1, if(line.QCP.couple == 1, param.workPremiumRateChildCouple,
       param.workPremiumRateChildSingle), param.workPremiumRate), 2)
-    source: "Schedule P, lines 74 and 76: 25% (couple) or 30% (single parent) with a designated dependent child (a child under 18 who lived with you), else 11.6%"
+    source: "Schedule P, lines 74 and 76: 25% (couple) or 30% (no spouse) with a designated dependent child (line 50), else 11.6%"
   QCP.83:
     label: Reduction based on family income
-    formula: "round(max(0, line.QC.family - if(line.HH.partner == 1, param.workPremiumCapCouple, param.workPremiumCapSingle)) * param.workPremiumReductionRate, 2)"
+    formula: "round(max(0, line.QCP.family - if(line.QCP.couple == 1, param.workPremiumCapCouple, param.workPremiumCapSingle)) * param.workPremiumReductionRate, 2)"
     source: "Schedule P, lines 78 to 83"
   QCP.84:
     label: Work premium
     formula: "max(0, line.QCP.76 - line.QCP.83)"
     source: "Schedule P, line 84"
-  # Column 2, the adapted work premium: for someone (or their spouse) entitled to the amount for a severe and
-  # prolonged impairment (line 376). An allowance under the Social Solidarity or Basic Income Program isn't asked.
+  # Column 2, the adapted work premium: for someone (or their spouse) with the certified severe and prolonged impairment
+  # of line 376, at any age, even when line 376's amount is nil (under 18) or prorated to nil in the year of the 18th
+  # birthday. Only an eligible individual claims it, as the work premium (QCP.eligible and QCP.status, read by QCP.90).
+  # An allowance under the Social Solidarity or Basic Income Program isn't asked.
   QCP.adapted:
     label: Column 2 (adapted work premium) applies (1 for yes)
-    formula: "if(line.TP1.376 > 0 or (line.QC.couple == 1 and spouse.line.TP1.376 > 0), 1, 0)"
-    source: "Schedule P, Part E: column 2 when you or your spouse were entitled to the amount on line 376"
+    formula: >-
+      if(answer.hasDisability or (line.QC.couple == 1 and spouse.answer.hasDisability), 1, 0)
+    source: >-
+      Taxation Act s. 1029.8.116.5.0.1, second paragraph, c: column 2 when you or your eligible spouse are a person to
+      whom subparagraphs a to d of the first paragraph of s. 752.0.14 apply (a certified severe and prolonged
+      impairment), even when line 376's amount is reduced or cancelled in the year you or your spouse turned 18
+      (Schedule P, Part E)
   QCP.72_2:
     label: Work income counted, adapted work premium
     formula: >-
-      max(0, min(line.QCP.64, if(line.HH.partner == 1, param.adaptedWorkPremiumCapCouple, param.adaptedWorkPremiumCapSingle))
+      max(0, min(line.QCP.64, if(line.QCP.couple == 1, param.adaptedWorkPremiumCapCouple, param.adaptedWorkPremiumCapSingle))
       - param.adaptedWorkPremiumExclusion)
     source: "Schedule P, Part E, column 2, lines 66 to 72"
   QCP.76_2:
     label: Adapted work premium before reduction
     formula: >-
-      round(line.QCP.72_2 * if(family.childrenUnder18 > 0, if(line.HH.partner == 1, param.adaptedWorkPremiumRateChildCouple,
+      round(line.QCP.72_2 * if(line.QCP.child == 1, if(line.QCP.couple == 1, param.adaptedWorkPremiumRateChildCouple,
       param.adaptedWorkPremiumRateChildSingle), param.adaptedWorkPremiumRate), 2)
-    source: "Schedule P, Part E, column 2, lines 75 and 76"
+    source: "Schedule P, Part E, column 2, lines 75 and 76: 20% (couple) or 25% (no spouse) with a designated dependent child (line 50), else 13.6%"
   QCP.83_2:
     label: Reduction based on family income, adapted work premium
     formula: >-
-      round(max(0, line.QC.family - if(line.HH.partner == 1, param.adaptedWorkPremiumCapCouple, param.adaptedWorkPremiumCapSingle))
+      round(max(0, line.QCP.family - if(line.QCP.couple == 1, param.adaptedWorkPremiumCapCouple, param.adaptedWorkPremiumCapSingle))
       * param.workPremiumReductionRate, 2)
     source: "Schedule P, Part E, column 2, lines 78 to 83"
   QCP.84_2:
@@ -620,12 +734,44 @@ lines:
     label: Work premium or adapted work premium, whichever is greater
     formula: "max(line.QCP.84, line.QCP.84_2)"
     source: "Schedule P, lines 85 and 87"
+  # Who may claim the premium (Taxation Act 1029.8.116.1, eligible individual), read only by QCP.90 and only when the
+  # premium is above 0, each question on its own branch: a full-time student (an RL-8 with an amount in box A is one,
+  # whatever the answer), someone under 18 without a spouse, and someone another person may count as their child.
+  QCP.student:
+    label: A full-time student in the year (1 for yes)
+    formula: 'if(sum(RL8.boxA) > 0 or answer.qcWorkPremiumStudent != "no", 1, 0)'
+    source: "Taxation Act 1029.8.116.1, full-time student: a term begun in the year and completed, in full-time attendance, in a recognized program (TP-1 guide, line 456). An RL-8 with an amount in box A shows it (RL-8.G-V, 3.4)"
+  QCP.eligible:
+    label: An eligible individual for the work premium (1 for yes)
+    formula: >-
+      if(person.age < 18 and line.HH.partner == 0 and not answer.qcMinorParentOrEmancipated, 0,
+      if(line.QCP.student == 1 and answer.qcWorkPremiumStudent != "parent", 0,
+      if(person.age < 18 or (person.age == 18 and person.birthMonth == 12) or line.QCP.student == 1,
+      if(answer.qcCountedAsChild, 0, 1), 1)))
+    source: "Taxation Act 1029.8.116.1, eligible individual, at the end of December 31: 18 or over, a spouse, the mother or father of a child who lives with them, or an emancipated minor; not someone another person counts as their child (paragraphs a, b and d), nor a full-time student who isn't a parent living with a child (paragraph e). TP-1 guide, line 456, Basic requirements"
+  # The status condition is read last, and only of the spouse who claims first: QCP.first chooses that spouse without
+  # reading status, so asking it never depends on the other spouse's answer.
+  QCP.first:
+    label: The return that claims the work premium first (1 for yes)
+    formula: >-
+      if(line.QC.couple == 0, 1, if(spouse.line.QCP.eligible == 0, 1,
+      if(line.QC.work > spouse.line.QC.work or (line.QC.work == spouse.line.QC.work and person.role == "self"), 1, 0)))
+    source: "Schedule P, lines 85 to 90: a couple's premium goes to an eligible spouse; when both are, this app gives it first to the one with the higher work income, or with equal work income to the person preparing (line 86 is the other's line 89; Schedule P lets a couple split it, which this app doesn't). Read only for an eligible individual whose premium is above 0"
+  QCP.status:
+    label: The work premium's status condition is met (1 for yes)
+    formula: >-
+      if(answer.qcWorkPremiumStatus == "yes", 1, if(answer.qcWorkPremiumStatus == "no", 0,
+      unsupported("Quebec's work premium (line 456) is only for someone who, on December 31, {year}, was a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person on whom Canada conferred refugee protection (TP-1 guide, line 456). This line can't be worked out until you answer Yes or No: Yes if you were one of these, No to prepare your return without the work premium")))
+    source: "Taxation Act 1029.8.116.2, for an eligible individual (1029.8.116.1, at the end of December 31): a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person to whom asylum has been granted in Canada. TP-1 guide, line 456, Basic requirements"
   QCP.90:
     label: Tax credits respecting the work premium
     formula: >-
-      if(line.QC.couple == 1, if(line.QC.work > spouse.line.QC.work or (line.QC.work == spouse.line.QC.work and person.role == "self"),
-      line.QCP.87, 0), line.QCP.87)
-    source: "Schedule P, lines 85 to 90: a couple's premium, claimed by the spouse with the higher work income (line 86 is the other's line 89)"
+      if(line.QCP.87 == 0, 0, if(line.QCP.eligible == 0, 0,
+      if(line.QCP.first == 1, if(line.QCP.status == 1, line.QCP.87, 0),
+      if(spouse.answer.qcWorkPremiumStatus == "unsure",
+      unsupported("Quebec's work premium (line 456) is only for someone who, on December 31, {year}, was a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person on whom Canada conferred refugee protection (TP-1 guide, line 456). For a couple, it is worked out on your spouse's return first: this line can't be worked out until the question there is answered Yes or No"),
+      if(spouse.line.QCP.status == 0, if(line.QCP.status == 1, line.QCP.87, 0), 0)))))
+    source: "Schedule P, lines 85 to 90: only an eligible individual claims (Taxation Act 1029.8.116.1, 1029.8.116.2, 1029.8.116.5 and 1029.8.116.5.0.1). A couple's premium, on both spouses' work income, goes to the spouse who claims it first (QCP.first) if they meet the status condition, else to the other spouse if they are an eligible individual and meet it (1029.8.116.11: one premium for a couple)"
 
   # Schedule Q – retirement income transferred to your spouse
   QCQ.20:
@@ -774,8 +920,8 @@ lines:
       round(min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6))
       * param.childActivitiesRate, 2), 0)
     source: "Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2009 to 2019, with family income of $168,470 or less (the extra for a child with an impairment isn't handled)"
-  QC.seniorAssistance:
-    label: Senior assistance tax credit
+  QC.seniorAmount:
+    label: Senior assistance tax credit, before its status condition
     formula: >-
       if(line.QC.couple == 1 and person.role == "spouse", 0,
       max(0, param.seniorAssistanceMax * (if(person.age >= param.seniorCreditAge, 1, 0) + if(line.QC.couple == 1,
@@ -784,3 +930,15 @@ lines:
       round(max(0, line.QC.family - if(line.HH.partner == 1, param.seniorAssistanceThresholdCouple, param.seniorAssistanceThresholdSingle))
       * param.seniorAssistanceRate, 2), 0)))
     source: "Guide, line 463: $2,000 for each eligible person 70 or older, less 5.40% of family income over $45,270 (with a spouse) or $27,835. A couple's credit is claimed on the return of the person preparing"
+  # The status condition of line 463 is the household's ("you or your eligible spouse"): asked once, on the return that
+  # claims the credit, only where the credit before it is above 0.
+  QC.seniorStatus:
+    label: The senior assistance credit's status condition is met, by you or your spouse (1 for yes)
+    formula: >-
+      if(answer.qcSeniorAssistanceStatus == "yes", 1, if(answer.qcSeniorAssistanceStatus == "no", 0,
+      unsupported("Quebec's senior assistance tax credit (line 463) needs you or your spouse to have been, on December 31, {year} (for a spouse who died in {year}, on the date of their death), a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary resident permit who had been living in Canada for the last 18 months (TP-1 guide, line 463). This line can't be worked out until you answer Yes or No: Yes if one of you was, No to prepare your return without this credit")))
+    source: "Taxation Act 1029.8.61.103, eligible individual, paragraph b: the individual, or their eligible spouse (776.41.1 to 776.41.4), is at the end of December 31 a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary resident permit resident in Canada throughout the 18 months before then. One condition for a couple. TP-1 guide, line 463"
+  QC.seniorAssistance:
+    label: Senior assistance tax credit
+    formula: "if(line.QC.seniorAmount == 0, 0, if(line.QC.seniorStatus == 1, line.QC.seniorAmount, 0))"
+    source: "Guide, line 463: only for an eligible individual, whose status condition (QC.seniorStatus) is asked only where the credit is above 0, once for a couple, on the return that claims it"

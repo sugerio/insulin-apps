@@ -96,10 +96,12 @@
 "homeSupportRent":"1100",
 "homeSupportRentMonths":"12",
 "homeSupportServices":"1200",
-"pensionSplitPartYear":false
+"pensionSplitPartYear":false,
+"qcSeniorAssistanceStatus":"yes",
+"qcScheduleDLivedAlone":false
 }
 },
-"p2":{}
+"p2":{"differ":{"qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8600.00","19":"8600.00"}},

@@ -260,6 +260,7 @@ forms:
       "1": line.S3.1
       "2": line.S3.2
       "3": line.S3.3
+      "4": line.S3.4
       "8": line.S3.8
       "10": line.S3.10
       "11": line.S3.11
@@ -834,10 +835,13 @@ forms:
     layout: F8889
     fields: *form8889
 
+  # Form 8995 goes with any qualified business income deduction on Form 1040 (Taxi's line F1040.13a, on line 13a of the
+  # 2025 form and 13b of the 2026 form): in 2025 its line 15, and from 2026 its line 17, which line 16's $400 minimum can
+  # give alone (IRC 199A(i)), so a 2026 return names the form as not out yet whenever the deduction is printed.
   F8995:
     title: Form 8995, Qualified Business Income Deduction Simplified Computation
     url: https://www.irs.gov/pub/irs-prior/f8995--2025.pdf
-    applies: "line.F8995.15 > 0"
+    applies: "line.F1040.13a > 0"
     fields:
       names: { text: returnNames }
       # Line 1: each spouse's business; its name and identifying number stay for the person to fill in. Column (c) is
@@ -2148,12 +2152,14 @@ notes:
     worksheet: false
     each: dependant
     when: "line.US.claimsDependants == 1"
+  # TINNONE to TINNONECTC and TINNONECARE read US.claimsDependants through an if, not an `and`: while the gate waits for
+  # claimerRefundOnly, an `and` would read its right side too and ask a dependant's own tests before it.
   TINNONE:
     text: >-
       If you don't have a social security number and can't get one, the IRS asks you to apply for an ITIN with
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and not (line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0)'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and not if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0, false)'
     worksheet: false
   TINNONEODC:
     text: >-
@@ -2161,7 +2167,7 @@ notes:
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the credit for other
       dependents
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0, false) and not (line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0)'
     worksheet: false
   TINNONECTC:
     text: >-
@@ -2169,7 +2175,7 @@ notes:
       Form W-7, sent with this return. If you've applied for a social security number and are waiting for it,
       don't apply for an ITIN. Without an SSN or ITIN for you, this return doesn't claim the child tax credit or
       the credit for other dependents
-    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0'
+    applies: 'if(answer.hasValidSSN, false, answer.tin == "none") and if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0 and line.US.joint == 1 and spouse.answer.hasValidSSN and sum(dependants.DEP.ctcChild) > 0, false)'
     worksheet: false
   TINNONESPOUSE:
     text: >-
@@ -2267,7 +2273,7 @@ notes:
       count, and they don't count toward the limit of ${param.careLimitTwo} for two or more qualifying persons. Once
       they have a number, or their ITIN is renewed, the credit can count them on an amended return (Form 1040-X)
     applies: >-
-      if(line.DEP.careEligible == 1 and not (return.line.US.claimsDependants == 1 and line.DEP.dependent == 1),
+      if(line.DEP.careEligible == 1 and not if(return.line.US.claimsDependants == 1, line.DEP.dependent == 1, false),
       if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none" or dependant.answer.dependantTin == "applying"
       or dependant.answer.dependantTin == "renewing"), false)
     worksheet: false

@@ -1,8 +1,11 @@
 // "Turn off password and Google sign-in" (requirement 4, DESIGN.md §7): an organization's setting that refuses every
 // other way in for addresses in its verified domains that have an enabled identity provider, at the forms, where
-// sign-ins finish and in the session and challenge inserts themselves; and the provider's authority in the statements
-// a single sign-on runs after the consume (the account work, the join, the link, the use, the challenge and the
-// session), called directly on the test database. Design §16, T19 to T23, T35, T37 and T39. All data is synthetic.
+// sign-ins finish and in the session and challenge inserts themselves, keeping where the sign-in was going; who may
+// change it, and that the role for new members it once sat beside is neither read nor written; an invitation accepted
+// through single sign-on while it is on; and the provider's authority in the statements a single sign-on runs after
+// the consume (the account work, the link, the use, the challenge and the session), called directly on the test
+// database, where the session's and the challenge's organization is kept only for a member of it (single sign-on adds
+// nobody). Design §16, T19 to T23, T35 and T39; SUG-11879's S6, S10, S13, S18, S19, N3 and N5. All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
@@ -13,12 +16,16 @@ import { hashPassword, seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { insertChallenge } from '../src/db/mfa.ts'
-import { accountBySso, joinOrgBySso, markSsoLinked, touchProviderUse } from '../src/db/sso.ts'
+import { accountBySso, markSsoLinked, touchProviderUse } from '../src/db/sso.ts'
 import { emailKey } from '../src/owner-domain.ts'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
-before(async () => { h = await startGateway() })
+before(async () => {
+  h = await startGateway()
+  // The OIDC provider's discovery document, for the sign-ins through an OIDC provider (S13).
+  h.outbound.on(`${ISSUER}/.well-known/openid-configuration`, () => ({ issuer: ISSUER, authorization_endpoint: `${ISSUER}/authorize`, token_endpoint: `${ISSUER}/token` }))
+})
 after(async () => { await h?.close() })
 
 const IDP_KEY = makeIdentityProviderKey('Test IdP')
@@ -139,14 +146,26 @@ async function snapshot(userId) {
   }
 }
 
-const saveSettings = (owner, orgId, fields) => owner.client.post(h.url('apex', `/orgs/${orgId}/sso/settings`), fields)
+const settingsUrl = (orgId) => h.url('apex', `/orgs/${orgId}/sso/settings`)
+const noticeUrl = (orgId, notice) => h.url('apex', `/settings/sso?org=${orgId}&notice=${notice}`)
+/** The setting's form as the page sends it: only `sso_required`, checked or not. */
+const saveSettings = (owner, orgId, on) => owner.client.post(settingsUrl(orgId), on ? { sso_required: 'on' } : {})
+const orgSettings = async (orgId) => ({ ...(await h.sql('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1', orgId))[0] })
 
-/** Turns requirement 4 on as the owner does, on Sign-in settings. */
-async function turnOn(owner, orgId, role = 'VIEWER') {
-  const saved = await saveSettings(owner, orgId, { default_role: role, sso_required: 'on' })
+/** Turns requirement 4 on as the owner does, under Identity providers. */
+async function turnOn(owner, orgId) {
+  const saved = await saveSettings(owner, orgId, true)
   assert.equal(saved.status, 303, saved.text.slice(0, 300))
-  assert.match(saved.location ?? '', /notice=settings-saved/)
+  assert.equal(saved.location, noticeUrl(orgId, 'sso-required-on'))
   assert.equal(await required(orgId), 1)
+}
+
+/** Turns it off again, as the owner does. */
+async function turnOff(owner, orgId) {
+  const saved = await saveSettings(owner, orgId, false)
+  assert.equal(saved.status, 303, saved.text.slice(0, 300))
+  assert.equal(saved.location, noticeUrl(orgId, 'sso-required-off'))
+  assert.equal(await required(orgId), 0)
 }
 
 /** The Use single sign-on page, which leads to /sso with the address filled in; and no session. */
@@ -157,9 +176,56 @@ function assertUseSso(response, email, why) {
   assert.equal(sessionCookies(response).length, 0, `${why}: no session`)
 }
 
-/** A Google sign-in whose ID token says `sub` and `email`. */
-async function googleSignIn(client, { sub, email, name = 'Google Person' }) {
-  const start = await client.get(h.url('auth', '/auth/google/start'))
+/** The Use single sign-on page's Sign in with SSO link, as a path with its query (`&amp;` unescaped). */
+function ssoLink(response) {
+  const href = /href="(\/sso\?[^"]*)"/.exec(response.text)?.[1]
+  assert.ok(href, `the link to single sign-on: ${response.text.slice(0, 300)}`)
+  return href.replaceAll('&amp;', '&')
+}
+
+/** The return_to that link carries, or null. */
+const ssoLinkReturnTo = (response) => new URL(ssoLink(response), h.url('apex')).searchParams.get('return_to')
+
+/** The stored session a response's cookie names, or null. */
+async function sessionOf(response) {
+  const token = response.cookies.map((cookie) => /^insulin_session=([^;]+);/.exec(cookie)?.[1]).find(Boolean)
+  if (!token) return null
+  const [row] = await h.sql('SELECT user_id, active_org_id FROM sessions WHERE id_hash = ?1', sha256(token))
+  return row ? { ...row } : null
+}
+
+/** The organization of the session a client holds now. */
+async function activeOrgOf(client) {
+  const token = /(?:^|; )insulin_session=([^;]+)/.exec(client.jar.header(new URL(h.url('apex', '/'))) ?? '')?.[1]
+  assert.ok(token, 'the client holds a session')
+  const [row] = await h.sql('SELECT active_org_id FROM sessions WHERE id_hash = ?1', sha256(token))
+  assert.ok(row, 'its session is stored')
+  return row.active_org_id
+}
+
+/** A signed-in person (at example.test, never covered) with `role` in `orgId`, straight in the database, and app grants. */
+async function member(orgId, role, grants = []) {
+  const person = await h.user()
+  await addMember(orgId, person.id, role)
+  for (const grant of grants) {
+    await h.sql('INSERT INTO app_grants (org_id, user_id, app, role, custom_role_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)',
+      orgId, person.id, grant.app, grant.role, grant.customRoleId ?? null, Date.now())
+  }
+  return person
+}
+
+/** A custom role for Cap Table, straight in the database. */
+async function customRole(orgId, name) {
+  const id = randomUUID()
+  await h.sql("INSERT INTO custom_roles (id, org_id, app, name, permissions, created_at, updated_at) VALUES (?1, ?2, 'captable', ?3, '[\"captable.view\"]', 1, 1)", id, orgId, name)
+  return id
+}
+
+const grantsIn = (orgId, userId) => h.sql('SELECT app, role, custom_role_id FROM app_grants WHERE org_id = ?1 AND user_id = ?2 ORDER BY app', orgId, userId)
+
+/** A Google sign-in whose ID token says `sub` and `email`, from a start with `returnTo` if given. */
+async function googleSignIn(client, { sub, email, name = 'Google Person', returnTo = null }) {
+  const start = await client.get(h.url('auth', `/auth/google/start${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''}`))
   const authorize = new URL(start.location)
   const now = Math.floor(Date.now() / 1000)
   h.outbound.google = () => ({
@@ -168,22 +234,43 @@ async function googleSignIn(client, { sub, email, name = 'Google Person' }) {
   return client.get(h.url('auth', `/auth/google/callback?${new URLSearchParams({ state: authorize.searchParams.get('state'), code: 'c' })}`))
 }
 
-/** The sign-in: POST /sso lists, POST /sso/start chooses, the continue page's meta refresh is the identity provider. */
-async function startSso(client, email, providerId) {
-  const list = await client.post(h.url('apex', '/sso'), { email })
+/**
+ * The sign-in: POST /sso lists, POST /sso/start chooses, the continue page's meta refresh is the identity provider.
+ * `returnTo`, when given, is the form's return_to at both steps, as the pages carry it.
+ */
+async function startSso(client, email, providerId, returnTo = null) {
+  const back = returnTo ? { return_to: returnTo } : {}
+  const list = await client.post(h.url('apex', '/sso'), { email, ...back })
   assert.equal(list.status, 200, list.text.slice(0, 300))
-  const page = await client.post(h.url('apex', '/sso/start'), { email, provider: providerId })
+  if (returnTo) assert.ok(list.text.includes(`name="return_to" value="${returnTo}"`), 'the list carries return_to on')
+  const page = await client.post(h.url('apex', '/sso/start'), { email, provider: providerId, ...back })
   assert.equal(page.status, 200, page.text.slice(0, 300))
   return /<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(page.text)[1].replaceAll('&amp;', '&')
 }
 
-/** A complete SAML sign-in through a provider, answered by the stand-in identity provider. */
-async function samlSignIn(client, providerId, email) {
+/** The stand-in SAML identity provider's answer to the request in `target`, posted to the provider's ACS. */
+function samlAnswer(client, providerId, target, email) {
   const acs = h.url('apex', `/sso/saml/${providerId}/acs`)
   const entityId = h.url('apex', `/sso/saml/${providerId}`)
-  const target = await startSso(client, email, providerId)
   const response = signResponse(samlResponse({ acs, entityId, requestId: requestIdFrom(target).id, email, displayName: 'Sam Saml' }), IDP_KEY)
   return client.post(acs, { SAMLResponse: encode(response) }, { origin: IDP_ORIGIN })
+}
+
+/** The stand-in OIDC provider's answer to the authorization request in `target`: the token endpoint, then the callback. */
+function oidcAnswer(client, target, email) {
+  const authorize = new URL(target)
+  const now = Math.floor(Date.now() / 1000)
+  h.outbound.on(`${ISSUER}/token`, () => ({
+    token_type: 'Bearer',
+    access_token: 'synthetic-access-token',
+    id_token: jwt({ iss: ISSUER, aud: 'insulin-client', exp: now + 300, iat: now, nonce: authorize.searchParams.get('nonce'), email, email_verified: true, name: 'Olga Oidc' }),
+  }))
+  return client.get(`${authorize.searchParams.get('redirect_uri')}?${new URLSearchParams({ state: authorize.searchParams.get('state'), code: 'synthetic-code' })}`)
+}
+
+/** A complete SAML sign-in through a provider, answered by the stand-in identity provider. */
+async function samlSignIn(client, providerId, email, returnTo = null) {
+  return samlAnswer(client, providerId, await startSso(client, email, providerId, returnTo), email)
 }
 
 /** Turns two-step sign-in on for a user directly: a sealed secret, as Account → Security stores it. */
@@ -193,6 +280,11 @@ async function withMfa(userId) {
   await h.sql('UPDATE users SET totp_secret = ?2, totp_enabled_at = ?3 WHERE id = ?1', userId, sealed, Date.now())
 }
 const mfaCode = () => hotp(base32Decode(MFA_SECRET), timeStep(Date.now()))
+/** A code for a person who may have used this step's code already in the test: their last step moves back instead. */
+async function freshMfaCode(userId) {
+  await h.sql('UPDATE users SET totp_last_step = 0 WHERE id = ?1', userId)
+  return mfaCode()
+}
 
 test('T19: requirement 4 refuses sign-up, password, confirmation link, forgot, reset and Google for a covered address, before any credential work; single sign-on still signs them in', async () => {
   const domain = 't19-covered.test'
@@ -249,22 +341,25 @@ test('T19: requirement 4 refuses sign-up, password, confirmation link, forgot, r
   assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email = ?1 OR google_sub = ?2', googleNew, 'sub-t19-new'), 0)
   assert.equal(await sessionsOf(existing.id), sessions, 'still no session')
 
-  // Single sign-on still signs them in: the person refused above, and the address refused sign-up.
+  // Single sign-on still signs them in: the person refused above, and the address refused sign-up. Neither is added
+  // to the organization (single sign-on adds nobody), so neither session has an organization.
   const signedIn = h.client()
   const viaSso = await samlSignIn(signedIn, provider, existing.email)
   assert.equal(viaSso.status, 303, viaSso.text.slice(0, 300))
   assert.ok(sessionCookies(viaSso).length > 0, 'a session')
+  assert.deepEqual(await sessionOf(viaSso), { user_id: existing.id, active_org_id: null }, 'no organization for a non-member')
   assert.equal((await signedIn.get(h.url('auth', '/account'))).status, 200)
-  const joined = await samlSignIn(h.client(), provider, newcomer)
-  assert.equal(joined.status, 303, joined.text.slice(0, 300))
-  const [made] = await h.sql('SELECT password_hash, email_verified_at FROM users WHERE email = ?1', newcomer)
+  assert.equal(await roleIn(orgId, existing.id), null, 'not added')
+  const signedUp = await samlSignIn(h.client(), provider, newcomer)
+  assert.equal(signedUp.status, 303, signedUp.text.slice(0, 300))
+  const [made] = await h.sql('SELECT id, password_hash, email_verified_at FROM users WHERE email = ?1', newcomer)
   assert.equal(made.password_hash, null)
   assert.ok(made.email_verified_at > 0, 'signed up through single sign-on')
+  assert.deepEqual(await sessionOf(signedUp), { user_id: made.id, active_org_id: null })
+  assert.equal(await roleIn(orgId, made.id), null, 'signed up, not added')
 
   // Turned off, everything works again: the refusals were the setting's.
-  const off = await saveSettings(owner, orgId, { default_role: 'VIEWER' })
-  assert.equal(off.status, 303, off.text.slice(0, 300))
-  assert.equal(await required(orgId), 0)
+  await turnOff(owner, orgId)
   assert.equal((await h.signIn(h.client(), { email: existing.email })).status, 303)
   const before = (await h.mails(existing.email)).length
   assert.equal((await h.client().post(h.url('auth', '/forgot-password'), { email: existing.email, 'cf-turnstile-response': TOKENS.forgot })).status, 200)
@@ -367,19 +462,21 @@ test('T21: requirement 4 covers only domains with an enabled provider', async ()
 test('T22: requirement 4 can\'t be turned on without an enabled provider, and nothing changes', async () => {
   const domain = 't22-none.test'
   const { owner, orgId } = await orgWithDomain(domain, 'No Provider Org')
+  // A role an earlier release saved for new members: no answer here reads or changes it.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   const refusedWith = async (why) => {
-    const saved = await saveSettings(owner, orgId, { default_role: 'EDITOR', sso_required: 'on' })
+    const saved = await saveSettings(owner, orgId, true)
     assert.equal(saved.status, 409, `${why}: ${saved.text.slice(0, 300)}`)
     assert.ok(saved.text.includes('Turn on an identity provider first.'), why)
-    assert.deepEqual({ ...(await h.sql('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1', orgId))[0] }, { sso_required: 0, sso_default_role: 'VIEWER' }, `${why}: unchanged`)
+    assert.deepEqual(await orgSettings(orgId), { sso_required: 0, sso_default_role: 'EDITOR' }, `${why}: unchanged`)
   }
   await refusedWith('no provider')
   await seedProvider(orgId, domain, { enabled: false })
   await refusedWith('only a disabled provider')
-  // Positive control: with an enabled one it turns on.
+  // Positive control: with an enabled one it turns on, and the saved role stays as it was.
   await seedProvider(orgId, domain, { name: 'Contractors' })
-  await turnOn(owner, orgId, 'EDITOR')
-  assert.equal((await h.sql('SELECT sso_default_role FROM orgs WHERE id = ?1', orgId))[0].sso_default_role, 'EDITOR')
+  await turnOn(owner, orgId)
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 1, sso_default_role: 'EDITOR' })
 })
 
 test('T22: turning requirement 4 on ends no session, AI-agent grant or API client', async () => {
@@ -415,22 +512,24 @@ test('T22: turning requirement 4 on ends no session, AI-agent grant or API clien
   assert.equal(token.status, 200, `the API client still gets tokens: ${token.text}`)
 })
 
-test('T22: while requirement 4 is on, the owner can still change the role after the last provider is turned off', async () => {
+test('T22: while requirement 4 is on, the owner can still save it after the last provider is turned off, and the role for new members is neither read nor written', async () => {
   const domain = 't22-role.test'
   const { owner, orgId } = await orgWithDomain(domain, 'Role Change Org')
   const provider = await seedProvider(orgId, domain)
+  // A role an earlier release saved: an older page's default_role below must not change it.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
   await turnOn(owner, orgId)
   const disabled = await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/providers/${provider}/disable`))
   assert.equal(disabled.status, 303, disabled.text.slice(0, 300))
-  // Only turning it on needs an enabled provider; it is already on.
-  const saved = await saveSettings(owner, orgId, { default_role: 'EDITOR', sso_required: 'on' })
+  // Only turning it on needs an enabled provider; it is already on. The page of an earlier release sends a role too.
+  const saved = await owner.client.post(settingsUrl(orgId), { default_role: 'VIEWER', sso_required: 'on' })
   assert.equal(saved.status, 303, saved.text.slice(0, 300))
-  assert.deepEqual({ ...(await h.sql('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1', orgId))[0] }, { sso_required: 1, sso_default_role: 'EDITOR' })
+  assert.equal(saved.location, noticeUrl(orgId, 'sso-required-on'))
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 1, sso_default_role: 'EDITOR' }, 'the role neither read nor written')
   // Turned off, it can't be turned on again without an enabled provider.
-  assert.equal((await saveSettings(owner, orgId, { default_role: 'EDITOR' })).status, 303)
-  assert.equal(await required(orgId), 0)
-  assert.equal((await saveSettings(owner, orgId, { default_role: 'EDITOR', sso_required: 'on' })).status, 409)
-  assert.equal(await required(orgId), 0)
+  await turnOff(owner, orgId)
+  assert.equal((await saveSettings(owner, orgId, true)).status, 409)
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 0, sso_default_role: 'EDITOR' })
 })
 
 test('T23: requirement 4 still holds while the organization is suspended', async () => {
@@ -562,55 +661,118 @@ test('T35: an address at an internationalized domain, stored as typed, gets both
   assert.equal((await tryChallenge(anna, { method: 'password', email: IDN_EMAIL })).created, false, 'challenge, password, covered')
 })
 
-test('T37: joinOrgBySso adds nobody and reports refusal without the provider\'s authority, also for a member; with it, adds with the role passed', async () => {
-  const domain = 't37-sso.test'
-  const other = 't37-other.test'
-  const { orgId } = await orgWithDomain(domain, 'Join Org')
-  await verifyDomain(orgId, other)
+/**
+ * insertSession for `user` asked to make `activeOrgId` the session's organization; the organization the stored row
+ * holds, or undefined when nothing was stored.
+ */
+async function storedSessionOrg(user, signIn, activeOrgId) {
+  const idHash = freshHash()
+  const now = Date.now()
+  const created = await insertSession(h.db, {
+    idHash, userId: user.id, activeOrgId, credentialVersion: await versionOf(user.id), now, expiresAt: now + DAY, ...(signIn ? { signIn } : {}),
+  })
+  const [row] = await h.sql('SELECT active_org_id FROM sessions WHERE id_hash = ?1', idHash)
+  assert.equal(created, Boolean(row), 'the answer is what the table holds')
+  return row ? row.active_org_id : undefined
+}
+
+/** insertChallenge the same way (at `credentialVersion`, the user's own by default); its stored organization, or undefined. */
+async function storedChallengeOrg(user, { method, email, authority = null }, activeOrgId, { credentialVersion } = {}) {
+  const idHash = freshHash()
+  const now = Date.now()
+  const created = await insertChallenge(h.db, {
+    idHash, userId: user.id, credentialVersion: credentialVersion ?? await versionOf(user.id), method, next: h.url('apex', '/'), activeOrgId, now,
+    expiresAt: now + 5 * MINUTE, email, authority,
+  })
+  const [row] = await h.sql('SELECT active_org_id FROM mfa_challenges WHERE id_hash = ?1', idHash)
+  assert.equal(created, Boolean(row), 'the answer is what the table holds')
+  return row ? row.active_org_id : undefined
+}
+
+test('S10: insertSession and insertChallenge keep the organization only for a member of it now: a member\'s is stored; one they aren\'t a member of, or none, stores NULL; a password sign-in is as before', async () => {
+  const domain = 's10-sso.test'
+  const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const other = await orgWithDomain('s10-other.test', 'Acme Labs')
   const provider = await seedProvider(orgId, domain, { version: 2 })
-  const off = await seedProvider(orgId, domain, { name: 'Contractors', enabled: false, version: 2 })
-  const newcomer = await seedAccount(`newcomer@${domain}`)
-  const member = await seedAccount(`member@${domain}`)
-  await addMember(orgId, member.id, 'ADMIN')
-  const outsider = await seedAccount(`outsider@${other}`)
-  const outsideMember = await seedAccount(`outside.member@${other}`)
-  await addMember(orgId, outsideMember.id, 'EDITOR')
-  const valid = { provider, version: 2 }
-  const join = (user, authority, { role = 'EDITOR', email = user.email } = {}) => joinOrgBySso(h.db, { orgId, userId: user.id, email, role, authority, now: Date.now(), limit: 1000 })
-  const refusedFor = async (why, authority) => {
-    assert.equal(await join(newcomer, authority), 'refused', `${why}: a newcomer`)
-    assert.equal(await roleIn(orgId, newcomer.id), null, `${why}: nobody added`)
-    assert.equal(await join(member, authority, { role: 'VIEWER' }), 'refused', `${why}: a member`)
-    assert.equal(await roleIn(orgId, member.id), 'ADMIN', `${why}: the member keeps their role`)
+  const member = await seedAccount(`max@${domain}`, { name: 'Max Member' })
+  await addMember(orgId, member.id, 'EDITOR')
+  // Ida is a member of another organization only; Bo of none; Rae was a member and has been removed.
+  const ida = await seedAccount(`ida@${domain}`, { name: 'Ida Example' })
+  await addMember(other.orgId, ida.id, 'ADMIN')
+  const bo = await seedAccount(`bo@${domain}`, { name: 'Bo Newcomer' })
+  const rae = await seedAccount(`rae@${domain}`, { name: 'Rae Removed' })
+  await addMember(orgId, rae.id, 'VIEWER')
+  await h.sql('DELETE FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, rae.id)
+  const through = (user) => sso(user.email, { provider, version: 2 })
+
+  // Positive control: single sign-on for a member stores its organization, in the session and in the challenge.
+  assert.equal(await storedSessionOrg(member, through(member), orgId), orgId, 'a member: the session')
+  assert.equal(await storedChallengeOrg(member, through(member), orgId), orgId, 'a member: the challenge')
+
+  for (const [why, user, activeOrgId] of [
+    ['a person who is no member', bo, orgId],
+    ['a member of another organization only', ida, orgId],
+    ['a person removed from it', rae, orgId],
+    ['a member, another organization they aren\'t in', member, other.orgId],
+    ['a member, no organization', member, null],
+  ]) {
+    assert.equal(await storedSessionOrg(user, through(user), activeOrgId), null, `session: ${why}`)
+    assert.equal(await storedChallengeOrg(user, through(user), activeOrgId), null, `challenge: ${why}`)
   }
+  // Nobody was added by any of it.
+  assert.deepEqual([await roleIn(orgId, bo.id), await roleIn(orgId, ida.id), await roleIn(orgId, rae.id)], [null, null, null])
+  assert.equal(await roleIn(orgId, member.id), 'EDITOR')
 
-  await refusedFor('the provider off', { provider: off, version: 2 })
-  await refusedFor('another version', { provider, version: 1 })
-  await h.sql("UPDATE orgs SET status = 'suspended' WHERE id = ?1", orgId)
-  await refusedFor('the organization suspended', valid)
-  await h.sql("UPDATE orgs SET status = 'active' WHERE id = ?1", orgId)
-  // The stored address in another verified domain of the same organization.
-  assert.equal(await join(outsider, valid), 'refused', 'another domain: a newcomer')
-  assert.equal(await roleIn(orgId, outsider.id), null)
-  assert.equal(await join(outsider, valid, { email: `pretend@${domain}` }), 'refused', 'an address that isn\'t the stored one')
-  assert.equal(await roleIn(orgId, outsider.id), null)
-  assert.equal(await join(outsideMember, valid, { role: 'VIEWER' }), 'refused', 'another domain: a member')
-  assert.equal(await roleIn(orgId, outsideMember.id), 'EDITOR')
-
-  // Positive controls: added with the role passed, and reported a member; a member keeps their role.
-  assert.equal(await join(newcomer, valid, { role: 'EDITOR' }), 'member')
-  assert.equal(await roleIn(orgId, newcomer.id), 'EDITOR')
-  assert.equal(await join(member, valid, { role: 'VIEWER' }), 'member')
-  assert.equal(await roleIn(orgId, member.id), 'ADMIN')
+  // A password sign-in passes no organization, as before: stored, with none. Given one, the same rule holds.
+  for (const user of [member, bo]) {
+    const password = { method: 'password', email: user.email }
+    assert.equal(await storedSessionOrg(user, password, null), null, `password session: ${user.email}`)
+    assert.equal(await storedChallengeOrg(user, password, null), null, `password challenge: ${user.email}`)
+  }
+  assert.equal(await storedSessionOrg(member, { method: 'password', email: member.email }, orgId), orgId)
+  assert.equal(await storedSessionOrg(bo, { method: 'password', email: bo.email }, orgId), null)
+  // The re-issue after a credential change keeps a member's organization.
+  assert.equal(await storedSessionOrg(member, null, orgId), orgId, 'the re-issue, a member')
+  assert.equal(await storedSessionOrg(bo, null, orgId), null, 'the re-issue, no member')
 })
 
-test('T37: joinOrgBySso adds a person whose address is at an internationalized domain, stored as typed', async () => {
-  const { orgId } = await idnOrg('Bücher Join Org')
+test('S10: an address at an internationalized domain, stored as typed: a member\'s organization is kept, a non-member\'s isn\'t', async () => {
+  const { orgId } = await idnOrg('Bücher Projection Org')
   const provider = await seedProvider(orgId, IDN_DOMAIN, { version: 1 })
   const anna = await seedAccount(IDN_EMAIL)
-  const joined = await joinOrgBySso(h.db, { orgId, userId: anna.id, email: IDN_EMAIL, role: 'EDITOR', authority: { provider, version: 1 }, now: Date.now(), limit: 1000 })
-  assert.equal(joined, 'member')
-  assert.equal(await roleIn(orgId, anna.id), 'EDITOR')
+  const signIn = sso(IDN_EMAIL, { provider, version: 1 })
+  assert.equal(await storedSessionOrg(anna, signIn, orgId), null, 'not a member: the session')
+  assert.equal(await storedChallengeOrg(anna, signIn, orgId), null, 'not a member: the challenge')
+  assert.equal(await roleIn(orgId, anna.id), null, 'not added')
+  await addMember(orgId, anna.id, 'EDITOR')
+  assert.equal(await storedSessionOrg(anna, signIn, orgId), orgId, 'a member: the session')
+  assert.equal(await storedChallengeOrg(anna, signIn, orgId), orgId, 'a member: the challenge')
+})
+
+test('N3: insertChallenge stores nothing at a credential version that is no longer the account\'s, or for an account that isn\'t active', async () => {
+  const domain = 'n3-challenge.test'
+  const { orgId } = await orgWithDomain(domain, 'Challenge Guard Org')
+  const provider = await seedProvider(orgId, domain)
+  const person = await seedAccount(`ida@${domain}`, { name: 'Ida Example' })
+  await addMember(orgId, person.id, 'EDITOR')
+  const ways = [['password', { method: 'password', email: person.email }], ['single sign-on', sso(person.email, { provider, version: 0 })]]
+  // Positive control: at the account's version, while it is active.
+  for (const [why, signIn] of ways) assert.notEqual(await storedChallengeOrg(person, signIn, orgId), undefined, `stored: ${why}`)
+  // The version the first factor verified, after a credential change raised the account's.
+  const verified = await versionOf(person.id)
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', person.id)
+  for (const [why, signIn] of ways) {
+    assert.equal(await storedChallengeOrg(person, signIn, orgId, { credentialVersion: verified }), undefined, `an older version: ${why}`)
+    assert.equal(await storedChallengeOrg(person, signIn, orgId, { credentialVersion: verified + 2 }), undefined, `a version the account never had: ${why}`)
+    assert.notEqual(await storedChallengeOrg(person, signIn, orgId), undefined, `its version now: ${why}`)
+  }
+  // Suspended, then disabled (DESIGN.md §11.3); active again, stored again.
+  for (const status of ['suspended', 'disabled']) {
+    await h.sql('UPDATE users SET status = ?2 WHERE id = ?1', person.id, status)
+    for (const [why, signIn] of ways) assert.equal(await storedChallengeOrg(person, signIn, orgId), undefined, `${status}: ${why}`)
+  }
+  await h.sql("UPDATE users SET status = 'active' WHERE id = ?1", person.id)
+  for (const [why, signIn] of ways) assert.notEqual(await storedChallengeOrg(person, signIn, orgId), undefined, `active again: ${why}`)
 })
 
 /**
@@ -764,4 +926,348 @@ test('T39: an address at an internationalized domain, stored as typed, through a
     await touchProviderUse(h.db, { authority, email: IDN_EMAIL, now: usedAt })
     assert.equal(await lastUsed(provider), usedAt, `${protocol}: the use`)
   }
+})
+
+// SUG-11879: the setting on its own, under Identity providers (S18, S19); single sign-on signing in without adding
+// anyone, with two-step sign-in (S6) and for an invitation (S13); and the late refusals keeping where the sign-in was
+// going (N5).
+
+test('S18: the owner turns password and Google sign-in off and on again, with the notices; the role for new members is neither read nor written, whatever default_role an older page sends', async () => {
+  const domain = 's18-owner.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const provider = await seedProvider(orgId, domain)
+  // A role an earlier release saved, set straight in the database: nothing below may read or change it.
+  await h.sql("UPDATE orgs SET sso_default_role = 'EDITOR' WHERE id = ?1", orgId)
+
+  // On, with a provider on for the verified domain.
+  const on = await saveSettings(owner, orgId, true)
+  assert.equal(on.status, 303, on.text.slice(0, 300))
+  assert.equal(on.location, noticeUrl(orgId, 'sso-required-on'))
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 1, sso_default_role: 'EDITOR' })
+  assert.match((await owner.client.get(on.location)).text, /Password and Google sign-in turned off for the covered domains\./)
+
+  // On again while it is on and covers nothing (its only provider off): saved, and nothing changes.
+  await h.sql('UPDATE sso_connections SET enabled = 0 WHERE id = ?1', provider)
+  const again = await saveSettings(owner, orgId, true)
+  assert.equal(again.status, 303, again.text.slice(0, 300))
+  assert.equal(again.location, noticeUrl(orgId, 'sso-required-on'))
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 1, sso_default_role: 'EDITOR' })
+
+  // Off, with no provider on: always allowed.
+  const off = await saveSettings(owner, orgId, false)
+  assert.equal(off.status, 303, off.text.slice(0, 300))
+  assert.equal(off.location, noticeUrl(orgId, 'sso-required-off'))
+  assert.deepEqual(await orgSettings(orgId), { sso_required: 0, sso_default_role: 'EDITOR' })
+  assert.match((await owner.client.get(off.location)).text, /Password and Google sign-in turned on again\./)
+
+  // On with no provider on: 409, and nothing changes; nor once the provider is deleted.
+  for (const why of ['its provider off', 'its provider deleted']) {
+    if (why === 'its provider deleted') await h.sql('DELETE FROM sso_connections WHERE id = ?1', provider)
+    const refused = await saveSettings(owner, orgId, true)
+    assert.equal(refused.status, 409, `${why}: ${refused.text.slice(0, 300)}`)
+    assert.ok(refused.text.includes('Turn on an identity provider first.'), why)
+    assert.deepEqual(await orgSettings(orgId), { sso_required: 0, sso_default_role: 'EDITOR' }, `${why}: unchanged`)
+  }
+
+  // An older page's default_role, whatever it says, is ignored: never 400, the setting applied, the role column as it was.
+  await seedProvider(orgId, domain, { name: 'Contractors' })
+  for (const role of ['VIEWER', 'EDITOR', 'OWNER', 'garbage', '']) {
+    for (const on of [true, false]) {
+      const fields = { default_role: role, ...(on ? { sso_required: 'on' } : {}) }
+      const saved = await owner.client.post(settingsUrl(orgId), fields)
+      assert.equal(saved.status, 303, `${JSON.stringify(fields)}: ${saved.text.slice(0, 300)}`)
+      assert.equal(saved.location, noticeUrl(orgId, on ? 'sso-required-on' : 'sso-required-off'), JSON.stringify(fields))
+      assert.deepEqual(await orgSettings(orgId), { sso_required: on ? 1 : 0, sso_default_role: 'EDITOR' }, JSON.stringify(fields))
+    }
+  }
+})
+
+test('S19: only an owner changes the setting: other members get 403, a member of another organization 404, a signed-out visitor the sign-in page, a post without Origin 403, a bearer token nothing', async () => {
+  const domain = 's19-roles.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  await seedProvider(orgId, domain)
+  const reviewer = await customRole(orgId, 'S19 Reviewer')
+  const members = {
+    admin: await member(orgId, 'ADMIN'),
+    editor: await member(orgId, 'EDITOR'),
+    viewer: await member(orgId, 'VIEWER'),
+    'specific-apps member with an app role': await member(orgId, 'APPS', [{ app: 'captable', role: 'ADMIN' }]),
+    'specific-apps member with a custom role': await member(orgId, 'APPS', [{ app: 'captable', role: 'CUSTOM', customRoleId: reviewer }]),
+  }
+  const stranger = await h.user({ name: 'Stranger Owner' })
+  await h.org(stranger.client, 'Stranger Org')
+  const grant = await connect(h, owner, orgId, { name: 'Owner Agent' })
+
+  // Positive control: the owner's same posts change it, both ways.
+  await turnOn(owner, orgId)
+  await turnOff(owner, orgId)
+
+  // Each refusal, with the setting off (a post turning it on) and on (a post turning it off).
+  for (const [setting, fields] of [[0, { sso_required: 'on' }], [1, {}]]) {
+    await h.sql('UPDATE orgs SET sso_required = ?2 WHERE id = ?1', orgId, setting)
+    const before = await orgSettings(orgId)
+    const label = setting ? 'turning it off' : 'turning it on'
+    for (const [who, person] of Object.entries(members)) {
+      const refused = await person.client.post(settingsUrl(orgId), fields)
+      assert.equal(refused.status, 403, `${who}, ${label}: ${refused.text.slice(0, 300)}`)
+      assert.match(refused.text, /Not allowed/, `${who}, ${label}`)
+    }
+    assert.equal((await stranger.client.post(settingsUrl(orgId), fields)).status, 404, `a member of another organization, ${label}`)
+    const signedOut = await h.client().post(settingsUrl(orgId), fields)
+    assert.equal(signedOut.status, 303, `signed out, ${label}`)
+    assert.ok(signedOut.location?.startsWith(h.url('apex', '/login')), `signed out, ${label}: ${signedOut.location}`)
+    const noOrigin = await owner.client.post(settingsUrl(orgId), fields, { origin: null })
+    assert.equal(noOrigin.status, 403, `the owner's session without Origin, ${label}`)
+    assert.match(noOrigin.text, /Request blocked/, label)
+    const bearer = await h.client().post(settingsUrl(orgId), fields, { headers: { Authorization: `Bearer ${grant.access_token}` } })
+    assert.equal(bearer.status, 303, `the owner's AI agent token, no cookie, ${label}`)
+    assert.ok(bearer.location?.startsWith(h.url('apex', '/login')), `a bearer token is no session: ${bearer.location}`)
+    assert.deepEqual(await orgSettings(orgId), before, `${label}: nothing changed`)
+  }
+})
+
+test('S6: two-step sign-in on: the single sign-on challenge keeps the organization only for a member of it, and the session after the code matches', async () => {
+  const domain = 's6-two-step.test'
+  const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const provider = await seedProvider(orgId, domain)
+  const max = await seedAccount(`max@${domain}`, { name: 'Max Member' })
+  await addMember(orgId, max.id, 'EDITOR')
+  const ida = await seedAccount(`ida@${domain}`, { name: 'Ida Example' })
+  // The member first: the positive control.
+  for (const [who, person, expected] of [['a member', max, orgId], ['a non-member', ida, null]]) {
+    await withMfa(person.id)
+    const client = h.client()
+    const answered = await samlSignIn(client, provider, person.email)
+    assert.equal(answered.status, 303, `${who}: ${answered.text.slice(0, 300)}`)
+    assert.equal(answered.location, h.url('apex', '/login/mfa'), who)
+    assert.equal(await sessionOf(answered), null, `${who}: no session before the code`)
+    assert.deepEqual((await h.sql('SELECT method, active_org_id FROM mfa_challenges WHERE user_id = ?1', person.id)).map((row) => ({ ...row })),
+      [{ method: 'sso', active_org_id: expected }], `${who}: the challenge`)
+    const done = await client.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
+    assert.equal(done.status, 303, `${who}: ${done.text.slice(0, 300)}`)
+    assert.deepEqual(await sessionOf(done), { user_id: person.id, active_org_id: expected }, `${who}: the session matches`)
+    assert.equal(await roleIn(orgId, person.id), expected ? 'EDITOR' : null, `${who}: the membership as it was`)
+  }
+})
+
+/**
+ * S13: an invitation to an address at a domain whose organization turned off password and Google sign-in. The
+ * signed-out invitation page leads to sign-up (no account yet) or sign-in (an existing one), which answers Use single
+ * sign-on with the way back; /sso and /sso/start carry it into the pending sign-in; the identity provider's answer (or
+ * the code after it) goes to the invitation without adding anyone; accepting gives the invitation's access and makes
+ * the organization the session's.
+ */
+async function invitedThroughSso({ tag, protocol, access, account, mfa = false }) {
+  const domain = `s13-${tag}.test`
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  const provider = await seedProvider(orgId, domain, { protocol })
+  const email = `ida@${domain}`
+  const person = account ? await seedAccount(email, { name: 'Ida Example' }) : null
+  if (mfa) await withMfa(person.id)
+  await turnOn(owner, orgId)
+
+  // The invitation: Admin, or specific apps with an app role (Ledger: Editor) and a custom role (Cap Table).
+  const reviewer = access === 'apps' ? await customRole(orgId, `Board reviewer ${tag}`) : null
+  const fields = access === 'apps' ? { email, role: 'APPS', 'app:captable': `custom:${reviewer}`, 'app:ledger': 'EDITOR' } : { email, role: 'ADMIN' }
+  const invited = await owner.client.post(h.url('apex', `/orgs/${orgId}/invitations`), fields)
+  assert.equal(invited.status, 303, invited.text.slice(0, 300))
+  const [invitation] = await h.sql('SELECT id FROM invitations WHERE org_id = ?1 AND email = ?2', orgId, email)
+  const link = h.url('apex', `/invitations/${invitation.id}`)
+  assert.equal(await h.link(email, '/invitations/'), link, 'the mail links the invitation')
+
+  // Signed out, the invitation leads to sign-up or sign-in, with the way back to it.
+  const browser = h.client()
+  const invitationPage = await browser.get(link)
+  assert.equal(invitationPage.status, 200, invitationPage.text.slice(0, 300))
+  const way = account ? '/login' : '/signup'
+  const href = new RegExp(`href="(${way}\\?[^"]*)"`).exec(invitationPage.text)?.[1].replaceAll('&amp;', '&')
+  assert.ok(href, `the invitation page links ${way}`)
+  const returnTo = new URL(href, h.url('apex')).searchParams.get('return_to')
+  assert.equal(returnTo, link)
+
+  // The form answers Use single sign-on, its link keeping the way back; sign-up makes no account.
+  const refused = account ? await h.signIn(browser, { email, returnTo }) : await h.signUp(browser, { name: 'Ida Example', email, returnTo })
+  assertUseSso(refused, email, account ? 'the password, through /login' : 'sign-up')
+  assert.equal(ssoLinkReturnTo(refused), link, 'Sign in with SSO keeps return_to')
+  if (!account) assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email = ?1', email), 0, 'no account from the sign-up')
+
+  // /sso from the link, then the list and the choice: the pending sign-in stores the way back.
+  const ssoPage = await browser.get(h.url('apex', ssoLink(refused)))
+  assert.equal(ssoPage.status, 200, ssoPage.text.slice(0, 300))
+  assert.ok(ssoPage.text.includes(`name="return_to" value="${link}"`), '/sso carries return_to on')
+  const target = await startSso(browser, email, provider, returnTo)
+  assert.deepEqual((await h.sql('SELECT return_to FROM sso_requests WHERE connection_id = ?1', provider)).map((row) => row.return_to), [link], 'stored with the pending sign-in')
+
+  // The identity provider's answer (SAML posts, so 303; OIDC's callback is a GET, so 302): to the invitation, or to
+  // the code step first, whose challenge keeps it as its next.
+  let answered = protocol === 'saml' ? await samlAnswer(browser, provider, target, email) : await oidcAnswer(browser, target, email)
+  assert.equal(answered.status, protocol === 'saml' ? 303 : 302, answered.text.slice(0, 300))
+  const user = person ?? { ...(await h.sql('SELECT id FROM users WHERE email = ?1', email))[0] }
+  if (mfa) {
+    assert.equal(answered.location, h.url('apex', '/login/mfa'))
+    assert.deepEqual((await h.sql('SELECT method, next, active_org_id FROM mfa_challenges WHERE user_id = ?1', user.id)).map((row) => ({ ...row })),
+      [{ method: 'sso', next: link, active_org_id: null }], 'the challenge: the invitation next, no organization')
+    answered = await browser.post(h.url('apex', '/login/mfa'), { code: await mfaCode() })
+    assert.equal(answered.status, 303, answered.text.slice(0, 300))
+  }
+  assert.equal(answered.location, link, 'to the invitation')
+  // Signed in, and not added: the session has no organization yet.
+  assert.equal(await roleIn(orgId, user.id), null, 'single sign-on added nobody')
+  assert.equal(await activeOrgOf(browser), null, 'no organization before accepting')
+
+  // Accepting gives the invitation's access, and the organization becomes the session's.
+  const open = await browser.get(link)
+  assert.equal(open.status, 200)
+  assert.match(open.text, /Accept invitation/)
+  const accepted = await browser.post(`${link}/accept`, {})
+  assert.equal(accepted.status, 303, accepted.text.slice(0, 300))
+  assert.equal(await roleIn(orgId, user.id), access === 'apps' ? 'APPS' : 'ADMIN', "the invitation's role")
+  assert.deepEqual((await grantsIn(orgId, user.id)).map((row) => ({ ...row })), access === 'apps'
+    ? [{ app: 'captable', role: 'CUSTOM', custom_role_id: reviewer }, { app: 'ledger', role: 'EDITOR', custom_role_id: null }]
+    : [], "the invitation's grants")
+  assert.equal((await h.sql('SELECT status FROM invitations WHERE id = ?1', invitation.id))[0].status, 'accepted')
+  assert.equal(await activeOrgOf(browser), orgId, 'the active organization switched')
+}
+
+test('S13: an Admin invitation to an address with no account, password and Google sign-in off: sign-up sends to single sign-on with the way back; the SAML answer comes back to the invitation; accepting gives Admin and switches the organization', async () => {
+  await invitedThroughSso({ tag: 'admin-saml', protocol: 'saml', access: 'admin', account: false })
+})
+
+test('S13: a specific-apps invitation (an app role and a custom role) to an address with no account, through OIDC: the membership has its role and grants', async () => {
+  await invitedThroughSso({ tag: 'apps-oidc', protocol: 'oidc', access: 'apps', account: false })
+})
+
+test('S13: an existing password account through /login, with two-step sign-in on: the challenge keeps the invitation as its next, and the code leads there', async () => {
+  await invitedThroughSso({ tag: 'admin-mfa', protocol: 'saml', access: 'admin', account: true, mfa: true })
+})
+
+test('S13: an existing password account through /login, without two-step sign-in, invited to specific apps', async () => {
+  await invitedThroughSso({ tag: 'apps-login', protocol: 'oidc', access: 'apps', account: true })
+})
+
+/**
+ * Turns requirement 4 on for `orgId` as a session of `userId` is inserted, and stores nothing, as the insert's own
+ * condition does in that state (T35 holds it): nothing is written between finishSignIn's check (or the code step's)
+ * and the insert any more, since the browser's sessions end only once the new one is stored (F1).
+ */
+const atSessionInsert = (userId, orgId) =>
+  h.db.prepare(`CREATE TRIGGER n5_at_session_insert BEFORE INSERT ON sessions WHEN NEW.user_id = '${userId}' BEGIN UPDATE orgs SET sso_required = 1 WHERE id = '${orgId}'; SELECT RAISE(IGNORE); END`).run()
+const dropSessionTrigger = () => h.db.prepare('DROP TRIGGER IF EXISTS n5_at_session_insert').run()
+const sessionHashesOf = async (userId) => (await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1 ORDER BY id_hash', userId)).map((row) => row.id_hash)
+
+test('N5: a Google sign-in during which password and Google sign-in are turned off, after the callback\'s early check and before finishSignIn\'s (a trigger at the subject\'s link): Use single sign-on keeps return_to', async () => {
+  // POST /login writes nothing between its early check and finishSignIn's (it only checks the password), so no
+  // trigger can stand there for a password sign-in; Google's callback links the subject in between, and finishSignIn's
+  // check is the same for both.
+  const domain = 'n5-google.test'
+  const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  await seedProvider(orgId, domain)
+  const control = await seedAccount(`max@${domain}`, { name: 'Max Example' })
+  const person = await seedAccount(`ida@${domain}`, { name: 'Ida Example' })
+  const returnTo = h.url('apex', '/account?from=n5-google')
+  // Positive control: with the setting off, Google links the account and goes on to return_to.
+  const signedIn = await googleSignIn(h.client(), { sub: 'sub-n5-control', email: control.email, returnTo })
+  assert.equal(signedIn.status, 302, signedIn.text.slice(0, 300))
+  assert.equal(signedIn.location, returnTo)
+
+  await h.db.prepare(`CREATE TRIGGER n5_at_google_link AFTER UPDATE OF google_sub ON users WHEN NEW.id = '${person.id}' BEGIN UPDATE orgs SET sso_required = 1 WHERE id = '${orgId}'; END`).run()
+  let refused
+  try {
+    refused = await googleSignIn(h.client(), { sub: 'sub-n5-person', email: person.email, returnTo })
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS n5_at_google_link').run()
+  }
+  assert.equal(await required(orgId), 1, 'the setting was turned on at the link')
+  assert.equal((await h.sql('SELECT google_sub FROM users WHERE id = ?1', person.id))[0].google_sub, 'sub-n5-person', 'past the early check: linked')
+  assertUseSso(refused, person.email, "refused by finishSignIn's check")
+  assert.equal(ssoLinkReturnTo(refused), returnTo, 'the link keeps return_to')
+  assert.equal(await sessionsOf(person.id), 1, 'only the seeded session')
+})
+
+test('N5: two-step sign-in on, password and Google sign-in turned off while the code step waits: the right code gets Use single sign-on, its link keeping the challenge\'s return_to', async () => {
+  const domain = 'n5-code.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  await seedProvider(orgId, domain)
+  const person = await seedAccount(`ida@${domain}`, { name: 'Ida Example' })
+  await withMfa(person.id)
+  const returnTo = h.url('apex', '/account?from=n5-code')
+  const codeStep = async (client) => {
+    const signedIn = await h.signIn(client, { email: person.email, returnTo })
+    assert.equal(signedIn.location, h.url('apex', '/login/mfa'), signedIn.text.slice(0, 300))
+    assert.deepEqual((await h.sql('SELECT next FROM mfa_challenges WHERE user_id = ?1', person.id)).map((row) => row.next), [returnTo], 'the challenge keeps return_to')
+  }
+  // Positive control: with the setting off, the code goes on to return_to.
+  const control = h.client()
+  await codeStep(control)
+  const done = await control.post(h.url('apex', '/login/mfa'), { code: await freshMfaCode(person.id) })
+  assert.equal(done.status, 303, done.text.slice(0, 300))
+  assert.equal(done.location, returnTo)
+
+  const waiting = h.client()
+  await codeStep(waiting)
+  await turnOn(owner, orgId)
+  const sessions = await sessionsOf(person.id)
+  const answered = await waiting.post(h.url('apex', '/login/mfa'), { code: await freshMfaCode(person.id) })
+  assertUseSso(answered, person.email, 'the code after the setting')
+  assert.equal(ssoLinkReturnTo(answered), returnTo, "the link keeps the challenge's return_to")
+  assert.equal(await sessionsOf(person.id), sessions, 'no session')
+})
+
+test('N5: turned off between finishSignIn\'s check and the session insert (a trigger at the insert): the insert refuses, Use single sign-on keeps return_to, and the browser keeps its session', async () => {
+  const domain = 'n5-insert.test'
+  const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  await seedProvider(orgId, domain)
+  const person = await h.user({ name: 'Ida Example', email: `ida@${domain}` })
+  const returnTo = h.url('apex', '/account?from=n5-insert')
+  // Positive control: the same browser, holding a session of the account, signs in again (the old session ends).
+  const control = await h.signIn(person.client, { email: person.email, returnTo })
+  assert.equal(control.status, 303, control.text.slice(0, 300))
+  assert.equal(control.location, returnTo)
+  const kept = await sessionHashesOf(person.id)
+  assert.equal(kept.length, 1)
+
+  await atSessionInsert(person.id, orgId)
+  let refused
+  try {
+    refused = await h.signIn(person.client, { email: person.email, returnTo })
+  } finally {
+    await dropSessionTrigger()
+  }
+  assert.equal(await required(orgId), 1, 'the setting was turned on at the moment')
+  assertUseSso(refused, person.email, 'refused by the insert')
+  assert.equal(ssoLinkReturnTo(refused), returnTo, 'the link keeps return_to')
+  assert.equal(await trySession(person, { method: 'password', email: person.email }), false, 'the insert\'s own condition refuses now')
+  assert.deepEqual(await sessionHashesOf(person.id), kept, 'the browser keeps the session it had, and no new one was stored')
+  assert.equal((await person.client.get(h.url('apex', '/account'))).status, 200, 'still signed in')
+})
+
+test('N5: turned off between the code step\'s check and its session insert: the insert refuses, Use single sign-on keeps the challenge\'s return_to, and the browser keeps its session', async () => {
+  const domain = 'n5-code-insert.test'
+  const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
+  await seedProvider(orgId, domain)
+  const person = await h.user({ name: 'Ida Example', email: `ida@${domain}` })
+  await withMfa(person.id)
+  const returnTo = h.url('apex', '/account?from=n5-code-insert')
+  // Positive control: the browser holding a session of the account answers a code step; the old session ends.
+  assert.equal((await h.signIn(person.client, { email: person.email, returnTo })).location, h.url('apex', '/login/mfa'))
+  const done = await person.client.post(h.url('apex', '/login/mfa'), { code: await freshMfaCode(person.id) })
+  assert.equal(done.status, 303, done.text.slice(0, 300))
+  assert.equal(done.location, returnTo)
+
+  const kept = await sessionHashesOf(person.id)
+  assert.equal(kept.length, 1)
+  assert.equal((await h.signIn(person.client, { email: person.email, returnTo })).location, h.url('apex', '/login/mfa'))
+  await atSessionInsert(person.id, orgId)
+  let refused
+  try {
+    refused = await person.client.post(h.url('apex', '/login/mfa'), { code: await freshMfaCode(person.id) })
+  } finally {
+    await dropSessionTrigger()
+  }
+  assert.equal(await required(orgId), 1, 'the setting was turned on at the moment')
+  assertUseSso(refused, person.email, 'refused by the insert')
+  assert.equal(ssoLinkReturnTo(refused), returnTo, "the link keeps the challenge's return_to")
+  assert.equal(await trySession(person, { method: 'password', email: person.email }), false, 'the insert\'s own condition refuses now')
+  assert.deepEqual(await sessionHashesOf(person.id), kept, 'the browser keeps the session it had, and no new one was stored')
+  assert.equal((await person.client.get(h.url('apex', '/account'))).status, 200, 'still signed in')
 })

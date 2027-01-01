@@ -201,7 +201,14 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"registeredPartnerInCommunityState":false,"paidHalfOfHome":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"registeredPartnerInCommunityState":false,
+"paidHalfOfHome":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {

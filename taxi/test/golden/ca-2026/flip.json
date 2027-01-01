@@ -124,7 +124,9 @@
 "childCareSpouseWeeks":"0",
 "childCareSpouseMonths":"0",
 "hasEmploymentIncome":true,
-"childCareExpenses":"14000"
+"childCareExpenses":"14000",
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
 }
 }
 },

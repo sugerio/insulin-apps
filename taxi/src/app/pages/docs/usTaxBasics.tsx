@@ -144,11 +144,12 @@ export const usTaxBasics: DocTopic = {
             you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). "Related" means the relatives the IRS lists as not
             having to live with you: your child, stepchild or foster child and their descendants, a brother or sister (half or step included),
-            a parent, grandparent or other ancestor, a stepparent, a son or daughter of your brother or sister, a brother or sister of your
-            father or mother, and the six in-laws (filing jointly, related to your spouse in one of these ways). A cousin, a great-aunt or
-            great-uncle, an aunt's or uncle's husband or wife, a grandchild of your brother or sister, or a child or grandchild of a
-            stepbrother or stepsister is your qualifying relative only if they lived with you all year as a member of your household, and
-            as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
+            your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother, a son or daughter of
+            your brother or sister, a brother or sister of your father or mother, and the six in-laws (filing jointly, related to you or your
+            spouse in one of these ways; on any other return, to you). A cousin, a great-aunt or great-uncle, an aunt's or uncle's husband or
+            wife, a grandchild of your brother or sister, a child or grandchild of a stepbrother or stepsister, a step-grandparent (a parent of
+            your stepparent, or a stepparent of your parent) or a foster parent is your qualifying relative only if they lived with you all year
+            as a member of your household, and as your qualifying relative never makes you head of household. Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
             totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
@@ -158,9 +159,9 @@ export const usTaxBasics: DocTopic = {
           <p>
             Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
             cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you paid over
-            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you
-            more than half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay for a
-            parent count toward their support, not toward the cost of their home.
+            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent who didn't legally adopt you
+            qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were
+            alive. Medical bills you pay for a parent count toward their support, not toward the cost of their home.
           </p>
           <p>
             When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived
@@ -179,8 +180,9 @@ export const usTaxBasics: DocTopic = {
             divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
           </p>
           <InApp>
-            Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
-            over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
+            Personal info asks how a parent, grandparent or stepparent is related to you, where it decides (your father or mother, a grandparent
+            or other ancestor, your stepfather or stepmother, or another relationship such as a step-grandparent or a foster parent), and about
+            your father or mother who lived with you half the year or less, whether you paid over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
             qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
             under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
@@ -203,9 +205,20 @@ export const usTaxBasics: DocTopic = {
             and California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new questions
             don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were alive (12 if your home was
             theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the months they lived with you, or 0 for a child
-            also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
-            say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
-            IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+            also born in 2025). A grandparent or stepparent who didn't legally adopt you and lived with you until they died makes you head of
+            household only when their months say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form
+            1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't
+            have to live with you: as your dependent after living with you less than all year, and as making you head of household, even after
+            living with you all year; for the credit for child care, such a person who can't care for themselves counted without living with
+            you all year too. A return where that made them your dependent or your qualifying person for the credit for child care, or made
+            you head of household, claimed too much. If you printed a 2025 or 2026 US return before this changed with a parent, grandparent or
+            stepparent as a dependant, answer the new question on their card where Personal info asks it (how they are related to you) and
+            print it again: for a step-grandparent or a foster parent, the filing status, the credit for other dependents, the credit for child
+            care and the refund or amount owed can change, and so can the state returns that count your federal dependents. If you already
+            mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the
@@ -221,6 +234,23 @@ export const usTaxBasics: DocTopic = {
             dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their social security number, ITIN or
             ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
           </p>
+          <p>
+            If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent, unless the
+            person who can claim you (each of them, if more than one can) needn't file a return and files none, or files only to get back tax
+            withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or the credit for other dependents for
+            them, head of household through a qualifying relative or a parent, and the credits for child care and education that need a
+            dependent, and, where your state follows the federal dependents, your state return's exemptions and credits for dependents
+            follow. Your standard deduction is still the one for
+            someone who can be claimed (line 12a stays checked). Filing jointly, a couple someone can claim claims no one.
+          </p>
+          <InApp>
+            Personal info asks someone who can be claimed, and doesn't file jointly, whether the person who can claim them needn't file and
+            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too;
+            in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
+            before this changed and someone can claim you, answer the new question on Personal info and print it again: the child tax credit,
+            the credit for other dependents, the filing status, the care and education credits, the refund and your state return can change.
+            If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
           <p>
             Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can claim you,
             they don't meet the citizen test, or they have no number), and a married one when you can claim them, or can't only because someone
@@ -822,6 +852,31 @@ export const usTaxBasics: DocTopic = {
             asked shows it on Deductions as still to answer, even if you said No about a traditional IRA. So does the amount of a code G
             rollover that went into a Roth IRA, where it is asked: an amount left empty is never taken as 0, and 0 is an answer.
           </InApp>
+          <p>
+            The retirement savings contributions credit (the saver's credit, Form 8880, on Schedule 3, line 4) gives back 50%, 20% or 10% of what you put into
+            a traditional or Roth IRA, your own ABLE account, or a retirement plan at work (401(k), 403(b), governmental 457(b), SEP, SIMPLE,
+            Roth deferrals and the Thrift Savings Plan), less the distributions you received from the two years before through the return's
+            due date, and then up to $2,000 a person. The rate depends on your adjusted gross income (with any foreign earned
+            income you excluded added back) and filing status: for 2026 there is none over $40,250 ($60,375 head of household, $80,500
+            filing jointly; for 2025, $39,500, $59,250 and $79,000). It can't be more than your tax less the foreign tax, care and education
+            credits, and the child tax credit is then limited by what is left (Schedule 8812's Credit Limit Worksheet A), so part of it can
+            become the additional child tax credit. It isn't for someone under 18 at the end of the year, claimed as a dependent on someone
+            else's return, or a full-time student in some part of 5 calendar months. Filing jointly, each spouse counts their own
+            contributions, and each one's distributions reduce both, except those received in a year you didn't file jointly.
+          </p>
+          <InApp>
+            Taxi works the credit out on Schedule 3, line 4, with the IRA contributions asked on Deductions and the W-2's box 12 codes D, E, F,
+            S, AA, BB and EE (code H, a 501(c)(18)(D) plan, isn't worked out yet: the return says so). Only where the credit can apply (your
+            income within the limit, tax left after the other credits, and 18 or older), Credits asks each of you about contributions to your
+            own ABLE account or to a plan at work that box 12 doesn't show, such as your own deferrals to a governmental 457(b) plan inside
+            code G. With contributions, Personal info asks whether someone claims you as a dependent (when someone can) and whether you were
+            a full-time student in at least 5 months, and Credits the distributions that reduce them; someone whose IRA contributions or
+            W-2 deferrals already count is asked those two first, and about the other contributions only if neither rules the credit out.
+            Finish names Form 8880 to fill in and attach, from the lines Taxi worked out, with your spouse's column (b) filing jointly; it
+            doesn't print it. Taxi
+            used to leave the credit out, so a 2025 US return printed before this changed may have more tax than it should: see the
+            overview.
+          </InApp>
         </>
       ),
     },
@@ -929,7 +984,8 @@ export const usTaxBasics: DocTopic = {
             so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
             other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
             the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
-            themselves doesn't. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
+            themselves doesn't, unless the person who can claim you needn't file and files none, or one only to get back tax withheld or
+            estimated tax paid. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
             year is 13 all of it and isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age).
           </p>
           <p>
@@ -957,17 +1013,20 @@ export const usTaxBasics: DocTopic = {
             someone 13 or older only if they regularly spend at least 8 hours a day in your home.
           </p>
           <p>
-            Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
-            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Married and
+            Dependent care benefits from your employer (box 10 of a W-2), and the benefits from the year before that your plan let you use in
+            its grace period (Form 2441, line 13), are excluded up to $5,000 for 2025 and $7,500 for 2026 and taxed above it (Form 2441, Part
+            III); the credit counts only the care they didn't pay for. Credits asks each person whose W-2s have box 10 whether some or all of
+            it is over their plan's exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more
+            than the plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so. Married and
             filing separately, or married as head of household, without living apart from your spouse all of the last 6 months of the year,
             you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
-            nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't
+            nonresident alien's pay for work outside the United States counts as 0) and $2,500 for 2025 ($3,750 for 2026). For a married head of household, Taxi doesn't
             prepare a New York return then with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
             married head of household isn't settled. A spouse who was a full-time student or couldn't care for themselves counts there as
             earning at least $250 or $500 a month (Form 2441, line 19), which Taxi doesn't work out yet: where that could raise what is
             excluded, Credits asks, and a Yes is said on the return. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
-            smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't
+            smaller of their care and your benefits for the year. It can't be more than their care, and Taxi warns you when the answers don't
             add up to the benefits. Form 2441's line 2 shows each person's care less their share of the excluded benefits, so the column
             adds up to line 30; when the answers add up to less, Taxi shares the benefits by each person's care.
           </p>
@@ -997,8 +1056,8 @@ export const usTaxBasics: DocTopic = {
             school, which California doesn't count, Taxi doesn't work the California credit out.
           </p>
           <p>
-            Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
-            says so, as it can't tell whose earned income they are.
+            Filing jointly, benefits from the year before used in the grace period with no box 10 on either W-2, and partly taxed, aren't
+            worked out: Taxi says so, as it can't tell whose earned income they are.
           </p>
           <p>
             Some of what Form 2441 takes Taxi doesn't work out yet, so it asks where the answer could change the return, and says so on a
@@ -1255,7 +1314,8 @@ export const usTaxBasics: DocTopic = {
             the return, and still counts for head of household, a qualifying surviving spouse and the credit for child care, but not for
             those credits, even on an amended return. The IRS issues a dependant's ITIN only for a tax benefit the return claims for them,
             such as head of household, a qualifying surviving spouse, or the credits for child care or for other dependents. If someone can
-            claim you as a dependent, you claim no one, so your return counts no dependant's education expenses.
+            claim you as a dependent, you claim no one (unless the person who can claim you needn't file and files none, or one only to get
+            back tax withheld or estimated tax paid), so your return counts no dependant's education expenses.
           </p>
           <InApp>
             when someone on the return, or a dependant, has no social security number valid for employment, Personal info asks which number
@@ -1553,11 +1613,20 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with {stateList("returnForm")} for their residents,
-            worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints
-            only {stateList("printed")} yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
-            (the IRS, {stateRun("app.us-tax-basics.notOutAgencies")} the {stateList("notOutDepartmentOfRevenue")} Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
-            earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29). The download is the worksheet alone, with {stateList("printedDownload")}, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            worked out with the 2026 rules and these changes. Taxi prints a 2026 return on the IRS's 2026 forms that are out: Form 1040 and
+            Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959 and 8960. Schedule A, Form
+            8995 and Schedule 3-A aren't out yet, nor are all of these states' 2026 forms, of which Taxi prints {stateList("printed")}: when
+            your return needs one that isn't out, <b>Finish</b> says the return isn't ready to file and names each form that isn't out by
+            agency (the IRS, {stateRun("app.us-tax-basics.notOutAgencies")} the {stateList("notOutDepartmentOfRevenue")} Departments of
+            Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional
+            child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or 29). Until they are, the download
+            holds the IRS's forms that are out, filled in, and the worksheet, with {stateList("printedDownload")}. Taxi adds each form once it
+            is out; don't file before. On Form 1040's new
+            question about work authorization (are you, and your spouse if filing jointly, a U.S. citizen, U.S. national, or an alien
+            lawfully authorized to work in the U.S.?), Taxi ticks Yes for each of you who has a social security number valid for employment,
+            and leaves both boxes for you to tick otherwise: <b>Finish</b> says which, as the answer is about the day you file. On Schedule
+            1-A, Taxi writes the totals of your qualified tips (lines 5 and 7) and overtime (line 17); list each employer, or each business,
+            on the rows above them, as Finish says. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

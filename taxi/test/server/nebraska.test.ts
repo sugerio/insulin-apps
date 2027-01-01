@@ -11,6 +11,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { goldenCase } from "../support/golden.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -134,6 +135,8 @@ describe("a 2026 Nebraska Form 1040N through the API", () => {
         },
       },
     });
+    // The IRS's 2026 forms, which print first, are kept (keepIrsForms2026, SUG-8864): only DOR's are downloaded.
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(read("ne-single-wages-interest"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");
@@ -289,6 +292,7 @@ describe("Nebraska's forms as drawn", () => {
     const benefits: EngineInput = {
       ...input,
       family: { ...input.family, dependants: [{ ...child, answers: { ...child.answers, careAccountPaid: "1000" } }] },
+      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlanOrInWages: false } },
       slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
     };
     const evaluation = new Evaluation(rules, benefits);
@@ -321,6 +325,7 @@ describe("Nebraska's forms as drawn", () => {
     const two: EngineInput = {
       ...input,
       family: { ...input.family, dependants: ["Ana", "Ben"].map((name, index) => ({ ...child, id: `d${index + 1}`, name: `${name} Vega`, birthDate: `202${index + 1}-03-03`, answers })) },
+      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlanOrInWages: false } },
       slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
     };
     const { pages } = await drawn(two);

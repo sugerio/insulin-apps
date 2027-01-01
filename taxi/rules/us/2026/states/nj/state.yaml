@@ -29,6 +29,9 @@ states:
     form: Form NJ-1040
     partYearForm: the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest
     credit: Schedule NJ-COJ
+    # Its own lines work out Schedule NJ-COJ for wages another state taxed (coj.yaml), so the shared refusals leave those
+    # wages to them (state-returns.yaml ST.scopeOtherState).
+    credits: wages
     agency: New Jersey Division of Taxation
     site: nj.gov
     joint: NJ.joint
@@ -98,6 +101,12 @@ states:
           nor counted for the Child Tax Credit (line 65): their exemption needs the ITIN written on line 14, so Taxi left
           them off. If the IRS issues the ITIN before you mail the NJ-1040, answer that they have an ITIN and print it again;
           otherwise you can claim them later on an amended NJ-1040.
+      # Schedule NJ-COJ's jurisdiction, its name and code from the booklet's list, on line 1 and on the NJ-1040's line 44
+      # ([I-26] p.31, Jurisdiction Codes): Taxi doesn't write them.
+      - line: NJCOJ.applies
+        text: >-
+          New Jersey: on Schedule NJ-COJ's line 1, write the other state's name and its jurisdiction code (the NJ-1040
+          booklet's list of codes, with line 44), and the same code on the NJ-1040's line 44.
       - line: NJ.hsa
         text: >-
           New Jersey: the NJ-1040 has no deduction for HSA contributions. Your federal HSA deduction doesn't carry to

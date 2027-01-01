@@ -326,6 +326,17 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     expect(refused(oneDay)).toContain(message);
     // Without 414(h) contributions, the Schedule A return stands.
     expect(refused(changed(scheduleA, { nyPublicRetirement: "0" }))).not.toContain("414(h)");
+    // A second W-2 that shows New York refuses the Schedule A whatever its days: the days outside New York and at home
+    // aren't asked for the 414(h) contributions either, and days answered before don't add the 414(h) refusal.
+    const second = [...scheduleA.slips, w2("p1-w2-1", { "1": "20000", "2": "2000", "3": "20000", "4": "1240", "5": "20000", "6": "290", "15": "NY", "16": "20000", "17": "900" }, "Midtown Advisory LLC")];
+    const unasked = changed(scheduleA, { nyPublicRetirement: "1500", nyDaysOutside: undefined, nyDaysHome: undefined, nyHomeOfficeEmployer: undefined }, second);
+    expect(askedOf(unasked)).not.toContain("nyDaysOutside");
+    expect(askedOf(unasked)).not.toContain("nyDaysHome");
+    expect(refused(unasked)).toContain("More than one of your Forms W-2 shows New York");
+    expect(refused(changed(scheduleA, { nyPublicRetirement: "1500" }, second))).not.toContain("414(h)");
+    // Nor while the contributions have no amount yet (box 11 on the W-2 without its part from a nonqualified plan).
+    const pending = [{ ...second[0]!, boxes: { ...second[0]!.boxes, "11": "5000" } }, ...second.slice(1)];
+    expect(askedOf(changed(scheduleA, { nyPublicRetirement: "1500", nyDaysOutside: undefined, nyDaysHome: undefined, nyHomeOfficeEmployer: undefined }, pending))).not.toContain("nyDaysOutside");
   });
 
   it("refuses a spouse's Schedule A on a joint IT-203: Taxi prints the person preparing's", () => {

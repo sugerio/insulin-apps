@@ -727,7 +727,7 @@ lines:
       + if(line.IT201.16 != 0, unsupported("Other income on your federal return (Schedule 1, line 9, such as a pension from a nonqualified plan in box 11 of a Form W-2): whether New York taxes it on Form IT-203 as a nonresident's income isn't worked out by Taxi"), 0)
       + if(line.S1.20 > 0 and line.IT203.1s != line.IT203.1, unsupported("An IRA deduction, with wages only partly for work done in New York State: Form IT-203 takes the part of the deduction related to your New York wages (line 18), which Taxi doesn't work out"), 0)
       + if(line.IT201.31 > 0 and line.IT203.1s != line.IT203.1, unsupported("New York's subtraction for qualified tips, with wages only partly for work done in New York State: Form IT-203 takes it only for the tips of your work in New York (Form IT-225, code S-145), which Taxi doesn't work out"), 0)
-      + if(line.NYS.ownPublicRetirement > 0 and line.NYNR.ownScheduleA == 1 and line.IT203B.1k > 0, unsupported("414(h) retirement contributions, with workdays outside New York State at your New York job that weren't days at home counted back to New York (Form IT-203-B, Schedule A, line 1k): Taxi can't yet say how much of the contributions goes in the New York State amount column of Form IT-203, line 21, when the wages are allocated by workdays"), 0)
+      + if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownScheduleARefused == 0 and line.NYS.ownPublicRetirement > 0 and line.IT203B.1k > 0, unsupported("414(h) retirement contributions, with workdays outside New York State at your New York job that weren't days at home counted back to New York (Form IT-203-B, Schedule A, line 1k): Taxi can't yet say how much of the contributions goes in the New York State amount column of Form IT-203, line 21, when the wages are allocated by workdays"), 0)
       + if(line.NYS.itemizes == 1, if(line.IT272.3 > 0, unsupported("You paid college tuition and itemize on Form IT-203: New York's college tuition itemized deduction (Form IT-203-B, Schedule C) may lower your tax, and Taxi doesn't work it out"), 0), 0), 0)
     source: >-
       IT-203-I (2026), lines 1 (the part of the federal amount, Form 1040 line 1z, for services performed in New York
@@ -739,8 +739,9 @@ lines:
       takes neither. With line 1k 0, every day outside New York was a day at home counted back to New York: line 1n is 1.0000,
       all the job's wages are New York's, and both readings take them in full. They are the person's own
       (NYS.ownPublicRetirement), from a New York public employer's W-2, and Schedule A is worked out only beside one W-2
-      that shows New York (NYNR.ownScheduleARefused), so it is that job's line 1k that counts; a spouse's Schedule A on a
-      joint IT-203 is refused anyway (NYNRSCOPE.wages)
+      that shows New York (NYNR.ownScheduleARefused), so it is that job's line 1k that counts. A Schedule A refused beside a
+      second such W-2, or a spouse's on a joint IT-203, is refused whatever its days (NYNRSCOPE.wages), so its days aren't
+      asked for this either
   NYNRSCOPE.withholding:
     label: New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC
     formula: >-

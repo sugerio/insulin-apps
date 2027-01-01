@@ -119,7 +119,9 @@
 "hasChildCare":true,
 "hasWorkFromHome":false,
 "provincialPoliticalContributions":"0",
-"childCareExpenses":"9000"
+"childCareExpenses":"9000",
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
 }
 }
 },

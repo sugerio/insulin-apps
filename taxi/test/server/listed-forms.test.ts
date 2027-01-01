@@ -1,13 +1,15 @@
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { printedReturn, returnPdf } from "../../src/app/server/lib/forms.ts";
-import { compileRules } from "../../src/app/shared/engine/compile.ts";
+import { compileRules, type SourceYear } from "../../src/app/shared/engine/compile.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { personalFacts, type FilledForm } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet, type FormSpec } from "../../src/app/shared/engine/rules.ts";
-import { readChain } from "../../scripts/rules-source.ts";
+import { APP_ROOT, RULES_ROOT } from "../../scripts/rules-source.ts";
 import { textsOf } from "../support/pdf.ts";
 import { compileForm, fillForm } from "../support/print-settings.ts";
 import { goldenCase } from "../support/golden.ts";
@@ -16,15 +18,52 @@ import { goldenCase } from "../support/golden.ts";
 // draws on (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): through the whole PDF path (returnPdf, buildReturnPdf),
 // its IRS forms are drawn and the state's form is listed after them, before the worksheet, which names the list. No US
 // state's forms are listed yet, so the state here is a synthetic North Carolina folder added to 2025's real rules, whose
-// IRS forms are out, and in 2026 put in the place of the real one (rules/us/2026/states/nc/, whose forms aren't out);
-// its form, Form D-400T, its address and its amounts are invented.
+// IRS forms are out, and in 2026 put in the place of the real one (rules/us/2026/states/nc/), on the year's rules
+// without its IRS forms, named as not out as before they were out (SUG-8864), and without the state folders the year's
+// own files don't read (`withoutOtherStates`); its form, Form D-400T, its address and its amounts are invented.
 
 const NC_FORM = "https://www.ncdor.gov/test-d-400t/open";
 const NOTES = ['Leave out page 1, "Do Not Include This Page".', "Don't mix the web-fill and handwritten versions of a form."];
 
+/** Each year's rule folders as `withoutOtherStates` read them, once for the file: 2026's case reads 2025's again. */
+const chains = new Map<number, SourceYear[]>();
+
+/**
+ * A year's US rule folders, oldest first, with only those of its state folders (rules/us/2026/states/) that the year's
+ * own files read: a folder with a line, a param or a question they name (2026's itemized.yaml reads Alabama's line
+ * AL.longTermCareAsked), and never North Carolina's, for the synthetic one. Reading and compiling every state's folder
+ * was most of the 2026 case's time, more with each state (SUG-13754). The return here is a North Carolina resident's,
+ * with no state on its slips, and printed with every other state's folder it is the same, page for page. A folder the
+ * year's files read that this misses fails the load, naming the entry, unless 2025 has the entry too (California's and
+ * New York's).
+ */
+function withoutOtherStates(year: number): SourceYear[] {
+  const known = chains.get(year);
+  if (known) return known;
+  const dir = join(RULES_ROOT, "us", String(year));
+  const yamlIn = (folder: string) =>
+    readdirSync(folder)
+      .filter((name) => name.endsWith(".yaml"))
+      .sort()
+      .map((name) => ({ path: relative(APP_ROOT, join(folder, name)), text: readFileSync(join(folder, name), "utf8") }));
+  const own = yamlIn(dir);
+  // What the year's formulas and texts read: line.F1040.9, {param.caMilitaryCap}, answer.hasWages.
+  const named = new Set(own.flatMap(({ text }) => [...text.matchAll(/\b(?:line|param|answer)\.([A-Za-z]\w*(?:\.\w+)*)/g)].map((match) => match[1]!)));
+  // A state's entries are each on a line of its own, two spaces in (under lines:, params:, questions:).
+  const definesNamed = (text: string) => [...text.matchAll(/^ {2}["']?([A-Za-z][\w.]*)["']?:/gm)].some((match) => named.has(match[1]!));
+  const codes = existsSync(join(dir, "states")) ? readdirSync(join(dir, "states")).filter((code) => code !== "nc").sort() : [];
+  const read = codes.map((code) => yamlIn(join(dir, "states", code))).filter((files) => files.some(({ text }) => definesNamed(text)));
+  const at = relative(APP_ROOT, dir);
+  const files = [...own, ...read.flat()].map(({ path, text }) => ({ path, data: parse(text) as unknown }));
+  const { extends: earlier } = files.find((file) => file.path === `${at}/year.yaml`)!.data as { extends?: number | null };
+  const chain = [...(earlier ? withoutOtherStates(earlier) : []), { dir: at, files }];
+  chains.set(year, chain);
+  return chain;
+}
+
 /** A year's US rules, with a North Carolina folder whose return is Form D-400T, listed, in place of the year's own. */
 function withNorthCarolina(year = 2025) {
-  const chain = readChain(`us-${year}`);
+  const chain = withoutOtherStates(year);
   const last = chain.at(-1)!;
   const folder = {
     path: `${last.dir}/states/nc/state.yaml`,
@@ -77,11 +116,10 @@ function withNorthCarolina(year = 2025) {
       },
     },
   };
-  const own = `${last.dir}/states/nc/`;
   // In 2026 as before the IRS's 2026 forms were out (SUG-8864): without the year's own forms.yaml and form-layout.yaml,
   // its federal forms are 2025's, named as not out.
   const irsForms = year === 2026 ? [`${last.dir}/forms.yaml`, `${last.dir}/form-layout.yaml`] : [];
-  const files = last.files.filter((file) => !file.path.startsWith(own) && !irsForms.includes(file.path));
+  const files = last.files.filter((file) => !irsForms.includes(file.path));
   return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...files, folder] }], () => "test"));
 }
 
@@ -158,6 +196,8 @@ describe("a US return with a state whose forms Taxi lists", () => {
     );
   });
 
+  // Its own timeout, at least five times its time on CI: it compiles 2026's rules and reads the year's golden cases
+  // (SUG-13754).
   it("says while none of the forms Taxi fills in is out yet that the list of the state's forms that are out comes before the worksheet", async () => {
     // 2026: the IRS's forms aren't out yet, and North Carolina's (as the synthetic folder has it) is.
     const later = printedIn(2026).printed;
@@ -170,8 +210,7 @@ describe("a US return with a state whose forms Taxi lists", () => {
       "None of the forms Taxi fills in for this return is out yet. Before this worksheet is the list of what to type into the North Carolina Department of Revenue's fill-in forms that are out, which Taxi doesn't fill in: Form D-400T, Individual Income Tax Return (North Carolina).",
     );
     expect(sheet).not.toContain("so none comes before this worksheet");
-    // It compiles 2026's whole chain with a synthetic North Carolina: it can take more than the 5 s default.
-  }, 30_000);
+  }, 10_000);
 
   it("refuses to draw on a listed US agency's form", async () => {
     const listed = printed.filled.find((each) => each.form.id === "D400T")!;

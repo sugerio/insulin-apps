@@ -825,7 +825,9 @@
 "tuitionTransfer":"5000",
 "childCareExpenses":"2000",
 "provincialTuitionTransfer":"most",
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
 }
 }
 },

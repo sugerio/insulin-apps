@@ -1227,17 +1227,38 @@ lines:
     label: Annual union, professional, or like dues
     module: deductions
     formula: "sum(T4.box44)"
-  # Form T778: the family's child care, entered on either return of a couple, or both. The spouse with the lower net
-  # income (without this deduction) claims it; the higher-income spouse claims a part only in the cases of Part C, and
-  # the lower-income spouse claims the rest (line 8).
-  CC.ownExpenses:
-    label: Child care expenses entered on this return
+  # Form T778: the family's child care, entered on either return of a couple, or both. When the spouse on December 31 is
+  # a supporting person of the child (CC.supporting), the spouse with the lower net income (without this deduction)
+  # claims it; the higher-income spouse claims a part only in the cases of Part C, and the lower-income spouse claims the
+  # rest (line 8). A supporting person is one who lived with the taxpayer at some time in the year and at some time in
+  # the 60 days after it (ITA 63(3); T778, page 1), not a spouse on December 31 as such (SUG-11566; figures, SUG-11526
+  # section E): a spouse who didn't isn't one, and each spouse claims what they paid. Another supporting person (the
+  # child's other parent, a spouse they had separated from, someone who claims an amount for the child) would share the
+  # claim on their income, which this app doesn't ask, so it is refused.
+  CC.paid:
+    label: Child care paid, entered on this return
     formula: "if(answer.hasChildCare, answer.childCareExpenses + sum(CHILDCARE.box1), 0)"
     source: "Receipts, and the amount entered that isn't on one"
+  CC.ownExpenses:
+    label: Child care expenses entered on this return
+    formula: >-
+      if(line.CC.paid > 0 and answer.childCareOtherSupporter == "yes",
+      unsupported("Child care shared with another supporting person of the child isn't worked out by this app yet (Form T778, page 1 and Part C)"),
+      line.CC.paid)
+    source: "Receipts, and the amount entered that isn't on one; Form T778, page 1: when another person who lived with you is also a supporting person of the child, the one with the lower net income claims"
+  CC.supporting:
+    label: Your spouse or partner is a supporting person of the child (1 for yes)
+    formula: >-
+      if(line.HH.partner == 1 and line.SPOUSES.together == 1 and answer.hasChildCare and spouse.answer.hasChildCare
+      and answer.childCareLivedTogether != spouse.answer.childCareLivedTogether,
+      unsupported("Your two returns answer differently whether you and your spouse or partner lived together at some time in {year} and again in the first 60 days of {nextYear} (Form T778, page 1). Give the same answer on both"),
+      if(line.HH.partner == 1 and (not answer.hasChildCare or answer.childCareLivedTogether == "yes")
+      and not (line.SPOUSES.together == 1 and spouse.answer.hasChildCare and spouse.answer.childCareLivedTogether == "no"), 1, 0))
+    source: "ITA 63(3), supporting person: your spouse or common-law partner, if they lived with you at some time in the year and at some time in the 60 days after it (Form T778, page 1). Asked on each return that entered child care; two answers that differ are refused, as one of them is wrong and either reading can give a deduction the other denies"
   CC.expenses:
     label: Child care expenses paid
-    formula: "line.CC.ownExpenses + if(line.SPOUSES.together == 1, spouse.line.CC.ownExpenses, 0)"
-    source: "Form T778, line 67950 (line 5): the expenses both of you paid, when both returns are prepared here"
+    formula: "line.CC.ownExpenses + if(line.SPOUSES.together == 1 and line.CC.supporting == 1, spouse.line.CC.ownExpenses, 0)"
+    source: "Form T778, line 67950 (line 5): the expenses both of you paid, when both returns are prepared here and your spouse or partner is a supporting person of the child"
   CC.family:
     label: Child care is claimed on one of the year's returns (1 for yes)
     formula: "if(answer.hasChildCare or (line.SPOUSES.together == 1 and spouse.answer.hasChildCare), 1, 0)"
@@ -1245,20 +1266,20 @@ lines:
     label: Basic limit for children born in {year-6} or later
     formula: >-
       param.childCareUnder7 * (family.childrenUnder7 - if(answer.hasChildCare, answer.childCareDisabledUnder7,
-      if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7, 0), 0)))
+      if(line.SPOUSES.together == 1 and line.CC.supporting == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7, 0), 0)))
     source: "Form T778, Part B, line 1: $8,000 for each child born in {year-6} or later the disability amount can't be claimed for. The counts come from the return that entered child care"
   T778.2:
     label: Basic limit for children the disability amount can be claimed for
     formula: >-
       param.childCareDisabled * if(answer.hasChildCare, answer.childCareDisabledUnder7 + answer.childCareDisabled7to16 + answer.childCareDisabledOlder,
-      if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7 + spouse.answer.childCareDisabled7to16
+      if(line.SPOUSES.together == 1 and line.CC.supporting == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7 + spouse.answer.childCareDisabled7to16
       + spouse.answer.childCareDisabledOlder, 0), 0))
     source: "Form T778, Part B, line 2 (67960): $11,000 for each child the disability amount can be claimed for, born in {year} or earlier"
   T778.3:
     label: Basic limit for children born from {year-16} to {year-7}, and older infirm children
     formula: >-
       param.childCare7to16 * (family.childrenUnder17 - family.childrenUnder7 + if(answer.hasChildCare,
-      answer.childCareInfirmOlder - answer.childCareDisabled7to16, if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare,
+      answer.childCareInfirmOlder - answer.childCareDisabled7to16, if(line.SPOUSES.together == 1 and line.CC.supporting == 1, if(spouse.answer.hasChildCare,
       spouse.answer.childCareInfirmOlder - spouse.answer.childCareDisabled7to16, 0), 0)))
     source: "Form T778, Part B, line 3: $5,000 for each child born from {year-16} to {year-7}, and born in {year-17} or earlier with an infirmity, the disability amount can't be claimed for"
   CC.limit:
@@ -1285,9 +1306,9 @@ lines:
   CC.higher:
     label: This return has the higher net income of the couple (1 for yes)
     formula: >-
-      if(line.HH.partner == 1, if(line.CC.netIncome > line.CC.spouseNetIncome, 1, if(line.CC.netIncome == line.CC.spouseNetIncome
+      if(line.CC.supporting == 1, if(line.CC.netIncome > line.CC.spouseNetIncome, 1, if(line.CC.netIncome == line.CC.spouseNetIncome
       and family.partnerInYear and person.role == "spouse", 1, 0)), 0)
-    source: "Form T778, page 1: the person with the lower net income claims. With equal incomes the couple agrees: here the person preparing claims"
+    source: "Form T778, page 1: of you and a supporting person of the child, the person with the lower net income claims. With equal incomes the couple agrees: here the person preparing claims"
   CC.weekly:
     label: Child care the higher-income spouse can claim for each week or month
     formula: "round(line.CC.limit * param.childCarePartCRate, 2)"
@@ -1295,7 +1316,7 @@ lines:
   CC.partC:
     label: Child care for the weeks and months your spouse or partner couldn't care for the children
     formula: "if(answer.childCareSpouseUnable, line.CC.weekly * (answer.childCareSpouseWeeks + answer.childCareSpouseMonths), 0)"
-    source: "Form T778, Part C, lines 11 to 13 (67980): line 10 times the weeks of situations b) to f), plus line 10 times the months of a)"
+    source: "Form T778, Part C, lines 11 to 13 (67980): line 10 times the weeks of situations b) to e), plus line 10 times the months of a). Situation f), apart at the end of the year and reconciled in the 60 days after, is a separated person's: CC.ownExpenses refuses it"
   CC.higherClaim:
     label: Child care claimed by the higher-income spouse
     formula: "if(line.CC.family == 1 and line.CC.higher == 1, min(line.CC.least, line.CC.partC), 0)"
@@ -1304,7 +1325,7 @@ lines:
     label: Child care expenses
     formula: >-
       if(line.CC.family == 1, if(line.CC.higher == 1, line.CC.higherClaim,
-      max(0, line.CC.least - if(line.SPOUSES.together == 1, spouse.line.CC.higherClaim, 0))), 0)
+      max(0, line.CC.least - if(line.SPOUSES.together == 1 and line.CC.supporting == 1, spouse.line.CC.higherClaim, 0))), 0)
     source: "Form T778: Part C line 14 for the higher-income spouse; otherwise Part B line 9, line 7 less what the higher-income spouse claimed (when their return isn't prepared here, taken as none). Part D, for a student claiming, isn't handled"
   T1.21500:
     label: Disability supports deduction
@@ -1616,12 +1637,26 @@ lines:
     formula: >-
       if(person.province == "YT" or person.province == "NT" or person.province == "NU",
       if(answer.hasNorthernResidence, min(param.northernDaysMax, answer.northernDays), 0), 0)
-  # Only one person in a home claims the additional amount, and only if no one else there claims the basic amount. When
-  # both spouses lived there, one claims both amounts (the one with the higher net income, or the person preparing when
-  # they are equal), unless each claiming the basic amount gives the couple more: the 20% of net income limit.
+  # Only one person in a home claims the additional amount for a day, and only if no one else who lived there that day
+  # claims the basic amount (ITA 110.7(1)(b)(ii)(B); Form T2222, Step 2 and "Claim per household"): the test is the home
+  # and the day, not a spouse on December 31 (SUG-11566; figures, SUG-11526 section G). When both spouses' returns are
+  # prepared here and both lived in the North, the return that would claim both amounts (the higher net income, or the
+  # person preparing when they are equal) is asked where the two of them lived, for both (northernSpouseHome). In
+  # separate homes, each claims for their own home, as with a spouse whose return isn't prepared here. In one home on the
+  # same days, one claims both amounts unless someone else in the home claims the basic amount (northernHome, asked of
+  # each) or each claiming the basic amount gives the couple more (the 20% of net income limit). Some days together and
+  # some apart, or one home on days that differ, would split the days between them, which isn't worked out yet.
+  NRD.spouseHomeAsked:
+    label: This return is asked where you and your spouse or partner lived in the North (1 for yes)
+    formula: "if(line.HH.partner == 1 and family.partnerInYear and line.NRD.days > 0 and spouse.line.NRD.days > 0, line.NRD.first, 0)"
   NRD.shared:
-    label: Both spouses lived in a northern zone (1 for yes)
-    formula: "if(line.HH.partner == 1 and family.partnerInYear, if(line.NRD.days > 0 and spouse.line.NRD.days > 0, 1, 0), 0)"
+    label: Both spouses lived in one home in a northern zone, on the same days (1 for yes)
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.NRD.days > 0 and spouse.line.NRD.days > 0,
+      if(if(line.NRD.first == 1, answer.northernSpouseHome, spouse.answer.northernSpouseHome) == "separate", 0,
+      if(if(line.NRD.first == 1, answer.northernSpouseHome, spouse.answer.northernSpouseHome) == "same" and line.NRD.days == spouse.line.NRD.days, 1,
+      unsupported("Northern residents deductions for spouses who lived together on only some of their days in the North aren't worked out by this app yet (Form T2222)"))), 0)
+    source: "ITA 110.7(1)(b)(ii)(B); Form T2222, Step 2: the additional amount is for the days no one else living in the dwelling claims the basic amount"
   NRD.first:
     label: This return is the one that would claim both amounts (1 for yes)
     formula: 'if(line.T1.23600 > spouse.line.T1.23600 or (line.T1.23600 == spouse.line.T1.23600 and person.role == "self"), 1, 0)'
@@ -1631,11 +1666,17 @@ lines:
   NRD.basic:
     label: Residency deduction claiming the basic amount only
     formula: "min(line.NRD.days * param.northernBasicPerDay, line.T2222.12)"
+  NRD.additional:
+    label: No one else in the couple's home claims the basic residency amount (1 for yes)
+    formula: >-
+      if(line.NRD.first == 1, if(answer.northernHome == "alone" and spouse.answer.northernHome == "alone", 1, 0),
+      if(spouse.answer.northernHome == "alone" and answer.northernHome == "alone", 1, 0))
+    source: "Form T2222, Claim per household: if more than one person claims the basic residency amount for a period and dwelling, no one in that household can claim the additional residency amount"
   NRD.oneClaims:
     label: One spouse claims both amounts for the home (1 for yes)
     formula: >-
-      if(line.NRD.first == 1, if(line.NRD.both >= line.NRD.basic + spouse.line.NRD.basic, 1, 0),
-      if(spouse.line.NRD.both >= spouse.line.NRD.basic + line.NRD.basic, 1, 0))
+      if(line.NRD.additional == 0, 0, if(line.NRD.first == 1, if(line.NRD.both >= line.NRD.basic + spouse.line.NRD.basic, 1, 0),
+      if(spouse.line.NRD.both >= spouse.line.NRD.basic + line.NRD.basic, 1, 0)))
   T2222.1:
     label: Basic residency amount
     formula: "if(line.NRD.days == 0, 0, if(line.NRD.shared == 1, if(line.NRD.oneClaims == 1 and line.NRD.first == 0, 0, line.NRD.days * param.northernBasicPerDay), line.NRD.days * param.northernBasicPerDay))"

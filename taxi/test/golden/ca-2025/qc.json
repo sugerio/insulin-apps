@@ -87,7 +87,10 @@
 {"id":"p1","name":"Julien Bouchard","role":"self","birthDate":"1988-11-30","province":"QC"},
 {"id":"p2","name":"Camille Bouchard","role":"spouse","birthDate":"1990-04-08","province":"QC"}
 ],
-"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Émile Bouchard","birthDate":"2019-03-15"}]},
+"family":{
+"maritalStatus":"married",
+"dependants":[{"id":"d1","name":"Émile Bouchard","birthDate":"2019-03-15","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
 "p1":{"differ":{"maritalChangeInYear":false}},
 "p2":{

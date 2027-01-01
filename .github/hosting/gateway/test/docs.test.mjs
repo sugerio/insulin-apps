@@ -370,6 +370,25 @@ test('llms.txt lists every page, llms-full.txt and the .md addresses carry their
   }
 })
 
+test('S22: the single sign-on docs describe the page as it is: Turn off password and Google sign-in under Identity providers, and no role for new members on any page', async () => {
+  const client = h.client()
+  const page = await client.get(h.url('apex', '/docs/platform/sign-in-and-security'))
+  assert.equal(page.status, 200)
+  // The section the page links to, after the identity providers' steps.
+  assert.match(page.text, /<h3[^>]* id="turn-off-password-and-google-sign-in"/)
+  assert.ok(page.text.includes('href="#turn-off-password-and-google-sign-in"'), 'linked from the page')
+  const providers = page.text.indexOf('id="changing-a-provider"')
+  assert.ok(providers > 0 && providers < page.text.indexOf('id="turn-off-password-and-google-sign-in"'), 'after the providers')
+  assert.ok(!page.text.includes('#sign-in-settings'), 'no link to the card that went')
+  assert.match(page.text, /greyed out, with the\s+reason/)
+  // Single sign-on adds nobody, and SCIM adds Viewers: no page offers a role for new members or the old card.
+  for (const { path } of pages) {
+    const markdown = await client.get(h.url('apex', `${path}.md`))
+    assert.equal(markdown.status, 200, path)
+    assert.doesNotMatch(markdown.text, /Role for new members|Sign-in settings|join your company's organization automatically/i, path)
+  }
+})
+
 function runGit(args) {
   return new Promise((accept, reject) => {
     const child = spawn('git', args, { cwd: repositoryDir, stdio: ['ignore', 'pipe', 'pipe'] })

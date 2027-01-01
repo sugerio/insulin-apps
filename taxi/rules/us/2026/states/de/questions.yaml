@@ -158,8 +158,8 @@ questions:
   # income, isn't filing a return, and can't be claimed" (Form 1040 instructions, line 12d; Pub. 501), as Chengjun Yuan
   # decided on card 82de0c8c (SUG-13092, 2026-12-31; SUG-14064). The statute's words set no filing condition, so the help
   # says it is Taxi's reading. Asked, with the default No, only while a line reads it: a separate return whose spouse isn't
-  # in Taxi (Taxi counts a spouse whose return it prepares as filing it). Chengjun Yuan approved its words on that card;
-  # it stores the answer only.
+  # in Taxi (Taxi counts a spouse whose return it prepares as filing it) and doesn't itemize on their own U.S. return
+  # (spouseItemizes: that spouse files one). Chengjun Yuan approved its words on that card; it stores the answer only.
   deSpouseNoIncomeNoReturn:
     type: boolean
     module: about

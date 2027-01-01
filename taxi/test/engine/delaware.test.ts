@@ -629,6 +629,17 @@ describe("Delaware's 2026 return (Form PIT-RES)", () => {
     expect(unhandled(answered(false))).toEqual([]);
   });
 
+  // A spouse who itemizes on their own U.S. return files one (as the federal SCOPE.separateSpouse reads spouseItemizes), so
+  // the IRS's test gives the filer no $110 for them: the question isn't asked, and a Yes stored before counts nothing.
+  it("doesn't ask about a spouse who itemizes on their own U.S. return, and counts no $110 for them", () => {
+    const itemizes = golden("de-separate-spouse-no-income", { p1: { spouseItemizes: true } });
+    expect(asked(itemizes)).toContain("spouseItemizes");
+    expect(asked(itemizes)).not.toContain("deSpouseNoIncomeNoReturn");
+    expect(lineOf(itemizes, "DE.exemptions")).toBe("1");
+    expect(lineOf(itemizes, "PITRES.27a")).toBe("110");
+    expect(unhandled(itemizes)).toEqual([]);
+  });
+
   it("says the list's sentence with the Division's own fill-in forms, last in Finish and once on the worksheet", () => {
     const sentence = listedOf("DE");
     expect(sentence).toBe(

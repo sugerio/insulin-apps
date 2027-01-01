@@ -71,6 +71,29 @@ describe("Quebec: a spouse or partner who died in the year while you were living
       expect(value("p1", "T1.15000")).toBe("38900");
     });
 
+    it(`asks nobody in Quebec before the year's marital status is chosen (${year})`, () => {
+      // The status is saved on Personal info, with the province: until then nobody is known to be widowed.
+      for (const name of ["qc-drug-premium-child-without-family-allowance", "couple-kids-qc"]) {
+        const input = inputOf(name, year);
+        input.family.maritalStatus = null;
+        const { asked, missing } = evaluate(input);
+        for (const { id } of input.people) {
+          expect(asked(id), `${name} ${id}`).not.toContain(DIED);
+          expect(missing(id), `${name} ${id}`).not.toContain(DIED);
+        }
+      }
+    });
+
+    it(`doesn't say the federal return is worked out, which another refusal may stop too (${year})`, () => {
+      // A pension split with the late spouse's final return refuses both returns (SCOPE.lateSpouseSplit).
+      const input = inputOf("qc-spouse-died-in-year-refused", year);
+      input.answers.p1!.pensionSplitLateSpouse = true;
+      const { notes, status } = evaluate(input);
+      expect(notes("p1")).toContain(DIED_REFUSAL(year));
+      expect(status("p1", "T1.48400")).toBe("missing");
+      expect(notes("p1")).not.toContain("federal return is still worked out");
+    });
+
     it(`keeps today's amounts for someone whose spouse died in an earlier year, who answers No (${year})`, () => {
       const input = inputOf("qc-widowed-spouse-died-before-year", year);
       const { value, status } = evaluate(input);
@@ -170,6 +193,13 @@ describe("Quebec: the dependent children of the drug insurance premium (Schedule
       expect(single.value("p1", "TP1.367")).toBe("2000");
       expect(single.value("p1", "QCK.children")).toBe("0");
       expect(single.status("p1", "TP1.478")).not.toBe("missing");
+    });
+
+    it(`tells someone a student transfers an amount to that the student counts once listed as a dependant (${year})`, () => {
+      // The transfer is entered on Credits, and a student not listed has no card to ask about them.
+      expect(rulesFor("ca", year)!.questions.get("qcChildTransfer")!.help).toContain(
+        "They count as a dependent child for the drug insurance premium (Schedule K): list them as a dependant on Personal info.",
+      );
     });
   }
 });

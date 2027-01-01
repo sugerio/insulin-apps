@@ -1456,7 +1456,10 @@ questions:
     type: money
     module: credits
     ask: Amount transferred to you by a child who is a student (Quebec)
-    help: What your child, 18 or older and a full-time student with an RL-8, transfers to you on their Schedule S (lines 20.1 and 20.2).
+    help: >-
+      What your child, 18 or older and a full-time student with an RL-8, transfers to you on their Schedule S (lines 20.1
+      and 20.2). They count as a dependent child for the drug insurance premium (Schedule K): list them as a dependant on
+      Personal info.
     default: 0
   qcChildTuitionTransfer:
     type: money

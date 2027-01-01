@@ -292,8 +292,8 @@ lines:
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
-      if(family.maritalStatus == "widowed" and answer.qcSpouseDiedInYear,
-      unsupported("A Quebec return for someone whose spouse or partner died in {year}, while they were living together, isn't prepared by this app yet. Revenu Québec counts a spouse who died in the year, if you were living together and had no new spouse on December 31, as your spouse on December 31 (TP-1 guide, line 12): your family income includes their income for the year, and their age amount, retirement income amount and unused credits can count on your return. Your federal return is still worked out"),
+      if(if(family.maritalStatus == "widowed", answer.qcSpouseDiedInYear, false),
+      unsupported("A Quebec return for someone whose spouse or partner died in {year}, while they were living together, isn't prepared by this app yet. Revenu Québec counts a spouse who died in the year, if you were living together and had no new spouse on December 31, as your spouse on December 31 (TP-1 guide, line 12): your family income includes their income for the year, and their age amount, retirement income amount and unused credits can count on your return"),
       if(answer.died == "inYear",
       unsupported("A final return for someone who died in {year} isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
       if(answer.died == "afterYear",

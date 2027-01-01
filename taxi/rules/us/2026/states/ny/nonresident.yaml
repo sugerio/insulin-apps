@@ -181,6 +181,42 @@ questions:
       Count any day of work done in New York State while you lived in another state, a visit to a client or a meeting
       included. A normal workday at home counts as a New York day when the job's assigned or primary office is the
       employer's office in New York State (Form IT-203-B instructions, the convenience of the employer).
+  # Taxi prepares Form IT-203 from 2026 (this file), so the help no longer says it never does: it doesn't read a spouse's
+  # Form IT-203 for the rule that both spouses itemize or neither does (NYS.itemizes), as before.
+  nySpouseNyReturn:
+    type: choice
+    module: deductions
+    ask: Your spouse is required to file a New York return for {year}
+    help: >-
+      When both of you are required to file New York returns, either of you may itemize deductions on New York's return
+      only if both of you do (Tax Law 615(b)(1); Form IT-196): otherwise you take the New York standard deduction, even
+      though your New York itemized deductions are larger. That holds for a head of household married to a nonresident
+      alien too, and apart from what you do on your federal returns. A spouse who lived in New York all year is required
+      to file if they must file a federal return, if their federal adjusted gross income plus New York additions was
+      more than $4,000 (or their New York standard deduction, if less), or if they owe New York's separate tax on a
+      lump-sum distribution (Form IT-230) (Tax Law 651(a); the Instructions for Form IT-201, "Who must file",
+      tax.ny.gov). A spouse who was a nonresident or a part-year resident is required to file Form IT-203 if they had
+      income from New York sources and a New York adjusted gross income more than their New York standard deduction, or
+      owe that separate tax (the Instructions for Form IT-203, "Who must file"). Living outside the United States or
+      being a nonresident alien doesn't settle it by itself. Asked only when your New York itemized deductions are more
+      than the New York standard deduction and your spouse's New York return isn't prepared here as a New York
+      resident's: this app doesn't read a spouse's Form IT-203 for this, nor prepare a part-year resident's. A head of household
+      considered unmarried under IRC 7703(b) (they lived apart from their spouse for the last 6 months of {year} and
+      paid over half the cost of the home their child lived in for more than half of it) and their spouse aren't bound
+      by the rule: this isn't asked when your answers, or your spouse's return here, already show that one of you is.
+      Choose the last answer when your spouse, whose return isn't prepared here, files as such a head of household; a
+      head of household only because their spouse was a nonresident alien doesn't count. When your spouse's return is
+      prepared in this year (it would show they are one), or you answered that they were a nonresident alien, who can't
+      file as head of household (IRC 2(b)(3)(A)), that answer is refused. Your answer is for New York only: it changes
+      nothing on your federal return.
+    options: [no, itemizes, standard, headOfHousehold]
+    optionLabels:
+      no: "No"
+      itemizes: Yes, and they itemize on it
+      standard: Yes, and they take the New York standard deduction
+      headOfHousehold: >-
+        My spouse files as head of household, considered unmarried under IRC 7703(b) (we lived apart for the last 6
+        months of {year})
   # Line 56 of Form IT-203 takes the same answer as Form IT-201's line 59 ("do not leave blank"): its help names both.
   nySalesTax:
     type: money

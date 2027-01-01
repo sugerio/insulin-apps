@@ -1826,6 +1826,18 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | Irs
       "10aCode": { field: "10a_num", label: "10a_num", text: true },
       "10a": { field: "10a_total", label: "10a_total" },
     },
+    // Form IT-203-B, Schedule A (SUG-12313): its fields are named by their line's letter and the job's column, A ("aA" is
+    // line 1a; "DA" line 1d), line 1n's box "1n2A", and lines 1o and 1p "o dollarsA" and "p dollarsA". Lines 1a to 1m are
+    // days, written as whole numbers; line 1n a ratio.
+    IT203B: {
+      names: { field: "name(s)", label: "name(s)" },
+      ...Object.fromEntries(
+        ["a", "b", "c", "D", "e", "f", "g", "h", "i", "j", "k", "l", "m"].map((letter) => [`1${letter.toLowerCase()}`, { field: `${letter}A`, label: `${letter}A`, count: true as const }]),
+      ),
+      "1n": { field: "1n2A", label: "1n2A", amount: true },
+      "1o": { field: "o dollarsA", label: "o dollarsA" },
+      "1p": { field: "p dollarsA", label: "p dollarsA" },
+    },
     // The IRS's 2026 forms (SUG-8864). Form 1040: the filing status boxes leave their group (head of household and
     // qualifying surviving spouse are in a group of their own), the work-authorization question is new (Yes for you and
     // for your spouse; No stays for the person), the Dependents table gains row (5)(b), "And in the U.S.", so its boxes

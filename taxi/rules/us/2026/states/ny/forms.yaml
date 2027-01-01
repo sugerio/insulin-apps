@@ -366,6 +366,43 @@ forms:
           - { heading: "H, qualified college tuition expenses", field: expenses }
           - { heading: "I, the lesser of H and $10,000", field: lesser }
 
+  # Form IT-203-B, Schedule A, for a nonresident's New York job with workdays outside New York State (nonresident.yaml,
+  # SUG-12313): its lines 1a to 1p, the days as whole numbers, line 1n to the fourth decimal place, zeros included ("rounded
+  # to the fourth decimal place", as IT-270's line 5), and the wages in whole dollars. One Schedule A a person; a joint
+  # return's spouse has a copy of their own (IT203BS). Schedule B's living quarters and days stay for the person (the
+  # return's toDo), and Schedule C is refused (NYNRSCOPE.income). Fetched 2026-12-31 (SHA-256 in form-layout.yaml).
+  IT203B:
+    title: Form IT-203-B, Nonresident and Part-Year Resident Income Allocation and College Tuition Itemized Deduction Worksheet
+    url: https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
+    applies: "line.NYNR.ownScheduleA == 1"
+    wholeDollars: true
+    fields: &it203b
+      names: { text: returnNames }
+      1a: { count: line.IT203B.1a }
+      1b: { count: line.IT203B.1b }
+      1c: { count: line.IT203B.1c }
+      1d: { count: line.IT203B.1d }
+      1e: { count: line.IT203B.1e }
+      1f: { count: line.IT203B.1f }
+      1g: { count: line.IT203B.1g }
+      1h: { count: line.IT203B.1h }
+      1i: { count: line.IT203B.1i }
+      1j: { count: line.IT203B.1j }
+      1k: { count: line.IT203B.1k }
+      1l: { count: line.IT203B.1l }
+      1m: { count: line.IT203B.1m }
+      1n: { value: line.IT203B.1n, decimals: 4, fixed: true }
+      1o: line.IT203B.1o
+      1p: line.IT203B.1p
+  IT203BS:
+    title: Form IT-203-B, Nonresident and Part-Year Resident Income Allocation and College Tuition Itemized Deduction Worksheet (spouse)
+    url: https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
+    applies: "line.IT203.joint == 1 and spouse.line.NYNR.ownScheduleA == 1"
+    side: spouse
+    layout: IT203B
+    wholeDollars: true
+    fields: *it203b
+
   # Form IT-2: a W-2 record for each W-2, the spouse's after yours filing jointly (two on a form: the others go on another
   # copy, which the worksheet says). The SSN, the employer's EIN and address stay for the person. Box 8 is box 8a from
   # 2026 (allocated tips), with box 8b for the tipped occupation codes beside it.

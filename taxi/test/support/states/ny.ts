@@ -15,7 +15,7 @@ export default {
     returnForm: "New York's Form IT-201",
     "app.us-tax-basics.notOutAgencies": "New York's Department of Taxation and Finance,",
     printed: "New York's that are out",
-    "app.getting-started.printedForms": "those of New York's that are out (all but Form IT-201)",
+    "app.getting-started.printedForms": "those of New York's that are out (all but Forms IT-201 and IT-203)",
     printedDownload: "New York's that are out for a New York return",
     canadaCreditProvince: "New York",
   },

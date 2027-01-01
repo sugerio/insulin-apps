@@ -65,7 +65,7 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
-3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
+3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Forms IT-201 and IT-203), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
 2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
 8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return: Finish names the others the return needs as not out yet, and
 the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
@@ -1551,8 +1551,8 @@ Form IT-201 yourself.
   separately with both New York returns here and both of you in New York, both of you itemize or neither does,
   whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
   married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
-  or their state on December 31 isn't New York: Taxi prepares no New York return for them then, and never Form IT-203,
-  the return of a nonresident or a part-year resident), a return whose Form IT-196 is larger is asked on Deductions
+  or their state on December 31 isn't New York: Taxi doesn't read a spouse's Form IT-203 for this, nor prepares a
+  part-year resident's), a return whose Form IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
   required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
@@ -1614,8 +1614,8 @@ Form IT-201 yourself.
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
-On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
-state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident (Form IT-203) or a spouse
+in another state, a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
 Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
 to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
 nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
@@ -1629,6 +1629,28 @@ IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record f
 1099-R with New York tax withheld). The New York State Department of Taxation and Finance hasn't confirmed whether a
 return printed this way (its own forms, filled in by Taxi) needs its approval, and Finish and the worksheet say so on a
 return Taxi prints.
+
+**Living in another state and working in New York (Form IT-203).** For someone who lived all year in another state and earned wages in New York State, Taxi prepares New York's
+nonresident return, Form IT-203, using their Forms W-2 that show New York and, when some workdays were outside New York,
+Form IT-203-B's day counts. Its tax is a full-year resident's tax on all the income, times the share New York taxes: the
+New York wages over the New York adjusted gross income, to four decimals (line 45). The New York wages are box 1 of a job's
+W-2 when every workday was in New York State, or Form IT-203-B's Schedule A when some were elsewhere, never box 16 alone:
+Income asks whether any of the job's work was outside New York, your home included, and then the days (days employed, the
+days you didn't work, the days outside New York and, of those, the normal workdays at home, which count as New York days
+when your office is your employer's office in New York State: the convenience of the employer). It asks once whether you
+worked in New York for a job whose W-2 doesn't show New York, and Personal info whether you kept living quarters in New
+York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
+days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
+prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
+Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on. Taxi doesn't
+yet prepare Form IT-203 for someone who moved into or out of New York during the year, and says so instead of giving a
+wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203), more than one job with workdays
+in and outside New York, a home office that is your employer's own office, a W-2's New York line entered without its
+federal boxes, work in New York for a job whose W-2 doesn't show it, a business or other income, an IRA deduction or the
+tips subtraction with wages only partly New York's, college tuition when itemizing, and New York tax withheld on a 1099-INT,
+1099-DIV or 1099-NEC. It doesn't allocate income from stock options, restricted stock or commissions earned partly in New
+York (Form IT-203-F), and Finish says so. Form IT-203 itself isn't out for 2026: Finish names it among the forms not out
+yet, and prints Form IT-203-B and Form IT-2.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67

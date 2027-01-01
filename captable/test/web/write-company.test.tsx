@@ -709,13 +709,13 @@ describe("signing templates", () => {
       ? refused([{ code: "ESIGN_BOXES_INVALID", message: "Every box is required: tick Required on each box in the editor" }])
       : { ...TEMPLATE, version: 2 }));
     const { callsTo } = renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE] }), open, patch), { role: "editor" });
-    fireEvent.click(await screen.findByRole("button", { name: "Move Notice of grant's boxes" }));
-    const editor = await screen.findByRole("dialog", { name: "Move Notice of grant's boxes" });
+    fireEvent.click(await screen.findByRole("button", { name: "Update Notice of grant" }));
+    const editor = await screen.findByRole("dialog", { name: "Update Notice of grant" });
     const frame = await within(editor).findByTitle("Esign's box editor") as HTMLIFrameElement;
     expect(callsTo(api.routes.openEsignEditor).map((call) => call.body)).toEqual([{ templateId: TEMPLATE.id }]);
     post({ type: "esign.editor.ready" });
     const posted = vi.spyOn(frame.contentWindow!, "postMessage");
-    const save = within(editor).getByRole("button", { name: "Save boxes" }) as HTMLButtonElement;
+    const save = within(editor).getByRole("button", { name: "Update template" }) as HTMLButtonElement;
 
     fireEvent.click(save);
     const first = (posted.mock.calls[0]![0] as { requestId: string; flags?: boolean });
@@ -737,6 +737,64 @@ describe("signing templates", () => {
     expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([
       { version: 1, sessionId: "edit-1" }, { version: 1, sessionId: "edit-1" },
     ]);
+  }, 60_000);
+
+  it("says a new template's name is taken, by whom, and replaces that template only when asked", async () => {
+    const open = mock(api.routes.openEsignEditor, { sessionId: "edit-1", url: `${ESIGN}/editor/page/edit-1#code=synthetic`, origin: ESIGN, expiresAt: Date.UTC(2026, 9, 3, 19) });
+    const create = mock(api.routes.createEsignTemplate, (request: MockRequest) => ((request.body as { replace?: unknown }).replace
+      ? { ...TEMPLATE, id: uuid(25, 2) } : refused([{ code: "ESIGN_TEMPLATE_NAME_TAKEN", message: "Another signing template is named Notice of grant: choose another name" }])));
+    const documents = mock(api.routes.listDocuments, { items: [{ ...documentFixture(), ...PDF }], nextCursor: null });
+    const { callsTo } = renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE] }), open, create, documents), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "New template" }));
+    const choose = await screen.findByRole("dialog", { name: "New signing template" });
+    fireEvent.change(await within(choose).findByLabelText(/^Document/), { target: { value: PDF.id } });
+    fireEvent.click(within(choose).getByRole("button", { name: "Place boxes" }));
+    const editor = await screen.findByRole("dialog", { name: "Place the signers' boxes" });
+    const frame = await within(editor).findByTitle("Esign's box editor") as HTMLIFrameElement;
+    post({ type: "esign.editor.ready" });
+    const posted = vi.spyOn(frame.contentWindow!, "postMessage");
+    fireEvent.click(within(editor).getByRole("button", { name: "Save template" }));
+    post({ type: "esign.editor.saved", requestId: (posted.mock.calls[0]![0] as { requestId: string }).requestId });
+
+    const naming = await screen.findByRole("dialog", { name: "Save these boxes as a template" });
+    expect(naming.textContent).toContain("There is already a template named Notice of grant");
+    expect(naming.textContent).toContain("Morgan Ellis last updated it on");
+    expect((within(naming).getByLabelText(/^Template name/) as HTMLInputElement).value).toBe("Notice of grant (2)");
+    expect(callsTo(api.routes.createEsignTemplate)).toHaveLength(1);
+    fireEvent.click(within(naming).getByRole("button", { name: "Replace it" }));
+    expect(await screen.findByText("Template Notice of grant saved")).toBeTruthy();
+    expect(callsTo(api.routes.createEsignTemplate)[1]!.body).toEqual({ sessionId: "edit-1", name: "Notice of grant", replace: { id: TEMPLATE.id, version: 1 } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }, 60_000);
+
+  it("asks for another name to restore a template whose name was taken", async () => {
+    const old = { ...TEMPLATE, id: uuid(25, 3), archivedAt: Date.UTC(2026, 9, 3), editable: false, version: 2 };
+    const patch = mock(api.routes.patchEsignTemplate, (request: MockRequest) => ((request.body as { name?: string }).name
+      ? { ...old, name: "Notice of grant (2)", archivedAt: null, version: 3 } : refused([{ code: "ESIGN_TEMPLATE_NAME_TAKEN", message: "Another signing template is named Notice of grant: choose another name" }])));
+    const { callsTo } = renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE, old] }), patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Restore Notice of grant" }));
+    const dialog = await screen.findByRole("dialog", { name: "Restore Notice of grant" });
+    expect((within(dialog).getByLabelText(/^Template name/) as HTMLInputElement).value).toBe("Notice of grant (2)");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Notice of grant (2) restored")).toBeTruthy();
+    expect(callsTo(api.routes.patchEsignTemplate).map((call) => call.body)).toEqual([{ version: 2, archived: false }, { version: 2, name: "Notice of grant (2)", archived: false }]);
+  }, 60_000);
+
+  it("leaves a dialog opened meanwhile alone when a restore needs another name", async () => {
+    const old = { ...TEMPLATE, id: uuid(25, 3), archivedAt: Date.UTC(2026, 9, 3), editable: false, version: 2 };
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    const patch = mock(api.routes.patchEsignTemplate, async () => {
+      await held;
+      return refused([{ code: "ESIGN_TEMPLATE_NAME_TAKEN", message: "Another signing template is named Notice of grant: choose another name" }]);
+    });
+    renderPage("company", templateHandlers(() => ({ esignReady: true, items: [TEMPLATE, old] }), patch), { role: "editor" });
+    fireEvent.click(await screen.findByRole("button", { name: "Restore Notice of grant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rename Notice of grant" }));
+    await act(async () => { answer(); await held; });
+    expect(await screen.findByText("Another signing template is named Notice of grant: choose another name")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Rename Notice of grant" })).toBeTruthy();
   }, 60_000);
 
   it("renames, archives and restores a template", async () => {
@@ -770,7 +828,7 @@ describe("signing templates", () => {
     const card = (await screen.findByRole("heading", { name: "Signing templates" })).closest("section, .card") as HTMLElement;
     const add = await within(card).findByRole("button", { name: "New template" }) as HTMLButtonElement;
     expect([add.disabled, add.title]).toEqual([true, "Turn e-signature on first: an app admin connects it under E-signature"]);
-    expect((within(card).getByRole("button", { name: "Move Notice of grant's boxes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(card).getByRole("button", { name: "Update Notice of grant" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(card).getByText(/so e-signature must be on/)).toBeTruthy();
   });
 

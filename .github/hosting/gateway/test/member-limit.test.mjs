@@ -1,9 +1,11 @@
 // The member limit (300 per organization) on every path that adds a member besides an organization invitation, which
-// invitations.test.mjs covers with its acceptance: an app's own invitation, a single sign-on join and SCIM
-// provisioning. Each fills the organization to one below the limit, adds the 300th, and is refused the 301st. All
-// data is synthetic.
+// invitations.test.mjs covers with its acceptance: an app's own invitation and SCIM provisioning. Each fills the
+// organization to one below the limit, adds the 300th, and is refused the 301st. Single sign-on adds nobody
+// (DESIGN.md §7), so at the limit it still signs people in: a non-member without joining, a member into the
+// organization. All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { APPS, fillMembers, startGateway } from './helpers/harness.mjs'
 import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signResponse } from './helpers/saml-idp.mjs'
 
@@ -14,6 +16,7 @@ before(async () => { h = await startGateway({ apps: APPS }) })
 after(async () => { await h?.close() })
 
 const members = async (orgId) => (await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', orgId))[0].n
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 
 test("an app's own invitation adds the 300th member and is refused the 301st", async () => {
   const owner = await h.user({ name: 'Limit Owner' })
@@ -55,7 +58,7 @@ async function addSamlProvider(owner, orgId, domain) {
 
 /**
  * A SAML sign-in for `email` from start to finish in a new browser (the /sso list, the provider chosen on /sso/start,
- * the identity provider's signed answer); the response to the identity provider's post.
+ * the identity provider's signed answer); the response to the identity provider's post, with that browser.
  */
 async function samlSignIn(connection, email) {
   const client = h.client()
@@ -66,24 +69,53 @@ async function samlSignIn(connection, email) {
   const target = /<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(page.text)[1].replaceAll('&amp;', '&')
   const { id } = requestIdFrom(target)
   const xml = signResponse(samlResponse({ acs: connection.acs, entityId: connection.entityId, requestId: id, email, displayName: 'Sso Person' }), IDP_KEY)
-  return client.post(connection.acs, { SAMLResponse: encode(xml) }, { origin: IDP_ORIGIN })
+  const answer = await client.post(connection.acs, { SAMLResponse: encode(xml) }, { origin: IDP_ORIGIN })
+  return { ...answer, client }
 }
 
-test('a single sign-on join adds the 300th member and is refused the 301st', async () => {
+/** The session a browser holds: its row, found by the SHA-256 of its cookie (only that is stored), or null. */
+async function sessionOf(client) {
+  const cookie = client.jar.get('insulin_session')
+  if (!cookie) return null
+  return (await h.sql('SELECT user_id, active_org_id FROM sessions WHERE id_hash = ?1', sha256(cookie.value)))[0] ?? null
+}
+const roleOf = async (orgId, userId) => (await h.sql('SELECT role FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, userId))[0]?.role ?? null
+
+test('S5: at the member limit, single sign-on still signs in a non-member (a session, no membership) and a member (a session in the organization)', async () => {
   const domain = 'limit-sso.test'
   const owner = await h.user({ name: 'Sso Owner' })
   const orgId = await h.org(owner.client, 'SSO Limit Org')
   await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', Date.now())
   const connection = await addSamlProvider(owner, orgId, domain)
+  // A member at the domain, added by an invitation (as Editor) before the organization fills up: single sign-on adds
+  // nobody, so it can't make her one.
+  const ida = await h.user({ name: 'Ida Member', email: `ida@${domain}` })
+  await h.join(owner, orgId, ida, 'EDITOR')
   await fillMembers(h, orgId, LIMIT - 2)
+  assert.equal(await members(orgId), LIMIT)
+  // Control: the organization is full, and a way in that does add someone is refused.
+  const outsider = await h.user({ name: 'Limit Outsider' })
+  const invited = await owner.client.post(h.url('apex', '/apps/captable/settings/users/invite'), { org_id: orgId, email: outsider.email, role: 'VIEWER' })
+  assert.equal(invited.status, 409)
+  assert.match(invited.text, /limit of 300 members/)
 
-  const joined = await samlSignIn(connection, `last.person@${domain}`)
-  assert.ok([200, 303].includes(joined.status), `${joined.status} ${joined.text.slice(0, 300)}`)
+  // A non-member, a new address: signed in, with no "full" refusal, and not added: the session has no organization.
+  const email = `one.too.many@${domain}`
+  const stranger = await samlSignIn(connection, email)
+  assert.ok([200, 303].includes(stranger.status), `${stranger.status} ${stranger.text.slice(0, 300)}`)
+  assert.doesNotMatch(stranger.text, /limit of 300 members/)
+  const [created] = await h.sql('SELECT id FROM users WHERE email = ?1', email)
+  assert.ok(created, 'the account is created')
+  assert.deepEqual(await sessionOf(stranger.client), { user_id: created.id, active_org_id: null })
+  assert.equal(await roleOf(orgId, created.id), null, 'no membership')
   assert.equal(await members(orgId), LIMIT)
 
-  const refused = await samlSignIn(connection, `one.too.many@${domain}`)
-  assert.equal(refused.status, 409)
-  assert.match(refused.text, /limit of 300 members/)
+  // The member: signed in, the session in the organization, her role as it was.
+  const member = await samlSignIn(connection, ida.email)
+  assert.ok([200, 303].includes(member.status), `${member.status} ${member.text.slice(0, 300)}`)
+  assert.doesNotMatch(member.text, /limit of 300 members/)
+  assert.deepEqual(await sessionOf(member.client), { user_id: ida.id, active_org_id: orgId })
+  assert.equal(await roleOf(orgId, ida.id), 'EDITOR')
   assert.equal(await members(orgId), LIMIT)
 })
 

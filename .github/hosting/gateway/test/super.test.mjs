@@ -10,7 +10,7 @@ import { LOOPBACK, appToken, connect, registerClient, rpc } from './helpers/oaut
 import { insertGrantWithCode, redeemCode, touchGrant, touchServiceAccount } from '../src/db/oauth.ts'
 import { changeRole, deleteOrg, leaveOrg, removeMember, renameOrg, setAppAccess } from '../src/db/orgs.ts'
 import { insertInvitation, revokeInvitation } from '../src/db/invitations.ts'
-import { joinOrgByScim, joinOrgBySso } from '../src/db/sso.ts'
+import { joinOrgByScim } from '../src/db/sso.ts'
 import { PLAN, headroom, isWarning, parseSnapshot } from '../src/super/cloudflare.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { authorizeUrl, form, openConsent, pkce } from './helpers/oauth.mjs'
@@ -1102,7 +1102,7 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
   const { owner, member, orgId } = await orgWithMember()
   // SCIM, with a token from the settings page and a verified domain.
   await h.sql("INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, 'suspended-scim.test', 'synthetic-token', ?2, ?2)", orgId, Date.now())
-  // And an identity provider on that domain, on, for single sign-on's joining below.
+  // And an identity provider on that domain, on, for the single sign-on below.
   const provider = randomUUID()
   await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
       saml_certificates, created_at, updated_at)
@@ -1131,6 +1131,15 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
   const invitee = await h.user({ name: 'Later Invitee', email: 'later.invitee@suspended-scim.test' })
   assert.equal((await owner.client.post(h.url('apex', `/orgs/${orgId}/invitations`), { email: invitee.email, role: 'VIEWER' })).status, 303)
   const link = await h.link(invitee.email, '/invitations/')
+  // A single sign-on sign-in for them, begun before the suspension and answered after it. Single sign-on adds nobody
+  // now (DESIGN.md §7), so there is no join to refuse: the sign-in itself is refused, and grants nothing.
+  const ssoBrowser = h.client()
+  assert.equal((await ssoBrowser.post(h.url('apex', '/sso'), { email: invitee.email })).status, 200)
+  const ssoStarted = await ssoBrowser.post(h.url('apex', '/sso/start'), { email: invitee.email, provider })
+  assert.equal(ssoStarted.status, 200, ssoStarted.text.slice(0, 300))
+  const ssoRequest = requestIdFrom(/<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(ssoStarted.text)[1].replaceAll('&amp;', '&')).id
+  const ssoAcs = h.url('apex', `/sso/saml/${provider}/acs`)
+  const ssoAnswer = encode(signResponse(samlResponse({ acs: ssoAcs, entityId: h.url('apex', `/sso/saml/${provider}`), requestId: ssoRequest, email: invitee.email }), IDP_KEY))
   const outbound = []
   const stop = h.outbound.on('https://api.example.test/', (request, url) => { outbound.push(url.href); return { ok: true } })
   try {
@@ -1149,12 +1158,16 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
     assert.equal((await h.client().request(h.url('captable', '/api/echo'), { headers: { Authorization: `Bearer ${apiToken}` } })).status, 401, 'an API client\'s token')
     assert.notEqual((await invitee.client.post(`${link}/accept`, {})).status, 303, 'accepting an invitation')
     assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, invitee.id))[0].n, 0)
-    assert.equal(await joinOrgBySso(h.db, {
-      orgId, userId: invitee.id, email: invitee.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
-    }), 'refused', 'single sign-on joining')
+    const sessionsBefore = (await h.sql('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', invitee.id))[0].n
+    const ssoSignIn = await ssoBrowser.post(ssoAcs, { SAMLResponse: ssoAnswer }, { origin: 'https://idp.example.test' })
+    assert.equal(ssoSignIn.status, 403, 'single sign-on')
+    assert.match(ssoSignIn.text, /This organization is suspended/)
+    assert.ok(!ssoSignIn.cookies.some((line) => /^insulin_session=[^;]+;/.test(line) && !/Max-Age=0/.test(line)), 'no session')
+    assert.equal((await h.sql('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', invitee.id))[0].n, sessionsBefore)
+    assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, invitee.id))[0].n, 0, 'nor a membership')
     await h.sql("INSERT INTO users (id, email, email_key, name, email_verified_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000510e', 'scim@suspended-scim.test', 'scim@suspended-scim.test', 'Scim Person', 0, 0, 0)")
     const scimTokenHash = createHash('sha256').update(scimToken).digest('hex')
-    assert.equal(await joinOrgByScim(h.db, { orgId, userId: '00000000-0000-4000-8000-00000000510e', tokenHash: scimTokenHash, role: 'VIEWER', now: Date.now(), limit: 1000 }), false, 'SCIM joining')
+    assert.equal(await joinOrgByScim(h.db, { orgId, userId: '00000000-0000-4000-8000-00000000510e', tokenHash: scimTokenHash, now: Date.now(), limit: 1000 }), false, 'SCIM joining')
     assert.equal((await member.client.post(h.url('apex', '/orgs/switch'), { org_id: orgId })).status, 404, 'switching to it')
     assert.equal(await setAppAccess(h.db, { orgId, userId: member.id, current: 'EDITOR', grants: [{ app: 'captable', role: 'VIEWER', customRoleId: null }], actorId: owner.id, now: Date.now() }), false, 'app access')
     assert.equal(await insertInvitation(h.db, {

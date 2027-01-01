@@ -1,13 +1,14 @@
 // Signing in with an organization's identity provider (DESIGN.md §7): "Sign in with SSO" lists the enabled identity
 // providers of the work address's verified domain, each with its organization's name; the one chosen is checked again
-// against the address's domain, and the browser goes there (SAML or OIDC). The answer becomes a session in that
-// organization, creating or confirming the account and the membership when needed, each step under the provider's
-// authority: on, at the version the sign-in started under, its organization active and its domain verified by it.
+// against the address's domain, and the browser goes there (SAML or OIDC). The answer becomes a session, creating or
+// confirming the account when needed, each step under the provider's authority: on, at the version the sign-in started
+// under, its organization active and its domain verified by it. It adds nobody to the organization: only SCIM or an
+// invitation does, and the session opens in the organization only for someone who is a member of it.
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { base64url, isId, newId, randomToken, sha256, sha256Hex, unseal } from '../crypto.ts'
 import {
-  accountBySso, consumePendingSignIn, domainOf, findConnectionById, insertPendingSignIn, joinOrgBySso, markSsoLinked,
+  accountBySso, consumePendingSignIn, domainOf, findConnectionById, insertPendingSignIn, markSsoLinked,
   providerForAddress, providersForDomain, touchProviderUse, type PendingSignIn, type SignInAuthority, type SsoConnectionRow,
 } from '../db/sso.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
@@ -17,7 +18,6 @@ import { safeReturnTo } from '../http/return-to.ts'
 import { log } from '../log.ts'
 import { ssoLinkedMail } from '../mail/templates.ts'
 import { sendMail } from '../mail/transport.ts'
-import { MEMBER_LIMIT } from '../orgs/invitations.ts'
 import { SSO_ACCOUNT_PAIR, SSO_TURNED_OFF, ssoContinuePage, ssoFailedPage, ssoListPage, ssoStartPage } from '../pages/sso.tsx'
 import { home, notFoundPage, orgUnavailablePage, tryAgainSoonPage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
@@ -265,10 +265,12 @@ export async function oidcCallback(ctx: Context, [connectionId]: string[]): Prom
 }
 
 /**
- * The identity provider vouched for an address: the account work, the membership, the one-time link mail and the
- * session (or the code step), each under the provider's authority at the version the sign-in started under, so a
- * provider turned off, deleted, losing its domain or its organization suspended at any moment of it grants nothing
- * from then on. What was done before stays, as it would had the person finished a moment earlier.
+ * The identity provider vouched for an address: the account work, the one-time link mail and the session (or the code
+ * step), each under the provider's authority at the version the sign-in started under, so a provider turned off,
+ * deleted, losing its domain or its organization suspended at any moment of it grants nothing from then on. What was
+ * done before stays, as it would had the person finished a moment earlier. Nobody is added to the organization
+ * (DESIGN.md §7): the session's insert makes it their active one only if they are a member of it then. A refusal
+ * leaves the browser's session as it was, and `login` is logged only once the session exists (auth/sign-in.ts).
  */
 async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identity: { email: string; name: string | null }, pending: PendingSignIn): Promise<Response> {
   const db = ctx.config.db
@@ -276,8 +278,8 @@ async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identi
   const turnedOff = () => failed(ctx, 409, SSO_TURNED_OFF)
   // An organization the operators suspended or disabled signs nobody in (DESIGN.md §11.3); every statement below checks
   // it again.
-  const org = await db.prepare('SELECT status, name, sso_default_role FROM orgs WHERE id = ?1').bind(connection.org_id)
-    .first<{ status: string; name: string; sso_default_role: 'EDITOR' | 'VIEWER' }>()
+  const org = await db.prepare('SELECT status, name FROM orgs WHERE id = ?1').bind(connection.org_id)
+    .first<{ status: string; name: string }>()
   if (org?.status === 'suspended' || org?.status === 'disabled') {
     log('sso_org_unavailable', { connection: connection.id })
     return orgUnavailablePage(ctx, org.status)
@@ -305,19 +307,21 @@ async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identi
   }
   if (account.created) log('sso_signup', { user: user.id, connection: connection.id })
   if (account.confirmed) log('sso_confirmed_account', { user: user.id, connection: connection.id })
-  // A suspended or disabled account (DESIGN.md §11.3) goes no further: no membership, no mail.
+  // A suspended or disabled account (DESIGN.md §11.3) goes no further: no mail, no session.
   const refused = unavailable(ctx, user)
   if (refused) return refused
-  const joined = await joinOrgBySso(db, { orgId: connection.org_id, userId: user.id, email: user.email, role: org.sso_default_role, authority, now: ctx.now, limit: MEMBER_LIMIT })
-  if (joined === 'refused') return turnedOff()
-  if (joined === 'full') return failed(ctx, 409, `This organization has reached its limit of ${MEMBER_LIMIT} members. Ask its owners to make room.`)
-  // An account that had its own way in (a password or Google) learns, once, that the organization can now sign it in.
+  // An existing confirmed account is found even when the authority was gone as the account work ran: stop here.
+  if (!account.authorized) {
+    log('sso_account_refused', { connection: connection.id })
+    return turnedOff()
+  }
+  // An account that had its own way in (a password or Google) learns, once, that the organization can now sign it in,
+  // whether or not it is a member.
   if (await markSsoLinked(db, { userId: user.id, email: user.email, authority, now: ctx.now })) {
     await sendMail(ctx, 'sso_linked', user.email, ssoLinkedMail(user.name, org.name, apexUrl(ctx, '/account')))
     log('sso_linked', { user: user.id, connection: connection.id })
   }
   await touchProviderUse(db, { authority, email: user.email, now: ctx.now })
-  log('login', { user: user.id, method: 'sso', connection: connection.id })
   return finishSignIn(ctx, user, 'sso', safeReturnTo(ctx, pending.return_to) ?? home(ctx),
     () => failed(ctx, 409, 'The sign-in details of this account changed while you were signing in. Please try again.'), connection.org_id,
     { authority, refused: turnedOff })

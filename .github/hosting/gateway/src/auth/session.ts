@@ -80,10 +80,13 @@ export async function loadSession(ctx: Context): Promise<Session | null> {
  * `credentialVersion` is the user's version when the request verified who they are; if it has changed since (a reset
  * landed in between), no session is created and this returns false. A sign-in passes `signIn` (finishSignIn and the
  * code step): its condition holds in the insert itself (db/sessions.ts), or there is no session either. The session
- * re-issued after a credential change (auth/security.ts) isn't a sign-in and passes none.
+ * re-issued after a credential change (auth/security.ts) isn't a sign-in and passes none. The sessions the browser
+ * presented end in the insert's batch, only once the new one is stored: when this returns false (or the batch fails),
+ * the browser keeps the session it had.
  */
 export async function startSession(ctx: Context, user: { id: string; credential_version: number }, activeOrgId: string | null = null, signIn?: SignInCheck): Promise<boolean> {
-  for (const token of presentedTokens(ctx)) await deleteSession(ctx.config.db, await sha256Hex(token))
+  const replaces: string[] = []
+  for (const token of presentedTokens(ctx)) replaces.push(await sha256Hex(token))
   const token = randomToken()
   const created = await insertSession(ctx.config.db, {
     idHash: await sha256Hex(token),
@@ -93,6 +96,7 @@ export async function startSession(ctx: Context, user: { id: string; credential_
     now: ctx.now,
     expiresAt: ctx.now + SESSION_TTL_MS,
     signIn,
+    replaces,
   })
   ctx.session = undefined
   if (!created) return false

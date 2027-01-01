@@ -1,7 +1,7 @@
 // insulinapps.com/settings/sso (DESIGN.md §7): an organization's OWNERs claim and verify e-mail domains, add identity
-// providers (SAML or OIDC) on verified domains, turn them off and on or delete them (never edit them), choose the role
-// for new members and whether password and Google sign-in are off, and create SCIM tokens. Every write re-checks the
-// OWNER role in its own statement, with the condition that makes it safe.
+// providers (SAML or OIDC) on verified domains, turn them off and on or delete them (never edit them), turn password and
+// Google sign-in off or on again, and create SCIM tokens. Every write re-checks the OWNER role in its own statement, with
+// the condition that makes it safe.
 import type { Context } from '../context.ts'
 import { isId, newId, randomToken, seal, sha256Hex } from '../crypto.ts'
 import {
@@ -37,7 +37,8 @@ const NOTICES: Record<string, string> = {
   'provider-disabled': 'Identity provider turned off.',
   'provider-enabled': 'Identity provider turned on.',
   'provider-deleted': 'Identity provider deleted.',
-  'settings-saved': 'Sign-in settings saved.',
+  'sso-required-on': 'Password and Google sign-in turned off for the covered domains.',
+  'sso-required-off': 'Password and Google sign-in turned on again.',
   'token-revoked': 'SCIM token revoked.',
 }
 
@@ -101,7 +102,6 @@ async function render(ctx: Context, session: Session, membership: MembershipRow,
     domains,
     providers: providers.map((provider) => ({ ...provider, details: providerDetails(ctx, provider.id) })),
     required: settings?.sso_required === 1,
-    defaultRole: settings?.sso_default_role ?? 'VIEWER',
     ownersCovered: await ownersCovered(ctx, orgId, domains, providers),
     tokens,
     newToken,
@@ -381,20 +381,21 @@ export async function deleteSsoProvider(ctx: Context, [orgId, id]: string[]): Pr
   return backTo(ctx, 'sso', membership.org_id, 'provider-deleted')
 }
 
-/** POST /orgs/<org>/sso/settings: the role for new members, and whether password and Google sign-in are off. */
+/**
+ * POST /orgs/<org>/sso/settings: whether password and Google sign-in are off (Turn off password and Google sign-in, in
+ * the Identity providers card). It reads only `sso_required`: a `default_role` an older page sends is ignored.
+ */
 export async function saveSsoOrgSettings(ctx: Context, [orgId]: string[]): Promise<Response> {
   const found = await ownerOf(ctx, orgId!)
   if (found instanceof Response) return found
   const { session, membership } = found
-  const role = field(ctx.form, 'default_role')
-  if (role !== 'EDITOR' && role !== 'VIEWER') return render(ctx, session, membership, { error: 'Choose the role new members get.', status: 400 })
   const required = field(ctx.form, 'sso_required') === 'on'
-  if (!(await saveSsoSettings(ctx.config.db, { orgId: membership.org_id, role, required, actorId: session.user.id }))) {
+  if (!(await saveSsoSettings(ctx.config.db, { orgId: membership.org_id, required, actorId: session.user.id }))) {
     return (await actorChanged(ctx, session, membership))
       ?? (required ? render(ctx, session, membership, { error: 'Turn on an identity provider first.', status: 409 }) : notFoundPage(ctx))
   }
-  log('sso_settings_saved', { org: membership.org_id, by: session.user.id, required, role })
-  return backTo(ctx, 'sso', membership.org_id, 'settings-saved')
+  log('sso_settings_saved', { org: membership.org_id, by: session.user.id, required })
+  return backTo(ctx, 'sso', membership.org_id, required ? 'sso-required-on' : 'sso-required-off')
 }
 
 /** Creates a SCIM token and shows it once, on the page this POST renders. */

@@ -148,8 +148,8 @@ describe("Georgia's 2026 Form 500", () => {
     // line 1e), and a $20,000 IRA distribution; she is 50 with $60,000 of wages.
     const input = changed("ga-retirees-joint", {
       answers: {
-        p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
-        p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
+        p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlanOrInWages: false },
+        p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlanOrInWages: false },
       },
       slips: [
         { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },
@@ -346,8 +346,8 @@ describe("Georgia's 2026 Form 500", () => {
           // He is 63 with an IRA distribution and $2,000 in his W-2's box 10, she is 50 with $1,000 in hers: $3,000 taxable.
           const input = changed("ga-retirees-joint", {
             answers: {
-              p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
-              p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlan: false },
+              p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlanOrInWages: false },
+              p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0", careBenefitsOverPlanOrInWages: false },
             },
             slips: [
               { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },

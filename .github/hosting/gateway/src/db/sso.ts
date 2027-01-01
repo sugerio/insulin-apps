@@ -62,10 +62,9 @@ export interface SignInAuthority {
   version: number
 }
 
-/** The organization's own single sign-on settings. */
+/** The organization's own single sign-on setting. Its old role for new members is no longer read or written (DESIGN.md §7). */
 export interface SsoOrgSettings {
   sso_required: number
-  sso_default_role: 'EDITOR' | 'VIEWER'
 }
 
 /** The most identity providers an organization may have, on or off. */
@@ -260,16 +259,16 @@ export interface ProviderInput {
 
 /**
  * Adds an identity provider, complete, in one statement: while the actor is an OWNER, the domain is verified by this
- * organization now, the organization has fewer than five, and the id was never used (nor retired). The role column
- * the previous release reads gets the organization's role. False when any of that fails, or the name is taken on the
- * domain.
+ * organization now, the organization has fewer than five, and the id was never used (nor retired). The old role column
+ * (NOT NULL, read only by the release before 0013) gets the constant VIEWER: no role for new members is set anywhere
+ * (DESIGN.md §7). False when any of that fails, or the name is taken on the domain.
  */
 export async function addProvider(db: D1Database, add: { orgId: string; input: ProviderInput; actorId: string; now: number }): Promise<boolean> {
   const { input } = add
   const result = await db.prepare(
     `INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
        saml_certificates, oidc_issuer, oidc_client_id, oidc_client_secret, created_by, created_at, updated_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, 0, o.sso_default_role, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14 FROM orgs o
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, 0, 'VIEWER', ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14 FROM orgs o
      WHERE o.id = ?2 AND ${owner('?2', '?13')}
        AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?2 AND d.domain = ?3 AND d.verified_at IS NOT NULL)
        AND (SELECT COUNT(*) FROM sso_connections c WHERE c.org_id = ?2) < ?15
@@ -330,21 +329,20 @@ export async function deleteProvider(db: D1Database, orgId: string, id: string, 
 }
 
 export function ssoOrgSettings(db: D1Database, orgId: string): Promise<SsoOrgSettings | null> {
-  return db.prepare('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1').bind(orgId).first<SsoOrgSettings>()
+  return db.prepare('SELECT sso_required FROM orgs WHERE id = ?1').bind(orgId).first<SsoOrgSettings>()
 }
 
 /**
- * Saves the organization's role for new members and requirement 4's setting while the actor is an OWNER. Only turning
- * the setting on needs an enabled provider on a verified domain, so an owner can still change the role while the
- * setting is on and covers nothing.
+ * Saves requirement 4's setting while the actor is an OWNER. Turning it off is always allowed, and saving it on while
+ * it is on is too (even when it covers nothing now); only turning it on needs an enabled provider on a verified domain.
  */
-export async function saveSsoSettings(db: D1Database, save: { orgId: string; role: 'EDITOR' | 'VIEWER'; required: boolean; actorId: string }): Promise<boolean> {
+export async function saveSsoSettings(db: D1Database, save: { orgId: string; required: boolean; actorId: string }): Promise<boolean> {
   const result = await db.prepare(
-    `UPDATE orgs SET sso_default_role = ?2, sso_required = ?3 WHERE id = ?1 AND ${owner('?1', '?4')}
-       AND (?3 = 0 OR sso_required = 1 OR EXISTS (SELECT 1 FROM sso_connections c
+    `UPDATE orgs SET sso_required = ?2 WHERE id = ?1 AND ${owner('?1', '?3')}
+       AND (?2 = 0 OR sso_required = 1 OR EXISTS (SELECT 1 FROM sso_connections c
          JOIN sso_domains d ON d.org_id = c.org_id AND d.domain = c.domain AND d.verified_at IS NOT NULL
          WHERE c.org_id = ?1 AND c.enabled = 1))`,
-  ).bind(save.orgId, save.role, save.required ? 1 : 0, save.actorId).run()
+  ).bind(save.orgId, save.required ? 1 : 0, save.actorId).run()
   return result.meta.changes > 0
 }
 
@@ -488,7 +486,7 @@ async function accountWork(db: D1Database, authority: string, params: unknown[])
 /**
  * The account work after single sign-on came through, for the address the identity provider vouched for, under the
  * provider's authority (accountWork). An account already confirmed isn't changed. As before, the target may be an
- * existing account when the authority failed: the join, the challenge and the session carry it, and refuse.
+ * existing account when the authority failed: the challenge and the session carry it, and refuse.
  */
 export function accountBySso(db: D1Database, work: { provider: string; version: number; email: string; name: string; id: string; now: number }): Promise<AccountWork> {
   const guard = providerAuthority({ provider: work.provider, version: work.version }, work.email, 5)
@@ -507,50 +505,19 @@ export function accountByScim(db: D1Database, work: { orgId: string; tokenHash: 
 }
 
 /**
- * Adds a member through single sign-on with `role`, under the provider's authority (on the person's stored address)
- * and while the organization has fewer than `limit` members; an existing member keeps their role. 'member' while the
- * authority still holds and they are a member, 'refused' when the authority is gone (also for an existing member),
- * 'full' at the member limit.
+ * Adds a SCIM-provisioned member as VIEWER, always (DESIGN.md §7: SCIM never sets or changes a role), in one statement
+ * that also requires SCIM's authority on their key's domain (the token still the organization's, the organization
+ * active, the domain verified by it now) and the organization to have room; an existing member keeps their role. True
+ * when they are a member afterwards and the authority still holds.
  */
-export async function joinOrgBySso(db: D1Database, join: { orgId: string; userId: string; email: string; role: 'EDITOR' | 'VIEWER'; authority: SignInAuthority; now: number; limit: number }): Promise<'member' | 'refused' | 'full'> {
-  // The provider is this organization's, and the person's stored address is the one the authority was checked on.
-  const insert = providerAuthority(join.authority, join.email, 7)
-  const still = providerAuthority(join.authority, join.email, 4)
-  const now = providerAuthority(join.authority, join.email, 4)
-  const ours = (provider: string) => `EXISTS (SELECT 1 FROM sso_connections jc WHERE jc.id = ${provider} AND jc.org_id = ?1)`
-  const [, member, authorized] = await db.batch([
-    db.prepare(
-      `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at)
-       SELECT ?1, ?2, ?3, ?4, ?4 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?5
-         AND EXISTS (SELECT 1 FROM orgs o WHERE o.id = ?1 AND o.status = 'active')
-         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?6) AND ${ours('?7')} AND ${insert.sql}
-       ON CONFLICT DO NOTHING`,
-    ).bind(join.orgId, join.userId, join.role, join.now, join.limit, join.email, ...insert.params),
-    db.prepare(
-      `SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2
-         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?3) AND ${ours('?4')} AND ${still.sql}`,
-    ).bind(join.orgId, join.userId, join.email, ...still.params),
-    db.prepare(`SELECT (EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?3) AND ${ours('?4')} AND ${now.sql}) AS ok`)
-      .bind(join.orgId, join.userId, join.email, ...now.params),
-  ])
-  if ((member?.results.length ?? 0) > 0) return 'member'
-  return (authorized?.results[0] as { ok: number } | undefined)?.ok ? 'full' : 'refused'
-}
-
-/**
- * Adds a SCIM-provisioned member with `role`, in one statement that also requires SCIM's authority on their key's
- * domain (the token still the organization's, the organization active, the domain verified by it now) and the
- * organization to have room; an existing member keeps their role. True when they are a member afterwards and the
- * authority still holds.
- */
-export async function joinOrgByScim(db: D1Database, join: { orgId: string; userId: string; tokenHash: string; role: 'EDITOR' | 'VIEWER'; now: number; limit: number }): Promise<boolean> {
+export async function joinOrgByScim(db: D1Database, join: { orgId: string; userId: string; tokenHash: string; now: number; limit: number }): Promise<boolean> {
   const authorized = (token: string) => `EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND ${scimAuthority('?1', token, KEY_DOMAIN)})`
   const [, member] = await db.batch([
     db.prepare(
       `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at)
-       SELECT ?1, ?2, ?3, ?4, ?4 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?5 AND ${authorized('?6')}
+       SELECT ?1, ?2, 'VIEWER', ?3, ?3 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?4 AND ${authorized('?5')}
        ON CONFLICT DO NOTHING`,
-    ).bind(join.orgId, join.userId, join.role, join.now, join.limit, join.tokenHash),
+    ).bind(join.orgId, join.userId, join.now, join.limit, join.tokenHash),
     db.prepare(`SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2 AND ${authorized('?3')}`)
       .bind(join.orgId, join.userId, join.tokenHash),
   ])

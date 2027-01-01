@@ -231,3 +231,36 @@ test('a personal app declares no custom roles or API clients, and says personal 
     assert.match(result.problems.join('\n'), problem)
   }
 })
+
+test('T-CFG-1, T-CFG-4: agentAccess is read as the validators read it, and a malformed one fails the configuration closed', async () => {
+  const { AGENT_ACCESS_CASES } = await import('../../../scripts/fixtures/agent-access.mjs')
+  const { readAgentAccess } = await import('../../../scripts/list-apps.mjs')
+  const { siteAppEntry } = await import('../../../scripts/deploy-apps.mjs')
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const env = {
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, APP_DIARY: binding,
+    SITE_DOMAIN: 'example.test', TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+  }
+  // The same table the scripts' validators run: each agrees with the gateway on what is on, off or refused.
+  for (const { case: name, insulin, agentAccess, refused } of AGENT_ACCESS_CASES) {
+    const result = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', title: 'Diary', ...insulin } })
+    let script
+    try {
+      script = readAgentAccess('diary', insulin.agentAccess, { personal: insulin.personal === true })
+    } catch {
+      script = 'refused'
+    }
+    if (refused) {
+      assert.equal(result.ok, false, name)
+      assert.match(result.problems.join('\n'), /SITE_APP_DIARY\.agentAccess \((?:expected true or false|only a personal app declares it)\)/, name)
+      assert.equal(script, 'refused', name)
+    } else {
+      assert.equal(result.ok, true, `${name}: ${result.problems?.join(', ')}`)
+      assert.equal(result.config.apps[0].agentAccess, agentAccess, name)
+      assert.equal(script, agentAccess, name)
+      // What the deploy writes into the variable reads back the same.
+      const entry = siteAppEntry({ name: 'diary', title: 'Diary', ...insulin })
+      assert.equal(readConfig({ ...env, SITE_APP_DIARY: entry }).config.apps[0].agentAccess, agentAccess, `${name}: deployed`)
+    }
+  }
+})

@@ -26,6 +26,18 @@ export const PREFIX = {
   secret: 'ia_sk_',
   client: 'mcp_',
   serviceAccount: 'ia_sa_',
+  // A person's own AI agent in a personal app (DESIGN.md §2.6): the prefix picks the personal tables, and only a
+  // personal app that opts in accepts them; an organization's never reach one, nor these an organization's app.
+  personalAccess: 'ia_pat_',
+  personalRefresh: 'ia_prt_',
+  personalCode: 'ia_pac_',
+} as const
+
+/** Fixed for a personal app's own API clients (a later release), so that no prefix above is ever reused for them. */
+export const RESERVED_PREFIX = {
+  personalServiceAccount: 'ia_psa_',
+  personalSecret: 'ia_psk_',
+  personalClientToken: 'ia_pct_',
 } as const
 
 /** A new secret with its prefix: 32 random bytes, base64url. */

@@ -82,9 +82,15 @@ export interface HostedApp {
   /**
    * A personal app (`insulin.personal`, DESIGN.md §2.6): each signed-in person uses it on their own, whatever their
    * organizations, and no organization's owners or admins manage it. It has no permission catalog, client settings
-   * page, app grants, integrations, API clients or AI agents.
+   * page, app grants, integrations or API clients, and AI agents only when it opts in (`agentAccess`).
    */
   personal: boolean
+  /**
+   * A personal app that lets each person connect their own AI agents (`insulin.agentAccess`, DESIGN.md §2.6): it
+   * enforces on its server what an agent may do. Read from the configuration at every step of an agent's way in, so
+   * turning it off refuses every agent at once. Always false for an organization's app, whose agents need no flag.
+   */
+  agentAccess: boolean
   /**
    * The local part the app's mail is sent from (`insulin.mailSender`, DESIGN.md §8.2), at EMAIL_FROM's domain; null for
    * an app that sends from EMAIL_FROM. The deploy allows the address on the EMAIL binding.
@@ -592,6 +598,7 @@ function parseApps(env: Env, domain: string, problems: string[]): HostedApp[] {
     if (!hasMethod(service, 'fetch')) log('config_app_binding_missing', { app: name, binding })
     const publicPaths = parsePublicPaths(item.publicPaths, `${variable}.publicPaths`, problems)
     const personal = parsePersonal(item, variable, problems)
+    const agentAccess = parseAgentAccess(item, personal, variable, problems)
     apps.push({
       name,
       title: truncate(cleanText(item.title), 80) || name,
@@ -607,6 +614,7 @@ function parseApps(env: Env, domain: string, problems: string[]): HostedApp[] {
       clientSettings: parseClientSettings(item.clientSettings, publicPaths, `${variable}.clientSettings`, problems),
       navigation: parseNavigation(item.navigation, `${variable}.navigation`, problems),
       personal,
+      agentAccess,
       mailSender: parseMailSender(item.mailSender, `${variable}.mailSender`, problems),
     })
   }
@@ -635,6 +643,24 @@ function parsePersonal(item: Record<string, unknown>, variable: string, problems
   const empty = (value: unknown) => value === undefined || value === null || (Array.isArray(value) && value.length === 0)
   if (!empty(item.permissions)) problems.push(`${variable}.permissions (a personal app has no custom roles)`)
   if (!empty(item.clientSettings)) problems.push(`${variable}.clientSettings (a personal app has no API clients)`)
+  return true
+}
+
+/**
+ * `agentAccess`: true for a personal app that lets people connect their own AI agents (DESIGN.md §2.6), false when
+ * left out. Anything but a boolean, or true on an organization's app (whose agents need no flag, so the field would mean
+ * two things), fails the config closed, as the manifest's validators refuse it (.github/scripts/list-apps.mjs).
+ */
+function parseAgentAccess(item: Record<string, unknown>, personal: boolean, variable: string, problems: string[]): boolean {
+  if (item.agentAccess === undefined || item.agentAccess === false) return false
+  if (item.agentAccess !== true) {
+    problems.push(`${variable}.agentAccess (expected true or false)`)
+    return false
+  }
+  if (!personal) {
+    problems.push(`${variable}.agentAccess (only a personal app declares it)`)
+    return false
+  }
   return true
 }
 

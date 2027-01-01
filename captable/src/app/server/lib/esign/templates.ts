@@ -133,6 +133,7 @@ export async function packetJson(db: D1Database, row: PacketRow, docs: readonly 
     parties: row.parties.split(","),
     waiting: [...waiting],
     documents: docs.map((doc) => ({
+      summary: summarize(boxes.filter((box) => box.page >= doc.first_page && box.page < doc.first_page + doc.page_count)),
       documentId: doc.document_id,
       filename: names.get(doc.document_id) ?? "Document",
       templateId: doc.template_id,

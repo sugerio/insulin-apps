@@ -867,10 +867,13 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             Taxi works the credit out on Schedule 3, line 4, with the IRA contributions asked on Deductions and the W-2's box 12 codes D, E, F,
             S, AA, BB and EE (code H, a 501(c)(18)(D) plan, isn't worked out yet: the return says so). Only where the credit can apply (your
-            income within the limit, tax left after the other credits, 18 or older and not claimed as a dependent), Credits asks each of you
-            about contributions to your own ABLE account or to a plan at work that box 12 doesn't show, such as your own deferrals to a
-            governmental 457(b) plan inside code G, and, with contributions, the distributions that reduce them; Personal info then asks
-            whether you were a full-time student in at least 5 months. Finish names Form 8880 to fill in and attach, from the lines Taxi worked out; it doesn't print it. Taxi
+            income within the limit, tax left after the other credits, and 18 or older), Credits asks each of you about contributions to your
+            own ABLE account or to a plan at work that box 12 doesn't show, such as your own deferrals to a governmental 457(b) plan inside
+            code G. With contributions, Personal info asks whether someone claims you as a dependent (when someone can) and whether you were
+            a full-time student in at least 5 months, and Credits the distributions that reduce them; someone whose IRA contributions or
+            W-2 deferrals already count is asked those two first, and about the other contributions only if neither rules the credit out.
+            Finish names Form 8880 to fill in and attach, from the lines Taxi worked out, with your spouse's column (b) filing jointly; it
+            doesn't print it. Taxi
             used to leave the credit out, so a 2025 US return printed before this changed may have more tax than it should: see the
             overview.
           </InApp>

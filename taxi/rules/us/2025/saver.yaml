@@ -93,9 +93,9 @@ questions:
     help: >-
       Your own elective deferrals to a governmental 457(b) plan (box 12 code G also holds your employer's contributions:
       count only yours), voluntary after-tax contributions to a qualified plan or a 403(b) plan (sometimes shown in box
-      14), and deferrals to the federal Thrift Savings Plan or another plan not shown in box 12. Not your employer's
-      matching or other contributions, and not contributions your employer designates as its own (section 414(h)(2)).
-      Enter 0 if none.
+      14), and deferrals to the federal Thrift Savings Plan or another plan only where box 12 doesn't show them: what box
+      12 shows is counted already. Not your employer's matching or other contributions, and not contributions your
+      employer designates as its own (section 414(h)(2)). Enter 0 if none.
   # Asked where a column of Form 8880 can give a credit (US.saverClaims): this person's, or the spouse's on a joint return,
   # which counts this person's distributions too. The window is the year, the two before it and the time to the due date
   # (IRC 25B(d)(2)).
@@ -163,13 +163,21 @@ lines:
       Form 8880: the return's tests (US.saverReturn), then the person's age; where it is 0, this credit's questions aren't
       asked (Figures SUG-8950 §C.7). The dependency and student tests are asked only of someone with contributions
       (F8880.3, US.ownSaverStudent)
+  # Someone whose IRA contributions or W-2 deferrals already count is asked the dependency and student tests first, which
+  # line 3 reads anyway, so that the contributions Deductions and the W-2s don't show are asked only where this person's
+  # column can give a credit; without them, those contributions come first, and the tests only after them.
+  US.saverAsks:
+    label: Form 8880 asks this person about the contributions Deductions and the W-2s don't show (1 for yes)
+    formula: >-
+      if(line.US.saverCan == 0, 0, if(line.US.ownIraContribution + line.US.ownRothContribution + line.US.ownSaverDeferrals == 0, 1,
+      if(line.US.saverPerson == 0, 0, if(answer.fullTimeStudentSelf, 0, 1))))
   US.ownAbleContribution:
     label: This person's contributions to their own ABLE account
-    formula: "if(line.US.saverCan == 0, 0, if(answer.hasSaverContributions, answer.ableContribution, 0))"
+    formula: "if(line.US.saverAsks == 0, 0, if(answer.hasSaverContributions, answer.ableContribution, 0))"
     source: "Form 8880, line 1: ABLE account contributions by the designated beneficiary for {year}"
   US.ownSaverOther:
     label: This person's contributions to a plan at work that box 12 of their W-2 doesn't show
-    formula: "if(line.US.saverCan == 0, 0, if(answer.hasSaverContributions, answer.saverOtherContributions, 0))"
+    formula: "if(line.US.saverAsks == 0, 0, if(answer.hasSaverContributions, answer.saverOtherContributions, 0))"
     source: >-
       Form 8880 instructions, line 2: elective deferrals to a governmental 457(b) plan (in box 12 code G with the
       employer's), voluntary employee contributions to a qualified retirement plan or a 403(b) plan, and deferrals to the
@@ -212,15 +220,19 @@ lines:
     source: >-
       Form 8880, line 1: traditional and Roth IRA contributions, and ABLE account contributions by the designated
       beneficiary, for {year}; not rollover contributions
-  F8880.2:
-    label: Elective deferrals and voluntary employee contributions
+  US.ownSaverDeferrals:
+    label: This person's elective deferrals in box 12 of their W-2s, for Form 8880, line 2
     formula: >-
       sum(W2.box12D) + sum(W2.box12E) + sum(W2.box12F) + sum(W2.box12H) + sum(W2.box12S) + sum(W2.box12AA)
-      + sum(W2.box12BB) + sum(W2.box12EE) + line.US.ownSaverOther
+      + sum(W2.box12BB) + sum(W2.box12EE)
+    source: "General Instructions for Forms W-2 and W-3, box 12 codes D, E, F, H, S, AA, BB and EE"
+  F8880.2:
+    label: Elective deferrals and voluntary employee contributions
+    formula: "line.US.ownSaverDeferrals + line.US.ownSaverOther"
     source: >-
       Form 8880, line 2, and its instructions: elective deferrals to a 401(k), 403(b), governmental 457(b), SEP or SIMPLE
       plan, designated Roth contributions, 501(c)(18)(D) contributions, the federal Thrift Savings Plan, and voluntary
-      employee contributions; General Instructions for Forms W-2 and W-3, box 12 codes D, E, F, H, S, AA, BB and EE
+      employee contributions (US.ownSaverDeferrals, from box 12 of the W-2s, and US.ownSaverOther)
   F8880.3:
     label: Contributions
     formula: >-
@@ -270,16 +282,44 @@ lines:
     label: Credit for qualified retirement savings contributions
     formula: "if(line.US.saverReturn == 0, 0, min(line.F8880.10, line.F8880.11))"
     source: "Form 8880, line 12: the smaller of lines 10 and 11, to Schedule 3, line 4 (none where line 10 or 11 is 0: US.saverReturn)"
+  # Column (b) on the return's side, for Finish to give with Form 8880 (formsToAdd): the return's lines are the person
+  # preparing's, and the spouse's lines 1 to 6 are worked out on the spouse's side.
+  US.spouseSaver1:
+    label: Form 8880, line 1, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.1, 0)"
+  US.spouseSaver2:
+    label: Form 8880, line 2, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.2, 0)"
+  US.spouseSaver3:
+    label: Form 8880, line 3, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.3, 0)"
+  US.spouseSaver4:
+    label: Form 8880, line 4, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.4, 0)"
+  US.spouseSaver5:
+    label: Form 8880, line 5, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.5, 0)"
+  US.spouseSaver6:
+    label: Form 8880, line 6, column (b), the spouse's, on a joint return
+    formula: "if(line.US.joint == 1, spouse.line.F8880.6, 0)"
   S3.4:
     label: Retirement savings contributions credit
     formula: "line.F8880.12"
     source: "Schedule 3, line 4: Form 8880, line 12"
 
 formsToAdd:
-  # Form 8880 isn't printed: the return names it, with its line 12 on Schedule 3, line 4 (Taxi Lead, SUG-8956).
+  # Form 8880 isn't printed: the return names it, with its line 12 on Schedule 3, line 4 (Taxi Lead, SUG-8956). On a joint
+  # return it is the return's, the person preparing's (the spouse's side has no return of its own to work out), and
+  # "How each line is worked out" lists that person's lines only, so column (b) is given here.
   F8880:
     form: Form 8880, Credit for Qualified Retirement Savings Contributions
     why: >-
       because the return takes the retirement savings contributions credit, {line.F8880.12}, on Schedule 3, line 4: fill
       in Form 8880 from "How each line is worked out", below, and attach it (this app doesn't print it)
-    applies: "line.F8880.12 > 0"
+    more:
+      - when: "line.US.joint == 1"
+        text: >-
+          Column (b) is your spouse's: line 1 {line.US.spouseSaver1}, line 2 {line.US.spouseSaver2}, line 3
+          {line.US.spouseSaver3}, line 4 {line.US.spouseSaver4}, line 5 {line.US.spouseSaver5} and line 6
+          {line.US.spouseSaver6}
+    applies: 'if(person.role == "self" or line.US.joint == 0, line.F8880.12 > 0, false)'

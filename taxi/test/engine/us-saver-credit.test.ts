@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
 
@@ -49,9 +50,13 @@ describe("the saver's credit's dates", () => {
 });
 
 describe("who the saver's credit asks", () => {
-  it("asks the contributions, then the student test and the distributions, where the credit can apply", () => {
+  it("asks the contributions, the student test and the distributions where the credit can apply, the student test first when IRA contributions already count", () => {
     // f8880-ira-single: AGI 24,250, tax left 818, a traditional IRA contribution.
-    expect(saverAsked(golden("f8880-ira-single"))).toEqual(["hasSaverContributions", "ableContribution", "saverOtherContributions", "fullTimeStudentSelf", "saverDistributions"]);
+    expect(saverAsked(golden("f8880-ira-single"))).toEqual(["fullTimeStudentSelf", "hasSaverContributions", "ableContribution", "saverOtherContributions", "saverDistributions"]);
+    // Without it, the contributions Deductions and the W-2s don't show come first, and the student test only after a Yes.
+    const able = golden("f8880-ira-single");
+    able.answers.p1 = { ...able.answers.p1, hasIraContribution: false };
+    expect(saverAsked(able)).toEqual(["hasSaverContributions", "ableContribution", "saverOtherContributions", "fullTimeStudentSelf", "saverDistributions"]);
   });
 
   it("asks nothing new over line 9's limit, with no tax left, or of someone under 18", () => {
@@ -64,10 +69,10 @@ describe("who the saver's credit asks", () => {
   it("asks someone who can be claimed whether they are only once they have contributions, and a claimed person nothing after it", () => {
     // f8880-claimed-as-dependent: $1,000 to a Roth IRA, claimed by a parent: no student test and no distributions.
     const claimed = golden("f8880-claimed-as-dependent");
-    expect(saverAsked(claimed)).toEqual(["hasSaverContributions"]);
+    expect(saverAsked(claimed)).toEqual([]);
     expect(asked(claimed)).toContain("claimedAsDependent");
     // Without contributions, being claimed changes nothing here: it isn't asked, and the credit is 0 and complete.
-    claimed.answers.p1 = { ...claimed.answers.p1, hasRothContribution: false };
+    claimed.answers.p1 = { ...claimed.answers.p1, hasRothContribution: false, hasSaverContributions: false };
     delete claimed.answers.p1!.claimedAsDependent;
     expect(asked(claimed)).not.toContain("claimedAsDependent");
     const line = new Evaluation(rules2026, claimed).line("p1", "S3.4");
@@ -85,14 +90,14 @@ describe("who the saver's credit asks", () => {
   it("asks, filing jointly, each spouse's distributions where either column can give a credit, and the part not filed jointly only where the other's can", () => {
     const input = golden("f8880-joint-distribution-exception");
     // Noa answers No to the ABLE and other plan contributions, so their two amounts aren't asked.
-    expect(saverAsked(input, "p1")).toEqual(["hasSaverContributions", "fullTimeStudentSelf", "saverDistributions", "saverDistributionsNotJoint"]);
+    expect(saverAsked(input, "p1")).toEqual(["fullTimeStudentSelf", "hasSaverContributions", "saverDistributions", "saverDistributionsNotJoint"]);
     expect(saverAsked(input, "p2")).toEqual(expect.arrayContaining(["saverDistributions", "saverDistributionsNotJoint"]));
     // Noa's column alone can give a credit when Eli has no contributions: Noa's distributions are asked, and Noa's part
     // not filed jointly isn't (it reduces only Eli's column).
     input.answers.p2 = { ...input.answers.p2, hasIraContribution: false };
     input.slips = input.slips.filter((slip) => slip.person !== "p2" || !("12E" in slip.boxes));
     input.slips.push({ id: "p2-w2-1", person: "p2", type: "W2", issuer: "Bay Library", boxes: { 1: "20000", 2: "900", 3: "21000", 4: "1302.00", 5: "21000", 6: "304.50" } });
-    expect(saverAsked(input, "p1")).toEqual(["hasSaverContributions", "fullTimeStudentSelf", "saverDistributions"]);
+    expect(saverAsked(input, "p1")).toEqual(["fullTimeStudentSelf", "hasSaverContributions", "saverDistributions"]);
     expect(saverAsked(input, "p2")).toEqual(expect.arrayContaining(["saverDistributions", "saverDistributionsNotJoint"]));
   });
 
@@ -109,10 +114,69 @@ describe("who the saver's credit asks", () => {
     expect(saverAsked(input, "p2")).toEqual(expect.arrayContaining(["fullTimeStudentSelf", "saverDistributions", "saverDistributionsNotJoint"]));
   });
 
+  it("asks a claimed dependent or a student whose IRA contributions already count nothing about the other contributions", () => {
+    // f8880-claimed-as-dependent and f8880-full-time-student: $1,000 to a Roth IRA each, so line 3 reads the person's
+    // tests anyway; failing one, nothing else they put in can change the return.
+    for (const name of ["f8880-claimed-as-dependent", "f8880-full-time-student"]) {
+      const input = golden(name);
+      delete input.answers.p1!.hasSaverContributions;
+      expect(asked(input)).not.toContain("hasSaverContributions");
+      const line = new Evaluation(rules2026, input).line("p1", "S3.4");
+      expect([line.value?.toString(), line.status]).toEqual(["0", "complete"]);
+    }
+  });
+
+  it("names Form 8880 on the preparer's return only, asking the spouse of a joint return nothing for it", () => {
+    // ms-care-benefits-taxable-joint: dependent care benefits in box 10 of a W-2, the joint AGI within line 9's limit.
+    // The spouse's side of a joint return has no AGI of its own to work out for Form 8880.
+    const input = structuredClone(goldenInput("us-2026/ms-care-benefits-taxable-joint"));
+    const spouse = new Evaluation(rules2026, input).result().people.find((person) => person.personId === "p2")!;
+    expect(spouse.questions.filter((id) => ["paidForCare", "careBenefitsCarriedOver", "careBenefitsForfeited"].includes(id))).toEqual([]);
+    expect(spouse.estimates).toEqual([]);
+    // Filing separately, the spouse has a return of their own, with its own Form 8880: f8880-ira-single's person as the
+    // spouse of someone filing separately.
+    const separate = golden("f8880-ira-single");
+    separate.people = [
+      { ...separate.people[0]!, id: "p0", name: "Ada Vale", role: "self" },
+      { ...separate.people[0]!, id: "p1", role: "spouse" },
+    ];
+    separate.family = { ...separate.family, maritalStatus: "married", filingStatus: "separate" };
+    const married = { livedApartAllYear: false, partnerNotMarried: false, livedInCommunityState: false };
+    separate.answers.p0 = { ...separate.answers.p1, ...married, hasIraContribution: false, hasSaverContributions: false };
+    separate.answers.p1 = { ...separate.answers.p1, ...married };
+    const named = (personId: string) =>
+      formsToAdd(rules2026, new Evaluation(rules2026, separate), personId).filter(({ form }) => form.startsWith("Form 8880")).map(({ form }) => form);
+    expect([named("p1"), named("p0")]).toEqual([["Form 8880, Credit for Qualified Retirement Savings Contributions"], []]);
+  });
+
+  it("gives, filing jointly, the spouse's column (b) with Form 8880 to fill in", () => {
+    // f8880-joint-distribution-exception: Eli's column is $500 of IRA and $1,000 of 403(b) contributions, less $3,000 of
+    // distributions (Eli's own $2,000 and Noa's $1,000).
+    const named = (input: EngineInput) =>
+      formsToAdd(rules2026, new Evaluation(rules2026, input), "p1").filter(({ form }) => form.startsWith("Form 8880")).map(({ why }) => why);
+    const [joint] = named(golden("f8880-joint-distribution-exception"));
+    expect(joint).toContain("Column (b) is your spouse's: line 1 $500.00, line 2 $1,000.00, line 3 $1,500.00, line 4 $3,000.00, line 5 $0.00 and line 6 $0.00");
+    expect(named(golden("f8880-ira-single"))[0]).not.toContain("Column (b)");
+  });
+
+  it("asks, among the plans at work, only what box 12 of the W-2 doesn't show, the Thrift Savings Plan's too", () => {
+    const help = rules2026.questions.get("saverOtherContributions")!.help!;
+    expect(help).toContain("the federal Thrift Savings Plan or another plan only where box 12 doesn't show them");
+    expect(help).toContain("what box 12 shows is counted already");
+  });
+
   it("keeps a blank amount unanswered, never 0", () => {
     const input = golden("f8880-ira-single");
     delete input.answers.p1!.saverDistributions;
     const line = new Evaluation(rules2026, input).line("p1", "S3.4");
     expect([line.value, line.status]).toEqual([null, "missing"]);
+    // The page saves an amount left blank as 0 unless its question is required (ModuleStep): each of these is, in both
+    // years, 2026's saverDistributions included, which replaces 2025's whole.
+    for (const rules of [rules2025, rules2026]) {
+      for (const id of ["ableContribution", "saverOtherContributions", "saverDistributions", "saverDistributionsNotJoint"]) {
+        const question = rules.questions.get(id)!;
+        expect([rules.year, id, question.type, question.module, question.default, question.required]).toEqual([rules.year, id, "money", "credits", undefined, true]);
+      }
+    }
   });
 });

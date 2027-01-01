@@ -1032,25 +1032,32 @@ export class Evaluation {
           // Each form once: a slip with a box numbered below the code box, and the slips of the same issuer holding none (a
           // W-2's second state line, read as a W-2 of boxes 15 to 20), each joined to the nearest such slip before it, or
           // after it when none is before: the amount on the line whose code box holds one of the codes, or on its first
-          // line; or the forms whose amount isn't known: of more than one line, none of the codes, or whose line taken has
-          // no amount box.
+          // line; or the forms whose amount isn't known: whose line holding one of the codes has no amount box, or that
+          // hold none of the codes and show wages (an amount other than 0 in the amount box or the wages box of a line).
+          const counting = formula.name === "countFormsWithout";
+          const codeAt = counting ? 2 : 1;
           const amountKey = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
-          const codePath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
+          const wagesPath = counting ? (formula.args[1] as Extract<Formula, { kind: "ref" }>).path : undefined;
+          const codePath = (formula.args[codeAt] as Extract<Formula, { kind: "ref" }>).path;
           const codeBox = codePath[codePath.length - 1]!.slice("box".length);
-          const named = formula.args.slice(2).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          const named = formula.args.slice(codeAt + 1).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
           if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
-          reads.push(amountKey, ...this.askedCode(personId, codePath));
+          const wagesKey = wagesPath === undefined ? undefined : this.key(personId, wagesPath);
+          reads.push(amountKey, ...(wagesKey === undefined ? [] : [wagesKey]), ...this.askedCode(personId, codePath));
           const node = this.node(amountKey);
-          if (node.value === null) return MISSING;
+          const wagesNode = wagesKey === undefined ? undefined : this.node(wagesKey);
+          if (node.value === null || wagesNode?.value === null) return MISSING;
           const slipType = this.rules.slips.get(codePath[codePath.length - 2]!)!;
           const before = Object.keys(slipType.boxes).filter((box) => Number.parseInt(box, 10) < Number.parseInt(codeBox, 10));
           const issuer = (name: string) => name.trim().toLowerCase();
           const amountBox = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.at(-1)!.slice("box".length);
+          const wagesBox = wagesPath?.at(-1)!.slice("box".length);
           const slips = this.input.slips.filter((each) => each.person === this.ownerOf(amountKey) && each.type === slipType.id);
           const first = (slip: (typeof slips)[number]) => before.some((box) => box in slip.boxes);
-          const forms = new Map(slips.filter(first).map((slip) => [slip, [] as { code: string; known: boolean; amount: Dec }[]]));
-          const lineOf = (slip: (typeof slips)[number]) => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: amountBox in slip.boxes ? Dec.from(slip.boxes[amountBox]!) : Dec.ZERO });
+          const forms = new Map(slips.filter(first).map((slip) => [slip, [] as { code: string; known: boolean; amount: Dec; wages: Dec }[]]));
+          const boxOf = (slip: (typeof slips)[number], box: string | undefined) => (box !== undefined && box in slip.boxes ? Dec.from(slip.boxes[box]!) : Dec.ZERO);
+          const lineOf = (slip: (typeof slips)[number]) => ({ code: slip.boxes[codeBox] ?? "", known: amountBox in slip.boxes, amount: boxOf(slip, amountBox), wages: boxOf(slip, wagesBox) });
           slips.forEach((slip, at) => {
             if (first(slip)) return void forms.get(slip)!.unshift(lineOf(slip));
             const same = (other: (typeof slips)[number]) => first(other) && issuer(other.issuer) === issuer(slip.issuer);
@@ -1058,11 +1065,14 @@ export class Evaluation {
             if (owner === undefined) forms.set(slip, [lineOf(slip)]);
             else forms.get(owner)!.push(lineOf(slip));
           });
-          const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          const status = worst(node.status, ...(wagesNode === undefined ? [] : [wagesNode.status]), ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           const lines = [...forms.values()];
           const taken = (form: (typeof lines)[number]) => form.find((line) => codes.includes(line.code)) ?? form[0]!;
-          if (formula.name === "countFormsWithout") {
-            return { value: Dec.of(lines.filter((form) => (form.length > 1 && !form.some((line) => codes.includes(line.code))) || !taken(form).known).length), status };
+          if (counting) {
+            // A form of no wages (such as the extra W-2 an employer gives for more than four box 12 codes) adds nothing.
+            const unknown = (form: (typeof lines)[number]) =>
+              form.some((line) => codes.includes(line.code)) ? !taken(form).known : form.some((line) => !line.amount.isZero() || !line.wages.isZero());
+            return { value: Dec.of(lines.filter(unknown).length), status };
           }
           return { value: Dec.sum(lines.map((form) => taken(form).amount)), status };
         }

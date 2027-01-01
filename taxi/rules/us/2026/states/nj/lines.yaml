@@ -230,13 +230,12 @@ lines:
     formula: "line.NJWSC.8 + line.NJ.ownPlanExcludable"
 
   # The NJ-1040's income (lines 15 to 27).
-  # Each W-2 once (SUG-13783 §3.1, §6): its New Jersey line's box 16, or, on a W-2 with no New Jersey line, its one state
-  # line's (a New Jersey resident's wages reported to New York or Pennsylvania); a W-2 read as two slips, the federal
-  # boxes on the first, is one W-2, so the same wages on two state lines count once. Wages on a W-2 line that names no
-  # state are refused (ST.scopeOtherState), and so is a W-2 with no state line, a New Jersey line without box 16, or two
-  # state lines neither New Jersey's (NJSCOPE.w2Lines, coj.yaml).
+  # Each W-2 once (SUG-13783 §3.1, §6, as SUG-13872 F1 corrects them): its New Jersey line's box 16; a W-2 read as two
+  # slips, the federal boxes on the first, is one W-2, so the same wages on a New York line and a New Jersey line count
+  # once. Wages on a W-2 line that names no state are refused (ST.scopeOtherState), and so is a W-2 with no New Jersey line
+  # (another state's box 16 measures that state's wages) or a New Jersey line without box 16 (NJSCOPE.w2Lines, coj.yaml).
   NJ1040.15:
-    label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16: each W-2's New Jersey line, or its one state line; and a Canadian employer's wages)"
+    label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16: each W-2's New Jersey line; and a Canadian employer's wages)"
     formula: >-
       round(sumFormsWhere(W2.box16, W2.box15, "NJ") + line.US.ownCanadianWages
       + if(line.NJ.joint == 1, sumFormsWhere(spouse.W2.box16, spouse.W2.box15, "NJ") + spouse.line.US.ownCanadianWages, 0), 0)

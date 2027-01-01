@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { byHandAmount } from "../../src/app/shared/engine/by-hand.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
@@ -87,18 +88,21 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     const unanswered = changed("nj-coj-de-asked", { answers: { p1: { njCojTax: null } } });
     expect(person(unanswered).missing.map((each) => each.question)).toContain("njCojTax");
     expect([line(unanswered, "NJCOJ.9a"), line(unanswered, "NJ1040.44"), line(unanswered, "NJ1040.79")]).toEqual([null, null, null]);
+    // Box 9a's help keeps the instructions' exception ([I-26] p.34; the tax check SUG-13872 F3).
+    expect(rules.questions.get("njCojTax")!.help).toContain("If that state doesn't require you to file a return, enter the tax withheld for it instead.");
     // Without another state's wages nothing is asked.
     const home = changed("nj-coj-de-asked", { slips: [w2("p1-w2-0", { "1": "70000", "2": "7000", "15": "NJ", "16": "70000", "17": "0" })] });
     expect(person(home).questions.filter((id) => id.startsWith("njCoj") || id === "njTelecommuteNJ")).toEqual([]);
     expect(line(home, "NJ1040.44")).toBe("0");
   });
 
-  it("counts the same wages on a W-2's two state lines once, and takes a W-2's one state line when it names no New Jersey", () => {
+  it("counts the same wages on a W-2's two state lines once, and refuses a W-2 whose one state line isn't New Jersey's", () => {
     const input = golden("nj-coj-pair-ny-commuter");
     expect([line(input, "F1040.1a"), line(input, "NJ1040.15")]).toEqual(["90000", "90000"]);
-    // The same W-2 with its New York line only: New Jersey still taxes the wages.
+    // The same W-2 with its New York line only: New York's box 16 isn't New Jersey's State wages (R-NR3).
     const nyOnly = changed("nj-coj-pair-ny-commuter", { slips: input.slips.filter((slip) => slip.id !== "p1-w2-1") });
-    expect([line(nyOnly, "NJ1040.15"), line(nyOnly, "NJ1040.44")]).toEqual(["90000", "3549"]);
+    expect(person(nyOnly).unhandled.some((text) => text.startsWith("A W-2 doesn't show New Jersey's state wages (box 16)"))).toBe(true);
+    expect(line(nyOnly, "NJ1040.79")).toBeNull();
     // Two W-2s of one employer, each with its federal boxes, are two W-2s.
     const two = changed("nj-coj-de-asked", {
       slips: [w2("a", { "1": "30000", "15": "NJ", "16": "30000" }, "Brandywine Mills"), w2("b", { "1": "40000", "15": "NJ", "16": "40000" }, "Brandywine Mills")],
@@ -184,13 +188,16 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     expect(blockers(named({ "15": "NJ", "19": "0", "20": "PHILADELPHIA" })).some((text) => text.startsWith(local))).toBe(false);
   });
 
-  it("counts a spouse's wages on another state's W-2 line as their own income for line 28b, as on a New Jersey line", () => {
-    // nj-one-spouse-62: Gus, 62 or older, with $2,500 of wages on a W-2 that names only Pennsylvania (line 15 takes it, as
-    // it would from a New Jersey line), so his own income on line 27, which caps line 28b, has them either way.
-    const withW2 = (state: string) => changed("nj-one-spouse-62", { add: [w2("p1-w2-pa", { "1": "2500", "15": state, "16": "2500" }, "Keystone Freight")] });
-    const [nj, pa] = [withW2("NJ"), withW2("PA")];
-    expect(line(pa, "NJWSD.8")).toBe("2500");
-    expect([line(pa, "NJ.own27"), line(pa, "NJ1040.28b"), line(pa, "NJ1040.29")]).toEqual([line(nj, "NJ.own27"), line(nj, "NJ1040.28b"), line(nj, "NJ1040.29")]);
+  it("counts a spouse's wages on a W-2 with another state's line and New Jersey's once, as line 15 does, as their own income for line 28b", () => {
+    // nj-one-spouse-62: Gus, 62 or older, with $2,500 of wages on a W-2 with a Pennsylvania line and a New Jersey line
+    // (line 15 takes the New Jersey line's), so his own income on line 27, which caps line 28b, has them once.
+    const nj = changed("nj-one-spouse-62", { add: [w2("p1-w2-nj", { "1": "2500", "15": "NJ", "16": "2500" }, "Keystone Freight")] });
+    const pair = changed("nj-one-spouse-62", {
+      add: [w2("p1-w2-pa", { "1": "2500", "15": "PA", "16": "2500" }, "Keystone Freight"), w2("p1-w2-nj", { "15": "NJ", "16": "2500" }, "Keystone Freight")],
+    });
+    expect(line(pair, "NJWSD.8")).toBe("2500");
+    expect([line(pair, "NJ.own27"), line(pair, "NJ1040.28b"), line(pair, "NJ1040.29")]).toEqual([line(nj, "NJ.own27"), line(nj, "NJ1040.28b"), line(nj, "NJ1040.29")]);
+    expect(person(pair).unhandled).toEqual(person(nj).unhandled);
   });
 
   it("prints Schedule NJ-COJ with the NJ-1040, line 3 as the form's percentage and column A only with the property tax benefit", () => {
@@ -205,6 +212,16 @@ describe("New Jersey's Schedule NJ-COJ (2026)", () => {
     expect([asked.NJCOJ!["4A"], asked.NJCOJ!["7A"], asked.NJCOJ!["4B"], asked.NJCOJ!["9a"]]).toEqual([undefined, undefined, 70000, 3250]);
     // Without another state's wages there's no schedule.
     expect(filled(golden("nj-coj-pa-wages-reciprocity")).NJCOJ).toBeUndefined();
+    // Written as the form asks, the PDF as Finish's list: whole dollars (its boxes have no cents), and line 3 the percentage
+    // with all five of its decimals, 100.00000 for a ratio of 1 (the e2e of SUG-13929, T01 8b and E09).
+    const written = (name: string) => {
+      const input = golden(name);
+      const form = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1", { joint: input.family.filingStatus === "joint" })).find((each) => each.form.id === "NJCOJ")!;
+      return Object.fromEntries(form.amounts.map((each) => [each.key, byHandAmount(form.form, form.language, each)]));
+    };
+    const pairWritten = written("nj-coj-pair-ny-commuter");
+    expect([pairWritten["1"], pairWritten["3"], pairWritten["9a"], pairWritten["9B"]]).toEqual(["90,000", "99.77827", "4,273", "3,549"]);
+    expect(written("nj-coj-ny-limit-not-binding")["3"]).toBe("100.00000");
     // The other state's return is kept, not enclosed; the jurisdiction's code is written by hand.
     expect(formsToAdd(rules, new Evaluation(rules, golden("nj-coj-de-asked")), "p1").map((each) => each.form)).toContain("A copy of the other state's return Schedule NJ-COJ credits, kept with your records");
   });
@@ -315,6 +332,39 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
     expect(line(input, "NJ1040.79")).toBeNull();
   });
 
+  it("refuses a W-2 whose only state line is another state's, whose box 16 isn't New Jersey's State wages, a spouse's too", () => {
+    // The tax check SUG-13872 F1: New York's box 16 leaves out a 403(b) New Jersey taxes, and holds only New York's share
+    // of wages it allocates; Pennsylvania's has the 401(k) deferrals New Jersey doesn't tax. A W-2 with New Jersey's line
+    // beside the other state's is taken (nj-coj-pair-ny-commuter).
+    const only = (code: string) => changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000", "15": code, "16": "70000", "17": "2500" }, "Brandywine Mills")] });
+    for (const code of ["NY", "PA", "DE"]) {
+      expect(blocked(only(code), "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+      expect(line(only(code), "NJ1040.79")).toBeNull();
+    }
+    expect(blocked(golden("nj-coj-pair-ny-commuter"), "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(false);
+    // The spouse's W-2 on a joint NJ-1040, its one line Pennsylvania's instead of New Jersey's.
+    const joint = golden("nj-coj-ny-limit-binds-joint");
+    const pa = (slip: InputSlip): InputSlip => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "PA", "17": "0" } } : slip);
+    const spouse = changed("nj-coj-ny-limit-binds-joint", { slips: joint.slips.map(pa) });
+    expect(blocked(spouse, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+    expect(blocked(joint, "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(false);
+    // Another state's box 16 with box 1 0 (all of it deferred, say) still isn't New Jersey's State wages.
+    expect(blocked(changed("nj-coj-de-asked", { slips: [w2("a", { "1": "0", "15": "NY", "16": "70000", "17": "2500" }, "Brandywine Mills")] }), "A W-2 doesn't show New Jersey's state wages (box 16)")).toBe(true);
+  });
+
+  it("takes a W-2 of no wages beside the New Jersey W-2, such as the extra one for more than four box 12 codes, as main does", () => {
+    // The extra W-2 repeats the employer and carries only box 12 (General Instructions for Forms W-2 and W-3, Multiple
+    // forms): no wages, so line 15 is the New Jersey W-2's alone. Nor is a W-2 of zeros on another state's line refused.
+    const base = golden("nj-coj-de-asked");
+    const home = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000", "15": "NJ", "16": "70000", "17": "0" }, "Brandywine Mills")], add: base.slips.filter((slip) => slip.type === "INT") });
+    for (const extra of [w2("x", { "12AA": "3000" }, "Brandywine Mills"), w2("z", { "1": "0", "15": "PA", "16": "0", "17": "0" }, "Keystone Freight")]) {
+      const input = { ...home, slips: [...home.slips, extra] };
+      expect(blockers(input)).toEqual(blockers(home));
+      expect([line(input, "NJ1040.15"), line(input, "NJ1040.79")]).toEqual([line(home, "NJ1040.15"), line(home, "NJ1040.79")]);
+      expect(line(input, "NJ1040.79")).not.toBeNull();
+    }
+  });
+
   it("refuses a W-2 with no state line, whose wages line 15 would leave out", () => {
     const input = changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000" }, "Brandywine Mills")] });
     expect(line(input, "NJSCOPE.w2Lines")).toBeNull();
@@ -323,8 +373,11 @@ describe("what Schedule NJ-COJ's first build refuses about the Forms W-2 (SUG-13
   });
 
   it("refuses state tax withheld for a state with no income tax, and takes Pennsylvania's and DC's, whose refunds Finish names", () => {
+    // Each on a W-2 that also has New Jersey's line, which shows its State wages (one without it is refused, R-NR3).
     const withheld = (code: string) =>
-      changed("nj-coj-de-asked", { slips: [w2("a", { "1": "70000", "2": "7000", "15": code, "16": "70000", "17": "500" }, "Brandywine Mills")] });
+      changed("nj-coj-de-asked", {
+        slips: [w2("a", { "1": "70000", "2": "7000", "15": code, "16": "70000", "17": "500" }, "Brandywine Mills"), w2("b", { "15": "NJ", "16": "70000", "17": "0" }, "Brandywine Mills")],
+      });
     const reason = "A W-2 shows state income tax withheld (box 17) for a state that doesn't tax your wages there";
     expect(blocked(withheld("TX"), reason)).toBe(true);
     expect(line(withheld("TX"), "NJ1040.79")).toBeNull();

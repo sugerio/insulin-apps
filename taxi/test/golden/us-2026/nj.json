@@ -1071,8 +1071,67 @@
 }
 }
 },
+"nj-coj-local-tax-named-refused":{
+"about":"Synthetic (SUG-13872 F2; Decision 4 of SUG-12307, card a99d94d3): as nj-coj-local-tax-refused, but box 20 prints the place, PHILADELPHIA (slips.yaml keeps any place as printed), and the W-2 also has a New Jersey line (box 16 $65,000). Box 20 names neither New York City nor Yonkers, so R-COJ4 refuses the New Jersey return. At 865645bc the NJ-1040 prints with no credit (line 43 $2,045, line 44 $0)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Jesse Navarro","role":"self","birthDate":"1986-11-23","province":"NJ","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Schuylkill Data Partners",
+"boxes":{
+"1":"65000",
+"2":"6100",
+"3":"65000",
+"4":"4030",
+"5":"65000",
+"6":"942.5",
+"15":"PA",
+"16":"65000",
+"17":"0",
+"18":"65000",
+"19":"2400",
+"20":"PHILADELPHIA"
+}
+},
+{"id":"p1-w2-1","person":"p1","type":"W2","issuer":"Schuylkill Data Partners","boxes":{"15":"NJ","16":"65000","17":"0"}}
+]
+},
+"expected":{
+"p1":{
+"F1040.1a":"65000",
+"F1040.2b":"0",
+"F1040.9":"65000",
+"F1040.11a":"65000",
+"F1040.12e":"16100",
+"F1040.15":"48900",
+"F1040.16":"5623",
+"F1040.24":"5623",
+"F1040.25c":"0",
+"F1040.27a":"0",
+"F1040.33":"6100",
+"F1040.34":"477",
+"F1040.37":"0",
+"F8959.7":"0",
+"S8812.12":"0"
+}
+},
+"refused":{
+"p1":[
+"A W-2 shows local income tax (box 19) without naming New York City or Yonkers as the place (box 20): Taxi can't tell which locality the tax belongs to, or what credit Schedule NJ-COJ allows for it, so it doesn't prepare your New Jersey return"
+]
+}
+},
 "nj-coj-local-tax-refused":{
-"about":"Synthetic (SUG-13783 §4, §6, §11): single, a New Jersey resident all year (Cherry Hill) working in Philadelphia. The W-2 names Pennsylvania (box 16 $65,000, no Pennsylvania tax withheld: a REV-419 was given) and shows $2,400 of local income tax in box 19, with no locality in box 20 (Taxi reads only New York City and Yonkers there). Philadelphia's wage tax isn't covered by the agreement with Pennsylvania and may be credited on Schedule NJ-COJ, but Taxi can't tell which locality the tax belongs to or what credit the schedule allows, so it doesn't prepare the New Jersey return (Q4). Today's NJ-1040 prints this return without the credit: B3 newly refuses it",
+"about":"Synthetic (SUG-13783 §4, §6, §11): single, a New Jersey resident all year (Cherry Hill) working in Philadelphia. The W-2 has a Pennsylvania line (box 16 $65,000, no Pennsylvania tax withheld: a REV-419 was given) and shows $2,400 of local income tax in box 19, with no locality in box 20 (Taxi reads only New York City and Yonkers there), and a New Jersey line (box 16 $65,000). Philadelphia's wage tax isn't covered by the agreement with Pennsylvania and may be credited on Schedule NJ-COJ, but Taxi can't tell which locality the tax belongs to or what credit the schedule allows, so it doesn't prepare the New Jersey return (Q4). Today's NJ-1040 prints this return without the credit: B3 newly refuses it",
 "input":{
 "country":"us",
 "year":2026,
@@ -1100,7 +1159,8 @@
 "18":"65000",
 "19":"2400"
 }
-}
+},
+{"id":"p1-w2-1","person":"p1","type":"W2","issuer":"Schuylkill Data Partners","boxes":{"15":"NJ","16":"65000","17":"0"}}
 ]
 },
 "expected":{
@@ -1368,7 +1428,7 @@
 }
 },
 "nj-coj-pa-wages-reciprocity":{
-"about":"Synthetic (SUG-13783 §6, §9): single, a New Jersey resident all year working in King of Prussia, Pennsylvania. The W-2 names only Pennsylvania (box 16 $60,000, $1,842 of Pennsylvania tax withheld in error, no REV-419 given). Under the Reciprocal Personal Income Tax Agreement Pennsylvania doesn't tax the compensation, so New Jersey taxes all of it (line 15 takes the W-2's one state line, $60,000) and gives no credit: tax $1,769, all owed. Pennsylvania's refund of the $1,842 is its own return (PA-40, line 1a 0, the tax on line 13), named, not prepared",
+"about":"Synthetic (SUG-13783 §6, §9): single, a New Jersey resident all year working in King of Prussia, Pennsylvania. The W-2 has a Pennsylvania line (box 16 $60,000, $1,842 of Pennsylvania tax withheld in error, no REV-419 given) and a New Jersey line (box 16 $60,000, none withheld). Under the Reciprocal Personal Income Tax Agreement Pennsylvania doesn't tax the compensation, so New Jersey taxes all of it (line 15 takes the W-2's New Jersey line, $60,000) and gives no credit: tax $1,769, all owed. Pennsylvania's refund of the $1,842 is its own return (PA-40, line 1a 0, the tax on line 13), named, not prepared",
 "input":{
 "country":"us",
 "year":2026,
@@ -1384,7 +1444,8 @@
 "type":"W2",
 "issuer":"Valley Forge Robotics",
 "boxes":{"1":"60000","2":"5500","3":"60000","4":"3720","5":"60000","6":"870","15":"PA","16":"60000","17":"1842"}
-}
+},
+{"id":"p1-w2-1","person":"p1","type":"W2","issuer":"Valley Forge Robotics","boxes":{"15":"NJ","16":"60000","17":"0"}}
 ]
 },
 "expected":{
@@ -6713,6 +6774,117 @@
 "NJBUS1.4":"0",
 "NJDOP.4":"0"
 }
+}
+},
+"nj-w2-nj-line-no-box16-refused":{
+"about":"Synthetic (SUG-13872 F1, on main too): single, a New Jersey resident all year; the W-2 names New Jersey (box 15) with $1,500 withheld but box 16 blank, box 1 $60,000. No box shows the New Jersey State wages: R-NR3 refuses. At 865645bc and on main, line 15 is $0 and the whole $1,500 is refunded",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Casey Moreau","role":"self","birthDate":"1992-08-08","province":"NJ","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Raritan Clinic",
+"boxes":{"1":"60000","2":"5500","3":"60000","4":"3720","5":"60000","6":"870","15":"NJ","17":"1500"}
+}
+]
+},
+"expected":{
+"p1":{
+"F1040.1a":"60000",
+"F1040.2b":"0",
+"F1040.9":"60000",
+"F1040.11a":"60000",
+"F1040.12e":"16100",
+"F1040.15":"43900",
+"F1040.16":"5023",
+"F1040.24":"5023",
+"F1040.25c":"0",
+"F1040.27a":"0",
+"F1040.33":"5500",
+"F1040.34":"477",
+"F1040.37":"0",
+"F8959.7":"0",
+"S8812.12":"0"
+}
+},
+"refused":{
+"p1":[
+"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+]
+}
+},
+"nj-w2-other-state-line-only-refused":{
+"about":"Synthetic (SUG-13872 F1): single, a New Jersey resident all year working in the Bronx; the W-2 has only a New York line (box 16 $80,000, $3,500 withheld) and $10,000 of 403(b) deferrals (box 12 code E). New Jersey taxes 403(b) deferrals and salary-reduction cafeteria plan amounts ([I-26] p.8; p.9, line 15, Retirement Plans; TB-39(R)), which New York's box 16 leaves out, so no box shows the New Jersey State wages: R-NR3 refuses. At 865645bc line 15 is $80,000 (New York's box 16) and the NJ-1040 owes $0",
+"input":{
+"country":"us",
+"year":2026,
+"people":[
+{"id":"p1","name":"Casey Moreau","role":"self","birthDate":"1992-08-08","province":"NJ","residentAllYear":true}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"njTelecommuteNJ":false,
+"njCojIncome":"80000",
+"njCojTax":"3800",
+"hasForeignAssets8938Us":false,
+"njCojOtherIncome":"no"
+}
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Bronx Teaching Hospital",
+"boxes":{
+"1":"80000",
+"2":"8000",
+"3":"90000",
+"4":"5580",
+"5":"90000",
+"6":"1305",
+"15":"NY",
+"16":"80000",
+"17":"3500",
+"12E":"10000"
+}
+}
+]
+},
+"expected":{
+"p1":{
+"F1040.1a":"80000",
+"F1040.2b":"0",
+"F1040.9":"80000",
+"F1040.11a":"80000",
+"F1040.12e":"16100",
+"F1040.15":"63900",
+"F1040.16":"8776",
+"F1040.24":"8776",
+"F1040.25c":"0",
+"F1040.27a":"0",
+"F1040.33":"8000",
+"F1040.34":"0",
+"F1040.37":"776",
+"F8959.7":"0",
+"S8812.12":"0"
+}
+},
+"refused":{
+"p1":[
+"A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"
+]
 }
 }
 }

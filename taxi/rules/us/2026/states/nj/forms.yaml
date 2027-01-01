@@ -158,12 +158,15 @@ forms:
   NJCOJ:
     title: Schedule NJ-COJ, Credit for Income or Wage Taxes Paid to Other Jurisdiction
     url: https://www.nj.gov/treasury/taxation/pdf/current/schedulenjcoj.pdf
+    # Its boxes have no cents: its amounts in whole dollars (each rounded to the dollar, as [I-26] p.4 allows), and
+    # line 3 the percentage with all five of its decimals (the ratio's seven), 100.00000 for a ratio of 1.
+    wholeDollars: true
     applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJCOJ.applies == 1'
     fields:
       names: { text: returnNames }
       "1": line.NJCOJ.1
       "2": line.NJCOJ.2
-      "3": { value: line.NJCOJ.3 * 100, decimals: 5 }
+      "3": { value: line.NJCOJ.3 * 100, decimals: 5, fixed: true }
       4A: { value: line.NJCOJ.4, when: "line.NJ.worksheetH == 1" }
       4B: line.NJCOJ.4
       5a: { value: line.NJCOJ.5a, when: "line.NJ.worksheetH == 1" }

@@ -187,19 +187,24 @@ lines:
       if(line.NJCOJ.applies == 1 and line.NJCOJ.wages == 0,
       unsupported("A W-2 shows another state's income tax withheld (box 17) with no wages for that state (box 16): Taxi can't tell which of your wages that state taxed, so it doesn't work out Schedule NJ-COJ"), 0)
     source: "[I-26] p.32, Line 1: the income properly taxed by the other jurisdiction"
-  # R-NR3 (SUG-13783 §11): a W-2 with no state line (box 15 blank: wages in box 1 only), or whose New Jersey line has no
-  # box 16, doesn't show the State wages New Jersey taxes (line 15 would take none of its wages), and one of two state
-  # lines neither New Jersey's doesn't say which box 16 they are (line 15 would take its first line's). A box 15 left
-  # blank with an amount in box 16 or 17 is refused by the shared line (state-returns.yaml ST.ownUnnamedState). A W-2's
-  # federal boxes come with its first state line (year.yaml's reading notes), so a slip with box 1 and no box 15 is a W-2
-  # with no state line.
+  # R-NR3 (SUG-13783 §11; the tax check SUG-13872 F1): only a W-2's New Jersey line shows the State wages New Jersey
+  # taxes. A W-2 with no New Jersey line doesn't: one with no state line (box 15 blank: wages in box 1 only), or only
+  # another state's, whose box 16 measures that state's wages (New York's leaves out the 403(b), 457 and cafeteria plan
+  # amounts New Jersey taxes; Pennsylvania's includes the 401(k) deferrals it doesn't). Nor does a New Jersey line with no
+  # box 16 (line 15 would take none of its wages). A W-2 with no New Jersey line and no wages (box 1 and each box 16
+  # blank or 0, such as the extra W-2 an employer gives for more than four box 12 codes) adds nothing, and isn't refused.
+  # A box 15 left blank with an amount in box 16 or 17 is refused by the shared line (state-returns.yaml
+  # ST.ownUnnamedState). A W-2's federal boxes come with its first state line (year.yaml's reading notes), so a slip
+  # with box 1 and no box 15 is a W-2 with no state line.
   NJSCOPE.w2Lines:
-    label: A W-2 that doesn't show the State wages New Jersey taxes (no state line, its New Jersey line without box 16, or two state lines neither New Jersey's)
+    label: A W-2 that doesn't show the State wages New Jersey taxes (no New Jersey line, or its New Jersey line without box 16)
     formula: >-
-      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box15, "NJ"), 0)
-      + sumWhere(W2.box1, W2.box15, "") + if(line.NJ.joint == 1, sumWhere(spouse.W2.box1, spouse.W2.box15, ""), 0) > 0,
+      if(line.NJ.files == 1 and countFormsWithout(W2.box16, W2.box1, W2.box15, "NJ") + if(line.NJ.joint == 1, countFormsWithout(spouse.W2.box16, spouse.W2.box1, spouse.W2.box15, "NJ"), 0) > 0,
       unsupported("A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
-    source: "[I-26] p.9, line 15: take the amount from box 16 of your W-2; SUG-13783 §3.1 and R-NR3"
+    source: >-
+      [I-26] p.9, line 15: take the amount from box 16 of your W-2, adjusted "to reflect New Jersey tax law" for wages
+      earned outside New Jersey; p.8: 403(b), 457 and SEP contributions are New Jersey income, 401(k) contributions aren't;
+      TB-39(R); SUG-13783 §3.1 and R-NR3, as SUG-13872 F1 corrects them
 
   # State tax withheld (box 17) for a state other than New Jersey, the state of Schedule NJ-COJ, Pennsylvania (the
   # agreement: Finish names its PA-40 refund) and DC (which taxes no nonresident's wages: Finish names Form D-40B), such as
@@ -239,7 +244,7 @@ questions:
       The total tax on the other state's nonresident return, after all of that state's credits and before its payments:
       not the tax withheld (box 17 of the W-2), any estimated payment, the refund or the balance due. If the other state
       taxed more than this income, enter only the tax on this income. For Yonkers and New York State on the same wages,
-      add the two taxes.
+      add the two taxes. If that state doesn't require you to file a return, enter the tax withheld for it instead.
   # R-COJ3 (SUG-13783 §11): Taxi Lead's approval under taxi-routine §4 (card ff5778f2 on SUG-12312), a yes/no that gates
   # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. A choice, with no default: on the step while the return
   # asks it, and a blank waits, never taken as No (a yes/no of a step is a card to add, which saving the step leaves No).

@@ -2064,12 +2064,13 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // code box and the slips of the same type and issuer that hold none (a W-2 with two state lines is two slips, the
   // federal boxes on the first: year.yaml's reading notes), each joined to the nearest such slip before it, or after it
   // when none is before: the amount on the form's line whose code box holds one of the codes, or, on a form with no
-  // such line, on its first line. So the same wages reported to two states count once. countFormsWithout(...) the
-  // forms whose amount isn't known: of more than one line none of which holds one of the codes, or whose line taken (as
-  // sumFormsWhere takes it) has no amount box, such as a W-2 with no state line. A code ""
-  // is a code box left blank.
+  // such line, on its first line. So the same wages reported to two states count once. countFormsWithout(W2.box16,
+  // W2.box1, W2.box15, "NJ") the forms whose amount isn't known: whose line holding one of the codes has no amount box,
+  // or that hold none of the codes and show wages, an amount other than 0 in the amount box or the wages box (box 1) of
+  // a line (such as a W-2 with no state line, or only another state's, whose box 16 measures that state's wages). A
+  // code "" is a code box left blank.
   sumFormsWhere: { args: [3, 40], check: whereCheck },
-  countFormsWithout: { args: [3, 40], check: whereCheck },
+  countFormsWithout: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
   // The hook through which a state's credit for tax paid to another state reads that state's tax (rules.ts
   // StateReturn.creditHook): otherStateTax(state.other, answer.njCojTax) is the line the other state's entry names as
   // its tax that counts (`creditTax`), worked out on the person's return of that state when Taxi prepares one
@@ -2122,7 +2123,7 @@ export const STATE_FUNCTIONS = ["otherStateTax", "otherStateIncome", "creditStat
 const WHERE = new Map([
   ["sumWhere", 1],
   ["sumFormsWhere", 1],
-  ["countFormsWithout", 1],
+  ["countFormsWithout", 2],
   ["countWhere", 1],
   ["sumRoundedWhere", 1],
   ["sumMinWhere", 2],

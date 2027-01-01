@@ -2219,7 +2219,9 @@ needs its approval.
 A full-year Kansas resident files Form K-40 with the Kansas Department of Revenue, by the same April 15 deadline, when
 they must file a federal return or their gross income is more than their Kansas standard deduction and exemption
 allowance ($12,765 single, $26,560 filing jointly, $17,660 as head of household, $13,280 filing separately, more at 65 or
-blind), or to get back Kansas tax withheld. Kansas starts from the federal AGI. Its Schedule S adds interest on other
+blind), or to get back Kansas tax withheld. Those figures count head of household's $2,320 and no dependant's, as
+the Kansas booklet's table does (read by its own words, the law would count each dependant's $2,320 instead).
+Someone Kansas doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)). Kansas starts from the federal AGI. Its Schedule S adds interest on other
 states' bonds and contributions to KPERS and the other Kansas public retirement systems, and subtracts social security,
 interest on U.S. obligations, the retirement pay Kansas exempts (federal civil service and military retirement, the
 Thrift Savings Plan, Railroad Retirement, KPERS and the other Kansas public pensions) and up to $3,000 of 529
@@ -2236,12 +2238,18 @@ beyond the tax; both need a social security number for you, your spouse and each
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
-Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and Credits, what your Kansas return needs. Where Kansas doesn't
+require your return, Taxi prints line 8 as $0, refunds what was withheld or paid and the earned income tax credit, and
+says so on the worksheet. To tell, it works out the federal filing requirement from your return, and where that leaves
+it open and Kansas tax could be due, it asks whether you and your spouse lived apart at the end of the year (filing
+jointly), whether you had one of the federal requirement's other tests (church employee income, an amount under section
+965, a clean vehicle credit transferred to a dealer, an Archer or Medicare Advantage MSA distribution), and whether you
+sold your main home at a gain you exclude. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
-they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+they itemize on it; if they aren't required, or file as head of household considered unmarried under IRC 7703(b), yours takes whichever
+deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
 spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
 each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
@@ -2249,10 +2257,11 @@ in the year for a child of yours, for page 1's exemptions. Where a credit would 
 (filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
 all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
-and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
-Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
-file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
-tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a return where Taxi can't tell whether Kansas requires it and Kansas tax could be due (filing jointly with someone who
+can be claimed as a dependent, sales on Forms 1099-B whose gains could decide it, or a main home sold at a gain you
+exclude), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated tax (Schedule K-210), the credit forward and the contributions of
+lines 34 to 42, and the credit for foreign tax on your Forms 1099 that the federal credit doesn't use: where there is
+some and Kansas has tax it could lower, the worksheet says Kansas may credit it. The Kansas Department of Revenue hasn't
 confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Iowa's Form IA 1040 (2026)

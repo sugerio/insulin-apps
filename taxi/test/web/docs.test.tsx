@@ -538,8 +538,15 @@ describe("the in-app Docs", () => {
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     expect(howItWorks).toMatch(/One with \*\*no amount\*\* is a box AI couldn't read at all/);
     expect(howItWorks).toMatch(/One marked \*\*with its amount\*\*, shown with \(check\), is a box AI wasn't sure of, or one whose amount isn't in the file's text/);
-    expect(howItWorks).toMatch(/\*\*Not checked:\*\* PNG and JPEG files; scans and photos, so a PDF with a picture the size of a page, or with a page that has no number in its text \(a blank or scanned page\), isn't checked at all, even behind a digital cover page that prints the totals/);
+    expect(howItWorks).toMatch(/\*\*Not checked:\*\* PNG and JPEG files; scans and photos, so a PDF holding a picture of 400 pixels or more each way \(as a scanned page or a photo is, and a logo stored that large\), or with a page that has no number in its text \(a blank or scanned page\), isn't checked at all, even behind a digital cover page that prints the totals/);
     expect(howItWorks).toMatch(/a slip none of whose other amounts is in the file, such as a slip with a single amount/);
+    // A save of the boxes sends every box with an amount, and each box sent is no longer marked (updateSlip): only a box that couldn't be read stays.
+    expect(howItWorks).toMatch(/Saving the slip's boxes \(Edit, or Save and continue\) takes the mark off every box that has an amount; a box that couldn't be read stays marked until it is entered/);
+    expect(howItWorks).not.toMatch(/leaves a box marked/);
+    // The file itself is stored and sent to AI: only what Taxi reads from its text is never stored or sent.
+    expect(howItWorks).toMatch(/What Taxi reads from the file's text stays in memory while the file is read: it is never stored, logged, put in a message or sent anywhere, AI included\. The file itself is handled as any upload is \(above\): kept as uploaded and sent to AI to be read/);
+    const page = (document.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(/What Taxi reads from a PDF's text to check AI's amounts stays in memory while the file is read, and is never stored, logged or sent anywhere; the file itself is kept and sent to Claude like any other/);
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
     for (const text of [api, routes.listSlips.summary]) expect(text).toMatch(/with an amount,? [^;]*AI wasn't sure of, or (one )?whose amount isn't in the text of the digital PDF it was read from/);
   });

@@ -326,8 +326,9 @@ export const gettingStarted: DocTopic = {
           <p>
             Each uploaded file is sent to Anthropic's Claude to be read, with Insulin Apps' own Anthropic key for Taxi. AI reads up to 100 files a
             day for each profile, and every file it reads counts, also one read again or uploaded again under its name; past that, a file is
-            kept without being read, and you can enter its slips by hand or upload it again the next day. The text of a PDF, which Taxi reads
-            to check AI's amounts, is read in memory while the file is read, and is never stored, logged or sent anywhere.
+            kept without being read, and you can enter its slips by hand or upload it again the next day. What Taxi reads from a PDF's text to
+            check AI's amounts stays in memory while the file is read, and is never stored, logged or sent anywhere; the file itself is kept
+            and sent to Claude like any other.
           </p>
           <p>
             <b>Never asked for:</b> a social insurance number (SIN), a home address or bank details. You write those on the paper return when you

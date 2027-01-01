@@ -81,7 +81,8 @@ file it was read from (on Upload documents, a file's name downloads it). A box i
 One with **no amount** is a box AI couldn't read at all: it shows as couldn't be read, and the slip can't be confirmed
 until that box is entered (0 when it is blank on the paper slip). One marked **with its amount**, shown with (check), is
 a box AI wasn't sure of, or one whose amount isn't in the file's text (below): compare it with the document and change
-it if it differs; the slip can be confirmed as it stands. Saving the slip's other boxes leaves a box marked.
+it if it differs; the slip can be confirmed as it stands. Saving the slip's boxes (Edit, or Save and continue) takes the
+mark off every box that has an amount; a box that couldn't be read stays marked until it is entered.
 
 A PDF a program made, rather than a scan, holds the numbers it prints as text. Once AI has read such a file, Taxi reads
 that text as well, in the app's own server with unpdf (Mozilla's PDF.js), and looks there for each amount AI read, by
@@ -93,16 +94,17 @@ to check: Taxi never changes an amount, and never takes a mark off. A slip is ch
 is in the file (one with cents, or of 100 or more: smaller whole numbers, such as box numbers and days, are on any
 page), so a slip that is a picture under a line of text isn't marked whole. A mark is a reason to look, not a proof: a
 number in the file may belong to another box, slip or year, and an amount AI added up where the document prints no total
-is marked, since AI is told to copy amounts, never to add them up. The file's text is read in memory while the file is
-read, and is never stored, logged, put in a message or sent anywhere, AI included.
+is marked, since AI is told to copy amounts, never to add them up. What Taxi reads from the file's text stays in memory
+while the file is read: it is never stored, logged, put in a message or sent anywhere, AI included. The file itself is
+handled as any upload is (above): kept as uploaded and sent to AI to be read.
 
-**Not checked:** PNG and JPEG files; scans and photos, so a PDF with a picture the size of a page, or with a page that
-has no number in its text (a blank or scanned page), isn't checked at all, even behind a digital cover page that prints
-the totals; a PDF that needs a password, is damaged or is an XFA form (the IRS's fillable forms are); one of more than
-2 MiB or 50 pages; a slip none of whose other amounts is in the file, such as a slip with a single amount; codes (a W-2's
-box 12 code) and amounts of 0. A box AI left out, or a slip read as someone else's or as another kind, isn't caught
-either. A reading that adds nothing to a slip already in the year isn't added (above), and a mark it would have had goes
-with it.
+**Not checked:** PNG and JPEG files; scans and photos, so a PDF holding a picture of 400 pixels or more each way (as a
+scanned page or a photo is, and a logo stored that large), or with a page that has no number in its text (a blank or
+scanned page), isn't checked at all, even behind a digital cover page that prints the totals; a PDF that needs a
+password, is damaged or is an XFA form (the IRS's fillable forms are); one of more than 2 MiB or 50 pages; a slip none
+of whose other amounts is in the file, such as a slip with a single amount; codes (a W-2's box 12 code) and amounts of 0.
+A box AI left out, or a slip read as someone else's or as another kind, isn't caught either. A reading that adds nothing
+to a slip already in the year isn't added (above), and a mark it would have had goes with it.
 
 Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (the contributions made
 after the previous year's RRSP deadline, up to the year's own, 60 days after the year ends), official donation

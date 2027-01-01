@@ -2,10 +2,8 @@ import {blobStore} from './helpers/platform.ts';
 import {MIGRATIONS_DIR,splitSql as unstable_splitSqlQuery} from './helpers/platform.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
-import {existsSync} from 'node:fs';
 import {mkdtemp,readFile,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -16,9 +14,9 @@ import {PDFDocument,rgb} from 'pdf-lib';
 import app from './helpers/gateway.ts';
 import {renderTypedSignature} from '../src/app/server/esign/field-render.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
+import {chrome,startChrome,type Chrome} from './helpers/chrome.ts';
 import {processEnvelopeStep,finalizeEnvelopeStep} from '../src/app/server/esign/envelope-completion.ts';
 import {signedPdf} from './helpers/signed-pdf.ts';
-const chrome=process.env.ESIGN_TEST_CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 type PdfImageBounds={x:number;y:number;width:number;height:number;pixelWidth:number;pixelHeight:number};
@@ -42,7 +40,7 @@ async function imageBounds(bytes:Uint8Array):Promise<PdfImageBounds[][]>{
  }}finally{await document.destroy();}return result;
 }
 
-test('Chrome completes two typed positioned signatures using server previews',{skip:!chrome,timeout:120000},async()=>{
+test('Chrome completes two typed positioned signatures using server previews',{skip:!chrome,timeout:180000},async t=>{
  const temp=await mkdtemp(join(tmpdir(),'esign-positioned-browser-'));
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
  const db=await mf.getD1Database('DB');
@@ -57,12 +55,9 @@ test('Chrome completes two typed positioned signatures using server previews',{s
  const vite=await createViteServer({configFile:false,root:resolve('.'),appType:'spa',server:{middlewareMode:true,hmr:false}});
  const proxy=createServer(async(req,res)=>{try{const url=new URL(req.url!);if(url.origin==='http://127.0.0.1:5173'&&!url.pathname.startsWith('/api/')){req.url=url.pathname+url.search;vite.middlewares(req,res);return;}if(url.origin!=='http://127.0.0.1:8787'&&url.origin!=='http://127.0.0.1:5173'){res.writeHead(403).end();return;}const parts:Buffer[]=[];for await(const part of req)parts.push(Buffer.from(part));const body=Buffer.concat(parts);let response=await app.fetch(new Request(url,{method:req.method,headers:req.headers as HeadersInit,...(body.length?{body}: {})}),env);if(req.method==='POST'&&url.pathname==='/api/public/signing/otp')response=await withLocalTestOtp(response,env.TEST_MAIL);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch{res.writeHead(500).end();}});
  proxy.listen(0,'127.0.0.1');await once(proxy,'listening');const port=(proxy.address() as import('node:net').AddressInfo).port;
- // A fixed window, as the page lays its pages out across the document column: headless Chrome's default window is
- // 756px wide on macOS and 780px on Linux, either side of the 767px breakpoint, and the layout would follow it.
- const browser=spawn(chrome!,['--headless=new','--window-size=1280,1100','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${temp}/chrome`,`--proxy-server=http://127.0.0.1:${port}`,'--proxy-bypass-list=<-loopback>','about:blank'],{stdio:'ignore'});
- let ws:WebSocket|undefined;
+ let browser:Chrome|undefined,ws:WebSocket|undefined;
  try{
-  let debugPort='';for(let i=0;i<200;i++){try{debugPort=(await readFile(join(temp,'chrome/DevToolsActivePort'),'utf8')).split('\n')[0];break;}catch{if(browser.exitCode!==null)throw new Error('Chrome exited');await sleep(100);}}assert.ok(debugPort);
+  browser=await startChrome({dir:temp,proxyPort:port,diagnostic:line=>t.diagnostic(line)});const debugPort=browser.port;
   const target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`,{method:'PUT'})).json() as {webSocketDebuggerUrl:string};ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise<void>((resolve,reject)=>{ws!.onopen=()=>resolve();ws!.onerror=()=>reject(new Error('CDP unavailable'));});let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();ws.onmessage=event=>{const m=JSON.parse(String(event.data));if(m.id&&pending.has(m.id)){const p=pending.get(m.id)!;pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}};
   const call=(method:string,params:Record<string,unknown>={})=>new Promise<any>((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws!.send(JSON.stringify({id,method,params}));});const evaluate=async(expression:string)=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
   const wait=async(expression:string,label:string)=>{const end=Date.now()+30000;while(Date.now()<end){const value=await evaluate(expression);if(value)return value;await sleep(100);}throw new Error(`Timed out: ${label}: ${await evaluate('document.body.innerText')}`);};const click=(name:string)=>evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent===${JSON.stringify(name)}&&!b.disabled)?.click()`);
@@ -168,5 +163,5 @@ test('Chrome completes two typed positioned signatures using server previews',{s
   };
   for(const kind of ['occluded','replacement','wrong-page','extra-page'] as const){const damaged=await mutant(kind);await assert.rejects(()=>verifyPixels(damaged,['a','a2','a3','b']),kind==='extra-page'?/exactly two PDF pages/:/Visible signature mismatch/,`${kind} must fail the pixel oracle for the expected reason`);}
 
- }finally{ws?.close();browser.kill('SIGTERM');await Promise.race([once(browser,'exit'),sleep(3000)]).catch(()=>{});await new Promise<void>(resolve=>proxy.close(()=>resolve()));await vite.close();await mf.dispose();}
+ }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(resolve=>proxy.close(()=>resolve()));await vite.close();await mf.dispose();}}
 });

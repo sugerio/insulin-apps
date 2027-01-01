@@ -4,11 +4,9 @@
 // 320 px wide or on its own, light and dark, without scrolling sideways; the emailed code can be typed into its six
 // boxes one key at a time, with Chrome's own key events; and declining asks for no signature preview. Synthetic data
 // only.
-import {after,test} from 'node:test';
+import {after,test,type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {existsSync} from 'node:fs';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -20,8 +18,8 @@ import {applyMigrations,blobStore} from './helpers/platform.ts';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {pageHeaders} from '../src/app/server/page-policy.ts';
+import {chrome,startChrome} from './helpers/chrome.ts';
 
-const chrome=process.env.ESIGN_TEST_CHROME??['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const APP='http://127.0.0.1:8787',HOST='http://127.0.0.1:5173';
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -29,7 +27,7 @@ const button=(name:string)=>`[...document.querySelectorAll('button')].find(b=>b.
 const frameAncestors=(csp:string)=>csp.split('; ').find(d=>d.startsWith('frame-ancestors '));
 
 /** The app (its API and built pages), a host's page on another origin, and Chrome, shared by the tests below. */
-async function start(){
+async function start(diagnostic:(line:string)=>void){
  const temp=await mkdtemp(join(tmpdir(),'esign-signing-frame-')),output=join(temp,'build');
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
  const stops:(()=>Promise<unknown>)[]=[()=>mf.dispose(),()=>rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200})];
@@ -95,10 +93,9 @@ async function start(){
   }catch{rs.writeHead(500).end();}});
   proxy.listen(0,'127.0.0.1');await once(proxy,'listening');stops.push(()=>new Promise<void>(r=>proxy.close(()=>r())));
   const port=(proxy.address() as import('node:net').AddressInfo).port;
-  const browser=spawn(chrome!,['--headless=new','--window-size=1280,1100','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${temp}/chrome`,`--proxy-server=http://127.0.0.1:${port}`,'--proxy-bypass-list=<-loopback>','about:blank'],{stdio:'ignore'});
+  const browser=await startChrome({dir:temp,proxyPort:port,diagnostic});
   // Chrome can still be writing its profile as it exits: it stops before the profile is removed.
-  stops.push(async()=>{browser.kill('SIGTERM');await Promise.race([once(browser,'exit'),sleep(3000)]);});
-  let debug='';for(let i=0;i<200;i++){try{debug=(await readFile(join(temp,'chrome/DevToolsActivePort'),'utf8')).split('\n')[0]!;break;}catch{if(browser.exitCode!==null)throw new Error('Chrome exited');await sleep(100);}}assert.ok(debug);
+  stops.push(()=>browser.stop());const debug=browser.port;
   const target=await (await fetch(`http://127.0.0.1:${debug}/json/new?about:blank`,{method:'PUT'})).json() as {webSocketDebuggerUrl:string};
   const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise<void>((r,j)=>{ws.onopen=()=>r();ws.onerror=()=>j(new Error('CDP unavailable'));});stops.push(async()=>ws.close());
   let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();
@@ -118,11 +115,12 @@ async function start(){
  }catch(error){await stop();throw error;}
 }
 let shared:ReturnType<typeof start>|undefined;
-const stack=()=>shared??=start();
+// The first test to ask starts them, and is told if Chrome needed a second start.
+const stack=(t:TestContext)=>shared??=start(line=>t.diagnostic(line));
 after(async()=>{if(shared)await (await shared).stop();});
 
-test('a framed signing page reloaded in its frame keeps its host: still framed, it says it has no code',{skip:!chrome,timeout:180000},async()=>{
- const s=await stack();
+test('a framed signing page reloaded in its frame keeps its host: still framed, it says it has no code',{skip:!chrome,timeout:180000},async t=>{
+ const s=await stack(t);
  const link=await s.view({allowedParentOrigin:HOST});
  assert.equal(link.url,`${APP}/sign?host=${encodeURIComponent(HOST)}#code=${link.code}`);
  const before=s.pages.length,exchanges=s.counts.exchanges;
@@ -140,8 +138,8 @@ test('a framed signing page reloaded in its frame keeps its host: still framed, 
  assert.equal(s.counts.exchanges,exchanges+1,'the reload exchanges nothing');
 });
 
-test('"Confirm it\'s you" fits a phone: framed 280 to 320 px wide or on its own, light and dark',{skip:!chrome,timeout:180000},async()=>{
- const s=await stack();
+test('"Confirm it\'s you" fits a phone: framed 280 to 320 px wide or on its own, light and dark',{skip:!chrome,timeout:180000},async t=>{
+ const s=await stack(t);
  // Nothing scrolls sideways (the steps above included), the six boxes sit inside their card, Back and Verify code are on
  // screen, and the boxes are 44 px wide where there is room and never narrower than 32 px or lower than 44 px, a
  // comfortable touch target.
@@ -186,8 +184,8 @@ test('"Confirm it\'s you" fits a phone: framed 280 to 320 px wide or on its own,
  }
 });
 
-test('the code is typed one key at a time: each box in turn, Backspace and the arrows move back, a paste fills them, Enter verifies',{skip:!chrome,timeout:180000},async()=>{
- const s=await stack();
+test('the code is typed one key at a time: each box in turn, Backspace and the arrows move back, a paste fills them, Enter verifies',{skip:!chrome,timeout:180000},async t=>{
+ const s=await stack(t);
  await s.call('Emulation.clearDeviceMetricsOverride');await s.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
  const mac=process.platform==='darwin';
  /** Chrome's own key events, as a keyboard sends them (with the editing command macOS adds to Backspace). */
@@ -268,8 +266,8 @@ test('the code is typed one key at a time: each box in turn, Backspace and the a
  }finally{s.gate.codeFirst=false;}
 });
 
-test('declining after the code asks for no signature preview, and a preview in flight when the decline starts is cancelled',{skip:!chrome,timeout:180000},async()=>{
- const s=await stack();
+test('declining after the code asks for no signature preview, and a preview in flight when the decline starts is cancelled',{skip:!chrome,timeout:180000},async t=>{
+ const s=await stack(t);
  await s.call('Emulation.clearDeviceMetricsOverride');
  const text=()=>s.evaluate('document.body.innerText') as Promise<string>;
  const click=(name:string)=>s.waitFor(()=>s.evaluate(`Boolean(${button(name)})`),name).then(()=>s.evaluate(`${button(name)}.click()`));

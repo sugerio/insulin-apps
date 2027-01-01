@@ -93,7 +93,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Rémi Bouchard","role":"self","birthDate":"1984-12-01","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"qcScheduleDLivedAlone":false}}},
 "slips":[]
 },
 "expected":{

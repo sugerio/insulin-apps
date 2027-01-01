@@ -628,8 +628,8 @@ document.
     T2121, T776, T777, T778, T1-M, T1032, T2091(IND), T2204, T2209, T2036 and T2222;
   - the Form 428 of each province and territory, with its S2 and S11 schedules and its Form 479 credits;
   - for a resident of Quebec, Revenu Québec's TP-1 with Schedules B, C, F, G, J, K, L, P, Q, R, T and U, from the RL
-    slips, and Schedule D (the solidarity tax credit) named to fill in yourself. Taxi doesn't fill in Revenu Québec's
-    forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
+    slips, and Schedule D (the solidarity tax credit) named to fill in yourself, with the box to tick on its line 12.
+    Taxi doesn't fill in Revenu Québec's forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
     (box 14) than the RL-1s (box A, less the health plan benefit in box J), Income asks for the benefits on the T4s
     that Quebec doesn't tax, such as a monthly public transit pass the employer provided for getting to work. Enter
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or

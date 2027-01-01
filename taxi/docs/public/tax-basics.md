@@ -216,7 +216,7 @@ someone who files Schedule D with the TP-1 and meets its conditions, among them 
 was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary
 resident permit who had been living in Canada for the last 18 months.
 
-## Quebec: a spouse who died, dependent children and the impairment amount
+## Quebec: a spouse who died, dependent children, the impairment amount and living alone
 
 A few of Quebec's rules look past December 31:
 
@@ -232,6 +232,14 @@ A few of Quebec's rules look past December 31:
   count; one who turned 18 in December counts if the December allowance was received for them.
 - **The amount for a severe and prolonged impairment (line 376) in the year you turn 18.** It is reduced for each month
   someone received the supplement for handicapped children for you, which is paid until the month you turn 18.
+- **Living alone all year.** Schedule B's amount for a person living alone (line 20) is for someone who lived all year in
+  a home they kept, alone or only with people under 18 or their children, grandchildren or great-grandchildren 18 or
+  older who were full-time students with an RL-8. It has no spouse condition: spouses who lived apart all year for a
+  reason other than a breakdown of their relationship, such as care in a CHSLD, may each have it, and a couple enters the
+  same amount on both Schedules B (TP-1 guide, line 361). Schedule D's line 12, for the solidarity tax credit, asks
+  something else: whether you lived alone in a dwelling throughout the year, where you count as alone only if everyone
+  you lived with was under 18. A parent living with a child of 20 who studies full time may have line 20, but answers No
+  on line 12.
 
 In Taxi, Personal info asks a resident of Quebec who was widowed on December 31 (a common-law partner who died counts)
 whether their spouse or partner died in the year while they were living together. Taxi doesn't prepare that TP-1 yet:
@@ -242,7 +250,12 @@ Quebec with the disability tax credit who turned 18 in the year whether the supp
 until the birthday, and Taxi counts January to the month of the birthday (for a birthday on the 1st of a month, Revenu
 Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
 yet. None of these has a usual
-answer: the TP-1 isn't worked out until each is answered.
+answer: the TP-1 isn't worked out until each is answered. Credits asks everyone on a Quebec return whether they lived
+alone all year (Schedule B), a person with a spouse too, and, on each Quebec return, Schedule D's own question for line
+12, word for word: Finish then says which box to tick there. Until you answer it, Taxi assumes No; the TP-1's amounts
+don't depend on it. Line 20 is the couple's, on the return of the person preparing, when both Quebec returns are prepared
+here. A spouse who lived outside Quebec adds nothing to it, nor does one whose return isn't prepared here: if they lived
+alone all year too, prepare their return here as well.
 
 ## Quebec: the work premium and the senior assistance credit
 
@@ -278,6 +291,13 @@ A couple gets one premium, worked out on both spouses' work income, even when on
 lets a couple split it; Taxi doesn't, and gives it to the spouse who qualifies or, when both do, to the one with the
 higher work income (with equal work income, the person preparing).
 
+For the work premium, a spouse counts only if they were **resident in Quebec** at the end of December 31 (TP-1 guide,
+line 456, "Spouse on December 31"; Taxation Act, s. 1029.8.116.1): resident for income tax purposes, where their home
+and ties were, not only where they were that day. With a spouse who lived outside Quebec, such as in Ontario for work,
+Schedule P is worked out as for someone without a spouse (its section 2), on your own work income and your own net
+income, and that spouse's impairment doesn't open the adapted work premium. Nor does a spouse count who was confined to
+a prison or a similar institution at the end of the year, for more than 183 days in it.
+
 The senior assistance tax credit (line 463) has a status condition of its own, one for the household: on December 31
 you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the
 holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
@@ -292,9 +312,19 @@ if you qualify for the credit, and only where Taxi would otherwise give it: the 
 it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
 that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
 conditions. Taxi keeps only the answer, with that year's return, never which status, and doesn't list it on the
-worksheet. For the work premium, a spouse whose return isn't prepared here is never asked about: if they qualify, they
-may claim it on their own return. The senior credit's condition is met if you or your spouse meets it, so that spouse
-can count there. Taxi has no question for your own prison condition of line 456 (a designated child's is in that
+worksheet. For the work premium, a spouse whose return isn't prepared here is never asked the status condition: if they
+qualify, they may claim it on their own return. Where your spouse's return isn't prepared here and a work premium could
+be payable, Personal info asks whether they were resident in Quebec on December 31. If they were, and your family income
+is under the most at which a couple can get the work premium (column 1), Credits asks whether they had work income (if
+you are entitled to the amount for a severe and prolonged impairment yourself, only while your own work income is under
+the most the adapted work premium counts for a couple) and, if not, whether they were entitled to that amount (line
+376), for the adapted work premium, where that could change it: not when you have it yourself, nor when your own work
+income is too low for an adapted work premium. A Yes to either leaves line 456 not worked out: it would need their
+return, so prepare it here too. Otherwise, the premium is worked out on your work income alone. Over that most, the
+adapted work premium (column 2), whose most is higher, is worked out without their work income or impairment, so it
+may be lower than Revenu Québec's: prepare their return here too. Each answer is a yes or a no, kept with that year's
+return; the impairment one is health information. The senior credit's condition is met if you or your spouse meets it, so that spouse
+can count there. Taxi has no question for your own or your spouse's prison condition of line 456 (a designated child's is in that
 question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the like,
 or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is
 answered.
@@ -376,7 +406,7 @@ survivor's return either. A survivor who married again, or became a common-law p
 asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
 made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner died in the year while
 they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
-(see "Quebec: a spouse who died, dependent children and the impairment amount", above).
+(see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
 
 ## Crypto-assets
 

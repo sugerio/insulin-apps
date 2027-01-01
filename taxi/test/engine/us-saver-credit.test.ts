@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { Evaluation, type EngineInput, type Explanation } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
@@ -178,5 +178,27 @@ describe("who the saver's credit asks", () => {
         expect([rules.year, id, question.type, question.module, question.default, question.required]).toEqual([rules.year, id, "money", "credits", undefined, true]);
       }
     }
+  });
+});
+
+describe("the saver's credit in an explanation", () => {
+  /** Each explanation under `explanation` once, however many lines read it. */
+  function written(explanation: Explanation, seen = new Set<Explanation>()): Set<Explanation> {
+    if (seen.has(explanation)) return seen;
+    seen.add(explanation);
+    for (const each of explanation.inputs) written(each, seen);
+    return seen;
+  }
+  const under = (explanation: Explanation, ref: string) => [...written(explanation)].find((each) => each.ref === ref)!;
+
+  it("writes the tax once in Total payments' explanation, though Form 8880's lines and Schedule 8812's line 13 each read it", () => {
+    // Total payments reads the additional child tax credit, whose line 13 reads the tax (line 18) and Schedule 3 line 4,
+    // whose Form 8880 reads the tax left through each line that can give the credit. Written again under each, its
+    // explanation was 590,950,210 entries here, more than a browser tab holds, where main's longest is 211 M (SUG-10476).
+    const explanation = new Evaluation(rules2026, golden("f8880-hoh-care-ctc")).explain("p1", "line.F1040.33");
+    const tax = under(under(explanation, "line.S8812.13"), "line.F1040.18");
+    expect(tax.value).not.toBeNull();
+    expect(under(under(explanation, "line.US.saverTaxLeft"), "line.F1040.18")).toBe(tax);
+    expect(written(explanation).size).toBeLessThan(10_000);
   });
 });

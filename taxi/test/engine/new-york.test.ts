@@ -1164,7 +1164,7 @@ describe("New York's tax-exempt interest from U.S. territory bonds (IT-201 line 
 describe("New York's college tuition credit on its own test", () => {
   const rules2026 = rulesFor("us", 2026)!;
   const golden = (name: string) => goldenInput(`us-2026/${name}`);
-  const TUITION = ["nyTuitionPaid", "nyTuition", "nyStudentTuitionPaid", "nyStudentTuition"];
+  const TUITION = ["nyTuitionPaid", "nyTuition", "nyStudentTuitionPaid", "nyStudentTuition", "nyClaimedAsDependent"];
   /** What each adult and each dependant is asked of IT-272, by id, sorted. */
   const askedOf = (input: EngineInput) => {
     const result = new Evaluation(rules2026, input).result();
@@ -1223,9 +1223,55 @@ describe("New York's college tuition credit on its own test", () => {
     const noFederal = answered(golden("ny-tuition-grandparent-paid"), "d1", { studentExpenses: "0", nyStudentTuition: undefined });
     expect(askedOf(noFederal)).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuitionPaid"] });
     expect(askedOf(answered(noFederal, "d1", { nyStudentTuitionPaid: true }))).toEqual({ p1: ["nyTuitionPaid"], d1: ["nyStudentTuition", "nyStudentTuitionPaid"] });
-    // Someone else's dependant asks nothing of IT-272, which they can't claim (question 1): only the federal answers.
+    // Someone another taxpayer can claim is asked the same, then, with tuition, whether that taxpayer lists them on a New
+    // York return (question 1, SUG-9190).
     const claimable = answered(golden("ny-tuition-occupational-school"), "p1", { canBeClaimed: true });
-    expect(askedOf(claimable)).toEqual({ p1: [] });
+    expect(askedOf(claimable)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition", "nyTuitionPaid"] });
+    expect(askedOf(answered(claimable, "p1", { nyTuitionPaid: false }))).toEqual({ p1: ["nyTuitionPaid"] });
+  });
+
+  it("asks someone who can be claimed whether another taxpayer lists them on a New York return, only with tuition on IT-272 line 3 (SUG-9190)", () => {
+    const question = rules2026.questions.get("nyClaimedAsDependent")!;
+    expect([question.type, question.module, question.dependant ?? false, question.default]).toEqual(["boolean", "credits", false, undefined]);
+    // Lea, whom a parent can claim, with $6,000 of her own tuition: asked, and her No gives the credit (the golden case).
+    const lea = golden("ny-tuition-claimable-not-claimed");
+    expect(askedOf(lea)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"] });
+    // Unanswered, as on a return saved before it was asked: missing, and line 68 waits for it; her federal return doesn't.
+    const unanswered = new Evaluation(rules2026, answered(lea, "p1", { nyClaimedAsDependent: undefined }));
+    expect(unanswered.result().people[0]!.missing.map((each) => each.question)).toEqual(["nyClaimedAsDependent"]);
+    expect([unanswered.line("p1", "IT201.68").status, unanswered.line("p1", "F1040.24").status]).toEqual(["missing", "complete"]);
+    // Theo can be claimed but has graduate tuition only, so line 3 is 0: not asked, and line 68 is 0.
+    expect(askedOf(golden("ny-claimable-graduate-tuition-only"))).toEqual({ p1: ["nyTuition"] });
+    // No one can claim Dana: not asked, whatever her tuition.
+    expect(askedOf(golden("ny-student-tuition"))).toEqual({ p1: ["nyTuition"], d1: ["nyStudentTuition"] });
+    // A joint return: each spouse who can be claimed, from their own answer; either one listed bars the credit.
+    const joint = golden("ny-tuition-joint-spouse-listed-on-parents-ny-return");
+    expect(askedOf(joint)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyClaimedAsDependent", "nyTuition"] });
+    const evaluation = new Evaluation(rules2026, answered(joint, "p2", { nyClaimedAsDependent: false }));
+    expect(["IT272.3", "IT272.credit", "IT201.68"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["7000", "280", "280"]);
+    // Listed herself: the spouse's answer isn't needed.
+    expect(askedOf(answered(joint, "p1", { nyClaimedAsDependent: true }))).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyTuition"] });
+  });
+
+  it("reads no one else's answer to it, and asks it only on a New York return (SUG-9190)", () => {
+    const credit = (input: EngineInput) => ["IT272.3", "IT272.credit"].map((id) => new Evaluation(rules2026, input).line("p1", id).value?.toString());
+    const joint = golden("ny-tuition-joint-spouse-listed-on-parents-ny-return");
+    // A spouse no one can claim isn't asked, and a Yes kept from before isn't read: 4% of the couple's $7,000.
+    const unclaimable = answered(joint, "p2", { canBeClaimed: false });
+    expect(askedOf(unclaimable)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyTuition"] });
+    expect(credit(unclaimable)).toEqual(["7000", "280"]);
+    // Line 3 from the spouse's tuition alone still asks her, as the joint return's credit is hers too.
+    const spouseOnly = answered(joint, "p1", { nyTuition: "0" });
+    expect(askedOf(spouseOnly)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyClaimedAsDependent", "nyTuition"] });
+    expect(credit(answered(spouseOnly, "p2", { nyClaimedAsDependent: false }))).toEqual(["3000", "200"]);
+    // Filing separately, each return reads its own answer only: her $4,000 gets its $200 whatever her husband answered.
+    const separate = structuredClone(joint);
+    separate.family.filingStatus = "separate";
+    expect(credit(answered(separate, "p1", { nySpouseTuition: "0" }))).toEqual(["4000", "200"]);
+    // Outside New York the credit isn't worked out, so the question is never asked.
+    const florida = golden("ny-tuition-claimable-not-claimed");
+    florida.people[0]!.province = "FL";
+    expect(askedOf(answered(florida, "p1", { nyClaimedAsDependent: undefined }))).toEqual({ p1: [] });
   });
 
   it("counts a dependant's New York tuition whatever their age", () => {

@@ -298,7 +298,9 @@ forms:
       # "If you are married and filing separate New York State returns, you must also enter your spouse's name" (IT-272
       # (2026), page 1; O21 of the 2025 audit, care-tuition-G5).
       spouseNames: { text: spouseName, when: "line.US.joint == 1 or line.US.separate == 1" }
-      notClaimed: { tick: "line.US.claimable == 0" }
+      # Question 1's No: not claimed as a dependent on another taxpayer's New York return, the line the credit reads
+      # (SUG-9190); the form prints only with a credit, so only for a No.
+      notClaimed: { tick: "line.NYS.claimedOnNyReturn == 0" }
       resident: { tick: "line.NYS.files == 1" }
       # Part 1, A to I for each eligible student, three on the form (O22 of the 2025 audit, care-tuition-G6): you, then
       # your spouse, then each dependent (the table below, from the row after them). Line D marks who the student is

@@ -336,6 +336,20 @@ describe("Form IT-272 (2026)", () => {
     expect(marks(young)).toMatchObject({ "firstName@1": "Ada", "dependent@1": "X", "undergraduate@1": "X" });
   });
 
+  it("ticks question 1's No for a student someone can claim who isn't listed on another's New York return (SUG-9190)", () => {
+    // ny-tuition-claimable-not-claimed: Lea, whom a parent can claim but lists on no New York return, with $6,000 of her
+    // own tuition: question 1 No, Part 3, the credit $240.
+    const lea = form(golden("ny-tuition-claimable-not-claimed"), "IT272")!;
+    expect(marks(lea)).toMatchObject({ notClaimed: "X", resident: "X", youFirstName: "Lea", youTaxpayer: "X" });
+    expect(amounts(lea)).toEqual({ "3": "6000", "6": "6000", "7": "240", youH: "6000", youI: "6000" });
+    // Claimed on the federal return of a parent who files no New York return: No too.
+    expect(marks(form(golden("ny-tuition-claimed-federally-not-in-ny"), "IT272")!)).toMatchObject({ notClaimed: "X" });
+    // Listed in item H of her parent's New York return (question 1 Yes): no credit, so no IT-272.
+    expect(form(golden("ny-tuition-listed-on-parents-ny-return"), "IT272")).toBeUndefined();
+    // No one can claim Dana (ny-student-tuition): No, as before.
+    expect(marks(form(golden("ny-student-tuition"), "IT272")!)).toMatchObject({ notClaimed: "X" });
+  });
+
   it("lists each eligible student in Part 1, you first, with line D, G, H and I (O22)", () => {
     // ny-student-tuition: Dana's own $2,000 and $8,000 for Sam; line 3 $10,000, the credit $400.
     const it272 = form(golden("ny-student-tuition"), "IT272")!;

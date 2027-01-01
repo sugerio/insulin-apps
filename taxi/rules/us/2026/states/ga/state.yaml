@@ -100,11 +100,18 @@ states:
           Taxi now asks for all the tax-exempt interest Georgia doesn't tax, U.S. territory bonds included (Puerto Rico,
           Guam, the U.S. Virgin Islands, the Northern Mariana Islands and American Samoa). If you answered before, check
           your answer on Income.
-    # IT-511 (2025), p. 7, and Form 500 (2025), p. 5 (to check on the 2026 booklet).
+    # IT-511 (2026), pp. 7, 8 and 10, Form 500 (2026), p. 5, and Form 525-TV (Rev. 03/26/26), p. 2, as SUG-12347 checked
+    # them (§1.3, §3 G9 and G10, §5): the addresses and the due date; the pages printed at actual size ("Please do not
+    # select 'shrink to fit'", How to Complete Tax Forms Online) and not stapled (p. 47); Form 525-TV's scanline encodes
+    # the Social Security number, which Taxi doesn't keep, and DOR asks that no voucher be handwritten, so Taxi doesn't
+    # print it; a federal extension's copy goes with the return (p. 10).
     mail: >-
-      Mail Form 500 by April 15, {nextYear}: with a payment (Form 525-TV and a check payable to the Georgia Department of
-      Revenue) to PROCESSING CENTER, GEORGIA DEPARTMENT OF REVENUE, PO BOX 740399, ATLANTA, GA 30374-0399; with a refund
-      or nothing to pay to PROCESSING CENTER, GEORGIA DEPARTMENT OF REVENUE, PO BOX 740392, ATLANTA, GA 30374-0392.
-      Certified mail delays the processing of your return. An extension (federal Form 4868 or Georgia Form IT-303) gives
-      more time to file, not to pay. The Georgia Department of Revenue hasn't confirmed whether a return printed this way
-      (its own forms, filled in by Taxi) needs its approval.
+      Mail Form 500 by April 15, {nextYear}, its pages printed at actual size (not shrunk to fit) and not stapled: with a
+      payment (Form 525-TV and a check payable to the Georgia Department of Revenue) to PROCESSING CENTER, GEORGIA
+      DEPARTMENT OF REVENUE, PO BOX 740399, ATLANTA, GA 30374-0399; with a refund or nothing to pay to PROCESSING CENTER,
+      GEORGIA DEPARTMENT OF REVENUE, PO BOX 740392, ATLANTA, GA 30374-0392. Taxi doesn't print Form 525-TV, whose
+      scanline needs your Social Security number: make it with the Department's own Form 525-TV on dor.georgia.gov, or
+      pay on the Georgia Tax Center. Certified mail delays the processing of your return. An extension (federal Form 4868
+      or Georgia Form IT-303) gives more time to file, not to pay; with a federal extension, enclose a copy of Form 4868
+      or the IRS's confirmation letter. The Georgia Department of Revenue hasn't confirmed whether a return printed this
+      way (its own forms, filled in by Taxi) needs its approval.

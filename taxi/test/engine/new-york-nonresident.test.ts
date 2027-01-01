@@ -292,12 +292,13 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     expect(refused(partly)).toContain("New York's subtraction for qualified tips, with wages only partly for work done in New York State");
   });
 
-  it("refuses 414(h) retirement contributions with wages allocated on Schedule A, and adds them in full with every workday in New York", () => {
-    // Taxi Lead's answer (SUG-14401, the tax check SUG-14410 F4): IT-203-I (2026) line 21 says both columns take the
-    // 414(h) contributions, while Step 4 and Tax Law 631(a)(2) take a modification into the New York State amount column
-    // only to the extent it relates to New York sources. With the wages allocated by workdays the two differ, and Taxi
-    // takes neither position. The Floridian's job, 0.8712 of its days in New York, with $1,500 of 414(h) contributions.
-    const message = "414(h) retirement contributions, with your wages allocated by workdays on Form IT-203-B's Schedule A: Taxi can't yet say how much of them goes in the New York State amount column of Form IT-203, line 21";
+  it("refuses 414(h) retirement contributions with Schedule A's nonconvenience days outside New York, and adds them in full when all the wages are New York's", () => {
+    // Taxi Lead's answers of 2027-01-01 (SUG-14401, to the tax check SUG-14410 F4 and on line 1k): IT-203-I (2026) line 21
+    // says both columns take the 414(h) contributions, while Step 4 and Tax Law 631(a)(2) take a modification into the
+    // New York State amount column only to the extent it relates to New York sources. With days outside New York on
+    // Schedule A's line 1k the two differ, and Taxi takes neither position. The Floridian's job, 58 days outside New York
+    // of which 28 at home (line 1k 30, line 1n 0.8712), with $1,500 of 414(h) contributions.
+    const message = "414(h) retirement contributions, with workdays outside New York State at your New York job that weren't days at home counted back to New York (Form IT-203-B, Schedule A, line 1k): Taxi can't yet say how much of the contributions goes in the New York State amount column of Form IT-203, line 21";
     const partly = changed(scheduleA, { nyPublicRetirement: "1500" });
     expect(refused(partly)).toContain(message);
     expect(blockers(partly).join(" ")).toContain(message);
@@ -311,6 +312,18 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
     const inNewYork = changed(njWages, { nyPublicRetirement: "1500" });
     expect(refused(inNewYork)).not.toContain("414(h)");
     expect(lines(inNewYork, ["IT203.31", "IT203.31s", "IT203.45"])).toEqual(["86500", "86500", "1"]);
+    // Every day outside New York a day at home counted back to New York (line 1k 0): lines 1l and 1h are 233, line 1n is
+    // 1.0000 and line 1p is the whole $110,000, so both readings take the $1,500 in full. Federal column $110,000 + $1,200
+    // of interest + $1,500 = $112,700; New York State column $110,000 + $1,500 = $111,500; line 45 111,500 / 112,700 =
+    // 0.989352… → 0.9894.
+    const atHome = changed(scheduleA, { nyPublicRetirement: "1500", nyDaysOutside: "28", nyDaysHome: "28" });
+    expect(lines(atHome, ["IT203B.1k", "IT203B.1n", "IT203B.1p", "IT203.1s", "IT203.31", "IT203.31s", "IT203.45"])).toEqual(["0", "1", "110000", "110000", "112700", "111500", "0.9894"]);
+    expect(refused(atHome)).toBe("");
+    expect(blockers(atHome).join(" ")).not.toContain("414(h)");
+    // One nonconvenience day outside New York (line 1k 1, line 1n 232 / 233 = 0.9957) is refused.
+    const oneDay = changed(scheduleA, { nyPublicRetirement: "1500", nyDaysOutside: "29", nyDaysHome: "28" });
+    expect(lines(oneDay, ["IT203B.1k", "IT203B.1n"])).toEqual(["1", "0.9957"]);
+    expect(refused(oneDay)).toContain(message);
     // Without 414(h) contributions, the Schedule A return stands.
     expect(refused(changed(scheduleA, { nyPublicRetirement: "0" }))).not.toContain("414(h)");
   });

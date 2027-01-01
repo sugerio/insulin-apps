@@ -1659,8 +1659,9 @@ wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Fo
 than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
 days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
 New York for a job whose W-2 doesn't show it (or pay for earlier New York work there), a business or other income, taxable dependent care benefits, an IRA deduction
-or the tips subtraction with wages only partly New York's, 414(h) retirement contributions with wages allocated by
-workdays on Schedule A, college tuition when itemizing, New York tax withheld on a 1099-INT,
+or the tips subtraction with wages only partly New York's, 414(h) retirement contributions when some workdays
+outside New York weren't days at home counted back to New York (Schedule A, line 1k), college tuition when itemizing,
+New York tax withheld on a 1099-INT,
 1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
 termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock
 appreciation right, which go on Form IT-203-F, commissions for sales made partly in New York, split by the volume of

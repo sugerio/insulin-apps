@@ -1583,8 +1583,10 @@ questions:
       no: "No"
       unsure: Not sure
   # A spouse resident in Quebec whose return isn't prepared here, under the most family income a couple gets the work
-  # premium at (qc-credits.yaml QCP.49): whether they had work income, and only after a No whether they were entitled to
-  # line 376, the adapted work premium's test. A Yes to either refuses the line, as the premium would need their return.
+  # premium at (qc-credits.yaml QCP.49): whether they had work income (with your own impairment, only while your work
+  # income is under column 2's couple cap), and only after a No whether they were entitled to line 376, the adapted work
+  # premium's test, where that could change the premium (not with your own impairment, nor where column 2 could give none
+  # on your own work income). A Yes to either refuses the line, as the premium would need their return.
   # Each stores a yes or a no on the return of the person asked, kept with the year, never in logs or usage counts;
   # qcSpouseImpairment is health information (Taxi Lead's decision on SUG-11579, from SUG-11581's figures, Also found 1).
   qcSpouseWorkIncome:

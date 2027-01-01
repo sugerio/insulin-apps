@@ -412,8 +412,9 @@ export const taxBasics: DocTopic = {
             of these has a usual answer: the TP-1 isn't worked out until each is answered. Credits asks everyone on a Quebec return whether
             they lived alone all year (Schedule B), a person with a spouse too, and, on each Quebec return, Schedule D's own question for line
             12, word for word: Finish then says which box to tick there. Until you answer it, the app assumes No; the TP-1's amounts don't
-            depend on it. Line 20 is the couple's, on the return of the person preparing, when both returns are prepared here; a spouse whose return
-            isn't prepared here adds nothing to it, so if they lived alone all year too, prepare their return here as well.
+            depend on it. Line 20 is the couple's, on the return of the person preparing, when both Quebec returns are prepared here. A spouse who
+            lived outside Quebec adds nothing to it, nor does one whose return isn't prepared here: if they lived alone all year too, prepare
+            their return here as well.
           </InApp>
         </>
       ),
@@ -488,12 +489,14 @@ export const taxBasics: DocTopic = {
             on the worksheet. For the work premium, a spouse whose return isn't prepared here is never asked the status condition: if they
             qualify, they may claim it on their own return. Where your spouse's return isn't prepared here and a work premium could be payable,
             Personal info asks whether they were resident in Quebec on December 31. If they were, and your family income is under the most at
-            which a couple can get the work premium (column 1), Credits asks whether they had work income and, if not, whether they were
-            entitled to the amount for a severe and prolonged impairment (line 376), for the adapted work premium. A Yes to either leaves line
-            456 not worked out: it would need their return, so prepare it here too. With a No to both, the premium is worked out on your work
-            income alone. Over that most, the adapted work premium (column 2), whose most is higher, is worked out without their work income or
-            impairment, so it may be lower than Revenu Québec's: prepare their return here too. Each answer is a yes or a no, kept with that
-            year's return; the impairment one is health information. The senior credit's condition is met if you or your spouse meets it, so
+            which a couple can get the work premium (column 1), Credits asks whether they had work income (if you are entitled to the amount
+            for a severe and prolonged impairment yourself, only while your own work income is under the most the adapted work premium counts
+            for a couple) and, if not, whether they were entitled to that amount (line 376), for the adapted work premium, where that could
+            change it: not when you have it yourself, nor when your own work income is too low for an adapted work premium. A Yes to either
+            leaves line 456 not worked out: it would need their return, so prepare it here too. Otherwise, the premium is worked out on your
+            work income alone. Over that most, the adapted work premium (column 2), whose most is higher, is worked out without their work
+            income or impairment, so it may be lower than Revenu Québec's: prepare their return here too. Each answer is a yes or a no, kept with
+            that year's return; the impairment one is health information. The senior credit's condition is met if you or your spouse meets it, so
             that spouse can count there. The app has no question for your own or your spouse's prison condition of line 456 (a designated
             child's is in that question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the
             like, or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is answered.
@@ -575,8 +578,8 @@ export const taxBasics: DocTopic = {
             common-law partner, in the year of the death isn't asked: a split with the late spouse's final return isn't handled for them, so don't
             prepare their return here if they made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner
             died in the year while they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which the app doesn't
-            prepare yet (<DocLink to="tax-basics" section="quebec-year-end">Quebec: a spouse who died, dependent children and the impairment
-            amount</DocLink>).
+            prepare yet (<DocLink to="tax-basics" section="quebec-year-end">Quebec: a spouse who died, dependent children, the impairment
+            amount and living alone</DocLink>).
           </InApp>
         </>
       ),

@@ -327,14 +327,15 @@ lines:
   # Line 20 has no spouse condition: spouses who lived apart all year for a reason other than a breakdown of their
   # relationship (such as care in a CHSLD) may each have it, and a couple enters the same amount on both Schedules B
   # (guide, line 361). So it is the couple's, on the return of the person preparing, as TP1.361 claims Schedule B there.
-  # A spouse whose return isn't prepared here adds nothing: their part needs their own facts (figures, SUG-11527 §K).
+  # A spouse whose return isn't prepared here, or who lived outside Quebec, adds nothing: their part needs their own
+  # facts (figures, SUG-11527 §K).
   QCB.20:
     label: Amount for a person living alone
     formula: >-
       if(answer.qcLivedAlone, param.qcLivingAloneAmount, 0)
       + if(line.QC.couple == 1, if(spouse.answer.qcLivedAlone, param.qcLivingAloneAmount, 0), 0)
     source: >-
-      Schedule B, line 20: for you, and for your spouse when both returns are prepared here, living all year in a
+      Schedule B, line 20: for you, and for your spouse when both Quebec returns are prepared here, living all year in a
       self-contained dwelling you kept, alone or only with people under 18 or your children, grandchildren or
       great-grandchildren who are eligible students (Taxation Act s. 752.0.7.4; guide, line 361)
   QCB.22:
@@ -632,20 +633,27 @@ lines:
     source: "Schedule P, line 54: line 275 of your return, plus your spouse's net income if you had a spouse resident in Quebec on December 31"
   # A spouse resident in Quebec whose return isn't prepared here: under the most family income, their work income is
   # needed only when they had some (qcSpouseWorkIncome), and their impairment only for column 2, which this app works
-  # out with such a spouse only when they had none (qcSpouseImpairment; Taxi Lead's decision on SUG-11579, from
-  # SUG-11581's figures, Also found 1). Over that most, a couple gets no premium in column 1, so it isn't needed; column 2's
-  # most is higher (2026: $79,710 with a designated child, $27,370 + 20% of $26,170 ÷ 10%), and there a spouse's work
-  # income or impairment is left out, which can only give less.
+  # out with such a spouse only when they had none (qcSpouseImpairment, asked only after a No). Neither is asked where
+  # it can't change the premium: the work income with your own impairment once your work income reaches column 2's
+  # couple cap, as both columns then count the cap whatever the spouse earned; the impairment with your own, which opens
+  # column 2 at the couple's rates already, or where column 2, at a designated child's rate on this return's work income,
+  # is no more than its reduction (Taxi Lead's decision on SUG-11579, from SUG-11581's figures, Also found 1). Over that
+  # most, a couple gets no premium in column 1, so neither is needed; column 2's most is higher (2026: $79,710 with a
+  # designated child, $27,370 + 20% of $26,170 ÷ 10%), and there a spouse's work income or impairment is left out,
+  # which can only give less.
   QCP.49:
     label: Your spouse's work income
     formula: >-
       if(line.QCP.couple == 1, if(family.partnerInYear, spouse.line.QC.work,
       if(line.QCP.family < param.workPremiumMaxFamilyCouple,
-      if(answer.qcSpouseWorkIncome,
+      if((not answer.hasDisability or line.QC.work < param.adaptedWorkPremiumCapCouple) and answer.qcSpouseWorkIncome,
       unsupported("The work premium for a couple needs your spouse's work income: prepare their return here too"),
+      if(not answer.hasDisability
+      and round(max(0, min(line.QC.work, param.adaptedWorkPremiumCapCouple) - param.adaptedWorkPremiumExclusion) * param.adaptedWorkPremiumRateChildCouple, 2)
+      > round(max(0, line.QCP.family - param.adaptedWorkPremiumCapCouple) * param.workPremiumReductionRate, 2),
       if(answer.qcSpouseImpairment,
       unsupported("The adapted work premium with a spouse whose return isn't prepared here isn't handled by this app yet: prepare their return here too"),
-      0)), 0)), 0)
+      0), 0)), 0)), 0)
     source: >-
       Schedule P, line 49: the work income of your spouse resident in Quebec on December 31. Over the most family income a
       couple gets the work premium (column 1) at, it isn't asked; column 2's most is higher, and there this app leaves out

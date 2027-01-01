@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { formsToAdd } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
 
@@ -73,6 +74,12 @@ const spouseNotHere = (netIncome: string) => (input: EngineInput) => {
   delete input.answers.p2;
   input.slips = input.slips.filter((slip) => slip.person !== "p2");
   input.answers.p1!.spouseNetIncome = netIncome;
+};
+/** Charlie's pay on the T4 and the RL-1 set to `amount`. */
+const earning = (amount: string) => (input: EngineInput) => {
+  for (const slip of input.slips.filter((each) => each.person === "p1")) {
+    for (const box of ["14", "24", "26", "56", "A", "G", "I"]) if (box in slip.boxes) slip.boxes[box] = amount;
+  }
 };
 /** Charlie's work taken out: no T4 and no RL-1. */
 const noWork = (input: EngineInput) => {
@@ -242,7 +249,9 @@ describe("Quebec's work premium: a spouse resident in Quebec whose return isn't 
 
     it(`gives no premium and no refusal when neither of you worked (${year})`, () => {
       const { asked, unhandled, value } = evaluate(inQuebec(year, noWork, answering({ [WORK]: false, [IMPAIRMENT]: false })));
-      expect(asked("p1")).toEqual(expect.arrayContaining([IN_QUEBEC, WORK, IMPAIRMENT]));
+      expect(asked("p1")).toEqual(expect.arrayContaining([IN_QUEBEC, WORK]));
+      // With no work income of your own, the spouse's impairment can't change the premium, so it isn't asked.
+      expect(asked("p1")).not.toContain(IMPAIRMENT);
       expect(unhandled("p1")).toEqual(expect.not.arrayContaining([WORK_REFUSAL, IMPAIRMENT_REFUSAL]));
       expect(["QCP.49", "QCP.64", "QCP.87", "TP1.456"].map((id) => value("p1", id))).toEqual(["0", "0", "0", "0"]);
     });
@@ -259,6 +268,62 @@ describe("Quebec's work premium: a spouse resident in Quebec whose return isn't 
       expect(unhandled("p1")).toContain(IMPAIRMENT_REFUSAL);
       expect(unhandled("p1")).not.toContain(WORK_REFUSAL);
       expect(value("p1", "TP1.456")).toBeNull();
+    });
+
+    it(`doesn't ask about the spouse's impairment where it can't change the premium: a pension only, or your own impairment (${year})`, () => {
+      // A pension only: no work income of your own, so no premium in either column, whatever the spouse's impairment.
+      const pension = evaluate(inQuebec(year, noWork, answering({ [WORK]: false, [IMPAIRMENT]: true })));
+      expect(pension.asked("p1")).not.toContain(IMPAIRMENT);
+      for (const refusal of [WORK_REFUSAL, IMPAIRMENT_REFUSAL]) expect(pension.unhandled("p1")).not.toContain(refusal);
+      expect(["QCP.49", "QCP.87", "TP1.456"].map((id) => pension.value("p1", id))).toEqual(["0", "0", "0"]);
+      // Column 2 gives nothing even with the spouse's impairment: 20% of $9,000 less $1,200, $1,560, is no more than 10% of
+      // a family income of about $58,900 over the couple's $26,946 (2025) or $27,370.
+      const reduced = evaluate(inQuebec(year, answering({ [WORK]: false, [IMPAIRMENT]: true, spouseNetIncome: "50500" })));
+      expect(reduced.asked("p1")).toContain(WORK);
+      expect(reduced.asked("p1")).not.toContain(IMPAIRMENT);
+      expect(reduced.unhandled("p1")).not.toContain(IMPAIRMENT_REFUSAL);
+      expect(reduced.value("p1", "QCP.49")).toBe("0");
+      // Your own impairment opens column 2 already, at the couple's rate, so the spouse's changes nothing: 13.6% of $9,000
+      // less $1,200, $1,060.80, with no reduction under the couple's $26,946 (2025) or $27,370.
+      const own = evaluate(inQuebec(year, answering({ [WORK]: false, [IMPAIRMENT]: true, hasDisability: true })));
+      expect(own.asked("p1")).not.toContain(IMPAIRMENT);
+      expect(own.unhandled("p1")).not.toContain(IMPAIRMENT_REFUSAL);
+      expect(["QCP.couple", "QCP.adapted", "QCP.72_2", "QCP.83_2", "QCP.84_2", "TP1.456"].map((id) => own.value("p1", id))).toEqual([
+        "1",
+        "1",
+        "7800",
+        "0",
+        "1060.8",
+        "1060.8",
+      ]);
+    });
+
+    it(`doesn't ask about the spouse's work income with your own impairment over column 2's couple cap: it can't change the premium (${year})`, () => {
+      // With your own impairment, both columns count the couple's cap once your work income reaches column 2's, $26,946
+      // (2025) or $27,370, whatever the spouse earned: at the cap neither question is asked, and even a Yes doesn't refuse.
+      const cap = year === 2025 ? 26946 : 27370;
+      const at = evaluate(inQuebec(year, earning(String(cap)), answering({ hasDisability: true, [WORK]: true, [IMPAIRMENT]: true })));
+      for (const question of [WORK, IMPAIRMENT]) expect(at.asked("p1")).not.toContain(question);
+      for (const refusal of [WORK_REFUSAL, IMPAIRMENT_REFUSAL]) expect(at.unhandled("p1")).not.toContain(refusal);
+      // 13.6% of the cap less $1,200, less 10% of the family income over the cap.
+      expect(["QCP.couple", "QCP.49", "QCP.72_2", "QCP.76_2"].map((id) => at.value("p1", id))).toEqual([
+        "1",
+        "0",
+        String(cap - 1200),
+        year === 2025 ? "3501.46" : "3559.12",
+      ]);
+      const family = Number(at.value("p1", "QCP.family"));
+      expect(family).toBe(Number(at.value("p1", "TP1.275")) + 10000);
+      expect(Number(at.value("p1", "QCP.83_2"))).toBeCloseTo((family - cap) / 10, 1);
+      // A dollar under it, the spouse's work income could still count in column 2: asked, and its Yes refuses.
+      const under = evaluate(inQuebec(year, earning(String(cap - 1)), answering({ hasDisability: true, [WORK]: true })));
+      expect(under.asked("p1")).toContain(WORK);
+      expect(under.unhandled("p1")).toContain(WORK_REFUSAL);
+      // Without your own impairment, the spouse's could open column 2, and it is asked only after a No about their work
+      // income: so that is still asked at the cap.
+      const unimpaired = evaluate(inQuebec(year, earning(String(cap)), answering({ [WORK]: false, [IMPAIRMENT]: false })));
+      expect(unimpaired.asked("p1")).toEqual(expect.arrayContaining([WORK, IMPAIRMENT]));
+      for (const refusal of [WORK_REFUSAL, IMPAIRMENT_REFUSAL]) expect(unimpaired.unhandled("p1")).not.toContain(refusal);
     });
 
     it(`doesn't ask about the spouse's work income over the most a couple gets the premium at, or of a couple prepared together (${year})`, () => {
@@ -425,6 +490,22 @@ describe("Quebec: the amount for a person living alone (Schedule B line 20) and 
       expect([unanswered.value("p1", "QCD.12"), unanswered.status("p1", "QCD.12")]).toEqual(["0", "estimate"]);
       // The TP-1's amounts don't wait for it.
       expect(unanswered.status("p1", "TP1.478")).toBe(care.status("p1", "TP1.478"));
+    });
+
+    it(`says on Schedule D which box to tick on line 12: Yes for a Yes, No for a No (${year})`, () => {
+      const rules = rulesFor("ca", year)!;
+      const input = inputOf("qc-living-alone-spouse-in-care-centre", year);
+      const scheduleD = (personId: string) =>
+        formsToAdd(rules, new Evaluation(rules, input), personId).filter((each) => each.form.startsWith("Schedule D,")).map((each) => each.why);
+      // Réjean lived alone at home (Yes); Monique, in a CHSLD, didn't (No).
+      const [yes, ...moreYes] = scheduleD("p1");
+      expect(moreYes).toEqual([]);
+      expect(yes).toContain(`On line 12, tick Yes: you lived alone in a dwelling throughout ${year} (or only with people under 18)`);
+      expect(yes).not.toContain("tick No");
+      const [no, ...moreNo] = scheduleD("p2");
+      expect(moreNo).toEqual([]);
+      expect(no).toContain(`On line 12, tick No: you didn't live alone in a dwelling throughout ${year}`);
+      expect(no).not.toContain("tick Yes");
     });
 
     it(`doesn't ask Schedule D's question on a return that has no Schedule D (${year})`, () => {

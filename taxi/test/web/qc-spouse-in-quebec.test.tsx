@@ -1,4 +1,6 @@
 import "./setup.ts";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -94,5 +96,28 @@ describe("Quebec's work premium's spouse and Schedule D line 12, on the page", (
     const forms = await screen.findByRole("region", { name: "Your forms" });
     const toAdd = within(forms).getByRole("list", { name: "Forms to fill in yourself" });
     expect(toAdd.textContent).toContain("On line 12, tick No: you didn't live alone in a dwelling throughout 2026");
+  });
+
+  it("names the renamed Quebec section by its new title where the Docs refer to it, in the app and in the public docs", async () => {
+    const title = "Quebec: a spouse who died, dependent children, the impairment amount and living alone";
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 2, name: title });
+    const links = [...screen.getByRole("article").querySelectorAll("a")].filter((link) => link.getAttribute("href")?.includes("quebec-year-end"));
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.textContent!.replace(/\s+/g, " ")).toBe(title);
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(page).toContain(`## ${title}`);
+    expect(page).toContain(`(see "${title}", above)`);
+  });
+
+  it("say line 20 is the couple's only when both Quebec returns are prepared here, in the app and in the public docs", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const inApp = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const text of [inApp, page]) {
+      expect(text).toContain("Line 20 is the couple's, on the return of the person preparing, when both Quebec returns are prepared here.");
+      expect(text).toContain("A spouse who lived outside Quebec adds nothing to it, nor does one whose return isn't prepared here");
+    }
   });
 });

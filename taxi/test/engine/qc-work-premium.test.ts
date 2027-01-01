@@ -141,6 +141,23 @@ describe("Quebec's work premium: who is asked (SUG-11580)", () => {
     }));
     expect([noSlip.value("p1", "QCP.student"), noSlip.value("p1", "TP1.456")]).toEqual(["0", "1113.6"]);
   });
+
+  it("gives column 2 to an eligible individual under 18 with the impairment, or whose eligible spouse under 18 has it", () => {
+    // Column 2 has no age test of its own (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c): an emancipated
+    // 16-year-old with line 376's impairment gets 13.6% of $8,000 less $1,200, with no reduction, not column 1's $649.60.
+    const emancipated = evaluate(caseOf("qc-work-premium-under-18", answering({ hasDisability: true, [MINOR]: true, [STUDENT]: "no", [COUNTED]: false, [STATUS]: "yes" })));
+    expect([emancipated.value("p1", "QCP.adapted"), emancipated.value("p1", "TP1.456")]).toEqual(["1", "924.8"]);
+    // The spouse with the impairment is 17 (asked whether someone counts them as their child): the one who works claims
+    // the same column 2 as with an adult spouse.
+    const adult = evaluate(caseOf("qc-couple-adapted-work-premium")).value("p1", "TP1.456");
+    const minor = evaluate(caseOf("qc-couple-adapted-work-premium", (input) => {
+      input.people[1]!.birthDate = "2009-03-28";
+      answering({ [COUNTED]: false }, "p2")(input);
+    }));
+    expect([minor.value("p1", "QCP.adapted"), minor.value("p2", "QCP.adapted")]).toEqual(["1", "1"]);
+    expect(minor.value("p1", "TP1.456")).toBe(adult);
+    expect(Number(adult)).toBeGreaterThan(0);
+  });
 });
 
 describe("Quebec's work premium: the status condition (SUG-11947)", () => {

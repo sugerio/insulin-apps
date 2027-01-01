@@ -100,7 +100,8 @@
 "qcGroupDrugPlan":true,
 "childCareExpenses":"14000",
 "dependantNetIncome":"0",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no"
 }
 }
 },
@@ -1110,7 +1111,8 @@
 "childActivityFees":"300",
 "childCareExpenses":"3000",
 "dependantNetIncome":"0",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no"
 }
 }
 },

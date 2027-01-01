@@ -6,8 +6,10 @@
 # Schedule A line 2), F1040.6b (A10), Form 1099-INT boxes 3 and 8 and Form 1099-DIV boxes 1a and 12 (A1, A12),
 # US.ownPensionTaxable (A14), SA.1, SA.5b, SA.5c, SA.8a, SA.8b, SA.8d, SA.11 and SA.12 (Kansas Schedule A), US.boxes
 # (the additional standard deduction), DEP.dependent (the dependants), S3.2 (line 14), F1040.27a and F1040.32b (the earned
-# income tax credit and R-KS4), ST.ownWithheld (line 19), and for the filing requirement F1040.1z, 2b, 3b, 4b, 5b, 6b
-# and 7a, SC.7, SE.4a, F1040.17, F1040.23, F8889.14a, US.earnedIncome and US.unearnedIncome.
+# income tax credit and R-KS4), ST.ownWithheld (line 19), US.foreignTax and S3.1 (the worksheet's note on foreign tax),
+# and for the filing requirement F1040.1z, 2b, 3b, 4b, 5b and 6b, S1.8t, US.capitalGainDistributions, the 1099-B
+# summaries' proceeds and cost, SC.7, SE.4a, F1040.17, F1040.23, F8889.14a, US.dependentEarned, US.ownBoxes,
+# US.claimable and the spouse's itemizing (US.itemizes, spouseItemizes).
 #
 # Lines that are always 0 in Taxi's scope aren't defined (SUG-11014 §10): Form K-40's lines 9 to 11 (a nonresident's,
 # and the lump-sum tax of Form 4972, which the federal return refuses), 13 and 15 (refused), 23 to 26 (refused, or an
@@ -44,28 +46,64 @@ lines:
     label: Kansas refund, less the amount owed
     formula: "line.K40.43 - line.K40.32"
 
-  # Who must file (SUG-11014 §1): K.S.A. 79-3220(a)(1), anyone required to file a federal return, or whose gross income
-  # exceeds their Kansas standard deduction and personal exemption (with head of household's $2,320, as the booklet's
-  # table has it). Where it is 0, print.ts's note says Kansas doesn't ask for the return.
+  # Who must file (SUG-11014 §1; SUG-12740 §2): K.S.A. 79-3220(a)(1), anyone required to file a federal return, or whose
+  # gross income exceeds their Kansas standard deduction and personal exemption (with head of household's $2,320, as the
+  # booklet's table has it). Someone it doesn't require "shall not be liable for any tax" (Chengjun Yuan, SUG-12482 Q1,
+  # card 18178ce0): line 8's tax is then 0 (K40.8). So "not required" is worked out exactly both ways, on Louisiana's
+  # model (LAR.requiredByFacts, LAR.federalRequired): from Taxi's facts (Charts A, B and C of the Form 1040 instructions),
+  # then by asking what Taxi doesn't know (ksJointApartAtYearEnd, ksFederalOtherTest), and scope.yaml refuses what it
+  # can't tell (KSSCOPE.requirement, R-KS7), each only where Kansas's requirement could change line 8 (KSR.stake). Gross
+  # income is one measure for both tests: 79-32,109(a)(1) gives the term the meaning of the Code's comparable context,
+  # the filing requirement of 26 U.S.C. 6012, whose gross income counts each sale's gain without the losses, a business
+  # at its gross income and a main home's excluded gain (6012(c)). Taxi's 2026 federal return has no other income than
+  # these lines: unemployment, rent, gambling and other sales are refused (SCOPE.otherIncome, hasOtherSales). Where
+  # KSR.required is 0, print.ts's note says Kansas doesn't ask for the return.
   KSR.grossIncome:
-    label: Gross income, as the federal return shows it
+    label: Gross income for Kansas's filing requirement, each sale's gain at the least it can be
     formula: >-
       if(line.KSR.return == 0, 0, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.6b + max(0, line.F1040.7a) + line.S1.8t + line.SC.7 + if(line.KSR.joint == 1, spouse.line.SC.7, 0))
+      + line.F1040.6b + line.S1.8t + line.US.capitalGainDistributions + max(0, line.SC.7)
+      + max(0, line.US.ownShortProceeds - line.US.ownShortCost) + max(0, line.US.ownLongProceeds - line.US.ownLongCost)
+      + if(line.KSR.joint == 1, max(0, spouse.line.SC.7) + max(0, spouse.line.US.ownShortProceeds - spouse.line.US.ownShortCost)
+      + max(0, spouse.line.US.ownLongProceeds - spouse.line.US.ownLongCost), 0))
     source: >-
-      IRC 61, whose meaning K.S.A. 79-32,109(a)(1) gives the term (SUG-11014 §1): Form 1040 lines 1z, 2b, 3b, 4b, 5b and
-      6b, line 7a when a gain, Schedule 1 line 8t (a W-2 pension from a nonqualified plan) and Schedule C line 7; both
-      spouses' on a joint return
+      K.S.A. 79-32,109(a)(1): "the same meaning as when used in a comparable context in the federal internal revenue
+      code", here 26 U.S.C. 6012 (with (c): a main home's excluded gain counts) and IRC 61; [I1040] p. 12, Chart A's note
+      **: Form 1040 lines 1z, 2b, 3b, 4b, 5b and 6b (the taxable part of social security, IRC 86), Schedule 1 line 8t (a
+      W-2 pension from a nonqualified plan), capital gain distributions, each sale's gain "but not losses" (each 1099-B
+      summary's at least its proceeds less its cost) and a business's Schedule C line 7, not its net profit; both
+      spouses' on a joint return (SUG-12740 §2.1)
+  # A 1099-B is a summary of a part of Form 8949 (box A or D): its gain is at least the summary's, never below 0, and at
+  # most its proceeds (a basis is never below 0), so gross income may hide up to min(proceeds, cost) more of each summary.
+  # KSSCOPE.requirement refuses only where that much more could require the return.
+  KSR.saleGainMore:
+    label: Gain the 1099-B summaries could hold beyond what gross income counts of them, at most
+    formula: >-
+      if(line.KSR.return == 0, 0, min(line.US.ownShortProceeds, line.US.ownShortCost) + min(line.US.ownLongProceeds, line.US.ownLongCost)
+      + if(line.KSR.joint == 1, min(spouse.line.US.ownShortProceeds, spouse.line.US.ownShortCost)
+      + min(spouse.line.US.ownLongProceeds, spouse.line.US.ownLongCost), 0))
+    source: "[I1040] p. 12, Chart A's note **: gains count, not reduced by losses; SUG-12740 §2.1, as Louisiana's LAR.saleGainMore (tax check SUG-12158 S1)"
+  KSR.grossMost:
+    label: Gross income for Kansas's filing requirement with each 1099-B summary's whole proceeds counted as gain
+    formula: "line.KSR.grossIncome + line.KSR.saleGainMore"
   KSR.threshold:
     label: Kansas standard deduction and personal exemption for the filing status
     formula: "line.KSR.standard + line.K40.personal + line.K40.hoh"
     source: >-
-      K.S.A. 79-3220(a)(1); [IP26] p. 3: single $12,765, joint $26,560, head of household $17,660, separate $13,280, more
-      at 65 or blind
+      K.S.A. 79-3220(a)(1): "gross income exceeds the sum of such individual's applicable Kansas standard deduction amount
+      and Kansas personal exemption amount"; [IP26] p. 3's table: single $12,765, joint $26,560, head of household
+      $17,660, separate $13,280, more at 65 or blind: the standard deduction, the $9,160 or $18,320 exemption and head of
+      household's $2,320, no dependant's. The table's figures are followed (Chengjun Yuan, SUG-12482 Q1). Read by its
+      words, the statute would count each dependant's and newborn's $2,320 (79-32,121(a)(3), (4): "a personal
+      exemption") and not head of household's ((b)(1): "an additional Kansas exemption"): KSR.thresholdStatute, and the
+      worksheet's note where that would change line 8
   KSR.kansasRequired:
     label: Gross income exceeds the Kansas standard deduction and personal exemption (1 for yes)
     formula: "if(line.KSR.return == 1 and line.KSR.grossIncome > line.KSR.threshold, 1, 0)"
-    source: "K.S.A. 79-3220(a)(1): \"whose gross income exceeds the sum of such individual's applicable Kansas standard deduction amount and Kansas personal exemption amount\""
+    source: >-
+      K.S.A. 79-3220(a)(1): "whose gross income exceeds the sum of such individual's applicable Kansas standard deduction
+      amount and Kansas personal exemption amount": at the threshold, Kansas doesn't require the return ([IP26] p. 3:
+      "unless your gross income is over")
   KSR.chartA:
     label: Gross income at which the federal return must be filed for the filing status and age (Chart A)
     formula: >-
@@ -74,31 +112,120 @@ lines:
       * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried)))
     source: >-
       [I1040] p. 12, Chart A (2026): single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household
-      $24,150 or $26,200; qualifying surviving spouse $32,200 or $33,850; married filing separately $5
-  # Chart B for someone who can be claimed (its single figures, which only say required more often), Chart C's net
-  # earnings from self-employment, and Chart C's other tests the federal return meets (a tax on Schedule 2 or the
-  # alternative minimum tax, an HSA distribution), as Colorado's CO.required counts them (SUG-11014 open point 6).
-  KSR.federalRequired:
-    label: The federal return must be filed (1 for yes)
+      $24,150 or $26,200; qualifying surviving spouse $32,200 or $33,850; married filing separately $5. Kansas's own
+      thresholds are lower for every status but married filing separately, so of Chart A only the $5 ever decides
+      (SUG-12740 §2.3)
+  # Chart B, for someone another taxpayer can claim as a dependant, claimed or not (canBeClaimed), not filing jointly:
+  # each box of line 12d (65 or older, blind) adds the additional amount to every test, $2,050 single and $1,650 married
+  # (SUG-12461 F27). A joint return with someone who can be claimed has no row of its own (6012(a)(1)(A)'s last sentence):
+  # KSSCOPE.requirement refuses it where line 8 could change.
+  KSR.unearned:
+    label: Unearned income for the federal filing requirement of a dependant (Chart B), each sale's gain at the least it can be
+    formula: >-
+      if(line.KSR.return == 0 or line.KSR.joint == 1, 0, line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
+      + line.F1040.6b + line.US.capitalGainDistributions + max(0, line.US.ownShortProceeds - line.US.ownShortCost)
+      + max(0, line.US.ownLongProceeds - line.US.ownLongCost))
+    source: >-
+      [I1040] p. 13, Chart B: unearned income "includes taxable interest, ordinary dividends, and capital gain
+      distributions. It also includes unemployment compensation, taxable social security benefits, pensions, annuities",
+      and gains
+  KSR.spouseItemizesFederal:
+    label: Your spouse files a separate federal return and itemizes on it (1 for yes; Chart B's married rows)
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, spouse.line.US.itemizes,
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, 0)))
+    source: >-
+      [I1040] p. 13, Chart B, married dependents: "your gross income was at least $5 and your spouse files a separate
+      return and itemizes deductions"; 26 U.S.C. 6012(a)(1)(C)(ii) with 63(c)(6)
+  KSR.requiredByFacts:
+    label: A federal return is required by Charts A, B and C from what Taxi knows (1 for yes)
+    # Chart C: a special tax (the alternative minimum tax and the excess advance premium credit repayment on line 17; line
+    # 23's other taxes), an HSA distribution, or net earnings from self-employment of $400 or more, each spouse's own.
+    # Chart B (someone who can be claimed, not filing jointly): unearned income over $1,350, earned income over $16,100,
+    # gross income over the larger of $1,350 and earned income (up to $15,650) plus $450, each with the additional amount
+    # for each box, and married, gross income of $5 or more with a spouse who files separately and itemizes. Its gross
+    # income counts a business at Schedule C line 7, and its earned income is the Standard Deduction Worksheet for
+    # Dependents' (US.dependentEarned), as Louisiana's (tax check SUG-12158 M2). Chart A otherwise.
     formula: >-
       if(line.KSR.return == 0, 0,
-      if(line.SE.4a >= param.seMinimum or (line.KSR.joint == 1 and spouse.line.SE.4a >= param.seMinimum), 1,
-      if(line.F1040.17 > 0 or line.F1040.23 > 0 or line.F8889.14a + if(line.KSR.joint == 1, spouse.line.F8889.14a, 0) > 0, 1,
-      if(line.US.claimable == 1,
-      if(line.US.unearnedIncome > param.dependentMinimum or line.US.earnedIncome > param.standardSingle
-      or line.KSR.grossIncome > max(param.dependentMinimum, min(line.US.earnedIncome, param.standardSingle - param.dependentEarnedAdd)
-      + param.dependentEarnedAdd), 1, 0),
+      if(line.F1040.17 > 0 or line.F1040.23 > 0 or line.F8889.14a > 0 or line.SE.4a >= param.seMinimum
+      or (line.KSR.joint == 1 and (spouse.line.F8889.14a > 0 or spouse.line.SE.4a >= param.seMinimum)), 1,
+      if(line.US.separate == 1, if(answer.canBeClaimed,
+      if(line.KSR.unearned > param.dependentMinimum + line.US.ownBoxes * param.additionalMarried
+      or line.US.dependentEarned > param.standardSeparate + line.US.ownBoxes * param.additionalMarried
+      or (line.KSR.grossIncome >= param.ksChartASeparate and line.KSR.spouseItemizesFederal == 1)
+      or line.KSR.grossIncome > max(param.dependentMinimum, min(line.US.dependentEarned, param.standardSeparate - param.dependentEarnedAdd)
+      + param.dependentEarnedAdd) + line.US.ownBoxes * param.additionalMarried, 1, 0),
+      if(line.KSR.grossIncome >= param.ksChartASeparate, 1, 0)),
+      if(line.KSR.joint == 0 and answer.canBeClaimed,
+      if(line.KSR.unearned > param.dependentMinimum + line.US.ownBoxes * param.additionalUnmarried
+      or line.US.dependentEarned > param.standardSingle + line.US.ownBoxes * param.additionalUnmarried
+      or line.KSR.grossIncome > max(param.dependentMinimum, min(line.US.dependentEarned, param.standardSingle - param.dependentEarnedAdd)
+      + param.dependentEarnedAdd) + line.US.ownBoxes * param.additionalUnmarried, 1, 0),
       if(line.KSR.grossIncome >= line.KSR.chartA, 1, 0)))))
     source: >-
-      [I1040] pp. 12-14: Chart A; Chart B (unearned income over $1,350, earned income over $16,100, or gross income over
-      the larger of $1,350 and earned income, up to $15,650, plus $450); Chart C, item 3 (net earnings from self-employment
-      of $400 or more)
+      [I1040] pp. 12-14: Chart A (gross income at least the threshold); Chart B for single dependents (each figure plus
+      $2,050 a box) and for married dependents (each figure plus $1,650 a box, and gross income of $5 or more when the
+      spouse files a separate return and itemizes); Chart C, items 1 to 3; SUG-12740 §2.3
+  # Whether Kansas's requirement could change line 8: the tax the larger deduction leaves, or, married and not filing
+  # jointly, either method's, as 79-32,115(g) can bind its method to the spouse's. It can't where the spouse in this year
+  # is a head of household under IRC 7703(b) (KSR.unbound frees this return), nor where the spouse's separate Kansas
+  # return is here with no Kansas tax by either method and this return has no care credit: choosing together then comes
+  # down to this return's own lower cost (tax check SUG-13825, fix 1 and L3). Where it is 0 the requirement changes no
+  # amount, on this return or the spouse's, so nothing more is asked or refused (SUG-12740 §2.4). It reads neither
+  # KSR.required, the questions nor the spouse's KSR.stake, so no cycle; the spouse's lines only where their return is here.
+  KSR.stake:
+    label: Kansas's filing requirement could change line 8's tax (1 for yes)
+    formula: >-
+      if(line.KSR.return == 0, 0, if(if(if(line.US.marriedNotJoint == 0, 0,
+      if(family.partnerInYear, if(spouse.line.US.livingApart == 1, 0,
+      if(line.KSR.spouseInTaxi == 1 and line.KSR.careFull == 0, if(max(spouse.line.KSR.taxStandard, spouse.line.KSR.taxItemized) > 0, 1, 0), 1)), 1)) == 1,
+      max(line.KSR.taxStandard, line.KSR.taxItemized), min(line.KSR.taxStandard, line.KSR.taxItemized)) > 0, 1, 0))
+    source: "K.S.A. 79-3220(a)(1); 79-32,115(g); SUG-12740 §2.4; tax check SUG-13825"
+  # Where the facts don't require a federal return, Kansas's own test doesn't require the return and line 8 could change,
+  # Taxi asks what it doesn't know, of the person preparing, in this order: filing jointly, nobody claimable and gross
+  # income of $5 or more (each sale's whole proceeds counted), whether the spouses lived apart at the end of the year
+  # (Chart A's note ***; a Yes requires the return where gross income is $5 or more without the sales, and where only the
+  # sales could make it $5, KSSCOPE.requirement refuses); then, the return still not required, Chart C's tests Taxi
+  # doesn't see (church employee income, section 965, a clean vehicle credit transferred to a dealer, an Archer or
+  # Medicare Advantage MSA distribution). A Yes to either requires the return.
+  KSR.federalRequired:
+    label: The federal return must be filed, as far as Kansas's requirement needs it (1 for yes)
+    formula: >-
+      if(line.KSR.return == 0, 0, if(line.KSR.requiredByFacts == 1, 1,
+      if(line.KSR.kansasRequired == 1 or line.KSR.stake == 0, 0,
+      if(line.KSR.joint == 1 and line.US.claimable == 0 and line.KSR.grossMost >= param.ksChartASeparate
+      and answer.ksJointApartAtYearEnd and line.KSR.grossIncome >= param.ksChartASeparate, 1,
+      if(answer.ksFederalOtherTest, 1, 0)))))
+    source: >-
+      [I1040] p. 12, Chart A, note ***: "If you didn't live with your spouse at the end of 2026 (or on the date your spouse
+      died) and your gross income was at least $5, you must file a return regardless of your age"; p. 14, Chart C;
+      SUG-12740 §2.4
   KSR.required:
-    label: Kansas requires this Form K-40 (1 for yes)
+    label: Kansas requires this Form K-40, as far as its amounts depend on it (1 for yes)
     formula: "if(line.KSR.kansasRequired == 1 or line.KSR.federalRequired == 1, 1, 0)"
     source: >-
       K.S.A. 79-3220(a)(1): "Each individual required to file a federal income tax return and any other individual whose
-      gross income exceeds ..."; [IP26] p. 3: a return is filed to get back Kansas tax withheld, whatever the income
+      gross income exceeds ..."; [IP26] p. 3: a return is filed to get back Kansas tax withheld, whatever the income.
+      Where KSR.stake is 0 no amount depends on it, and Taxi doesn't ask what it doesn't know (SUG-12740 §2.7, O7)
+  # The threshold by the statute's own words (KSR.threshold's source): each dependant's, newborn's and stillbirth's $2,320
+  # counted (79-32,121(a)(3), (4): "a personal exemption"), head of household's and a disabled veteran's not ((b): "an
+  # additional Kansas exemption"). Only for the worksheet's note, where that reading would change whether Kansas requires
+  # the return and line 8 could change: line 8's tax where Kansas's own test requires the return, else KSR.stake (SUG-12740
+  # §3; tax check SUG-13825, fix 2).
+  KSR.thresholdStatute:
+    label: Kansas standard deduction and personal exemptions, as K.S.A. 79-32,121 names them
+    formula: "line.KSR.standard + line.K40.personal + line.K40.dependentsAmount + line.K40.bornAmount + line.K40.stillbornAmount"
+    source: "K.S.A. 79-3220(a)(1) with 79-32,121(a)(1) to (4) and (b); SUG-12740 §3"
+  KSR.thresholdReading:
+    label: Kansas's requirement would differ by the statute's own reading of the threshold, and line 8 could change (1 for yes)
+    formula: >-
+      if(line.KSR.return == 1 and line.KSR.federalRequired == 0 and if(line.KSR.kansasRequired == 1, line.KSR.tax, line.KSR.stake) > 0
+      and if(line.KSR.grossIncome > line.KSR.threshold, 1, 0) + if(line.KSR.grossIncome > line.KSR.thresholdStatute, 1, 0) == 1, 1, 0)
+    source: >-
+      SUG-12740 §3 ("only where a return's Kansas test differs between them, no federal return is required, and the tax
+      would be over 0"): Chengjun Yuan, SUG-12482 Q1 ("keep IP26 p. 3's table figures ... Add a note naming the statute's own
+      reading")
 
   # Schedule S, Part A (SUG-11014 §3). Each person's own answers and forms, read from their own record; a joint return adds
   # the spouse's.
@@ -300,7 +427,13 @@ lines:
       if(line.KSR.return == 0 or line.KSR.together == 1, 0,
       if(line.KSR.unbound == 1, if(line.KSA.14 > line.KSR.standard, 1, 0),
       if(answer.ksSpouseItemizes == "itemizes", 1, if(answer.ksSpouseItemizes == "standard", 0,
-      if(line.KSA.14 > line.KSR.standard, 1, 0)))))
+      if(answer.ksSpouseItemizes == "headOfHousehold",
+      if(family.partnerInYear,
+      unsupported("Your spouse's return in this year is married filing separately, so they aren't a head of household considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a Kansas return, on Deductions"),
+      if(line.US.considerUnmarried == 1,
+      unsupported("Your spouse was a nonresident alien, who can't file as head of household (IRC 2(b)(3)(A)), so they aren't one considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a Kansas return, on Deductions"),
+      if(line.KSA.14 > line.KSR.standard, 1, 0))),
+      if(line.KSA.14 > line.KSR.standard, 1, 0))))))
   KSR.itemizes:
     label: Kansas itemized deductions are taken (1 for yes)
     formula: >-
@@ -322,7 +455,10 @@ lines:
       the larger (SUG-12511 M1). Someone considered unmarried under IRC 7703(b) (US.livingApart), and their spouse, aren't
       bound: each takes the larger. That extends Chengjun Yuan's reading of New York's 615(b)(1) (SUG-10883) to Kansas,
       where 79-32,109(a)(1) gives "husband and wife" the Code's meaning (IRC 63(g), 7703); no Kansas text names this filer
-      (SUG-12487; Taxi Lead, SUG-12482)
+      (SUG-12487; Taxi Lead, SUG-12482). So does the answer that the spouse whose return isn't here is one
+      (ksSpouseItemizes "headOfHousehold", Chengjun Yuan on SUG-12482, card 18178ce0, on New York's nySpouseNyReturn
+      terms), refused where the answers show the spouse can't be: their return is in this year (married filing
+      separately, or 7703(b) would have unbound it), or they were a nonresident alien (IRC 2(b)(3)(A))
   K40.4:
     label: Standard deduction or itemized deductions
     formula: "if(line.KSR.return == 0, 0, if(line.KSR.itemizes == 1, line.KSA.14, line.KSR.standard))"
@@ -409,14 +545,24 @@ lines:
     source: "Form K-40 (2026), line 7: \"if less than zero, enter 0\""
 
   # Lines 8 and 12: the tax, with the refusals (KSSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked
-  # out from here.
+  # out from here. Where Kansas doesn't require the return, its tax is 0 (K.S.A. 79-3220(a)(1): "shall not be liable for
+  # any tax", notwithstanding the rest of the act; Chengjun Yuan, SUG-12482 Q1): only line 8's tax, so every refusal
+  # still stops the printing. The lines after it follow the form's arithmetic: the credit for child and dependent care
+  # is 0, at most line 12, and the earned income tax credit is all refunded on line 22, the excess over a liability of 0
+  # (79-32,205(b); SUG-12740 §1).
   KSR.tax:
     label: Kansas tax on the taxable income
     formula: "if(line.KSR.itemizes == 1, line.KSR.taxItemized, line.KSR.taxStandard)"
   K40.8:
     label: Tax
-    formula: "if(line.KSR.return == 1, line.KSR.tax + line.KSSCOPE.return, 0)"
-    source: "Form K-40 (2026), line 8; [IP26] p. 7"
+    formula: "if(line.KSR.return == 1, if(line.KSR.required == 1, line.KSR.tax, 0) + line.KSSCOPE.return, 0)"
+    source: >-
+      Form K-40 (2026), line 8; [IP26] p. 7; K.S.A. 79-3220(a)(1): "all individuals not required to file a Kansas income
+      tax return hereunder shall not be liable for any tax imposed pursuant to such act"
+  KSR.notLiable:
+    label: Kansas doesn't require the return, so line 8 is 0 although the form's arithmetic shows tax (1 for yes)
+    formula: "if(line.KSR.return == 1 and line.KSR.required == 0 and line.KSR.tax > 0, 1, 0)"
+    source: "K.S.A. 79-3220(a)(1); SUG-12740 §1.4"
   K40.12:
     label: "Form K-40, line 12: total income tax"
     formula: "line.K40.8"
@@ -428,10 +574,11 @@ lines:
     formula: "if(answer.hasValidSSN, 1, if(answer.tin == \"ssn\", 1, 0))"
     source: "K.S.A. 79-32,265(a): a social security number issued to the individual, valid for employment or not (SUG-11014 open point 5)"
   # Whether a credit would be over 0, before the numbers are tested: the care credit, where the method taken leaves tax for
-  # it to take (with both separate returns choosing together, where the credit weighs in the choice, either method), or the
-  # earned income tax credit. The spouse not in Taxi is asked about their number, and the filer about the year theirs was
-  # issued, only then, and the worksheet says why Kansas allows no credit only then. (Each method's tax, and the method
-  # taken apart from the credits, read neither the numbers nor the credits.)
+  # it to take (with both separate returns choosing together, where the credit weighs in the choice, either method) and
+  # Kansas requires the return (else line 8 is 0, and so is the care credit: SUG-12740 §1.5), or the earned income tax
+  # credit. The spouse not in Taxi is asked about their number, and the filer about the year theirs was issued, only then,
+  # and the worksheet says why Kansas allows no credit only then. (Each method's tax, the method taken apart from the
+  # credits and KSR.required read neither the numbers nor the credits.)
   KSR.careFull:
     label: Kansas credit for child and dependent care expenses before the tax limits it
     formula: "if(line.KSR.return == 1, round(line.S3.2 * param.ksCareRate, 0), 0)"
@@ -448,7 +595,7 @@ lines:
   KSR.wouldCredit:
     label: A Kansas credit would be more than 0, before the numbers are tested (1 for yes)
     formula: >-
-      if(line.KSR.return == 1 and ((line.KSR.careFull > 0 and line.KSR.creditTax > 0)
+      if(line.KSR.return == 1 and ((line.KSR.careFull > 0 and line.KSR.creditTax > 0 and line.KSR.required == 1)
       or round(line.F1040.27a * param.ksEitcRate, 0) > 0), 1, 0)
   KSR.spouseSsn:
     label: Your spouse, married and not filing jointly, has a social security number (1 for yes)
@@ -570,6 +717,18 @@ lines:
     label: Kansas tax due less withholding and credits is $500 or more, so Schedule K-210's penalty may apply (1 for yes)
     formula: "if(line.KSR.return == 1 and line.K40.18 - line.K40.19 - line.K40.22 >= param.ksPenaltyThreshold, 1, 0)"
     source: "[IP26] p. 4: \"If your total tax due less withholding and tax credits is at least $500, you may be subject to a penalty for underpayment of estimated tax\""
+  # Foreign tax on Forms 1099 that the federal credit doesn't use: Kansas credits tax paid to a foreign country on income it
+  # taxes, less the federal credit allowable (K.S.A. 79-32,111(a) with 79-3271(i); [IP26] p. 7, line 13), which Taxi
+  # doesn't work out (SUG-12511 L1). Without Form 1116 the federal credit is at most the regular tax (S3.1), so the rest
+  # is left over; with it, Canada's tax left over is refused (KSSCOPE.canadaTax) and a Form 1099's alongside it is refused
+  # federally. Only overstating the tax, it is said on the worksheet rather than refused, where it is left over and Kansas
+  # has tax a credit could lower (Taxi Lead, SUG-12743).
+  KSR.foreignTaxLeft:
+    label: Foreign tax on Forms 1099 the federal credit doesn't use, where Kansas has tax it could lower (1 for yes)
+    formula: "if(line.KSR.return == 1 and line.US.foreignTax - line.S3.1 > 0 and if(line.KSR.required == 1, line.KSR.tax, 0) > 0, 1, 0)"
+    source: >-
+      K.S.A. 79-32,111(a): the credit "for income tax paid to a foreign country or political subdivision thereof shall not
+      exceed the difference of such income tax paid less the credit allowable" federally; [IP26] p. 7, line 13
   KSR.small:
     label: A Kansas balance or refund under $5 (1 for yes)
     formula: "if(line.KSR.return == 1 and ((line.K40.32 > 0 and line.K40.32 < param.ksSmallAmount) or (line.K40.43 > 0 and line.K40.43 < param.ksSmallAmount)), 1, 0)"

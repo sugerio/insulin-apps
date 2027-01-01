@@ -116,10 +116,13 @@ export const gettingStarted: DocTopic = {
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
-            TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            of the 2026 forms Taxi prints only {stateList("app.getting-started.printedForms")} yet: a 2026
-            return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with{" "}
-            {stateList("printedDownload")}, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            TP-1 and the provincial and territorial forms) aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's
+            Schedule A, Form 8995 and Schedule 3-A, and of the states' 2026 forms Taxi prints only{" "}
+            {stateList("app.getting-started.printedForms")} yet. A 2026 US return prints on the IRS's 2026 forms that are out (Form 1040 and the
+            schedules and forms it uses but those three), with {stateList("printedDownload")}: Finish names the others the return needs as not
+            out yet, and the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out with
+            its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are. Once Revenu
+            Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}
@@ -190,9 +193,13 @@ export const gettingStarted: DocTopic = {
             </li>
             <li>
               <b>Deductions.</b> RRSP and FHSA contributions (RRSP receipts and your notice of assessment give a starting amount, up to
-              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: the
-              spouse with the lower income claims it, and the other a part when the lower-income spouse was a student, infirm, in prison
-              or living apart, Form T778 Part C) and moving expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
+              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: when you
+              lived together at some time in the year and again in the first 60 days of the next, the spouse with the lower income claims
+              it, and the other a part when the lower-income spouse was a student, infirm or in prison, Form T778 Part C;
+              otherwise each return enters and claims what that spouse paid. Child care shared with anyone else who lived with you isn't
+              worked out yet), the
+              northern residents deduction (for a couple both in the North, whether you lived in one home or in separate homes) and moving
+              expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
               For a Quebec resident, Deductions also asks about Quebec's measures for forest producers: an income averaging deduction
               still coming back, or one you could claim for the year, or a property tax refund for forest producers you are claiming.
               No answer is assumed, so the Quebec return isn't worked out until you answer (saving Deductions without adding it

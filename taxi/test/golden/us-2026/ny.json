@@ -1124,7 +1124,8 @@
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1319,7 +1320,8 @@
 "nyTuitionPaid":false,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1433,7 +1435,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -5691,7 +5694,8 @@
 "nyTuitionPaid":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },
@@ -5817,7 +5821,8 @@
 "carePlanLimitLower":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"careBenefitsOverPlan":false
 }
 }
 },

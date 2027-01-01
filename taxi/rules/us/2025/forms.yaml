@@ -834,10 +834,13 @@ forms:
     layout: F8889
     fields: *form8889
 
+  # Form 8995 goes with any qualified business income deduction on Form 1040 (Taxi's line F1040.13a, on line 13a of the
+  # 2025 form and 13b of the 2026 form): in 2025 its line 15, and from 2026 its line 17, which line 16's $400 minimum can
+  # give alone (IRC 199A(i)), so a 2026 return names the form as not out yet whenever the deduction is printed.
   F8995:
     title: Form 8995, Qualified Business Income Deduction Simplified Computation
     url: https://www.irs.gov/pub/irs-prior/f8995--2025.pdf
-    applies: "line.F8995.15 > 0"
+    applies: "line.F1040.13a > 0"
     fields:
       names: { text: returnNames }
       # Line 1: each spouse's business; its name and identifying number stay for the person to fill in. Column (c) is

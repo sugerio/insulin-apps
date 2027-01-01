@@ -216,6 +216,26 @@ questions:
       stay safe. Form 2441, line 19 then counts at least ${param.careDeemedOne} a month of earned income for your spouse
       (${param.careDeemedTwo} with two or more people in care) for those months.
     default: false
+  # Box 10 over the plan's exclusion (incident SUG-13333; SUG-13371): the employer puts what is over it in box 1 too
+  # (General Instructions for Forms W-2 and W-3, box 10), and Form 2441, line 12 leaves it out, which Taxi doesn't work
+  # out: Yes is refused (US.ownCareBenefits). Some or all of it, as a plan that fails the tests for highly compensated
+  # employees (IRC 129(d)) taxes all of their benefits. Asked of each person whose W-2s have box 10, up to the law's limit
+  # (over it is refused already), once the filing status is known; filing jointly each about their own W-2s. No default,
+  # so a year with box 10 waits for it; the questions of Part III don't (US.careBox10). Only a yes or no, not the amount,
+  # which would be a new number to store. Stored only as this answer: never copied to another field, a document or a
+  # table, never logged, and never in the usage report.
+  careBenefitsOverPlan:
+    type: boolean
+    module: credits
+    ask: >-
+      Some or all of the dependent care benefits in box 10 of your {year} W-2s are over what your employer's plan lets
+      you exclude, so your employer also included them in your wages in box 1
+    help: >-
+      A plan's yearly maximum can be lower than the law's limit of ${param.careBenefitsMax}. Care your employer provides,
+      such as an on-site day care, can be worth more than the plan's maximum, and benefits can also become taxable when a
+      plan fails the tests for highly paid employees. Your employer or the plan's documents say the plan's maximum. With
+      W-2s from more than one employer, compare each W-2's box 10 with that employer's own plan. Form 2441, line 12 leaves
+      out what is already in box 1.
   careBenefitsCarriedOver:
     type: money
     module: credits
@@ -232,7 +252,9 @@ questions:
   # yes or no that is refused (SCOPE.care), asked only where its answer can change the return. Stored only as these
   # answers: never copied to another field, a document or a table, never logged, and never in the usage report.
   # (a) A plan's maximum below the benefits: box 10 stays within the plan's limit, so it can change line 21 only when
-  # the benefits excluded with the law's limit (line 25) are more than box 10, through a grace-period carryover.
+  # the benefits excluded with the law's limit (line 25) are more than box 10, through a grace-period carryover. That
+  # holds because careBenefitsOverPlan refuses box 10 with any part over the plan's exclusion (which the employer also
+  # put in box 1, and line 12 leaves out; SUG-13371): the two questions ask different things, and both stay.
   carePlanLimitLower:
     type: boolean
     module: credits
@@ -417,10 +439,12 @@ lines:
     each: dependant
     label: Care paid by a dependent care account, more than the care (1 for yes)
     formula: "if(line.DEP.careCounted == 0, 0, if(return.line.US.carePartIII == 0, 0, if(dependant.answer.careAccountPaid > line.DEP.careCounted, 1, 0)))"
+  # Line 15 from box 10 (US.careBox10), as it is on every return that isn't refused, so Personal info offers it before
+  # Credits answers careBenefitsOverPlan.
   DEP.careAccountSuggest:
     each: dependant
     label: Care paid by a dependent care account, with one person in care (a starting amount)
-    formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, return.line.F2441.15), 0)"
+    formula: "if(countNonZero(return.dependants.DEP.careCounted) == 1, min(line.DEP.careCounted, max(0, return.line.US.careBox10 + return.line.F2441.13 - return.line.F2441.14)), 0)"
     source: "Form 2441, lines 15 and 16: the benefits for {year} pay for the care, up to the care; with one person in care, all of it is theirs"
   # Form 2441, line 2, column (d): each person's care less their share of line 28 (the excluded benefits; none are
   # deductible here), so that the column adds up to line 30. Every benefit excluded, the share is the care the account
@@ -448,19 +472,41 @@ lines:
     source: "Form 2441, line 2, column (d); with Part III, without the person's share of line 28"
 
   # Whether the form applies, and who counts
+  # Box 10 on the return's W-2s, both spouses' filing jointly: line 12 on every return that isn't refused. Whether the
+  # return has care benefits (US.careAsked, US.carePartIII, lines 13 and 14) reads it, so their questions, on Personal info
+  # among them, don't wait for careBenefitsOverPlan, which only refuses.
+  US.careBox10:
+    label: Dependent care benefits in box 10 of the return's Forms W-2 (both spouses' filing jointly)
+    formula: "sum(W2.box10) + if(line.US.joint == 1, sum(spouse.W2.box10), 0)"
+    source: "Form 2441, line 12: box 10 of each Form W-2 (US.ownCareBenefits refuses what it doesn't take whole)"
+  # Box 10 is taken whole only when none of it is over the plan's exclusion (careBenefitsOverPlan; incident SUG-13333,
+  # SUG-13371): Yes is refused, as is box 10 over the law's limit. Each person's own, and on a joint return the
+  # spouse's, read from the person preparing's side so the joint return says why it is refused (screening.yaml
+  # SCOPE.w2); the spouse's own line then doesn't ask it again, and gives their box 10 whatever they answered, so a line
+  # that reads spouse.line.US.ownCareBenefits also reads this side's (F2441.12, and the states' lines that read it do).
+  # 2026's copy (rules/us/2026/care.yaml) is the same.
   US.ownCareBenefits:
     label: Dependent care benefits on this person's Forms W-2, box 10
     formula: >-
       if(sum(W2.box10) > param.careBenefitsMax,
       unsupported("Dependent care benefits over $5,000 in box 10 of a W-2: the part over the plan's limit is already in box 1, which this app doesn't separate"),
-      sum(W2.box10))
-    source: "2441 instructions, line 12: box 10 of Form W-2, less amounts over the plan's exclusion that are reported as wages in box 1"
+      if(line.US.joint == 1 and person.role != "self", sum(W2.box10),
+      if(sum(W2.box10) > 0 and answer.careBenefitsOverPlan,
+      unsupported("Some or all of your dependent care benefits in box 10 are over your plan's exclusion and already in your wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet"),
+      sum(W2.box10))))
+      + if(line.US.joint == 1, if(person.role == "self" and sum(spouse.W2.box10) > 0 and sum(spouse.W2.box10) <= param.careBenefitsMax and spouse.answer.careBenefitsOverPlan,
+      unsupported("Some or all of your spouse's dependent care benefits in box 10 are over their plan's exclusion and already in their wages in box 1: Form 2441, line 12 leaves them out, which this app doesn't work out yet"), 0), 0)
+    source: >-
+      2441 instructions, line 12: box 10 of Form W-2, but "don't include amounts reported in box 10 that exceed your
+      plan's exclusion and are therefore reported as wages in box 1"; General Instructions for Forms W-2 and W-3, box 10:
+      "Include any amounts over your plan's exclusion in boxes 1, 3, and 5". Box 10 over the law's limit, and some or all of
+      box 10 over the plan's exclusion (careBenefitsOverPlan), are refused
   # A dependant who didn't live with you can't be a qualifying person, but care you paid for them with 2024 benefits in
   # 2025's grace period still goes on Part III, taxed: so a return with any dependant is asked, and Part III is reached
   # by the carryover alone (line 13). A return with no dependant and no box 10 isn't asked.
   US.careAsked:
     label: The return may have care expenses or dependent care benefits (1 for yes)
-    formula: "if(count(dependants.DEP.livedWithYou) > 0, 1, if(line.F2441.12 > 0, 1, 0))"
+    formula: "if(count(dependants.DEP.livedWithYou) > 0, 1, if(line.US.careBox10 > 0, 1, 0))"
     source: >-
       2441 instructions, Qualifying Person(s): a qualifying person lived with you more than half of {year}; Purpose of
       Form: with dependent care benefits for {year}, Part III must be completed
@@ -505,7 +551,7 @@ lines:
     formula: "sum(dependants.DEP.careAccountPaid)"
   US.carePartIII:
     label: Part III applies, with dependent care benefits for {year} or carried over from {lastYear} (1 for yes)
-    formula: "if(line.F2441.12 + line.F2441.13 > 0, 1, 0)"
+    formula: "if(line.US.careBox10 + line.F2441.13 > 0, 1, 0)"
     source: >-
       2441 instructions, Purpose of Form: with dependent care benefits for {year}, Part III is completed before the credit;
       Form 2441, line 13 is the {lastYear} benefits used in {year}'s grace period, with or without line 12 (SUG-6953, A4)
@@ -563,16 +609,18 @@ lines:
   F2441.12:
     label: Dependent care benefits received
     formula: "line.US.ownCareBenefits + if(line.US.joint == 1, spouse.line.US.ownCareBenefits, 0)"
-    source: "Form 2441, line 12: box 10 of each Form W-2 (both spouses' filing jointly)"
+    source: >-
+      Form 2441, line 12: box 10 of each Form W-2 (both spouses' filing jointly), less amounts over the plan's exclusion
+      that are in box 1 (2441 instructions, line 12), which are refused (US.ownCareBenefits, careBenefitsOverPlan)
   F2441.13:
     label: Benefits carried over from {lastYear} and used in the grace period
-    formula: "if(line.F2441.12 > 0 or line.US.paidForCare == 1, answer.careBenefitsCarriedOver, 0)"
+    formula: "if(line.US.careBox10 > 0 or line.US.paidForCare == 1, answer.careBenefitsCarriedOver, 0)"
     source: >-
       Form 2441, line 13: "the amount, if any, you carried over from {lastYear} and used in {year} during the grace period",
       whether or not there is a line 12; asked once you paid for care, or with box 10
   F2441.14:
     label: Benefits forfeited or carried forward to {nextYear}
-    formula: "if(line.F2441.12 == 0, 0, answer.careBenefitsForfeited)"
+    formula: "if(line.US.careBox10 == 0, 0, answer.careBenefitsForfeited)"
   F2441.15:
     label: Benefits for {year}
     formula: "max(0, line.F2441.12 + line.F2441.13 - line.F2441.14)"

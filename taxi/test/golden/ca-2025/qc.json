@@ -100,7 +100,9 @@
 "selfEmploymentExpenses":"3500",
 "childCareExpenses":"3000",
 "loggingTax":false,
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childCareLivedTogether":"yes",
+"childCareOtherSupporter":"no"
 }
 }
 },
@@ -1029,7 +1031,8 @@
 "hasRentedHome":true,
 "childCareExpenses":"4000",
 "dependantNetIncome":"0",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no"
 }
 }
 },

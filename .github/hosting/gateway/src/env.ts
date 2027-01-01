@@ -44,6 +44,12 @@ export interface Env {
   GATEWAY_SECRET_KEY?: string
   /** Local development and tests only (`test`); the deploy never sets it. */
   SITE_ENV?: string
+  /**
+   * Local development and tests only: the local stack's own origin, `http://<SITE_DOMAIN>:<port>` or
+   * `https://<SITE_DOMAIN>:<port>`, which the tick reaches the apps at (scheduled.ts). startDev sets it; the deploy never
+   * does, and outside test mode it is ignored.
+   */
+  SITE_LOCAL_ORIGIN?: string
 
   /**
    * The operator console at /super (DESIGN.md §11): the platform's Google Workspace SAML app (its entity id, its

@@ -254,6 +254,25 @@ test('T-CF-11: a five-part Google cookie other than a confirmation, or one whose
   assert.equal(await sessionOf(forged), null)
 })
 
+test('a Google confirmation keeps its return server-side: the longest return still fits a browser\'s cookie, and a failure before the check leads back to it', async () => {
+  const person = await googlePerson()
+  const longReturn = `/account/agents?next=${'a'.repeat(4000)}`
+  const started = await person.client.post(h.url('apex', '/account/confirm/google'), { return: longReturn })
+  assert.equal(started.status, 200, started.text.slice(0, 300))
+  // Browsers drop a cookie whose name and value pass 4,096 bytes, and the callback would then find no flow.
+  const flow = started.cookies.map((cookie) => cookie.split(';')[0]).find((pair) => pair.startsWith('insulin_oauth='))
+  assert.ok(flow && Buffer.byteLength(flow) <= 4096, `the flow cookie is ${Buffer.byteLength(flow ?? '')} bytes`)
+  const authorize = new URL(continueTarget(started))
+  const cancelled = await person.client.get(h.url('auth', `/auth/google/callback?${new URLSearchParams({ state: authorize.searchParams.get('state'), error: 'access_denied' })}`))
+  assert.equal(cancelled.status, 400)
+  assert.match(cancelled.text, /Google sign-in was cancelled/)
+  assert.ok(cancelled.text.includes(`href="/account/confirm?return=${encodeURIComponent(longReturn)}"`), 'Try again: Confirm it\'s you for the same page')
+
+  const { callback } = await googleConfirm(person, {}, { returnTo: longReturn })
+  assert.equal(callback.status, 303, callback.text.slice(0, 300))
+  assert.equal(callback.location, longReturn)
+})
+
 // --- Single sign-on --------------------------------------------------------------------------------------------------
 
 /** An owner's verified domain with an enabled identity provider, added through the pages. */
@@ -455,8 +474,37 @@ test('T-CF-10: only the ways the account can sign in now: an organization that t
     assert.ok((await sessionOf(person.client)).authenticated_at < Date.now() - 10 * MINUTE, path)
   }
   assert.equal(await count(h, 'SELECT COUNT(*) AS n FROM session_confirmations WHERE user_id = ?1', person.id), 0)
-  // Turned on between the page and the callback: the Google confirmation's write carries the condition too.
+
+  // Turned on between the start and the callback: the Google confirmation's own write refuses it.
   await h.sql('UPDATE orgs SET sso_required = 0 WHERE id = ?1', sp.orgId)
+  const started = await person.client.post(h.url('apex', '/account/confirm/google'), { return: RETURN })
+  assert.equal(started.status, 200, started.text.slice(0, 300))
+  const authorize = new URL(continueTarget(started))
+  await h.sql('UPDATE orgs SET sso_required = 1 WHERE id = ?1', sp.orgId)
+  const now = Math.floor(Date.now() / 1000)
+  h.outbound.google = () => ({ id_token: jwt({ iss: 'https://accounts.google.com', aud: GOOGLE_CLIENT_ID, exp: now + 300, nonce: authorize.searchParams.get('nonce'), email_verified: true, sub: 'sub-required-one', email: person.email, auth_time: now - 30 }) })
+  const callback = await person.client.get(h.url('auth', `/auth/google/callback?${new URLSearchParams({ state: authorize.searchParams.get('state'), code: 'c' })}`))
+  assert.equal(callback.status, 409, callback.text.slice(0, 300))
+  assert.ok((await sessionOf(person.client)).authenticated_at < Date.now() - 10 * MINUTE, 'Google: nothing changed')
+  await h.sql('UPDATE orgs SET sso_required = 0 WHERE id = ?1', sp.orgId)
+
+  // With two-step sign-in on, the code step checks the provider's authority at the version the confirmation started
+  // under: a provider turned off and on again (a new version) after the provider step grants nothing.
+  await withMfa(person.id)
+  for (const cycled of [true, false]) {
+    await stale(h, person.id)
+    const { target } = await startSso(person.client, sp)
+    const answered = await acs(person.client, sp, samlAnswer(sp, requestIdFrom(target).id, person.email))
+    assert.equal(answered.status, 303, answered.text.slice(0, 300))
+    assert.equal(answered.location, '/account/confirm/code')
+    if (cycled) {
+      await sp.owner.client.post(h.url('apex', `/orgs/${sp.orgId}/sso/providers/${sp.id}/disable`))
+      await sp.owner.client.post(h.url('apex', `/orgs/${sp.orgId}/sso/providers/${sp.id}/enable`))
+    }
+    const coded = await person.client.post(h.url('apex', '/account/confirm/code'), { code: await mfaCode(person.id) })
+    assert.equal(coded.status, cycled ? 409 : 303, coded.text.slice(0, 300))
+    assert.equal((await sessionOf(person.client)).authenticated_at > Date.now() - MINUTE, !cycled, cycled ? 'a new version: nothing changed' : 'fresh')
+  }
 })
 
 test('(b) a suspended or disabled organization\'s provider is listed; choosing it says so; an unknown provider is "not available"', async () => {

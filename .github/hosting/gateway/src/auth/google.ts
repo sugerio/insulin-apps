@@ -62,9 +62,10 @@ export async function googleStart(ctx: Context): Promise<Response> {
  * confirmation is stored) and Google's address, asking for the account's own Google identity (`login_hint`) and, unless
  * the two-step code will prove the person, when they last signed in there (`auth_time`, which Google reports only with
  * its "Session age claims" setting on). The cookie's fifth part, `confirm`, marks it: its callback never becomes a
- * sign-in. The redirect URI is the sign-in's, so nothing new is registered with Google.
+ * sign-in. Its fourth part, the return, stays empty: the confirmation keeps it server-side, since it may be longer than
+ * a browser keeps in a cookie. The redirect URI is the sign-in's, so nothing new is registered with Google.
  */
-export async function googleConfirmTarget(ctx: Context, google: { clientId: string }, confirm: { email: string; askAuthTime: boolean; returnTo: string }): Promise<{ state: string; target: string; cookie: string }> {
+export async function googleConfirmTarget(ctx: Context, google: { clientId: string }, confirm: { email: string; askAuthTime: boolean }): Promise<{ state: string; target: string; cookie: string }> {
   const state = randomToken()
   const verifier = randomToken()
   const nonce = randomToken()
@@ -82,7 +83,7 @@ export async function googleConfirmTarget(ctx: Context, google: { clientId: stri
     login_hint: confirm.email,
     ...(confirm.askAuthTime ? { claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }) } : {}),
   }).toString()
-  const cookie = flowCookie(ctx, [state, verifier, nonce, base64url(utf8(confirm.returnTo)), 'confirm'].join('.'), FLOW_TTL_SECONDS)
+  const cookie = flowCookie(ctx, [state, verifier, nonce, '', 'confirm'].join('.'), FLOW_TTL_SECONDS)
   return { state, target: url.href, cookie }
 }
 
@@ -186,7 +187,7 @@ export async function googleCallback(ctx: Context): Promise<Response> {
   // One attempt per flow: from here on the cookie is cleared whatever happens.
   ctx.setCookies.push(flowCookie(ctx, '', 0))
   // The flow says what it is for: a confirmation's failures lead back to Confirm it's you, and it never becomes a sign-in.
-  const failedHere = (status: number, text: string) => (flow.confirm ? googleConfirmFailed(ctx, status, text, flow.returnTo) : failed(ctx, status, text))
+  const failedHere = (status: number, text: string) => (flow.confirm ? googleConfirmFailed(ctx, status, text, flow.state) : failed(ctx, status, text))
   if (params.get('error')) return failedHere(400, 'Google sign-in was cancelled.')
   const code = params.get('code') ?? ''
   if (!code || code.length > 2048) return failedHere(400, 'Google didn\'t send a sign-in code. Please try again.')

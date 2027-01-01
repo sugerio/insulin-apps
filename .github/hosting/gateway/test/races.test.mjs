@@ -1418,3 +1418,32 @@ test('T-CF-13: two completions of one confirmation at once, and its code step tw
     assert.equal((await h.sql('SELECT COUNT(*) AS n FROM session_confirmations WHERE request_hash = ?1', requestHash))[0].n, 0, `${step}: consumed`)
   }
 })
+
+test('T-CON-9: two Allows at the nineteenth agent, the second\'s batch after the first\'s: the cap counted in the grant\'s own insert makes nothing', async () => {
+  const { insertPersonalGrantWithCode } = await import('../src/db/personal.ts')
+  const person = await h.user()
+  const [session] = await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now())
+  const clientId = `mcp_${randomBytes(12).toString('hex')}`
+  await h.sql("INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (?1, 'Racing Agent', '[]', ?2)", clientId, Date.now())
+  const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', person.id)
+  for (let n = 0; n < 19; n += 1) {
+    await h.sql(`INSERT INTO personal_grants (id, client_id, user_id, app, access, credential_version, created_at, expires_at)
+      VALUES (?1, ?2, ?3, 'journal', 'VIEWER', ?4, ?5, ?6)`, randomUUID(), clientId, person.id, version, Date.now(), Date.now() + 30 * DAY)
+  }
+  // Both Allows read nineteen live agents before either writes; then their batches run, one after the other.
+  const requests = [sha256(randomUUID()), sha256(randomUUID())]
+  for (const idHash of requests) {
+    await h.sql(`INSERT INTO oauth_requests (id_hash, session_hash, client_id, app, redirect_uri, code_challenge, state, created_at, expires_at)
+      VALUES (?1, ?2, ?3, 'journal', 'http://127.0.0.1:33418/callback', ?4, NULL, ?5, ?6)`, idHash, session.id_hash, clientId, 'c'.repeat(43), Date.now(), Date.now() + 10 * 60 * 1000)
+  }
+  const allow = (requestHash) => insertPersonalGrantWithCode(h.db, {
+    id: randomUUID(), requestHash, sessionHash: session.id_hash, access: 'VIEWER', now: Date.now(), expiresAt: Date.now() + 30 * DAY,
+    codeHash: sha256(randomUUID()), codeExpiresAt: Date.now() + 60 * 1000,
+  })
+  assert.equal(await allow(requests[0]), true)
+  assert.equal(await allow(requests[1]), false, 'the twentieth was the last')
+  assert.equal(await count("SELECT COUNT(*) AS n FROM personal_grants WHERE user_id = ?1 AND app = 'journal'", person.id), 20)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM personal_codes c JOIN personal_grants g ON g.id = c.grant_id WHERE g.user_id = ?1', person.id), 1)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM oauth_requests WHERE id_hash = ?1', requests[1]), 1, 'the second request stays open')
+})

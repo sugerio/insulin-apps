@@ -184,7 +184,7 @@ export async function confirmGoogle(ctx: Context): Promise<Response> {
   if (!ways.google || !google) return render(ctx, session, user, returnTo, NOT_OFFERED, 403)
   if (!(await allowAuth(ctx, 'confirm', user.id))) return render(ctx, session, user, returnTo, RATE_LIMITED, 429)
   // With two-step sign-in on, the code proves the person, so a Google client without "Session age claims" still works.
-  const { state, target, cookie } = await googleConfirmTarget(ctx, google, { email: user.email, askAuthTime: !ways.mfa, returnTo })
+  const { state, target, cookie } = await googleConfirmTarget(ctx, google, { email: user.email, askAuthTime: !ways.mfa })
   const requestHash = await sha256Hex(state)
   await startConfirmationStatement(ctx.config.db, {
     sessionHash: session.idHash, userId: user.id, credentialVersion: session.credentialVersion, method: 'google', authority: null, requestHash,
@@ -289,9 +289,13 @@ export async function ssoConfirmed(ctx: Context, connection: SsoConnectionRow, a
   return provided(ctx, row, way, Math.min(...instants))
 }
 
-/** A Google confirmation's failure before its pending confirmation is looked at: back to Confirm it's you. */
-export function googleConfirmFailed(ctx: Context, status: number, text: string, returnTo: string): Response {
-  return failedPage(ctx, status, text, confirmReturn(ctx, returnTo))
+/**
+ * A Google confirmation's failure before its pending confirmation is checked: back to Confirm it's you, for the page the
+ * confirmation the flow's state names returns to (kept server-side, not in the flow cookie), else Account.
+ */
+export async function googleConfirmFailed(ctx: Context, status: number, text: string, state: string): Promise<Response> {
+  const row = await findConfirmation(ctx.config.db, await sha256Hex(state), ctx.now)
+  return failedPage(ctx, status, text, row?.return_to ?? null)
 }
 
 /** A single sign-on confirmation's failure before its pending confirmation is looked at: back to Confirm it's you. */

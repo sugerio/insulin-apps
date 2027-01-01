@@ -74,6 +74,7 @@
 "qualifyingChildOfOther":"no",
 "priorYearCare":false,
 "priorDisallowedEic":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -164,7 +165,7 @@
 }
 ]
 },
-"answers":{"p1":{"differ":{"priorYearCare":false,"hasForeignAssets8938Us":false}}},
+"answers":{"p1":{"differ":{"priorYearCare":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

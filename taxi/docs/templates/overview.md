@@ -631,6 +631,13 @@ withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
 
+**A 2025 US return printed earlier with IRA or workplace retirement savings.** Taxi used to leave out the saver's
+credit (Form 8880, Schedule 3 line 4): a return with traditional or Roth IRA contributions, an ABLE account or a
+401(k), 403(b) or similar plan at work, and adjusted gross income of $39,500 or less ($59,250 head of household,
+$79,000 filing jointly), could show more tax than it should. Print it again: Schedule 3 lines 4 and 8 and Form 1040
+lines 20 to 24 can change, the child tax credit can move to the additional child tax credit, and Finish names Form 8880
+to attach. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
 **A 2025 US return with an education credit printed earlier.** Taxi used to give the education credits (Form 8863) for
 a student with no social security number, ITIN or ATIN, the American opportunity credit when you, or your spouse filing
 jointly, had neither a social security number nor an ITIN, and a dependant's education credit on the return of someone

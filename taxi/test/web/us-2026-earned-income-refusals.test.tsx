@@ -56,7 +56,7 @@ async function seed(server: TestServer, boxes: Record<string, string>, unanswere
   for (let round = 0; round < 4; round += 1) {
     const person = (await call<Estimate>("GET", `/api/years/${key}/estimate`)).result.people[0]!;
     const assumed = Object.fromEntries(
-      [...person.estimates.map((each) => [each.question, each.assumed]), ...person.missing.map((each) => [each.question, false])].filter(([question]) => !unanswered.includes(question as string)),
+      [...person.estimates.map((each) => [each.question, each.assumed]), ...person.missing.map((each) => [each.question, each.question === "saverDistributions" ? "0" : false])].filter(([question]) => !unanswered.includes(question as string)),
     );
     if (Object.keys(assumed).length === 0) break;
     taxYear = await call<TaxYear>("PUT", `/api/years/${key}/answers`, { revision: taxYear.revision, personId: taylor.id, answers: assumed });

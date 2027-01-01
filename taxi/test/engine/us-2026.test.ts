@@ -42,7 +42,7 @@ function reasons(formula: Formula): string[] {
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasSaverContributions: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, priorDisallowedEic: false, priorDisallowedCtc: false, priorDisallowedAotc: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -1854,7 +1854,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     const saved = answering(oneW2({ wages: "50000" }), "p1", { hasRothContribution: undefined });
     expect(person(saved).missing.map((each) => each.question)).toEqual(["hasRothContribution"]);
     expect([value(saved, "F1040.24"), value(saved, "F1040.34")]).toEqual([null, null]);
-    const answered = answering(saved, "p1", { hasRothContribution: false });
+    const answered = answering(saved, "p1", { hasRothContribution: false, hasSaverContributions: false });
     expect(person(answered).missing).toEqual([]);
     expect(person(answered).questions).toContain("hasRothContribution");
     expect(person(answered).questions).not.toContain("rothContribution");
@@ -1885,7 +1885,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     expect(person(separate).unhandled).toEqual([PHASE_OUT("your", "$20,000.00", "$0.00")]);
     expect(person(answering(separate, "p1", { livedApartAllYear: true })).unhandled).toEqual([]);
     // No Roth contribution, nothing refused, whatever the income.
-    expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false })).unhandled).toEqual([]);
+    expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false, hasSaverContributions: false })).unhandled).toEqual([]);
   });
 
   it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
@@ -1925,7 +1925,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     // Alex earns $60,000 and puts $7,500 into a traditional IRA; Sam earns nothing: Sam's spousal limit is $7,500
     // ($60,000 less Alex's $7,500, up to the dollar limit), so $8,000 of Roth is $500 over.
     const joint = answering(oneW2({ wages: "60000", joint: true }), "p1", { hasIraContribution: true, iraContribution: "7500", coveredByPlan: false });
-    const input = roth(answering(joint, "p2", { coveredByPlan: false }), "p2", "8000");
+    const input = roth(answering(joint, "p2", { coveredByPlan: false, hasSaverContributions: false }), "p2", "8000");
     expect([value(input, "US.ownIraLimit", "p2"), value(input, "US.ownRothExcess", "p2"), value(input, "S1.20")]).toEqual(["7500", "500", "7500"]);
     expect(person(input).unhandled).toEqual([
       "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",

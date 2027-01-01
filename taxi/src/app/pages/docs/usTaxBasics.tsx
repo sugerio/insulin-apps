@@ -245,8 +245,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks someone who can be claimed, and doesn't file jointly, whether the person who can claim them needn't file and
-            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a
-            dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
+            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too;
+            in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
             before this changed and someone can claim you, answer the new question on Personal info and print it again: the child tax credit,
             the credit for other dependents, the filing status, the care and education credits, the refund and your state return can change.
             If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
@@ -851,6 +851,31 @@ export const usTaxBasics: DocTopic = {
             with Schedule X, when it changes them), which Taxi doesn't prepare. The Roth IRA question is new: a return saved before it was
             asked shows it on Deductions as still to answer, even if you said No about a traditional IRA. So does the amount of a code G
             rollover that went into a Roth IRA, where it is asked: an amount left empty is never taken as 0, and 0 is an answer.
+          </InApp>
+          <p>
+            The retirement savings contributions credit (the saver's credit, Form 8880, on Schedule 3, line 4) gives back 50%, 20% or 10% of what you put into
+            a traditional or Roth IRA, your own ABLE account, or a retirement plan at work (401(k), 403(b), governmental 457(b), SEP, SIMPLE,
+            Roth deferrals and the Thrift Savings Plan), less the distributions you received from the two years before through the return's
+            due date, and then up to $2,000 a person. The rate depends on your adjusted gross income (with any foreign earned
+            income you excluded added back) and filing status: for 2026 there is none over $40,250 ($60,375 head of household, $80,500
+            filing jointly; for 2025, $39,500, $59,250 and $79,000). It can't be more than your tax less the foreign tax, care and education
+            credits, and the child tax credit is then limited by what is left (Schedule 8812's Credit Limit Worksheet A), so part of it can
+            become the additional child tax credit. It isn't for someone under 18 at the end of the year, claimed as a dependent on someone
+            else's return, or a full-time student in some part of 5 calendar months. Filing jointly, each spouse counts their own
+            contributions, and each one's distributions reduce both, except those received in a year you didn't file jointly.
+          </p>
+          <InApp>
+            Taxi works the credit out on Schedule 3, line 4, with the IRA contributions asked on Deductions and the W-2's box 12 codes D, E, F,
+            S, AA, BB and EE (code H, a 501(c)(18)(D) plan, isn't worked out yet: the return says so). Only where the credit can apply (your
+            income within the limit, tax left after the other credits, and 18 or older), Credits asks each of you about contributions to your
+            own ABLE account or to a plan at work that box 12 doesn't show, such as your own deferrals to a governmental 457(b) plan inside
+            code G. With contributions, Personal info asks whether someone claims you as a dependent (when someone can) and whether you were
+            a full-time student in at least 5 months, and Credits the distributions that reduce them; someone whose IRA contributions or
+            W-2 deferrals already count is asked those two first, and about the other contributions only if neither rules the credit out.
+            Finish names Form 8880 to fill in and attach, from the lines Taxi worked out, with your spouse's column (b) filing jointly; it
+            doesn't print it. Taxi
+            used to leave the credit out, so a 2025 US return printed before this changed may have more tax than it should: see the
+            overview.
           </InApp>
         </>
       ),

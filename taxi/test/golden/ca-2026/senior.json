@@ -96,7 +96,8 @@
 "homeSupportRent":"1100",
 "homeSupportRentMonths":"12",
 "homeSupportServices":"1200",
-"pensionSplitPartYear":false
+"pensionSplitPartYear":false,
+"qcSeniorAssistanceStatus":"yes"
 }
 },
 "p2":{}

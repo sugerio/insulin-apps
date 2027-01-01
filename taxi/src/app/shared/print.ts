@@ -298,10 +298,14 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
           ].join(". "),
         );
       } else {
-        // A state Taxi prepares a return for (California's, New York's) takes these wages, and says where its credit is.
+        // A state Taxi prepares a return for (California's, New York's) takes these wages, and says where its credit is;
+        // one whose own return works the credit out (`credits: wages`, New Jersey's Schedule NJ-COJ) says it does.
         const prepared = rules.states.some((each) => each.code === resident);
+        const crediting = rules.states.find((each) => each.code === resident && each.credits === "wages");
         const credit =
-          prepared && home?.credit !== undefined
+          crediting !== undefined
+            ? [`${words.your} ${R} return includes these wages, with its credit for tax paid to ${S}${crediting.credit === undefined ? "" : ` on ${crediting.credit}`} if one applies`]
+            : prepared && home?.credit !== undefined
             ? withheld
               ? []
               : [

@@ -321,9 +321,14 @@ spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoi
 For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a full-year New Jersey resident, with the federal return:
 New Jersey's own income categories, the pension and retirement income exclusions, the exemptions, medical expenses, the
 property tax deduction or credit, the college deductions, and the earned income tax credit, the child and dependent
-care credit and the Child Tax Credit. It doesn't prepare part-year or nonresident returns, the credit for tax paid to
-another state (such as New York), the shared responsibility payment for months without health coverage, or New
-Jersey's rarer deductions and credits. Two returns wait for New Jersey to say how it treats them: one whose HSA earned
+care credit and the Child Tax Credit. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
+credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
+for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
+part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
+Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+months without health coverage, or New Jersey's rarer deductions and credits. Two returns wait for New Jersey to say how it treats them: one whose HSA earned
 interest, dividends or gains (New Jersey doesn't treat an HSA as tax-free), and one whose federal Schedule 3-A pays back
 part of the earned income credit (New Jersey's instructions don't say whether its earned income tax credit counts the
 credit before or after that); Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person
@@ -1015,6 +1020,13 @@ paid (Deductions), take it out there first, or it counts twice: the return warns
 withheld, such as a 1099-G: Taxi doesn't count it for you. If you took money out of an HSA in 2025, add the HSA on
 Deductions if it isn't on your return (Taxi used to ask only about money you put in yourself), say what you took out,
 then print it again: Form 8889 now has Part II.
+
+**A 2025 US return printed earlier with IRA or workplace retirement savings.** Taxi used to leave out the saver's
+credit (Form 8880, Schedule 3 line 4): a return with traditional or Roth IRA contributions, an ABLE account or a
+401(k), 403(b) or similar plan at work, and adjusted gross income of $39,500 or less ($59,250 head of household,
+$79,000 filing jointly), could show more tax than it should. Print it again: Schedule 3 lines 4 and 8 and Form 1040
+lines 20 to 24 can change, the child tax credit can move to the additional child tax credit, and Finish names Form 8880
+to attach. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return with an education credit printed earlier.** Taxi used to give the education credits (Form 8863) for
 a student with no social security number, ITIN or ATIN, the American opportunity credit when you, or your spouse filing

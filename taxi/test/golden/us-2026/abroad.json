@@ -1007,6 +1007,7 @@
 "medicaidWaiverPayments":false,
 "nomineeAmounts":false,
 "inmateWages":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":[

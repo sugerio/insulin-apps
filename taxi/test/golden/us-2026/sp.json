@@ -827,6 +827,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -883,6 +884,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -939,6 +941,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -995,6 +998,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":false,
 "caEarnedNotOverHalfSupport":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1220,6 +1224,7 @@
 "parentAlive":true,
 "fullTimeStudentSelf":true,
 "caEarnedNotOverHalfSupport":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

@@ -211,7 +211,10 @@ answered.
 ## Province of residence
 
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
-year. Quebec residents also file a separate Quebec return.
+year. Quebec residents also file a separate Quebec return. Revenu Québec works out the solidarity tax credit only for
+someone who files Schedule D with the TP-1 and meets its conditions, among them that on December 31 you or your spouse
+was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary
+resident permit who had been living in Canada for the last 18 months.
 
 ## Quebec: a spouse who died, dependent children and the impairment amount
 
@@ -240,6 +243,61 @@ until the birthday, and Taxi counts January to the month of the birthday (for a 
 Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
 yet. None of these has a usual
 answer: the TP-1 isn't worked out until each is answered.
+
+## Quebec: the work premium and the senior assistance credit
+
+Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium
+(Schedule P's column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an
+eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31
+you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
+minor, and none of these may apply to you:
+
+- **A full-time student.** You were one for the year if you began a term in the year and completed it, in full-time
+  attendance, in vocational training at the secondary level or in post-secondary studies (at least 9 hours a week of
+  courses or work; 20 hours of instruction a month with a major functional deficiency). One such term is enough,
+  whatever the months you worked. An RL-8 with an amount in box A shows it. A full-time student who was the mother or
+  father of a child living with them on December 31 still qualifies.
+- **Someone counts you as their child.** For the year, someone received the Family Allowance from Retraite Québec for
+  you (unless you turned 18 before December 1), claimed the amount of Schedule A, line 21 for you, received an amount
+  you transferred as a student on your Schedule S, or designated you as their dependent child on Schedule P, line 50.
+- **The status condition.** On December 31 you weren't a Canadian citizen, an Indian registered under the Indian Act, a
+  permanent resident, or a person on whom Canada conferred refugee protection. A work or study permit, or a refugee
+  protection claim not yet decided, isn't one of these.
+
+The premium is higher with a designated dependent child (Schedule P, line 50), your child or your spouse's who is one
+of these: a child for whom you or your spouse received the Family Allowance for December; one under 18 at the end of
+the year who ordinarily lived with you, doesn't live with a child of their own and isn't an emancipated minor (in shared
+custody, only if you or your spouse had them at least 40% of the time in December); a full-time student under 18 at the
+end of the year for whom the amount of Schedule A, line 21 is claimed (or could be, but for their income); or a
+full-time student 18 or older with an RL-8 showing an amount in box A. Not a child who was confined to a prison or a
+similar institution at the end of the year, for more than 183 days in it. A child listed in your year who lived with
+their other parent at the end of it may not be one. You write the child's name on line 50 and their SIN on line 51
+yourself, and a child you designate can't claim the work premium.
+
+A couple gets one premium, worked out on both spouses' work income, even when only one of them qualifies. Schedule P
+lets a couple split it; Taxi doesn't, and gives it to the spouse who qualifies or, when both do, to the one with the
+higher work income (with equal work income, the person preparing).
+
+The senior assistance tax credit (line 463) has a status condition of its own, one for the household: on December 31
+you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the
+holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
+Taxation Act, s. 1029.8.61.103).
+
+In Taxi, Credits asks each question only where it changes the credit. Whether you have a dependent child to designate,
+where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the return of the
+person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor without a spouse
+is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone who turned 18 in
+December, or a student parent. The status conditions are asked as Yes, No or Not sure, because they are needed to know
+if you qualify for the credit, and only where Taxi would otherwise give it: the work premium's of the spouse who claims
+it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
+that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
+conditions. Taxi keeps only the answer, with that year's return, never which status, and doesn't list it on the
+worksheet. For the work premium, a spouse whose return isn't prepared here is never asked about: if they qualify, they
+may claim it on their own return. The senior credit's condition is met if you or your spouse meets it, so that spouse
+can count there. Taxi has no question for your own prison condition of line 456 (a designated child's is in that
+question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the like,
+or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is
+answered.
 
 ## Nunavut's supplement for single parents
 
@@ -465,7 +523,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   claimed (line 12a stays checked). Filing
   jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
   file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
-  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too; in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a
@@ -680,6 +738,19 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), leave a conversion of an IRA
   to a Roth IRA out of the Roth modified AGI it quotes, or take a qualified rollover from a 529 plan apart from the other
   Roth contributions: the return says so.
+- **The saver's credit.** The retirement savings contributions credit (Form 8880, Schedule 3, line 4) is 50%, 20% or
+  10% of what a person put into a traditional or Roth IRA, their own ABLE account or a plan at work (401(k), 403(b),
+  governmental 457(b), SEP, SIMPLE, Roth deferrals, the Thrift Savings Plan), less the distributions received from the
+  two years before through the return's due date, and then up to $2,000 a person. None for 2026 over $40,250 of adjusted gross income
+  ($60,375 head of household, $80,500 filing jointly; for 2025 $39,500, $59,250 and $79,000), with any foreign earned
+  income excluded added back; none for someone under 18 at the end of the year, claimed as a dependent on another
+  return, or a full-time student in part of 5 calendar months. It is limited to the tax less the foreign tax, care and
+  education credits, and the child tax credit is limited after it, so part of that can become the additional child tax
+  credit. Filing jointly, each spouse's distributions reduce both columns, except those received in a year not filed
+  jointly. In Taxi, the IRA contributions come from Deductions and the plan deferrals from box 12 of the W-2 (codes D,
+  E, F, S, AA, BB and EE); only where the credit can apply, Credits asks about your own ABLE account, plan contributions
+  box 12 doesn't show (your own governmental 457(b) deferrals in code G, after-tax contributions) and the distributions,
+  and Personal info the student test. Finish names Form 8880 to fill in and attach; Taxi doesn't print it.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
@@ -927,9 +998,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
-  Credit, printed on the Division of Taxation's own forms. It doesn't prepare part-year or nonresident returns, the
-  credit for tax paid to another state (such as New York), the shared responsibility payment for months without health
-  coverage, or New Jersey's rarer deductions and credits, and says so. Two returns wait for New Jersey to say how it
+  Credit, printed on the Division of Taxation's own forms. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
+  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
+  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
+  part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+  elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
+  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+  months without health coverage, or New Jersey's rarer deductions and credits. It says so. Two returns wait for New Jersey to say how it
   treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
   the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing
   apart from their spouse that New Jersey's instructions leave open: one whose federal earned income credit comes from a

@@ -290,6 +290,7 @@
 "spouseNonresidentAlien":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -347,6 +348,7 @@
 "hasLossCarryover":true,
 "shortLossCarryover":"500",
 "longLossCarryover":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["brokerBasisCorrection","paidForCare","partnerNotMarried"]

@@ -164,6 +164,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

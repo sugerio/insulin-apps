@@ -306,8 +306,9 @@ lines:
       round(min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6))
       * param.childActivitiesRate, 2), 0)
     source: "Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2010 to 2020, with family income of $171,925 or less (the extra for a child with an impairment isn't handled)"
-  QC.seniorAssistance:
-    label: Senior assistance tax credit
+  # Renamed with 2025's: 2026 inherits the status condition (QC.seniorStatus) and the gate (QC.seniorAssistance).
+  QC.seniorAmount:
+    label: Senior assistance tax credit, before its status condition
     formula: >-
       if(line.QC.couple == 1 and person.role == "spouse", 0,
       max(0, param.seniorAssistanceMax * (if(person.age >= param.seniorCreditAge, 1, 0) + if(line.QC.couple == 1,

@@ -84,7 +84,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"childProvincialTuitionTransfer":"0","cryptoHeld":false,"qcForestProducer":false,"qcWorkPremiumChild":false}
+"differ":{
+"childProvincialTuitionTransfer":"0",
+"cryptoHeld":false,
+"qcForestProducer":false,
+"qcWorkPremiumChild":false,
+"qcScheduleDLivedAlone":false
+}
 }
 },
 "slips":[

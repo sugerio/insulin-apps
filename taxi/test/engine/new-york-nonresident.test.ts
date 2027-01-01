@@ -146,7 +146,10 @@ describe("Form IT-203's New York wages (line 1)", () => {
     expect(askedOf(without)).toContain("nyOtherW2NyWork");
     const no = changed(scheduleA, { nyOtherW2NyWork: false }, noState);
     expect(lines(no, ["IT203.1", "IT203.1s"])).toEqual(["120000", "95832"]);
-    expect(refused(changed(scheduleA, { nyOtherW2NyWork: true }, noState))).toContain("for a job whose Form W-2 doesn't show New York in box 15: Form IT-203 needs that job's New York wages (line 1)");
+    expect(refused(changed(scheduleA, { nyOtherW2NyWork: true }, noState))).toContain("for a job whose Form W-2 doesn't show New York in box 15, or were paid for earlier work there: Form IT-203 needs that job's New York wages (line 1)");
+    // Pay in the year for New York work of an earlier year is New York source income too (Tax Law 631(b)(1)(F)): the same
+    // question asks about it, so severance from a former New York job on a W-2 that doesn't show New York is refused.
+    expect(rules.questions.get("nyOtherW2NyWork")!.ask).toContain("received pay in 2026 from such a job for work you did in New York State in an earlier year (such as a bonus, deferred pay, termination or severance pay, or pay for a covenant not to compete)");
     // Not asked without such a W-2, nor for a W-2's second state line (no box 1 of its own), nor for one of box 1 $0.
     expect(askedOf(scheduleA)).not.toContain("nyOtherW2NyWork");
     expect(askedOf(pair)).not.toContain("nyOtherW2NyWork");
@@ -260,7 +263,14 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
   });
 
   it("refuses income New York allocates on Form IT-203-F or by business volume, as the person answers (refusal 8)", () => {
-    expect(refused(changed(njWages, { nyAllocatedIncome: true }))).toContain("Income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F");
+    expect(refused(changed(njWages, { nyAllocatedIncome: true }))).toContain("commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F");
+    // It names each item Form IT-203-F takes (IT-203-I (2026), line 1), restricted stock units as restricted stock
+    // (TSB-A-24(9)I), and pay for an earlier year's work, split by that year's workdays (TSB-M-18(2)C,(3)I).
+    const allocated = rules.questions.get("nyAllocatedIncome")!;
+    for (const item of ["a termination agreement", "a covenant not to compete", "a stock option", "restricted stock or restricted stock units", "a stock appreciation right", "commissions", "work in an earlier year"]) {
+      expect(allocated.ask, item).toContain(item);
+    }
+    expect(refused(changed(njWages, { nyAllocatedIncome: true }))).toContain("a covenant not to compete");
     // Asked only of someone with wages on a W-2 that shows New York: not of the Connecticut spouse without one.
     expect(askedOf(joint, "p2")).not.toContain("nyAllocatedIncome");
   });
@@ -282,7 +292,7 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
       changed(joint, { nyWorkedOutside: true, nyAllocatedIncome: false, nyOtherW2NyWork: undefined, nyDaysTotal: "365", nyDaysWeekend: "104", nyDaysHolidays: "10", nyDaysSick: "0", nyDaysVacation: "10", nyDaysOther: "0", nyDaysOutside: "20", nyDaysHome: "0" }, joint.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)), "p2"),
       {},
     );
-    expect(refused(both)).toContain("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for each of you");
+    expect(refused(both)).toContain("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for your spouse's job");
     // Refused whatever the days: the spouse isn't asked them.
     expect(askedOf(changed(both, { nyDaysTotal: undefined, nyDaysOutside: undefined }, undefined, "p2"), "p2")).not.toContain("nyDaysTotal");
   });

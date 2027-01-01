@@ -168,34 +168,43 @@ questions:
       an office count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out.
   # Figures SUG-12306 §14, refusal 8: income New York allocates on Form IT-203-F or by business volume, not by workdays,
   # which no Form W-2 box Taxi reads shows. Asked of an IT-203 filer (and the spouse on a joint IT-203) with wages on a W-2
-  # that shows New York; Yes refuses. It gates unsupported() and stores only the answer (Taxi Lead's approval asked on
-  # SUG-12313, taxi-routine §4).
+  # that shows New York; Yes refuses. It gates unsupported() and stores only the answer (Taxi Lead's approval, SUG-12313
+  # card f69472cd, 2027-01-01, with IT-203-I line 1's full list of Form IT-203-F's items). It also asks about pay for an
+  # earlier year's work, split by that year's days (the tax check SUG-14410 F3; TSB-M-18(2)C,(3)I).
   nyAllocatedIncome:
     type: boolean
     module: income
     ask: >-
-      Your wages on a Form W-2 that shows New York include income from a stock option, restricted stock or a termination
-      agreement, or commissions for sales made partly in New York State
+      Your wages on a Form W-2 that shows New York include income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, or commissions for sales made partly in
+      New York State, or pay in {year} for work in an earlier year (such as a bonus) when some of that job's workdays in
+      that year or in {year} were outside New York State
     help: >-
-      New York allocates such income to its sources on Form IT-203-F (stock options, restricted stock, stock appreciation
-      rights and termination agreements), or by the business you brought in (commissions), not by your days of work (Form
-      IT-203 instructions, line 1), which Taxi doesn't work out. A bonus or commissions you earned only for work done in
-      New York, like your pay, don't count here.
+      New York allocates such income to its sources on Form IT-203-F (termination agreements, covenants not to compete,
+      stock options, restricted stock, restricted stock units and stock appreciation rights), by the volume of business you
+      transacted in New York State over your total volume of business (commissions), or by the workdays of the year the
+      work was done (pay for an earlier year), not by your days of work in {year} (Form IT-203 instructions, line 1), which
+      Taxi doesn't work out. A bonus for an earlier year counts here when some of that job's workdays, in that year or in
+      {year}, were outside New York State. Commissions you earned only for work done in New York, and a bonus for {year}'s
+      work, are like your pay: they don't count here.
   # Line 1's own test for a job whose Form W-2 doesn't show New York (Figures §4; Taxi Lead's decision 3), with the
   # convenience rule's home days named in the question: asked once a person, covering every such job, of an IT-203
   # filer (or the spouse on a joint IT-203) with federal wages (box 1) on a W-2 that doesn't show New York, once no New
-  # York line of theirs is without its federal boxes (that is refused first). Yes refuses.
+  # York line of theirs is without its federal boxes (that is refused first). Yes refuses. It also asks about pay in the
+  # year for New York work in an earlier year, which is New York source income too (Tax Law 631(b)(1)(F); TSB-M-10(9)I;
+  # the tax check SUG-14410 F2).
   nyOtherW2NyWork:
     type: boolean
     module: income
     ask: >-
       While you lived outside New York in {year}, you did some work in New York State for a job whose Form W-2 doesn't
       show New York in box 15, or worked from home for such a job whose assigned or primary office was your employer's
-      office in New York State
+      office in New York State, or received pay in {year} from such a job for work you did in New York State in an earlier
+      year (such as a bonus, deferred pay, termination or severance pay, or pay for a covenant not to compete)
     help: >-
       Count any day of work done in New York State while you lived in another state, a visit to a client or a meeting
       included. A normal workday at home counts as a New York day when the job's assigned or primary office is the
-      employer's office in New York State (Form IT-203-B instructions, the convenience of the employer).
+      employer's office in New York State (Form IT-203-B instructions, the convenience of the employer). Pay for work you
+      once did in New York State counts too, whenever it is paid (Form IT-203 instructions, New York source income).
   # Taxi prepares Form IT-203 from 2026 (this file), so the help no longer says it never does: a spouse's Form IT-203
   # prepared here that New York requires takes the rule that both spouses itemize or neither does as a New York resident's
   # return does (NYS.itemizes, below), and this is asked only when the spouse's New York return isn't prepared here.
@@ -691,18 +700,18 @@ lines:
       if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0),
       if(line.NYNR.ownYonkers + if(line.IT203.joint == 1, spouse.line.NYNR.ownYonkers, 0) > 0, unsupported("A Form W-2 names Yonkers (box 20): the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, with the Yonkers tax withheld from a nonresident's wages, and Taxi doesn't prepare it"),
       if(answer.nyYonkersEarnings, unsupported("You earned wages or ran a business in Yonkers while living outside it: the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, which Taxi doesn't prepare"), 0))
-      + if(line.NYNR.ownW2Wages > 0, if(answer.nyAllocatedIncome, unsupported("Income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F or a business volume allocation, which Taxi doesn't work out"), 0), 0)
-      + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownW2Wages > 0, if(spouse.answer.nyAllocatedIncome, unsupported("Your spouse's income from a stock option, restricted stock, a termination agreement or commissions earned partly in New York: Form IT-203-F or a business volume allocation, which Taxi doesn't work out"), 0), 0), 0)
+      + if(line.NYNR.ownW2Wages > 0, if(answer.nyAllocatedIncome, unsupported("Income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0)
+      + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownW2Wages > 0, if(spouse.answer.nyAllocatedIncome, unsupported("Your spouse's income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0), 0)
       + if(line.NYNR.ownWagesRefused == 0, 0,
       if(line.NYNR.ownScheduleARefused == 1, unsupported("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs: Form IT-203-B needs a Schedule A for each job with workdays both in and outside New York, and Taxi works out one only for your only New York job"),
       if(line.NYNR.ownScheduleA == 1, if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, unsupported("Your days for Form IT-203-B's Schedule A don't fit together: the days you worked (those employed less the days you didn't work) must be more than 0, the days worked outside New York State no more than them, and the days at home no more than those. Check them on Income"), 0)
       + if(line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, unsupported("Your employer made your home office one of its own offices: the days you worked there count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out"), 0), 0), 0))
       + if(line.NYNR.ownNyLinesAlone > 0, unsupported("A Form W-2 shows New York on a line without its federal boxes: Form IT-203 takes a job's New York wages from its federal wages (box 1), not from box 16. If both are one W-2's two state lines, enter the federal boxes on the W-2 with New York's line at Confirm"),
-      if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, unsupported("While you lived outside New York, you worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0)))
+      if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, unsupported("While you lived outside New York, you worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15, or were paid for earlier work there: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0)))
       + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownScheduleA == 1,
-      unsupported("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for each of you, and Taxi works out only the person preparing's"),
+      unsupported("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for your spouse's job, and Taxi works out only the person preparing's"),
       if(spouse.line.NYNR.ownNyLinesAlone > 0, unsupported("A Form W-2 of your spouse's shows New York on a line without its federal boxes: Form IT-203 takes a job's New York wages from its federal wages (box 1), not from box 16. If both are one W-2's two state lines, enter the federal boxes on the W-2 with New York's line at Confirm"),
-      if(spouse.line.NYNR.ownOtherW2Wages > 0, if(spouse.answer.nyOtherW2NyWork, unsupported("While your spouse lived outside New York, they worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0))), 0), 0)
+      if(spouse.line.NYNR.ownOtherW2Wages > 0, if(spouse.answer.nyOtherW2NyWork, unsupported("While your spouse lived outside New York, they worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15, or were paid for earlier work there: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0))), 0), 0)
     source: >-
       IT-203-I (2026), line 1 and Schedule A; IT-203-B (2026), Schedule A; Form IT-203, item D2 and line 53 (Form Y-203);
       Figures SUG-12306 §4, §6 and §14 (refusals 3, 5, 6, 7 and 16)

@@ -159,7 +159,8 @@ W-2 when every workday was in New York State, or Form IT-203-B's Schedule A when
 Income asks whether any of the job's work was outside New York, your home included, and then the days (days employed, the
 days you didn't work, the days outside New York and, of those, the normal workdays at home, which count as New York days
 when your office is your employer's office in New York State: the convenience of the employer). It asks once whether you
-worked in New York for a job whose W-2 doesn't show New York, and Personal info whether you kept living quarters in New
+worked in New York for a job whose W-2 doesn't show New York, or were paid in the year for earlier New York work there
+(such as severance or deferred pay), and Personal info whether you kept living quarters in New
 York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
 prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
@@ -169,11 +170,13 @@ yet prepare Form IT-203 for someone who moved into or out of New York during the
 wrong amount for: a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
 than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
 days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
-New York for a job whose W-2 doesn't show it, a business or other income, taxable dependent care benefits, an IRA deduction
+New York for a job whose W-2 doesn't show it (or pay for earlier New York work there), a business or other income, taxable dependent care benefits, an IRA deduction
 or the tips subtraction with wages only partly New York's, college tuition when itemizing, New York tax withheld on a 1099-INT,
 1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
-stock option, restricted stock or a termination agreement, or commissions for sales made partly in New York: Form
-IT-203-F). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
+termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock
+appreciation right, which go on Form IT-203-F, commissions for sales made partly in New York, split by the volume of
+business, or pay for an earlier year's work, such as a bonus, split by that year's workdays when some of that job's
+workdays then or in the year were outside New York). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
 (with Schedule A, or blank for Schedule B when you had living quarters in New York State), Form IT-2 and, with a joint
 return where only one of you had New York income, Form IT-203-C for the other spouse to complete and sign.
 
@@ -504,7 +507,8 @@ year and spent 184 days or more there is a New York resident for the year (a sta
 files Form IT-201 instead.
 
 In Taxi: A nonresident all year with New York wages gets Form IT-203, with Form IT-203-B when some workdays were outside New York:
-Income asks whether they were and then the days, and whether you worked in New York for a job whose W-2 doesn't show New York;
+Income asks whether they were and then the days, and whether you worked in New York for a job whose W-2 doesn't show New York
+(or were paid for earlier New York work there);
 Personal info asks item H's living quarters and then the statutory residency test, which stops the return when it is met. Taxi
 doesn't prepare Form IT-203 for someone who moved into or out of New York during the year yet, and stops it for the cases it
 doesn't work out (a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays

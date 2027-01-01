@@ -414,7 +414,7 @@ describe("each person's state returns by kind, and the shared lines worked out f
 
   it("keeps today's refusal where the other state doesn't prepare a nonresident's return", () => {
     // A Yarrow resident with Zephyr wages: Zephyr prepares a resident's return only, so there is no Zephyr return, and
-    // Yarrow's resident return refuses the Zephyr wages in today's words, as Zephyr's does New Jersey's.
+    // Yarrow's resident return refuses the Zephyr wages in today's words, as Zephyr's does Connecticut's.
     const input = single("YY", { slips: [yarrowW2("w1", "p1"), zephyrW2("w2", "p1")] });
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.stateReturns("p1")).toEqual([{ code: "YY", kind: "resident" }]);
@@ -425,9 +425,10 @@ describe("each person's state returns by kind, and the shared lines worked out f
     expect(blockers(rules, input).p1).toContain(refusal);
     // Its resident return, Form YY-40, counts Yarrow's withholding only; there is no nonresident return of Yarrow's.
     expect(["YY.payments", "YY.files", "YYNR.files"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["900", "1", "0"]);
-    const newJersey = single("ZZ", { slips: [zephyrW2("w1", "p1"), w2("w2", "p1", { "1": "20000", "5": "20000", "15": "NJ", "16": "20000", "17": "300" })] });
-    expect(new Evaluation(rules, newJersey).stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
-    expect(unhandled(rules, newJersey)).toEqual([zephyrRefuses]);
+    // Connecticut's, which Taxi doesn't prepare either (New Jersey's it does: SUG-12316).
+    const connecticut = single("ZZ", { slips: [zephyrW2("w1", "p1"), w2("w2", "p1", { "1": "20000", "5": "20000", "15": "CT", "16": "20000", "17": "300" })] });
+    expect(new Evaluation(rules, connecticut).stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
+    expect(unhandled(rules, connecticut)).toEqual([zephyrRefuses]);
   });
 
   it("counts a joint return's spouse for the return's state, and keeps refusing spouses who lived in two states", () => {
@@ -544,6 +545,22 @@ describe("where each adult lived in 2026, and the part-year resident's returns i
     expect(yarrow(moved("YY", { residence1State: "YY", residence2State: "FL", residence2From: "2026-03-01", residence3State: "YY", residence3From: "2026-07-01" }))).toEqual(["243", "8", "8", "8"]);
     // Never in Yarrow: none.
     expect(yarrow(moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: "2026-05-01" }))).toEqual(["0", "0", "0", "0"]);
+  });
+
+  it("counts the months lived away from a state by the same rules (stateMonthsAway: New Jersey's NJ-1040NR, SUG-12316)", () => {
+    const away = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return ["YY.halfMonths", "YY.halfMonthsAway", "YY.anyDayMonthsAway"].map((id) => evaluation.line("p1", id).value?.toString());
+    };
+    // All year in Yarrow: no month away.
+    expect(away(single("YY"))).toEqual(["12", "0", "0"]);
+    // Moved away on June 16: June's 15 days on each side count on both; June 17: its 16 days in Yarrow, 14 away.
+    expect(away(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-06-16" }))).toEqual(["6", "7", "7"]);
+    expect(away(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-06-17" }))).toEqual(["6", "6", "7"]);
+    // Moved away on February 15: 14 days of February on each side, counted on neither.
+    expect(away(moved("ZZ", { residence1State: "YY", residence2State: "ZZ", residence2From: "2026-02-15" }))).toEqual(["1", "10", "11"]);
+    // Never in Yarrow: every month away.
+    expect(away(moved("ZZ", { residence1State: "FL", residence2State: "ZZ", residence2From: "2026-05-01" }))).toEqual(["0", "12", "12"]);
   });
 
   it("refuses answers that don't hold, and more than three states, by name, and stops the printing", () => {
@@ -758,12 +775,12 @@ describe("several state returns for one person: Finish, the worksheet, the estim
     const otherState = (input: EngineInput) => worksheetOf(out, input).intro.filter((text) => /other software|no state income tax/.test(text));
     const named = (input: EngineInput) => formsToAdd(withoutMaryland, new Evaluation(withoutMaryland, input), "p1").map((each) => each.form);
     const maryland = (slips: InputSlip[]) => single("MD", { slips: [w2("w1", "p1", { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "MD", "16": "40000", "17": "1600" }), ...slips] });
-    // Maryland's return, which Taxi doesn't prepare: as before, alone or with New Jersey's nonresident return, which
+    // Maryland's return, which Taxi doesn't prepare: as before, alone or with Connecticut's nonresident return, which
     // Taxi doesn't prepare either and which takes the note's place.
     expect(otherState(maryland([]))).toEqual(["Taxi prepares your federal return only: file your Maryland return with other software."]);
-    const newJersey = maryland([w2("w2", "p1", { "15": "NJ", "16": "20000", "17": "300" })]);
-    expect(named(newJersey)).toContain("New Jersey's nonresident return");
-    expect(otherState(newJersey)).toEqual([]);
+    const connecticut = maryland([w2("w2", "p1", { "15": "CT", "16": "20000", "17": "300" })]);
+    expect(named(connecticut)).toContain("Connecticut's nonresident return");
+    expect(otherState(connecticut)).toEqual([]);
     // With Yarrow's nonresident return, which Taxi prepares: nothing says they may need it, and Maryland's note no
     // longer says the federal return is the only one Taxi prepares.
     const yarrow = maryland([yarrowW2("w2", "p1")]);
@@ -771,9 +788,9 @@ describe("several state returns for one person: Finish, the worksheet, the estim
     expect(otherState(yarrow)).toEqual(["Taxi doesn't prepare your Maryland return: file it with other software."]);
     // A state with no income tax return says so, as before.
     expect(otherState(single("FL", { slips: [yarrowW2("w2", "p1")] }))).toEqual(["Florida has no state income tax return for wages and interest."]);
-    // A Zephyr resident's New Jersey wages: Zephyr's refusal and New Jersey's nonresident return, as before.
-    const zephyr = single("ZZ", { slips: [w2("w1", "p1", { "1": "60000", "5": "60000", "15": "ZZ", "16": "40000", "17": "1600" }), w2("w2", "p1", { "15": "NJ", "16": "20000", "17": "300" })] });
-    expect(named(zephyr)).toContain("New Jersey's nonresident return");
+    // A Zephyr resident's Connecticut wages: Zephyr's refusal and Connecticut's nonresident return, as before.
+    const zephyr = single("ZZ", { slips: [w2("w1", "p1", { "1": "60000", "5": "60000", "15": "ZZ", "16": "40000", "17": "1600" }), w2("w2", "p1", { "15": "CT", "16": "20000", "17": "300" })] });
+    expect(named(zephyr)).toContain("Connecticut's nonresident return");
     // Only a return the person's return has takes the note's place: a variant of Yarrow's whose nonresident return isn't
     // filed under $1,000,000 of income leaves the note as it was, under Yarrow's code.
     const unfiled = testStateRules({ ZZ: "ZZ", YY: "YY", WW: "WW" }, (state, text) =>
@@ -952,6 +969,19 @@ describe("every 2026 state with a folder of its own", () => {
     const input = single(code, { answers: { livedInStateAllYear: false }, slips: [w2("w1", "p1", boxes)] });
     return unhandled(rules, input).includes(`You didn't live in ${state.name} all of ${rules.year}: you file ${state.partYearForm}, which Taxi doesn't prepare`);
   };
+  /**
+   * A state that prepares a part-year resident's return (its kinds, New Jersey's) asks where they lived instead, and still
+   * refuses spouses filing jointly who lived in two states on December 31, one of them not all year there (ST.scope).
+   */
+  const preparesPartYear = (rules: RuleSet, code: string) => {
+    const state = rules.states.find((each) => each.code === code)!;
+    const boxes = { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": code, "16": "60000", "17": "2500" };
+    const moved = single(code, { answers: { livedInStateAllYear: false }, slips: [w2("w1", "p1", boxes)] });
+    const asked = new Evaluation(rules, moved).result().people[0]!.missing.some((each) => each.question === "residence1State");
+    const apart = joint([code, "FL"], { answers: [{}, { livedInStateAllYear: false }], slips: [w2("w1", "p1", boxes)] });
+    const refused = unhandled(rules, apart).includes(`One of you lived in another state on December 31: with a joint federal return, your ${state.name} return is then ${state.partYearForm}, or a return apart from your spouse's, which Taxi doesn't prepare`);
+    return asked && refused;
+  };
 
   it("refuses on its return what the shared machinery refuses, and names its agency, as Zephyr does", () => {
     const zephyr = zephyrRules();
@@ -962,7 +992,8 @@ describe("every 2026 state with a folder of its own", () => {
       const rules = rulesFor("us", Number(year))!;
       for (const code of readdirSync(folders).map((each) => each.toUpperCase())) {
         // Its scope line adds line.ST.scope, which its tax reads (rules/us/2026/state-returns.yaml).
-        expect(refusesPartYear(rules, code), `${year} ${code}`).toBe(true);
+        const partYear = rules.states.find((each) => each.code === code)!.kinds.includes("partYear");
+        expect(partYear ? preparesPartYear(rules, code) : refusesPartYear(rules, code), `${year} ${code}`).toBe(true);
         expect(rules.states.find((each) => each.code === code)!.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
       }
     }
@@ -1068,10 +1099,14 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
   });
 
   it("takes the kinds of return a state prepares, resident alone unless it says more, and refuses an unknown kind or one named twice", () => {
-    // Every state prepares a resident's return; New York a nonresident's too (Form IT-203, SUG-12313), once for each of its
-    // returns.
+    // Every real state prepares a resident's return alone, but New Jersey, whose two returns (the NJ-1040 and the
+    // NJ-1040NR) prepare all three kinds (SUG-12316), and New York, a nonresident's too (Form IT-203, SUG-12313), once for
+    // each of its returns.
     const kinds = rulesFor("us", 2026)!.states;
-    expect(kinds.filter((state) => state.code !== "NY").every((state) => state.kinds.join() === "resident")).toBe(true);
+    expect(kinds.filter((state) => state.code !== "NY" && state.kinds.join() !== "resident").map((state) => [state.title, state.kinds])).toEqual([
+      ["New Jersey", ["resident", "partYear", "nonresident"]],
+      ["New Jersey nonresident", ["resident", "partYear", "nonresident"]],
+    ]);
     expect([...new Set(kinds.filter((state) => state.code === "NY").map((state) => state.kinds.join()))]).toEqual(["resident,nonresident"]);
     expect(zephyrRules().states.find((state) => state.code === "YY")!.kinds).toEqual(["resident", "nonresident"]);
     expect(withState({ kinds: ["resident", "partYear", "nonresident"] })).not.toThrow();
@@ -1102,7 +1137,8 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     const partYear = (change: (rules: CompiledRules) => CompiledRules) => load((rules) => change({ ...rules, states: { ...rules.states, CA: { ...rules.states!.CA!, kinds: ["resident", "partYear"] } } }));
     expect(partYear((rules) => rules)).not.toThrow();
     expect(partYear((rules) => ({ ...rules, lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: 'if(state.kind == "partYear", 1, 0)' } } }))).toThrow(
-      "states.CA: ST.residence finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ST.residence does",
+      // New Jersey's lines count months too (SUG-12316): whichever reader comes first names it.
+      "ST.residence finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ST.residence does",
     );
     const without = (rules: CompiledRules): CompiledRules => ({
       ...rules,
@@ -1111,11 +1147,9 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     });
     // Nor through a spouse's shared line its reasons name, whose instance a kind chooses when the reason is said.
     expect(partYear((rules) => ({ ...rules, lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: 'unsupported("Your spouse had {spouse.line.ST.ownWithheld} withheld")' } } }))).toThrow(
-      "states.CA: ST.residence finds a part-year return, so it reads no kind of return",
+      "ST.residence finds a part-year return, so it reads no kind of return",
     );
-    expect(partYear(without)).toThrow(
-      "states.CA: Where a person lived in the year needs an adult's question residence3From, a date",
-    );
+    expect(partYear(without)).toThrow("Where a person lived in the year needs an adult's question residence3From, a date");
   }, 60_000);
 
   it("takes a state's other returns, each with a name, result lines, a balance and an outcome line of its own (SUG-12311)", () => {
@@ -1139,7 +1173,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
       const chain = readChain("us-2026");
       const file = chain.at(-1)!.files.find((each) => (each.data as { states?: Record<string, unknown> }).states?.NJ !== undefined)!;
       const states = (file.data as { states: Record<string, Record<string, unknown>> }).states;
-      const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, credits: _credits, ...own } = states.NJ!;
+      const { name: _name, partYearForm: _form, credit: _credit, agency: _agency, site: _site, kinds: _kinds, credits: _credits, returns: _returns, ...own } = states.NJ!;
       states.NJ = { ...states.NJ, returns: [{ ...own, name: "New Jersey nonresident", result: ["NJ.net"], resultWhen: undefined, balance: { refund: "NJ.net", owing: "NJ.net" }, ...fields }] };
       compileRules(chain, () => "test");
     };
@@ -1170,7 +1204,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
         lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: "1" } },
         formsToAdd: rules.formsToAdd.map((each) => (each.id === year.id ? { ...each, applies: "stateMonths(15) > 6", state: "NJ" } : each)),
       })),
-    ).toThrow(`formsToAdd.${year.id}: Where a person lived in the year needs an adult's question residence3From, a date`);
+    ).toThrow("Where a person lived in the year needs an adult's question residence3From, a date");
     expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
     expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind, credits and days");
     expect(withLine("NJ.scope", { state: "ZZ" })).toThrow("lines.NJ.scope: Worked out for states.ZZ, which the year doesn't have");
@@ -1188,7 +1222,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(nonresident('if(1 == 1, 0, unsupported("Withheld for your spouse: {spouse.line.ST.ownWithheld}"))')).toThrow("no spouse's shared line: ST.ownWages does");
     // A state's folder reads the shared state lines and defines none; a line of its that reads them is its state's.
     expect(rulesFor("us", 2026)!.lines.get("NJ.scope")!.state).toBe("NJ");
-    expect(rulesFor("us", 2026)!.lines.get("NJ1040.55")!.state).toBe("NJ");
+    expect(rulesFor("us", 2026)!.lines.get("NJ.own55")!.state).toBe("NJ");
     expect(rulesFor("us", 2026)!.lines.get("ST.scope")!.state).toBeUndefined();
     const chain = readChain("us-2026");
     const file = chain.at(-1)!.files.find((each) => each.path.endsWith("states/nj/lines.yaml"))!;

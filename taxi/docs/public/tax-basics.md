@@ -260,9 +260,9 @@ alone all year too, prepare their return here as well.
 ## Quebec: the work premium and the senior assistance credit
 
 Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium
-(Schedule P's column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an
-eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31
-you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
+(Schedule P's column 2) is its version for someone who, or whose spouse, has a severe and prolonged impairment. Only
+an eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December
+31 you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
 minor, and none of these may apply to you:
 
 - **A full-time student.** You were one for the year if you began a term in the year and completed it, in full-time
@@ -303,11 +303,12 @@ you or your spouse was a Canadian citizen, a permanent resident, a protected per
 holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
 Taxation Act, s. 1029.8.61.103).
 
-In Taxi, Credits asks each question only where it changes the credit. Whether you have a dependent child to designate,
-where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the return of the
-person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor without a spouse
-is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone who turned 18 in
-December, or a student parent. The status conditions are asked as Yes, No or Not sure, because they are needed to know
+In Taxi, Credits asks each question only where it can change the credit. Whether you have a dependent child to
+designate, where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the
+return of the person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor
+without a spouse is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone
+who turned 18 in December, or a student parent: choose Yes or No, as nothing is chosen for you and line 456 isn't worked
+out until you do. The status conditions are asked as Yes, No or Not sure, because they are needed to know
 if you qualify for the credit, and only where Taxi would otherwise give it: the work premium's of the spouse who claims
 it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
 that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
@@ -927,8 +928,8 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
   days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
   military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
-  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
-  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's unless the state's section says Taxi prepares more:
+  otherwise it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. From 2026, someone who didn't live all year in the state
   they lived in on December 31 is asked on Personal info where they lived during the year: the state they lived in on
   January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they
@@ -1025,17 +1026,32 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or $20,000 filing jointly or
   as head of household). Its earned income tax credit is 40% of the federal credit, its child and dependent care credit
   a share of the federal credit, and its Child Tax Credit, for each child 5 or younger, $250 to $1,250 for 2026.
-  In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
+  In Taxi, for 2026, a New Jersey resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
-  Credit, printed on the Division of Taxation's own forms. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
+  Credit, printed on the Division of Taxation's own forms. A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
   credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
-  Form IT-203 Taxi prepares (or, when it refuses it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+  Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
   and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
-  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
-  part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
+  income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
+  those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
+  Jersey, or kept a New Jersey job after moving away, gets the NJ-1040NR, New Jersey's nonresident return, which taxes
+  income from everywhere as a resident's and keeps New Jersey's share of it; a mover who needs both gets both, each with
+  its own balance and mailing, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
+  someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
+  Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
+  all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes
+  them both as residents. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
+  Taxi names the NJ-1040NR that gets back any New Jersey tax withheld, with the signed Statement of NJ Nonresidency. It doesn't prepare
+  a part-year resident's business, sales, pensions or retirement income exclusion, two New Jersey periods in one year, a
+  part-year resident's child care or Child Tax Credit when the Division's instructions leave its amount unclear, an
+  NJ-1040NR with income other than wages, interest and dividends, or of someone who kept a home in New Jersey or
+  telecommuted for a New Jersey employer, a part-year resident's New Jersey wages of the months they lived in Pennsylvania, the joint NJ-1040 of spouses who lived in different states (or the separate one
+  with dependants, the earned income or care credit, or the other spouse's New Jersey income), the credit for wages two or
+  more other states taxed or for other income taxed
   elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
-  Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+  Philadelphia's wage tax (it printed those returns without the credit before), a full-year resident's return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), a part-year resident's NJ-1040 or an NJ-1040NR with a W-2 that names no state, that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
   months without health coverage, or New Jersey's rarer deductions and credits. It says so. Two returns wait for New Jersey to say how it
   treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
   the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing

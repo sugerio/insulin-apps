@@ -55,7 +55,8 @@ export function SectionTitle({ children, className }: { children: React.ReactNod
 
 /**
  * The sign-in, sign-up and other single-task pages: one centred card with the page's <h1> as its title, and links
- * that lead elsewhere below it.
+ * that lead elsewhere below it. The title breaks anywhere, so a name in it without spaces (an OAuth client's, which it
+ * gives itself) wraps inside the card instead of widening the page.
  */
 export function AuthCard({
   title,
@@ -72,7 +73,7 @@ export function AuthCard({
     <Container width="narrow" className="flex flex-col gap-6 py-10 sm:py-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl leading-snug">
+          <CardTitle className="text-xl leading-snug [overflow-wrap:anywhere]">
             <h1>{title}</h1>
           </CardTitle>
           {description ? <CardDescription>{description}</CardDescription> : null}

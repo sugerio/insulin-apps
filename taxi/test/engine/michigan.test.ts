@@ -305,6 +305,15 @@ describe("Michigan's 2026 MI-1040", () => {
     expect([value(student, "MI1040.9a"), value(student, "MI1040.9e")]).toEqual(["0", "1500"]);
   });
 
+  it("gives someone another taxpayer can claim no exemption on line 9a, nor a dependant's on 9b or 9c, even when they claim their dependants on the federal return", () => {
+    // [MI1040] line 9's note: "If someone else can claim you as a dependent, check box 9e, enter 0 on line 9a and enter
+    // $1,500 on line 9e"; MCL 206.30(4). The federal return lets them claim their dependants when everyone who can claim
+    // them needn't file and files none or only for a refund (claimerRefundOnly); Michigan's line 9a still gives none.
+    const input = changed("mi-disabled-veteran", { answers: { p1: { canBeClaimed: true, claimerRefundOnly: true } } });
+    expect(value(input, "US.claimsDependants")).toBe("1");
+    expect(["MI1040.9a", "MI1040.9b", "MI1040.9c", "MI1040.9e"].map((id) => value(input, id))).toEqual(["0", "0", "0", "1500"]);
+  });
+
   describe("names what goes with the MI-1040 that Taxi doesn't prepare", () => {
     const toAdd = (input: EngineInput, personId = "p1") => formsToAdd(rules, evaluate(input), personId).map((each) => each.form);
 

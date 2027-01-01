@@ -426,6 +426,16 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   adopted by a U.S. citizen or national who lived with them all year counts as a citizen); the child tax credit and the
   credit for other dependents leave out a resident of Canada or Mexico. A dependent is listed on Form 1040 with their
   social security number, ITIN or ATIN, or with Form W-7 attached when an ITIN is applied for; one with none isn't listed.
+  If someone can claim you as a dependent (or your spouse, filing jointly), you can't claim anyone as your dependent,
+  unless the person who can claim you (each of them, if more than one can) needn't file a return and files none, or
+  files only to get back tax withheld or estimated tax paid. Then you can claim your dependents: the child tax credit or
+  the credit for other dependents for them, head of household through a qualifying relative or a parent, and the credits
+  for child care and education that need a dependent, and, where your state follows the federal dependents, your state
+  return's exemptions and credits for dependents follow. Your standard deduction is still the one for someone who can be
+  claimed (line 12a stays checked). Filing
+  jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
+  file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a

@@ -1530,7 +1530,7 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
     // parent ("but for section 152(e)") doesn't change: no married persons who live apart, so no head of household.
     const input = goldenInput("hoh-married-lived-apart-released");
     expect(lines(input, ["US.livingApart", "US.hoh", "US.separate"])).toEqual({ "US.livingApart": "1", "US.hoh": "1", "US.separate": "0" });
-    input.answers.p1!.canBeClaimed = true;
+    input.answers.p1!.canBeClaimed = true; input.answers.p1!.claimerRefundOnly = false;
     expect(lines(input, ["US.livingApart", "US.considerUnmarried", "US.hoh", "US.separate"])).toEqual({
       "US.livingApart": "0",
       "US.considerUnmarried": "0",
@@ -1735,10 +1735,12 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
   });
 
   it("bars someone who can be claimed only without a qualifying child, unless the person who can claim them files only for a refund", () => {
-    // A claimable filer with a qualifying child isn't asked about the person who can claim them.
-    const parent = oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true } });
-    expect(evaluate(parent).result().people[0]!.questions).not.toContain("claimerRefundOnly");
-    expect(line(parent, "F1040.27a", "p1")).toBe("1709");
+    // A claimable filer with a qualifying child is asked about the person who can claim them for the dependants only
+    // (incident SUG-9532): the credit is the same either way.
+    const parent = (claimerRefundOnly?: boolean) =>
+      oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true, ...(claimerRefundOnly === undefined ? {} : { claimerRefundOnly }) } });
+    expect(evaluate(parent()).result().people[0]!.missing.map((item) => item.question)).toContain("claimerRefundOnly");
+    expect([line(parent(false), "F1040.27a", "p1"), line(parent(true), "F1040.27a", "p1")]).toEqual(["1709", "1709"]);
     // Without one, at 30: asked, and it decides.
     const alone = oneW2({ wages: "4000", answers: { canBeClaimed: true } });
     expect(evaluate(alone).result().people[0]!.missing.map((item) => item.question)).toEqual(["claimerRefundOnly"]);

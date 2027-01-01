@@ -1534,7 +1534,7 @@
 }
 },
 "vt-ctc-filer-can-be-claimed":{
-"about":"Vermont, a 21-year-old full-time student whose parents can claim them, with a 1-year-old child and $32,000 of wages: no exemptions (line 5a 0, someone can claim them; line 5c 0, their Form 1040 lists no dependants), Vermont taxable income $24,150 and $809 of tax (the table row of $24,100 to $24,200); no Vermont child tax credit, because 32 V.S.A. 5830f(a) gives it to an individual \"entitled to a child tax credit under the laws of the United States\" (or who would be but for their own or their spouse’s taxpayer identification number), and a filer someone can claim has no dependents (26 U.S.C. 152(b)(1)) and so no federal credit (24(a): a child \"for which the taxpayer is allowed a deduction under section 151\"), as Schedule 8812 reads US.claimsDependants (SUG-12503, finding F3); $850 withheld gives a refund of $41",
+"about":"Vermont, a 21-year-old full-time student whose parents can claim them, with a 1-year-old child and $32,000 of wages: no exemptions (line 5a 0, someone can claim them; line 5c 0, their Form 1040 lists no dependants), Vermont taxable income $24,150 and $809 of tax (the table row of $24,100 to $24,200); no Vermont child tax credit, because 32 V.S.A. 5830f(a) gives it to an individual \"entitled to a child tax credit under the laws of the United States\" (or who would be but for their own or their spouse’s taxpayer identification number), and a filer someone can claim has no dependents (26 U.S.C. 152(b)(1)) and so no federal credit (24(a): a child \"for which the taxpayer is allowed a deduction under section 151\"), as Schedule 8812 reads US.claimsDependants (SUG-12503, finding F3); $850 withheld gives a refund of $41. Their parents must file a 2026 return, so the filer claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -1569,7 +1569,8 @@
 "qualifyingChildOfOther":"taxpayer",
 "vtCivilUnion":false,
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 },
 "absent":["hasMarketplace"]
 }

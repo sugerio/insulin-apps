@@ -460,7 +460,7 @@ lines:
   UT150.HB9:
     label: "TC-150, health benefit plan credit worksheet, line 9: the most for the filing status"
     formula: >-
-      if(line.UT150.HB7 == 0, 0, if(line.US.claimsDependants == 1 and sum(dependants.DEP.dependent) > 0, param.utHealthCapDependants,
+      if(line.UT150.HB7 == 0, 0, if(if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) > 0, false), param.utHealthCapDependants,
       if(line.UT.joint == 1, param.utHealthCapJoint, param.utHealthCap)))
     source: "59-10-1023(3); [W26] p. 2, line 9: $300, $600 filing jointly, $900 with a dependant the return claims"
   UT150.HB10:
@@ -506,7 +506,7 @@ lines:
     # (59-10-1005(1)(b)): "child" and "foster" are one; a grandparent, sibling, other relative or someone unrelated is one
     # only as the child's legal guardian or foster parent, asked then (SUG-12499 M2).
     formula: >-
-      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1 and dependant.age == 0,
+      if(if(return.line.US.claimsDependants == 1, line.DEP.dependent == 1, false) and dependant.age == 0,
       if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 1,
       if(dependant.answer.relationship != "parent" and return.line.UT.atHomeOpen == 1,
       if(dependant.answer.utGuardianOrFoster, 1, 0), 0)), 0)

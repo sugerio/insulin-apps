@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
-import { apiRequest, newIdempotencyKey } from "../../api/request.ts";
-import { esignProblemText } from "../../lib/esign.ts";
+import { ApiRequestError, apiRequest, newIdempotencyKey } from "../../api/request.ts";
+import { esignProblemText, violationCodes } from "../../lib/esign.ts";
 import { useResource } from "../../lib/useResource.ts";
 import { WriteButton } from "../Actions.tsx";
 import { DataTable } from "../DataTable.tsx";
@@ -65,7 +65,7 @@ export function boxesText(count: api.EsignBoxSummary["holder"]): string {
 const PREFILL_LABELS = new Map<string, string>(api.ESIGN_PREFILLS.map((prefill) => [prefill.name, prefill.label]));
 
 /** Holder: …; company signatory: …; and the values Cap Table fills from the grant, when there are any. */
-export function summaryText(summary: api.EsignBoxSummary): string {
+function summaryText(summary: api.EsignBoxSummary): string {
   const filled = summary.prefill.map((name) => PREFILL_LABELS.get(name) ?? name);
   return `Holder: ${boxesText(summary.holder)} · Company signatory: ${boxesText(summary.company)}${filled.length ? ` · Filled from the grant: ${filled.join(", ")}` : ""}`;
 }
@@ -202,71 +202,146 @@ export function EsignEditorDialog({ title, description, openSession, onOpened, s
 /** The name suggested for a template made on a file: 120 characters at most, less the half of an emoji a cut can leave. */
 export const templateNameOf = (filename: string) => filename.replace(/\.pdf$/i, "").trim().slice(0, 120).replace(/[\uD800-\uDBFF]$/, "") || "Signing template";
 
+/** `name`, or with the first number no template in `templates` has: "Notice of grant (2)". At most 120 characters. */
+export function freeTemplateName(name: string, templates: readonly Pick<api.EsignTemplate, "name">[]): string {
+  const used = new Set(templates.map((template) => api.templateNameKey(template.name)));
+  if (!used.has(api.templateNameKey(name))) return name;
+  const base = name.trim().replace(/ \(\d+\)$/, "");
+  for (let number = 2; ; number++) {
+    const suffix = ` (${number})`;
+    const free = `${base.slice(0, 120 - suffix.length).replace(/[\uD800-\uDBFF]$/, "").trimEnd()}${suffix}`;
+    if (!used.has(api.templateNameKey(free))) return free;
+  }
+}
+
+/** Whether a save was refused for the name, or because the template it replaces, or the name, changed meanwhile. */
+const nameRefused = (error: unknown) => violationCodes(error).includes("ESIGN_TEMPLATE_NAME_TAKEN") || (error instanceof ApiRequestError && error.status === 409);
+
+/** The template in use that has `name` as Cap Table has it now, and a name still free. */
+async function nameHolder(orgId: string, name: string): Promise<{ taken: api.EsignTemplate | null; free: string }> {
+  const { items } = await apiRequest(api.routes.listEsignTemplates, { params: { orgId }, query: {} });
+  return { taken: items.find((template) => api.templateNameKey(template.name) === api.templateNameKey(name)) ?? null, free: freeTemplateName(name, items) };
+}
+
+/**
+ * Keeps the boxes a session saved as a template: a new one, or in place of the one with its name, which is archived.
+ * `from` is the template the boxes started as, updated unless the person says otherwise; `taken` a template already
+ * known to have the name. Nothing is replaced unasked: a name taken is refused, and the dialog says by whom.
+ */
+export function SaveTemplateDialog({ sessionId, initialName, note, from, taken: known, onlyTemplate = false, onSaved, onClose }: {
+  sessionId: string; initialName: string; note: string; from?: api.EsignTemplate; taken?: api.EsignTemplate; onlyTemplate?: boolean;
+  onSaved: (template: api.EsignTemplate, replaced: string | null) => void; onClose: () => void;
+}) {
+  const { orgId, format } = useWorkspace();
+  const [as, setAs] = useState<"update" | "new">(from ? "update" : "new");
+  const [name, setName] = useState(initialName);
+  const [taken, setTaken] = useState(known ?? null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One key per save asked for: trying again after an answer that got lost finds the template it made.
+  const keys = useRef(new Map<string, string>());
+  const updating = from !== undefined && as === "update";
+  const save = async (replace: api.EsignTemplate | null) => {
+    const wanted = replace?.name ?? name.trim();
+    if (!wanted) {
+      setProblem("Name the template.");
+      return;
+    }
+    const body = { sessionId, name: wanted, ...(onlyTemplate ? { onlyTemplate: true } : {}), ...(replace ? { replace: { id: replace.id, version: replace.version } } : {}) };
+    const request = JSON.stringify(body);
+    const key = keys.current.get(request) ?? newIdempotencyKey();
+    keys.current.set(request, key);
+    setBusy(true);
+    setProblem(null);
+    try {
+      onSaved(await apiRequest(api.routes.createEsignTemplate, { params: { orgId }, body, idempotencyKey: key }), replace?.id ?? null);
+    } catch (error) {
+      const holder = nameRefused(error) ? await nameHolder(orgId, wanted).catch(() => null) : null;
+      if (holder) {
+        setTaken(holder.taken);
+        setName(holder.free);
+        setAs("new");
+      }
+      if (!holder?.taken) setProblem(holder && replace ? `${replace.name} was renamed or archived meanwhile: save the boxes as a new template.` : problemText(error));
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="Save these boxes as a template" onClose={onClose} dismissible={!busy} footer={
+      <>
+        <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>
+        {taken && !updating ? <Button type="button" variant="outline" onClick={() => void save(taken)} disabled={busy}>Replace it</Button> : null}
+        <Button type="button" onClick={() => void save(updating ? from : null)} disabled={busy}>{busy ? "Saving…" : updating ? "Update template" : "Save template"}</Button>
+      </>
+    }>
+      {taken && !updating ? (
+        <Banner kind="warn" title={<span className="[overflow-wrap:anywhere]">There is already a template named {taken.name}</span>}>
+          {taken.updatedBy} last updated it on {format.dateTime(taken.updatedAt)}. Replace it with these boxes, or save them under another name. A template replaced is archived, and can be restored under another name.
+        </Banner>
+      ) : null}
+      {from && !taken ? (
+        <SelectField label="Save as" value={as} disabled={busy} onChange={(value) => { setAs(value === "update" ? "update" : "new"); setProblem(null); }}
+          options={[["update", `Update ${from.name}`], ["new", "A new template"]]} />
+      ) : null}
+      <p className="text-sm text-muted-foreground">{updating ? "The template as it is now is archived, and can be restored under another name. Documents already sent keep the boxes they were sent with. Nothing is sent yet." : note}</p>
+      {updating ? null : <TextField label="Template name" value={name} onChange={setName} disabled={busy} required />}
+      {problem ? <p className="text-sm text-destructive" role="alert">{problem}</p> : null}
+    </Modal>
+  );
+}
+
 /** Places boxes on a document in Esign's editor and keeps them as a new template, named in the dialog. */
 function NewTemplateDialog({ document, onClose, onDone }: { document: { id: string; filename: string }; onClose: () => void; onDone: (template: api.EsignTemplate) => void }) {
   const { orgId } = useWorkspace();
   const toast = useToast();
   const [name, setName] = useState(templateNameOf(document.filename));
   const [key] = useState(newIdempotencyKey);
+  // Saved in Esign, but its name is another template's: replace that one, or take another name.
+  const [clash, setClash] = useState<{ sessionId: string; free: string; taken: api.EsignTemplate } | null>(null);
+  const done = (template: api.EsignTemplate) => {
+    toast({ message: `Template ${template.name} saved` });
+    onDone(template);
+  };
   return (
-    <EsignEditorDialog
-      title="Place the signers' boxes"
-      description={<>On {document.filename}: drag a signature and a date box to where the holder signs, and to where the company signatory signs. A text box is typed by its signer; a pre-filled box shows a value Cap Table fills from the grant when it sends, such as the holder's name or the number of options. Save keeps them as a template for documents of the same form.</>}
-      openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { documentId: document.id }, idempotencyKey })}
-      saveLabel="Save template"
-      draft
-      validate={() => (name.trim() ? null : "Name the template.")}
-      onSaved={async (sessionId) => {
-        const template = await apiRequest(api.routes.createEsignTemplate, { params: { orgId }, body: { sessionId, name: name.trim() }, idempotencyKey: key });
-        toast({ message: `Template ${template.name} saved` });
-        onDone(template);
-      }}
-      onClose={onClose}
-    >
-      <TextField label="Template name" value={name} onChange={setName} required />
-    </EsignEditorDialog>
+    <>
+      <EsignEditorDialog
+        title="Place the signers' boxes"
+        description={<>On {document.filename}: drag a signature and a date box to where the holder signs, and to where the company signatory signs. A text box is typed by its signer; a pre-filled box shows a value Cap Table fills from the grant when it sends, such as the holder's name or the number of options. Save keeps them as a template: sending it opens this document with the boxes in place.</>}
+        openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { documentId: document.id }, idempotencyKey })}
+        saveLabel="Save template"
+        draft
+        validate={() => (name.trim() ? null : "Name the template.")}
+        onSaved={async (sessionId) => {
+          try {
+            done(await apiRequest(api.routes.createEsignTemplate, { params: { orgId }, body: { sessionId, name: name.trim() }, idempotencyKey: key }));
+          } catch (error) {
+            const holder = nameRefused(error) ? await nameHolder(orgId, name).catch(() => null) : null;
+            if (!holder?.taken) throw error;
+            setClash({ sessionId, free: holder.free, taken: holder.taken });
+          }
+        }}
+        onClose={onClose}
+      >
+        <TextField label="Template name" value={name} onChange={setName} required />
+      </EsignEditorDialog>
+      {clash ? (
+        <SaveTemplateDialog sessionId={clash.sessionId} initialName={clash.free} taken={clash.taken} note="Sending the template opens this document with its boxes in place."
+          onSaved={done} onClose={() => setClash(null)} />
+      ) : null}
+    </>
   );
 }
 
-/**
- * Places the boxes on one of a security's documents, for one send: no template is kept.
- * `placed` is the session that placed them before, whose boxes the editor then opens with.
- */
-export function PlaceBoxesDialog({ securityId, document, placed, who, leftOut, onSaved, onClose }: {
-  securityId: string;
-  document: { id: string; filename: string };
-  placed: string | null;
-  /** Where the boxes go, in words, e.g. "where the holder signs". */
-  who: string;
-  /** Whose boxes this send leaves out, a sentence, or none. */
-  leftOut: string;
-  onSaved: (sessionId: string) => Promise<void>;
-  onClose: () => void;
-}) {
-  const { orgId } = useWorkspace();
-  return (
-    <EsignEditorDialog
-      title="Place the signature boxes"
-      description={<>On {document.filename}: drag a signature and a date box to {who}. {leftOut} A text box is typed by its signer; a pre-filled box shows a value Cap Table fills from the grant when it sends. The boxes are for this send only: no template is saved.</>}
-      openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { documentId: document.id, securityId, ...(placed === null ? {} : { sessionId: placed }) }, idempotencyKey })}
-      saveLabel="Save boxes"
-      draft
-      onSaved={onSaved}
-      onClose={onClose}
-    />
-  );
-}
-
-/** Moves a template's boxes in Esign's editor; the template keeps its name. */
+/** Updates a template's boxes in Esign's editor; the template keeps its name. */
 function EditTemplateDialog({ template, onClose, onDone }: { template: api.EsignTemplate; onClose: () => void; onDone: () => void }) {
   const { orgId } = useWorkspace();
   const [key] = useState(newIdempotencyKey);
   return (
     <EsignEditorDialog
-      title={`Move ${template.name}'s boxes`}
-      description="Documents already sent keep the boxes they were sent with."
+      title={`Update ${template.name}`}
+      description="Move, add or remove boxes. Documents already sent keep the boxes they were sent with."
       openSession={(idempotencyKey) => apiRequest(api.routes.openEsignEditor, { params: { orgId }, body: { templateId: template.id }, idempotencyKey })}
-      saveLabel="Save boxes"
+      saveLabel="Update template"
       draft
       onSaved={async (sessionId) => {
         await apiRequest(api.routes.patchEsignTemplate, { params: { orgId, id: template.id }, body: { version: template.version, sessionId }, idempotencyKey: key });
@@ -296,7 +371,7 @@ function ChooseDocumentDialog({ onClose, onChosen }: { onClose: () => void; onCh
   );
   return (
     <Modal title="New signing template" onClose={onClose} footer={footer}>
-      <p className="text-sm text-muted-foreground">Choose a PDF of the form, such as a notice of stock option grant. Its boxes fit every document of that form with as many pages.</p>
+      <p className="text-sm text-muted-foreground">Choose a PDF of the form, such as a notice of stock option grant. Sending the template opens it with the boxes in place.</p>
       <Pending resource={documents} what="the documents">
         {() => (
           <SelectField
@@ -314,13 +389,14 @@ function ChooseDocumentDialog({ onClose, onChosen }: { onClose: () => void; onCh
   );
 }
 
-/** Renames a template. */
-function RenameTemplateDialog({ template, onClose, onDone }: { template: api.EsignTemplate; onClose: () => void; onDone: () => void }) {
+/** Renames a template; or, with `restoreAs`, restores one whose name another template has taken, under that name or another. */
+function RenameTemplateDialog({ template, restoreAs, onClose, onDone }: { template: api.EsignTemplate; restoreAs?: string; onClose: () => void; onDone: (name: string) => void }) {
   const { orgId } = useWorkspace();
-  const [name, setName] = useState(template.name);
+  const [name, setName] = useState(restoreAs ?? template.name);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [key] = useState(newIdempotencyKey);
+  // One key per name, as another name is another request.
+  const [key, setKey] = useState(newIdempotencyKey);
   const submit = async () => {
     if (!name.trim()) {
       setProblem("Name the template.");
@@ -329,8 +405,8 @@ function RenameTemplateDialog({ template, onClose, onDone }: { template: api.Esi
     setBusy(true);
     setProblem(null);
     try {
-      await apiRequest(api.routes.patchEsignTemplate, { params: { orgId, id: template.id }, body: { version: template.version, name: name.trim() }, idempotencyKey: key });
-      onDone();
+      await apiRequest(api.routes.patchEsignTemplate, { params: { orgId, id: template.id }, body: { version: template.version, name: name.trim(), ...(restoreAs === undefined ? {} : { archived: false }) }, idempotencyKey: key });
+      onDone(name.trim());
     } catch (error) {
       setProblem(problemText(error));
       setBusy(false);
@@ -339,22 +415,23 @@ function RenameTemplateDialog({ template, onClose, onDone }: { template: api.Esi
   const footer = (
     <>
       <DismissButton onClick={onClose} disabled={busy}>Cancel</DismissButton>
-      <Button type="button" onClick={() => void submit()} disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+      <Button type="button" onClick={() => void submit()} disabled={busy}>{busy ? "Saving…" : restoreAs === undefined ? "Save" : "Restore"}</Button>
     </>
   );
   return (
-    <Modal title={`Rename ${template.name}`} onClose={onClose} footer={footer} dismissible={!busy}>
-      <TextField label="Template name" value={name} onChange={setName} required />
+    <Modal title={`${restoreAs === undefined ? "Rename" : "Restore"} ${template.name}`} onClose={onClose} footer={footer} dismissible={!busy}>
+      {restoreAs === undefined ? null : <p className="text-sm text-muted-foreground">Another template has this name now, so this one comes back under another.</p>}
+      <TextField label="Template name" value={name} onChange={(value) => { setName(value); setKey(newIdempotencyKey()); }} required />
       {problem ? <p className="text-sm text-destructive" role="alert">{problem}</p> : null}
     </Modal>
   );
 }
 
-type TemplateDialog = { kind: "choose" } | { kind: "new"; document: { id: string; filename: string } } | { kind: "edit" | "rename"; template: api.EsignTemplate };
+type TemplateDialog = { kind: "choose" } | { kind: "new"; document: { id: string; filename: string } } | { kind: "edit" | "rename"; template: api.EsignTemplate } | { kind: "restore"; template: api.EsignTemplate; name: string };
 
 /**
  * Company › Signing templates: the boxes placed once on a form, used again when a grant is sent for signature. Those
- * who record changes make, move, rename, archive and restore them; everyone who sees the cap table sees them.
+ * who record changes make, update, rename, archive and restore them; everyone who sees the cap table sees them.
  */
 export function SigningTemplatesSection() {
   const { orgId, format } = useWorkspace();
@@ -363,6 +440,8 @@ export function SigningTemplatesSection() {
   const templates = useResource((signal) => apiRequest(api.routes.listEsignTemplates, { params: { orgId }, query: showArchived ? { includeArchived: "true" } : {}, signal }), [orgId, showArchived]);
   const [dialog, setDialog] = useState<TemplateDialog | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const dialogOpen = useRef(false);
+  dialogOpen.current = dialog !== null;
   const close = () => setDialog(null);
   const ready = templates.data?.esignReady ?? false;
   const notReady = "Turn e-signature on first: an app admin connects it under E-signature";
@@ -373,7 +452,10 @@ export function SigningTemplatesSection() {
       toast({ message: `${template.name} ${archived ? "archived" : "restored"}` });
       templates.reload();
     } catch (error) {
-      setProblem(problemText(error));
+      const holder = !archived && violationCodes(error).includes("ESIGN_TEMPLATE_NAME_TAKEN") ? await nameHolder(orgId, template.name).catch(() => null) : null;
+      // Never in place of a dialog opened meanwhile: the page says it instead.
+      if (holder && !dialogOpen.current) setDialog({ kind: "restore", template, name: holder.free });
+      else setProblem(problemText(error));
     }
   };
   const action = templates.data ? (
@@ -381,7 +463,7 @@ export function SigningTemplatesSection() {
   ) : null;
   return (
     <Card id="signing-templates" title="Signing templates" right={action}>
-      <p className="text-xs text-muted-foreground">Where the holder and the company signatory sign and date each form, placed once in Esign's editor. Sending a grant for signature puts a template's boxes on its documents; the signers can't finish without filling every box.</p>
+      <p className="text-xs text-muted-foreground">Where the holder and the company signatory sign and date each form, placed once in Esign's editor. Sending a grant for signature can start from a template: its document opens with the boxes in place; the signers can't finish without filling every box.</p>
       <CheckLine checked={showArchived} onChange={setShowArchived}>Show archived templates</CheckLine>
       <Pending resource={templates} what="the signing templates">
         {(data) => (
@@ -404,7 +486,7 @@ export function SigningTemplatesSection() {
                   <WriteButton label="Restore" size="xs" ariaLabel={`Restore ${template.name}`} onClick={() => void setArchived(template, false)} />
                 ) : (
                   <div className="flex flex-wrap gap-1">
-                    <WriteButton label="Move boxes" size="xs" ariaLabel={`Move ${template.name}'s boxes`}
+                    <WriteButton label="Update" size="xs" ariaLabel={`Update ${template.name}`}
                       disabledReason={!ready ? notReady : template.editable ? undefined : "Esign no longer has this template's PDF: make a new one"}
                       onClick={() => setDialog({ kind: "edit", template })} />
                     <WriteButton label="Rename" size="xs" ariaLabel={`Rename ${template.name}`} onClick={() => setDialog({ kind: "rename", template })} />
@@ -422,6 +504,7 @@ export function SigningTemplatesSection() {
       {dialog?.kind === "new" ? <NewTemplateDialog document={dialog.document} onClose={close} onDone={() => { close(); templates.reload(); }} /> : null}
       {dialog?.kind === "edit" ? <EditTemplateDialog template={dialog.template} onClose={close} onDone={() => { close(); toast({ message: `${dialog.template.name}'s boxes saved` }); templates.reload(); }} /> : null}
       {dialog?.kind === "rename" ? <RenameTemplateDialog template={dialog.template} onClose={close} onDone={() => { close(); templates.reload(); }} /> : null}
+      {dialog?.kind === "restore" ? <RenameTemplateDialog template={dialog.template} restoreAs={dialog.name} onClose={close} onDone={(name) => { close(); toast({ message: `${name} restored` }); templates.reload(); }} /> : null}
     </Card>
   );
 }

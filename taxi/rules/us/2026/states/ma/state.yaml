@@ -136,8 +136,8 @@ formsToAdd:
       because the Department of Revenue asks for the release with Form 1 when a noncustodial parent claims the Child and
       Family Tax Credit for the child, as the IRS does with the federal return
     applies: >-
-      line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0) and line.MA1.46a > 0
-      and sum(dependants.DEP.releasedToYou) > 0
+      line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0) and if(line.MA1.46a > 0,
+      sum(dependants.DEP.releasedToYou) > 0, false)
 
 params:
   maPfmlWageBase:

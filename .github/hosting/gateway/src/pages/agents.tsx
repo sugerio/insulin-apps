@@ -1,5 +1,5 @@
-// Account → AI agents: the MCP clients the person connected, each to one app in one organization, and each app's
-// Connect AI page, where the setup for every client is.
+// Account → AI agents: the MCP clients the person connected, each to one app in one organization, their own agents in
+// personal apps (DESIGN.md §2.6), and each app's Connect AI page, where the setup for every client is.
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -9,6 +9,8 @@ import type { HostedApp } from "../config.ts"
 import type { Context } from "../context.ts"
 import { appSettingsPath, appUrl } from "../context.ts"
 import type { UserGrantRow } from "../db/oauth.ts"
+import type { PersonalGrantRow } from "../db/personal.ts"
+import { Badge } from "@/components/ui/badge"
 import { accountShell, type ShellData } from "../navigation.ts"
 import type { Session } from "../auth/session.ts"
 import type { Html } from "./html.ts"
@@ -18,7 +20,65 @@ function day(ms: number | null): string {
   return ms === null ? "Not yet" : new Date(ms).toISOString().slice(0, 10)
 }
 
-export function agentsPage(ctx: Context, session: Session, grants: UserGrantRow[], notice: string | null, connect: { apps: HostedApp[]; orgName: string | null }, shell: ShellData): Html {
+const ACCESS_LABELS = { VIEWER: "Viewer", EDITOR: "Editor" } as const
+
+/**
+ * The person's own agents in personal apps, whether or not each app lets agents in now (Disconnect works either way);
+ * one whose app turned them off says so. Not shown when there are none.
+ */
+function PersonalAgents({ ctx, grants }: { ctx: Context; grants: PersonalGrantRow[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Personal apps</h2>
+        </CardTitle>
+        <CardDescription>Agents you connected to your personal apps, each acting as you with the access you chose. Disconnect one to stop it at once.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableCaption className="sr-only">Your agents in personal apps</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Agent</TableHead>
+              <TableHead scope="col">App</TableHead>
+              <TableHead scope="col" className="max-sm:hidden">Last used</TableHead>
+              <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {grants.map((grant) => {
+              const app = ctx.config.apps.find((candidate) => candidate.name === grant.app)
+              return (
+                <TableRow key={grant.id}>
+                  <TableCell className="whitespace-normal">
+                    <div className="font-medium [overflow-wrap:anywhere]">{grant.client_name}</div>
+                    <div className="text-xs text-muted-foreground">Connected {day(grant.created_at)}, until {day(grant.expires_at)}</div>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {app?.title ?? grant.app}
+                      <Badge variant="outline">{ACCESS_LABELS[grant.access]}</Badge>
+                    </div>
+                    {app?.agentAccess ? null : <div className="text-xs text-muted-foreground">Off: {app?.title ?? grant.app} has AI agents turned off</div>}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground max-sm:hidden">{day(grant.last_used_at)}</TableCell>
+                  <TableCell className="text-right">
+                    <PostButton action={`/account/agents/personal/${grant.id}/disconnect`} variant="outline" size="sm">
+                      Disconnect<span className="sr-only"> {grant.client_name}</span>
+                    </PostButton>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function agentsPage(ctx: Context, session: Session, grants: UserGrantRow[], notice: string | null, connect: { apps: HostedApp[]; orgName: string | null }, shell: ShellData, personal: PersonalGrantRow[] = []): Html {
   return page(ctx, { title: "AI agents", shell: accountShell(ctx, session, shell, "agents") }, (
     <Container width="prose" className="flex flex-col gap-6 py-10 sm:py-12">
       <PageHeader
@@ -72,6 +132,7 @@ export function agentsPage(ctx: Context, session: Session, grants: UserGrantRow[
           </CardContent>
         ) : null}
       </Card>
+      {personal.length ? <PersonalAgents ctx={ctx} grants={personal} /> : null}
       <Card>
         <CardHeader>
           <CardTitle>

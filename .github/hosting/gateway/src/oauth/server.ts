@@ -1,7 +1,9 @@
 // The OAuth authorization server on the apex (DESIGN.md §5.2, §5.3): metadata, dynamic registration of MCP clients,
 // authorization with the person's consent, the token endpoint (codes with PKCE, rotating refresh tokens, and service
 // accounts' client credentials) and revocation. Each app's MCP server is its own resource, so a client is authorized
-// for one app (and one organization) at a time.
+// for one app (and one organization) at a time. A personal app that opts in (DESIGN.md §2.6) has a person's own agents
+// instead, in oauth/personal.ts: the stored request's app, and a credential's prefix, decide which path a step takes,
+// and an organization's path is as it was.
 import { appAccess } from '../access.ts'
 import type { HostedApp } from '../config.ts'
 import type { Context } from '../context.ts'
@@ -21,6 +23,8 @@ import { requireSession } from '../auth/guard.ts'
 import { activeOrg } from '../auth/session.ts'
 import { cleanText, truncate } from '../validate.ts'
 import { corsJson, oauthError, readJson, readParams, withParams } from './http.ts'
+import { agentsOffPage, authorizePersonal, decidePersonal, exchangePersonalCode, isPersonal, refreshPersonal, revokePersonal } from './personal.ts'
+import { findOpenRequest } from '../db/personal.ts'
 import { isAllowedRedirect, isLoopback } from './redirects.ts'
 import {
   ACCESS_TTL_MS, CODE_TTL_MS, GRANT_TTL_MS, PREFIX, REQUEST_TTL_MS, apiResource, hashSecret, isChallenge, isSecret, issuer,
@@ -116,9 +120,11 @@ export async function authorize(ctx: Context): Promise<Response> {
   if (state !== null && state.length > STATE_MAX) return back('invalid_request', 'The state is too long.')
   const app = appForResource(ctx, params.get('resource') ?? '')
   if (!app) return back('invalid_target', 'Name the app\'s MCP server as the resource, for example https://<app>.<domain>/mcp.')
-  // A personal app (DESIGN.md §2.6) has no AI agents yet: a grant belongs to an organization, and none has a say in it.
+  // A personal app (DESIGN.md §2.6) has a person's own agents only when it opts in: otherwise refused, before any
+  // session lookup; no organization has a say in it either way.
   if (app.personal) {
-    return oauthProblemPage(ctx, 403, `AI agents can't connect to ${app.title} yet`, `${app.title} is a personal app: what each person keeps in it is theirs alone, outside every organization, and AI agents can't connect to a personal app yet. Use ${app.title} in your browser.`)
+    if (!app.agentAccess) return agentsOffPage(ctx, app)
+    return authorizePersonal(ctx, app, client, { redirectUri, challenge, state }, back)
   }
 
   const session = await requireSession(ctx)
@@ -156,8 +162,14 @@ export async function decide(ctx: Context): Promise<Response> {
   const session = await requireSession(ctx)
   if (session instanceof Response) return session
   const token = field(ctx.form, 'request')
-  const request = isSecret(token, PREFIX.request) ? await takeRequest(ctx.config.db, await hashSecret(token), session.idHash, ctx.now) : null
   const expired = 'This request has expired or was already answered. Go back to the app you came from and connect it again.'
+  // The stored request's app decides, read first without consuming it: a personal app's path (oauth/personal.ts), or
+  // an organization app's, which is as it was from takeRequest on.
+  const requestHash = isSecret(token, PREFIX.request) ? await hashSecret(token) : null
+  const open = requestHash ? await findOpenRequest(ctx.config.db, requestHash, session.idHash, ctx.now) : null
+  const openApp = open ? ctx.config.apps.find((candidate) => candidate.name === open.app) : null
+  if (open && requestHash && openApp?.personal) return decidePersonal(ctx, session, openApp, open, requestHash)
+  const request = requestHash ? await takeRequest(ctx.config.db, requestHash, session.idHash, ctx.now) : null
   if (!request) return oauthProblemPage(ctx, 400, 'This request is no longer open', expired, session)
   const client = await findClient(ctx.config.db, request.client_id)
   const app = ctx.config.apps.find((candidate) => candidate.name === request.app)
@@ -231,6 +243,7 @@ async function exchangeCode(ctx: Context, params: Record<string, string>): Promi
   const limited = await tokenLimit(ctx)
   if (limited) return limited
   const code = params.code ?? ''
+  if (isPersonal(code, 'code')) return exchangePersonalCode(ctx, params, (resource) => appForResource(ctx, resource), (client, error) => failed(ctx, client, error))
   if (!isSecret(code, PREFIX.code)) return failed(ctx, clientId, oauthError('invalid_grant', 'The code is not valid.'))
   const codeHash = await hashSecret(code)
   const redeemed = await redeemCode(ctx.config.db, codeHash, clientId, ctx.now)
@@ -249,6 +262,8 @@ async function exchangeCode(ctx: Context, params: Record<string, string>): Promi
   if (!(await pkceMatches(params.code_verifier ?? '', redeemed.code_challenge))) return oauthError('invalid_grant', 'The code verifier doesn\'t match the challenge.')
   const app = ctx.config.apps.find((candidate) => candidate.name === grant.app)
   if (!app) return oauthError('invalid_grant', 'The app is no longer available.')
+  // An organization's grant for an app that became personal gets nothing: no organization has a say in it.
+  if (app.personal) return oauthError('invalid_grant', `${app.title} is a personal app now. Connect the agent again.`)
   if (params.resource && appForResource(ctx, params.resource) !== app) return oauthError('invalid_target', 'The resource doesn\'t match the authorization.')
   log('oauth_code_exchanged', { grant: grant.id, client: clientId })
   return grantTokens(ctx, grant)
@@ -259,6 +274,7 @@ async function refresh(ctx: Context, params: Record<string, string>): Promise<Re
   const limited = await tokenLimit(ctx)
   if (limited) return limited
   const presented = params.refresh_token ?? ''
+  if (isPersonal(presented, 'refresh')) return refreshPersonal(ctx, params, (client, error) => failed(ctx, client, error))
   if (!isSecret(presented, PREFIX.refresh)) return failed(ctx, clientId, oauthError('invalid_grant', 'The refresh token is not valid.'))
   const hash = await hashSecret(presented)
   const grantId = await redeemRefresh(ctx.config.db, hash, clientId, ctx.now)
@@ -273,6 +289,8 @@ async function refresh(ctx: Context, params: Record<string, string>): Promise<Re
   }
   const grant = await findGrant(ctx.config.db, grantId, ctx.now)
   if (!grant || grant.client_id !== clientId) return oauthError('invalid_grant', 'The refresh token was issued to another client.')
+  const app = ctx.config.apps.find((candidate) => candidate.name === grant.app)
+  if (app?.personal) return oauthError('invalid_grant', `${app.title} is a personal app now. Connect the agent again.`)
   return grantTokens(ctx, grant)
 }
 
@@ -323,6 +341,8 @@ async function clientCredentials(ctx: Context, params: Record<string, string>): 
   const { account } = found
   const app = ctx.config.apps.find((candidate) => candidate.name === account.app)
   if (!app) return oauthError('invalid_client', 'The app of this service account is no longer available.', 401)
+  // A personal app has no API clients (DESIGN.md §2.6): one an organization made before it became personal gets no token.
+  if (app.personal) return oauthError('invalid_client', `${app.title} is a personal app, which has no API clients.`, 401, { 'WWW-Authenticate': 'Basic realm="insulin-apps"' })
   if (params.resource && params.resource.replace(/\/$/, '') !== apiResource(ctx, app)) {
     return oauthError('invalid_target', `This service account's tokens are for ${apiResource(ctx, app)}.`)
   }
@@ -349,6 +369,10 @@ export async function revoke(ctx: Context): Promise<Response> {
   if (!(await allowOAuth(ctx, `revoke:ip:${ctx.clientIp ?? 'unknown'}`))) return oauthError('slow_down', 'Too many requests. Try again in a minute.', 429, { 'Retry-After': '60' })
   const credentials = clientSecretOf(ctx, params)
   const clientId = credentials?.id ?? params.client_id ?? ''
+  if (isPersonal(presented, 'token')) {
+    await revokePersonal(ctx, presented, params.client_id ?? '')
+    return corsJson({})
+  }
   if (!isSecret(presented, PREFIX.access) && !isSecret(presented, PREFIX.refresh)) return corsJson({})
   const hash = await hashSecret(presented)
   const owner = await findTokenOwner(ctx.config.db, hash)

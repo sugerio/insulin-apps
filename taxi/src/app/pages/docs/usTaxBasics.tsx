@@ -958,7 +958,9 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
-            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Married and
+            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Credits asks
+            each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1,
+            which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so. Married and
             filing separately, or married as head of household, without living apart from your spouse all of the last 6 months of the year,
             you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
             nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't

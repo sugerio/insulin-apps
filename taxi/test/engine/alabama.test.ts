@@ -192,6 +192,7 @@ describe("Alabama's 2026 return (Form 40)", () => {
     // benefits for $3,000 of care.
     const joint = moved("care-joint-two-children");
     joint.slips = joint.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "6000" } } : slip));
+    joint.answers.p1 = { ...joint.answers.p1, careBenefitsOverPlan: false };
     joint.family = { ...joint.family, dependants: joint.family.dependants.map((each, index) => ({ ...each, answers: { ...each.answers, careExpenses: index === 0 ? "2000" : "1000" } })) };
     const benefits = lineOf(joint, "F1040.1e");
     expect(Number(benefits)).toBeGreaterThan(0);

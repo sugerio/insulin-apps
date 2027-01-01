@@ -861,6 +861,16 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
+  it("say that Credits asks whether part of box 10 is over the plan's exclusion and already in box 1, and that Taxi doesn't prepare that return, in the app and in the public docs (SUG-13371)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    for (const said of [text, overview]) {
+      expect(said).toMatch(/Credits asks each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1, which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so/);
+    }
+  });
+
   it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

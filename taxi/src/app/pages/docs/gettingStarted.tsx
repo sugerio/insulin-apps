@@ -214,12 +214,18 @@ export const gettingStarted: DocTopic = {
               Nunavut's supplement (Form NU479). Only the amounts that can change the return appear.
             </li>
             <li>
-              <b>Confirm.</b> The slips (T4, T5, T3, T5008, T2202), receipts and notices of assessment, read by AI or entered. Check each one against the paper slip (a
-              box AI wasn't sure of is marked; <b>Download the original file</b> saves the file a slip was read from, to look at beside it), then
+              <b>Confirm.</b> The slips (T4, T5, T3, T5008, T2202), receipts and notices of assessment, read by AI or entered. Check each one against the paper slip (
+              <b>Download the original file</b> saves the file a slip was read from, to look at beside it), then
               confirm them. While a slip is being changed, save or cancel it first. When the slips change meanwhile (an upload finishing, say),
               Confirm waits until they are shown again; what you typed stays, unless someone else changed that slip (it then shows theirs) or
-              removed it (it closes, saying so). A box AI couldn't read at all shows as <i>couldn't be read</i>: enter it with
-              Edit (0 if it is blank on the paper slip) before the slip can be confirmed. A T5008 often has no cost (box 20): type it in from your records, or the gain
+              removed it (it closes, saying so). A box AI couldn't read at all shows with no amount, as <i>couldn't be read</i>: enter it with
+              Edit (0 if it is blank on the paper slip) before the slip can be confirmed. A box marked <i>(check)</i> with its amount is one AI wasn't
+              sure of, or one whose amount isn't in the file's own text: compare it with the document and change it if it differs; the slip can be
+              confirmed as it stands. Taxi looks for each amount AI read in the text of a PDF a program made (in its fields too, for a filled-in
+              form), and marks one it doesn't find; it doesn't check PNG or JPEG files, scans and photos, a PDF with a blank or scanned page, one
+              of more than 2 MiB or 50 pages, or a slip none of whose other amounts is in the file, such as a slip with a single amount. A mark is a
+              reason to look, not a proof: the number found may be another box's, and an amount AI added up where the document prints no total is
+              marked. A T5008 often has no cost (box 20): type it in from your records, or the gain
               can't be worked out. Changing a slip makes it unconfirmed again. A slip that may be the same as one above it (the same kind, from the same issuer,
               with no box holding a different amount, leaving out the boxes you were told to lower) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
               person's can be moved to their return.
@@ -320,7 +326,8 @@ export const gettingStarted: DocTopic = {
           <p>
             Each uploaded file is sent to Anthropic's Claude to be read, with Insulin Apps' own Anthropic key for Taxi. AI reads up to 100 files a
             day for each profile, and every file it reads counts, also one read again or uploaded again under its name; past that, a file is
-            kept without being read, and you can enter its slips by hand or upload it again the next day.
+            kept without being read, and you can enter its slips by hand or upload it again the next day. The text of a PDF, which Taxi reads
+            to check AI's amounts, is read in memory while the file is read, and is never stored, logged or sent anywhere.
           </p>
           <p>
             <b>Never asked for:</b> a social insurance number (SIN), a home address or bank details. You write those on the paper return when you

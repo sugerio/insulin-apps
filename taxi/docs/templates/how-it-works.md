@@ -77,9 +77,32 @@ slip whose name matches no one in the year stays there too, marked to check whos
 starts unconfirmed: someone checks it against the paper slip, on the Income, Deductions or Credits step that shows it
 (each slip shows open there; Save and continue saves any changes and confirms the slips the step shows; a slip
 removed there leaves its file on Upload) or at Confirm, where **Download the original file** saves the
-file it was read from (on Upload documents, a file's name downloads it). A box AI wasn't sure of is marked; one it
-couldn't read at all shows as couldn't be read, and the slip can't be confirmed until that box is entered (0 when it
-is blank on the paper slip). Saving the slip's other boxes leaves it marked.
+file it was read from (on Upload documents, a file's name downloads it). A box is marked to check in one of two ways.
+One with **no amount** is a box AI couldn't read at all: it shows as couldn't be read, and the slip can't be confirmed
+until that box is entered (0 when it is blank on the paper slip). One marked **with its amount**, shown with (check), is
+a box AI wasn't sure of, or one whose amount isn't in the file's text (below): compare it with the document and change
+it if it differs; the slip can be confirmed as it stands. Saving the slip's other boxes leaves a box marked.
+
+A PDF a program made, rather than a scan, holds the numbers it prints as text. Once AI has read such a file, Taxi reads
+that text as well, in the app's own server with unpdf (Mozilla's PDF.js), and looks there for each amount AI read, by
+its value: 60,000.00, 60000 and $60,000 are one amount, as are 45 000,00 (a space between thousands and a decimal comma,
+as Quebec's RL slips print it), and (1,234.00) and -1,234.00 stand for 1,234.00. It finds whole numbers only (1234 isn't
+found in 123456789, nor in 12-3456789), dollars and cents printed in separate boxes side by side as one amount, and a
+filled-in fillable form's values in its fields. An amount that isn't in the file is marked, with its amount, for a person
+to check: Taxi never changes an amount, and never takes a mark off. A slip is checked only when another of its amounts
+is in the file (one with cents, or of 100 or more: smaller whole numbers, such as box numbers and days, are on any
+page), so a slip that is a picture under a line of text isn't marked whole. A mark is a reason to look, not a proof: a
+number in the file may belong to another box, slip or year, and an amount AI added up where the document prints no total
+is marked, since AI is told to copy amounts, never to add them up. The file's text is read in memory while the file is
+read, and is never stored, logged, put in a message or sent anywhere, AI included.
+
+**Not checked:** PNG and JPEG files; scans and photos, so a PDF with a picture the size of a page, or with a page that
+has no number in its text (a blank or scanned page), isn't checked at all, even behind a digital cover page that prints
+the totals; a PDF that needs a password, is damaged or is an XFA form (the IRS's fillable forms are); one of more than
+2 MiB or 50 pages; a slip none of whose other amounts is in the file, such as a slip with a single amount; codes (a W-2's
+box 12 code) and amounts of 0. A box AI left out, or a slip read as someone else's or as another kind, isn't caught
+either. A reading that adds nothing to a slip already in the year isn't added (above), and a mark it would have had goes
+with it.
 
 Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (the contributions made
 after the previous year's RRSP deadline, up to the year's own, 60 days after the year ends), official donation

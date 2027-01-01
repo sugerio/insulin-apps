@@ -190,9 +190,13 @@ export const gettingStarted: DocTopic = {
             </li>
             <li>
               <b>Deductions.</b> RRSP and FHSA contributions (RRSP receipts and your notice of assessment give a starting amount, up to
-              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: the
-              spouse with the lower income claims it, and the other a part when the lower-income spouse was a student, infirm, in prison
-              or living apart, Form T778 Part C) and moving expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
+              your deduction limit), working from home (with a T2200 from your employer), child care (entered once for a couple: when you
+              lived together at some time in the year and again in the first 60 days of the next, the spouse with the lower income claims
+              it, and the other a part when the lower-income spouse was a student, infirm or in prison, Form T778 Part C;
+              otherwise each return enters and claims what that spouse paid. Child care shared with anyone else who lived with you isn't
+              worked out yet), the
+              northern residents deduction (for a couple both in the North, whether you lived in one home or in separate homes) and moving
+              expenses. <b>From your slips</b> shows what your slips already deduct, such as union dues.
               For a Quebec resident, Deductions also asks about Quebec's measures for forest producers: an income averaging deduction
               still coming back, or one you could claim for the year, or a property tax refund for forest producers you are claiming.
               No answer is assumed, so the Quebec return isn't worked out until you answer (saving Deductions without adding it

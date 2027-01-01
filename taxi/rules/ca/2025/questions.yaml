@@ -861,6 +861,26 @@ questions:
     ask: Disability tax credit
     help: The CRA approved your Form T2201, Disability Tax Credit Certificate.
     default: false
+  # Quebec's amount for a severe and prolonged impairment (TP-1 line 376) in the year of the 18th birthday: it is
+  # prorated for the months someone received the supplement for handicapped children for the person (Taxation Act s.
+  # 752.0.14, second paragraph; guide, line 376, and its work chart). Asked only of a resident of Quebec with the
+  # disability tax credit who turned 18 in the year (qc.yaml TP1.376). "Some months" is refused: the months would then
+  # be a number. No default: unanswered, the TP-1 isn't worked out. A choice only, on the return of the person asked,
+  # kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527 §P).
+  qcHandicappedSupplement:
+    type: choice
+    module: credits
+    ask: The supplement for handicapped children was paid for you in {year} (Quebec)
+    help: >-
+      Part of the Family Allowance from Retraite Québec, paid to a parent until the month you turned 18. It lowers the
+      amount for a severe and prolonged impairment on your Quebec return for each month it was paid (TP-1 guide, line
+      376). Taxi counts the months from January to the month of your birthday. If you turned 18 on the 1st of a month,
+      Revenu Québec may leave that month out, which gives a higher amount.
+    options: [no, untilBirthday, someMonths]
+    optionLabels:
+      no: "No"
+      untilBirthday: Yes, every month until I turned 18
+      someMonths: Yes, but only for some of those months
   spouseInfirm:
     type: boolean
     module: credits
@@ -1378,6 +1398,24 @@ questions:
     ask: Months from July to December it covered you
     help: 6 for all of them.
     default: "6"
+  # Schedule K's dependent children (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; guide, line
+  # 447): a child for whom you or your spouse received the Family Allowance for December (January for a child born or
+  # adopted in December), and one 18 or older who transfers an amount as a student (line 367). Asked of each listed
+  # dependant, once for the couple on the person preparing's Personal info, only where the premium is worked out (no box
+  # 449 code, TP1.447): qc-credits.yaml QCK.children. It is asked with the dependant's other questions, on their card,
+  # as Personal info is where a dependant is asked anything. No default: unanswered, the TP-1 isn't worked out. A yes or
+  # a no only, kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527
+  # §L).
+  qcDrugDependentChild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: A dependent child for the drug insurance premium (Schedule K)
+    help: >-
+      For your Quebec return: Yes if you or your spouse received the Family Allowance from Retraite Québec for them for
+      December {year} (for a child born or adopted in December, for January {nextYear}; for a child who died in {year},
+      if it would have been paid). A child 18 or older who transfers an amount to you or your spouse as a student (line
+      367) counts too: list them as a dependant.
   hasRl24:
     type: boolean
     module: credits
@@ -1756,6 +1794,20 @@ questions:
       whichever of you received the pension. In Quebec, answer Yes too for a transfer of retirement income on Revenu
       Québec's Schedule Q alone.
     default: false
+  # Quebec's spouse on December 31 includes one who died in the year while you were living together, if you had no new
+  # spouse on December 31 (Taxation Act s. 776.41.1(a)(ii) and 776.41.2; guide, line 12). A yes is refused (qc.yaml
+  # QC.scope): the TP-1 would need the late spouse's income and amounts for the year. Asked only on a Quebec return whose
+  # status on December 31 is widowed (a new spouse makes it married or common-law, and that spouse is the one counted).
+  # No default: unanswered, the TP-1 isn't worked out. A yes or a no only, on the return of the person asked, kept with
+  # the year, never in logs or usage counts (Taxi Lead's approval on SUG-11578; figures, SUG-11527 §J). Quebec's own: a
+  # federal question on a death in the year may reuse it only if it keeps "while you were living together".
+  qcSpouseDiedInYear:
+    type: boolean
+    module: about
+    ask: Your spouse or partner died in {year}, while you were living together (Quebec)
+    help: >-
+      For your Quebec return (TP-1 guide, line 12). Living together includes living apart for a reason other than a
+      breakdown of your relationship (such as illness or work), or because of a breakdown for less than 90 days.
 
   # Decisions between spouses: which return claims what either spouse may claim. Changed by accepting a hint
   # (hints.yaml); each spouse claims their own until then.

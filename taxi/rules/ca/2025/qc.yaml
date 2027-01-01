@@ -54,6 +54,10 @@ params:
     label: Amount for a severe and prolonged impairment
     source: "TP-1 line 376 and guide, line 376: $4,123 if you were 18 or older"
     value: 4123
+  qcImpairmentMonthly:
+    label: Reduction of the amount for a severe and prolonged impairment, for each month of the supplement for handicapped children
+    source: "Guide, line 376, work chart, line 1: $343.58 × the number of months in the year someone received the supplement for handicapped children for you"
+    value: 343.58
   qcDuesRate:
     label: Credit rate on union and professional dues
     source: "TP-1 line 397: line 397.1 × 10%"
@@ -288,6 +292,8 @@ lines:
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
+      if(family.maritalStatus == "widowed" and answer.qcSpouseDiedInYear,
+      unsupported("A Quebec return for someone whose spouse or partner died in {year}, while they were living together, isn't prepared by this app yet. Revenu Québec counts a spouse who died in the year, if you were living together and had no new spouse on December 31, as your spouse on December 31 (TP-1 guide, line 12): your family income includes their income for the year, and their age amount, retirement income amount and unused credits can count on your return. Your federal return is still worked out"),
       if(answer.died == "inYear",
       unsupported("A final return for someone who died in {year} isn't prepared by this app yet. It reports income to the date of death and property the person is deemed to have disposed of at death, may come with optional returns, and is mailed by the legal representative. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
       if(answer.died == "afterYear",
@@ -351,7 +357,7 @@ lines:
       unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"),
       if((answer.hasSelfEmployment or answer.soldProperty) and answer.loggingTax,
       unsupported("The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to Quebec or British Columbia, and Quebec's deduction for logging tax (line 17 of Schedule E of the TP-1, carried to line 432)"),
-      0)))))))))))))))))))))))))))))))))
+      0))))))))))))))))))))))))))))))))))
 
   # Page 2 – contributions (not added into income)
   TP1.97:
@@ -545,10 +551,25 @@ lines:
     label: Amount transferred by a child 18 or over enrolled in post-secondary studies
     formula: "answer.qcChildTransfer"
     source: "Schedule A, Part B, line 29: the amounts on line 28, from lines 20.1 and 20.2 of the child's Schedule S"
+  # In the year of the 18th birthday, the amount is prorated for the months someone else received the supplement for
+  # handicapped children for the person (Taxation Act s. 752.0.14, second paragraph), as the guide's work chart rounds it:
+  # a monthly amount for each of them. The supplement is for a child under 18 at the beginning of the month (ss.
+  # 1029.8.61.8 and 1029.8.61.18), so the months are January to the month of the birthday, person.birthMonth: for a
+  # birthday after the 1st the Act settles it, and for one on the 1st counting that month gives the lower amount, which
+  # no reading goes below (Taxi Lead's decision on SUG-11578; figures, SUG-11527 §P). Some months only is refused.
   TP1.376:
     label: Amount for a severe and prolonged impairment
-    formula: "if(answer.hasDisability and person.age >= 18, param.qcImpairmentAmount, 0)"
-    source: "TP-1 line 376: $4,123 at 18 or older (the same certificate as the federal disability amount)"
+    formula: >-
+      if(answer.hasDisability and person.age >= 18, if(person.age == 18,
+      if(answer.qcHandicappedSupplement == "someMonths",
+      unsupported("The amount for a severe and prolonged impairment (line 376) in the year you turned 18, when the supplement for handicapped children was paid for you for only some of the months until your birthday, isn't worked out by this app yet: it is reduced by ${param.qcImpairmentMonthly} for each month it was paid (the work chart for line 376 in Revenu Québec's guide)"),
+      if(answer.qcHandicappedSupplement == "untilBirthday",
+      max(0, param.qcImpairmentAmount - param.qcImpairmentMonthly * person.birthMonth), param.qcImpairmentAmount)),
+      param.qcImpairmentAmount), 0)
+    source: >-
+      TP-1 line 376 and its work chart: ${param.qcImpairmentAmount} at 18 or older (the same certificate as the federal
+      disability amount), less ${param.qcImpairmentMonthly} for each month of the year someone else received the
+      supplement for handicapped children for you (Taxation Act s. 752.0.14)
   TP1.377:
     label: Total of the basic and other amounts
     formula: "line.TP1.350 + line.TP1.361 + line.TP1.367 + line.TP1.376"

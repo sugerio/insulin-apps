@@ -637,7 +637,10 @@ document.
   manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
   100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
-  the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
+  the TP-1 the year of a move to or from Canada, the year a spouse or common-law partner died while you were living
+  together (Personal info asks someone widowed on December 31), the amount for a severe and prolonged impairment in the
+  year you turned 18 when the supplement for handicapped children was paid for only some of the months until your
+  birthday, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
   or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
   which issues no RL-8), scholarships, RDSP income and other income on a T4A, RRSP amounts other than withdrawals and
   annuity payments (such as a refund of excess contributions), taxable FHSA withdrawals, workers' compensation, the

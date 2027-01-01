@@ -87,8 +87,8 @@
 "family":{
 "maritalStatus":"single",
 "dependants":[
-{"id":"d1","name":"Léo Côté","birthDate":"2020-05-03","answers":{"eligibleDependant":false}},
-{"id":"d2","name":"Rose Côté","birthDate":"2011-10-21","answers":{"eligibleDependant":true}}
+{"id":"d1","name":"Léo Côté","birthDate":"2020-05-03","answers":{"eligibleDependant":false,"qcDrugDependentChild":true}},
+{"id":"d2","name":"Rose Côté","birthDate":"2011-10-21","answers":{"eligibleDependant":true,"qcDrugDependentChild":true}}
 ]
 },
 "answers":{
@@ -291,6 +291,52 @@
 "TP1.470":"-10319.88",
 "TP1.474":"10319.88",
 "TP1.478":"10319.88"
+}
+}
+},
+"qc-children-activities-january-1-birthdays":{
+"about":"A single parent in Quebec with two children born on January 1, in 2010 and 2021, $600 of activity fees, all for Rosalie, and a pension plan's life annuity (T4A and RL-2). Revenu Québec reads the eligible child's ages \"at the beginning of the year\" (Taxation Act s. 1029.8.66.6) as born after December 31 of the year less 16 and before January 1 of the year less 5 (TP-1 guide 2025, line 462, point 25: \"born after December 31, 2008, but before January 1, 2020\"): in 2026, born 2010 to 2020. So the child born 2010-01-01 counts and the one born 2021-01-01 doesn't: 20% of $500, $100. Both are dependent children for the drug premium. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Jamie Lapointe","role":"self","birthDate":"1980-06-30","province":"QC"}],
+"family":{
+"maritalStatus":"single",
+"dependants":[
+{"id":"d1","name":"Rosalie Lapointe","birthDate":"2010-01-01","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Éli Lapointe","birthDate":"2021-01-01","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{"p1":{"differ":{"qcLivedAlone":true,"childActivityFees":"600","dependantNetIncome":"0"}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite de la fonction publique",
+"boxes":{"016":"26000.00","022":"1200.00"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite de la fonction publique",
+"boxes":{"A":"26000.00","J":"1500.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"26000",
+"TP1.275":"26000",
+"QC.family":"26000",
+"QC.childActivities":"100",
+"TP1.462":"100",
+"QCK.children":"2",
+"QCK.46":"37315",
+"QCK.90":"0",
+"TP1.447":"0",
+"TP1.450":"261.9",
+"TP1.474":"1338.1"
 }
 }
 },
@@ -552,6 +598,108 @@
 "TP1.470":"777.5",
 "TP1.475":"777.5",
 "TP1.479":"777.5"
+}
+}
+},
+"qc-drug-premium-adult-student-and-december-birthday":{
+"about":"A divorced parent in Quebec with a pension plan's life annuity (T4A and RL-2) and two children: Noah, 19, a full-time student who transfers $3,000 to them (TP-1 line 367), and Zoé, who turned 18 on December 20, 2026, for whom they received the Family Allowance for December. Both are dependent children for the drug insurance premium (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; TP-1 guide, line 447), though neither is under 18 on December 31: Schedule K line 46 is $20,360 + $16,955 and no premium is payable (qcDrugDependentChild Yes and Yes). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Alex Côté","role":"self","birthDate":"1975-02-14","province":"QC"}],
+"family":{
+"maritalStatus":"divorced",
+"dependants":[
+{"id":"d1","name":"Noah Côté","birthDate":"2007-05-03","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Zoé Côté","birthDate":"2008-12-20","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{"p1":{"differ":{"qcChildTransfer":"3000"}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite des policiers",
+"boxes":{"016":"34000.00","022":"2000.00"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite des policiers",
+"boxes":{"A":"34000.00","J":"2000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"34000",
+"TP1.275":"34000",
+"TP1.361":"3541",
+"TP1.367":"3000",
+"TP1.377":"25493",
+"TP1.377_1":"3569.02",
+"TP1.432":"1190.98",
+"TP1.446":"150",
+"QCK.children":"2",
+"QCK.46":"37315",
+"QCK.48":"0",
+"QCK.90":"0",
+"TP1.447":"0",
+"TP1.450":"1340.98",
+"TP1.451":"2000",
+"TP1.474":"659.02"
+}
+}
+},
+"qc-drug-premium-child-without-family-allowance":{
+"about":"A single parent in Quebec with a pension plan's life annuity (T4A and RL-2) and no work income, whose daughter came to live with them on December 15, 2026, from her other parent's home. Retraite Québec paid the Family Allowance for December to the other parent (it goes to the parent the child lives with at the beginning of the month, Taxation Act s. 1029.8.61.18), so she isn't a dependent child for the drug insurance premium (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; TP-1 guide, line 447): Schedule K line 46 is $20,360 and the premium $481.00 (qcDrugDependentChild No). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Sam Gagnon","role":"self","birthDate":"1984-09-03","province":"QC"}],
+"family":{
+"maritalStatus":"single",
+"dependants":[{"id":"d1","name":"Léa Gagnon","birthDate":"2014-04-22","answers":{"qcDrugDependentChild":false}}]
+},
+"answers":{"p1":{"differ":{"qcLivedAlone":true,"dependantNetIncome":"0"}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite de la fonction publique",
+"boxes":{"016":"26000.00","022":"1200.00"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite de la fonction publique",
+"boxes":{"A":"26000.00","J":"1500.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"26000",
+"TP1.275":"26000",
+"QCB.20":"2172",
+"QCB.27":"3541",
+"TP1.361":"5713",
+"TP1.377_1":"3453.1",
+"TP1.432":"186.9",
+"TP1.446":"75",
+"QCK.children":"0",
+"QCK.46":"20360",
+"QCK.48":"5640",
+"QCK.84":"481",
+"QCK.90":"481",
+"TP1.449":"0",
+"TP1.447":"481",
+"TP1.450":"742.9",
+"TP1.451":"1500",
+"QCD.12":"1",
+"TP1.474":"757.1"
 }
 }
 },
@@ -1096,12 +1244,46 @@
 }
 }
 },
+"qc-impairment-amount-turned-18":{
+"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on July 15, 2026, with $28,000 of interest (T5 and RL-3) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for January to July (each month they were under 18 on its first day), so line 376 is $4,208 less 7 × $350.67, $1,753.31 (Taxation Act s. 752.0.14, second paragraph; TP-1 guide, line 376 work chart; qcHandicappedSupplement untilBirthday). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Maëlle Fortin","role":"self","birthDate":"2008-07-15","province":"QC"}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{"p1":{"differ":{"hasDisability":true,"qcGroupDrugPlan":true,"qcHandicappedSupplement":"untilBirthday"}}},
+"slips":[
+{"id":"s1","person":"p1","type":"T5","issuer":"Fiducie Fortin","boxes":{"13":"28000.00"}},
+{"id":"s2","person":"p1","type":"RL3","issuer":"Fiducie Fortin","boxes":{"D":"28000.00"}}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"28000",
+"TP1.275":"28000",
+"TP1.376":"1753.31",
+"TP1.377":"20705.31",
+"TP1.377_1":"2898.74",
+"TP1.401":"3920",
+"TP1.413":"1021.26",
+"TP1.432":"1021.26",
+"TP1.446":"95",
+"TP1.449":"14",
+"TP1.447":"0",
+"TP1.450":"1116.26",
+"TP1.475":"1116.26",
+"TP1.479":"1116.26"
+}
+}
+},
 "qc-single-parent-work-premium":{
 "about":"A single parent in Quebec with a child born in 2020: $34,000 of employment (a T4 and its RL-1, QPP at 2026's 5.3% base rate, EI at 1.30%, QPIP at 0.430%), daycare on an RL-24, $4,000 of medical expenses, children's activity fees, $1,800 of social assistance before the job (T5007 and RL-5), renting (RL-31) and a work premium paid in advance (RL-19). Quebec's 2026 work premium (Schedule P, single parent: 30% of work income from $2,400 to $12,808, less 10% of family income over $12,808), the refundable medical credit ($1,496 maximum, less 5% over $28,915), the childcare credit at 75% and the children's activities credit. Federal net income is above the Quebec CWB guard (single parent, $28,000), so no CWB is payable on any 2026 configuration. Synthetic data.",
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Noémie Lavoie","role":"self","birthDate":"1992-04-17","province":"QC"}],
-"family":{"maritalStatus":"single","dependants":[{"id":"d1","name":"Arthur Lavoie","birthDate":"2020-02-10"}]},
+"family":{
+"maritalStatus":"single",
+"dependants":[{"id":"d1","name":"Arthur Lavoie","birthDate":"2020-02-10","answers":{"qcDrugDependentChild":true}}]
+},
 "answers":{
 "p1":{
 "differ":{
@@ -1328,6 +1510,92 @@
 "TP1.470":"-3700.13",
 "TP1.474":"3700.13",
 "TP1.478":"3700.13"
+}
+}
+},
+"qc-spouse-died-in-year-refused":{
+"about":"A widow in Quebec, 73, whose husband died on June 10, 2026, while they lived together, with no new spouse on December 31: Revenu Québec counts him as her spouse on December 31 (Taxation Act s. 776.41.1(a)(ii); TP-1 guide, line 12, example 2), so her family income includes his income for 2026 (guide, line 51) and his age amount and unused credits count on her return. Taxi doesn't prepare his final return, so it doesn't work out her TP-1 (qcSpouseDiedInYear). Her federal return is worked out. OAS and a pension plan (T4A and RL-2). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Huguette Tremblay","role":"self","birthDate":"1953-05-20","province":"QC"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{"p1":{"differ":{"qcSpouseDiedInYear":true,"pensionSplitLateSpouse":false}}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8900.00","19":"8900.00"}},
+{
+"id":"s2",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite des enseignants",
+"boxes":{"016":"30000.00","022":"2500.00"}
+},
+{
+"id":"s3",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite des enseignants",
+"boxes":{"A":"30000.00","J":"3000.00"}
+}
+]
+},
+"expected":{"p1":{"T1.15000":"38900","TP1.199":null,"TP1.275":null,"TP1.432":null,"TP1.478":null}},
+"refused":{
+"p1":[
+"A Quebec return for someone whose spouse or partner died in 2026, while they were living together, isn't prepared by this app yet. Revenu Québec counts a spouse who died in the year, if you were living together and had no new spouse on December 31, as your spouse on December 31 (TP-1 guide, line 12): your family income includes their income for the year, and their age amount, retirement income amount and unused credits can count on your return. Your federal return is still worked out"
+]
+}
+},
+"qc-widowed-spouse-died-before-year":{
+"about":"The widow of qc-spouse-died-in-year-refused, but her husband died in 2025: in 2026 she has no spouse for Quebec (qcSpouseDiedInYear is No) and lived alone all year. Schedule B line 20 ($2,172), the age amount ($3,986) and the retirement income amount ($3,541), with no reduction under $42,955 of family income; the drug premium without a spouse ($777.50); the senior assistance credit without a spouse ($2,000 less 5.47% over $28,405). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Huguette Tremblay","role":"self","birthDate":"1953-05-20","province":"QC"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{"p1":{"differ":{"qcLivedAlone":true,"qcSpouseDiedInYear":false,"pensionSplitLateSpouse":false}}},
+"slips":[
+{"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8900.00","19":"8900.00"}},
+{
+"id":"s2",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite des enseignants",
+"boxes":{"016":"30000.00","022":"2500.00"}
+},
+{
+"id":"s3",
+"person":"p1",
+"type":"RL2",
+"issuer":"Régime de retraite des enseignants",
+"boxes":{"A":"30000.00","J":"3000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"38900",
+"TP1.199":"38900",
+"TP1.275":"38900",
+"QCB.20":"2172",
+"QCB.22":"3986",
+"QCB.27":"3541",
+"QCB.30":"9699",
+"QCB.32":"9699",
+"TP1.361":"9699",
+"TP1.377":"28651",
+"TP1.377_1":"4011.14",
+"TP1.401":"5446",
+"TP1.413":"1434.86",
+"TP1.432":"1434.86",
+"TP1.446":"115",
+"QCK.46":"20360",
+"QCK.48":"18540",
+"QCK.90":"777.5",
+"TP1.447":"777.5",
+"TP1.450":"2327.36",
+"QC.seniorAssistance":"1425.92",
+"TP1.463":"1425.92",
+"QCD.12":"1",
+"TP1.474":"2098.56"
 }
 }
 }

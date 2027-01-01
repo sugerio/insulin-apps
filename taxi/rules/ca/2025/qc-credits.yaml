@@ -508,13 +508,39 @@ lines:
     label: Family income for the drug premium
     formula: "line.QC.family"
     source: "Schedule K, line 40"
+  # The dependent children of Schedule K (Act respecting the Régie de l'assurance maladie du Québec, s. 37.1; guide,
+  # line 447): not the dependants under 18 on December 31, but each child for whom you or your spouse on December 31
+  # received the Family Allowance for December (for January of the next year, for a child born or adopted in December;
+  # for a child who died in the year, had it been paid), and each child 18 or older who transfers an amount to you or
+  # your spouse as a student (line 367). A child who moved in during December, whose allowance went to their other
+  # parent, isn't one; one who turned 18 in December, still under 18 on December 1, is. The answer about each listed
+  # dependant says which (questions.yaml qcDrugDependentChild), once for the couple: the dependants are on the person
+  # preparing's return, so a spouse's return reads the count from there, and a couple's two Schedules K count the same
+  # children. Read only where the premium is worked out (TP1.447), so a household covered by a group plan all year, or
+  # without a listed dependant, is never asked (figures, SUG-11527 §L).
+  QCKD.child:
+    label: A dependent child for the drug insurance premium (1 for yes)
+    each: dependant
+    formula: "if(dependant.answer.qcDrugDependentChild, 1, 0)"
+    source: "Schedule K, lines 42 and 44, and guide, line 447: a dependent child for whom you or your spouse received the Family Allowance for December, or who transfers an amount to you or your spouse as a student (line 367)"
+  QCKX.children:
+    label: Dependent children for the drug insurance premium, as the person preparing's return counts them
+    formula: "sum(dependants.QCKD.child)"
+  QCK.children:
+    label: Dependent children for the drug insurance premium
+    formula: 'if(person.role == "self", line.QCKX.children, spouse.line.QCKX.children)'
+    source: "Schedule K, lines 42 and 44: the dependent children of you or your spouse on December 31"
   QCK.46:
     label: Income not subject to the premium
     formula: >-
-      if(line.HH.partner == 1, param.drugIncomeCouple + if(family.childrenUnder18 >= 2, param.drugChildrenCouple,
-      if(family.childrenUnder18 == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(family.childrenUnder18 >= 2,
-      param.drugChildrenSingle, if(family.childrenUnder18 == 1, param.drugChildSingle, 0)))
-    source: "Schedule K, lines 41 to 46 (a dependent child: under 18 at the end of the year)"
+      if(line.HH.partner == 1, param.drugIncomeCouple + if(line.QCK.children >= 2, param.drugChildrenCouple,
+      if(line.QCK.children == 1, param.drugChildCouple, 0)), param.drugIncomeSingle + if(line.QCK.children >= 2,
+      param.drugChildrenSingle, if(line.QCK.children == 1, param.drugChildSingle, 0)))
+    source: >-
+      Schedule K, lines 41 to 46. A dependent child: one for whom you or your spouse on December 31 received the Family
+      Allowance for December (for a child born or adopted in December, for January of the next year), or who transfers an
+      amount to you or your spouse as a student 18 or older (line 367) (Act respecting the Régie de l'assurance maladie du
+      Québec, s. 37.1; guide, line 447)
   QCK.48:
     label: Income used to calculate the premium
     formula: "max(0, line.QCK.40 - line.QCK.46)"

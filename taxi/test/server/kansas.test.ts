@@ -269,7 +269,7 @@ describe("a 2026 Form K-40 through the API", () => {
     expect(["K40.7", "K40.8", "K40.18", "K40.27", "K40.43", "K40.32"].map(valueOf)).toEqual(["735", "0", "0", "360", "360", "0"]);
     expect(self.unhandled).toEqual([]);
     // Printed, with the worksheet's note citing K.S.A. 79-3220(a)(1).
-    const pages = await printed(ids.p1!);
+    const pages = await kansasPages(ids.p1!);
     expect(sources(pages).slice(0, 2)).toEqual(["K40 page 1", "K40 page 2"]);
     const worksheetText = pages.filter((_, index) => sources(pages)[index] === "worksheet").flat().map((text) => text.text).join(" ").replace(/\s+/g, " ");
     expect(worksheetText).toContain("isn't liable for any Kansas tax (K.S.A. 79-3220(a)(1)), so line 8 is $0 although line 7 shows taxable income");

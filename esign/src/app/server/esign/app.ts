@@ -61,8 +61,8 @@ export type Bindings = Omit<EnvironmentEnv, 'TEST_MAIL'> & SealEnv & MailEnv & M
   /** The app's own origin, which signed-copy links point to (the router sets it per request). */
   APP_ORIGIN?: string;
   /**
-   * Tests only: a shorter scheduled-send budget and member status wait, and a clock to count the budget on instead of
-   * Date.now (sendScheduled); never set by the router.
+   * Tests only: the scheduled sends' timing (sendScheduled): their budget, the member status wait, and a clock to count
+   * the budget on instead of Date.now; never set by the router.
    */
   SCHEDULED_TIMING?: { budgetMs: number; statusTimeoutMs: number; now?: () => number };
 };

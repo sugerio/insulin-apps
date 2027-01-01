@@ -54,6 +54,7 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "esign.signing_link_opened": "Signing link opened",
   "esign.signing_opened": "Signing page opened",
   "esign.template_archived": "Signing template archived",
+  "esign.template_replaced": "Signing template replaced",
   "esign.template_restored": "Signing template restored",
   "esign.template_saved": "Signing template saved",
   "exercise.recorded": "Exercise recorded",
